@@ -1,0 +1,125 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A subgenre's band (WIZ-21): each melodic player's job, track, sound and kind of Musician, and its four states,
+//! light, medium, strong and full, each a different way of playing drawn from the style, never one figure played
+//! louder (WIZ-21.2). A player enters each state at an Energy of its own, so that the band never changes all at once
+//! (WIZ-21.3), and is out below the first.
+
+use crate::touch::Touch;
+
+/// A player's states, from the lightest to the fullest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum State {
+    Light,
+    Medium,
+    Strong,
+    Full,
+}
+
+/// The states in order, each at its index in a player's ways and entries.
+pub const STATES: [State; 4] = [State::Light, State::Medium, State::Strong, State::Full];
+pub const STATE_COUNT: usize = STATES.len();
+
+impl State {
+    /// The state's index among a player's ways and entries.
+    pub fn index(self) -> usize {
+        STATES.iter().position(|state| *state == self).unwrap_or(0)
+    }
+}
+
+/// A player's one job in the band (WIZ-21.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Job {
+    /// Plays the chords: a guitar, a piano.
+    Chords,
+    /// A second chord part, or a color held under the band: an organ, a pad.
+    Color,
+    /// Answers the tune in its gaps and takes the solo.
+    Lead,
+    /// Backing voices in harmony.
+    Voices,
+    Bass,
+}
+
+/// What a hit sounds over the chord a Musician moves it onto: the root, its fifth or octave alone, the root and fifth
+/// together as a power chord, or the whole triad, low or an octave up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tone {
+    Root,
+    Fifth,
+    Octave,
+    Power,
+    Triad,
+    HighTriad,
+}
+
+/// One stroke of a player's bar: the eighth it starts on, the eighths it lasts, what it sounds and how.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Hit {
+    pub at: usize,
+    pub eighths: usize,
+    pub tone: Tone,
+    pub touch: Touch,
+}
+
+/// A hit as a subgenre's file writes it: the eighth it starts on, the eighths it lasts, its tone and its touch.
+pub const fn hit(at: usize, eighths: usize, tone: Tone, touch: Touch) -> Hit {
+    Hit {
+        at,
+        eighths,
+        tone,
+        touch,
+    }
+}
+
+/// A way of playing: a bar of hits over the home chord, which a Musician moves onto each bar's chord.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Way {
+    pub hits: &'static [Hit],
+}
+
+/// The kind of player a band member is, which sets how the player's Musician plays the ways (WIZ-21.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlayerType {
+    Anchors,
+    Busy,
+    Melodic,
+    LeavesMostOut,
+    ShowsOff,
+}
+
+/// One melodic player of a subgenre's band.
+#[derive(Debug)]
+pub struct PlayerStyle {
+    pub job: Job,
+    /// The player's track's name, a text of the strings crate.
+    pub track: &'static str,
+    /// The General MIDI sound, counted from 1.
+    pub sound: i64,
+    /// The kind of Musician that plays the ways over the chords.
+    pub musician: &'static str,
+    pub player_type: PlayerType,
+    /// The octave the ways are written in, as llamatron counts octaves.
+    pub octave: i64,
+    /// The way of each state, light to full; None where the state plays nothing.
+    pub ways: [Option<&'static Way>; STATE_COUNT],
+    /// The Energy, 1 to 10, at which the player enters each state.
+    pub enters: [i64; STATE_COUNT],
+}
+
+impl PlayerStyle {
+    /// The state the player is in at an Energy, or None where the player is out.
+    pub fn state_at(&self, energy: i64) -> Option<State> {
+        STATES
+            .iter()
+            .rev()
+            .find(|state| energy >= self.enters[state.index()])
+            .copied()
+    }
+
+    /// The way the player plays in a state, or None where the state plays nothing.
+    pub fn way_in(&self, state: State) -> Option<&'static Way> {
+        self.ways[state.index()]
+    }
+}

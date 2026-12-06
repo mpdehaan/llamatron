@@ -2,10 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A chart written into a set as an ordinary song, through the model's song builder: its scale and style, the muted
-//! `CHORDS` guide track and the band's tracks in order, each pitched player's Musician and chain, and a scene a
-//! section, marked as its kind of section, holding the guide's chords and each player's figure for the part. Every
-//! name the set already uses is left alone: a scale, pattern, generator or chain gets the next free name instead.
+//! `CHORDS` guide track, the tune's track, the band's tracks and the drum tracks in order, each melodic player's
+//! Musician playing as the player's type and touch say, and a scene a section, marked as its kind of section, holding
+//! the guide's chords, the tune, each playing member's pattern for its state, and the drums for theirs. Every name
+//! the set already uses is left alone: a scale, pattern, generator or chain gets the next free name instead.
 
+pub mod drummer;
 pub mod figure;
 pub mod fills;
 pub mod guide;
@@ -22,27 +24,35 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{ScaleKind, Section as SetSection, SongSetting, TrackSetting};
+use llamatron_names::file_format::{Section as SetSection, SongSetting, TrackSetting};
 use llamatron_names::generator_names::{
     CHORDS_FROM, MUSICIAN, MUSICIANS, PHRASING, PHRASINGS, TUNE_FROM,
 };
 use llamatron_names::{fill, spec};
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
-    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_PART_PATTERN, MSG_WIZARD_PLAYER_CHAIN, MSG_WIZARD_SCALE,
-    MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_TUNE_TRACK,
+    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN,
+    MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_PLAYER_CHAIN, MSG_WIZARD_SCALE,
+    MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN,
+    MSG_WIZARD_STRONG_STATE, MSG_WIZARD_TUNE_TRACK,
 };
 
-use crate::chart::{Chart, Section};
+use crate::band::{Job, PlayerStyle, State};
+use crate::band_choices::BandMember;
+use crate::chart::{Chart, Part, Section};
+use crate::drums::DrumTrack;
+use crate::writing::drummer::{crash, groove_on, tracks_needed};
 use crate::writing::figure::Figure;
 use crate::writing::fills::{fill_bar, Fill};
 use crate::writing::guide::guide_pattern;
 use crate::writing::phrasing::tune_phrasing;
-use crate::writing::players::{Player, Repeat, BAND};
+use crate::writing::players::{last_chord, line_figure, way_figure};
 use crate::writing::tune::tune_pattern;
 
 /// The General MIDI sound the muted guide track keeps, a pad, so that unmuting it plays its chords plainly.
 const GUIDE_SOUND: i64 = 90;
+/// How hard the lead plays its solo.
+const SOLO_STRENGTH: i64 = 104;
 
 /// A set with a chart's song added under a name; or why the set refuses it.
 pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, String> {
@@ -52,14 +62,15 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
         patterns: Vec::new(),
         chains: Vec::new(),
         tune_chain: None,
+        drum_tracks: tracks_needed(&chart.subgenre.drums),
     };
     writer.add_scale()?;
     writer
         .builder
         .set_style(chart.subgenre.genre, chart.subgenre.name);
     writer.add_tracks()?;
-    for player in BAND {
-        writer.add_musician(player)?;
+    for (place, member) in chart.band.iter().enumerate() {
+        writer.add_musician(place, member)?;
     }
     writer.add_tune_phrasing()?;
     for (index, section) in chart.sections.iter().enumerate() {
@@ -83,25 +94,35 @@ struct SceneSpot<'s> {
     leads_on: bool,
 }
 
-/// A song being written: the builder it goes through, its chart, each band pattern added so far by the name it
-/// wanted and the name it was given, each player's chain by its given name, and the tune's chain.
+/// A clip to put: the track, its kind, the pattern's name as wanted, the figure it is made from, and how often it
+/// plays.
+struct ClipPlan<'p> {
+    track: &'p str,
+    kind: TrackKind,
+    wanted: String,
+    figure: Figure,
+    repeat: i64,
+}
+
+/// A song being written: the builder it goes through, its chart, each shared pattern added so far by the name it
+/// wanted and the name it was given, each member's chain by the member's place in the band, the tune's chain, and
+/// the drum tracks the song has.
 struct SongWriter<'c> {
     builder: SongBuilder,
     chart: &'c Chart,
     patterns: Vec<(String, String)>,
-    chains: Vec<(Player, String)>,
+    chains: Vec<(usize, String)>,
     tune_chain: Option<String>,
+    drum_tracks: Vec<DrumTrack>,
 }
 
 impl SongWriter<'_> {
-    /// The song's key as a major scale of the set, and the song's scale set to it.
+    /// The song's key as a scale of the set in the song's scale, and the song's scale set to it.
     fn add_scale(&mut self) -> Result<(), String> {
-        let key = self.chart.frame.key;
-        let scale = NamedScale::of(key, ScaleKind::MAJOR).map_err(|problem| problem.message)?;
-        let fills = [
-            (fill::ROOT, key.into()),
-            (fill::KIND, ScaleKind::MAJOR.into()),
-        ];
+        let frame = self.chart.frame;
+        let kind = frame.scale.kind();
+        let scale = NamedScale::of(frame.key, kind).map_err(|problem| problem.message)?;
+        let fills = [(fill::ROOT, frame.key.into()), (fill::KIND, kind.into())];
         let scale_name = self
             .builder
             .free_name(SetSection::SCALES, &named(MSG_WIZARD_SCALE, &fills));
@@ -111,21 +132,23 @@ impl SongWriter<'_> {
         Ok(())
     }
 
-    /// The guide track, muted, the tune's track, then the band's tracks in order.
+    /// The guide track, muted, the tune's track, the band's tracks in order, then the drum tracks.
     fn add_tracks(&mut self) -> Result<(), String> {
         self.add_pitched_track(MSG_WIZARD_CHORDS_TRACK, GUIDE_SOUND)?;
         let muted = Some(Data::Bool(true));
         self.builder
             .set_track_value(MSG_WIZARD_CHORDS_TRACK, TrackSetting::MUTE, muted);
-        self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.band.tune)?;
-        for player in BAND {
-            let track = NewTrack {
-                name: player.track_name(),
+        self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.tune_sound)?;
+        for member in &self.chart.band {
+            self.add_pitched_track(member.style.track, member.sound)?;
+        }
+        for track in self.drum_tracks.clone() {
+            let new_track = NewTrack {
+                name: track.track_name(),
                 place: None,
-                kind: player.kind(),
+                kind: TrackKind::Drum,
             };
-            let instrument = player.instrument(&self.chart.subgenre.band);
-            self.builder.add_track(&track, &instrument)?;
+            self.builder.add_track(&new_track, &track.instrument())?;
         }
         Ok(())
     }
@@ -141,24 +164,25 @@ impl SongWriter<'_> {
             .add_track(&track, &Instrument::general_midi(Some(sound)))
     }
 
-    /// A pitched player's Musician, reading the guide track's chords, and the chain its clips play through.
-    fn add_musician(&mut self, player: Player) -> Result<(), String> {
-        let Some(kind) = player.musician() else {
-            return Ok(());
-        };
+    /// A member's Musician, reading the guide track's chords and giving way to the tune, set as the member's type
+    /// and touch say, and the chain its clips play through.
+    fn add_musician(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
         let Some(mut musician) = GeneratorSettings::of_kind(MUSICIAN) else {
             return Ok(());
         };
-        musician.set_written(spec::INSTRUMENT, Some(Data::text(kind)));
+        musician.set_written(spec::INSTRUMENT, Some(Data::text(member.style.musician)));
         musician.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
         musician.set_written(TUNE_FROM, Some(Data::text(MSG_WIZARD_TUNE_TRACK)));
+        for (setting, value) in &member.touch {
+            musician.set_written(setting, Some(value.clone()));
+        }
         let player_chain = PlayerChain {
             kind: MUSICIAN,
             section: MUSICIANS,
-            track: player.track_name(),
+            track: member.style.track,
         };
         let chain_name = self.add_player_chain(&player_chain, musician)?;
-        self.chains.push((player, chain_name));
+        self.chains.push((place, chain_name));
         Ok(())
     }
 
@@ -184,7 +208,21 @@ impl SongWriter<'_> {
         Ok(chain_name)
     }
 
-    /// A section's scene: the guide's chords for the section and each player's figure for its part.
+    /// The tune's Phrasing and the chain its clips play through.
+    fn add_tune_phrasing(&mut self) -> Result<(), String> {
+        let Some(phrasing) = tune_phrasing() else {
+            return Ok(());
+        };
+        let player_chain = PlayerChain {
+            kind: PHRASING,
+            section: PHRASINGS,
+            track: MSG_WIZARD_TUNE_TRACK,
+        };
+        self.tune_chain = Some(self.add_player_chain(&player_chain, phrasing)?);
+        Ok(())
+    }
+
+    /// A section's scene: the guide's chords, the tune, each playing member's clip and the drums.
     fn add_scene(&mut self, place: usize, section: &Section) -> Result<(), String> {
         let kind = section.part.section_kind();
         let fills = [
@@ -200,49 +238,10 @@ impl SongWriter<'_> {
         };
         self.put_own_pattern(&spot, MSG_WIZARD_CHORDS_TRACK, guide_pattern(section)?)?;
         self.put_tune(&spot, section)?;
-        for player in BAND {
-            self.put_player(player, section, &spot)?;
+        for member in 0..self.chart.band.len() {
+            self.put_member(member, section, &spot)?;
         }
-        Ok(())
-    }
-
-    /// A drum's clip in a section that leads into another: its groove to the last bar, which ends in the fill, as a
-    /// pattern of the section's own. Whether it put one: never for the pitched players, the crash, or the last section.
-    fn put_fill(
-        &mut self,
-        player: Player,
-        section: &Section,
-        spot: &SceneSpot<'_>,
-    ) -> Result<bool, String> {
-        if !spot.leads_on {
-            return Ok(false);
-        }
-        let groove = player
-            .figure(section.part, self.chart)
-            .map_or_else(|| Figure::of_eighths(|_| None), |(groove, _)| groove);
-        let Some(fill) = fill_bar(player, &groove, Fill::at(spot.index)) else {
-            return Ok(false);
-        };
-        let whole = groove.ending_in(section.bars().saturating_sub(1), &fill);
-        let made = whole.to_pattern(player.track_name(), player.kind())?;
-        self.put_own_pattern(spot, player.track_name(), made)?;
-        Ok(true)
-    }
-
-    /// A pattern of a section's own on a track, named for the track and the scene, played once in the scene.
-    fn put_own_pattern(
-        &mut self,
-        spot: &SceneSpot<'_>,
-        track: &str,
-        pattern: Pattern,
-    ) -> Result<(), String> {
-        let name = self.add_own_pattern(spot, track, pattern)?;
-        let clip = NewClip {
-            pattern: &name,
-            repeat: 1,
-            chains: &[],
-        };
-        self.builder.put_clip(spot.index, track, &clip)
+        self.put_drums(place, section, &spot)
     }
 
     /// A section's tune, where it has one, played once in its scene through the tune's Phrasing.
@@ -261,6 +260,128 @@ impl SongWriter<'_> {
             .put_clip(spot.index, MSG_WIZARD_TUNE_TRACK, &clip)
     }
 
+    /// A member's clip in a section where the member plays, through the member's chain.
+    fn put_member(
+        &mut self,
+        place: usize,
+        section: &Section,
+        spot: &SceneSpot<'_>,
+    ) -> Result<(), String> {
+        if !self.chart.plays(place, section) {
+            return Ok(());
+        }
+        let Some(plan) = member_plan(&self.chart.band[place], section, spot) else {
+            return Ok(());
+        };
+        let pattern = self.shared_pattern(&plan)?;
+        let chains: Vec<&str> = self
+            .chains
+            .iter()
+            .filter(|(chained, _)| *chained == place)
+            .map(|(_, name)| name.as_str())
+            .collect();
+        let clip = NewClip {
+            pattern: &pattern,
+            repeat: plan.repeat,
+            chains: &chains,
+        };
+        self.builder.put_clip(spot.index, plan.track, &clip)
+    }
+
+    /// The drums of a section: each drum track's groove for the drummer's state, and the crash where the section
+    /// lifts the song; in the ending, the last hit.
+    fn put_drums(
+        &mut self,
+        place: usize,
+        section: &Section,
+        spot: &SceneSpot<'_>,
+    ) -> Result<(), String> {
+        if section.part == Part::Ending {
+            return self.put_last_hit(spot);
+        }
+        if lifts(self.chart, place) {
+            self.put_own_figure(spot, DrumTrack::Crash, &crash())?;
+        }
+        let drums = &self.chart.subgenre.drums;
+        let state = drums.state_at(section.energy);
+        for track in self.drum_tracks.clone() {
+            let groove = groove_on(drums.bar_in(state), track);
+            let played = PlayedGroove {
+                track,
+                groove,
+                state,
+                bars: section.bars(),
+            };
+            self.put_groove(spot, played)?;
+        }
+        Ok(())
+    }
+
+    /// One drum track's clip: its groove for the section, ending in the fill where the section leads on.
+    fn put_groove(&mut self, spot: &SceneSpot<'_>, played: PlayedGroove) -> Result<(), String> {
+        let track = played.track;
+        let fill = fill_bar(track, &played.groove, Fill::at(spot.index)).filter(|_| spot.leads_on);
+        if let Some(fill) = fill {
+            let whole = played
+                .groove
+                .ending_in(played.bars.saturating_sub(1), &fill);
+            return self.put_own_figure(spot, track, &whole);
+        }
+        if played.groove.steps.iter().all(Option::is_none) {
+            return Ok(());
+        }
+        let plan = ClipPlan {
+            track: track.track_name(),
+            kind: TrackKind::Drum,
+            wanted: state_pattern_name(track.track_name(), played.state),
+            figure: played.groove,
+            repeat: played.bars as i64,
+        };
+        let pattern = self.shared_pattern(&plan)?;
+        let clip = NewClip {
+            pattern: &pattern,
+            repeat: plan.repeat,
+            chains: &[],
+        };
+        self.builder.put_clip(spot.index, plan.track, &clip)
+    }
+
+    /// The last chord's hit: the kick and the crash together, once.
+    fn put_last_hit(&mut self, spot: &SceneSpot<'_>) -> Result<(), String> {
+        self.put_own_figure(spot, DrumTrack::Crash, &crash())?;
+        let full = self.chart.subgenre.drums.bar_in(State::Full);
+        let kick = groove_on(full, DrumTrack::Kick);
+        let first_only = Figure::of_eighths(|place| kick.steps[place].filter(|_| place == 0));
+        self.put_own_figure(spot, DrumTrack::Kick, &first_only)
+    }
+
+    /// A drum figure of the section's own, played once in its scene.
+    fn put_own_figure(
+        &mut self,
+        spot: &SceneSpot<'_>,
+        track: DrumTrack,
+        figure: &Figure,
+    ) -> Result<(), String> {
+        let pattern = figure.to_pattern(track.track_name(), TrackKind::Drum)?;
+        self.put_own_pattern(spot, track.track_name(), pattern)
+    }
+
+    /// A pattern of a section's own on a track, named for the track and the scene, played once in the scene.
+    fn put_own_pattern(
+        &mut self,
+        spot: &SceneSpot<'_>,
+        track: &str,
+        pattern: Pattern,
+    ) -> Result<(), String> {
+        let name = self.add_own_pattern(spot, track, pattern)?;
+        let clip = NewClip {
+            pattern: &name,
+            repeat: 1,
+            chains: &[],
+        };
+        self.builder.put_clip(spot.index, track, &clip)
+    }
+
     /// A pattern of a section's own, added under the next free name for the track and the scene; the name it was given.
     fn add_own_pattern(
         &mut self,
@@ -275,80 +396,110 @@ impl SongWriter<'_> {
         Ok(name)
     }
 
-    /// The tune's Phrasing and the chain its clips play through.
-    fn add_tune_phrasing(&mut self) -> Result<(), String> {
-        let Some(phrasing) = tune_phrasing() else {
-            return Ok(());
-        };
-        let player_chain = PlayerChain {
-            kind: PHRASING,
-            section: PHRASINGS,
-            track: MSG_WIZARD_TUNE_TRACK,
-        };
-        self.tune_chain = Some(self.add_player_chain(&player_chain, phrasing)?);
-        Ok(())
-    }
-
-    /// A player's clip in a section's scene: a drum's groove ending in the fill where the section leads on, otherwise
-    /// the player's figure for the part, through its chain. A player who sits the part out gets no clip.
-    fn put_player(
-        &mut self,
-        player: Player,
-        section: &Section,
-        spot: &SceneSpot<'_>,
-    ) -> Result<(), String> {
-        if self.put_fill(player, section, spot)? {
-            return Ok(());
-        }
-        let Some((figure, repeat)) = player.figure(section.part, self.chart) else {
-            return Ok(());
-        };
-        let pattern = self.part_pattern(player, section, &figure)?;
-        let chains: Vec<&str> = self
-            .chains
+    /// The name of a pattern every section asking for it plays: added the first time it is asked for, under the next
+    /// free name where the set has its own.
+    fn shared_pattern(&mut self, plan: &ClipPlan<'_>) -> Result<String, String> {
+        if let Some((_, given)) = self
+            .patterns
             .iter()
-            .filter(|(chained, _)| *chained == player)
-            .map(|(_, name)| name.as_str())
-            .collect();
-        let clip = NewClip {
-            pattern: &pattern,
-            repeat: repeat.times_in(section),
-            chains: &chains,
-        };
-        self.builder
-            .put_clip(spot.index, player.track_name(), &clip)
-    }
-
-    /// The name of a player's pattern for a section's part, which every section of that part plays: the figure is
-    /// added the first time it is asked for, under the next free name where the set has its own.
-    fn part_pattern(
-        &mut self,
-        player: Player,
-        section: &Section,
-        figure: &Figure,
-    ) -> Result<String, String> {
-        let fills = [
-            (fill::NAME, player.track_name().into()),
-            (fill::PART, section.part.section_kind().into()),
-        ];
-        let wanted = named(MSG_WIZARD_PART_PATTERN, &fills);
-        if let Some((_, given)) = self.patterns.iter().find(|(asked, _)| *asked == wanted) {
+            .find(|(asked, _)| *asked == plan.wanted)
+        {
             return Ok(given.clone());
         }
-        let given = self.builder.free_name(SetSection::PATTERNS, &wanted);
-        let made = figure.to_pattern(player.track_name(), player.kind())?;
+        let given = self.builder.free_name(SetSection::PATTERNS, &plan.wanted);
+        let made = plan.figure.to_pattern(plan.track, plan.kind)?;
         self.builder.add_pattern(&given, made)?;
-        self.patterns.push((wanted, given.clone()));
+        self.patterns.push((plan.wanted.clone(), given.clone()));
         Ok(given)
     }
 }
 
-impl Repeat {
-    /// How many times a figure a bar long plays in a section.
-    fn times_in(self, section: &Section) -> i64 {
+/// A drum track's groove in a section: the track, the bar it strikes, the drummer's state and the section's bars.
+struct PlayedGroove {
+    track: DrumTrack,
+    groove: Figure,
+    state: State,
+    bars: usize,
+}
+
+/// What a member plays in a section: the last chord in the ending, the solo where the lead takes one, otherwise the
+/// way of the member's state; None where that state plays nothing.
+fn member_plan(
+    member: &BandMember,
+    section: &Section,
+    spot: &SceneSpot<'_>,
+) -> Option<ClipPlan<'static>> {
+    let style = member.style;
+    if section.part == Part::Ending {
+        return Some(last_chord_plan(style));
+    }
+    if section.part == Part::Solo && style.job == Job::Lead {
+        return Some(solo_plan(style, section, spot));
+    }
+    let state = style.state_at(section.energy).unwrap_or(State::Light);
+    Some(ClipPlan {
+        track: style.track,
+        kind: TrackKind::Normal,
+        wanted: state_pattern_name(style.track, state),
+        figure: way_figure(style.way_in(state)?, style.octave),
+        repeat: section.bars() as i64,
+    })
+}
+
+/// A player's last chord, struck once.
+fn last_chord_plan(style: &PlayerStyle) -> ClipPlan<'static> {
+    let fills = [(fill::NAME, style.track.into())];
+    ClipPlan {
+        track: style.track,
+        kind: TrackKind::Normal,
+        wanted: named(MSG_WIZARD_LAST_CHORD_PATTERN, &fills),
+        figure: last_chord(style),
+        repeat: 1,
+    }
+}
+
+/// The lead's solo in a section, a pattern of the section's own.
+fn solo_plan(style: &PlayerStyle, section: &Section, spot: &SceneSpot<'_>) -> ClipPlan<'static> {
+    let fills = [
+        (fill::NAME, style.track.into()),
+        (fill::SCENE, spot.scene.into()),
+    ];
+    ClipPlan {
+        track: style.track,
+        kind: TrackKind::Normal,
+        wanted: named(MSG_WIZARD_SECTION_PATTERN, &fills),
+        figure: line_figure(&section.solo, section.bars(), SOLO_STRENGTH),
+        repeat: 1,
+    }
+}
+
+/// Whether a section lifts the song, so that the drums land it with the crash: a chorus, a solo, or a section louder
+/// than the one before it.
+fn lifts(chart: &Chart, place: usize) -> bool {
+    let section = &chart.sections[place];
+    let louder = place
+        .checked_sub(1)
+        .is_some_and(|before| chart.sections[before].energy < section.energy);
+    louder || matches!(section.part, Part::Chorus | Part::Solo)
+}
+
+/// The name a track's pattern for a state wants.
+fn state_pattern_name(track: &str, state: State) -> String {
+    let fills = [
+        (fill::NAME, track.into()),
+        (fill::STATE, state.word().into()),
+    ];
+    named(MSG_WIZARD_STATE_PATTERN, &fills)
+}
+
+impl State {
+    /// The state's word in a pattern's name.
+    fn word(self) -> &'static str {
         match self {
-            Repeat::EveryBar => section.bars() as i64,
-            Repeat::Once => 1,
+            State::Light => MSG_WIZARD_LIGHT_STATE,
+            State::Medium => MSG_WIZARD_MEDIUM_STATE,
+            State::Strong => MSG_WIZARD_STRONG_STATE,
+            State::Full => MSG_WIZARD_FULL_STATE,
         }
     }
 }

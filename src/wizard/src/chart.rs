@@ -2,20 +2,23 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The chart: one plan of the song that every player reads (WIZ-56). It is written in one order, each step reading only
-//! the steps before it: the frame (tempo and key), the loops, the main idea over the chorus's first chords, then each
-//! section of the form with its chords, a chord to a bar, and its tune.
+//! the steps before it: the scale and the form, the loops of each kind of section, the main idea over the chorus's
+//! first chords, the key chosen for the main idea's peak, each section's Energy from the arc, then each section with
+//! its chords, a chord to a bar, and its tune, and last the band and the tempo.
 
-use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::file_format::SectionKind;
 
+use crate::band_choices::{BandMember, PlayerChoice};
 use crate::draws::{Draws, Source};
-use crate::form::FORM;
+use crate::energy::{Arc, EnergyPlan};
+use crate::form::FormSection;
 use crate::harmony::{chords_of, Loops};
-use crate::key_choice::{place_peak, Placement};
+use crate::key_choice::{place_peak, PeakSearch, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
-use crate::melody::tune_of;
-use crate::subgenre::{KickBar, Subgenre};
+use crate::melody::{solo_line, tune_of, TuneContext};
+use crate::subgenre::{ScaleHarmony, Subgenre};
 
 /// The bars the main idea spans.
 const MAIN_IDEA_BARS: usize = 2;
@@ -25,9 +28,23 @@ const MAIN_IDEA_BARS: usize = 2;
 pub enum Part {
     Intro,
     Verse,
+    PreChorus,
     Chorus,
+    Bridge,
+    Solo,
     Ending,
 }
+
+/// The kinds of section a person may give a section, in the order a song meets them.
+pub const PARTS: [Part; 7] = [
+    Part::Intro,
+    Part::Verse,
+    Part::PreChorus,
+    Part::Chorus,
+    Part::Bridge,
+    Part::Solo,
+    Part::Ending,
+];
 
 impl Part {
     /// The kind of section a scene of this part is marked as.
@@ -35,13 +52,17 @@ impl Part {
         match self {
             Part::Intro => SectionKind::INTRO,
             Part::Verse => SectionKind::VERSE,
+            Part::PreChorus => SectionKind::PRE_CHORUS,
             Part::Chorus => SectionKind::CHORUS,
+            Part::Bridge => SectionKind::BRIDGE,
+            Part::Solo => SectionKind::SOLO,
             Part::Ending => SectionKind::ENDING,
         }
     }
 }
 
-/// A section of the song: its part, which statement of that part it is (counted from 1), and its chords, a bar each.
+/// A section of the song: its part, which statement of that part it is (counted from 1), its chords, a bar each, its
+/// tune, its Energy, and whether each player of the band plays in it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Section {
     pub part: Part,
@@ -49,6 +70,11 @@ pub struct Section {
     pub chords: Vec<Numeral>,
     /// The section's tune, each note placed from the section's start.
     pub tune: Vec<TuneNote>,
+    /// The lead's line in a solo, placed as the tune is; empty in every other kind of section.
+    pub solo: Vec<TuneNote>,
+    pub energy: i64,
+    /// For each player of the band, in the band's order, a person's choice of whether the player plays here.
+    pub plays: Vec<Option<bool>>,
 }
 
 impl Section {
@@ -57,55 +83,164 @@ impl Section {
     }
 }
 
-/// What a person chose, or left to the subgenre: the subgenre, the seed, and a key and a tempo where given.
-pub struct Choices {
-    pub subgenre: &'static Subgenre,
-    pub seed: i64,
-    pub key: Option<&'static str>,
-    pub tempo: Option<i64>,
+/// A section of a person's own form: its kind and bars, and its Energy and its players where a person chose them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnSection {
+    pub section: FormSection,
+    pub energy: Option<i64>,
+    pub plays: Vec<Option<bool>>,
 }
 
-/// The tempo and key the whole song keeps.
+impl OwnSection {
+    pub fn of(section: FormSection) -> OwnSection {
+        OwnSection {
+            section,
+            energy: None,
+            plays: Vec::new(),
+        }
+    }
+}
+
+/// What a person chose, or left to the subgenre: the subgenre, the seed, and each choice where made.
+#[derive(Clone)]
+pub struct Choices {
+    subgenre: &'static Subgenre,
+    seed: i64,
+    key: Option<&'static str>,
+    tempo: Option<i64>,
+    scale: Option<KeyScale>,
+    form: Option<Vec<OwnSection>>,
+    arc: Option<Arc>,
+    contrast: Option<i64>,
+    players: Vec<PlayerChoice>,
+}
+
+impl Choices {
+    /// Choices that leave everything to the subgenre.
+    pub fn new(subgenre: &'static Subgenre, seed: i64) -> Choices {
+        Choices {
+            subgenre,
+            seed,
+            key: None,
+            tempo: None,
+            scale: None,
+            form: None,
+            arc: None,
+            contrast: None,
+            players: vec![PlayerChoice::default(); subgenre.players.len()],
+        }
+    }
+
+    pub fn subgenre(&self) -> &'static Subgenre {
+        self.subgenre
+    }
+
+    pub fn seed(&self) -> i64 {
+        self.seed
+    }
+
+    pub fn key(&self) -> Option<&'static str> {
+        self.key
+    }
+
+    pub fn set_key(&mut self, key: Option<&'static str>) {
+        self.key = key;
+    }
+
+    pub fn tempo(&self) -> Option<i64> {
+        self.tempo
+    }
+
+    pub fn set_tempo(&mut self, tempo: Option<i64>) {
+        self.tempo = tempo;
+    }
+
+    pub fn scale(&self) -> Option<KeyScale> {
+        self.scale
+    }
+
+    pub fn set_scale(&mut self, scale: Option<KeyScale>) {
+        self.scale = scale;
+    }
+
+    /// A person's own form, where one was made.
+    pub fn form(&self) -> Option<&[OwnSection]> {
+        self.form.as_deref()
+    }
+
+    pub fn set_form(&mut self, form: Option<Vec<OwnSection>>) {
+        self.form = form;
+    }
+
+    pub fn arc(&self) -> Option<Arc> {
+        self.arc
+    }
+
+    pub fn set_arc(&mut self, arc: Option<Arc>) {
+        self.arc = arc;
+    }
+
+    pub fn contrast(&self) -> Option<i64> {
+        self.contrast
+    }
+
+    pub fn set_contrast(&mut self, contrast: Option<i64>) {
+        self.contrast = contrast;
+    }
+
+    /// A person's choices about each player of the subgenre's band, in the band's order.
+    pub fn players(&self) -> &[PlayerChoice] {
+        &self.players
+    }
+
+    /// The choices about one player, to change.
+    pub fn player_mut(&mut self, place: usize) -> Option<&mut PlayerChoice> {
+        self.players.get_mut(place)
+    }
+}
+
+/// The tempo, key and scale the whole song keeps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Frame {
     pub tempo: i64,
     pub key: &'static str,
+    pub scale: KeyScale,
 }
 
 /// The song's plan.
 pub struct Chart {
     pub subgenre: &'static Subgenre,
     pub frame: Frame,
-    pub kick_bar: &'static KickBar,
     pub main_idea: MainIdea,
     pub sections: Vec<Section>,
+    /// The band as the song plays it, in the subgenre's order.
+    pub band: Vec<BandMember>,
 }
 
 impl Chart {
     /// The chart of a song, written from the choices: the same choices give the same chart.
     pub fn write(choices: &Choices) -> Chart {
         let draws = Draws::new(choices.seed);
-        let subgenre = choices.subgenre;
-        let loops = loops_of(subgenre, &draws);
-        let kick_bar = subgenre.kick_bars.draw(&mut draws.from(Source::KickBar));
+        let harmony = harmony_of(choices, &draws);
+        let loops = loops_of(harmony, &draws);
         let written = choose_main_idea(&loops.chorus[..MAIN_IDEA_BARS], &draws);
-        let placement = placement_of(choices, &written, &draws);
-        let main_idea = MainIdea {
-            notes: moved(&written.notes, placement.steps()),
+        let placement = placement_of(choices, harmony.scale, &written, &draws);
+        let context = TuneContext {
+            main_idea: &written,
+            draws: &draws,
         };
-        let mut sections = sections_of(&loops, &written, &draws);
-        for section in &mut sections {
-            section.tune = moved(&section.tune, placement.steps());
-        }
         Chart {
-            subgenre,
+            subgenre: choices.subgenre,
             frame: Frame {
                 tempo: tempo_of(choices, &draws),
                 key: placement.key,
+                scale: harmony.scale,
             },
-            kick_bar,
-            main_idea,
-            sections,
+            main_idea: MainIdea {
+                notes: moved(&written.notes, placement.steps()),
+            },
+            sections: song_sections(choices, &loops, &context, placement),
+            band: band_of(choices),
         }
     }
 
@@ -113,34 +248,87 @@ impl Chart {
     pub fn bars(&self) -> usize {
         self.sections.iter().map(Section::bars).sum()
     }
+
+    /// Whether a player of the band plays in a section: a person's choice for the section where made, else the
+    /// player's own, and then only where the section's Energy reaches the player's first state.
+    pub fn plays(&self, player: usize, section: &Section) -> bool {
+        let Some(member) = self.band.get(player) else {
+            return false;
+        };
+        match section.plays.get(player).copied().flatten() {
+            Some(chosen) => chosen,
+            None => member.is_in && member.style.state_at(section.energy).is_some(),
+        }
+    }
+}
+
+/// The scale a person chose where the style has it, else one drawn by its share, with its chords.
+fn harmony_of(choices: &Choices, draws: &Draws) -> &'static ScaleHarmony {
+    let subgenre = choices.subgenre;
+    choices
+        .scale
+        .and_then(|scale| subgenre.harmony_in(scale))
+        .unwrap_or_else(|| subgenre.harmony.draw(&mut draws.from(Source::Scale)))
+}
+
+/// A person's own form, else one of the subgenre's drawn by its share.
+fn form_of(choices: &Choices, draws: &Draws) -> Vec<OwnSection> {
+    if let Some(own) = &choices.form {
+        return own.clone();
+    }
+    let drawn = choices.subgenre.forms.draw(&mut draws.from(Source::Form));
+    drawn.iter().copied().map(OwnSection::of).collect()
+}
+
+/// Each section's Energy: a person's where chosen, else the arc's.
+fn energies_of(choices: &Choices, form: &[OwnSection]) -> Vec<i64> {
+    let subgenre = choices.subgenre;
+    let sections: Vec<FormSection> = form.iter().map(|own| own.section).collect();
+    let plan = EnergyPlan {
+        form: &sections,
+        levels: &subgenre.energy,
+        arc: choices.arc.unwrap_or_else(|| subgenre.usual_arc()),
+        contrast: choices.contrast.unwrap_or(subgenre.energy.contrast),
+    };
+    plan.energies()
+        .into_iter()
+        .zip(form)
+        .map(|(planned, own)| own.energy.unwrap_or(planned))
+        .collect()
 }
 
 /// The key, and the octaves the tune moves by, that put the main idea's peak in the singer's high window.
-fn placement_of(choices: &Choices, written: &MainIdea, draws: &Draws) -> Placement {
+fn placement_of(
+    choices: &Choices,
+    scale: KeyScale,
+    written: &MainIdea,
+    draws: &Draws,
+) -> Placement {
     let peak = written
         .notes
         .iter()
         .map(|note| note.step)
         .max()
         .unwrap_or(0);
-    place_peak(
-        choices.subgenre,
-        choices.key,
+    let search = PeakSearch {
+        subgenre: choices.subgenre,
+        chosen: choices.key,
         peak,
-        &mut draws.from(Source::Key),
-    )
+        scale,
+    };
+    place_peak(&search, &mut draws.from(Source::Key))
 }
 
-/// The verse's and the chorus's loops, drawn from the subgenre's, and the chord that sets the chorus up.
-fn loops_of(subgenre: &'static Subgenre, draws: &Draws) -> Loops {
+/// The loops of each kind of section, drawn from the scale's, and the chord that sets a chorus up.
+fn loops_of(harmony: &'static ScaleHarmony, draws: &Draws) -> Loops {
     Loops {
-        verse: subgenre
-            .verse_loops
-            .draw(&mut draws.from(Source::VerseLoop)),
-        chorus: subgenre
-            .chorus_loops
-            .draw(&mut draws.from(Source::ChorusLoop)),
-        approach: subgenre.approach_into_chorus,
+        verse: harmony.verse.draw(&mut draws.from(Source::VerseLoop)),
+        pre_chorus: harmony
+            .pre_chorus
+            .draw(&mut draws.from(Source::PreChorusLoop)),
+        chorus: harmony.chorus.draw(&mut draws.from(Source::ChorusLoop)),
+        bridge: harmony.bridge.draw(&mut draws.from(Source::BridgeLoop)),
+        approach: harmony.approach,
     }
 }
 
@@ -155,6 +343,17 @@ fn tempo_of(choices: &Choices, draws: &Draws) -> i64 {
     })
 }
 
+/// The band: each of the subgenre's players with the person's choices laid over it.
+fn band_of(choices: &Choices) -> Vec<BandMember> {
+    choices
+        .subgenre
+        .players
+        .iter()
+        .zip(&choices.players)
+        .map(|(style, choice)| BandMember::of(style, choice))
+        .collect()
+}
+
 /// Notes moved by a number of scale steps.
 fn moved(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
     notes
@@ -166,24 +365,61 @@ fn moved(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
         .collect()
 }
 
+/// The song's sections: the form's, each with its chords, tune and Energy, the tunes placed for the main idea's peak.
+fn song_sections(
+    choices: &Choices,
+    loops: &Loops,
+    context: &TuneContext<'_>,
+    placement: Placement,
+) -> Vec<Section> {
+    let form = form_of(choices, context.draws);
+    let mut sections = sections_of(&form, loops, context);
+    place_sections(
+        &mut sections,
+        &energies_of(choices, &form),
+        placement.steps(),
+    );
+    sections
+}
+
+/// Each section given its Energy, and its tune and solo moved by the steps that place the main idea's peak.
+fn place_sections(sections: &mut [Section], energies: &[i64], steps: i64) {
+    for (section, energy) in sections.iter_mut().zip(energies) {
+        section.energy = *energy;
+        section.tune = moved(&section.tune, steps);
+        section.solo = moved(&section.solo, steps);
+    }
+}
+
 /// Every section of the form, in order, each numbered among its part's and given its chords and its tune.
-fn sections_of(loops: &Loops, main_idea: &MainIdea, draws: &Draws) -> Vec<Section> {
+fn sections_of(form: &[OwnSection], loops: &Loops, context: &TuneContext<'_>) -> Vec<Section> {
     let mut sections: Vec<Section> = Vec::new();
-    for (place, (part, bars)) in FORM.iter().enumerate() {
-        let next = FORM.get(place + 1).map(|(next, _)| *next);
-        let number = sections
-            .iter()
-            .filter(|section| section.part == *part)
-            .count() as i64
-            + 1;
-        let chords = chords_of(*part, *bars, next, loops);
-        let tune = tune_of(*part, &chords, main_idea, draws);
+    for (place, own) in form.iter().enumerate() {
+        let part = own.section.part;
+        let next = form.get(place + 1).map(|next| next.section.part);
+        let chords = chords_of(part, own.section.bars, next, loops);
         sections.push(Section {
-            part: *part,
-            number,
+            part,
+            number: number_of(&sections, part),
+            tune: tune_of(part, &chords, context),
+            solo: solo_of(part, &chords, context.main_idea),
             chords,
-            tune,
+            energy: 0,
+            plays: own.plays.clone(),
         });
     }
     sections
+}
+
+/// Which statement of its part a section is, counted from 1, after the sections before it.
+fn number_of(before: &[Section], part: Part) -> i64 {
+    before.iter().filter(|section| section.part == part).count() as i64 + 1
+}
+
+/// The lead's line in a solo, and nothing in any other kind of section.
+fn solo_of(part: Part, chords: &[Numeral], idea: &MainIdea) -> Vec<TuneNote> {
+    match part {
+        Part::Solo => solo_line(chords, idea),
+        _ => Vec::new(),
+    }
 }

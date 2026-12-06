@@ -44,14 +44,65 @@ const VERSE_MOVES: [i64; 5] = [-1, 0, 0, 1, -1];
 /// The eighths of the half bar whose start is a strong beat.
 const EIGHTHS_IN_A_STRONG_BEAT: usize = 4;
 
-/// A section's tune, its notes placed from the section's start, over its chords a bar each.
-pub fn tune_of(part: Part, chords: &[Numeral], idea: &MainIdea, draws: &Draws) -> Vec<TuneNote> {
+/// What every section's tune is written from: the main idea, and the song's draws.
+pub struct TuneContext<'c> {
+    pub main_idea: &'c MainIdea,
+    pub draws: &'c Draws,
+}
+
+/// How far under the hook's peak each kind of reciting line stays, in scale steps: the verse a third, the pre-chorus
+/// a step, climbing toward the chorus, and the bridge reaching the peak itself, for contrast.
+const PRE_CHORUS_UNDER_PEAK: i64 = 1;
+const BRIDGE_UNDER_PEAK: i64 = 0;
+
+/// A section's tune, its notes placed from the section's start, over its chords a bar each. A solo has none: the
+/// lead plays it.
+pub fn tune_of(part: Part, chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
+    let idea = context.main_idea;
     match part {
         Part::Intro => repeated_hook(chords.len(), idea),
         Part::Chorus => chorus_tune(chords, idea),
-        Part::Verse => verse_tune(chords, idea, &mut draws.from(Source::VerseTune)),
+        Part::Verse => reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK),
+        Part::PreChorus => reciting_tune(
+            chords,
+            context,
+            Source::PreChorusTune,
+            PRE_CHORUS_UNDER_PEAK,
+        ),
+        Part::Bridge => reciting_tune(chords, context, Source::BridgeTune, BRIDGE_UNDER_PEAK),
+        Part::Solo => Vec::new(),
         Part::Ending => held_home(idea),
     }
+}
+
+/// A reciting tune drawn from its own source, kept a number of scale steps under the hook's peak.
+fn reciting_tune(
+    chords: &[Numeral],
+    context: &TuneContext<'_>,
+    source: Source,
+    under_peak: i64,
+) -> Vec<TuneNote> {
+    let ceiling = peak_of(context.main_idea) - under_peak;
+    reciting_line(chords, ceiling, &mut context.draws.from(source))
+}
+
+/// How far each line of a solo climbs above the one before, in scale steps.
+const SOLO_CLIMB: i64 = 1;
+
+/// The solo the lead plays (WIZ-55, the first of its layers): the hook stated, then stated again a step higher each
+/// line, each line's strong notes settled on the chord under them, the last line landing home.
+pub fn solo_line(chords: &[Numeral], idea: &MainIdea) -> Vec<TuneNote> {
+    let lines = chords.len() / LINE_BARS;
+    let mut notes = Vec::new();
+    for line in 0..lines {
+        let mut stated = moved(&idea.notes, line, line as i64 * SOLO_CLIMB);
+        settle(&mut stated, chords);
+        if line + 1 == lines {
+            land_home(&mut stated);
+        }
+        notes.extend(stated);
+    }
+    notes
 }
 
 /// The hook stated in every line.
@@ -80,13 +131,12 @@ fn chorus_tune(chords: &[Numeral], idea: &MainIdea) -> Vec<TuneNote> {
     notes
 }
 
-/// The verse: each line in the verse's own rhythm, reciting under the hook's peak, mostly by step.
-fn verse_tune(
+/// A reciting tune: each line in the verse's own rhythm, never over a ceiling, mostly by step.
+fn reciting_line(
     chords: &[Numeral],
-    idea: &MainIdea,
+    ceiling: i64,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let ceiling = verse_ceiling(idea);
     let first_tones = chords
         .first()
         .map(|chord| chord.tones_in_key())
@@ -103,16 +153,14 @@ fn verse_tune(
     notes
 }
 
-/// The highest step the verse may reach: a third under the hook's peak.
-fn verse_ceiling(idea: &MainIdea) -> i64 {
+/// The hook's highest step, or the singer's middle home note where the hook has none.
+fn peak_of(idea: &MainIdea) -> i64 {
     let middle = step_of(HOME_DEGREE, MIDDLE_OCTAVE);
-    let peak = idea
-        .notes
+    idea.notes
         .iter()
         .map(|note| note.step)
         .max()
-        .unwrap_or(middle);
-    peak - VERSE_UNDER_PEAK
+        .unwrap_or(middle)
 }
 
 /// One line of the verse in its own rhythm, each note a drawn move from the last, never over the ceiling.

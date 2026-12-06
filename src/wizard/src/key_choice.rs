@@ -8,7 +8,7 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::values::tables::note::SEMITONES_ABOVE_C;
-use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
+use llamatron_music_theory::numeral::{KeyScale, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::midi_of;
 use llamatron_names::pairs::lookup;
 
@@ -35,35 +35,41 @@ impl Placement {
     }
 }
 
+/// What a key is chosen for: the subgenre's keys, the key a person chose if any, the main idea's peak as a scale
+/// step, and the scale the song is in.
+pub struct PeakSearch<'s> {
+    pub subgenre: &'s Subgenre,
+    pub chosen: Option<&'static str>,
+    pub peak: i64,
+    pub scale: KeyScale,
+}
+
 /// The key and octave for a peak: the person's key where chosen, else one of the subgenre's keys whose peak can land
 /// in the window, drawn by its share; the octave nearest the window where no key's can.
-pub fn place_peak(
-    subgenre: &Subgenre,
-    chosen: Option<&'static str>,
-    peak: i64,
-    generator: &mut MersenneTwister,
-) -> Placement {
-    if let Some(key) = chosen {
-        return Placement {
-            key,
-            octaves: nearest_octaves(key, peak),
-        };
-    }
-    let fitting: Vec<&Share<&'static str>> = subgenre
-        .keys
-        .entries()
-        .iter()
-        .filter(|share| octaves_into_window(share.value, peak).is_some())
-        .collect();
-    let key = if fitting.is_empty() {
-        *subgenre.keys.draw(generator)
-    } else {
-        drawn(&fitting, generator)
+pub fn place_peak(search: &PeakSearch<'_>, generator: &mut MersenneTwister) -> Placement {
+    let key = match search.chosen {
+        Some(key) => key,
+        None => fitting_key(search, generator),
     };
     Placement {
         key,
-        octaves: nearest_octaves(key, peak),
+        octaves: search.nearest_octaves(key),
     }
+}
+
+/// One of the subgenre's keys whose peak can land in the window, drawn by its share, or any of them where none can.
+fn fitting_key(search: &PeakSearch<'_>, generator: &mut MersenneTwister) -> &'static str {
+    let fitting: Vec<&Share<&'static str>> = search
+        .subgenre
+        .keys
+        .entries()
+        .iter()
+        .filter(|share| search.octaves_into_window(share.value).is_some())
+        .collect();
+    if fitting.is_empty() {
+        return search.subgenre.keys.draw(generator);
+    }
+    drawn(&fitting, generator)
 }
 
 /// One key drawn from a list by its share.
@@ -77,22 +83,28 @@ fn drawn(fitting: &[&Share<&'static str>], generator: &mut MersenneTwister) -> &
     fitting[place].value
 }
 
-/// The octaves that move a peak into the window in a key, or None where no octave does.
-fn octaves_into_window(key: &str, peak: i64) -> Option<i64> {
-    let tonic = lookup(SEMITONES_ABOVE_C, &key).copied().unwrap_or(0);
-    (-OCTAVES_TRIED..=OCTAVES_TRIED).find(|octaves| {
-        (PEAK_LOWEST..=PEAK_HIGHEST).contains(&midi_of(peak + octaves * DEGREES_IN_A_SCALE, tonic))
-    })
-}
-
-/// The octaves that bring a peak nearest the window in a key: into it where it fits, else closest to its middle.
-fn nearest_octaves(key: &str, peak: i64) -> i64 {
-    if let Some(octaves) = octaves_into_window(key, peak) {
-        return octaves;
+impl PeakSearch<'_> {
+    /// The MIDI note the peak sounds in a key, moved by a number of octaves.
+    fn peak_midi(&self, key: &str, octaves: i64) -> i64 {
+        let tonic = lookup(SEMITONES_ABOVE_C, &key).copied().unwrap_or(0);
+        midi_of(self.peak + octaves * DEGREES_IN_A_SCALE, tonic, self.scale)
     }
-    let tonic = lookup(SEMITONES_ABOVE_C, &key).copied().unwrap_or(0);
-    let middle = (PEAK_LOWEST + PEAK_HIGHEST) / 2;
-    (-OCTAVES_TRIED..=OCTAVES_TRIED)
-        .min_by_key(|octaves| (midi_of(peak + octaves * DEGREES_IN_A_SCALE, tonic) - middle).abs())
-        .unwrap_or(0)
+
+    /// The octaves that move the peak into the window in a key, or None where no octave does.
+    fn octaves_into_window(&self, key: &str) -> Option<i64> {
+        (-OCTAVES_TRIED..=OCTAVES_TRIED)
+            .find(|octaves| (PEAK_LOWEST..=PEAK_HIGHEST).contains(&self.peak_midi(key, *octaves)))
+    }
+
+    /// The octaves that bring the peak nearest the window in a key: into it where it fits, else closest to its
+    /// middle.
+    fn nearest_octaves(&self, key: &str) -> i64 {
+        if let Some(octaves) = self.octaves_into_window(key) {
+            return octaves;
+        }
+        let middle = (PEAK_LOWEST + PEAK_HIGHEST) / 2;
+        (-OCTAVES_TRIED..=OCTAVES_TRIED)
+            .min_by_key(|octaves| (self.peak_midi(key, *octaves) - middle).abs())
+            .unwrap_or(0)
+    }
 }

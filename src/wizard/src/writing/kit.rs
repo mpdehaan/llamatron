@@ -6,6 +6,8 @@
 
 use llamatron_model::values::tables::note::NoteName;
 
+use crate::drums::Drum;
+
 /// A piece of the kit as a note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KitPiece {
@@ -14,38 +16,49 @@ pub struct KitPiece {
     pub octave: i64,
 }
 
-pub const KICK: KitPiece = KitPiece {
-    name: NoteName::C,
-    sharp: false,
-    octave: 3,
-};
-pub const SNARE: KitPiece = KitPiece {
-    name: NoteName::D,
-    sharp: false,
-    octave: 3,
-};
-pub const CLOSED_HAT: KitPiece = KitPiece {
-    name: NoteName::F,
-    sharp: true,
-    octave: 3,
-};
-pub const HIGH_TOM: KitPiece = KitPiece {
-    name: NoteName::D,
-    sharp: false,
-    octave: 4,
-};
-pub const MIDDLE_TOM: KitPiece = KitPiece {
-    name: NoteName::B,
-    sharp: false,
-    octave: 3,
-};
-pub const LOW_TOM: KitPiece = KitPiece {
-    name: NoteName::A,
-    sharp: false,
-    octave: 3,
-};
-pub const CRASH: KitPiece = KitPiece {
-    name: NoteName::C,
-    sharp: true,
-    octave: 4,
-};
+/// The octaves the kit's pieces fall in.
+const LOW_OCTAVE: i64 = 3;
+const HIGH_OCTAVE: i64 = 4;
+
+const fn piece(name: &'static str, sharp: bool, octave: i64) -> KitPiece {
+    KitPiece {
+        name,
+        sharp,
+        octave,
+    }
+}
+
+pub const KICK: KitPiece = piece(NoteName::C, false, LOW_OCTAVE);
+pub const SIDE_STICK: KitPiece = piece(NoteName::C, true, LOW_OCTAVE);
+pub const SNARE: KitPiece = piece(NoteName::D, false, LOW_OCTAVE);
+pub const CLAP: KitPiece = piece(NoteName::D, true, LOW_OCTAVE);
+pub const CLOSED_HAT: KitPiece = piece(NoteName::F, true, LOW_OCTAVE);
+pub const LOW_TOM: KitPiece = piece(NoteName::A, false, LOW_OCTAVE);
+pub const OPEN_HAT: KitPiece = piece(NoteName::A, true, LOW_OCTAVE);
+pub const MIDDLE_TOM: KitPiece = piece(NoteName::B, false, LOW_OCTAVE);
+pub const CRASH: KitPiece = piece(NoteName::C, true, HIGH_OCTAVE);
+pub const HIGH_TOM: KitPiece = piece(NoteName::D, false, HIGH_OCTAVE);
+pub const RIDE: KitPiece = piece(NoteName::D, true, HIGH_OCTAVE);
+pub const TAMBOURINE: KitPiece = piece(NoteName::F, true, HIGH_OCTAVE);
+pub const COWBELL: KitPiece = piece(NoteName::G, true, HIGH_OCTAVE);
+
+impl Drum {
+    /// The note the piece sounds.
+    pub fn piece(self) -> KitPiece {
+        match self {
+            Drum::Kick => KICK,
+            Drum::Snare => SNARE,
+            Drum::SideStick => SIDE_STICK,
+            Drum::Clap => CLAP,
+            Drum::ClosedHat => CLOSED_HAT,
+            Drum::OpenHat => OPEN_HAT,
+            Drum::Ride => RIDE,
+            Drum::Crash => CRASH,
+            Drum::HighTom => HIGH_TOM,
+            Drum::MiddleTom => MIDDLE_TOM,
+            Drum::LowTom => LOW_TOM,
+            Drum::Tambourine => TAMBOURINE,
+            Drum::Cowbell => COWBELL,
+        }
+    }
+}

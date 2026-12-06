@@ -294,73 +294,76 @@ from the chord dataset. (measured, practice)
 
 The song wizard's first subgenre, under the fourteen headings every subgenre
 research note uses. Each statement says how it is known: measured (from the
-chord dataset, by tag), practice (what players and arrangers of the style say
-and do) or judgment (Claude's reading where neither settles it). Nothing of the
-style's melodies can be measured: no public-domain arena rock exists.
+chord dataset, by tag), practice (a named source says it) or judgment
+(Claude's own understanding). No source is named here, so every statement is
+judgment (SW18). Nothing of the style's melodies can be measured: no
+public-domain arena rock exists. The style's own sound comes first: heavy
+guitars, a big kit and a sung anthem over them, never a pop song played on
+rock instruments.
 
-1. **What it is, and what identifies the style.** Rock built to fill a large
-   room: a sung chorus the crowd can sing back, the band layered toward it, a
-   big backbeat with a long echo on the snare, guitars and keyboards side by
-   side. What identifies it: the hook stated before the first verse; a
-   pre-chorus that holds the dominant or rises; a chorus a step brighter and
-   wider than the verse; a melodic guitar solo; a big finish. (practice)
+1. **What it is, and what identifies the style.** Hard-edged rock built to
+   fill a large room. Distorted guitars play power chords, palm-muted and
+   chugging in the verse and ringing open in the chorus. A loud backbeat
+   carries a long echo on the snare. A chorus is built to be sung back by a
+   crowd. What identifies it: the guitar's two ways of playing; the hook
+   stated before the first verse; a pre-chorus that climbs; a chorus wider and
+   fuller than the verse by who plays and how, never by loudness alone; a
+   melodic guitar solo; a big finish on one struck, ringing chord. (judgment)
 2. **Who leads.** Chord-led and sung. The voice carries the main idea; a
-   keyboard or guitar figure may open the song and return between sections,
-   but it never outweighs the chorus. (practice)
-3. **Moods it has.** Bright and triumphant most often; yearning and
-   bittersweet next; defiant now and then. Rarely dark, never playful.
-   (practice, judgment)
+   guitar figure may open the song and return between sections, but it never
+   outweighs the chorus. (judgment)
+3. **Moods it has.** Triumphant and defiant most often; yearning next; dark
+   now and then in a minor key. Never playful or cute. (judgment)
 4. **Forms.** Intro, verse, pre-chorus, chorus, verse, pre-chorus, chorus,
-   solo or bridge, chorus, chorus, ending. The intro states the hook in eight
-   of ten songs; a pre-chorus in about two of three; a solo in about half; the
-   last chorus doubled, often a key higher. Sections of eight bars, verses of
-   eight or sixteen. (practice; the shares are judgment until
-   measured)
-5. **Harmony.** Major keys in about three songs of four. Loops of four chords:
-   I V vi IV, I IV vi V, vi IV I V, I bVII IV I. bVII in about a third of major
-   songs, borrowed iv rarely. The pre-chorus climbs (IV V, ii V, vi IV V) or
-   holds V; the chorus arrives on I or IV on its first bar. A chord to a bar,
-   two to a bar at the end of a phrase. Triads and power chords; no sevenths
-   but the dominant's. (practice; the shares are judgment until the chord
-   dataset is measured for the tag)
-6. **Tempo and feel.** Straight eighths, 110 to 145, anthems about 120 to 135;
-   the half-time chorus now and then. On the grid with a heavy backbeat, the
-   snare a hair late. (practice)
-7. **Groove.** Kick on 1 and 3 with an eighth push before 3 or 1; snare on 2
-   and 4, loud; eighth-note hats in the verse, the ride or open hats in the
-   chorus; a crash on every section's first beat; fills round the toms into
-   each chorus, a snare roll into the last. (practice)
-8. **The bass.** Eighth-note roots locked to the kick, a passing note into
-   each chord change; in the verse sparser, in the chorus driving eighths.
-   (practice)
-9. **Chord players.** A distorted guitar with power chords, palm-muted eighths
-   in the verse, open ringing chords in the chorus; keys holding chords or a
-   synth pad underneath, a piano figure in the intro or the verse.
-   (practice)
+   solo or bridge, chorus, chorus, ending. The intro states the hook; a
+   pre-chorus in about two songs of three; a solo in about half; the last
+   chorus doubled. Sections of eight bars, verses of eight or sixteen.
+   (judgment)
+5. **Harmony.** Major keys in about three songs of four, minor in the rest.
+   The flat side is the style's color: I bVII IV I, bVI bVII I in a bridge,
+   and in minor i bVI bVII i. Loops through vi (I V vi IV, vi IV I V) also
+   occur, but they are pop's habit, and must not dominate. The pre-chorus
+   climbs (IV V, ii V, vi IV V) or holds V; the chorus arrives on I or IV.
+   Power chords most of all, triads on the keyboard; no sevenths but the
+   dominant's. (judgment)
+6. **Tempo and feel.** Straight eighths, 110 to 145; the half-time chorus now
+   and then. On the grid with a heavy backbeat, the snare a hair late.
+   (judgment)
+7. **Groove.** Kick on 1 and 3 with an eighth push before 3 or 1, pushing
+   more as the song lifts; snare loud on 2 and 4 from the first verse on;
+   closed hats in eighths in the verse, the ride or half-open hats in the
+   chorus; a crash on every lifting section's first beat; fills round the toms
+   into each chorus. The drums stay big in the verse; the verse is lighter
+   because the guitar is muted and fewer play. (judgment)
+8. **The bass.** Roots locked to the kick in the verse, pumping eighths in
+   the chorus, a passing note into each chord change. (judgment)
+9. **Chord players.** A distorted guitar with power chords: one rung chord a
+   bar in an intro or a breakdown, palm-muted eighths in the verse, open
+   downstrokes on every beat, then pushed chords in the biggest choruses. An
+   organ holds chords once the song lifts, out of the first verse. A piano
+   figure may open the song. (judgment)
 10. **The main idea and the tune.** A chorus hook of one or two bars, long
     notes on the stresses, the title on the longest; the peak in the chorus,
     near the top of the singer's range; the verse low and wordy, moving by
-    step. Leaps of a fourth or fifth into the hook's long note. (practice)
-11. **Answers, colors and voices.** Stacked harmony in the chorus, often a
-    third above; a lead guitar answering the vocal line in the gaps; a
-    keyboard color (bells, a held synth) in the intro and the breakdown.
-    (practice)
+    step. Leaps of a fourth or fifth into the hook's long note. (judgment)
+11. **Answers, colors and voices.** A lead guitar answering the vocal line in
+    the gaps of the bigger sections; stacked backing voices only in the
+    biggest chorus. (judgment)
 12. **Joins and things done together.** A drum fill and a crash into each
     chorus; the band stopping for a beat before the last chorus; the
     pre-chorus's last bar on V with a snare build; everyone hitting the
-    ending's last chord together and letting it ring. (practice)
+    ending's last chord together and letting it ring. (judgment)
 13. **The arc and how it grows.** Each verse thinner than the chorus before
-    it; the second verse adds a player; the bridge or solo drops, then builds;
-    the last chorus the fullest, with the most layers. (practice)
+    it; the bridge or solo drops, then builds; the last chorus the fullest,
+    with every player in. (judgment)
 14. **Sound and production habits.** Large room echo on the snare, doubled
-    guitars, keyboards and guitars filling the middle together, the voice on
-    top. Notes alone carry the layering, the parts' registers and loudness;
-    the echo and the doubled guitars are the sound's, set on the instruments.
-    (practice)
+    distorted guitars, the organ filling the middle, the voice on top. Notes
+    alone carry the layering, the registers and the ways of playing; the echo
+    and the doubled guitars are the sound's, set on the instruments.
+    (judgment)
 
-What the style avoids: a shuffle feel; a twelve-bar form; a chorus no busier
-than its verse; a solo that is all speed and no tune; a fade-out ending;
-sevenths and ninths in the chords. (practice)
-
-Not yet done: the measures from the chord dataset and the drummers'
-recordings, and the music-theory expert's review.
+What the style avoids: a shuffle feel; a twelve-bar form; a chorus no fuller
+than its verse; a verse made lighter only by playing softer; full major triads
+strummed on a distorted guitar; a synth pad washing under everything; a solo
+that is all speed and no tune; a fade-out ending; sevenths and ninths in the
+chords. (judgment)

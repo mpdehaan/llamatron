@@ -5,6 +5,7 @@
 //! writer names a genre: each reads the presets it is given.
 
 pub mod rock;
+pub mod ways;
 
 use crate::subgenre::Subgenre;
 

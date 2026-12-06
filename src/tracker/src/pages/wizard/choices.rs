@@ -37,12 +37,10 @@ impl ChartKey {
     }
 
     fn choices(&self) -> Choices {
-        Choices {
-            subgenre: self.subgenre,
-            seed: self.seed,
-            key: self.key,
-            tempo: self.tempo,
-        }
+        let mut choices = Choices::new(self.subgenre, self.seed);
+        choices.set_key(self.key);
+        choices.set_tempo(self.tempo);
+        choices
     }
 }
 

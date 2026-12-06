@@ -5,8 +5,12 @@
 //! written first; the song is then written into a set as an ordinary song, through the model's own operations, every
 //! note open to the pattern editor.
 
+pub mod band;
+pub mod band_choices;
 pub mod chart;
 pub mod draws;
+pub mod drums;
+pub mod energy;
 pub mod form;
 pub mod genres;
 pub mod harmony;
@@ -15,6 +19,7 @@ pub mod main_idea;
 pub mod melody;
 pub mod shares;
 pub mod subgenre;
+pub mod touch;
 pub mod writing;
 
 use llamatron_model::objects::setlist::Setlist;
