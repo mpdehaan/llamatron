@@ -160,10 +160,6 @@ impl Clip {
         self
     }
 
-    pub fn has_positions(&self) -> bool {
-        !self.sounds.is_empty()
-    }
-
     /// The sounds with every missing length filled in from the note length, which a rendered clip's already are.
     pub fn resolved_sounds(&self) -> Rendered<Vec<Sound>> {
         self.sounds.iter().map(|sound| self.filled(sound)).collect()

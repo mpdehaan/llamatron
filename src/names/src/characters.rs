@@ -57,8 +57,6 @@ pub const CLOSING_BRACKET: char = ']';
 /// A mapping's braces in text.
 pub const OPENING_BRACE: char = '{';
 pub const CLOSING_BRACE: char = '}';
-/// The parentheses around a name in text, and around a color's numbers, such as rgb(1,2,3).
-pub const OPENING_PARENTHESIS: char = '(';
 pub const CLOSING_PARENTHESIS: char = ')';
 /// The mark before a color written in hexadecimal, such as #ff8800.
 pub const HEX_COLOR_MARK: char = '#';

@@ -15,7 +15,6 @@ use llamatron_names::{file_format, fill, problem_keys, spec};
 use llamatron_strings::{errors, named, reprs, Value};
 
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use crate::values::scale::DegreeMoved;
 use crate::values::tables::note::{
     FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES,
 };
@@ -148,20 +147,6 @@ impl Degree {
             self.half_steps,
         )
     }
-
-    /// The note this degree plays in a scale, spelled as the root spells its half steps.
-    pub fn to_note(&self, scale: &crate::values::scale::Scale) -> Result<Note, ValueError> {
-        let moved = DegreeMoved {
-            degree: self.number,
-            scale_notes: self.scale_notes,
-            half_steps: self.octave * HALF_STEPS_PER_OCTAVE + self.half_steps,
-        };
-        let expression = Expression {
-            length: self.length,
-            ..Expression::default()
-        };
-        scale.note_at(moved, expression)
-    }
 }
 
 /// A spelled pitch with a length, a velocity and a glide.
@@ -264,22 +249,6 @@ impl Note {
         })
     }
 
-    /// The note of a MIDI number, spelled with sharps, or flats where asked.
-    pub fn of_midi(
-        midi_number: i64,
-        flats: bool,
-        length: Option<Number>,
-    ) -> Result<Note, ValueError> {
-        let names = if flats { FLAT_NAMES } else { SHARP_NAMES };
-        let octave = midi_number.div_euclid(HALF_STEPS_PER_OCTAVE);
-        let name = names[midi_number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize];
-        let expression = Expression {
-            length,
-            ..Expression::default()
-        };
-        Note::new(Spelling { name, octave }, expression)
-    }
-
     pub fn name(&self) -> &'static str {
         self.name
     }
@@ -354,13 +323,6 @@ impl Note {
             velocity: checked_velocity(velocity)?,
             ..*self
         })
-    }
-
-    pub fn with_glide(&self) -> Note {
-        Note {
-            glide: true,
-            ..*self
-        }
     }
 }
 

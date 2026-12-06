@@ -5,4 +5,3 @@
 
 
 
-pub const MSG_WIZARD_PART_NO_MELODY: &str = "no melody";

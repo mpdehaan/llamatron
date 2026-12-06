@@ -4,7 +4,6 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
-pub const TIME_SIGNATURE_TEXT: &str = "{beats}/{unit}";
 pub const MIN_BEATS: i64 = 1;
 pub const MAX_BEATS: i64 = 32;
 pub static UNITS: &[i64] = &[1, 2, 4, 8, 16, 32];

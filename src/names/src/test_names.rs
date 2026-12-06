@@ -23,6 +23,5 @@ pub const KEYS: &str = "keys";
 pub const MORE: &str = "more";
 pub const NAME1: &str = "name1";
 pub const ONE: &str = "one";
-pub const VALID: &str = "valid";
 pub const YML: &str = "yml";
 pub const ZIP: &str = "zip";

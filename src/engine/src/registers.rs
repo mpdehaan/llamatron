@@ -242,11 +242,6 @@ impl Timeline {
     pub fn end_draws(&self) -> Option<&DrawPlay> {
         self.draws.as_ref()
     }
-
-    /// What a comparison of two settlings of a scene asks: where the draws stand once it is over.
-    pub fn end_places(&self) -> Option<[Option<usize>; DRAW_COUNT]> {
-        self.draws.as_ref().map(DrawPlay::places)
-    }
 }
 
 /// How far before a track's own change a step takes its draws, and its statements read the values: the first step of a pass
@@ -293,13 +288,6 @@ pub enum Registers {
 }
 
 impl Registers {
-    pub fn recorder(place: usize) -> Registers {
-        Registers::Recorder {
-            place: Rational::whole(place as i128),
-            changes: RefCell::new(Vec::new()),
-        }
-    }
-
     pub fn is_counting(&self) -> bool {
         !matches!(self, Registers::Reader { .. })
     }

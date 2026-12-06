@@ -25,8 +25,6 @@ pub const LIVE_LOOP_SETTING: &str = "Loop/{setting}";
 /// A shape's start and end settings, by the shape.
 pub const SHAPE_START_SETTING: &str = "{shape}_start";
 pub const SHAPE_END_SETTING: &str = "{shape}_end";
-/// A numbered oscillator's and a numbered delay tap's settings in a sound.
-pub const OSCILLATOR_SETTING: &str = "osc{number}_{name}";
 pub const TAP_SETTING: &str = "tap{number}_{name}";
 /// A key pressed with Ctrl, by the letter.
 pub const CONTROL_KEY: &str = "ctrl+{key}";

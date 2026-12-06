@@ -40,6 +40,10 @@ name = "check-shared-keys"
 path = "src/shared_keys.rs"
 
 [[bin]]
+name = "check-unused-items"
+path = "src/unused_items.rs"
+
+[[bin]]
 name = "audit-chains"
 path = "src/audit_chains.rs"
 

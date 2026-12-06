@@ -56,11 +56,6 @@ impl Number {
         }
     }
 
-    /// Whether it is held as a float.
-    pub fn is_float(&self) -> bool {
-        matches!(self, Number::Float(_))
-    }
-
     /// Whether it is neither infinite nor not a number; a whole number or a fraction always is.
     pub fn is_finite(&self) -> bool {
         !matches!(self, Number::Float(float) if !float.is_finite())

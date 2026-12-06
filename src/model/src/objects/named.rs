@@ -57,14 +57,6 @@ impl NamedScale {
         &self.kind
     }
 
-    pub fn set_root(&mut self, root: &str) {
-        self.root = Data::text(root);
-    }
-
-    pub fn set_kind(&mut self, kind: &str) {
-        self.kind = Data::text(kind);
-    }
-
     /// One of the scale's two settings, as written.
     pub fn stored_value(&self, name: &str) -> Option<&Data> {
         if name == ScaleSetting::ROOT {

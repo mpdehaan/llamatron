@@ -51,11 +51,6 @@ impl RowClock {
         &self.tempos
     }
 
-    /// Whether the row keeps one tempo throughout.
-    pub fn has_one_tempo(&self) -> bool {
-        self.starts.len() == 1
-    }
-
     /// How many seconds into the row a time in whole notes falls.
     pub fn seconds_at(&self, time: f64) -> f64 {
         if self.starts.len() == 1 {
