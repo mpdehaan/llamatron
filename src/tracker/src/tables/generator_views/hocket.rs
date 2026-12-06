@@ -6,10 +6,11 @@
 use llamatron_names::file_format;
 
 use crate::tables::generator_views::{
-    ColumnView, GeneratorView, RestartView, SettingView, TrackView,
+    ColumnView, GeneratorView, PageLayout, RestartView, SettingView, TrackView,
 };
 
 pub static HOCKET: GeneratorView = GeneratorView {
+    page_layout: PageLayout::Rows,
     columns: &[ColumnView {
         heading: None,
         settings: &[

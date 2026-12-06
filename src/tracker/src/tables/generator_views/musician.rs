@@ -7,11 +7,12 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, generator_names, spec};
 
 use crate::tables::generator_views::{
-    ChoiceView, ColumnView, GaugeView, GeneratorView, InheritedChoiceView, SectionsView,
-    SettingView, TrackView, WhenView,
+    ChoiceView, ColumnView, GaugeView, GeneratorView, InheritedChoiceView, PageLayout,
+    SectionsView, SettingView, TrackView, WhenView,
 };
 
 pub static MUSICIAN: GeneratorView = GeneratorView {
+    page_layout: PageLayout::Rows,
     columns: &[
         ColumnView {
             heading: Some("Player"),

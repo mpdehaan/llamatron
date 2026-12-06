@@ -206,11 +206,21 @@ pub struct ColumnView {
     pub under: bool,
 }
 
-/// A generator's page: its columns, and the setting that chooses its mode, where it has one.
+/// How the Generators page lays out a generator's columns: one under another as rows of settings, or side by side in
+/// a tab box, as a clip's and a track's tabs show them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageLayout {
+    Rows,
+    Columns,
+}
+
+/// A generator's page: its columns, the setting that chooses its mode, where it has one, and how the Generators page
+/// lays out its columns.
 #[derive(Debug)]
 pub struct GeneratorView {
     pub columns: &'static [ColumnView],
     pub mode: Option<&'static SettingView>,
+    pub page_layout: PageLayout,
 }
 
 impl GeneratorView {

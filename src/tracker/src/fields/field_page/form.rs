@@ -19,6 +19,12 @@ pub trait Form: Identity + 'static {
 
     fn form(&self, app: &App) -> Vec<Node>;
 
+    /// The labels of every field the page can show above its tab box, shown or not, whose width the labels take so
+    /// that a value stays in its place while fields come and go.
+    fn every_label(&self, _app: &App) -> Vec<String> {
+        Vec::new()
+    }
+
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
         Vec::new()
     }

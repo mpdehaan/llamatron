@@ -193,6 +193,15 @@ impl Screen {
         )
     }
 
+    /// The screen column where the value of the field under the cursor starts, after its label.
+    pub(crate) fn value_column_at_cursor(&self, label: &str) -> Option<usize> {
+        let row = self.cursor_row()?;
+        let value = self.value_at_cursor(label)?;
+        let after_label = row.find(label)? + label.len();
+        let at = after_label + row[after_label..].find(&value)?;
+        Some(row[..at].chars().count())
+    }
+
     fn lines_of(&self, part: Option<Area>) -> &[String] {
         let Some(area) = part else {
             return &[];

@@ -9,8 +9,8 @@ use llamatron_names::{file_format, generator_names};
 use llamatron_strings::generator_texts::accompaniment;
 
 use crate::tables::generator_views::{
-    ChoiceView, ColumnView, GeneratorView, GuitarBarView, NumberView, RestartView, SettingView,
-    ToggleView, TrackView,
+    ChoiceView, ColumnView, GeneratorView, GuitarBarView, NumberView, PageLayout, RestartView,
+    SettingView, ToggleView, TrackView,
 };
 
 /// The name each keys/band style shows by.
@@ -168,12 +168,13 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     shown: None,
                     zero_shown: Some(generator_names::ALL),
                 }),
+                SettingView::Restart(RestartView),
             ],
             modes: STRUM_MODE,
             under: false,
         },
         ColumnView {
-            heading: Some("Left Hand"),
+            heading: Some(accompaniment::MSG_FINGERING_HEADING),
             settings: &[
                 SettingView::Toggle(ToggleView {
                     setting: file_format::LfoSetting::SHAPE,
@@ -290,7 +291,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
             under: false,
         },
         ColumnView {
-            heading: Some("Right Hand"),
+            heading: Some(accompaniment::MSG_STROKES_HEADING),
             settings: &[
                 SettingView::Toggle(ToggleView {
                     setting: file_format::AccompanimentSetting::STROKES,
@@ -351,20 +352,13 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                         (Plain::Text(file_format::Approach::FROM_ABOVE), "from above"),
                     ]),
                 }),
+                SettingView::Restart(RestartView),
             ],
             modes: GUITAR_MODE,
             under: false,
         },
-        ColumnView {
-            heading: None,
-            settings: &[SettingView::Restart(RestartView)],
-            modes: &[
-                Plain::Text(generator_names::GUITAR),
-                Plain::Text(generator_names::STRUM),
-            ],
-            under: true,
-        },
     ],
+    page_layout: PageLayout::Columns,
     mode: Some(&SettingView::Choice(ChoiceView {
         setting: file_format::AccompanimentSetting::MODE,
         label: accompaniment::MSG_MODE_LABEL,

@@ -23,6 +23,7 @@ use crate::document::history::Renames;
 use crate::fields::field::Field;
 use crate::fields::field_page::{Form, Node};
 use crate::fields::settings_target::SettingsTarget;
+use crate::fields::tab_box::TabBox;
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{
@@ -32,6 +33,7 @@ use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::listed_kinds;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
+use crate::tables::generator_views::PageLayout;
 
 const LEAST_SHAPE_PERCENT: i64 = 10;
 const MOST_SHAPE_PERCENT: i64 = 200;
@@ -121,13 +123,9 @@ impl Identity for GeneratorEditor {
 
 impl Form for GeneratorEditor {
     fn rename(&self, app: &mut App) -> Option<()> {
-        let label = listed_kinds()
-            .into_iter()
-            .find(|(kind, ..)| *kind == self.kind)
-            .map_or("", |(_, _, label)| label);
         let prompt = named(
             messages::MSG_RENAME_GENERATOR_PROMPT,
-            &[(fill::LABEL, label.into())],
+            &[(fill::LABEL, self.kind_label().into())],
         );
         ask_rename(app, self.section(), &self.name, &prompt);
         Some(())
@@ -142,10 +140,13 @@ impl Form for GeneratorEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
-        self.build_fields(app)
-            .into_iter()
-            .map(|field| Node::Field(Box::new(field)))
-            .collect()
+        let nodes = self.built(app, |editor, builder| editor.nodes(builder));
+        nodes.unwrap_or_default()
+    }
+
+    fn every_label(&self, app: &App) -> Vec<String> {
+        let labels = self.built(app, |editor, builder| editor.every_label_in_rows(builder));
+        labels.unwrap_or_default()
     }
 
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
@@ -163,27 +164,72 @@ fn add_missing_offsets(app: &mut App, generator_ref: &GeneratorRef, setting: &st
 }
 
 impl GeneratorEditor {
-    fn build_fields(&self, app: &App) -> Vec<Field> {
-        let setlist = app.document.setlist();
-        let Some(settings) = setlist.generator(self.section(), &self.name) else {
-            return Vec::new();
-        };
+    /// The name the Generators page lists the generator's kind by.
+    fn kind_label(&self) -> &'static str {
+        listed_kinds()
+            .into_iter()
+            .find(|(kind, ..)| *kind == self.kind)
+            .map_or("", |(_, _, label)| label)
+    }
+
+    /// What a build makes from the generator's settings, or None where the set holds no such generator.
+    fn built<T>(
+        &self,
+        app: &App,
+        build: impl FnOnce(&Self, &mut GeneratorFieldBuilder<'_>) -> T,
+    ) -> Option<T> {
+        let settings = app
+            .document
+            .setlist()
+            .generator(self.section(), &self.name)?;
         let data = settings.written_data();
-        let Some(mut builder) =
-            GeneratorFieldBuilder::of(app, self.kind, data, &self.generator_ref())
-        else {
-            return Vec::new();
-        };
-        let view = builder.view;
+        let mut builder = GeneratorFieldBuilder::of(app, self.kind, data, &self.generator_ref())?;
+        Some(build(self, &mut builder))
+    }
+
+    /// The page's parts: its fields one under another, or its Name, Enabled and Mode above its columns in a tab box.
+    fn nodes(&self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Node> {
+        match builder.view.page_layout {
+            PageLayout::Rows => self
+                .rows(builder)
+                .into_iter()
+                .map(|field| Node::Field(Box::new(field)))
+                .collect(),
+            PageLayout::Columns => vec![Node::TabBox(self.tab_box(builder))],
+        }
+    }
+
+    fn rows(&self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let mut fields = vec![Field::name(&self.name), builder.enabled_field()];
         fields.extend(builder.mode_fields());
         let chosen = builder.mode();
-        for column in view.columns {
+        for column in builder.view.columns {
             if shows_in(column, chosen.as_deref()) {
                 fields.extend(builder.column_fields(column));
             }
         }
         fields
+    }
+
+    /// One tab of the generator's kind, its Name at the top, its Enabled field standing in for the tab's mark.
+    fn tab_box(&self, builder: &mut GeneratorFieldBuilder<'_>) -> TabBox {
+        let mut tab = builder.tab(self.kind_label());
+        tab.top.insert(0, Field::name(&self.name));
+        tab.on = None;
+        TabBox {
+            label: labels::MSG_TABS_LABEL.to_string(),
+            tabs: vec![tab],
+        }
+    }
+
+    /// The labels of every field of a page of rows, in any mode; a page of columns keeps its labels in its tab box.
+    fn every_label_in_rows(&self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<String> {
+        if builder.view.page_layout == PageLayout::Columns {
+            return Vec::new();
+        }
+        let mut labels = vec![Field::name(&self.name).display_label()];
+        labels.extend(builder.every_label());
+        labels
     }
 }
 
