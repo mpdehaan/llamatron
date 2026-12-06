@@ -105,6 +105,10 @@ impl Scenario {
         self.opened_from_main(&MainKeys::DRAWS)
     }
 
+    pub(crate) fn on_wizard(&self) -> Tracker {
+        self.opened_from_main(&MainKeys::WIZARD)
+    }
+
     pub(crate) fn on_generators(&self) -> Tracker {
         self.opened_from_main(&MainKeys::GENERATORS)
     }

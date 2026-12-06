@@ -113,82 +113,13 @@ pub mod FieldPage {
     };
 }
 
+/// The song wizard's page, a settings page whose keys are every settings page's.
 pub mod WizardPage {
-    pub use crate::keys::bindings::FieldPage::{ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS};
-    pub use crate::keys::bindings::ListPage::ADD;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
-    pub static BACK: Binding = Binding::one(keys::PAGEUP, KeyName::PAGE_UP, What::BACK);
-    pub use crate::keys::bindings::FieldPage::CLEAR;
-    pub use crate::keys::bindings::ListPage::CARRY;
-    pub static CLOSE: Binding = Binding::one(keys::ESCAPE, KeyName::ESCAPE, What::CLOSE);
-    pub use crate::keys::bindings::FieldPage::ENTER;
-    pub use crate::keys::bindings::ListPage::{COPY, DELETE, DROP};
-    pub static INSERT: Binding = Binding::one(keys::I, KeyName::I, What::INSERT);
-    pub static INTO_BOX: Binding = Binding::many(
-        &[keys::TAB, keys::ENTER, keys::DOWN],
-        KeyName::TAB,
-        legends::MSG_INTO_TAB_WHAT,
-    );
-    pub static INTO_FIELDS: Binding =
-        Binding::many(&[keys::ENTER, keys::RIGHT], KeyName::ENTER, What::EDIT);
-    pub use crate::keys::bindings::FieldPage::{
-        INTO_TAB, LESS, MORE, RENAME, RENAME as RENAME_RIFF, SECTION, SELECT, TAB_PAGES, TOGGLE,
-        TO_TABS,
-    };
-    pub use crate::keys::bindings::ListPage::MOVE;
-    pub use crate::keys::bindings::Shared::LISTEN;
-    pub static NEXT: Binding = Binding::one(keys::PAGEDOWN, KeyName::PAGE_DOWN, What::NEXT);
-    pub use crate::keys::bindings::Shared::PRESS;
-    pub static REGENERATE: Binding =
-        Binding::one(keys::R, KeyName::R, legends::MSG_REGENERATE_WHAT);
-    pub use crate::keys::bindings::Shared::STOP_LISTENING;
-    pub static TO_TREE: Binding = Binding::many(
-        &[keys::ESCAPE, keys::LEFT],
-        KeyName::ESCAPE,
-        legends::MSG_WIZARD_TO_TREE_WHAT,
-    );
-    pub use crate::keys::bindings::Picker::MOVE as TREE;
-    pub static UP_FROM_BUTTONS: Binding =
-        Binding::one(keys::UP, KeyName::UP, legends::MSG_WIZARD_TO_TREE_WHAT);
+    pub use crate::keys::bindings::FieldPage::RENAME;
+    use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
         name: "WizardPage",
-        keys: &[
-            &CLOSE,
-            &TO_TREE,
-            &DROP,
-            &TREE,
-            &CARRY,
-            &INTO_FIELDS,
-            &INTO_BOX,
-            &BACK,
-            &NEXT,
-            &PRESS,
-            &UP_FROM_BUTTONS,
-            &INSERT,
-            &ADD,
-            &COPY,
-            &DELETE,
-            &MOVE,
-            &LISTEN,
-            &STOP_LISTENING,
-            &REGENERATE,
-            &RENAME_RIFF,
-            &SELECT,
-            &ALONG_BUTTONS,
-            &ALONG_CELLS,
-            &ALONG_TABS,
-            &ACROSS,
-            &LESS,
-            &MORE,
-            &TOGGLE,
-            &ENTER,
-            &CLEAR,
-            &SECTION,
-            &TAB_PAGES,
-            &TO_TABS,
-            &INTO_TAB,
-            &RENAME,
-        ],
+        keys: crate::keys::bindings::FieldPage::CLASS.keys,
         help_only: &[&RENAME],
     };
 }

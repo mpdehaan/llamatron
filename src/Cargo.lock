@@ -673,6 +673,7 @@ dependencies = [
  "llamatron-model",
  "llamatron-names",
  "llamatron-strings",
+ "llamatron-wizard",
  "rmpv",
  "unicode-width",
 ]

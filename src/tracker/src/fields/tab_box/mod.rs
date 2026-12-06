@@ -87,6 +87,13 @@ impl TabColumn {
         }
     }
 
+    /// A row of its own under the tab's other columns, such as a button for the whole tab.
+    pub fn footer_row(fields: Vec<Field>) -> TabColumn {
+        let mut column = TabColumn::new(None, fields);
+        column.footer = true;
+        column
+    }
+
     /// The line of the drawn column each line of its fields takes, after the blank lines above and the heading, which
     /// stands before the field that starts at a line of the fields.
     pub fn line_of_field_line(&self, line: usize, heading_before: usize) -> usize {

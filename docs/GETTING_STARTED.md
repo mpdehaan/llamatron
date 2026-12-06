@@ -121,7 +121,7 @@ Press a letter to open a page, or move the box with the arrows and press
 | --- | --- | --- |
 | `A` | Arrange | Putting clips on tracks and scenes, and playing the song |
 | `S` | Songs | Adding songs, and choosing the current one |
-| `W` | Wizard | The [Song Wizard](WIZARD.md), which is not available in this version |
+| `W` | Wizard | The [Song Wizard](WIZARD.md), which makes a new song from a few choices |
 | `P` | Patterns | Writing notes |
 | `Z` | Scales | Defining the scales that songs, scenes and clips use |
 | `G` | Generators | Building generators and chains that change how patterns play |

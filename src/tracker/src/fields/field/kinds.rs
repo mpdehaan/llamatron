@@ -104,6 +104,7 @@ impl Field {
             clear: None,
             handlers: Handlers::default(),
             gap_above: false,
+            remark: None,
         }
     }
 

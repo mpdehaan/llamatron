@@ -6,7 +6,7 @@
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_names::file_format::Section;
 use llamatron_names::generator_names;
-use llamatron_strings::{labels, messages};
+use llamatron_strings::labels;
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
@@ -27,6 +27,7 @@ use crate::pages::set::mixers_page::MixersPage;
 use crate::pages::set::open_page::OpenPage;
 use crate::pages::set::scales_page::ScalesPage;
 use crate::pages::set::songs_page::SongsPage;
+use crate::pages::wizard::open_wizard;
 use crate::playback::exporting::export;
 use crate::screen::drawing::Style;
 use crate::screen::style::Style as RichStyle;
@@ -120,7 +121,7 @@ static KEYS: KeyTable<MainPage> = KeyTable {
         KeyEntry {
             binding: &Keys::WIZARD,
             when: always,
-            action: |_, app, _| refuse_wizard(app),
+            action: |_, app, _| open_wizard(app),
         },
         KeyEntry {
             binding: &Keys::PATTERNS,
@@ -210,10 +211,6 @@ fn open_mixers(app: &mut App) {
 
 fn open_songs(app: &mut App) {
     app.show_page(Box::new(ListPage::new(SongsPage)));
-}
-
-fn refuse_wizard(app: &mut App) {
-    app.refuse(messages::MSG_WIZARD_NOT_YET);
 }
 
 fn open_patterns(app: &mut App) {

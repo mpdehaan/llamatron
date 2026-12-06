@@ -77,11 +77,19 @@ pub struct Field {
     pub(crate) handlers: Handlers,
     /// Whether a blank line stands above it in its column, setting it apart from the fields before it.
     pub(crate) gap_above: bool,
+    /// What the tab box's bottom edge says while the cursor is on the field, such as a range to keep within.
+    remark: Option<String>,
 }
 
 impl Field {
     pub(crate) fn remark(&self) -> Option<&str> {
-        self.control.remark()
+        self.remark.as_deref().or_else(|| self.control.remark())
+    }
+
+    /// The field, its tab box's bottom edge saying a remark while the cursor is on it.
+    pub fn with_remark(mut self, remark: &str) -> Field {
+        self.remark = Some(remark.to_string());
+        self
     }
 
     pub(crate) fn as_button(&self) -> Option<Button> {

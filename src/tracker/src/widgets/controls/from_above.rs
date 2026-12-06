@@ -19,6 +19,7 @@ pub enum Above {
     Scene,
     Song,
     Set,
+    Subgenre,
 }
 
 impl Above {
@@ -29,6 +30,7 @@ impl Above {
             Above::Scene => marks::MSG_FROM_SCENE_SHOWN,
             Above::Song => marks::MSG_FROM_SONG_VALUE_SHOWN,
             Above::Set => marks::MSG_FROM_SET_SHOWN,
+            Above::Subgenre => marks::MSG_FROM_SUBGENRE_SHOWN,
         }
     }
 }
