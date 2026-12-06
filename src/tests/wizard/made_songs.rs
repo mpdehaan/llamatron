@@ -9,11 +9,12 @@ use llamatron_math::Rational;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::SongBuilder;
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
-use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
+use llamatron_strings::song_wizard::{MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_TOMS_TRACK};
 use llamatron_tracker::document::Document;
 use llamatron_wizard::chart::{Chart, Choices};
 use llamatron_wizard::genres::presets_of;
 use llamatron_wizard::make_song;
+use llamatron_wizard::subgenre::EIGHTHS_IN_A_BAR;
 
 const SONG: &str = "made by the wizard";
 /// The seeds the songs are made from: enough that every list of the subgenre is drawn from more than once.
@@ -66,7 +67,7 @@ fn a_made_song_puts_its_muted_guide_first_and_its_drums_apart() {
     assert_eq!(first.name, MSG_WIZARD_CHORDS_TRACK);
     assert!(first.mute);
     let drums = grid.columns.iter().filter(|column| column.drum).count();
-    let kit_pieces = 4;
+    let kit_pieces = 5;
     assert_eq!(drums, kit_pieces);
 }
 
@@ -79,6 +80,37 @@ fn two_made_songs_in_one_set_save_and_open_again() {
     let text = Document::new(both, None).file_text();
     let opened = Setlist::read_text(&text).unwrap_or_else(|problem| panic!("{}", problem.message));
     assert_eq!(opened.song_names(), vec![SONG, name.as_str()]);
+}
+
+#[test]
+fn the_toms_play_only_in_the_fill_that_ends_each_section_but_the_last() {
+    let choices = arena_rock_choices(SEEDS[0]);
+    let chart = Chart::write(&choices);
+    let empty = Setlist::empty().expect("an empty set");
+    let set = make_song(&empty, &choices, SONG).expect("the made song");
+    let song = set.song(SONG).expect("the song");
+    let last = song.scenes().len() - 1;
+    for (place, scene) in song.scenes().iter().enumerate() {
+        let clip = scene.clip_slot(MSG_WIZARD_TOMS_TRACK);
+        if place == last {
+            assert!(clip.is_none(), "the last scene has no fill");
+            continue;
+        }
+        let names = clip
+            .expect("a scene that leads on has a fill")
+            .pattern_names();
+        let pattern = set.pattern(&names[0]).expect("the toms' pattern");
+        let bars = chart.sections[place].bars();
+        let fill_starts = (bars - 1) * EIGHTHS_IN_A_BAR + EIGHTHS_IN_A_BAR / 2;
+        let struck: Vec<usize> = (0..pattern.step_count() as usize)
+            .filter(|step| pattern.has_sound(*step))
+            .collect();
+        assert!(!struck.is_empty(), "scene {place}: the toms strike");
+        assert!(
+            struck.iter().all(|step| *step >= fill_starts),
+            "scene {place}: {struck:?}"
+        );
+    }
 }
 
 #[test]

@@ -10,6 +10,7 @@ pub mod draws;
 pub mod form;
 pub mod genres;
 pub mod harmony;
+pub mod key_choice;
 pub mod main_idea;
 pub mod melody;
 pub mod shares;

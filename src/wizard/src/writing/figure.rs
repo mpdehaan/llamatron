@@ -13,6 +13,7 @@ use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::numeral::TRIAD_NOTES;
 use llamatron_names::file_format::{Accidental, Row};
 
+use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::writing::kit::KitPiece;
 
 /// What a step sounds: a degree of the home chord in an octave, alone or as the chord on it, or a piece of the kit.
@@ -37,6 +38,27 @@ pub struct Figure {
 }
 
 impl Figure {
+    /// A bar of eighths, each step made by a function of its place.
+    pub fn of_eighths(stroke_at: impl Fn(usize) -> Option<Stroke>) -> Figure {
+        Figure {
+            steps: (0..EIGHTHS_IN_A_BAR).map(stroke_at).collect(),
+            step_size: Rational::new(1, EIGHTHS_IN_A_BAR as i128),
+        }
+    }
+
+    /// This figure played a number of times, then another of the same step, once: a groove that ends in a fill.
+    pub fn ending_in(&self, times: usize, last: &Figure) -> Figure {
+        let mut steps: Vec<Option<Stroke>> = Vec::new();
+        for _ in 0..times {
+            steps.extend(self.steps.iter().copied());
+        }
+        steps.extend(last.steps.iter().copied());
+        Figure {
+            steps,
+            step_size: self.step_size,
+        }
+    }
+
     /// The figure as a pattern of a kind in a track's group.
     pub fn to_pattern(&self, group: &str, kind: TrackKind) -> Result<Pattern, String> {
         let count = self.steps.len() as i64;

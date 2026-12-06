@@ -5,9 +5,11 @@
 //! home degree, the verse stays a third or more under the main idea's peak, the main idea's long note stands on a tone
 //! of the chord under it, and different seeds give different main ideas.
 
+use llamatron_model::values::tables::note::{NoteName, SEMITONES_ABOVE_C};
 use llamatron_music_theory::hook_measures::longest_note;
-use llamatron_music_theory::tune::TuneNote;
+use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
+use llamatron_names::pairs::lookup;
 use llamatron_wizard::chart::{Chart, Choices, Part, Section};
 use llamatron_wizard::genres::presets_of;
 use llamatron_wizard::subgenre::EIGHTHS_IN_A_BAR;
@@ -18,6 +20,11 @@ const SECOND_STATEMENT_BARS: usize = 4;
 /// The scale steps under the main idea's peak that the verse stays at least: a third.
 const VERSE_UNDER_PEAK: i64 = 2;
 const HOME_DEGREE: i64 = 1;
+/// The singer's high window for the main idea's peak, as MIDI note numbers: C5 to E5 in standard pitch names.
+const PEAK_LOWEST: i64 = 72;
+const PEAK_HIGHEST: i64 = 76;
+/// A key a person might choose, which none of the subgenre's keys is.
+const CHOSEN_KEY: &str = NoteName::F;
 
 #[cfg(test)]
 fn chart_of(seed: i64) -> Chart {
@@ -122,6 +129,44 @@ fn the_main_ideas_long_note_stands_on_its_chord() {
             chord.tones_in_key().contains(&longest.degree()),
             "seed {seed}"
         );
+    }
+}
+
+#[test]
+fn the_main_ideas_peak_lands_in_the_singers_high_window() {
+    for seed in SEEDS {
+        let chart = chart_of(seed);
+        let peak = chart
+            .main_idea
+            .notes
+            .iter()
+            .map(|note| note.step)
+            .max()
+            .expect("a peak");
+        let tonic = lookup(SEMITONES_ABOVE_C, &chart.frame.key)
+            .copied()
+            .expect("a known key");
+        let midi = midi_of(peak, tonic);
+        assert!(
+            (PEAK_LOWEST..=PEAK_HIGHEST).contains(&midi),
+            "seed {seed}: {midi} in {}",
+            chart.frame.key
+        );
+    }
+}
+
+#[test]
+fn a_chosen_key_is_kept_and_only_the_tunes_octave_moves() {
+    let subgenre = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
+    for seed in SEEDS {
+        let choices = Choices {
+            subgenre,
+            seed,
+            key: Some(CHOSEN_KEY),
+            tempo: None,
+        };
+        let chart = Chart::write(&choices);
+        assert_eq!(chart.frame.key, CHOSEN_KEY, "seed {seed}");
     }
 }
 

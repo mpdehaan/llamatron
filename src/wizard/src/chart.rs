@@ -12,6 +12,7 @@ use llamatron_names::file_format::SectionKind;
 use crate::draws::{Draws, Source};
 use crate::form::FORM;
 use crate::harmony::{chords_of, Loops};
+use crate::key_choice::{place_peak, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::tune_of;
 use crate::subgenre::{KickBar, Subgenre};
@@ -85,22 +86,23 @@ impl Chart {
     pub fn write(choices: &Choices) -> Chart {
         let draws = Draws::new(choices.seed);
         let subgenre = choices.subgenre;
-        let frame = frame_of(choices, &draws);
-        let loops = Loops {
-            verse: subgenre
-                .verse_loops
-                .draw(&mut draws.from(Source::VerseLoop)),
-            chorus: subgenre
-                .chorus_loops
-                .draw(&mut draws.from(Source::ChorusLoop)),
-            approach: subgenre.approach_into_chorus,
-        };
+        let loops = loops_of(subgenre, &draws);
         let kick_bar = subgenre.kick_bars.draw(&mut draws.from(Source::KickBar));
-        let main_idea = choose_main_idea(&loops.chorus[..MAIN_IDEA_BARS], &draws);
-        let sections = sections_of(&loops, &main_idea, &draws);
+        let written = choose_main_idea(&loops.chorus[..MAIN_IDEA_BARS], &draws);
+        let placement = placement_of(choices, &written, &draws);
+        let main_idea = MainIdea {
+            notes: moved(&written.notes, placement.steps()),
+        };
+        let mut sections = sections_of(&loops, &written, &draws);
+        for section in &mut sections {
+            section.tune = moved(&section.tune, placement.steps());
+        }
         Chart {
             subgenre,
-            frame,
+            frame: Frame {
+                tempo: tempo_of(choices, &draws),
+                key: placement.key,
+            },
             kick_bar,
             main_idea,
             sections,
@@ -113,19 +115,55 @@ impl Chart {
     }
 }
 
-/// The frame: the person's tempo and key where given, otherwise drawn from the subgenre's.
-fn frame_of(choices: &Choices, draws: &Draws) -> Frame {
+/// The key, and the octaves the tune moves by, that put the main idea's peak in the singer's high window.
+fn placement_of(choices: &Choices, written: &MainIdea, draws: &Draws) -> Placement {
+    let peak = written
+        .notes
+        .iter()
+        .map(|note| note.step)
+        .max()
+        .unwrap_or(0);
+    place_peak(
+        choices.subgenre,
+        choices.key,
+        peak,
+        &mut draws.from(Source::Key),
+    )
+}
+
+/// The verse's and the chorus's loops, drawn from the subgenre's, and the chord that sets the chorus up.
+fn loops_of(subgenre: &'static Subgenre, draws: &Draws) -> Loops {
+    Loops {
+        verse: subgenre
+            .verse_loops
+            .draw(&mut draws.from(Source::VerseLoop)),
+        chorus: subgenre
+            .chorus_loops
+            .draw(&mut draws.from(Source::ChorusLoop)),
+        approach: subgenre.approach_into_chorus,
+    }
+}
+
+/// The person's tempo where given, otherwise drawn from the subgenre's.
+fn tempo_of(choices: &Choices, draws: &Draws) -> i64 {
     let band = &choices.subgenre.tempo;
-    let tempo = choices.tempo.unwrap_or_else(|| {
+    choices.tempo.unwrap_or_else(|| {
         let drawn = draws
             .from(Source::Tempo)
             .randint(i128::from(band.slowest), i128::from(band.fastest));
         drawn as i64
-    });
-    let key = choices
-        .key
-        .unwrap_or_else(|| choices.subgenre.keys.draw(&mut draws.from(Source::Key)));
-    Frame { tempo, key }
+    })
+}
+
+/// Notes moved by a number of scale steps.
+fn moved(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
+    notes
+        .iter()
+        .map(|note| TuneNote {
+            step: note.step + steps,
+            ..*note
+        })
+        .collect()
 }
 
 /// Every section of the form, in order, each numbered among its part's and given its chords and its tune.
