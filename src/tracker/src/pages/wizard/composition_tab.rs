@@ -53,7 +53,7 @@ fn kinds_with_tunes(chart: &Chart) -> Vec<Part> {
 
 /// A section's chords by name in the song's key, a bar each.
 fn chord_names(chart: &Chart, section: &Section) -> String {
-    let scale = ChordScale::new(chart.frame.key, chart.frame.scale.kind());
+    let scale = ChordScale::new(chart.frame.key, &chart.frame.scale_kind());
     let names: Vec<String> = section
         .chords
         .iter()

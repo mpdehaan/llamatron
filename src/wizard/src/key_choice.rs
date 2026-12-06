@@ -8,7 +8,7 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::values::tables::note::SEMITONES_ABOVE_C;
-use llamatron_music_theory::numeral::{KeyScale, DEGREES_IN_A_SCALE};
+use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::midi_of;
 use llamatron_names::pairs::lookup;
 
@@ -36,12 +36,12 @@ impl Placement {
 }
 
 /// What a key is chosen for: the subgenre's keys, the key a person chose if any, the main idea's peak as a scale
-/// step, and the scale the song is in.
+/// step, and the half steps of each degree of the scale the song is in.
 pub struct PeakSearch<'s> {
     pub subgenre: &'s Subgenre,
     pub chosen: Option<&'static str>,
     pub peak: i64,
-    pub scale: KeyScale,
+    pub shape: &'s [i64],
 }
 
 /// The key and octave for a peak: the person's key where chosen, else one of the subgenre's keys whose peak can land
@@ -87,7 +87,7 @@ impl PeakSearch<'_> {
     /// The MIDI note the peak sounds in a key, moved by a number of octaves.
     fn peak_midi(&self, key: &str, octaves: i64) -> i64 {
         let tonic = lookup(SEMITONES_ABOVE_C, &key).copied().unwrap_or(0);
-        midi_of(self.peak + octaves * DEGREES_IN_A_SCALE, tonic, self.scale)
+        midi_of(self.peak + octaves * DEGREES_IN_A_SCALE, tonic, self.shape)
     }
 
     /// The octaves that move the peak into the window in a key, or None where no octave does.

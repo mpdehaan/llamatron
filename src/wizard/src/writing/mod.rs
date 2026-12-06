@@ -148,9 +148,12 @@ impl SongWriter<'_> {
     /// The song's key as a scale of the set in the song's scale, and the song's scale set to it.
     fn add_scale(&mut self) -> Result<(), String> {
         let frame = self.chart.frame;
-        let kind = frame.scale.kind();
-        let scale = NamedScale::of(frame.key, kind).map_err(|problem| problem.message)?;
-        let fills = [(fill::ROOT, frame.key.into()), (fill::KIND, kind.into())];
+        let kind = frame.scale_kind();
+        let scale = NamedScale::of(frame.key, &kind).map_err(|problem| problem.message)?;
+        let fills = [
+            (fill::ROOT, frame.key.into()),
+            (fill::KIND, kind.as_str().into()),
+        ];
         let scale_name = self
             .builder
             .free_name(SetSection::SCALES, &named(MSG_WIZARD_SCALE, &fills));

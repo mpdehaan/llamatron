@@ -141,7 +141,7 @@ fn the_main_ideas_peak_lands_in_the_singers_high_window() {
         let tonic = lookup(SEMITONES_ABOVE_C, &chart.frame.key)
             .copied()
             .expect("a known key");
-        let midi = midi_of(peak, tonic, chart.frame.scale);
+        let midi = midi_of(peak, tonic, chart.frame.shape());
         assert!(
             (PEAK_LOWEST..=PEAK_HIGHEST).contains(&midi),
             "seed {seed}: {midi} in {}",

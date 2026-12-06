@@ -9,7 +9,7 @@ use std::rc::Rc;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::SongBuilder;
-use llamatron_music_theory::numeral::KeyScale;
+use llamatron_model::values::scale::ScaleType;
 use llamatron_wizard::band::PlayerType;
 use llamatron_wizard::band_choices::PlayerChoice;
 use llamatron_wizard::chart::{Chart, Choices, OwnSection};
@@ -109,7 +109,7 @@ impl WizardState {
         self.change(|choices| choices.set_tempo(tempo));
     }
 
-    pub(super) fn set_scale(&mut self, scale: Option<KeyScale>) {
+    pub(super) fn set_scale(&mut self, scale: Option<ScaleType>) {
         self.change(|choices| choices.set_scale(scale));
     }
 
