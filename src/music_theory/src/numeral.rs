@@ -106,12 +106,11 @@ impl KeyScale {
         }
     }
 
-    /// The half steps a degree of this scale, 1 to 7, stands above the key's first degree.
-    pub fn half_steps_above_tonic(self, degree: i64) -> i64 {
-        let place = (degree - 1).rem_euclid(DEGREES_IN_A_SCALE) as usize;
+    /// The half steps each degree of this scale, 1 to 7, stands above the key's first degree.
+    pub fn shape(self) -> &'static [i64] {
         match self {
-            KeyScale::Major => MAJOR_HALF_STEPS[place],
-            KeyScale::Minor => MINOR_HALF_STEPS[place],
+            KeyScale::Major => &MAJOR_HALF_STEPS,
+            KeyScale::Minor => &MINOR_HALF_STEPS,
         }
     }
 }

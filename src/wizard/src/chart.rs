@@ -6,6 +6,7 @@
 //! first chords, the key chosen for the main idea's peak, each section's Energy from the arc, then each section with
 //! its chords, a chord to a bar, and its tune, and last the band and the tempo.
 
+use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::file_format::SectionKind;
@@ -108,7 +109,7 @@ pub struct Choices {
     seed: i64,
     key: Option<&'static str>,
     tempo: Option<i64>,
-    scale: Option<KeyScale>,
+    scale: Option<ScaleType>,
     form: Option<Vec<OwnSection>>,
     arc: Option<Arc>,
     contrast: Option<i64>,
@@ -163,11 +164,12 @@ impl Choices {
         self.tempo = tempo;
     }
 
-    pub fn scale(&self) -> Option<KeyScale> {
+    /// The scale a person chose: any scale type of seven notes, whatever the subgenre's (SW20).
+    pub fn scale(&self) -> Option<ScaleType> {
         self.scale
     }
 
-    pub fn set_scale(&mut self, scale: Option<KeyScale>) {
+    pub fn set_scale(&mut self, scale: Option<ScaleType>) {
         self.scale = scale;
     }
 
@@ -207,12 +209,32 @@ impl Choices {
     }
 }
 
-/// The tempo, key and scale the whole song keeps.
+/// The tempo, key and scale the whole song keeps: the scale whose loops its chords come from, and the scale a person
+/// chose to play them in, where it differs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Frame {
     pub tempo: i64,
     pub key: &'static str,
     pub scale: KeyScale,
+    pub chosen_scale: Option<ScaleType>,
+}
+
+impl Frame {
+    /// The song's scale type as a set file writes it.
+    pub fn scale_kind(&self) -> String {
+        match self.chosen_scale {
+            Some(chosen) => chosen.file_name(),
+            None => self.scale.kind().to_string(),
+        }
+    }
+
+    /// The half steps each degree of the song's scale stands above its key.
+    pub fn shape(&self) -> &'static [i64] {
+        match self.chosen_scale {
+            Some(chosen) => chosen.shape(),
+            None => self.scale.shape(),
+        }
+    }
 }
 
 /// The song's plan.
@@ -243,6 +265,7 @@ impl Chart {
                 tempo: tempo_of(choices, &draws),
                 key: placement.key,
                 scale: harmony.scale,
+                chosen_scale: choices.scale,
             },
             main_idea: MainIdea {
                 notes: moved(&written.notes, placement.steps()),
@@ -270,13 +293,23 @@ impl Chart {
     }
 }
 
-/// The scale a person chose where the style has it, else one drawn by its share, with its chords.
+/// The chords for the scale a person chose: the style's loops for the nearest of its scales (minor loops for a scale
+/// with a minor third, major loops otherwise), else any of its scales drawn by its share, so that any scale may be
+/// chosen for any style (SW20); and with no choice, a scale drawn by its share.
 fn harmony_of(choices: &Choices, draws: &Draws) -> &'static ScaleHarmony {
     let subgenre = choices.subgenre;
     choices
         .scale
-        .and_then(|scale| subgenre.harmony_in(scale))
+        .and_then(|chosen| subgenre.harmony_in(nearest_family(chosen)))
         .unwrap_or_else(|| subgenre.harmony.draw(&mut draws.from(Source::Scale)))
+}
+
+/// The scale whose loops suit a scale type: minor where its third is minor, else major.
+fn nearest_family(scale: ScaleType) -> KeyScale {
+    if scale.has_minor_third() {
+        return KeyScale::Minor;
+    }
+    KeyScale::Major
 }
 
 /// A person's own form, else one of the subgenre's drawn by its share.
@@ -305,13 +338,17 @@ fn energies_of(choices: &Choices, form: &[OwnSection]) -> Vec<i64> {
         .collect()
 }
 
-/// The key, and the octaves the tune moves by, that put the main idea's peak in the singer's high window.
+/// The key, and the octaves the tune moves by, that put the main idea's peak in the singer's high window, in the
+/// scale a person chose, else the one drawn.
 fn placement_of(
     choices: &Choices,
-    scale: KeyScale,
+    drawn_scale: KeyScale,
     written: &MainIdea,
     draws: &Draws,
 ) -> Placement {
+    let shape = choices
+        .scale
+        .map_or(drawn_scale.shape(), |chosen| chosen.shape());
     let peak = written
         .notes
         .iter()
@@ -322,7 +359,7 @@ fn placement_of(
         subgenre: choices.subgenre,
         chosen: choices.key,
         peak,
-        scale,
+        shape,
     };
     place_peak(&search, &mut draws.from(Source::Key))
 }

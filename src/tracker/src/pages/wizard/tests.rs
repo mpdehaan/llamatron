@@ -6,7 +6,8 @@
 //! tab's summary and to the song Apply makes.
 
 use llamatron_model::objects::song::Song;
-use llamatron_names::file_format::{ScaleKind, SectionKind};
+use llamatron_model::values::scale::ScaleType;
+use llamatron_names::file_format::SectionKind;
 use llamatron_names::generator_names::{ACTIVITY, MUSICIAN, MUSICIANS};
 use llamatron_names::{fill, keys};
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
@@ -216,11 +217,13 @@ fn a_chosen_scale_is_the_one_the_apply_tab_names() {
     let mut tracker = Scenario::TWO_TRACKS.on_wizard();
     let label = labels::MSG_SCALE_LABEL;
     go_to(&mut tracker, &[label]);
-    let minor = scale_label(ScaleKind::MINOR);
-    let major = scale_label(ScaleKind::MAJOR);
+    let seven_note_scales: Vec<String> = ScaleType::seven_note_types()
+        .iter()
+        .map(|scale| scale_label(&scale.file_name()))
+        .collect();
     press(&mut tracker, &Keys::MORE);
     let chosen = shown(&tracker, label);
-    assert!(chosen == minor || chosen == major, "{chosen}");
+    assert!(seven_note_scales.contains(&chosen), "{chosen}");
     turn_to_tab(&mut tracker, keys::PAGEDOWN, labels::MSG_WIZARD_APPLY_TAB);
     go_to(&mut tracker, &[labels::MSG_WIZARD_KEY_LABEL]);
     let key = shown(&tracker, labels::MSG_WIZARD_KEY_LABEL);

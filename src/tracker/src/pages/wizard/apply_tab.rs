@@ -26,7 +26,7 @@ pub(super) struct ApplyView<'a> {
 }
 
 fn key_text(chart: &Chart) -> String {
-    let kind = scale_label(chart.frame.scale.kind());
+    let kind = scale_label(&chart.frame.scale_kind());
     named(
         labels::MSG_WIZARD_KEY_SHOWN,
         &[

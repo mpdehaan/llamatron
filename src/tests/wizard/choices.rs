@@ -1,21 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A person's choices reach the song: a chosen scale is kept, a person's own form is the song's scenes, a player left
+//! A person's choices reach the song: any seven-note scale chosen for any subgenre is the song's, a person's own form is the song's scenes, a player left
 //! out has no clip anywhere, a Musician setting a person sets comes over the player's type, the arc shapes each
 //! section's Energy, and a higher Contrast widens the steps between sections.
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_music_theory::numeral::KeyScale;
+use llamatron_model::values::scale::ScaleType;
 use llamatron_names::generator_names::LOOSENESS;
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_tracker::document::Document;
 use llamatron_wizard::chart::{Chart, Choices, OwnSection, Part};
 use llamatron_wizard::energy::Arc;
 use llamatron_wizard::form::section;
-use llamatron_wizard::genres::presets_of;
+use llamatron_wizard::genres::{presets_of, SUBGENRES};
 use llamatron_wizard::make_song;
 
 const SONG: &str = "chosen song";
@@ -50,12 +50,21 @@ fn spread(chart: &Chart) -> i64 {
 }
 
 #[test]
-fn a_chosen_scale_is_kept() {
-    for seed in SEEDS {
-        for scale in [KeyScale::Major, KeyScale::Minor] {
-            let mut choices = choices_of(seed);
+fn any_seven_note_scale_chosen_for_any_subgenre_is_the_songs() {
+    for subgenre in SUBGENRES {
+        for scale in ScaleType::seven_note_types() {
+            let mut choices = Choices::new(subgenre, SEEDS[0]);
             choices.set_scale(Some(scale));
-            assert_eq!(Chart::write(&choices).frame.scale, scale, "seed {seed}");
+            let chart = Chart::write(&choices);
+            assert_eq!(
+                chart.frame.scale_kind(),
+                scale.file_name(),
+                "{}",
+                subgenre.name
+            );
+            let empty = Setlist::empty().expect("an empty set");
+            let made = make_song(&empty, &choices, SONG);
+            assert!(made.is_ok(), "{} in {}", subgenre.name, scale.file_name());
         }
     }
 }

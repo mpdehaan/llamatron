@@ -5,6 +5,7 @@
 //! columns.
 
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
+use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::fill;
@@ -95,13 +96,12 @@ fn subgenre_field(state: &SharedState) -> Field {
     .on_change(move |_, edit| choose_subgenre(&changed, edit))
 }
 
-/// The subgenre's scales, the commonest first, the one it draws for this take marked.
+/// Every scale of seven notes, whatever the subgenre's (SW20), the one the subgenre draws for this take marked.
 fn scale_field(view: &GenreView<'_>) -> Field {
     let choices = view.state.borrow().choices().clone();
-    let scales = choices.subgenre().scales();
-    let values = scales
+    let values = ScaleType::seven_note_types()
         .iter()
-        .map(|scale| (scale.kind().to_string(), scale_label(scale.kind())))
+        .map(|scale| (scale.file_name(), scale_label(&scale.file_name())))
         .collect();
     let changed = view.state.clone();
     let cleared = view.state.clone();
@@ -110,17 +110,19 @@ fn scale_field(view: &GenreView<'_>) -> Field {
         above: Above::Subgenre,
         given: view.drawn_scale.kind().to_string(),
         given_name: scale_label(view.drawn_scale.kind()),
-        chosen: choices.scale().map(|scale| scale.kind().to_string()),
+        chosen: choices.scale().map(|scale| scale.file_name()),
         values,
     }
     .field()
-    .on_change(move |_, edit| choose_scale(&changed, &scales, edit))
+    .on_change(move |_, edit| choose_scale(&changed, edit))
     .on_clear(move |_| cleared.borrow_mut().set_scale(None))
 }
 
-fn choose_scale(state: &SharedState, scales: &[KeyScale], edit: &Edit) {
+fn choose_scale(state: &SharedState, edit: &Edit) {
     let Edit::Choice(chosen) = edit else { return };
-    let scale = scales.iter().copied().find(|scale| scale.kind() == chosen);
+    let scale = ScaleType::seven_note_types()
+        .into_iter()
+        .find(|scale| scale.file_name() == *chosen);
     if scale.is_some() {
         state.borrow_mut().set_scale(scale);
     }

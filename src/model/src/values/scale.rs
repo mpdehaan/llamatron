@@ -47,7 +47,30 @@ impl ScaleType {
     pub fn shape(&self) -> &'static [i64] {
         self.shape
     }
+
+    /// Every scale type of seven notes, each member once and no alias, in the table's order: the scales whose
+    /// degrees a chord numeral can name.
+    pub fn seven_note_types() -> Vec<ScaleType> {
+        SCALE_TYPES
+            .iter()
+            .filter(|(name, member, shape)| name == member && shape.len() == SEVEN_NOTES)
+            .map(|(_, member, shape)| ScaleType {
+                name: member,
+                shape,
+            })
+            .collect()
+    }
+
+    /// Whether the scale's third degree is a minor third above its root, as the minor modes' is.
+    pub fn has_minor_third(&self) -> bool {
+        self.shape.get(THIRD_PLACE) == Some(&MINOR_THIRD_HALF_STEPS)
+    }
 }
+
+/// The notes of a seven-note scale, the place of the third degree among them, and a minor third in half steps.
+const SEVEN_NOTES: usize = 7;
+const THIRD_PLACE: usize = 2;
+const MINOR_THIRD_HALF_STEPS: i64 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Scale {
