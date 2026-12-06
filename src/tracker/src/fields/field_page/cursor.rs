@@ -54,6 +54,15 @@ impl<F: Form> FieldPage<F> {
         self.state.put_cursor(FieldPlace::InTab(there));
     }
 
+    /// Goes to the top of the column after the cursor's, as from a tree's node into its panel.
+    pub(super) fn move_into_next_column(&mut self, app: &App, visible: &VisibleFields) {
+        let FieldPlace::InTab(here) = self.cursor_place(visible) else {
+            return;
+        };
+        let there = self.box_layout(app, visible).head_of_next_column(here);
+        self.state.put_cursor(FieldPlace::InTab(there));
+    }
+
     pub(super) fn move_along_buttons(&mut self, visible: &VisibleFields, step: Step) {
         let FieldPlace::Button(here) = self.cursor_place(visible) else {
             return;

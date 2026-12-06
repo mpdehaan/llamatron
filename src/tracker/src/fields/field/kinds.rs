@@ -17,6 +17,7 @@ use crate::fields::controls::plain::PlainControl;
 use crate::fields::controls::tab_row::TabRowControl;
 use crate::fields::controls::text::TypedText;
 use crate::fields::controls::toggle::Toggle;
+use crate::fields::controls::tree_node::TreeNodeControl;
 use crate::fields::controls::Control;
 use crate::fields::handlers::Handlers;
 use crate::screen::text::{cell_width, centered_start};
@@ -120,6 +121,16 @@ impl Field {
     pub fn toggle(label: &str, on: bool) -> Field {
         let toggle = Toggle { on };
         Field::of_control(label, toggle.shown(), toggle)
+    }
+
+    /// A toggle whose mark is shown with where it comes from, such as `□ (from energy)`.
+    pub(crate) fn toggle_from(label: &str, on: bool, shown: &str) -> Field {
+        Field::of_control(label, shown, Toggle { on })
+    }
+
+    /// A node of a tree, named by its label.
+    pub(crate) fn tree_node(name: &str, node: TreeNodeControl) -> Field {
+        Field::of_control(name, name, node)
     }
 
     pub fn name(value: &str) -> Field {

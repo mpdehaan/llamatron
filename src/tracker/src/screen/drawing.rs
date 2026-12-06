@@ -79,6 +79,9 @@ impl BoxCharacters {
     pub const HEAVY_RULE: &'static str = "━";
     pub const RULE: &'static str = "─";
     pub const BAR: &'static str = "│";
+    /// The ends of a bar that meets nothing, as a rule under an open tab does.
+    pub const BAR_TOP_END: &'static str = "╷";
+    pub const BAR_BOTTOM_END: &'static str = "╵";
     pub const DOUBLE_BAR: &'static str = "║";
     pub const DOUBLE_TOP_TEE: &'static str = "╥";
     pub const DOUBLE_BOTTOM_TEE: &'static str = "╨";

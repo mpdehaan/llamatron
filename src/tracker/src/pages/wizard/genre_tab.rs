@@ -1,37 +1,36 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The song wizard's Genre tab: the genre and subgenre, the scale they give, the key, the tempo and the song's name.
+//! The song wizard's Genre tab: the genre and subgenre, the scale and key, the tempo and the song's name, in two
+//! columns.
 
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::values::tables::note::ROOT_NAMES;
-use llamatron_names::file_format::ScaleKind;
+use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, named};
 use llamatron_wizard::chart::Frame;
 use llamatron_wizard::genres::{presets_of, SUBGENRES};
 
-use super::SharedChoices;
+use super::marked_choice::MarkedChoice;
+use super::names::from;
+use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
-use crate::fields::pickers::FROM_ABOVE;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::music::scales::scale_label;
-use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::Above;
 
-/// What the Genre tab shows: the choices, the key and tempo the subgenre draws for this take, and the song's name.
+/// The lines the right column leaves above its first field, beside the left column's heading and the blank line
+/// under it.
+const LINES_BESIDE_HEADING: usize = 2;
+
+/// What the Genre tab shows: the page's state, the frame the subgenre draws for the key, the scale it draws, and the
+/// song's name.
 pub(super) struct GenreView<'a> {
-    pub(super) choices: &'a SharedChoices,
-    pub(super) drawn: Frame,
+    pub(super) state: &'a SharedState,
+    pub(super) drawn_key: Frame,
+    pub(super) drawn_scale: KeyScale,
     pub(super) name: &'a str,
-}
-
-/// A value the subgenre gives, marked as coming from it.
-fn from_subgenre(value: &str) -> String {
-    FromAbove {
-        value,
-        above: Above::Subgenre,
-    }
-    .shown()
 }
 
 /// Every genre the wizard writes, in the order its subgenres are registered.
@@ -54,113 +53,117 @@ fn subgenre_names(genre: &str) -> Vec<String> {
     names
 }
 
-fn choose_genre(choices: &SharedChoices, chosen: &str) {
+fn choose_genre(state: &SharedState, edit: &Edit) {
+    let Edit::Choice(chosen) = edit else { return };
     let first = SUBGENRES.iter().find(|subgenre| subgenre.genre == chosen);
     let Some(first) = first else { return };
-    let mut choices = choices.borrow_mut();
-    if choices.subgenre().genre != chosen {
-        choices.set_subgenre(first);
+    let current = state.borrow().choices().subgenre().genre;
+    if current != chosen {
+        state.borrow_mut().set_subgenre(first);
     }
 }
 
-fn choose_subgenre(choices: &SharedChoices, chosen: &str) {
-    let genre = choices.borrow().subgenre().genre;
+fn choose_subgenre(state: &SharedState, edit: &Edit) {
+    let Edit::Choice(chosen) = edit else { return };
+    let genre = state.borrow().choices().subgenre().genre;
     if let Some(presets) = presets_of(genre, chosen) {
-        choices.borrow_mut().set_subgenre(presets);
+        state.borrow_mut().set_subgenre(presets);
     }
 }
 
-fn genre_field(view: &GenreView<'_>) -> Field {
-    let genre = view.choices.borrow().subgenre().genre;
-    let changed = view.choices.clone();
+fn genre_field(state: &SharedState) -> Field {
+    let genre = state.borrow().choices().subgenre().genre;
+    let changed = state.clone();
     Field::choice(ChoiceField {
         label: labels::MSG_GENRE_LABEL,
         choices: genre_names(),
         current: genre,
         ..ChoiceField::default()
     })
-    .on_change(move |_, edit| {
-        if let Edit::Choice(chosen) = edit {
-            choose_genre(&changed, chosen);
-        }
-    })
+    .on_change(move |_, edit| choose_genre(&changed, edit))
 }
 
-fn subgenre_field(view: &GenreView<'_>) -> Field {
-    let subgenre = view.choices.borrow().subgenre();
-    let changed = view.choices.clone();
+fn subgenre_field(state: &SharedState) -> Field {
+    let subgenre = state.borrow().choices().subgenre();
+    let changed = state.clone();
     Field::choice(ChoiceField {
         label: labels::MSG_SUBGENRE_LABEL,
         choices: subgenre_names(subgenre.genre),
         current: subgenre.name,
         ..ChoiceField::default()
     })
-    .on_change(move |_, edit| {
-        if let Edit::Choice(chosen) = edit {
-            choose_subgenre(&changed, chosen);
-        }
-    })
+    .on_change(move |_, edit| choose_subgenre(&changed, edit))
 }
 
-/// The scale the wizard writes every song in, which no field changes yet.
-fn scale_field() -> Field {
-    let scale = scale_label(ScaleKind::MAJOR);
-    Field::fixed(labels::MSG_SCALE_LABEL, &from_subgenre(&scale))
-}
-
-/// The key's choices: the subgenre's own first, then every root, leaving out the one the subgenre's already is
-/// unless a person chose it.
-fn key_choices(drawn: &str, chosen: Option<&str>) -> (Vec<String>, Vec<String>) {
-    let mut values = vec![FROM_ABOVE.to_string()];
-    let mut names = vec![from_subgenre(drawn)];
-    for root in ROOT_NAMES {
-        if *root == drawn && chosen != Some(drawn) {
-            continue;
-        }
-        values.push(root.to_string());
-        names.push(root.to_string());
+/// The subgenre's scales, the commonest first, the one it draws for this take marked.
+fn scale_field(view: &GenreView<'_>) -> Field {
+    let choices = view.state.borrow().choices().clone();
+    let scales = choices.subgenre().scales();
+    let values = scales
+        .iter()
+        .map(|scale| (scale.kind().to_string(), scale_label(scale.kind())))
+        .collect();
+    let changed = view.state.clone();
+    let cleared = view.state.clone();
+    MarkedChoice {
+        label: labels::MSG_SCALE_LABEL,
+        above: Above::Subgenre,
+        given: view.drawn_scale.kind().to_string(),
+        given_name: scale_label(view.drawn_scale.kind()),
+        chosen: choices.scale().map(|scale| scale.kind().to_string()),
+        values,
     }
-    (values, names)
+    .field()
+    .on_change(move |_, edit| choose_scale(&changed, &scales, edit))
+    .on_clear(move |_| cleared.borrow_mut().set_scale(None))
 }
 
-fn choose_key(choices: &SharedChoices, chosen: &str) {
-    let root = ROOT_NAMES.iter().copied().find(|root| *root == chosen);
+fn choose_scale(state: &SharedState, scales: &[KeyScale], edit: &Edit) {
+    let Edit::Choice(chosen) = edit else { return };
+    let scale = scales.iter().copied().find(|scale| scale.kind() == chosen);
+    if scale.is_some() {
+        state.borrow_mut().set_scale(scale);
+    }
+}
+
+fn choose_key(state: &SharedState, edit: &Edit) {
+    let Edit::Choice(chosen) = edit else { return };
+    let root = ROOT_NAMES.iter().copied().find(|root| root == chosen);
     if root.is_some() {
-        choices.borrow_mut().set_key(root);
+        state.borrow_mut().set_key(root);
+    }
+}
+
+fn choose_tempo(state: &SharedState, edit: &Edit) {
+    if let Edit::Number(tempo) = edit {
+        state.borrow_mut().set_tempo(Some(*tempo));
     }
 }
 
 fn key_field(view: &GenreView<'_>) -> Field {
-    let chosen = view.choices.borrow().key();
-    let (values, names) = key_choices(view.drawn.key, chosen);
-    let shown = match chosen {
-        Some(key) => key.to_string(),
-        None => from_subgenre(view.drawn.key),
-    };
-    let changed = view.choices.clone();
-    let cleared = view.choices.clone();
-    Field::choice(ChoiceField {
+    let chosen = view.state.borrow().choices().key();
+    let values = ROOT_NAMES
+        .iter()
+        .map(|root| (root.to_string(), root.to_string()))
+        .collect();
+    let changed = view.state.clone();
+    let cleared = view.state.clone();
+    MarkedChoice {
         label: labels::MSG_WIZARD_KEY_LABEL,
-        choices: values,
-        names: Some(names),
-        current: chosen.unwrap_or(FROM_ABOVE),
-        shown: Some(shown),
-        leaves_out: Some(FROM_ABOVE),
-        ..ChoiceField::default()
-    })
-    .with_clear(legends::MSG_FROM_SUBGENRE_WHAT)
-    .on_change(move |_, edit| {
-        if let Edit::Choice(chosen) = edit {
-            choose_key(&changed, chosen);
-        }
-    })
+        above: Above::Subgenre,
+        given: view.drawn_key.key.to_string(),
+        given_name: view.drawn_key.key.to_string(),
+        chosen: chosen.map(str::to_string),
+        values,
+    }
+    .field()
+    .on_change(move |_, edit| choose_key(&changed, edit))
     .on_clear(move |_| cleared.borrow_mut().set_key(None))
 }
 
 fn tempo_field(view: &GenreView<'_>) -> Field {
-    let chosen = view.choices.borrow().tempo();
-    let subgenre = view.choices.borrow().subgenre();
-    let band = &subgenre.tempo;
+    let choices = view.state.borrow().choices().clone();
+    let band = &choices.subgenre().tempo;
     let range = named(
         labels::MSG_WIZARD_TEMPO_RANGE,
         &[
@@ -168,41 +171,43 @@ fn tempo_field(view: &GenreView<'_>) -> Field {
             (fill::HIGHEST, band.fastest.into()),
         ],
     );
-    let shown = chosen
+    let drawn = view.drawn_key.tempo;
+    let shown = choices
+        .tempo()
         .is_none()
-        .then(|| from_subgenre(&view.drawn.tempo.to_string()));
-    let changed = view.choices.clone();
-    let cleared = view.choices.clone();
+        .then(|| from(Above::Subgenre, &drawn.to_string()));
+    let changed = view.state.clone();
+    let cleared = view.state.clone();
     Field::number(NumberField {
         label: labels::MSG_TEMPO_LABEL,
-        number: Some(chosen.unwrap_or(view.drawn.tempo)),
+        number: Some(choices.tempo().unwrap_or(drawn)),
         lowest: Some(MIN_TEMPO),
         highest: Some(MAX_TEMPO),
-        start: view.drawn.tempo,
+        start: drawn,
         shown,
         ..NumberField::default()
     })
     .with_clear(legends::MSG_FROM_SUBGENRE_WHAT)
     .with_remark(&range)
-    .on_change(move |_, edit| {
-        if let Edit::Number(tempo) = edit {
-            changed.borrow_mut().set_tempo(Some(*tempo));
-        }
-    })
+    .on_change(move |_, edit| choose_tempo(&changed, edit))
     .on_clear(move |_| cleared.borrow_mut().set_tempo(None))
 }
 
 /// The tab, its fields in two columns: what decides the music's style and key, then its tempo and the song's name.
 pub(super) fn genre_tab(view: &GenreView<'_>) -> Tab {
     let style = vec![
-        genre_field(view),
-        subgenre_field(view),
-        scale_field(),
+        genre_field(view.state),
+        subgenre_field(view.state),
+        scale_field(view),
         key_field(view),
     ];
-    let song = vec![tempo_field(view), Field::name(view.name)];
+    let mut song = TabColumn::new(None, vec![tempo_field(view), Field::name(view.name)]);
+    song.blank_lines_above = LINES_BESIDE_HEADING;
     Tab::new(
         labels::MSG_WIZARD_GENRE_TAB,
-        vec![TabColumn::new(None, style), TabColumn::new(None, song)],
+        vec![
+            TabColumn::panel(labels::MSG_WIZARD_GENRE_HEADING, style),
+            song,
+        ],
     )
 }

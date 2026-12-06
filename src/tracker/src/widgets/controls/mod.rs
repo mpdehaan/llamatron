@@ -11,4 +11,5 @@ pub mod list_cursor;
 pub mod section_heading;
 pub mod setting;
 pub mod toggle_mark;
+pub mod tree_node;
 pub mod vertical_gauge;

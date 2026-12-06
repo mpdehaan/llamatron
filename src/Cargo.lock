@@ -672,6 +672,7 @@ dependencies = [
  "llamatron-importers",
  "llamatron-math",
  "llamatron-model",
+ "llamatron-music-theory",
  "llamatron-names",
  "llamatron-strings",
  "llamatron-wizard",

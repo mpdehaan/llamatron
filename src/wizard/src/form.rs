@@ -6,6 +6,10 @@
 
 use crate::chart::Part;
 
+/// The fewest and the most bars a person may give a section.
+pub const FEWEST_BARS: usize = 1;
+pub const MOST_BARS: usize = 64;
+
 /// One section of a form.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FormSection {

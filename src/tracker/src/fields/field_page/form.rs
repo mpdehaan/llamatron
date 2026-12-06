@@ -35,6 +35,12 @@ pub trait Form: Identity + 'static {
         &[]
     }
 
+    /// Whether ESC leaves one layer at a time inside the tab box: from a panel to its tree, from the tree to the row of
+    /// tabs, and only from there off the page.
+    fn escapes_by_layer(&self) -> bool {
+        false
+    }
+
     /// While a row is being moved, only the page's own keys work.
     fn is_carrying(&self) -> bool {
         false

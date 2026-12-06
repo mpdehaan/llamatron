@@ -462,27 +462,68 @@ the place. The keys that work everywhere are listed once:
 ## SongWizardPage
 
 - **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `N` rename
-- **Genre: Genre**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
-- **Composition: intro 1**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Genre: Subgenre**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
-- **Genre: Tempo**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` from subgenre · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
-- **Composition: verse 1**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Apply: Name**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Genre: Scale**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
-- **Genre: Name**: `ESC` back · `↑↓` move · `←→` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
-- **Composition: chorus 1**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Apply: Genre**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Genre: Key**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` from subgenre · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
-- **Composition: verse 2**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Apply: Subgenre**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Composition: chorus 2**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Apply: Key**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Composition: chorus 3**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Apply: Tempo**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Composition: ending 1**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Apply: Form**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Composition: Another Take**: `ESC` back · `↑↓` move · `ENTER` another take · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Apply: Apply**: `ESC` back · `↑↓` move · `ENTER` apply · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Genre: Genre**: `ESC` to tabs · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
+- **Form: Song**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add
+- **Genre: Subgenre**: `ESC` to tabs · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
+- **Genre: Tempo**: `ESC` to tabs · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` from subgenre · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
+- **Form: verse-1**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Form: intro**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Form: Arc**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: Band**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Genre: Scale**: `ESC` to tabs · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
+- **Genre: Name**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
+- **Form: pre-chorus-1**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Form: Kind**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: organ**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: guitar**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: intro-1**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Form: Contrast**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Composition: Chords**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Genre: Key**: `ESC` to tabs · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
+- **Form: chorus-1**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Form: Bars**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: lead**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: Plays**: `ESC` to list · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Composition: intro statement**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Composition: Main idea**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Apply: Song**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: verse-2**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Form: Energy**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: voices**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: Type**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Composition: verse melody**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Composition: Another Take**: `ESC` to list · `↑↓` move · `←→` move · `ENTER` another take · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Apply: Genre**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: pre-chorus-2**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Form: Who plays**: `ESC` to list · `↑↓` move · `Space/ENTER` open · `←→` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: bass**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: Sound**: `ESC` to list · `↑↓` move · `←→` move · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Composition: pre-chorus melody**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Apply: Key**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: chorus-2**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Band: drums**: `ESC` to tabs · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: Activity**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Composition: chorus melody**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Apply: Tempo**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: solo**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Composition: ending statement**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: Loudness**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Apply: Length**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: chorus-3**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Form: solo-1**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Band: Looseness**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Apply: Form**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: chorus-4**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Band: Gives way**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Apply: Band**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: ending**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Band: Accents**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Apply:**: `ESC` to tabs · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: + (New)**: `ESC` to tabs · `↑↓` move · `ENTER` add · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add
+- **Form: ending-1**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Band: Notes**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Form: ending-2**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
+- **Band: Range**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 
 
 ## SongsPage

@@ -17,9 +17,11 @@ use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field_column::FieldColumn;
 use crate::screen::drawing::{Style, SPACE};
 use crate::screen::text::{cell_width, Text};
-use crate::widgets::boxes::Weight;
+use crate::widgets::boxes::{arms_of, junction, Arms, Weight};
 use crate::widgets::panels::frame::{Edge, Frame};
+use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName, NAME_LINE};
+use crate::widgets::theme::{style_of, Role};
 use crate::widgets::viewport::ScrollingList;
 
 const MAX_REMARKS: usize = 3;
@@ -42,6 +44,22 @@ pub fn box_rows(options: &DrawOptions<'_>, tab_box: &TabBox, width: usize) -> us
         .max()
         .unwrap_or(0)
         + BLANK_LINES_UNDER
+        + foot_lines(tab_box)
+}
+
+/// The lines a box's foot takes: one in every tab when any tab says keys there, so that no tab's foot moves.
+fn foot_lines(tab_box: &TabBox) -> usize {
+    usize::from(tab_box.tabs.iter().any(|tab| !tab.foot.is_empty()))
+}
+
+/// The keys a tab says on the box's last line, after its tree's rule where it has one.
+fn foot_line(tab: &Tab, inner: usize, rule: Option<usize>) -> Text {
+    let mut line = rule_line(rule);
+    let room = inner.saturating_sub(line.cell_len());
+    let legend = Legend { keys: &tab.foot };
+    let keys = legend.lines(room).into_iter().next().unwrap_or_default();
+    line.append_text(&keys);
+    line
 }
 
 #[cfg(test)]
@@ -77,24 +95,32 @@ pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView)
         hidden,
         remark,
         boxes,
+        rule,
     } = tab_contents(options, &tab_box.tabs[chosen], inner, field);
     if tab_box.tabs[chosen].not_ready {
         dim_lines(&mut lines);
     }
     let row_count = lines.len();
-    while lines.len() < height {
-        lines.push(Text::default());
-    }
+    let foot = foot_lines(tab_box);
+    lines.resize_with(height.max(row_count + foot) - foot, || rule_line(rule));
     let rows = Rows {
         lines,
         cursor: cursor_line,
         boxes,
     };
-    let (shown, first_row) = rows.visible(window);
+    // The foot stands under the rows that scroll, so that a box cut to fit still says it.
+    let window = window.map(|window| BoxWindow {
+        max_rows: window.max_rows.saturating_sub(foot).max(1),
+        ..window
+    });
+    let (mut shown, first_row) = rows.visible(window);
     let hidden_rows = HiddenRows {
         above: first_row,
         below: row_count.saturating_sub(first_row + shown.len()),
     };
+    if foot > 0 {
+        shown.push(foot_line(&tab_box.tabs[chosen], inner, rule));
+    }
     let names: Vec<TabName> = tab_box.tabs.iter().map(Tab::tab_name).collect();
     let bar = TabBar {
         tabs: &names,
@@ -113,6 +139,7 @@ pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView)
         result.pop();
         result.push(draw_bottom_edge(&text, width));
     }
+    join_rules_to_edges(&mut result);
     let cursor_line = if on_tabs {
         Some(NAME_LINE)
     } else {
@@ -123,6 +150,57 @@ pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView)
         cursor_line,
         first_row,
     }
+}
+
+/// Where a rule between columns reaches the box's top or bottom edge, as a tree's rule does, the edge takes the
+/// joint the rule makes with it.
+fn join_rules_to_edges(lines: &mut [Text]) {
+    let top = TAB_ROW_LINES - 1;
+    let below_top = Arms {
+        down: Weight::Light,
+        ..Arms::default()
+    };
+    join_edge(lines, top, TAB_ROW_LINES, below_top);
+    let Some(bottom) = lines.len().checked_sub(1) else {
+        return;
+    };
+    let above_bottom = Arms {
+        up: Weight::Light,
+        ..Arms::default()
+    };
+    join_edge(lines, bottom, bottom.saturating_sub(1), above_bottom);
+}
+
+/// Joins an edge's line to each rule standing in the line beside it, the box's own sides left alone: the edge takes
+/// the joint, or, where the edge is open there (under an open tab), the rule ends short of it.
+fn join_edge(lines: &mut [Text], edge_line: usize, beside_line: usize, toward: Arms) {
+    let (Some(edge), Some(beside)) = (lines.get(edge_line), lines.get(beside_line)) else {
+        return;
+    };
+    let rule = Frame::new(Weight::Light).bar();
+    let cells: Vec<String> = beside.text().chars().map(String::from).collect();
+    let last = cells.len().saturating_sub(1);
+    let mut joined = edge.clone();
+    let mut ended = beside.clone();
+    for (column, character) in edge.text().chars().enumerate() {
+        if column == 0 || column >= last || cells[column] != rule {
+            continue;
+        }
+        match arms_of(&character.to_string()) {
+            Some(arms) => joined = replaced_at(&joined, column, junction(arms.with(toward))),
+            None => ended = replaced_at(&ended, column, junction(toward)),
+        }
+    }
+    lines[edge_line] = joined;
+    lines[beside_line] = ended;
+}
+
+/// A line with the character at a column put in place of another, in the line's style there.
+fn replaced_at(line: &Text, column: usize, character: &str) -> Text {
+    let mut replaced = line.slice(0, column);
+    replaced.append(character, style_of(Role::Edge));
+    replaced.append_text(&line.slice(column + 1, line.len()));
+    replaced
 }
 
 fn dim_lines(lines: &mut [Text]) {
@@ -241,8 +319,8 @@ fn column_positions(
         width: inner,
     };
     for (index, field) in column.fields.iter().enumerate() {
-        if column.heading.is_some() && index == column.fields_above_heading {
-            line += 1;
+        if index == column.fields_above_heading {
+            line += column.heading_lines();
         }
         lines.push(line);
         positions.push(TabPosition {
@@ -301,6 +379,8 @@ struct TabContents {
     hidden: HiddenColumns,
     remark: Option<String>,
     boxes: Option<BoxEdges>,
+    /// The cell of the rule between a tree and its panel, where the tab has a tree.
+    rule: Option<usize>,
 }
 
 fn tab_contents(
@@ -309,7 +389,11 @@ fn tab_contents(
     inner: usize,
     cursor: Option<usize>,
 ) -> TabContents {
-    let mut lines = vec![Text::default()];
+    // A tree's rule runs from the box's top edge to its bottom edge, so the tree starts on the box's first line.
+    let mut lines = Vec::new();
+    if !tab.has_tree() {
+        lines.push(Text::default());
+    }
     let top = FieldColumn {
         fields: &tab.top,
         gap: COLUMN_GAP,
@@ -328,6 +412,10 @@ fn tab_contents(
     if let Some(line) = band_cursor_line {
         cursor_line = Some(lines.len() + line);
     }
+    let rule = bands
+        .first()
+        .filter(|_| tab.has_tree())
+        .and_then(rule_column);
     let has_boxes = tab.columns.iter().any(|column| column.boxed);
     let boxes = has_boxes.then_some(BoxEdges {
         top: lines.len(),
@@ -349,7 +437,26 @@ fn tab_contents(
         hidden,
         remark,
         boxes,
+        rule,
     }
+}
+
+/// The cell a line's first rule stands at, as between a tree and its panel.
+fn rule_column(line: &Text) -> Option<usize> {
+    let bar = Frame::new(Weight::Light).bar();
+    let text = line.text();
+    let at = text.find(bar)?;
+    Some(cell_width(&text[..at]))
+}
+
+/// A line that holds only a tree's rule, at its cell, so that the rule runs on under the tree to the bottom edge.
+fn rule_line(rule: Option<usize>) -> Text {
+    let Some(rule) = rule else {
+        return Text::default();
+    };
+    let mut line = Text::plain(&SPACE.repeat(rule));
+    line.append(Frame::new(Weight::Light).bar(), style_of(Role::DimEdge));
+    line
 }
 
 #[derive(Clone, Copy, Default)]

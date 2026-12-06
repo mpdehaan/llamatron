@@ -164,6 +164,14 @@ impl Field {
         self.control.cells()
     }
 
+    pub(crate) fn is_tree_node(&self) -> bool {
+        self.control.is_tree_node()
+    }
+
+    pub(crate) fn is_chosen_node(&self) -> bool {
+        self.control.is_chosen_node()
+    }
+
     pub fn is_toggle(&self) -> bool {
         self.control.space_toggles()
     }

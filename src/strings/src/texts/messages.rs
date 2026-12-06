@@ -251,6 +251,10 @@ pub const MSG_CUT_CLIP: &str = "cut clip ({name}): P pastes it into the empty ce
 /// What the song wizard's Another Take and Apply did.
 pub const MSG_WIZARD_ANOTHER_TAKE: &str = "drew another take";
 pub const MSG_WIZARD_SONG_ADDED: &str = "added song ({name})";
+pub const MSG_WIZARD_SECTION_ADDED: &str = "added section ({name})";
+pub const MSG_WIZARD_SECTION_COPIED: &str = "copied section ({name})";
+pub const MSG_WIZARD_SECTION_DELETED: &str = "deleted section ({name})";
+pub const MSG_WIZARD_SECTION_WHAT: &str = "section ({name})";
 pub const MSG_PASTE_NEEDS_AN_EMPTY_CELL: &str = "a clip pastes only into an empty cell";
 pub const MSG_PASTE_TRACK_AMONG_ITS_KIND: &str = "a track pastes only among tracks of its kind";
 pub const MSG_PASTE_CLIP_AMONG_ITS_KIND: &str = "a clip pastes only onto a track of its pattern's kind";

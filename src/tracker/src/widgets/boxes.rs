@@ -98,6 +98,8 @@ use Weight::{Double as D, Heavy as H, Light as L, None as N};
 const JUNCTIONS: &[(Arms, &str)] = &[
     (arms(N, N, L, L), Box::RULE),
     (arms(L, L, N, N), Box::BAR),
+    (arms(N, L, N, N), Box::BAR_TOP_END),
+    (arms(L, N, N, N), Box::BAR_BOTTOM_END),
     (arms(N, L, N, L), Box::TOP_LEFT),
     (arms(N, L, L, N), Box::TOP_RIGHT),
     (arms(L, N, N, L), Box::BOTTOM_LEFT),

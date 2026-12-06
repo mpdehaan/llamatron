@@ -114,6 +114,15 @@ impl GuitarStyle {
     }
 }
 
+/// The kinds of player, in the order a person is offered them.
+pub const PLAYER_TYPES: [PlayerType; 5] = [
+    PlayerType::Anchors,
+    PlayerType::Busy,
+    PlayerType::Melodic,
+    PlayerType::LeavesMostOut,
+    PlayerType::ShowsOff,
+];
+
 /// One melodic player of a subgenre's band.
 #[derive(Debug)]
 pub struct PlayerStyle {

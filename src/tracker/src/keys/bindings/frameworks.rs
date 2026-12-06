@@ -85,7 +85,9 @@ pub mod FieldPage {
     pub use crate::keys::bindings::ButtonRow::{SELECT as ALONG_BUTTONS, SELECT as ALONG_CELLS};
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Picker::MOVE as SELECT;
-    pub use crate::keys::bindings::Shared::{INTO_TAB, RENAME, TO_TABS};
+    pub use crate::keys::bindings::Shared::{
+        ESCAPE_TO_LIST, ESCAPE_TO_TABS, INTO_TAB, RENAME, TO_TABS,
+    };
     pub use crate::keys::bindings::TabBar::{ALONG_TABS, TAB_PAGES};
     pub use crate::keys::bindings::TreeView::SECTION;
     pub use crate::keys::bindings::ValueField::{CLEAR, ENTER, LESS, MORE, TOGGLE};
@@ -113,13 +115,44 @@ pub mod FieldPage {
     };
 }
 
-/// The song wizard's page, a settings page whose keys are every settings page's.
+/// The song wizard's page: a settings page whose tabs hold trees of nodes beside the panel of the node under the
+/// cursor. ESC goes from a panel to its tree and from the tree to the tabs, and a tree's list of sections takes the
+/// keys every list has.
 pub mod WizardPage {
-    pub use crate::keys::bindings::FieldPage::RENAME;
+    pub use crate::keys::bindings::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, BACK, CLEAR, ENTER, ESCAPE_TO_LIST,
+        ESCAPE_TO_TABS, INTO_TAB, LESS, MORE, RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
+    };
     use crate::keys::bindings::KeyClass;
+    pub use crate::keys::bindings::ListPage::{ADD, CARRY, COPY, DELETE, DROP, MOVE};
     pub static CLASS: KeyClass = KeyClass {
         name: "WizardPage",
-        keys: crate::keys::bindings::FieldPage::CLASS.keys,
+        keys: &[
+            &BACK,
+            &ESCAPE_TO_LIST,
+            &ESCAPE_TO_TABS,
+            &DROP,
+            &SELECT,
+            &CARRY,
+            &ALONG_BUTTONS,
+            &ALONG_CELLS,
+            &ALONG_TABS,
+            &ACROSS,
+            &LESS,
+            &MORE,
+            &TOGGLE,
+            &ENTER,
+            &CLEAR,
+            &SECTION,
+            &TAB_PAGES,
+            &TO_TABS,
+            &INTO_TAB,
+            &ADD,
+            &COPY,
+            &DELETE,
+            &MOVE,
+            &RENAME,
+        ],
         help_only: &[&RENAME],
     };
 }
