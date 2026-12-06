@@ -65,9 +65,9 @@ on IV I V I.
 
 [`examples/by_genre/rock/green_men.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/green_men.yml) · E major · 180 BPM · 2:59 · 10 scenes · 7 tracks
 
-| guitarify | ties | progressions |
+| accompaniment | ties | progressions |
 | :---: | :---: | :---: |
-| [✓](../generators/GUITARIFY.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="know_your_slang"></a>
 ## Indie Rock: `know_your_slang.yml`
@@ -78,9 +78,9 @@ is faster, with a jangling electric guitar.
 
 [`examples/by_genre/rock/know_your_slang.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/know_your_slang.yml) · G major · 132 BPM · 3:04 · 10 scenes · 8 tracks
 
-| chords | guitarify | ties | tempo changes | progressions |
+| chords | accompaniment | ties | tempo changes | progressions |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/GUITARIFY.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="musician"></a>
 ## Musician: `24_musician.yml`
@@ -116,9 +116,9 @@ and the last chorus are a minor third higher.
 
 [`examples/by_genre/rock/spot_over_there.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/spot_over_there.yml) · A major · 120 BPM · 2:56 · 10 scenes · 9 tracks
 
-| chords | guitarify | ties | key changes | progressions |
+| chords | accompaniment | ties | key changes | progressions |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/GUITARIFY.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="training_montage"></a>
 ## Arena-Rock: `training_montage.yml`

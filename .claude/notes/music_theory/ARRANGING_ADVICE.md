@@ -148,7 +148,7 @@ quarters on a crash). Weight replaces activity.
 | 8 | Open strummed chords on 5 or 6 strings, ringing, eighths with a few sixteenths |
 | 10 | Ringing whole-note power chords, or all-down eighths, with a second part doubling higher |
 
-Guitarify already holds these states: its bars (chug, folk strum, arena, all
+The Accompaniment's guitar mode already holds these states: its bars (chug, folk strum, arena, all
 down, held), Strings, Let ring and Upstroke strings are exactly the dials
 energy should turn.
 
@@ -974,7 +974,7 @@ punk and sixties pop and is short for arena rock or a ballad.
 
 - Hip-hop (boom bap, trap, lo-fi). The largest gap.
 - Modern pop. The list has sixties pop and nothing later.
-- Country and bluegrass. Guitarify already has the picking styles.
+- Country and bluegrass. The Accompaniment's guitar mode already has the picking styles.
 - Reggae and dub, alongside the planned ska.
 - Metal. The demos have it and the wizard does not.
 - Eighties pop and synthwave, which the people who buy synthesizers love.

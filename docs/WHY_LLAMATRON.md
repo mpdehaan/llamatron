@@ -79,7 +79,8 @@ The kinds, listed together on the Generators page:
   pattern's row that turns a step into quick repeats.
 - **Chords**, which move a figure written over one chord through a chord
   progression, voicing each chord nearest the one before.
-- **Guitarify**, which strums a chord's notes in time like a guitarist's hand.
+- **Accompaniment**, which strums a chord's notes in time like a guitarist's
+  hand, or plays each chord as a keyboard or band figure.
 - **Shapes**, Density, Swell and Articulate, which shape how many notes play,
   how loud and how long, ramping across a clip or a section.
 - **Timing**, rows of steps that slide notes into the next, shorten them, or

@@ -1,24 +1,71 @@
-# Guitarify
+# Accompaniment
 
-Guitarify plays chords and notes as a guitar would, with a guitarist's
-fingerings and a rhythm of strums, mutes, bass notes and picked strings. Any
-instrument can play the result.
+Accompaniment turns written chords into a part under the tune. In guitar mode
+it plays chords and notes as a guitar would, with a guitarist's fingerings and
+a rhythm of strums, mutes, bass notes and picked strings. In keys/band mode it
+plays each chord in a style that keyboard players and bands use, such as
+oom-pah, stride or a walking bass line. Any instrument can play the result.
 
 ## Applying the Generator
 
-Turn on the Guitarify tab of a clip or a track, or add a Guitarify to a chain.
-Put a [Chords](CHORDS.md) progression before it to play a whole song from one
-written chord.
+Turn on the Accompaniment tab of a clip or a track, or add an Accompaniment to
+a chain. Write the chords in the clip, or put a [Chords](CHORDS.md)
+progression before it to play a whole song from one written chord.
 
-Open `examples/learning/21_guitarify.yml` to hear twenty styles, listed in
-[Settings by Genre](#settings-by-genre).
+Open `examples/learning/21_guitarify.yml` to hear twenty guitar styles, listed
+in [Settings by Genre](#settings-by-genre).
 
 ## Modes
 
 | Mode | What it does |
 | --- | --- |
+| guitar | Plays the chords as a guitarist does. The Guitar mode setting chooses how. This is the default. |
+| keys/band | Plays each chord in the chosen [Style](#keysband-styles) |
+
+In guitar mode, the Guitar mode setting chooses between these:
+
+| Guitar mode | What it does |
+| --- | --- |
 | Guitar | Chooses fingerings with [Shape](#shape) and plays a rhythm with [Strokes](#strokes). Either can be turned off. This is the default. |
 | Strum | Strums each chord as it is written |
+
+## Keys/Band Styles
+
+| Setting | What it does |
+| --- | --- |
+| Style | The figure each chord becomes. Block chords is the default. |
+| Chords from | A track whose chords the figure follows. With none, the clip's own notes are the chords. |
+
+Each note or chord of the clip becomes the figure, for as long as it lasts.
+Rests stay silent. The figure sounds around the register of the written notes
+and as loud as the loudest of them. It starts again at each bar line and at
+each change of chord. With Chords from set, write one held note where the
+part should play, and the figure follows the other track's chords under it.
+
+| Style | What is heard |
+| --- | --- |
+| alberti bass | Lowest, highest, middle, highest note of the chord, in eighths |
+| arpeggio down | The chord's notes falling from the octave to the root, in eighths |
+| arpeggio up | The chord's notes rising from the root to the octave, in eighths |
+| arpeggio up and down | The chord's notes rising to the tenth and falling back, in eighths |
+| ballad quarter chords | The triad on every beat, held, with the root an octave lower on 1 and 3 |
+| block chords | The triad and its octave together, short, on every beat |
+| boom-chick | The low root on 1, the triad on 2, the low fifth on 3, the triad on 4 |
+| hammered eighths | The triad with the root doubled on top, struck on every eighth |
+| octave bass | The root on each beat and its octave, short, on each offbeat |
+| oom-pah | The low root on 1, the low fifth on 3, a short triad on every offbeat |
+| ostinato | The clip's first bar, repeated under every later chord and moved onto it |
+| pumping eighths | The root on every eighth, the last before a new chord a half step from its root |
+| rocking broken chord | The triad's lower two notes, then its fifth, in eighths, over a low root and fifth |
+| shell voicing | Root, third and seventh, held for the bar. The seventh is the one the key gives. |
+| stride | Low roots in octaves on 1, the triad on 2, low fifths in octaves on 3, the triad on 4, played straight |
+| two-feel | The root on 1 and the fifth below on 3 in half notes, with a pickup on 4 into the next root |
+| walking bass | Root, third, fifth and sixth in quarters, the last beat before a new chord a half step from its root |
+
+The walking bass, the two-feel and the pumping eighths lead into the next
+chord's root, so they sound best over chords that change. Low figures turn
+muddy below the C an octave under middle C. A keyboard figure with a low root,
+such as stride or oom-pah, can clash with a bass part playing something else.
 
 ## Strum
 
@@ -27,7 +74,8 @@ Open `examples/learning/21_guitarify.yml` to hear twenty styles, listed in
 | Direction | "by the beat" strums down on beats and up between them, and is the default. "down", "up" and "down up" are the others. |
 | Spread, Fade, Loose timing, Upstroke strings | The same as for [Strokes](#strokes) |
 
-The last Guitarify in Strum mode on a clip strums it, after everything else.
+The last Accompaniment with Guitar mode set to Strum on a clip strums it,
+after everything else.
 Single notes are not strummed.
 
 ## Shape

@@ -38,9 +38,9 @@ Described in [Tutorial Demos](TUTORIAL.md#guitarify).
 
 [`examples/learning/21_guitarify.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/21_guitarify.yml) · G major · 104 BPM · 3:19 · 21 scenes · 7 tracks
 
-| chords | guitarify | key changes | tempo changes | progressions | strum |
+| chords | accompaniment | key changes | tempo changes | progressions | strum |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/GUITARIFY.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#chords) | [✓](../generators/GUITARIFY.md) |
+| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) |
 
 <a id="hello_world"></a>
 ## Hello World: `01_hello_world.yml`
@@ -60,9 +60,9 @@ Described in [Tutorial Demos](TUTORIAL.md#pattern_lists).
 
 [`examples/learning/27_pattern_lists.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/27_pattern_lists.yml) · E minor · 120 BPM · 2:24 · 8 scenes · 5 tracks
 
-| guitarify | directions |
+| accompaniment | directions |
 | :---: | :---: |
-| [✓](../generators/GUITARIFY.md) | [✓](../PATTERNS.md#play-directions) |
+| [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#play-directions) |
 
 <a id="scale"></a>
 ## Scales: `04_scale.yml`
