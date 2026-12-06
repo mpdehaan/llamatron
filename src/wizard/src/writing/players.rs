@@ -13,7 +13,7 @@ use llamatron_names::generator_names::{BACKING_SYNTH, BASSIST, RHYTHM_GUITARIST}
 use llamatron_strings::song_wizard;
 
 use crate::chart::{Chart, Part};
-use crate::subgenre::{Band, EIGHTHS_IN_A_BAR};
+use crate::subgenre::Band;
 use crate::writing::figure::{Figure, Sound, Stroke};
 use crate::writing::kit::{KitPiece, CLOSED_HAT, CRASH, KICK, SNARE};
 
@@ -59,17 +59,19 @@ pub enum Player {
     Kick,
     Snare,
     Hats,
+    Toms,
     Crash,
 }
 
 /// The band, in the order its tracks stand: the chord players, the bass, then the drums.
-pub const BAND: [Player; 7] = [
+pub const BAND: [Player; 8] = [
     Player::Guitar,
     Player::Keys,
     Player::Bass,
     Player::Kick,
     Player::Snare,
     Player::Hats,
+    Player::Toms,
     Player::Crash,
 ];
 
@@ -82,14 +84,23 @@ impl Player {
             Player::Kick => song_wizard::MSG_WIZARD_KICK_TRACK,
             Player::Snare => song_wizard::MSG_WIZARD_SNARE_TRACK,
             Player::Hats => song_wizard::MSG_WIZARD_HATS_TRACK,
+            Player::Toms => song_wizard::MSG_WIZARD_TOMS_TRACK,
             Player::Crash => song_wizard::MSG_WIZARD_CRASH_TRACK,
         }
     }
 
     pub fn kind(self) -> TrackKind {
+        if self.is_drum() {
+            return TrackKind::Drum;
+        }
+        TrackKind::Normal
+    }
+
+    /// Whether the player is a piece of the drum kit.
+    pub fn is_drum(self) -> bool {
         match self {
-            Player::Guitar | Player::Keys | Player::Bass => TrackKind::Normal,
-            Player::Kick | Player::Snare | Player::Hats | Player::Crash => TrackKind::Drum,
+            Player::Guitar | Player::Keys | Player::Bass => false,
+            Player::Kick | Player::Snare | Player::Hats | Player::Toms | Player::Crash => true,
         }
     }
 
@@ -100,7 +111,7 @@ impl Player {
             Player::Keys => Instrument::general_midi(Some(band.keys)),
             Player::Bass => Instrument::general_midi(Some(band.bass)),
             Player::Kick => Instrument::general_midi(None),
-            Player::Snare | Player::Hats | Player::Crash => {
+            Player::Snare | Player::Hats | Player::Toms | Player::Crash => {
                 Instrument::through_track(Player::Kick.track_name())
             }
         }
@@ -112,7 +123,7 @@ impl Player {
             Player::Guitar => Some(RHYTHM_GUITARIST),
             Player::Keys => Some(BACKING_SYNTH),
             Player::Bass => Some(BASSIST),
-            Player::Kick | Player::Snare | Player::Hats | Player::Crash => None,
+            Player::Kick | Player::Snare | Player::Hats | Player::Toms | Player::Crash => None,
         }
     }
 
@@ -130,6 +141,7 @@ impl Player {
             Player::Kick => kick_bar(lifted, chart),
             Player::Snare => backbeat(lifted),
             Player::Hats => hats(lifted),
+            Player::Toms => return None,
             Player::Crash => return lifted.then(|| (one_hit(CRASH, CRASH_HIT), Repeat::Once)),
         };
         Some((figure, Repeat::EveryBar))
@@ -156,17 +168,9 @@ impl Player {
             }),
             Player::Kick => one_hit(KICK, CHORUS_KICK),
             Player::Crash => one_hit(CRASH, CRASH_HIT),
-            Player::Snare | Player::Hats => return None,
+            Player::Snare | Player::Hats | Player::Toms => return None,
         };
         Some((figure, Repeat::Once))
-    }
-}
-
-/// A bar of eighths, each made by a function of its place.
-fn eighths(stroke_at: impl Fn(usize) -> Option<Stroke>) -> Figure {
-    Figure {
-        steps: (0..EIGHTHS_IN_A_BAR).map(stroke_at).collect(),
-        step_size: Rational::new(1, EIGHTHS_IN_A_BAR as i128),
     }
 }
 
@@ -182,7 +186,7 @@ fn on_or_off_beat(place: usize, (on, off): (i64, i64)) -> i64 {
 /// The chord player's eighths on the home chord, lighter in the verse.
 fn strummed(lifted: bool) -> Figure {
     let strength = if lifted { CHORUS_STRUM } else { VERSE_STRUM };
-    eighths(|place| {
+    Figure::of_eighths(|place| {
         let sound = Sound::Chord {
             degree: HOME,
             octave: CHORD_OCTAVE,
@@ -216,7 +220,7 @@ fn bass_line(lifted: bool, chart: &Chart) -> Figure {
         octave: BASS_OCTAVE,
     };
     let kicks = chart.kick_bar.verse;
-    eighths(|place| {
+    Figure::of_eighths(|place| {
         if lifted {
             return Some(Stroke {
                 sound,
@@ -237,7 +241,7 @@ fn kick_bar(lifted: bool, chart: &Chart) -> Figure {
     } else {
         (chart.kick_bar.verse, VERSE_KICK)
     };
-    eighths(|place| {
+    Figure::of_eighths(|place| {
         hits[place].then_some(Stroke {
             sound: Sound::Drum(KICK),
             velocity,
@@ -248,7 +252,7 @@ fn kick_bar(lifted: bool, chart: &Chart) -> Figure {
 /// The snare on beats 2 and 4.
 fn backbeat(lifted: bool) -> Figure {
     let velocity = if lifted { CHORUS_SNARE } else { VERSE_SNARE };
-    eighths(|place| {
+    Figure::of_eighths(|place| {
         BACKBEAT.contains(&place).then_some(Stroke {
             sound: Sound::Drum(SNARE),
             velocity,
@@ -259,7 +263,7 @@ fn backbeat(lifted: bool) -> Figure {
 /// The closed hats on every eighth, accented on the beat.
 fn hats(lifted: bool) -> Figure {
     let strength = if lifted { CHORUS_HATS } else { VERSE_HATS };
-    eighths(|place| {
+    Figure::of_eighths(|place| {
         Some(Stroke {
             sound: Sound::Drum(CLOSED_HAT),
             velocity: on_or_off_beat(place, strength),
@@ -269,7 +273,7 @@ fn hats(lifted: bool) -> Figure {
 
 /// One stroke of a piece of the kit at the bar's start.
 fn one_hit(piece: KitPiece, velocity: i64) -> Figure {
-    let mut figure = eighths(|_| None);
+    let mut figure = Figure::of_eighths(|_| None);
     figure.steps[0] = Some(Stroke {
         sound: Sound::Drum(piece),
         velocity,

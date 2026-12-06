@@ -12,6 +12,7 @@ pub const MSG_WIZARD_BASS_TRACK: &str = "bass";
 pub const MSG_WIZARD_KICK_TRACK: &str = "kick";
 pub const MSG_WIZARD_SNARE_TRACK: &str = "snare";
 pub const MSG_WIZARD_HATS_TRACK: &str = "hats";
+pub const MSG_WIZARD_TOMS_TRACK: &str = "toms";
 pub const MSG_WIZARD_CRASH_TRACK: &str = "crash";
 pub const MSG_WIZARD_SCALE: &str = "{root}_{kind}";
 pub const MSG_WIZARD_SCENE: &str = "{part} {number}";

@@ -29,6 +29,21 @@ pub const CLOSED_HAT: KitPiece = KitPiece {
     sharp: true,
     octave: 3,
 };
+pub const HIGH_TOM: KitPiece = KitPiece {
+    name: NoteName::D,
+    sharp: false,
+    octave: 4,
+};
+pub const MIDDLE_TOM: KitPiece = KitPiece {
+    name: NoteName::B,
+    sharp: false,
+    octave: 3,
+};
+pub const LOW_TOM: KitPiece = KitPiece {
+    name: NoteName::A,
+    sharp: false,
+    octave: 3,
+};
 pub const CRASH: KitPiece = KitPiece {
     name: NoteName::C,
     sharp: true,

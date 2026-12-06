@@ -89,6 +89,12 @@ const MINOR_HALF_STEPS: [i64; 7] = [0, 2, 3, 5, 7, 8, 10];
 /// The degrees above a chord's root that its third and fifth stand on, stacked in thirds.
 const CHORD_TONE_DEGREES: [i64; 3] = [0, 2, 4];
 
+/// The half steps a degree of the major key, 1 to 7, stands above the key's first degree.
+pub fn half_steps_above_tonic(degree: i64) -> i64 {
+    let place = (degree - 1).rem_euclid(DEGREES_IN_A_SCALE) as usize;
+    MAJOR_HALF_STEPS[place]
+}
+
 pub const I: Numeral = Numeral::diatonic(1);
 pub const III: Numeral = Numeral::diatonic(3);
 pub const IV: Numeral = Numeral::diatonic(4);
