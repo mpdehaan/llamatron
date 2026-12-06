@@ -1,0 +1,35 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A band player's Accompaniment in keys/band mode for one state: the held chord the player's Musician leaves on each
+//! bar is played as the state's style, a piano's boom-chick or a bass's walk. No Chords from is set, so the figure is
+//! built from the chord the Musician moved the held chord onto, and the notes are moved onto the chords only once.
+
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
+use llamatron_names::generator_names::{ACCOMPANIMENT, KEYS_BAND};
+
+use crate::band::{KeysBandStyle, State, STATES};
+
+/// The Accompaniment of each state that has a style, with its state.
+pub fn keys_band_accompaniments(keys_band: &KeysBandStyle) -> Vec<(State, GeneratorSettings)> {
+    let mut found = Vec::new();
+    for state in STATES {
+        let Some(style) = keys_band.style_in(state) else {
+            continue;
+        };
+        if let Some(accompaniment) = accompaniment_for(style) {
+            found.push((state, accompaniment));
+        }
+    }
+    found
+}
+
+/// The Accompaniment that plays a style, or None where the Accompaniment is not offered.
+fn accompaniment_for(style: AccompanimentStyle) -> Option<GeneratorSettings> {
+    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
+    accompaniment.set_written(AccompanimentSetting::MODE, Some(Data::text(KEYS_BAND)));
+    accompaniment.set_written(AccompanimentSetting::STYLE, Some(Data::text(style.word())));
+    Some(accompaniment)
+}

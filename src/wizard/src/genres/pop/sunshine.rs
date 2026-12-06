@@ -8,6 +8,7 @@
 //! and bouncing; every state and share is judgment, and the template's light swing is not written yet.
 
 use llamatron_music_theory::numeral::{KeyScale, V};
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{
     ANSWERING_PLAYER, BACKING_ORGAN, BACKUP_SINGERS, BASSIST, RHYTHM_GUITARIST,
 };
@@ -17,7 +18,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_VOICES_TRACK,
 };
 
-use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -186,6 +187,17 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 6,
 };
 
+/// The organ: a pad held while light, then block chords, then ballad quarter chords, then the chord an octave up
+/// held (catalog: sixties pop, 12 and block chords).
+static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [
+        None,
+        Some(AccompanimentStyle::BlockChords),
+        Some(AccompanimentStyle::BalladQuarterChords),
+        None,
+    ],
+};
+
 static PLAYERS: [PlayerStyle; 5] = [
     PlayerStyle {
         job: Job::Chords,
@@ -201,7 +213,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&TRIAD_HELD),
         ],
         enters: [1, 4, 6, 9],
-        guitar: Some(&GUITAR),
+        accompaniment: Accompaniment::Guitar(&GUITAR),
     },
     PlayerStyle {
         job: Job::Color,
@@ -212,12 +224,12 @@ static PLAYERS: [PlayerStyle; 5] = [
         octave: ORGAN_OCTAVE,
         ways: [
             Some(&TRIAD_HELD),
-            Some(&TRIAD_HALVES),
-            Some(&TRIAD_QUARTERS),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [3, 5, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&ORGAN_FIGURES),
     },
     PlayerStyle {
         job: Job::Lead,
@@ -233,7 +245,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&ANSWER_FALLING),
         ],
         enters: [1, 6, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Voices,
@@ -249,7 +261,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [5, 6, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -265,7 +277,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&ROOT_FIFTH_TO_OCTAVE),
         ],
         enters: [1, 4, 6, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
 ];
 

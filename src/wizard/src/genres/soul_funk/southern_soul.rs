@@ -20,7 +20,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_ORGAN_TRACK,
 };
 
-use crate::band::{hit, GuitarStyle, Job, PlayerStyle, PlayerType, Tone, Way};
+use crate::band::{hit, Accompaniment, GuitarStyle, Job, PlayerStyle, PlayerType, Tone, Way};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -219,7 +219,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&TRIAD_HELD),
         ],
         enters: [1, 4, 7, 10],
-        guitar: Some(&GUITAR_STROKES),
+        accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
     PlayerStyle {
         job: Job::Color,
@@ -235,7 +235,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [1, 5, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Color,
@@ -251,7 +251,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [4, 5, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Lead,
@@ -262,7 +262,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_FALLING)],
         enters: [1, 3, 6, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -278,7 +278,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&ROOT_QUARTERS),
         ],
         enters: [1, 5, 7, 10],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
 ];
 

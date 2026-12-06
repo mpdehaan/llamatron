@@ -9,6 +9,7 @@
 //! the boogie guitar's sixth are not written yet. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::{KeyScale, I, IV, V};
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{
     ANSWERING_PLAYER, BACKING_PIANO, BASSIST, RHYTHM_GUITARIST,
 };
@@ -17,7 +18,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_PIANO_TRACK,
 };
 
-use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -26,7 +27,7 @@ use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::strokes::{BOOGIE_CHUG, EIGHTH_DOWNS, HALF_STRUMS, QUARTER_DOWNS};
 use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_RISING, BOOGIE_UP_AND_BACK, BOOGIE_WALK, HIGH_TRIAD_EIGHTHS,
-    POWER_RINGING, ROOT_QUARTERS, ROOT_WITH_THE_KICK, TRIAD_EIGHTHS, TRIAD_HALVES, TRIAD_QUARTERS,
+    POWER_RINGING, ROOT_HELD, ROOT_WITH_THE_KICK, TRIAD_HALVES, TRIAD_HELD,
 };
 use crate::shares::{share, Share, Shares};
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -171,6 +172,23 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 6,
 };
 
+/// The piano: half-note chords as written while light, then block chords on the beats, then hammered eighths, then
+/// the hammered chord an octave up as written (catalog 13).
+static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [
+        None,
+        Some(AccompanimentStyle::BlockChords),
+        Some(AccompanimentStyle::HammeredEighths),
+        None,
+    ],
+};
+
+/// The bass: the two-feel of early rock and roll while light, root and fifth with a pickup into the next root
+/// (catalog 29); the boogie lines as written above it.
+static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [Some(AccompanimentStyle::TwoFeel), None, None, None],
+};
+
 static PLAYERS: [PlayerStyle; 4] = [
     PlayerStyle {
         job: Job::Chords,
@@ -186,7 +204,7 @@ static PLAYERS: [PlayerStyle; 4] = [
             Some(&POWER_RINGING),
         ],
         enters: [1, 4, 6, 9],
-        guitar: Some(&GUITAR),
+        accompaniment: Accompaniment::Guitar(&GUITAR),
     },
     PlayerStyle {
         job: Job::Color,
@@ -197,12 +215,12 @@ static PLAYERS: [PlayerStyle; 4] = [
         octave: PIANO_OCTAVE,
         ways: [
             Some(&TRIAD_HALVES),
-            Some(&TRIAD_QUARTERS),
-            Some(&TRIAD_EIGHTHS),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
             Some(&HIGH_TRIAD_EIGHTHS),
         ],
         enters: [1, 6, 8, 10],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&PIANO_FIGURES),
     },
     PlayerStyle {
         job: Job::Lead,
@@ -213,7 +231,7 @@ static PLAYERS: [PlayerStyle; 4] = [
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
         enters: [1, 3, 6, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -223,13 +241,13 @@ static PLAYERS: [PlayerStyle; 4] = [
         player_type: PlayerType::Anchors,
         octave: BASS_OCTAVE,
         ways: [
-            Some(&ROOT_QUARTERS),
+            Some(&ROOT_HELD),
             Some(&ROOT_WITH_THE_KICK),
             Some(&BOOGIE_WALK),
             Some(&BOOGIE_UP_AND_BACK),
         ],
         enters: [1, 5, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
 ];
 

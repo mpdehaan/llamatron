@@ -10,6 +10,7 @@
 //! a verse and a four-bar chorus that holds the refrain. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::{KeyScale, I, IV, V, VI, VII};
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{
     ANSWERING_PLAYER, BACKING_PIANO, BACKUP_SINGERS, BASSIST, STRING_SECTION,
 };
@@ -19,7 +20,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_STRINGS_TRACK, MSG_WIZARD_VOICES_TRACK,
 };
 
-use crate::band::{hit, Job, PlayerStyle, PlayerType, Tone, Way};
+use crate::band::{hit, Accompaniment, Job, KeysBandStyle, PlayerStyle, PlayerType, Tone, Way};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -30,9 +31,9 @@ use crate::genres::pop::{
     FALLING_BASS_BRIDGE, FALLING_BASS_CHORUS, FALLING_BASS_VERSE, PRE_CHORUS,
 };
 use crate::genres::ways::{
-    ANSWER_AT_THE_END, ANSWER_FALLING, EIGHTH, FOUR, FOUR_AND, HIGH_TRIAD_HELD, LITTLE_RUN_UP, ONE,
-    ONE_AND, QUARTER, ROOT_AND_FIFTH, ROOT_AND_FIFTH_SPACED, ROOT_HELD, THREE, THREE_AND,
-    TRIAD_HALVES, TRIAD_HELD, TRIAD_QUARTERS, TWO, TWO_AND, WALKING_DOWN,
+    ANSWER_AT_THE_END, ANSWER_FALLING, FOUR, HIGH_TRIAD_HELD, LITTLE_RUN_UP, ONE, QUARTER,
+    ROOT_AND_FIFTH, ROOT_AND_FIFTH_SPACED, ROOT_HELD, THREE, TRIAD_HALVES, TRIAD_HELD,
+    TRIAD_QUARTERS, TWO, WALKING_DOWN,
 };
 use crate::shares::{share, Share, Shares};
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -64,31 +65,14 @@ static BROKEN_QUARTERS: Way = Way {
     ],
 };
 
-/// The chord broken upward an eighth a note, again and again: the retired template's "harpsichord broken".
-static BROKEN_EIGHTHS: Way = Way {
-    hits: &[
-        hit(ONE, EIGHTH, Tone::Root, Touch::Accent),
-        hit(ONE_AND, EIGHTH, Tone::Third, Touch::Soft),
-        hit(TWO, EIGHTH, Tone::Fifth, Touch::Plain),
-        hit(TWO_AND, EIGHTH, Tone::Octave, Touch::Soft),
-        hit(THREE, EIGHTH, Tone::Root, Touch::Plain),
-        hit(THREE_AND, EIGHTH, Tone::Third, Touch::Soft),
-        hit(FOUR, EIGHTH, Tone::Fifth, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Octave, Touch::Soft),
-    ],
-};
-
-/// The chord broken up to the octave and back down.
-static BROKEN_UP_AND_DOWN: Way = Way {
-    hits: &[
-        hit(ONE, EIGHTH, Tone::Root, Touch::Accent),
-        hit(ONE_AND, EIGHTH, Tone::Third, Touch::Plain),
-        hit(TWO, EIGHTH, Tone::Fifth, Touch::Plain),
-        hit(TWO_AND, EIGHTH, Tone::Octave, Touch::Plain),
-        hit(THREE, EIGHTH, Tone::Fifth, Touch::Accent),
-        hit(THREE_AND, EIGHTH, Tone::Third, Touch::Plain),
-        hit(FOUR, EIGHTH, Tone::Root, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Third, Touch::Plain),
+/// The harpsichord: the chord held while light, then broken in quarters as written, then the Alberti bass, then the
+/// chord rising to the tenth and falling back (catalog: classical, Alberti, 149, 154).
+static HARPSICHORD_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [
+        None,
+        None,
+        Some(AccompanimentStyle::AlbertiBass),
+        Some(AccompanimentStyle::ArpeggioUpAndDown),
     ],
 };
 
@@ -243,11 +227,11 @@ static PLAYERS: [PlayerStyle; 5] = [
         ways: [
             Some(&TRIAD_HELD),
             Some(&BROKEN_QUARTERS),
-            Some(&BROKEN_EIGHTHS),
-            Some(&BROKEN_UP_AND_DOWN),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
         ],
         enters: [1, 3, 5, 6],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&HARPSICHORD_FIGURES),
     },
     PlayerStyle {
         job: Job::Color,
@@ -263,7 +247,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [3, 4, 5, 6],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Lead,
@@ -279,7 +263,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&ANSWER_FALLING),
         ],
         enters: [1, 3, 4, 6],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Voices,
@@ -295,7 +279,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [3, 4, 5, 6],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -311,7 +295,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&WALKING_DOWN),
         ],
         enters: [1, 3, 4, 6],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
 ];
 

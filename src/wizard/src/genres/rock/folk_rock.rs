@@ -9,13 +9,14 @@
 //! share is judgment.
 
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VI, FLAT_VII, I, IV, V, VI, VII};
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{BACKUP_SINGERS, BASSIST, LEAD_GUITARIST, RHYTHM_GUITARIST};
 use llamatron_names::genre_names::{FOLK_ROCK, ROCK};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_VOICES_TRACK,
 };
 
-use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -23,8 +24,8 @@ use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::strokes::{ARPEGGIO_UP_DOWN, DOWN_UP_EIGHTHS, FOLK_STRUM, PICKED_HALVES};
 use crate::genres::ways::{
-    ANSWER_AT_THE_END, HIGH_TRIAD_HELD, ROOT_AND_FIFTH, ROOT_AND_FIFTH_SPACED,
-    ROOT_FIFTH_TO_OCTAVE, ROOT_HELD, TRIAD_HELD, VOICES_ANSWER,
+    ANSWER_AT_THE_END, HIGH_TRIAD_HELD, ROOT_AND_FIFTH, ROOT_FIFTH_TO_OCTAVE, ROOT_HELD,
+    TRIAD_HELD, VOICES_ANSWER,
 };
 use crate::shares::{share, Share, Shares};
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -196,6 +197,11 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 6,
 };
 
+/// The bass: the two-feel, root and fifth with a pickup into each next root, once the song moves (catalog 29).
+static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [None, Some(AccompanimentStyle::TwoFeel), None, None],
+};
+
 static PLAYERS: [PlayerStyle; 4] = [
     PlayerStyle {
         job: Job::Chords,
@@ -211,7 +217,7 @@ static PLAYERS: [PlayerStyle; 4] = [
             Some(&TRIAD_HELD),
         ],
         enters: [1, 4, 6, 9],
-        guitar: Some(&GUITAR),
+        accompaniment: Accompaniment::Guitar(&GUITAR),
     },
     PlayerStyle {
         job: Job::Lead,
@@ -222,7 +228,7 @@ static PLAYERS: [PlayerStyle; 4] = [
         octave: LEAD_OCTAVE,
         ways: [None, None, None, Some(&ANSWER_AT_THE_END)],
         enters: [1, 3, 6, 7],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Voices,
@@ -238,7 +244,7 @@ static PLAYERS: [PlayerStyle; 4] = [
             Some(&VOICES_ANSWER),
         ],
         enters: [4, 5, 6, 8],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -249,12 +255,12 @@ static PLAYERS: [PlayerStyle; 4] = [
         octave: BASS_OCTAVE,
         ways: [
             Some(&ROOT_HELD),
-            Some(&ROOT_AND_FIFTH_SPACED),
+            Some(&ROOT_HELD),
             Some(&ROOT_AND_FIFTH),
             Some(&ROOT_FIFTH_TO_OCTAVE),
         ],
         enters: [1, 4, 6, 7],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
 ];
 

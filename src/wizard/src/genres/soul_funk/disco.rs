@@ -10,6 +10,7 @@
 //! Every state and share is judgment.
 
 use llamatron_music_theory::numeral::{KeyScale, I, III, IV, V, VI, VII};
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{
     BACKING_PIANO, BACKUP_SINGERS, BASSIST, HORN_SECTION, RHYTHM_GUITARIST,
 };
@@ -19,7 +20,9 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_VOICES_TRACK,
 };
 
-use crate::band::{hit, GuitarStyle, Job, PlayerStyle, PlayerType, Tone, Way};
+use crate::band::{
+    hit, Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType, Tone, Way,
+};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -29,8 +32,7 @@ use crate::genres::soul_funk::{PRE_CHORUS, TWO_CHORD_BRIDGE, TWO_CHORD_VAMP};
 use crate::genres::strokes::{MUTED_UPBEATS, ONE_STRUM, SCRATCH, SCRATCH_SPARSE};
 use crate::genres::ways::{
     DOTTED_QUARTER, EIGHTH, FOUR, FOUR_AND, HALF, HIGH_TRIAD_HELD, ONE, ONE_AND, QUARTER,
-    ROOT_EIGHTHS, ROOT_HELD, ROOT_QUARTERS, THREE, THREE_AND, TRIAD_HALVES, TRIAD_HELD,
-    TRIAD_QUARTERS, TWO, TWO_AND,
+    ROOT_HELD, ROOT_QUARTERS, THREE, THREE_AND, TRIAD_HALVES, TRIAD_HELD, TWO, TWO_AND,
 };
 use crate::shares::{share, Share, Shares};
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -221,6 +223,17 @@ static GUITAR_STROKES: GuitarStyle = GuitarStyle {
     loose_timing: 0,
 };
 
+/// The piano: the chord held and the pushes as written, then block chords on every beat at the fullest.
+static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [None, None, None, Some(AccompanimentStyle::BlockChords)],
+};
+
+/// The bass: the root as written, then the octave bass, the low root on the beat and the high root short between
+/// (catalog 34), then the octaves on the offbeats as written.
+static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [None, None, Some(AccompanimentStyle::OctaveBass), None],
+};
+
 static PLAYERS: [PlayerStyle; 5] = [
     PlayerStyle {
         job: Job::Chords,
@@ -236,7 +249,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&TRIAD_HELD),
         ],
         enters: [3, 4, 7, 10],
-        guitar: Some(&GUITAR_STROKES),
+        accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
     PlayerStyle {
         job: Job::Chords,
@@ -249,10 +262,10 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&TRIAD_HELD),
             Some(&PIANO_HALF_AND_PUSH),
             Some(&PIANO_PUSHES),
-            Some(&TRIAD_QUARTERS),
+            Some(&TRIAD_HELD),
         ],
         enters: [1, 5, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&PIANO_FIGURES),
     },
     PlayerStyle {
         job: Job::Color,
@@ -268,7 +281,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [6, 6, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Voices,
@@ -284,7 +297,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [6, 6, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -296,11 +309,11 @@ static PLAYERS: [PlayerStyle; 5] = [
         ways: [
             Some(&ROOT_HELD),
             Some(&ROOT_QUARTERS),
-            Some(&ROOT_EIGHTHS),
+            Some(&ROOT_HELD),
             Some(&OCTAVES_ON_THE_OFFBEATS),
         ],
         enters: [2, 4, 6, 8],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
 ];
 
