@@ -572,19 +572,6 @@ impl Song {
         true
     }
 
-    /// Move a track one place left or right, by its place; false where it would leave the list.
-    pub fn move_track(&mut self, place: usize, offset: i64) -> bool {
-        let Some(tracks) = self.tracks.as_mut() else {
-            return false;
-        };
-        let to = place as i64 + offset;
-        if place >= tracks.len() || to < 0 || to as usize >= tracks.len() {
-            return false;
-        }
-        tracks.swap(place, to as usize);
-        true
-    }
-
     /// Take a clip out of its cell, by its scene's place and its track, and hand it back.
     pub fn take_clip(&mut self, index: usize, track: &str) -> Option<ClipSlot> {
         let scene = self.scenes.as_mut()?.get_mut(index)?;

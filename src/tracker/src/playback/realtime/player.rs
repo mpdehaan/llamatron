@@ -301,11 +301,6 @@ impl Player {
         self.score = score;
     }
 
-    /// The scene and track of each looping clip that started a lap since last asked, forgotten.
-    pub fn take_laps(&mut self) -> Vec<(usize, String)> {
-        std::mem::take(&mut self.laps)
-    }
-
     /// Play the song from its first scene; when it starts.
     pub fn play_song(&mut self, sender: &mut dyn Sender, now: f64) -> f64 {
         self.play_scene(sender, now, FIRST_SCENE)

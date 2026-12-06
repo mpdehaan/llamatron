@@ -15,10 +15,6 @@ pub const USED: &str = "used";
 pub const YAML_OFF: &str = "off";
 pub const YAML_ON: &str = "on";
 pub const YES: &str = "yes";
-/// The marks YAML lays a value out with: a mapping's key ends at its colon, a list's item starts at its dash, and each
-/// level of nesting is indented by two spaces.
-pub const KEY_END: &str = ":";
-pub const ITEM_START: &str = "-";
 pub const INDENT: &str = "  ";
 /// What JSON writes between a list's items and between a mapping's key and its value, with Python's default spacing.
 pub const ITEM_SEPARATOR: &str = ", ";

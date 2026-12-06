@@ -355,15 +355,6 @@ pub fn suits(generator: &str, track: TrackKind) -> bool {
     }
 }
 
-pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
-    let name = app.document.current_song_name().to_string();
-    app.document.change_set(|setlist| {
-        if let Some(song) = setlist.song_mut(&name) {
-            change(song);
-        }
-    });
-}
-
 pub fn set_reset(reset: Option<&Data>, draw: &str, on: bool) -> Option<Data> {
     let mut names: Vec<String> = reset.and_then(Data::as_list).map_or(Vec::new(), |names| {
         names

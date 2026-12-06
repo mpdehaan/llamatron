@@ -4,25 +4,7 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
-pub const MSG_TREBLE_PART: &str = "{track} treble";
-pub const MSG_BASS_PART: &str = "{track} bass";
-pub const MSG_VOICE_PART: &str = "{part} {letter}";
-pub const MSG_VOICE_LETTERS: &str = "abcdefghijklmnopqrstuvwxyz";
-pub const MSG_UNNAMED_DRUM: &str = "perc {number}";
 pub static MSG_DRUM_NAMES: &[(i64, &str)] = &[(35, "acoustic kick"), (36, "kick"), (37, "side stick"), (38, "snare"), (39, "clap"), (40, "electric snare"), (41, "low floor tom"), (42, "closed hat"), (43, "high floor tom"), (44, "pedal hat"), (45, "low tom"), (46, "open hat"), (47, "low mid tom"), (48, "high mid tom"), (49, "crash"), (50, "high tom"), (51, "ride"), (52, "china"), (53, "ride bell"), (54, "tambourine"), (55, "splash"), (56, "cowbell"), (57, "second crash"), (58, "vibraslap"), (59, "second ride"), (60, "high bongo"), (61, "low bongo"), (62, "muted high conga"), (63, "open high conga"), (64, "low conga"), (65, "high timbale"), (66, "low timbale"), (67, "high agogo"), (68, "low agogo"), (69, "cabasa"), (70, "maracas"), (71, "short whistle"), (72, "long whistle"), (73, "short guiro"), (74, "long guiro"), (75, "claves"), (76, "high wood block"), (77, "low wood block"), (78, "muted cuica"), (79, "open cuica"), (80, "muted triangle"), (81, "open triangle")];
-pub const MSG_UNNAMED_MIDI_TRACK: &str = "track {number}";
-pub const MSG_DRUMS_INSTRUMENT: &str = "drums";
-pub const MSG_SCENE_BARS: &str = "bars {first}-{last}";
-pub const MSG_SCENE_BAR: &str = "bar {first}";
-pub const MSG_NUMBERED_SCENE: &str = "S{number:02} {letter}, {bars}";
-pub const MSG_NUMBERED_SCALE: &str = "S{number:02}_{scale}";
-pub const MSG_LETTERED_PATTERN: &str = "{letter}{number}";
-pub const MSG_CLIP_NAME: &str = "S{number:02}:{patterns}";
-pub const MSG_CLIP_PATTERNS_JOIN: &str = ",";
-pub const MSG_CLIP_NAME_CUT: &str = "…";
-pub const MSG_SECTION_LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-pub const MSG_SECTION_PRIME: &str = "'";
-pub const MSG_WHERE_IMPORTED: &str = "imported song";
 pub const MSG_WARN_MOVED: &str = "{count} notes were moved to the nearest step.";
 pub const MSG_WARN_SWUNG: &str = "{count} notes were moved to the nearest step. They sit a little off the steps, as a swing, a groove or a live performance plays them, and the import makes no groove yet.";
 pub const MSG_WARN_GLIDED: &str = "{count} notes slurred into the next note have Glide, which runs each one on into the next as a monosynth slides, a little more or less than the file holds it.";
@@ -60,21 +42,6 @@ pub const MSG_IMPORTED_SONG: &str = "Song imported as ({name}), with {tracks} tr
 pub const MSG_IMPORTED_WARNINGS: &str = "It gave these warnings:";
 pub const MSG_IMPORTED_BUTTON: &str = "OK";
 pub const MSG_IMPORTED: &str = "imported song ({name}): {tracks} tracks, {patterns} patterns, {scenes} scenes";
-pub const MSG_BATCH_DESCRIPTION: &str = "Import every MIDI file under a folder as the Import Wizard cuts it, each into a set file of its own in the output folder, named after its path with the folders joined by __, or with --multiple-songs-per-set every file a song of one set.";
-pub const MSG_BATCH_HELP_INPUT: &str = "the folder of MIDI files (.mid or .midi) to import, searched at every depth";
-pub const MSG_BATCH_HELP_OUTPUT: &str = "the folder the set files are written to, made if missing, flat however deep the input folder is";
-pub const MSG_BATCH_HELP_BARS: &str = "the longest a pattern may be, in bars (default: 8)";
-pub const MSG_BATCH_HELP_QUANTIZE: &str = "the finest grid a file played by hand is put on, one of {choices} (default: 1/64)";
-pub const MSG_BATCH_HELP_FORMAT: &str = "direct: one song for each file, playing it as the file does (default)";
-pub const MSG_BATCH_HELP_ONE_SET: &str = "write every file as a song of one set, named after the input folder, each song named after its file";
-pub const MSG_BATCH_BAD_BARS: &str = "expected a whole number of bars from 1, got {value}";
-pub const MSG_BATCH_BAD_QUANTIZE: &str = "expected a grid such as 1/16, got {value}";
-pub const MSG_BATCH_NO_INPUT: &str = "no folder called ({path})";
-pub const MSG_BATCH_FAILED: &str = "could not import {file}: {problem}";
-pub const MSG_BATCH_WROTE: &str = "{file} -> {path} ({milliseconds} ms)";
-pub const MSG_BATCH_WROTE_SET: &str = "wrote {songs} songs to {path}";
-pub const MSG_BATCH_NOTHING: &str = "imported nothing; {failed} files failed";
-pub const MSG_BATCH_TIMES: &str = "imported {count} files, {failed} failed; shortest {shortest} ms ({shortest_file}), longest {longest} ms ({longest_file}), average {average} ms";
 pub const MSG_IMPORTED_TRACK_NAME: &str = "track {number}";
 pub const MSG_IMPORTED_PERCUSSION_NAME: &str = "perc {number}";
 pub const MSG_IMPORTED_TREBLE_NAME: &str = "{name} treble";

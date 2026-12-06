@@ -30,13 +30,6 @@ pub fn soft_limit(x: f64) -> f64 {
     held * (PADE_CONSTANT + square) / (PADE_CONSTANT + PADE_SQUARE * square)
 }
 
-/// What the soft limit scales a value by, soft_limit(y)/y, worked out without the division, inside its ends.
-#[inline]
-pub fn soft_limit_share(y: f64) -> f64 {
-    let square = y * y;
-    (PADE_CONSTANT + square) / (PADE_CONSTANT + PADE_SQUARE * square)
-}
-
 /// A curve that a sound is shaped through, and its antiderivative.
 #[derive(Clone, Copy)]
 pub struct Curve {

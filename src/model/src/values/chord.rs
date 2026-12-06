@@ -4,7 +4,6 @@
 //! Chords and the chord types llamatron names: a chord is notes sounded together, equal to
 //! another of the same pitches and lengths in any order; a chord type is a shape, its notes above the root in half steps.
 
-use llamatron_math::Number;
 use llamatron_strings::errors;
 
 use crate::fundamentals::tables::enums::CHORD_TYPES;
@@ -74,18 +73,6 @@ impl Chord {
     /// The notes, in the order the chord was built in.
     pub fn notes(&self) -> &[Note] {
         &self.notes
-    }
-
-    /// The longest note's length, or None if any note has none yet.
-    pub fn longest_note_length(&self) -> Option<Number> {
-        let mut longest: Option<Number> = None;
-        for note in &self.notes {
-            let length = note.length()?;
-            if longest.is_none_or(|most| length > most) {
-                longest = Some(length);
-            }
-        }
-        longest
     }
 
     fn sorted_pitches_and_lengths(&self) -> Vec<(i64, bool, llamatron_math::Rational)> {

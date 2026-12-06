@@ -369,17 +369,6 @@ impl Sound {
         sound
     }
 
-    /// The sound made from an engine's preset, its volume and LFOs kept.
-    pub fn with_engine(&self, engine: &str) -> Data {
-        let mut sound = Data::Map(vec![(Data::text(spec::ENGINE), Data::text(engine))]);
-        for name in [spec::VOLUME, spec::LFOS] {
-            if let Some(kept) = self.own(name) {
-                put(&mut sound, name, kept);
-            }
-        }
-        sound
-    }
-
     fn with_part(&self, part: &str, value: Data) -> Data {
         let mut sound = self.written_or_empty();
         if ENVELOPE_PARTS.contains(&part) {

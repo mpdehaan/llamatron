@@ -125,8 +125,3 @@ pub static MUSICIAN_DEFAULTS: &[(&str, Plain)] = &[
     ),
     (spec::RANGE, Plain::Text("as written")),
 ];
-
-pub static MUSICIAN_SECTION_DEFAULTS: &[(&str, Plain)] = &[
-    (generator_names::PLAYS, Plain::Flag(true)),
-    (generator_names::PLAYED, Plain::Text(generator_names::WHOLE)),
-];

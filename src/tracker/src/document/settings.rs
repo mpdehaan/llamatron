@@ -46,13 +46,6 @@ pub fn text_of(setlist: &Setlist, name: &str) -> String {
         .to_string()
 }
 
-pub fn bool_of(setlist: &Setlist, name: &str, default: bool) -> bool {
-    match setlist.stored_value(name) {
-        Some(Data::Bool(value)) => *value,
-        _ => default,
-    }
-}
-
 pub fn whole_of(setlist: &Setlist, name: &str, default: i64) -> i64 {
     setlist
         .stored_value(name)

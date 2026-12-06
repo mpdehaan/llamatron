@@ -40,7 +40,6 @@ impl PartSetting {
     pub const OSCILLATORS: &'static str = "oscillators";
     pub const WAVE: &'static str = "wave";
     pub const PULSE_WIDTH: &'static str = "pulse_width";
-    pub const MODULATION: &'static str = "modulation";
     pub const INTERVAL: &'static str = "interval";
     pub const ARPEGGIO: &'static str = "arpeggio";
     pub const CHIP_VOICE: &'static str = "chip_voice";
@@ -120,7 +119,6 @@ impl VactrolCell {
     pub const FAST: &'static str = "fast";
     pub const CLASSIC: &'static str = "classic";
     pub const SLOW: &'static str = "slow";
-    pub const LAZY: &'static str = "lazy";
 }
 
 pub struct VactrolLight;

@@ -827,8 +827,4 @@ impl Pattern {
             .find_map(|octave| octave.as_whole())
             .map(|octave| octave as i64)
     }
-
-    pub fn has_enough_steps(&self) -> bool {
-        self.step_count() >= MIN_STEPS as i128
-    }
 }

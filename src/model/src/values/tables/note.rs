@@ -18,7 +18,6 @@ impl NoteName {
 
 pub static SEMITONES_ABOVE_C: &[(&str, i64)] = &[("B#", 12), ("C", 0), ("Cb", -1), ("C#", 1), ("Db", 1), ("D", 2), ("D#", 3), ("Eb", 3), ("E", 4), ("Fb", 4), ("E#", 5), ("F", 5), ("F#", 6), ("Gb", 6), ("G", 7), ("G#", 8), ("Ab", 8), ("A", 9), ("A#", 10), ("Bb", 10), ("B", 11)];
 pub static NOTE_NAMES: &[&str] = &["B#", "C", "Cb", "C#", "Db", "D", "D#", "Eb", "E", "Fb", "E#", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
-pub static KNOWN_NOTE_NAMES: &[&str] = &["A#", "A", "Ab", "B#", "B", "Bb", "C#", "C", "Cb", "D#", "D", "Db", "E#", "E", "Eb", "F#", "F", "Fb", "G#", "G", "Gb"];
 pub static SHARP_NAMES: &[&str] = &["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 pub static FLAT_NAMES: &[&str] = &["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 pub static ROOT_NAMES: &[&str] = &["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
