@@ -217,13 +217,15 @@ fn nearest(pitch_class: i64, near: i64) -> i64 {
     }
 }
 
-/// A stretch of a part under one chord: the part's index in the list, when the stretch starts and ends, the chord
-/// heard over it and its tones, and the note the stretch's notes are made from.
+/// A stretch of a part under one chord: the part's index in the list, when the stretch starts and ends, when its
+/// chord began sounding without a break, the chord heard over it and its tones, and the note the stretch's notes are
+/// made from.
 #[derive(Clone, Debug)]
 struct Stretch {
     part: usize,
     start: Rational,
     end: Rational,
+    chord_start: Rational,
     chord: HeardChord,
     tones: ChordTones,
     model: NoteSound,
@@ -258,6 +260,7 @@ impl FigurePlayer<'_> {
                 stretches.extend(self.stretches_of(index, part));
             }
         }
+        carry_chords_on(&mut stretches);
         let mut played = Vec::new();
         let mut next = 0;
         for (index, part) in parts.into_iter().enumerate() {
@@ -318,6 +321,7 @@ impl FigurePlayer<'_> {
             part: index,
             start,
             end,
+            chord_start: start,
             chord,
             tones,
             model: louder_as(lowest, part),
@@ -334,11 +338,14 @@ impl FigurePlayer<'_> {
     }
 
     /// Where the figure starts again inside a stretch, and where each of those runs ends: from the beat at or before
-    /// the stretch's start, then at every bar line, each run ending at the next bar line or the stretch's end.
-    fn runs(&self, (start, end): (Rational, Rational)) -> Vec<(Rational, Rational)> {
-        let bar_start = Rational::whole((start / self.bar).floor()) * self.bar;
-        let mut from =
-            bar_start + Rational::whole(((start - bar_start) / self.beat).floor()) * self.beat;
+    /// the stretch's chord began in the stretch's bar, then at every bar line, each run ending at the next bar line or
+    /// the stretch's end. A chord struck again partway through a bar carries its figure on rather than starting it.
+    fn runs(&self, stretch: &Stretch) -> Vec<(Rational, Rational)> {
+        let end = stretch.end;
+        let bar_start = Rational::whole((stretch.start / self.bar).floor()) * self.bar;
+        let counted_from = stretch.chord_start.max(bar_start);
+        let mut from = bar_start
+            + Rational::whole(((counted_from - bar_start) / self.beat).floor()) * self.beat;
         let mut next_bar = bar_start + self.bar;
         let mut runs = Vec::new();
         while from < end {
@@ -354,7 +361,7 @@ impl FigurePlayer<'_> {
     fn struck_hits(&self, figure: &BarFigure, stretch: &Stretch, next_root: i64) -> Vec<Hit> {
         let sixteenth = Rational::new(1, SIXTEENTHS_A_WHOLE_NOTE);
         let mut hits = Vec::new();
-        for (from, until) in self.runs((stretch.start, stretch.end)) {
+        for (from, until) in self.runs(stretch) {
             for strike in figure.strikes {
                 let hit = Hit {
                     start: from + sixteenth * Rational::whole(i128::from(strike.at * EIGHTH)),
@@ -414,6 +421,19 @@ impl FigurePlayer<'_> {
             .iter()
             .map(|note| to_followed_chord(*note, chord, scale))
             .collect()
+    }
+}
+
+/// Each stretch that follows the one before it with no gap, under the same chord, marked as carrying on that chord
+/// from where the chord began.
+fn carry_chords_on(stretches: &mut [Stretch]) {
+    for index in 1..stretches.len() {
+        let (before, after) = stretches.split_at_mut(index);
+        let previous = &before[index - 1];
+        let stretch = &mut after[0];
+        if previous.end == stretch.start && previous.chord == stretch.chord {
+            stretch.chord_start = previous.chord_start;
+        }
     }
 }
 

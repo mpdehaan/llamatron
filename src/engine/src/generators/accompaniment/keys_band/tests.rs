@@ -21,8 +21,9 @@ use super::*;
 const MIDDLE_OCTAVE: i64 = 4;
 const BASS_OCTAVE: i64 = 2;
 const WRITTEN_LOUDNESS: i64 = 90;
-/// The beats of a bar of four.
+/// The beats of a bar of four, and the halves a chord struck again on three is cut into.
 const QUARTERS_IN_A_BAR: i128 = 4;
+const HALVES_IN_A_BAR: i128 = 2;
 /// What the F major chord's root is above C's, in half steps.
 const C_TO_F: i64 = 5;
 /// The half steps of an octave, of a triad, of the triad with its octave, and of the triad's lower pair, above the
@@ -476,6 +477,38 @@ fn walking_bass_climbs_to_the_sixth_in_a_chord_that_lasts_past_its_bar() {
     assert_eq!(
         first_bar,
         vec![c.midi, c.midi + three, c.midi + five, c.midi + MAJOR_SIXTH]
+    );
+}
+
+#[test]
+fn walking_bass_carries_on_through_a_root_struck_again_on_three() {
+    let c = c_in(BASS_OCTAVE);
+    let half_bar = Rational::new(1, HALVES_IN_A_BAR);
+    let struck_twice = vec![
+        chord_above(c, &[0], half_bar),
+        chord_above(c, &[0], half_bar),
+        chord_above(c, &[C_TO_F], half_bar),
+        chord_above(c, &[C_TO_F], half_bar),
+    ];
+    let line: Vec<(i128, i128, i64)> = played(AccompanimentStyle::WalkingBass, struck_twice)
+        .into_iter()
+        .map(|(start, lasts, pitches)| (start, lasts, pitches[0]))
+        .collect();
+    assert_eq!(line, bass_line(AccompanimentStyle::WalkingBass));
+}
+
+#[test]
+fn boom_chick_plays_its_low_fifth_on_three_under_a_chord_struck_again_there() {
+    let c = c_in(MIDDLE_OCTAVE);
+    let half_bar = Rational::new(1, HALVES_IN_A_BAR);
+    let struck_twice = vec![
+        chord_above(c, TRIAD_STEPS, half_bar),
+        chord_above(c, TRIAD_STEPS, half_bar),
+    ];
+    let whole_bar = vec![chord_above(c, TRIAD_STEPS, bar())];
+    assert_eq!(
+        played(AccompanimentStyle::BoomChick, struck_twice),
+        played(AccompanimentStyle::BoomChick, whole_bar)
     );
 }
 
