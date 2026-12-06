@@ -29,12 +29,7 @@ const CHOSEN_KEY: &str = NoteName::F;
 #[cfg(test)]
 fn chart_of(seed: i64) -> Chart {
     let subgenre = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
-    Chart::write(&Choices {
-        subgenre,
-        seed,
-        key: None,
-        tempo: None,
-    })
+    Chart::write(&Choices::new(subgenre, seed))
 }
 
 #[cfg(test)]
@@ -146,7 +141,7 @@ fn the_main_ideas_peak_lands_in_the_singers_high_window() {
         let tonic = lookup(SEMITONES_ABOVE_C, &chart.frame.key)
             .copied()
             .expect("a known key");
-        let midi = midi_of(peak, tonic);
+        let midi = midi_of(peak, tonic, chart.frame.scale);
         assert!(
             (PEAK_LOWEST..=PEAK_HIGHEST).contains(&midi),
             "seed {seed}: {midi} in {}",
@@ -159,12 +154,8 @@ fn the_main_ideas_peak_lands_in_the_singers_high_window() {
 fn a_chosen_key_is_kept_and_only_the_tunes_octave_moves() {
     let subgenre = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
     for seed in SEEDS {
-        let choices = Choices {
-            subgenre,
-            seed,
-            key: Some(CHOSEN_KEY),
-            tempo: None,
-        };
+        let mut choices = Choices::new(subgenre, seed);
+        choices.set_key(Some(CHOSEN_KEY));
         let chart = Chart::write(&choices);
         assert_eq!(chart.frame.key, CHOSEN_KEY, "seed {seed}");
     }

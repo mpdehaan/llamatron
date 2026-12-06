@@ -1,0 +1,145 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A person's choices reach the song: a chosen scale is kept, a person's own form is the song's scenes, a player left
+//! out has no clip anywhere, a Musician setting a person sets comes over the player's type, the arc shapes each
+//! section's Energy, and a higher Contrast widens the steps between sections.
+
+use llamatron_math::Rational;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_music_theory::numeral::KeyScale;
+use llamatron_names::generator_names::LOOSENESS;
+use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
+use llamatron_tracker::document::Document;
+use llamatron_wizard::chart::{Chart, Choices, OwnSection, Part};
+use llamatron_wizard::energy::Arc;
+use llamatron_wizard::form::section;
+use llamatron_wizard::genres::presets_of;
+use llamatron_wizard::make_song;
+
+const SONG: &str = "chosen song";
+const SEEDS: [i64; 4] = [1, 2, 3, 17];
+const VERSE_BARS: usize = 4;
+const CHORUS_BARS: usize = 8;
+const LOOSE: i64 = 3;
+const LOW_CONTRAST: i64 = 2;
+const HIGH_CONTRAST: i64 = 9;
+
+#[cfg(test)]
+fn choices_of(seed: i64) -> Choices {
+    let subgenre = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
+    Choices::new(subgenre, seed)
+}
+
+#[cfg(test)]
+fn made_set(choices: &Choices) -> Setlist {
+    let empty = Setlist::empty().expect("an empty set");
+    make_song(&empty, choices, SONG).expect("the made song")
+}
+
+/// The spread of a chart's Energy, the loudest section's less the quietest's.
+#[cfg(test)]
+fn spread(chart: &Chart) -> i64 {
+    let energies: Vec<i64> = chart
+        .sections
+        .iter()
+        .map(|section| section.energy)
+        .collect();
+    energies.iter().max().unwrap_or(&0) - energies.iter().min().unwrap_or(&0)
+}
+
+#[test]
+fn a_chosen_scale_is_kept() {
+    for seed in SEEDS {
+        for scale in [KeyScale::Major, KeyScale::Minor] {
+            let mut choices = choices_of(seed);
+            choices.set_scale(Some(scale));
+            assert_eq!(Chart::write(&choices).frame.scale, scale, "seed {seed}");
+        }
+    }
+}
+
+#[test]
+fn a_persons_own_form_is_the_songs_scenes() {
+    let mut choices = choices_of(SEEDS[0]);
+    let own = vec![
+        OwnSection::of(section(Part::Verse, VERSE_BARS)),
+        OwnSection::of(section(Part::Chorus, CHORUS_BARS)),
+    ];
+    choices.set_form(Some(own));
+    let mut document = Document::new(made_set(&choices), None);
+    document.select_song(SONG);
+    let grid = document.rendered().expect("the song plays");
+    let lengths: Vec<Rational> = grid
+        .rows
+        .iter()
+        .map(|row| row.length().expect("a length"))
+        .collect();
+    let bars = [VERSE_BARS, CHORUS_BARS].map(|bars| Rational::whole(bars as i128));
+    assert_eq!(lengths, bars.to_vec());
+}
+
+#[test]
+fn a_player_left_out_has_no_clip_anywhere() {
+    let mut choices = choices_of(SEEDS[0]);
+    let left_out = 0;
+    if let Some(player) = choices.player_mut(left_out) {
+        player.is_in = Some(false);
+    }
+    let track = choices.subgenre().players[left_out].track;
+    let set = made_set(&choices);
+    let song = set.song(SONG).expect("the song");
+    let clips = song
+        .scenes()
+        .iter()
+        .filter(|scene| scene.clip_slot(track).is_some())
+        .count();
+    assert_eq!(clips, 0);
+}
+
+#[test]
+fn a_musician_setting_a_person_sets_comes_over_the_players_type() {
+    let mut choices = choices_of(SEEDS[0]);
+    let player = 0;
+    if let Some(choice) = choices.player_mut(player) {
+        choice.set_touch(LOOSENESS, Some(Data::whole(LOOSE)));
+    }
+    let chosen = choices.players()[player].touch_of(LOOSENESS).cloned();
+    assert_eq!(chosen, Some(Data::whole(LOOSE)));
+    let chart = Chart::write(&choices);
+    let played: Vec<&Data> = chart.band[player]
+        .touch
+        .iter()
+        .filter(|(setting, _)| *setting == LOOSENESS)
+        .map(|(_, value)| value)
+        .collect();
+    assert_eq!(played, vec![&Data::whole(LOOSE)]);
+}
+
+#[test]
+fn the_arc_shapes_each_sections_energy() {
+    for seed in SEEDS {
+        let mut level = choices_of(seed);
+        level.set_arc(Some(Arc::Level));
+        let mut loud_choruses = choices_of(seed);
+        loud_choruses.set_arc(Some(Arc::LoudChoruses));
+        let level_chart = Chart::write(&level);
+        let loud_chart = Chart::write(&loud_choruses);
+        assert!(spread(&loud_chart) > spread(&level_chart), "seed {seed}");
+    }
+}
+
+#[test]
+fn a_higher_contrast_widens_the_steps_between_sections() {
+    for seed in SEEDS {
+        let mut low = choices_of(seed);
+        low.set_contrast(Some(LOW_CONTRAST));
+        let mut high = choices_of(seed);
+        high.set_contrast(Some(HIGH_CONTRAST));
+        assert!(
+            spread(&Chart::write(&high)) > spread(&Chart::write(&low)),
+            "seed {seed}"
+        );
+    }
+}

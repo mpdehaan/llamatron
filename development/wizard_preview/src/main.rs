@@ -41,12 +41,7 @@ fn seeds() -> Result<Vec<i64>, String> {
 fn set_of(presets: &'static Subgenre, seeds: &[i64]) -> Result<Setlist, String> {
     let mut set = Setlist::empty().map_err(|problem| problem.message)?;
     for seed in seeds {
-        let choices = Choices {
-            subgenre: presets,
-            seed: *seed,
-            key: None,
-            tempo: None,
-        };
+        let choices = Choices::new(presets, *seed);
         let fills = [
             (fill::NAME, presets.name.into()),
             (fill::NUMBER, (*seed).into()),

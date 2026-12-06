@@ -3,4 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song wizard: a song it makes is an ordinary song of the set, which opens and plays as any other.
 
+mod arena_rock;
+mod choices;
 mod made_songs;

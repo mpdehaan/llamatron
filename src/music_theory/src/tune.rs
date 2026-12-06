@@ -2,10 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A tune's notes: where each starts and how long it lasts, in eighth notes from the line's start, and its pitch as a
-//! step of the major key's scale, counted from the key's first degree in octave 0, so that steps subtract to give
+//! step of the key's scale, counted from the key's first degree in octave 0, so that steps subtract to give
 //! the size of a move in scale steps.
 
-use crate::numeral::{half_steps_above_tonic, DEGREES_IN_A_SCALE};
+use crate::numeral::{KeyScale, DEGREES_IN_A_SCALE};
 
 /// A note of a tune.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,12 +42,12 @@ pub fn step_of(degree: i64, octave: i64) -> i64 {
     octave * DEGREES_IN_A_SCALE + degree - 1
 }
 
-/// The MIDI note number of a step in a major key whose first degree is a number of half steps above C, counting
-/// octaves as llamatron does, C3 being MIDI 36.
-pub fn midi_of(step: i64, tonic_above_c: i64) -> i64 {
+/// The MIDI note number of a step in a key of a scale whose first degree is a number of half steps above C,
+/// counting octaves as llamatron does, C3 being MIDI 36.
+pub fn midi_of(step: i64, tonic_above_c: i64, scale: KeyScale) -> i64 {
     let octave = step.div_euclid(DEGREES_IN_A_SCALE);
     let degree = degree_of(step);
-    octave * HALF_STEPS_IN_AN_OCTAVE + tonic_above_c + half_steps_above_tonic(degree)
+    octave * HALF_STEPS_IN_AN_OCTAVE + tonic_above_c + scale.half_steps_above_tonic(degree)
 }
 
 /// The half steps in an octave.

@@ -14,7 +14,8 @@ use llamatron_tracker::document::Document;
 use llamatron_wizard::chart::{Chart, Choices};
 use llamatron_wizard::genres::presets_of;
 use llamatron_wizard::make_song;
-use llamatron_wizard::subgenre::EIGHTHS_IN_A_BAR;
+use llamatron_wizard::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
+use llamatron_wizard::writing::drummer::tracks_needed;
 
 const SONG: &str = "made by the wizard";
 /// The seeds the songs are made from: enough that every list of the subgenre is drawn from more than once.
@@ -23,12 +24,12 @@ const SEEDS: [i64; 6] = [1, 2, 3, 17, 404, 90_210];
 /// The choices of an arena rock song left wholly to the subgenre, under a seed.
 #[cfg(test)]
 fn arena_rock_choices(seed: i64) -> Choices {
-    Choices {
-        subgenre: presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock"),
-        seed,
-        key: None,
-        tempo: None,
-    }
+    Choices::new(arena_rock(), seed)
+}
+
+#[cfg(test)]
+fn arena_rock() -> &'static Subgenre {
+    presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock")
 }
 
 /// A document holding only the song the wizard makes from the choices.
@@ -67,8 +68,7 @@ fn a_made_song_puts_its_muted_guide_first_and_its_drums_apart() {
     assert_eq!(first.name, MSG_WIZARD_CHORDS_TRACK);
     assert!(first.mute);
     let drums = grid.columns.iter().filter(|column| column.drum).count();
-    let kit_pieces = 5;
-    assert_eq!(drums, kit_pieces);
+    assert_eq!(drums, tracks_needed(&arena_rock().drums).len());
 }
 
 #[test]

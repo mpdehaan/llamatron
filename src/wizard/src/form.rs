@@ -1,19 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The song's form: the one form the first step of the wizard writes, intro, verse, chorus, verse, chorus, chorus,
-//! ending, each with its length in bars (WIZ-1.9). The first verse is twice as long, so that the first chorus comes
-//! after it has been set up; the last chorus is doubled.
+//! A song's form: its sections in order, each a kind of section and its length in bars (WIZ-57). A subgenre lists
+//! the forms its songs take; a person may change, add, copy, move and remove sections.
 
 use crate::chart::Part;
 
-/// Each section of the form, in order, with its length in bars.
-pub static FORM: [(Part, usize); 7] = [
-    (Part::Intro, 4),
-    (Part::Verse, 16),
-    (Part::Chorus, 8),
-    (Part::Verse, 8),
-    (Part::Chorus, 8),
-    (Part::Chorus, 8),
-    (Part::Ending, 2),
-];
+/// One section of a form.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FormSection {
+    pub part: Part,
+    pub bars: usize,
+}
+
+/// A form as a subgenre's file lists it.
+pub type Form = &'static [FormSection];
+
+/// A section of a kind and a length, as a subgenre's file writes it.
+pub const fn section(part: Part, bars: usize) -> FormSection {
+    FormSection { part, bars }
+}

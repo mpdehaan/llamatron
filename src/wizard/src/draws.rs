@@ -12,14 +12,20 @@ use llamatron_names::wizard_names::{SourceWord, SEED_JOIN};
 pub enum Source {
     Tempo,
     Key,
+    Scale,
+    Form,
     VerseLoop,
+    PreChorusLoop,
     ChorusLoop,
-    KickBar,
+    BridgeLoop,
     HookRhythm,
     HookPitches,
     HookPick,
     ChorusTune,
     VerseTune,
+    PreChorusTune,
+    BridgeTune,
+    SoloLine,
 }
 
 impl Source {
@@ -28,9 +34,15 @@ impl Source {
         match self {
             Source::Tempo => SourceWord::TEMPO,
             Source::Key => SourceWord::KEY,
+            Source::Scale => SourceWord::SCALE,
+            Source::Form => SourceWord::FORM,
             Source::VerseLoop => SourceWord::VERSE_LOOP,
+            Source::PreChorusLoop => SourceWord::PRE_CHORUS_LOOP,
             Source::ChorusLoop => SourceWord::CHORUS_LOOP,
-            Source::KickBar => SourceWord::KICK_BAR,
+            Source::BridgeLoop => SourceWord::BRIDGE_LOOP,
+            Source::PreChorusTune => SourceWord::PRE_CHORUS_TUNE,
+            Source::BridgeTune => SourceWord::BRIDGE_TUNE,
+            Source::SoloLine => SourceWord::SOLO_LINE,
             Source::HookRhythm => SourceWord::HOOK_RHYTHM,
             Source::HookPitches => SourceWord::HOOK_PITCHES,
             Source::HookPick => SourceWord::HOOK_PICK,

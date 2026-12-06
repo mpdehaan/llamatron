@@ -1,16 +1,51 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arena rock: a sung chorus built to be sung back, in major keys a guitar plays in, at 110 to 145 beats a minute.
-//! Every list here is a recipe from the subgenre research note (genres/ROCK.md, "Arena Rock"), its shares judgment
-//! until the chord dataset is measured for the tag.
+//! Arena rock: a big chorus built to be sung back, over distorted power chords that are palm-muted in the verse and
+//! ring open in the chorus, an organ filling the middle once the song lifts, a bass locked to the kick and then
+//! pumping eighths, a melodic guitar solo, backing voices only at the peak, and a pre-chorus that climbs into each
+//! chorus, at 110 to 145 beats a minute, in a major key three songs in four. Every list is a recipe from the subgenre
+//! research note (genres/ROCK.md, "Arena Rock"), its shares judgment until measured.
 
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_music_theory::numeral::{FLAT_VII, I, IV, V, VI};
+use llamatron_music_theory::numeral::{KeyScale, FLAT_VI, FLAT_VII, I, II, III, IV, V, VI, VII};
+use llamatron_names::generator_names::{
+    BACKING_ORGAN, BACKUP_SINGERS, BASSIST, LEAD_GUITARIST, RHYTHM_GUITARIST,
+};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
+use llamatron_strings::song_wizard::{
+    MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,
+    MSG_WIZARD_VOICES_TRACK,
+};
 
+use crate::band::{Job, PlayerStyle, PlayerType};
+use crate::chart::Part;
+use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::energy::{Arc, PartEnergy};
+use crate::form::{section, Form, FormSection};
+use crate::genres::ways::{
+    ANSWER_AT_THE_END, ANSWER_RISING, HIGH_TRIAD_HELD, POWER_MUTED_EIGHTHS, POWER_PUSHED,
+    POWER_QUARTERS, POWER_RINGING, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD,
+    ROOT_WITH_THE_KICK, TRIAD_HALVES, TRIAD_HELD,
+};
 use crate::shares::{Share, Shares};
-use crate::subgenre::{Band, ChordLoop, KickBar, Subgenre, TempoBand};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::touch::{L, N, P, S};
+
+/// The General MIDI sounds of the band, counted from 1.
+const DISTORTION_GUITAR: i64 = 31;
+const OVERDRIVEN_GUITAR: i64 = 30;
+const ROCK_ORGAN: i64 = 19;
+const VOICE_OOHS: i64 = 54;
+const PICKED_BASS: i64 = 35;
+const SYNTH_VOICE: i64 = 55;
+/// The octaves each player's ways are written in, as llamatron counts octaves: the power chords low, the organ
+/// and the voices in the middle, the lead above the tune's peak, the bass at the bottom.
+const GUITAR_OCTAVE: i64 = 3;
+const ORGAN_OCTAVE: i64 = 4;
+const LEAD_OCTAVE: i64 = 5;
+const VOICES_OCTAVE: i64 = 4;
+const BASS_OCTAVE: i64 = 2;
 
 static KEYS: [Share<&str>; 5] = [
     Share {
@@ -35,32 +70,51 @@ static KEYS: [Share<&str>; 5] = [
     },
 ];
 
-static VERSE_LOOPS: [Share<ChordLoop>; 4] = [
+static MAJOR_VERSE: [Share<ChordLoop>; 4] = [
+    Share {
+        value: [I, FLAT_VII, IV, I],
+        weight: 30.0,
+    },
     Share {
         value: [I, V, VI, IV],
-        weight: 30.0,
+        weight: 20.0,
     },
     Share {
         value: [VI, IV, I, V],
         weight: 25.0,
     },
     Share {
-        value: [I, FLAT_VII, IV, I],
+        value: [I, IV, VI, V],
+        weight: 25.0,
+    },
+];
+
+static MAJOR_PRE_CHORUS: [Share<ChordLoop>; 4] = [
+    Share {
+        value: [IV, V, IV, V],
+        weight: 35.0,
+    },
+    Share {
+        value: [II, II, V, V],
+        weight: 20.0,
+    },
+    Share {
+        value: [VI, IV, V, V],
         weight: 25.0,
     },
     Share {
-        value: [I, IV, VI, V],
+        value: [IV, IV, V, V],
         weight: 20.0,
     },
 ];
 
-static CHORUS_LOOPS: [Share<ChordLoop>; 4] = [
+static MAJOR_CHORUS: [Share<ChordLoop>; 4] = [
     Share {
         value: [I, V, VI, IV],
-        weight: 35.0,
+        weight: 30.0,
     },
     Share {
-        value: [I, IV, VI, V],
+        value: [I, FLAT_VII, IV, I],
         weight: 25.0,
     },
     Share {
@@ -68,32 +122,290 @@ static CHORUS_LOOPS: [Share<ChordLoop>; 4] = [
         weight: 20.0,
     },
     Share {
-        value: [I, FLAT_VII, IV, I],
+        value: [I, IV, VI, V],
+        weight: 25.0,
+    },
+];
+
+static MAJOR_BRIDGE: [Share<ChordLoop>; 3] = [
+    Share {
+        value: [VI, IV, I, V],
+        weight: 35.0,
+    },
+    Share {
+        value: [FLAT_VI, FLAT_VII, I, I],
+        weight: 30.0,
+    },
+    Share {
+        value: [VI, V, IV, V],
+        weight: 35.0,
+    },
+];
+
+/// In a minor key every numeral is the minor scale's own chord: VI and VII are the major chords a step and a
+/// half and a whole step under the home chord.
+static MINOR_VERSE: [Share<ChordLoop>; 4] = [
+    Share {
+        value: [I, VI, VII, I],
+        weight: 35.0,
+    },
+    Share {
+        value: [I, VII, VI, VII],
+        weight: 25.0,
+    },
+    Share {
+        value: [VI, VII, I, I],
+        weight: 20.0,
+    },
+    Share {
+        value: [I, IV, VI, VII],
         weight: 20.0,
     },
 ];
 
-static KICK_BARS: [Share<KickBar>; 3] = [
+static MINOR_PRE_CHORUS: [Share<ChordLoop>; 3] = [
     Share {
-        value: KickBar {
-            verse: [true, false, false, false, true, false, false, false],
-            chorus: [true, false, false, true, true, false, false, false],
-        },
+        value: [VI, VII, VI, VII],
         weight: 40.0,
     },
     Share {
-        value: KickBar {
-            verse: [true, false, false, true, true, false, false, false],
-            chorus: [true, false, false, true, true, false, true, false],
+        value: [IV, IV, VII, VII],
+        weight: 30.0,
+    },
+    Share {
+        value: [IV, VI, VII, VII],
+        weight: 30.0,
+    },
+];
+
+static MINOR_CHORUS: [Share<ChordLoop>; 3] = [
+    Share {
+        value: [I, VII, VI, VII],
+        weight: 30.0,
+    },
+    Share {
+        value: [VI, VII, I, I],
+        weight: 30.0,
+    },
+    Share {
+        value: [I, VI, III, VII],
+        weight: 40.0,
+    },
+];
+
+static MINOR_BRIDGE: [Share<ChordLoop>; 2] = [
+    Share {
+        value: [IV, VI, VII, VII],
+        weight: 50.0,
+    },
+    Share {
+        value: [VI, III, VII, VII],
+        weight: 50.0,
+    },
+];
+
+static HARMONY: [Share<ScaleHarmony>; 2] = [
+    Share {
+        value: ScaleHarmony {
+            scale: KeyScale::Major,
+            verse: Shares::new(&MAJOR_VERSE),
+            pre_chorus: Shares::new(&MAJOR_PRE_CHORUS),
+            chorus: Shares::new(&MAJOR_CHORUS),
+            bridge: Shares::new(&MAJOR_BRIDGE),
+            approach: V,
         },
+        weight: 75.0,
+    },
+    Share {
+        value: ScaleHarmony {
+            scale: KeyScale::Minor,
+            verse: Shares::new(&MINOR_VERSE),
+            pre_chorus: Shares::new(&MINOR_PRE_CHORUS),
+            chorus: Shares::new(&MINOR_CHORUS),
+            bridge: Shares::new(&MINOR_BRIDGE),
+            approach: VII,
+        },
+        weight: 25.0,
+    },
+];
+
+/// The intro states the hook; a pre-chorus climbs into each chorus; the middle is a solo or a bridge; the last
+/// chorus is doubled; the ending holds the last chord.
+static WITH_A_SOLO: [FormSection; 11] = [
+    section(Part::Intro, 8),
+    section(Part::Verse, 16),
+    section(Part::PreChorus, 4),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 16),
+    section(Part::PreChorus, 4),
+    section(Part::Chorus, 8),
+    section(Part::Solo, 16),
+    section(Part::Chorus, 8),
+    section(Part::Chorus, 8),
+    section(Part::Ending, 2),
+];
+
+static WITH_A_BRIDGE: [FormSection; 11] = [
+    section(Part::Intro, 4),
+    section(Part::Verse, 8),
+    section(Part::PreChorus, 4),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 8),
+    section(Part::PreChorus, 4),
+    section(Part::Chorus, 8),
+    section(Part::Bridge, 8),
+    section(Part::Chorus, 8),
+    section(Part::Chorus, 8),
+    section(Part::Ending, 2),
+];
+
+static WITHOUT_A_PRE_CHORUS: [FormSection; 9] = [
+    section(Part::Intro, 8),
+    section(Part::Verse, 16),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 16),
+    section(Part::Chorus, 8),
+    section(Part::Solo, 8),
+    section(Part::Chorus, 8),
+    section(Part::Chorus, 8),
+    section(Part::Ending, 2),
+];
+
+static FORMS: [Share<Form>; 3] = [
+    Share {
+        value: &WITH_A_SOLO,
+        weight: 40.0,
+    },
+    Share {
+        value: &WITH_A_BRIDGE,
         weight: 35.0,
     },
     Share {
-        value: KickBar {
-            verse: [true, false, false, false, true, false, false, true],
-            chorus: [true, false, true, false, true, false, true, false],
-        },
+        value: &WITHOUT_A_PRE_CHORUS,
         weight: 25.0,
+    },
+];
+
+static ARCS: [Share<Arc>; 3] = [
+    Share {
+        value: Arc::RisingInSteps,
+        weight: 60.0,
+    },
+    Share {
+        value: Arc::LoudChoruses,
+        weight: 25.0,
+    },
+    Share {
+        value: Arc::OneLongClimb,
+        weight: 15.0,
+    },
+];
+
+/// The drummer: the hats closed in quarters, then in eighths, then the ride, then the hats half open on every beat;
+/// the snare loud on two and four from the verse on; the kick pushing more as the song lifts.
+const DRUMS: DrumStyle = DrumStyle {
+    bars: [
+        DrumBar {
+            kick: [L, N, N, N, P, N, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, S, N, N, N, S, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [P, N, P, N, P, N, P, N],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, N, N, L, P, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [P, S, P, S, P, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, N, P, L, P, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::Ride,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, N, P, L, P, N, P],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::OpenHat,
+            cymbal_beats: [L, N, L, N, L, N, L, N],
+            others: &[],
+        },
+    ],
+    enters: [1, 3, 6, 8],
+};
+
+static PLAYERS: [PlayerStyle; 5] = [
+    PlayerStyle {
+        job: Job::Chords,
+        track: MSG_WIZARD_GUITAR_TRACK,
+        sound: DISTORTION_GUITAR,
+        musician: RHYTHM_GUITARIST,
+        player_type: PlayerType::Anchors,
+        octave: GUITAR_OCTAVE,
+        ways: [
+            Some(&POWER_RINGING),
+            Some(&POWER_MUTED_EIGHTHS),
+            Some(&POWER_QUARTERS),
+            Some(&POWER_PUSHED),
+        ],
+        enters: [1, 3, 6, 8],
+    },
+    PlayerStyle {
+        job: Job::Color,
+        track: MSG_WIZARD_ORGAN_TRACK,
+        sound: ROCK_ORGAN,
+        musician: BACKING_ORGAN,
+        player_type: PlayerType::Anchors,
+        octave: ORGAN_OCTAVE,
+        ways: [
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HALVES),
+            Some(&HIGH_TRIAD_HELD),
+        ],
+        enters: [5, 6, 7, 9],
+    },
+    PlayerStyle {
+        job: Job::Lead,
+        track: MSG_WIZARD_LEAD_TRACK,
+        sound: OVERDRIVEN_GUITAR,
+        musician: LEAD_GUITARIST,
+        player_type: PlayerType::Melodic,
+        octave: LEAD_OCTAVE,
+        ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
+        enters: [7, 7, 8, 9],
+    },
+    PlayerStyle {
+        job: Job::Voices,
+        track: MSG_WIZARD_VOICES_TRACK,
+        sound: VOICE_OOHS,
+        musician: BACKUP_SINGERS,
+        player_type: PlayerType::Anchors,
+        octave: VOICES_OCTAVE,
+        ways: [None, None, None, Some(&HIGH_TRIAD_HELD)],
+        enters: [9, 9, 9, 9],
+    },
+    PlayerStyle {
+        job: Job::Bass,
+        track: MSG_WIZARD_BASS_TRACK,
+        sound: PICKED_BASS,
+        musician: BASSIST,
+        player_type: PlayerType::Anchors,
+        octave: BASS_OCTAVE,
+        ways: [
+            Some(&ROOT_HELD),
+            Some(&ROOT_WITH_THE_KICK),
+            Some(&ROOT_EIGHTHS),
+            Some(&ROOT_EIGHTHS_TO_OCTAVE),
+        ],
+        enters: [1, 3, 6, 8],
     },
 ];
 
@@ -105,14 +417,21 @@ pub static ARENA_ROCK_PRESETS: Subgenre = Subgenre {
         fastest: 145,
     },
     keys: Shares::new(&KEYS),
-    verse_loops: Shares::new(&VERSE_LOOPS),
-    chorus_loops: Shares::new(&CHORUS_LOOPS),
-    approach_into_chorus: V,
-    kick_bars: Shares::new(&KICK_BARS),
-    band: Band {
-        tune: 55,
-        chord_player: 31,
-        keys: 90,
-        bass: 34,
+    harmony: Shares::new(&HARMONY),
+    forms: Shares::new(&FORMS),
+    energy: PartEnergy {
+        intro: 5,
+        verse: 4,
+        pre_chorus: 6,
+        chorus: 7,
+        bridge: 4,
+        solo: 8,
+        ending: 7,
+        peak: 10,
+        contrast: 5,
     },
+    arcs: Shares::new(&ARCS),
+    drums: DRUMS,
+    players: &PLAYERS,
+    tune_sound: SYNTH_VOICE,
 };
