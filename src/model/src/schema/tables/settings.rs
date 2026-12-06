@@ -1291,15 +1291,8 @@ pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
         file_format::AccompanimentSetting::MODE,
         &[
             Plain::Text(generator_names::GUITAR),
-            Plain::Text(generator_names::KEYS_BAND),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::choice(
-        file_format::AccompanimentSetting::GUITAR_MODE,
-        &[
-            Plain::Text(generator_names::GUITAR),
             Plain::Text(generator_names::STRUM),
+            Plain::Text(generator_names::KEYS_BAND),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),

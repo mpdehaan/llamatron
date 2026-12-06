@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::generator_setting_table;
-use llamatron_model::schema::tables::settings::{Described, Plain, Setting};
+use llamatron_model::schema::tables::settings::{Described, Setting};
 use llamatron_names::file_format::GENERATOR_ENABLED;
 use llamatron_names::generator_names;
 
@@ -18,7 +18,7 @@ use crate::page_core::app::App;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::view_edit::{with_view_handlers, ViewEdit};
 use crate::tables::generator_views::{
-    view_of, ChoiceView, ColumnView, GeneratorView, SettingView, SubModeView, VIEWS,
+    view_of, ChoiceView, ColumnView, GeneratorView, SettingView, VIEWS,
 };
 
 pub struct GeneratorFieldBuilder<'a> {
@@ -30,24 +30,13 @@ pub struct GeneratorFieldBuilder<'a> {
     pub(super) app: &'a App,
 }
 
-/// The mode a generator's page shows, and the sub-mode within it where the mode offers one.
-pub(super) struct ChosenModes {
-    pub mode: Option<String>,
-    pub sub_mode: Option<String>,
-}
-
-/// Whether a list of modes holds a chosen one; an empty list holds every mode.
-fn lists(modes: &[Plain], chosen: Option<&str>) -> bool {
-    modes.is_empty()
-        || modes
+/// Whether a column shows in the chosen mode; a column that lists no modes shows in every mode.
+pub(super) fn shows_in(column: &ColumnView, chosen: Option<&str>) -> bool {
+    column.modes.is_empty()
+        || column
+            .modes
             .iter()
             .any(|each| Some(plain_text(each).as_str()) == chosen)
-}
-
-/// Whether a column shows in the chosen mode and sub-mode.
-pub(super) fn shows_in(column: &ColumnView, chosen: &ChosenModes) -> bool {
-    lists(column.modes, chosen.mode.as_deref())
-        && lists(column.sub_modes, chosen.sub_mode.as_deref())
 }
 
 impl<'a> GeneratorFieldBuilder<'a> {
@@ -87,36 +76,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
 
     pub fn mode(&self) -> Option<String> {
         self.view.mode.map(|mode| self.chosen(mode))
-    }
-
-    /// The sub-mode the view offers in its chosen mode, or None where the mode offers none.
-    fn offered_sub_mode(&self) -> Option<&'static SubModeView> {
-        let sub_mode = self.view.sub_mode?;
-        let mode = self.mode();
-        lists(sub_mode.modes, mode.as_deref()).then_some(sub_mode)
-    }
-
-    /// The mode the page shows, and the sub-mode within it.
-    pub(super) fn chosen_modes(&self) -> ChosenModes {
-        ChosenModes {
-            mode: self.mode(),
-            sub_mode: self
-                .offered_sub_mode()
-                .map(|sub_mode| self.chosen(&sub_mode.view)),
-        }
-    }
-
-    /// The fields at the top of the page that choose the mode, and the sub-mode where the mode offers one, each
-    /// listing its choices by name.
-    pub(super) fn modes_fields(&mut self) -> Vec<Field> {
-        let mut fields = Vec::new();
-        if let Some(mode_view) = self.view.mode {
-            fields.extend(self.mode_fields(mode_view));
-        }
-        if let Some(sub_mode) = self.offered_sub_mode() {
-            fields.extend(self.mode_fields(&sub_mode.view));
-        }
-        fields
     }
 
     /// By default, a built-in generator is off and a generator of the set is on.
@@ -168,11 +127,11 @@ impl<'a> GeneratorFieldBuilder<'a> {
 
     pub fn tab(&mut self, label: &str) -> Tab {
         let mut top = vec![self.enabled_field()];
-        top.extend(self.modes_fields());
-        let chosen = self.chosen_modes();
+        top.extend(self.mode_fields());
+        let chosen = self.mode();
         let mut columns = Vec::new();
         for column in self.view.columns {
-            if shows_in(column, &chosen) {
+            if shows_in(column, chosen.as_deref()) {
                 columns.extend(self.tab_columns(column));
             }
         }
@@ -219,8 +178,12 @@ impl<'a> GeneratorFieldBuilder<'a> {
         self.handled(setting, fields)
     }
 
-    /// The field of the setting that chooses the generator's mode, its choices sorted by name.
-    fn mode_fields(&mut self, setting: &'static SettingView) -> Vec<Field> {
+    /// The field of the setting that chooses the generator's mode, its choices sorted by name, where the generator has
+    /// a mode.
+    pub(super) fn mode_fields(&mut self) -> Vec<Field> {
+        let Some(setting) = self.view.mode else {
+            return Vec::new();
+        };
         let SettingView::Choice(choice) = setting else {
             return self.fields_of(setting);
         };

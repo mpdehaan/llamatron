@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Songs whose clip plays through an Accompaniment in keys/band mode, built through the model's own operations as the
-//! tracker's pages build them: over the chords another track plays, or over the chords the clip writes itself.
+//! Songs whose clip plays through Accompaniments, built through the model's own operations as the tracker's pages
+//! build them: in keys/band mode over the chords another track plays or over the chords the clip writes itself, and
+//! in any chain of Accompaniments over the clip's own chords.
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
@@ -16,7 +17,9 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_names::file_format::{AccompanimentSetting, Quality, Row, SongSetting};
-use llamatron_names::generator_names::{ACCOMPANIMENT, ACCOMPANIMENTS, CHORDS_FROM, KEYS_BAND};
+use llamatron_names::generator_names::{
+    ACCOMPANIMENT, ACCOMPANIMENTS, CHORDS_FROM, KEYS_BAND, STRUM,
+};
 use llamatron_names::{spec, test_names};
 
 /// The track that plays the chords, and the track whose clip plays through the Accompaniment.
@@ -36,9 +39,49 @@ pub enum Written {
     OwnChords,
 }
 
+/// An Accompaniment in the player's chain: the name the set holds it by, and its settings.
+pub struct AccompanimentStep {
+    pub name: &'static str,
+    pub settings: GeneratorSettings,
+}
+
+/// An Accompaniment in keys/band mode with a style.
+pub fn keys_band(style: &str) -> GeneratorSettings {
+    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
+    accompaniment.set_written(AccompanimentSetting::MODE, Some(Data::text(KEYS_BAND)));
+    accompaniment.set_written(AccompanimentSetting::STYLE, Some(Data::text(style)));
+    accompaniment
+}
+
+/// An Accompaniment in strum mode whose strum takes a number of milliseconds from its first string to its last.
+pub fn strum(spread: i64) -> GeneratorSettings {
+    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
+    accompaniment.set_written(AccompanimentSetting::MODE, Some(Data::text(STRUM)));
+    accompaniment.set_written(AccompanimentSetting::SPREAD, Some(Data::whole(spread)));
+    accompaniment
+}
+
 /// A song in C major whose player's clip, written in an octave, plays through an Accompaniment in keys/band mode
 /// with a style; a chords track plays a bar of C and then a bar of F.
 pub fn keys_band_over_c_then_f(style: &str, written: Written, octave: i64) -> Setlist {
+    let mut accompaniment = keys_band(style);
+    if let Written::HeldRootUnderChordsTrack = written {
+        accompaniment.set_written(CHORDS_FROM, Some(Data::text(CHORDS_TRACK)));
+    }
+    let step = AccompanimentStep {
+        name: PLAYER_TRACK,
+        settings: accompaniment,
+    };
+    accompanied_c_then_f(vec![step], written, octave)
+}
+
+/// A song in C major whose player's clip, written in an octave, plays through a chain of Accompaniments in order;
+/// a chords track plays a bar of C and then a bar of F.
+pub fn accompanied_c_then_f(
+    steps: Vec<AccompanimentStep>,
+    written: Written,
+    octave: i64,
+) -> Setlist {
     let empty = Setlist::empty().expect("an empty set");
     let mut song = SongBuilder::start(&empty, spec::SONG, DEFAULT_TEMPO).expect("a song");
     let scale = NamedScale::of(NoteName::C, Quality::MAJOR).expect("C major");
@@ -61,16 +104,12 @@ pub fn keys_band_over_c_then_f(style: &str, written: Written, octave: i64) -> Se
         Written::OwnChords => chords_pattern(octave),
     };
     song.add_pattern(PLAYER_TRACK, part).expect("the part");
-    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    accompaniment.set_written(AccompanimentSetting::MODE, Some(Data::text(KEYS_BAND)));
-    accompaniment.set_written(AccompanimentSetting::STYLE, Some(Data::text(style)));
-    if let Written::HeldRootUnderChordsTrack = written {
-        accompaniment.set_written(CHORDS_FROM, Some(Data::text(CHORDS_TRACK)));
-    }
-    song.add_generator(ACCOMPANIMENTS, PLAYER_TRACK, accompaniment)
-        .expect("the Accompaniment");
     let mut chain = Chain::default();
-    chain.add_step(ACCOMPANIMENT, PLAYER_TRACK);
+    for step in steps {
+        song.add_generator(ACCOMPANIMENTS, step.name, step.settings)
+            .expect("the Accompaniment");
+        chain.add_step(ACCOMPANIMENT, step.name);
+    }
     song.add_chain(PLAYER_TRACK, chain).expect("the chain");
     let scene = song.add_scene(test_names::ONE, None).expect("the scene");
     let chords = NewClip {

@@ -269,7 +269,6 @@ pub struct AccompanimentSetting;
 impl AccompanimentSetting {
     pub const RESTART: &'static str = "restart";
     pub const MODE: &'static str = "mode";
-    pub const GUITAR_MODE: &'static str = "guitar_mode";
     pub const STYLE: &'static str = "style";
     pub const DIRECTION: &'static str = "direction";
     pub const SHAPE: &'static str = "shape";
