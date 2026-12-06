@@ -208,6 +208,7 @@ pub const MSG_FROM_PATTERN_SHOWN: &str = "{value} (from pattern)";
 pub const MSG_FROM_INSTRUMENT_SHOWN: &str = "{value} (from instrument)";
 pub const MSG_FROM_SONG_VALUE_SHOWN: &str = "{value} (from song)";
 pub const MSG_FROM_SET_SHOWN: &str = "{value} (from set)";
+pub const MSG_FROM_SUBGENRE_SHOWN: &str = "{value} (from subgenre)";
 pub const MSG_SCENE_OR_SONG_GROOVE_SHOWN: &str = "(from scene or song)";
 pub const MSG_ADD_ROW_MARK: &str = "+";
 pub const MSG_NEW_ROW: &str = "+ (New)";

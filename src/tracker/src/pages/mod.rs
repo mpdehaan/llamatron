@@ -12,3 +12,4 @@ pub mod not_ported;
 pub mod one_row_editor;
 pub mod pattern;
 pub mod set;
+pub mod wizard;

@@ -89,20 +89,16 @@ flowchart TD
     engine["engine"]
     exporters["exporters"]
     importers["importers"]
+    wizard["wizard"]
     tracker["tracker"]
     chains["chains"]
     compare["compare"]
-    wizard["wizard"]
     wizard_preview["wizard-preview"]
     wizard_preview --> model
     wizard_preview --> names
     wizard_preview --> strings
     wizard_preview --> tracker
     wizard_preview --> wizard
-    wizard --> math
-    wizard --> model
-    wizard --> names
-    wizard --> strings
     compare --> backend
     compare --> engine
     compare --> exporters
@@ -126,6 +122,11 @@ flowchart TD
     tracker --> model
     tracker --> names
     tracker --> strings
+    tracker --> wizard
+    wizard --> math
+    wizard --> model
+    wizard --> names
+    wizard --> strings
     importers --> engine
     importers --> math
     importers --> model
@@ -164,10 +165,10 @@ flowchart TD
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
+| wizard | `src/wizard/` | The song wizard: one song made from a few choices and a subgenre's presets. | `chart`, `draws`, `form`, `genres`, `harmony`, `key_choice`, `main_idea`, `melody`, `shares`, `subgenre`, `writing` |
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
 | chains | `development/chains/` | llamatron-chains: the Markov chains of one or more scores, Humdrum **kern or MIDI, printed as JSON. | `chains`, `dump`, `figures`, `kern`, `midi`, `names`, `texts` |
 | compare | `development/compare/` | llamatron-compare: what llamatron makes of a set, printed for development/scripts/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shots`, `steps`, `tour`, `workspace` |
-| wizard | `src/wizard/` | The song wizard: one song made from a few choices and a subgenre's presets. | `chart`, `draws`, `form`, `genres`, `harmony`, `main_idea`, `melody`, `shares`, `subgenre`, `writing` |
 | wizard-preview | `development/wizard_preview/` | Writes a set of songs the song wizard makes, one for each of a few seeds, each subgenre's to a set of its own in `output/previews/song_wizard_design/`, so that they can be opened and heard before the wizard's page exists. | `names` |
 <!-- end of the generated diagram -->
 
@@ -255,7 +256,9 @@ operations the tracker's pages use. The song gets a muted CHORDS track that
 every chord player reads through a Musician, the band's tracks, and a scene
 for each section. The music theory crate holds the rules of music the
 wizard reads, such as chords as Roman numerals, and knows nothing of the
-wizard. The wizard is not yet on a page; `make wizard-preview` writes made
+wizard. The tracker's song wizard page (`src/tracker/src/pages/wizard/`)
+keeps a person's choices until Apply, shows the chart written from them, and
+adds the song to the set as one undo step; `make wizard-preview` writes made
 songs into a set for listening.
 
 ### The Interface
