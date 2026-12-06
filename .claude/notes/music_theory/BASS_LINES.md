@@ -3,7 +3,8 @@
 The ways a bass part is written, by family, each named for what it sounds
 like, so that any style may borrow any of them. A way is a rule for which note
 of the chord sounds where in the bar; a genre is a habit of choosing some ways
-over others.
+over others. The bass styles of `ACCOMPANIMENT.md` give each way's exact
+rhythm, what it needs and where each subgenre starts.
 
 ## What Every Bass Line Decides
 

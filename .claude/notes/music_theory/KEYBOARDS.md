@@ -3,6 +3,9 @@
 Instruments are named as products; no player is. (practice throughout, from
 lessons and histories of the instruments)
 
+Every keyboard and organ accompaniment style, programmed degree by degree, is in
+`ACCOMPANIMENT.md`.
+
 ## The Three Organs of Rock
 
 - **The tonewheel organ with a rotating speaker** (the tonewheel kind): thick
