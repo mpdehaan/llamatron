@@ -10,27 +10,30 @@ pub mod figure;
 pub mod guide;
 pub mod kit;
 pub mod players;
+pub mod tune;
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits::NewTrack;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, GeneratorSettings, NamedScale};
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{ScaleKind, Section as SetSection, SongSetting, TrackSetting};
-use llamatron_names::generator_names::{CHORDS_FROM, MUSICIAN, MUSICIANS};
+use llamatron_names::generator_names::{CHORDS_FROM, MUSICIAN, MUSICIANS, TUNE_FROM};
 use llamatron_names::{fill, spec};
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_PART_PATTERN, MSG_WIZARD_PLAYER_CHAIN, MSG_WIZARD_SCALE,
-    MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN,
+    MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_TUNE_TRACK,
 };
 
 use crate::chart::{Chart, Section};
 use crate::writing::figure::Figure;
 use crate::writing::guide::guide_pattern;
 use crate::writing::players::{Player, Repeat, BAND};
+use crate::writing::tune::tune_pattern;
 
 /// The General MIDI sound the muted guide track keeps, a pad, so that unmuting it plays its chords plainly.
 const GUIDE_SOUND: i64 = 90;
@@ -55,6 +58,12 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
         writer.add_scene(section)?;
     }
     writer.builder.finish()
+}
+
+/// A scene being filled: its place among the song's scenes and its name.
+struct SceneSpot<'s> {
+    index: usize,
+    scene: &'s str,
 }
 
 /// A song being written: the builder it goes through, its chart, each band pattern added so far by the name it
@@ -84,18 +93,13 @@ impl SongWriter<'_> {
         Ok(())
     }
 
-    /// The guide track, muted, then the band's tracks in order.
+    /// The guide track, muted, the tune's track, then the band's tracks in order.
     fn add_tracks(&mut self) -> Result<(), String> {
-        let guide = NewTrack {
-            name: MSG_WIZARD_CHORDS_TRACK,
-            place: None,
-            kind: TrackKind::Normal,
-        };
-        let guide_sound = Instrument::general_midi(Some(GUIDE_SOUND));
-        self.builder.add_track(&guide, &guide_sound)?;
+        self.add_pitched_track(MSG_WIZARD_CHORDS_TRACK, GUIDE_SOUND)?;
         let muted = Some(Data::Bool(true));
         self.builder
             .set_track_value(MSG_WIZARD_CHORDS_TRACK, TrackSetting::MUTE, muted);
+        self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.band.tune)?;
         for player in BAND {
             let track = NewTrack {
                 name: player.track_name(),
@@ -108,6 +112,17 @@ impl SongWriter<'_> {
         Ok(())
     }
 
+    /// A track of pitched notes, playing a General MIDI sound.
+    fn add_pitched_track(&mut self, name: &str, sound: i64) -> Result<(), String> {
+        let track = NewTrack {
+            name,
+            place: None,
+            kind: TrackKind::Normal,
+        };
+        self.builder
+            .add_track(&track, &Instrument::general_midi(Some(sound)))
+    }
+
     /// A pitched player's Musician, reading the guide track's chords, and the chain its clips play through.
     fn add_musician(&mut self, player: Player) -> Result<(), String> {
         let Some(kind) = player.musician() else {
@@ -118,6 +133,7 @@ impl SongWriter<'_> {
         };
         musician.set_written(spec::INSTRUMENT, Some(Data::text(kind)));
         musician.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
+        musician.set_written(TUNE_FROM, Some(Data::text(MSG_WIZARD_TUNE_TRACK)));
         let generator = self.builder.free_name(MUSICIANS, player.track_name());
         self.builder
             .add_generator(MUSICIANS, &generator, musician)?;
@@ -141,24 +157,37 @@ impl SongWriter<'_> {
         ];
         let scene = named(MSG_WIZARD_SCENE, &fills);
         let index = self.builder.add_scene(&scene, Some(kind))?;
-        let fills = [
-            (fill::NAME, MSG_WIZARD_CHORDS_TRACK.into()),
-            (fill::SCENE, scene.as_str().into()),
-        ];
-        let wanted = named(MSG_WIZARD_SECTION_PATTERN, &fills);
-        let guide = self.builder.free_name(SetSection::PATTERNS, &wanted);
-        self.builder.add_pattern(&guide, guide_pattern(section)?)?;
-        let clip = NewClip {
-            pattern: &guide,
-            repeat: 1,
-            chains: &[],
+        let spot = SceneSpot {
+            index,
+            scene: &scene,
         };
-        self.builder
-            .put_clip(index, MSG_WIZARD_CHORDS_TRACK, &clip)?;
+        self.put_own_pattern(&spot, MSG_WIZARD_CHORDS_TRACK, guide_pattern(section)?)?;
+        if !section.tune.is_empty() {
+            self.put_own_pattern(&spot, MSG_WIZARD_TUNE_TRACK, tune_pattern(section)?)?;
+        }
         for player in BAND {
             self.put_player(player, section, index)?;
         }
         Ok(())
+    }
+
+    /// A pattern of a section's own on a track, named for the track and the scene, played once in the scene.
+    fn put_own_pattern(
+        &mut self,
+        spot: &SceneSpot<'_>,
+        track: &str,
+        pattern: Pattern,
+    ) -> Result<(), String> {
+        let fills = [(fill::NAME, track.into()), (fill::SCENE, spot.scene.into())];
+        let wanted = named(MSG_WIZARD_SECTION_PATTERN, &fills);
+        let name = self.builder.free_name(SetSection::PATTERNS, &wanted);
+        self.builder.add_pattern(&name, pattern)?;
+        let clip = NewClip {
+            pattern: &name,
+            repeat: 1,
+            chains: &[],
+        };
+        self.builder.put_clip(spot.index, track, &clip)
     }
 
     /// A player's clip in a section's scene, playing its figure for the part through its chain. A player who sits the

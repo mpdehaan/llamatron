@@ -30,6 +30,7 @@ pub struct TempoBand {
 
 /// The General MIDI sounds of a band's melodic players, counted from 1 as the instrument's GM sound is.
 pub struct Band {
+    pub tune: i64,
     pub chord_player: i64,
     pub keys: i64,
     pub bass: i64,
