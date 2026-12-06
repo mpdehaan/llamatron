@@ -16,6 +16,8 @@ says which, and a reply says which too. The rows where the user's word differs m
 | LPG, low-pass gate | the type "Low-pass gate", which the Filter and the Amp both offer: one part that is both a filter and the amp's envelope, opened by what its Trigger field chooses. Always "low-pass gate" or "LPG" in full when speaking to the user, never "gate" alone, which reads as how long a note sounds | `low_pass_gate`, `GatePart`, `IN_FILTER` and `IN_AMP` |
 | gate, gate length | how long a note sounds, a step's Gate; and the Trigger choice "Gate", holding the low-pass gate open while the key is held. Never the low-pass gate | `gate` of a step |
 | toggle, toggle light | a toggle, drawn `▣` on and `□` off, such as To Amp and To Filter at the foot of Env 1's and Env 2's columns. Always "toggle" when speaking to the user; "light" never means a toggle, nor what opens a low-pass gate, which is its Trigger | `Field::toggle`, `Write::Connection` |
+| Structured | the song wizard that knows song structure (genres, sections, players), the original design | the song wizard; nothing in the Rust yet |
+| Markov | the second wizard (WIZ-71), which builds music from the Markov chains of public-domain works | nothing in the Rust yet; its chains come from `development/chains` |
 | a wizard panel | one part of the song wizard's tree, such as Genre, Band, a player, Composition, Chords, a section or Apply, with the fields shown at its right. Always "wizard panel" when speaking to the user, never "branch", which reads as a git branch | nothing in the Rust yet |
 | the main screen, the main menu | the grid of cells the tracker opens on | `MainPage` |
 | the pattern editor | the page that edits one pattern, in either view | `PatternEditor` |
