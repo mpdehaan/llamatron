@@ -78,11 +78,18 @@ impl<F: Form> FieldPage<F> {
         ))
     }
 
-    fn label_width(visible: &VisibleFields) -> usize {
-        visible
+    /// The room the labels take with the gap after them: the widest label of the fields shown, or of every field the
+    /// page can show, whichever is wider.
+    fn label_width(visible: &VisibleFields, every_label: &[String]) -> usize {
+        let mut labels: Vec<String> = visible
             .every_field()
             .filter(|field| !field.is_button())
-            .map(|field| cell_width(&field.display_label()))
+            .map(|field| field.display_label())
+            .collect();
+        labels.extend(every_label.iter().cloned());
+        labels
+            .iter()
+            .map(|label| cell_width(label))
             .max()
             .unwrap_or(0)
             + LABEL_GAP
@@ -117,7 +124,7 @@ impl<F: Form> FieldPage<F> {
             visible: &visible,
             draw_options: &draw_options,
             cursor,
-            label_width: Self::label_width(&visible),
+            label_width: Self::label_width(&visible, &self.form.every_label(app)),
             width,
             window,
         };

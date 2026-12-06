@@ -7,11 +7,12 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{
-    ChoiceView, ColumnView, GeneratorView, NumberView, OffsetsView, RestartView, SettingView,
-    TimeView,
+    ChoiceView, ColumnView, GeneratorView, NumberView, OffsetsView, PageLayout, RestartView,
+    SettingView, TimeView,
 };
 
 pub static ARP: GeneratorView = GeneratorView {
+    page_layout: PageLayout::Rows,
     columns: &[ColumnView {
         heading: Some("Notes"),
         settings: &[

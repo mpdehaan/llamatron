@@ -97,6 +97,16 @@ impl<'a> GeneratorFieldBuilder<'a> {
         fields
     }
 
+    /// The labels of the generator's Enabled field, its Mode and the fields of every column, whichever mode shows it.
+    pub(super) fn every_label(&mut self) -> Vec<String> {
+        let mut fields = vec![self.enabled_field()];
+        fields.extend(self.mode_fields());
+        for column in self.view.columns {
+            fields.extend(self.column_fields(column));
+        }
+        fields.iter().map(Field::display_label).collect()
+    }
+
     fn unheaded_fields(&mut self, setting: &'static SettingView) -> Vec<Field> {
         let mut fields = self.fields_of(setting);
         fields.retain(|field| !field.is_heading());

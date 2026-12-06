@@ -6,9 +6,12 @@
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, generator_names};
 
-use crate::tables::generator_views::{ChoiceView, ColumnView, GeneratorView, SettingView};
+use crate::tables::generator_views::{
+    ChoiceView, ColumnView, GeneratorView, PageLayout, SettingView,
+};
 
 pub static PHRASING: GeneratorView = GeneratorView {
+    page_layout: PageLayout::Rows,
     columns: &[ColumnView {
         heading: None,
         settings: &[

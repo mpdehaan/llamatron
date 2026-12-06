@@ -6,10 +6,11 @@
 use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{
-    ColumnView, GeneratorView, NumberView, RestartView, SettingView, ShapeView,
+    ColumnView, GeneratorView, NumberView, PageLayout, RestartView, SettingView, ShapeView,
 };
 
 pub static SHAPES: GeneratorView = GeneratorView {
+    page_layout: PageLayout::Rows,
     columns: &[ColumnView {
         heading: None,
         settings: &[

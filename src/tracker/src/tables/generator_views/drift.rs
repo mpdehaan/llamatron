@@ -7,11 +7,12 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{
-    ChoiceView, ColumnView, DriftValuesView, GeneratorView, NumberView, RestartView, SettingView,
-    TimeView,
+    ChoiceView, ColumnView, DriftValuesView, GeneratorView, NumberView, PageLayout, RestartView,
+    SettingView, TimeView,
 };
 
 pub static DRIFT: GeneratorView = GeneratorView {
+    page_layout: PageLayout::Rows,
     columns: &[ColumnView {
         heading: None,
         settings: &[
