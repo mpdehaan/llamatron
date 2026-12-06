@@ -21,10 +21,10 @@ if [ -n "$changed" ]; then
     # The commit check's build, as optimized as the release but quick to rebuild; build.sh and the push build the
     # release itself (src/Cargo.toml, the commit-check profile).
     built=src/target/commit-check
-    # Each step's output, kept for reading after a failure until the next check.
-    results=/tmp/claude/llamatron/check_steps
-    rm -rf "$results"
-    mkdir -p "$results"
+    # Each step's output, kept for reading after a failure, in a folder of this run's own, so that two checks running
+    # at once (one in a worktree) never read each other's results.
+    mkdir -p /tmp/claude/llamatron
+    results=$(mktemp -d /tmp/claude/llamatron/check_steps.XXXXXX)
     # Run a step beside the others, its output and its exit code kept under its name.
     beside() {
         name=$1
