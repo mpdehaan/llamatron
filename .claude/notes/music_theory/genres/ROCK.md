@@ -289,3 +289,78 @@ from the chord dataset. (measured, practice)
   one in ten, and an outro in over half, the most of any rock style: the song
   dissolves into noise. Its dreamier neighbor has cleaner guitars with chorus
   and delay and keyboards in the wall's place.
+
+## Arena Rock: the Subgenre Research Note
+
+The song wizard's first subgenre, under the fourteen headings every subgenre
+research note uses. Each statement says how it is known: measured (from the
+chord dataset, by tag), practice (what players and arrangers of the style say
+and do) or judgment (Claude's reading where neither settles it). Nothing of the
+style's melodies can be measured: no public-domain arena rock exists.
+
+1. **What it is, and what identifies the style.** Rock built to fill a large
+   room: a sung chorus the crowd can sing back, the band layered toward it, a
+   big backbeat with a long echo on the snare, guitars and keyboards side by
+   side. What identifies it: the hook stated before the first verse; a
+   pre-chorus that holds the dominant or rises; a chorus a step brighter and
+   wider than the verse; a melodic guitar solo; a big finish. (practice)
+2. **Who leads.** Chord-led and sung. The voice carries the main idea; a
+   keyboard or guitar figure may open the song and return between sections,
+   but it never outweighs the chorus. (practice)
+3. **Moods it has.** Bright and triumphant most often; yearning and
+   bittersweet next; defiant now and then. Rarely dark, never playful.
+   (practice, judgment)
+4. **Forms.** Intro, verse, pre-chorus, chorus, verse, pre-chorus, chorus,
+   solo or bridge, chorus, chorus, ending. The intro states the hook in eight
+   of ten songs; a pre-chorus in about two of three; a solo in about half; the
+   last chorus doubled, often a key higher. Sections of eight bars, verses of
+   eight or sixteen. (practice; the shares are judgment until
+   measured)
+5. **Harmony.** Major keys in about three songs of four. Loops of four chords:
+   I V vi IV, I IV vi V, vi IV I V, I bVII IV I. bVII in about a third of major
+   songs, borrowed iv rarely. The pre-chorus climbs (IV V, ii V, vi IV V) or
+   holds V; the chorus arrives on I or IV on its first bar. A chord to a bar,
+   two to a bar at the end of a phrase. Triads and power chords; no sevenths
+   but the dominant's. (practice; the shares are judgment until the chord
+   dataset is measured for the tag)
+6. **Tempo and feel.** Straight eighths, 110 to 145, anthems about 120 to 135;
+   the half-time chorus now and then. On the grid with a heavy backbeat, the
+   snare a hair late. (practice)
+7. **Groove.** Kick on 1 and 3 with an eighth push before 3 or 1; snare on 2
+   and 4, loud; eighth-note hats in the verse, the ride or open hats in the
+   chorus; a crash on every section's first beat; fills round the toms into
+   each chorus, a snare roll into the last. (practice)
+8. **The bass.** Eighth-note roots locked to the kick, a passing note into
+   each chord change; in the verse sparser, in the chorus driving eighths.
+   (practice)
+9. **Chord players.** A distorted guitar with power chords, palm-muted eighths
+   in the verse, open ringing chords in the chorus; keys holding chords or a
+   synth pad underneath, a piano figure in the intro or the verse.
+   (practice)
+10. **The main idea and the tune.** A chorus hook of one or two bars, long
+    notes on the stresses, the title on the longest; the peak in the chorus,
+    near the top of the singer's range; the verse low and wordy, moving by
+    step. Leaps of a fourth or fifth into the hook's long note. (practice)
+11. **Answers, colors and voices.** Stacked harmony in the chorus, often a
+    third above; a lead guitar answering the vocal line in the gaps; a
+    keyboard color (bells, a held synth) in the intro and the breakdown.
+    (practice)
+12. **Joins and things done together.** A drum fill and a crash into each
+    chorus; the band stopping for a beat before the last chorus; the
+    pre-chorus's last bar on V with a snare build; everyone hitting the
+    ending's last chord together and letting it ring. (practice)
+13. **The arc and how it grows.** Each verse thinner than the chorus before
+    it; the second verse adds a player; the bridge or solo drops, then builds;
+    the last chorus the fullest, with the most layers. (practice)
+14. **Sound and production habits.** Large room echo on the snare, doubled
+    guitars, keyboards and guitars filling the middle together, the voice on
+    top. Notes alone carry the layering, the parts' registers and loudness;
+    the echo and the doubled guitars are the sound's, set on the instruments.
+    (practice)
+
+What the style avoids: a shuffle feel; a twelve-bar form; a chorus no busier
+than its verse; a solo that is all speed and no tune; a fade-out ending;
+sevenths and ninths in the chords. (practice)
+
+Not yet done: the measures from the chord dataset and the drummers'
+recordings, and the music-theory expert's review.
