@@ -254,7 +254,6 @@ pub const MSG_SHARP_SPELLED: &str = "#";
 pub const MSG_FLAT_SPELLED: &str = "b";
 pub const MSG_NUMERALS_SEPARATOR: &str = " ";
 pub const MSG_PRESET_NUMERALS_SEPARATOR: &str = "–";
-pub const MSG_GUITAR_BAR_SHOWN: &str = "{name}, {count} cells of {cell}";
 pub static MSG_STROKE_MARKS: &[(&str, &str)] = &[(file_format::Stroke::NOTHING, "—"), (file_format::ChipDirection::DOWN, "↓"), (file_format::ChipDirection::UP, "↑"), (file_format::TrackSetting::MUTE, label_keys::X), (file_format::Stroke::STAB, "!"), (file_format::Row::BASS, "B"), (file_format::Stroke::MUTED_BASS, file_format::Accidental::FLAT), (file_format::Stroke::ALT_BASS, "A"), (file_format::Stroke::SQUEAL, "^"), (file_format::Stroke::STRING_1, "1"), (file_format::Stroke::STRING_2, "2"), (file_format::Stroke::STRING_3, "3"), (file_format::Stroke::STRING_4, "4")];
 pub const MSG_NAME_CUT: &str = "…";
 pub static MSG_CELL_MARKS: &[(&str, &[(&str, &str)])] = &[(file_format::Row::DOUBLE, &[(file_format::Doubling::LOW_UP, "L+8"), (file_format::Doubling::ALL_UP, "A+8"), (file_format::Doubling::ALL_DOWN, "A-8"), (file_format::Doubling::TOP_DOWN, "T-8")])];

@@ -235,7 +235,7 @@ fn a_chords_mode_value_stays_in_its_column_on_a_page_of_rows() {
 
 #[test]
 fn in_guitar_mode_an_accompaniments_fingering_and_strokes_stand_side_by_side() {
-    let (width, height) = (160, 50);
+    let (width, height) = (80, 24);
     let mut tracker = new_accompaniment_page();
     tracker.resize(width, height);
     let fretting = first_label_under(accompaniment::MSG_FINGERING_HEADING);
