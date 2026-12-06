@@ -62,7 +62,6 @@ const SONG_SETTINGS: &[&str] = &[
     SongSetting::GROOVE,
     SongSetting::GENRE,
     SongSetting::SUBGENRE,
-    SongSetting::VARIANT,
     SongSetting::LIVE_RESPONSIVENESS,
     SongSetting::VISUALIZER,
     SongSetting::PREVIEW_INSTRUMENT,

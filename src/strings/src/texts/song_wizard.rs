@@ -173,7 +173,6 @@ pub const MSG_WIZARD_EDITED_BRANCH: &str = "◀";
 pub const MSG_WIZARD_TEMPO_SHOWN: &str = "{tempo}  (suggested {low} to {high})";
 pub const MSG_WIZARD_KEY_SHOWN: &str = "{root} {scale}";
 pub const MSG_WIZARD_GENRE_SHOWN: &str = "{genre}, {subgenre}";
-pub const MSG_WIZARD_SECTION_VARIANT: &str = "{kind} {letter}";
 pub const MSG_WIZARD_SECTION_NUMBERED: &str = "{kind}-{number}";
 pub const MSG_WIZARD_OWN_FORM: &str = "your own";
 pub const MSG_WIZARD_BAND_SOUND_SHOWN: &str = "{sound} (from band)";

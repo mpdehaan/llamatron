@@ -170,7 +170,6 @@ impl Column {
 
 pub const MSG_GENRE_LABEL: &str = "Genre";
 pub const MSG_SUBGENRE_LABEL: &str = "Subgenre";
-pub const MSG_VARIANT_LABEL: &str = "Variant";
 pub const MSG_LIVE_RESPONSIVENESS_LABEL: &str = "Live response";
 pub const MSG_PREVIEW_INSTRUMENT_LABEL: &str = "Default Preview Instrument";
 pub const MSG_PREVIEW_INSTRUMENT_UNSET: &str = "(Basic)";
