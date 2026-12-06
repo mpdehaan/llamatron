@@ -180,6 +180,11 @@ impl Setlist {
         })
     }
 
+    /// A set that holds nothing: no settings, no songs and no items.
+    pub fn empty() -> Result<Setlist, SongFileError> {
+        Setlist::from_data(&Data::Null)
+    }
+
     pub fn from_data(data: &Data) -> Result<Setlist, SongFileError> {
         let data = if data.is_null() {
             Data::Map(Vec::new())

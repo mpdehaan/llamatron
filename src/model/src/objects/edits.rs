@@ -511,6 +511,23 @@ fn clips_mut<'a>(set: &'a mut Data, song: &str, index: usize) -> Option<&'a mut 
     }
 }
 
+/// A set's data with a new song of no tracks and no scenes added after the others, at a tempo.
+pub fn added_song(set: &Data, name: &str, tempo: i64) -> Data {
+    let mut set = set.clone();
+    let song = Data::map_of(vec![
+        (SongSetting::TEMPO, Data::whole(tempo)),
+        (Section::TRACKS, Data::Map(Vec::new())),
+        (Section::SCENES, Data::List(Vec::new())),
+    ]);
+    let mut songs = match set.get(Section::SONGS) {
+        Some(Data::Map(pairs)) => pairs.clone(),
+        _ => Vec::new(),
+    };
+    songs.push((Data::text(name), song));
+    set.set(Section::SONGS, Data::Map(songs));
+    set
+}
+
 /// A set's data with a new scene of no clips put at a place in a song, under a name.
 pub fn added_scene(set: &Data, song: &str, index: usize, name: &str) -> Data {
     let mut set = set.clone();

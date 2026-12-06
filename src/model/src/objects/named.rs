@@ -49,6 +49,14 @@ impl NamedScale {
         })
     }
 
+    /// A scale of a root note's name and a scale type's name, as the scale's settings check them.
+    pub fn of(root: &str, kind: &str) -> Result<NamedScale, InvalidValue> {
+        NamedScale::from_data(&Data::map_of(vec![
+            (ScaleSetting::ROOT, Data::text(root)),
+            (ScaleSetting::TYPE, Data::text(kind)),
+        ]))
+    }
+
     pub fn root(&self) -> &Data {
         &self.root
     }
@@ -149,7 +157,7 @@ impl Groove {
 }
 
 /// A chain: its steps, each a generator's kind and name.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Chain {
     steps: Vec<(String, String)>,
 }
@@ -284,6 +292,14 @@ fn checked_voicing_range(data: &Data) -> Result<(), InvalidValue> {
 }
 
 impl GeneratorSettings {
+    /// A generator of a kind, every setting at its default, or None where no generator has the kind.
+    pub fn of_kind(kind: &str) -> Option<GeneratorSettings> {
+        Some(GeneratorSettings {
+            table: generator_setting_table(kind)?,
+            data: Data::Map(Vec::new()),
+        })
+    }
+
     pub fn from_data(
         table: &'static [Setting],
         data: &Data,

@@ -18,6 +18,7 @@ use llamatron_names::{file_format, fill, generator_names, problem_keys, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::objects::edits::blank_pattern;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
 use crate::objects::step_checks::check_step;
@@ -25,7 +26,9 @@ use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::limits::{MAX_STEPS, MAX_STEP_SIZE, MIN_STEPS};
 use crate::schema::tables::pattern_rows::{described, RowKind};
 use crate::schema::tables::settings::{Plain, PATTERN};
-use crate::schema::validation::{plain_data, time_signature, written_length, InvalidValue};
+use crate::schema::validation::{
+    fraction_data, plain_data, time_signature, written_length, InvalidValue,
+};
 use crate::values::time_signature::TimeSignature;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -806,6 +809,18 @@ impl Pattern {
 }
 
 impl Pattern {
+    /// A pattern of blank steps, of a kind, in a group where one is given, each step a length of a whole note.
+    pub fn blank(
+        steps: i64,
+        group: Option<&str>,
+        kind: TrackKind,
+        step_size: Rational,
+    ) -> Result<Pattern, InvalidValue> {
+        let mut pattern = Pattern::from_data(&blank_pattern(steps, group, kind, None))?;
+        pattern.set_written(PatternSetting::STEP_SIZE, Some(fraction_data(step_size)));
+        Ok(pattern)
+    }
+
     pub fn step_size(&self) -> Option<Rational> {
         let written = self.stored_value(PatternSetting::STEP_SIZE)?;
         written_length(written, Rational::whole(MAX_STEP_SIZE as i128)).ok()
