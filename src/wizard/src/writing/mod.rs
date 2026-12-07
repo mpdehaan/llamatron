@@ -50,7 +50,7 @@ use crate::drums::DrumTrack;
 use crate::riff::Riff;
 use crate::writing::drummer::{crash, groove_on, tracks_needed};
 use crate::writing::figure::Figure;
-use crate::writing::fills::{fill_bar, Fill};
+use crate::writing::fills::{fill_bar, Fill, Join, Loudness, PlayedFill};
 use crate::writing::guide::guide_pattern;
 use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
@@ -99,11 +99,10 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
     writer.builder.finish()
 }
 
-/// A scene being filled: its place among the song's scenes, its name, and whether another section follows it.
+/// A scene being filled: its place among the song's scenes, and its name.
 struct SceneSpot<'s> {
     index: usize,
     scene: &'s str,
-    leads_on: bool,
 }
 
 /// A clip to put: the track, its kind, the pattern's name as wanted, the figure it is made from, how often it plays,
@@ -292,7 +291,6 @@ impl SongWriter<'_> {
         let spot = SceneSpot {
             index,
             scene: &scene,
-            leads_on: place + 1 < self.chart.sections.len(),
         };
         let guide = OwnClip {
             track: MSG_WIZARD_CHORDS_TRACK,
@@ -381,11 +379,13 @@ impl SongWriter<'_> {
         if section.part == Part::Ending {
             return self.put_last_hit(spot);
         }
-        if lifts(self.chart, place) {
+        let crashes = crashes(self.chart, place);
+        if crashes == Crash::OnTheOne {
             self.put_own_figure(spot, DrumTrack::Crash, &crash())?;
         }
         let drums = &self.chart.subgenre.drums;
         let state = drums.state_at(section.energy);
+        let fill = fill_after(self.chart, place, spot.index);
         for track in self.drum_tracks.clone() {
             let groove = groove_on(drums.bar_in(state), track);
             let played = PlayedGroove {
@@ -393,20 +393,18 @@ impl SongWriter<'_> {
                 groove,
                 state,
                 bars: section.bars(),
+                ending: SectionEnds { fill, crashes },
             };
             self.put_groove(spot, played)?;
         }
         Ok(())
     }
 
-    /// One drum track's clip: its groove for the section, ending in the fill where the section leads on.
+    /// One drum track's clip: its groove for the section, the riding cymbal giving its first stroke to the crash where
+    /// the section opens on one, ending in the fill where its join asks for one.
     fn put_groove(&mut self, spot: &SceneSpot<'_>, played: PlayedGroove) -> Result<(), String> {
         let track = played.track;
-        let fill = fill_bar(track, &played.groove, Fill::at(spot.index)).filter(|_| spot.leads_on);
-        if let Some(fill) = fill {
-            let whole = played
-                .groove
-                .ending_in(played.bars.saturating_sub(1), &fill);
+        if let Some(whole) = played.own_figure() {
             return self.put_own_figure(spot, track, &whole);
         }
         if played.groove.is_silent() {
@@ -509,6 +507,42 @@ struct PlayedGroove {
     groove: Figure,
     state: State,
     bars: usize,
+    ending: SectionEnds,
+}
+
+impl PlayedGroove {
+    /// The groove through the section as a figure of its own, where its first bar gives the riding cymbal's first
+    /// stroke to the crash or its last bar ends in a fill; None where the shared groove plays unchanged.
+    fn own_figure(&self) -> Option<Figure> {
+        let fill = self
+            .ending
+            .fill
+            .and_then(|fill| fill_bar(self.track, &self.groove, fill));
+        let rides = matches!(self.track, DrumTrack::Hats | DrumTrack::Ride);
+        let opening =
+            (self.ending.crashes == Crash::OnTheOne && rides).then(|| self.groove.with_rest_at(0));
+        if fill.is_none() && opening.is_none() {
+            return None;
+        }
+        Some(
+            self.groove
+                .as_section(self.bars, opening.as_ref(), fill.as_ref()),
+        )
+    }
+}
+
+/// How a section's drums open and end: on the crash or not, and in a fill or not.
+#[derive(Clone, Copy)]
+struct SectionEnds {
+    fill: Option<PlayedFill>,
+    crashes: Crash,
+}
+
+/// Whether a section opens on the crash.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Crash {
+    OnTheOne,
+    None,
 }
 
 /// What a member plays in a section: the last chord in the ending, the lead's own line where it has one there (its
@@ -601,12 +635,46 @@ fn instrument_of(member: &BandMember) -> Instrument {
 
 /// Whether a section lifts the song, so that the drums land it with the crash: a chorus, a solo, or a section louder
 /// than the one before it.
-fn lifts(chart: &Chart, place: usize) -> bool {
+fn crashes(chart: &Chart, place: usize) -> Crash {
     let section = &chart.sections[place];
-    let louder = place
-        .checked_sub(1)
-        .is_some_and(|before| chart.sections[before].energy < section.energy);
-    louder || matches!(section.part, Part::Chorus | Part::Solo)
+    let loudness = place.checked_sub(1).map_or(Loudness::Level, |before| {
+        loudness_between(&chart.sections[before], section)
+    });
+    let arrives = matches!(section.part, Part::Chorus | Part::Solo);
+    match loudness {
+        Loudness::Rising => Crash::OnTheOne,
+        Loudness::Level if arrives => Crash::OnTheOne,
+        Loudness::Level | Loudness::Falling => Crash::None,
+    }
+}
+
+/// How the loudness moves from one section to the next, by their Energy.
+fn loudness_between(before: &Section, after: &Section) -> Loudness {
+    match after.energy.cmp(&before.energy) {
+        std::cmp::Ordering::Greater => Loudness::Rising,
+        std::cmp::Ordering::Equal => Loudness::Level,
+        std::cmp::Ordering::Less => Loudness::Falling,
+    }
+}
+
+/// The fill a section ends in, where its join asks for one, the two fills taking turns by the scene's place.
+fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
+    let size = join_after(chart, place)?.fill_size()?;
+    Some(PlayedFill {
+        fill: Fill::at(scene),
+        size,
+    })
+}
+
+/// The join at a section's end, where another section follows.
+fn join_after(chart: &Chart, place: usize) -> Option<Join> {
+    let section = chart.sections.get(place)?;
+    let next = chart.sections.get(place + 1)?;
+    Some(Join {
+        from: section.part,
+        to: next.part,
+        loudness: loudness_between(section, next),
+    })
 }
 
 /// The name a track's pattern for a state wants.
