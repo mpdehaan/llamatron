@@ -23,6 +23,7 @@ pub mod key_choice;
 pub mod last_chorus;
 pub mod main_idea;
 pub mod melody;
+pub mod own_chords;
 pub mod pre_chorus_styles;
 pub mod pre_chorus_tune;
 pub mod returns;
