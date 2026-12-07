@@ -270,6 +270,8 @@ mod tests {
             degree: Some(degree),
             is_strong: false,
             in_theme: true,
+            moment: 0,
+            is_minor: false,
         }
     }
 

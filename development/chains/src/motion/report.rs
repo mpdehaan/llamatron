@@ -9,14 +9,18 @@ use llamatron_strings::named;
 
 use crate::motion::collections::PERIODS;
 use crate::motion::counts::{MotionCounts, Share, MOVES};
+use crate::motion::figure_counts::{FigureKey, FigureTally, Mode, MODES, PLACES, SPANS};
 use crate::motion::{CorpusCounts, GroupCounts};
-use crate::names::COLUMN_GAP;
+use crate::names::{COLUMN_GAP, NOTE_GAP};
 use crate::texts::{
-    ENDINGS_COLUMNS, MOVES_COLUMNS, MSG_ALL, MSG_LEGEND_LINE, MSG_MOTION_ENDINGS, MSG_MOTION_MOVES,
-    MSG_MOTION_TURNS, MSG_NO_VALUE, MSG_REST, MSG_THEME, TURNS_COLUMNS,
+    ENDINGS_COLUMNS, FIGURE_COLUMNS, MOVES_COLUMNS, MSG_ALL, MSG_FIGURE_GROUP, MSG_LEGEND_LINE,
+    MSG_MOTION_ENDINGS, MSG_MOTION_FIGURES, MSG_MOTION_MOVES, MSG_MOTION_TURNS, MSG_NO_VALUE,
+    MSG_REST, MSG_THEME, TURNS_COLUMNS,
 };
 
 const PERCENT: f64 = 100.0;
+/// The most found figures shown for each mode, span and place.
+const FIGURES_SHOWN: usize = 8;
 
 /// A group's name and its counts, as one pair of rows.
 struct NamedGroup {
@@ -33,7 +37,61 @@ pub(crate) fn motion_report(corpus: &CorpusCounts) -> Vec<String> {
     lines.extend(table(&TURNS_COLUMNS, &rows(&groups, turns_cells)));
     lines.push(MSG_MOTION_ENDINGS.to_string());
     lines.extend(table(&ENDINGS_COLUMNS, &rows(&groups, endings_cells)));
+    lines.push(MSG_MOTION_FIGURES.to_string());
+    for mode in MODES {
+        lines.extend(figure_tables(corpus, mode));
+    }
     lines
+}
+
+/// The most found figures of each span and place in one mode, a table each under its title.
+fn figure_tables(corpus: &CorpusCounts, mode: Mode) -> Vec<String> {
+    let mut lines = Vec::new();
+    for span in SPANS {
+        for place in PLACES {
+            let kept = corpus.figures.kept(mode, span, place);
+            let title = named(
+                MSG_FIGURE_GROUP,
+                &[
+                    (fill::MODE, mode.shown().into()),
+                    (fill::LENGTH, span.shown().into()),
+                    (fill::PLACE, place.shown().into()),
+                    (fill::COUNT, kept.len().into()),
+                ],
+            );
+            lines.push(title);
+            let rows: Vec<Vec<String>> = kept
+                .iter()
+                .take(FIGURES_SHOWN)
+                .map(|(key, tally)| figure_row(key, tally))
+                .collect();
+            lines.extend(table_lines(&FIGURE_COLUMNS, &rows));
+        }
+    }
+    lines.extend(
+        FIGURE_COLUMNS
+            .iter()
+            .map(|(heading, description)| legend_line(heading, description)),
+    );
+    lines
+}
+
+fn figure_row(key: &FigureKey, tally: &FigureTally) -> Vec<String> {
+    let degrees: Vec<&str> = key.notes.iter().map(|note| note.degree.as_str()).collect();
+    let starts: Vec<String> = key
+        .notes
+        .iter()
+        .map(|note| note.start.to_string())
+        .collect();
+    let roles: Vec<&str> = key.notes.iter().map(|note| note.role.shown()).collect();
+    vec![
+        tally.count.to_string(),
+        tally.pieces.len().to_string(),
+        tally.collections.len().to_string(),
+        degrees.join(NOTE_GAP),
+        starts.join(NOTE_GAP),
+        roles.join(NOTE_GAP),
+    ]
 }
 
 /// Each collection with scores, then each period with scores, then all.
@@ -141,8 +199,19 @@ fn percent(share: Option<f64>) -> String {
     })
 }
 
-/// A table's lines: its headings, its rows, each column as wide as its widest cell, then its legend.
+/// A table's lines, then its legend.
 fn table(columns: &[(&str, &str)], rows: &[Vec<String>]) -> Vec<String> {
+    let mut lines = table_lines(columns, rows);
+    lines.extend(
+        columns
+            .iter()
+            .map(|(heading, description)| legend_line(heading, description)),
+    );
+    lines
+}
+
+/// A table's lines: its headings, then its rows, each column as wide as its widest cell.
+fn table_lines(columns: &[(&str, &str)], rows: &[Vec<String>]) -> Vec<String> {
     let headings: Vec<String> = columns
         .iter()
         .map(|(heading, _)| heading.to_string())
@@ -150,16 +219,10 @@ fn table(columns: &[(&str, &str)], rows: &[Vec<String>]) -> Vec<String> {
     let widths: Vec<usize> = (0..headings.len())
         .map(|column| column_width(&headings, rows, column))
         .collect();
-    let mut lines: Vec<String> = std::iter::once(headings.as_slice())
+    std::iter::once(headings.as_slice())
         .chain(rows.iter().map(Vec::as_slice))
         .map(|cells| table_line(cells, &widths))
-        .collect();
-    lines.extend(
-        columns
-            .iter()
-            .map(|(heading, description)| legend_line(heading, description)),
-    );
-    lines
+        .collect()
 }
 
 fn legend_line(heading: &str, description: &str) -> String {

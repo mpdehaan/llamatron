@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 
 use llamatron_importers::keys::degree_of;
 use llamatron_math::Rational;
+use llamatron_names::file_format::NamedProgression;
 
 use crate::figures::{key_stretches, KeyStretch};
 use crate::kern::Score;
@@ -36,6 +37,10 @@ pub(crate) struct MelodyNote {
     pub(crate) degree: Option<i64>,
     pub(crate) is_strong: bool,
     pub(crate) in_theme: bool,
+    /// The note's place among the score's moments, in order, which the score's figures share.
+    pub(crate) moment: usize,
+    /// Whether the note's key is minor.
+    pub(crate) is_minor: bool,
 }
 
 /// A score's melody: its phrases, its middle pitch, and how many moments were read and left out.
@@ -77,13 +82,13 @@ pub(crate) fn melody_of(score: &Score) -> Melody {
         open_end: None,
     };
     let mut moments_left_out = 0;
-    for moment in &moments {
+    for (place, moment) in moments.iter().enumerate() {
         if left_out.contains(&moment.bar) {
             moments_left_out += 1;
             builder.close();
             continue;
         }
-        builder.add(moment);
+        builder.add(moment, place);
     }
     builder.close();
     let middle = middle_pitch(&builder.phrases);
@@ -159,14 +164,14 @@ fn middle_pitch(phrases: &[Vec<MelodyNote>]) -> i64 {
 impl PhraseBuilder<'_> {
     /// Add a moment's note to the open phrase, closing the phrase first after a rest of a beat or more, and after the
     /// note where it lasts half a bar or more.
-    fn add(&mut self, moment: &Moment) {
+    fn add(&mut self, moment: &Moment, place: usize) {
         let rested = self
             .open_end
             .is_some_and(|end| moment.start - end >= self.score.beat);
         if rested {
             self.close();
         }
-        let note = self.note_of(moment);
+        let note = self.note_of(moment, place);
         self.open.push(note);
         self.open_end = Some(moment.end);
         if (moment.end - moment.start) * Rational::whole(HALVES_A_BAR) >= self.score.bar {
@@ -181,25 +186,22 @@ impl PhraseBuilder<'_> {
         self.open_end = None;
     }
 
-    fn note_of(&self, moment: &Moment) -> MelodyNote {
+    fn note_of(&self, moment: &Moment, place: usize) -> MelodyNote {
+        let stretch = self.stretch_at(moment.start);
         MelodyNote {
             pitch: moment.pitch,
-            degree: self.degree_of(moment),
+            degree: stretch.and_then(|stretch| degree_in(moment.pitch, stretch)),
             is_strong: self.is_strong(moment.start),
             in_theme: moment.bar < THEME_BARS,
+            moment: place,
+            is_minor: stretch.is_some_and(|stretch| stretch.key.kind == NamedProgression::MINOR),
         }
     }
 
-    /// The moment's degree of the key of its stretch, where the note is in that key.
-    fn degree_of(&self, moment: &Moment) -> Option<i64> {
-        let stretch = self
-            .keys
+    fn stretch_at(&self, time: Rational) -> Option<&KeyStretch> {
+        self.keys
             .iter()
-            .find(|stretch| moment.start >= stretch.from && moment.start < stretch.to)?;
-        match degree_of(moment.pitch, &stretch.key) {
-            Some((degree, None, _)) => Some(degree),
-            _ => None,
-        }
+            .find(|stretch| time >= stretch.from && time < stretch.to)
     }
 
     /// Whether a time is the start of its bar, or its middle in a bar of an even count of beats.
@@ -211,5 +213,13 @@ impl PhraseBuilder<'_> {
         let has_strong_middle = beats.is_whole() && beats.numerator() % EVEN_BEATS == 0;
         let middle = score.bar / Rational::whole(HALVES_A_BAR);
         into_bar == Rational::whole(0) || (has_strong_middle && into_bar == middle)
+    }
+}
+
+/// A pitch's degree of its stretch's key, where the note is in that key.
+fn degree_in(pitch: i64, stretch: &KeyStretch) -> Option<i64> {
+    match degree_of(pitch, &stretch.key) {
+        Some((degree, None, _)) => Some(degree),
+        _ => None,
     }
 }

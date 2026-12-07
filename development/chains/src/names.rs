@@ -40,8 +40,9 @@ pub(crate) const BEETHOVEN_SONATAS_FOLDER: &str = "beethoven-piano-sonatas";
 pub(crate) const BEETHOVEN_QUARTETS_FOLDER: &str = "beethoven-string-quartets";
 pub(crate) const CHOPIN_FOLDER: &str = "chopin-mazurkas";
 pub(crate) const JOPLIN_FOLDER: &str = "joplin";
-/// The space between a table's columns.
+/// The space between a table's columns, and between a figure's notes within a cell.
 pub(crate) const COLUMN_GAP: &str = "  ";
+pub(crate) const NOTE_GAP: &str = " ";
 /// The endings of a MIDI file's name.
 pub(crate) const MIDI_ENDINGS: [&str; 2] = ["mid", "midi"];
 /// The fills of a printed bar of figures.
