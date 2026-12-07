@@ -18,7 +18,7 @@ const SEED: i64 = 7;
 const MIDDLE_OCTAVE: i64 = 4;
 const QUARTERS_IN_A_WHOLE_NOTE: i128 = 4;
 /// The names the set holds the Accompaniments by: a block-chords figure, and two that strum.
-const FIGURE: &str = "block chords";
+const FIGURE: &str = "short beat chords";
 const FIRST_STRUM: &str = "first strum";
 const LAST_STRUM: &str = "last strum";
 /// How long each strum takes from its first string to its last, in milliseconds.
@@ -38,10 +38,10 @@ fn sent(set: &Setlist) -> Vec<NoteEvent> {
     notes
 }
 
-fn block_chords() -> AccompanimentStep {
+fn short_beat_chords() -> AccompanimentStep {
     AccompanimentStep {
         name: FIGURE,
-        settings: keys_band(AccompanimentStyle::BlockChords.word()),
+        settings: keys_band(AccompanimentStyle::ShortBeatChords.word()),
     }
 }
 
@@ -61,19 +61,19 @@ fn first_chords_starts(notes: &[NoteEvent]) -> Vec<Rational> {
 #[test]
 fn a_strum_first_in_the_chain_strums_the_figure_a_later_accompaniment_plays() {
     let figure_alone =
-        accompanied_c_then_f(vec![block_chords()], Written::OwnChords, MIDDLE_OCTAVE);
+        accompanied_c_then_f(vec![short_beat_chords()], Written::OwnChords, MIDDLE_OCTAVE);
     let together = first_chords_starts(&sent(&figure_alone));
-    assert!(together.len() > 1, "the block chord has several notes");
+    assert!(together.len() > 1, "the short beat chord has several notes");
     assert!(
         together.iter().all(|start| *start == together[0]),
-        "unstrummed, the block chord's notes start together: {together:?}"
+        "unstrummed, the short beat chord's notes start together: {together:?}"
     );
     let strummed_steps = vec![
         AccompanimentStep {
             name: FIRST_STRUM,
             settings: strum(WIDE_SPREAD),
         },
-        block_chords(),
+        short_beat_chords(),
     ];
     let strummed = accompanied_c_then_f(strummed_steps, Written::OwnChords, MIDDLE_OCTAVE);
     let spread = first_chords_starts(&sent(&strummed));

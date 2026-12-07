@@ -187,13 +187,13 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 6,
 };
 
-/// The organ: a pad held while light, then block chords, then ballad quarter chords, then the chord an octave up
+/// The organ: a pad held while light, then short beat chords, then quarter-note chords, then the chord an octave up
 /// held (catalog: sixties pop, 12 and block chords).
 static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
-        Some(AccompanimentStyle::BlockChords),
-        Some(AccompanimentStyle::BalladQuarterChords),
+        Some(AccompanimentStyle::ShortBeatChords),
+        Some(AccompanimentStyle::QuarterNoteChords),
         None,
     ],
 };

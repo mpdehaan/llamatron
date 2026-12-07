@@ -29,7 +29,7 @@ use crate::units::{
 };
 
 /// The style a keys/band Accompaniment plays when its Style is left out.
-pub const DEFAULT_STYLE: AccompanimentStyle = AccompanimentStyle::BlockChords;
+pub const DEFAULT_STYLE: AccompanimentStyle = AccompanimentStyle::ShortBeatChords;
 
 /// The sixteenths of a whole note, the grid a figure's strikes are counted on.
 const SIXTEENTHS_A_WHOLE_NOTE: i128 = 16;

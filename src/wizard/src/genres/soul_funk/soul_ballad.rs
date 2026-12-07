@@ -192,13 +192,13 @@ static GUITAR_STROKES: GuitarStyle = GuitarStyle {
     loose_timing: 8,
 };
 
-/// The organ: a chord held, then half-note chords as written, then ballad quarter chords, then the chord an octave up
+/// The organ: a chord held, then half-note chords as written, then quarter-note chords, then the chord an octave up
 /// held (catalog: soul ballad, 12).
 static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
         None,
-        Some(AccompanimentStyle::BalladQuarterChords),
+        Some(AccompanimentStyle::QuarterNoteChords),
         None,
     ],
 };

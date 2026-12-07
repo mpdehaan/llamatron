@@ -214,7 +214,7 @@ const ARPEGGIO_UP_AND_DOWN: BarFigure = BarFigure {
 };
 
 /// A close triad on every quarter, legato, the root an octave down with it on 1 and 3 (catalog 12).
-const BALLAD_QUARTER_CHORDS: BarFigure = BarFigure {
+const QUARTER_NOTE_CHORDS: BarFigure = BarFigure {
     strikes: &[
         strike(ONE, QUARTER, TRIAD_OVER_LOW_ROOT),
         strike(TWO, QUARTER, TRIAD),
@@ -225,7 +225,7 @@ const BALLAD_QUARTER_CHORDS: BarFigure = BarFigure {
 };
 
 /// The triad with its octave struck together on every beat, an eighth long.
-const BLOCK_CHORDS: BarFigure = BarFigure {
+const SHORT_BEAT_CHORDS: BarFigure = BarFigure {
     strikes: &[
         strike(ONE, EIGHTH, TRIAD_AND_OCTAVE),
         strike(TWO, EIGHTH, TRIAD_AND_OCTAVE),
@@ -359,12 +359,12 @@ static FIGURES: [(AccompanimentStyle, Figure); 17] = [
         Figure::Strikes(&ARPEGGIO_UP_AND_DOWN),
     ),
     (
-        AccompanimentStyle::BalladQuarterChords,
-        Figure::Strikes(&BALLAD_QUARTER_CHORDS),
+        AccompanimentStyle::QuarterNoteChords,
+        Figure::Strikes(&QUARTER_NOTE_CHORDS),
     ),
     (
-        AccompanimentStyle::BlockChords,
-        Figure::Strikes(&BLOCK_CHORDS),
+        AccompanimentStyle::ShortBeatChords,
+        Figure::Strikes(&SHORT_BEAT_CHORDS),
     ),
     (AccompanimentStyle::BoomChick, Figure::Strikes(&BOOM_CHICK)),
     (
@@ -397,13 +397,13 @@ static FIGURES: [(AccompanimentStyle, Figure); 17] = [
     ),
 ];
 
-/// The figure a style plays; every style has one, and block chords stands in for a style the table lacks.
+/// The figure a style plays; every style has one, and short beat chords stands in for a style the table lacks.
 pub(super) fn figure_of(style: AccompanimentStyle) -> &'static Figure {
     FIGURES
         .iter()
         .find(|(each, _)| *each == style)
-        .map_or(&BLOCK_CHORDS_FIGURE, |(_, figure)| figure)
+        .map_or(&SHORT_BEAT_CHORDS_FIGURE, |(_, figure)| figure)
 }
 
-/// Block chords as a figure, for a style the table lacks.
-static BLOCK_CHORDS_FIGURE: Figure = Figure::Strikes(&BLOCK_CHORDS);
+/// Short beat chords as a figure, for a style the table lacks.
+static SHORT_BEAT_CHORDS_FIGURE: Figure = Figure::Strikes(&SHORT_BEAT_CHORDS);

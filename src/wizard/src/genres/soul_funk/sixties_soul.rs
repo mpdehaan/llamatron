@@ -181,13 +181,13 @@ static GUITAR_STROKES: GuitarStyle = GuitarStyle {
     loose_timing: 8,
 };
 
-/// The piano: a chord held while light, then block chords, then ballad quarter chords over the low root on one and
+/// The piano: a chord held while light, then short beat chords, then quarter-note chords over the low root on one and
 /// three, then the chord in eighths as written (catalog: soul, 12).
 static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
-        Some(AccompanimentStyle::BlockChords),
-        Some(AccompanimentStyle::BalladQuarterChords),
+        Some(AccompanimentStyle::ShortBeatChords),
+        Some(AccompanimentStyle::QuarterNoteChords),
         None,
     ],
 };

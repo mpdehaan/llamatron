@@ -195,13 +195,13 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 6,
 };
 
-/// The piano: a chord held, then half-note chords as written, then block chords, then hammered eighths; right-hand
+/// The piano: a chord held, then half-note chords as written, then short beat chords, then hammered eighths; right-hand
 /// figures only, since the busy bassist carries the roots (catalog: sixties pop, 13 and block chords).
 static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
         None,
-        Some(AccompanimentStyle::BlockChords),
+        Some(AccompanimentStyle::ShortBeatChords),
         Some(AccompanimentStyle::HammeredEighths),
     ],
 };

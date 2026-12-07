@@ -223,9 +223,9 @@ static GUITAR_STROKES: GuitarStyle = GuitarStyle {
     loose_timing: 0,
 };
 
-/// The piano: the chord held and the pushes as written, then block chords on every beat at the fullest.
+/// The piano: the chord held and the pushes as written, then short beat chords on every beat at the fullest.
 static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, None, None, Some(AccompanimentStyle::BlockChords)],
+    styles: [None, None, None, Some(AccompanimentStyle::ShortBeatChords)],
 };
 
 /// The bass: the root as written, then the octave bass, the low root on the beat and the high root short between
