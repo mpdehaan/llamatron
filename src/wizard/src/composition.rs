@@ -52,6 +52,15 @@ pub struct Composition {
 }
 
 impl Composition {
+    /// The writer and plans given back to the subgenre, the takes and the notes written by hand kept.
+    pub fn leave_choices_to_the_subgenre(&mut self) {
+        *self = Composition {
+            takes: self.takes,
+            by_hand: self.by_hand.clone(),
+            ..Composition::default()
+        };
+    }
+
     /// Which take of a node is written: 0 for the first.
     pub fn take(&self, node: TuneNode) -> u32 {
         self.takes[node.index()]

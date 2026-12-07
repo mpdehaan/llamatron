@@ -142,14 +142,6 @@ impl Choices {
         }
     }
 
-    /// The same choices drawn under another seed, so that everything left to the subgenre is drawn again.
-    pub fn with_seed(&self, seed: i64) -> Choices {
-        Choices {
-            seed,
-            ..self.clone()
-        }
-    }
-
     pub fn subgenre(&self) -> &'static Subgenre {
         self.subgenre
     }

@@ -15,7 +15,10 @@ use llamatron_music_theory::tune::TuneNote;
 
 use crate::chart::Part;
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_BARS, LINE_TICKS};
-use crate::chorus_methods::plans::{written_chorus_on, written_hook, ChorusRequest, LinePlan};
+use crate::chorus_methods::operations::Operation;
+use crate::chorus_methods::plans::{
+    written_chorus_on, written_hook, ChorusRequest, LinePlan, WrittenChorus,
+};
 use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarRequest, TWELVE_BARS};
 use crate::chorus_methods::writer::Writer;
 use crate::chorus_methods::ChorusWriter;
@@ -51,6 +54,8 @@ pub struct ChorusTune {
     pub hook: Vec<TuneNote>,
     /// The answering instrument's answers in the room the tune leaves, where its form leaves room.
     pub answers: Vec<TuneNote>,
+    /// The operation that made each line from another, where one did and the wizard wrote the line.
+    pub operations: [Option<Operation>; LINES],
 }
 
 /// What the main tune is written from: the subgenre and the Composition tab's choices, the song's kind and scale, the
@@ -106,11 +111,11 @@ pub fn written_chorus_tune(frame: &ChorusFrame<'_>, draws: &Draws) -> Option<Cho
     };
     let node = own_node(part);
     let mut lines = draws.from_take(Source::ChorusLines, composition.take(node));
-    let notes = match composition.by_hand(node) {
-        Some(notes) => notes.to_vec(),
+    let written = match composition.by_hand(node) {
+        Some(notes) => WrittenChorus::by_hand(notes),
         None => written_chorus_on(&request, hook, &mut lines),
     };
-    Some(ChorusTune::of(part, plan, notes))
+    Some(ChorusTune::of(part, plan, written))
 }
 
 /// The writer a song's tunes are written by: the person's choice, else the subgenre's.
@@ -129,15 +134,16 @@ fn own_node(part: Part) -> TuneNode {
 
 impl ChorusTune {
     /// An eight-bar main tune of a part, written to a plan, its hook line taken from where the plan puts it.
-    fn of(part: Part, plan: LinePlan, notes: Vec<TuneNote>) -> ChorusTune {
-        let hook = line_of(&notes, plan.hook_line());
+    fn of(part: Part, plan: LinePlan, written: WrittenChorus) -> ChorusTune {
+        let hook = line_of(&written.notes, plan.hook_line());
         ChorusTune {
             part,
             plan,
             bars: CHORUS_TUNE_BARS,
-            notes,
+            notes: written.notes,
             hook,
             answers: Vec::new(),
+            operations: written.operations,
         }
     }
 }
@@ -164,6 +170,7 @@ fn twelve_bar_main_tune(
         notes: tune.notes,
         hook: tune.hook,
         answers: tune.answers,
+        operations: [None; LINES],
     })
 }
 

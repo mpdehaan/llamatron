@@ -7,6 +7,8 @@
 
 mod apply_tab;
 mod band_tab;
+mod composition_names;
+mod composition_panels;
 mod composition_tab;
 mod form_tab;
 mod genre_tab;
@@ -28,7 +30,8 @@ use llamatron_strings::{errors, labels, messages, named};
 
 use self::apply_tab::{apply_tab, ApplyView};
 use self::band_tab::{band_tab, BandView};
-use self::composition_tab::{composition_tab, CompositionView};
+use self::composition_panels::CompositionView;
+use self::composition_tab::composition_tab;
 use self::form_tab::{form_tab, FormView};
 use self::genre_tab::{genre_tab, GenreView};
 use self::names::section_name;
@@ -140,12 +143,13 @@ fn with_feet(tabs: Vec<Tab>) -> Vec<Tab> {
 impl Form for SongWizard {
     fn form(&self, app: &App) -> Vec<Node> {
         let name = self.song_name(app);
-        let (chart, drawn_key, drawn_scale) = {
+        let (chart, drawn_key, drawn_scale, drawn_composition) = {
             let mut state = self.state.borrow_mut();
             (
                 state.chart(ChartOf::Chosen),
                 state.chart(ChartOf::DrawnKey),
                 state.chart(ChartOf::DrawnScale),
+                state.chart(ChartOf::DrawnComposition),
             )
         };
         let genre = GenreView {
@@ -165,6 +169,7 @@ impl Form for SongWizard {
         let composition = CompositionView {
             state: &self.state,
             chart: &chart,
+            drawn: &drawn_composition,
         };
         let apply = ApplyView {
             state: &self.state,
@@ -175,7 +180,7 @@ impl Form for SongWizard {
             genre_tab(&genre),
             form_tab(app, &form),
             band_tab(app, &band),
-            composition_tab(&composition),
+            composition_tab(app, &composition),
             apply_tab(&apply),
         ];
         vec![Node::TabBox(TabBox {
