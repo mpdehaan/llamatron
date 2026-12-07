@@ -899,6 +899,12 @@ impl Scene {
             .and_then(Data::as_text)
     }
 
+    /// The kind of section the scene is marked as (verse, chorus), or None when it is not marked.
+    pub fn section_kind(&self) -> Option<String> {
+        self.stored_value(SceneSetting::SECTION)
+            .and_then(Data::as_text)
+    }
+
     pub fn clip_slot(&self, track: &str) -> Option<&ClipSlot> {
         self.clip_slots()
             .iter()

@@ -100,6 +100,15 @@ make chains SCORE=output/corpus/joplin/kern/entertainer.krn   # development/chai
 make wizard-preview SEEDS="5 6 7"                # development/wizard_preview (llamatron-wizard-preview): a set of songs the song wizard
                                                  #   makes, one for each seed (1 to 4 where none is named), each subgenre's set written to
                                                  #   output/previews/song_wizard_design/, for listening before the wizard's page exists
+make hook-trial SUBGENRE=funk                    # development/wizard_preview: one song of a subgenre (sunshine where none is named) whose
+                                                 #   scenes each state one hook twice, most built with no score and a few chosen by the
+                                                 #   score, shuffled; written to output/previews/song_wizard_design/hook_trial.yml, its
+                                                 #   key to /tmp/claude/llamatron/demos/hook_trial_key.txt (WIZ-60.27)
+make analyze SET=examples/by_genre/blues/intersection_pact.yml PARTS=1   # development/scripts/analyze_songs.sh, running
+                                                 #   development/song_analyzer (llamatron-song-analyzer): each song measured as heard,
+                                                 #   section by section (mud, crowding, chords, the hook, distances between sections,
+                                                 #   who plays where), each table with its legend; every wizard subgenre's songs when no
+                                                 #   set is named (WIZ-60.34)
 make loc                                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 make shots                                       # development/scripts/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each

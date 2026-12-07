@@ -5,6 +5,7 @@
 //! `output/previews/song_wizard_design/`, so that they can be opened and heard before the wizard's page exists. With
 //! seeds named on the command line, it makes those; otherwise the first four.
 
+mod hook_trial;
 mod names;
 
 use std::path::Path;
@@ -20,7 +21,10 @@ use llamatron_wizard::genres::SUBGENRES;
 use llamatron_wizard::make_song;
 use llamatron_wizard::subgenre::Subgenre;
 
-use crate::names::{FILE_NAME_JOIN, FIRST_SEEDS, PREVIEW_FOLDER, SET_FILE, SONG_NAME, WROTE};
+use crate::hook_trial::write_hook_trial;
+use crate::names::{
+    FILE_NAME_JOIN, FIRST_SEEDS, HOOK_TRIAL_WORD, PREVIEW_FOLDER, SET_FILE, SONG_NAME, WROTE,
+};
 
 /// The seeds named on the command line, or the first four where none is.
 fn seeds() -> Result<Vec<i64>, String> {
@@ -68,8 +72,17 @@ fn write_sets(seeds: &[i64]) -> Result<(), String> {
     Ok(())
 }
 
+/// The hook trial when the command line asks for it, with the subgenre it names; otherwise the subgenres' previews.
+fn run() -> Result<(), String> {
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    if arguments.first().map(String::as_str) == Some(HOOK_TRIAL_WORD) {
+        return write_hook_trial(arguments.get(1).map(String::as_str));
+    }
+    write_sets(&seeds()?)
+}
+
 fn main() -> ExitCode {
-    match seeds().and_then(|seeds| write_sets(&seeds)) {
+    match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(problem) => {
             eprintln!("{problem}");
