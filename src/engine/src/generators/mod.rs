@@ -38,7 +38,7 @@ pub struct GeneratorPlace {
 pub enum Generator {
     Chords(chords::ChordsGenerator),
     Arp(Box<arp::Arp>),
-    Guitar(accompaniment::guitar::Guitar),
+    Guitar(accompaniment::guitar::ChordedGuitar),
     KeysBand(accompaniment::keys_band::KeysBand),
     Timing(timing::TimingGenerator),
     Phrasing(phrasing::Phrasing),

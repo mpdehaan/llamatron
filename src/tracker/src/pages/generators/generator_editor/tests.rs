@@ -271,18 +271,36 @@ fn label_of(setting: &SettingView) -> Option<&'static str> {
     match setting {
         SettingView::Toggle(view) => Some(view.label),
         SettingView::Choice(view) => Some(view.label),
+        SettingView::Track(view) => Some(view.label),
         _ => None,
     }
 }
 
-/// The label of the first setting of the Accompaniment's columns that show in a mode.
-fn first_label_shown_in(mode: &str) -> &'static str {
+/// The labels of the settings of the Accompaniment's columns that show in a mode.
+fn labels_shown_in(mode: &str) -> Vec<&'static str> {
     ACCOMPANIMENT
         .columns
         .iter()
         .filter(|column| column.modes.iter().any(|each| plain_text(each) == mode))
-        .find_map(|column| column.settings.first().and_then(label_of))
-        .expect("a column shows in the mode")
+        .flat_map(|column| column.settings.iter().filter_map(label_of))
+        .collect()
+}
+
+/// The label of the first setting that shows in a mode and in no other mode.
+fn first_label_shown_in(mode: &str) -> &'static str {
+    let elsewhere: Vec<&str> = [
+        generator_names::GUITAR,
+        generator_names::KEYS_BAND,
+        generator_names::STRUM,
+    ]
+    .into_iter()
+    .filter(|other| *other != mode)
+    .flat_map(labels_shown_in)
+    .collect();
+    labels_shown_in(mode)
+        .into_iter()
+        .find(|label| !elsewhere.contains(label))
+        .expect("a setting shows in the mode alone")
 }
 
 /// The one Accompaniment the set holds, by its name.

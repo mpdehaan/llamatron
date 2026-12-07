@@ -15,7 +15,7 @@ use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use self::figures::{figure_of, BarFigure, Figure, Tone, Voice, EIGHTH};
-use crate::chord_source::{ChordSource, HeardChord};
+use crate::chord_source::{nearest, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::chords::to_followed_chord;
@@ -41,9 +41,6 @@ const THIRD_STEPS: usize = 2;
 const FIFTH_STEPS: usize = 4;
 const SIXTH_STEPS: usize = 5;
 const SEVENTH_STEPS: usize = 6;
-
-/// Half the half steps of an octave: a root is placed within this many half steps below or above another note.
-const HALF_AN_OCTAVE: i64 = 6;
 
 /// Where the chords a figure is built from come from: the track Chords from names, or the clip's own notes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -205,16 +202,6 @@ fn scale_interval(root: i64, scale: Option<&Scale>, steps: usize) -> Option<i64>
     let place = shape.iter().position(|offset| *offset == above_key)?;
     let other = shape[(place + steps) % SEVEN_NOTE_SCALE];
     Some((other - shape[place]).rem_euclid(HALF_STEPS_PER_OCTAVE))
-}
-
-/// The note of a pitch class nearest another note, within half an octave below or above it.
-fn nearest(pitch_class: i64, near: i64) -> i64 {
-    let up = (pitch_class - near).rem_euclid(HALF_STEPS_PER_OCTAVE);
-    if up >= HALF_AN_OCTAVE {
-        near + up - HALF_STEPS_PER_OCTAVE
-    } else {
-        near + up
-    }
 }
 
 /// A stretch of a part under one chord: the part's index in the list, when the stretch starts and ends, when its

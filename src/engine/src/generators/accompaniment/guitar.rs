@@ -23,9 +23,11 @@ use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 
+use crate::chord_source::{nearest, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::accompaniment::Technique;
+use crate::generators::parts::{lasting, parts_of, Part};
 use crate::sound::{triad_above, NoteSound, Sound};
 use crate::units::{
     milliseconds_as_whole_notes, HALVES, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERCENT,
@@ -891,6 +893,112 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
         positions.push(Sound::Rest(total - time));
     }
     positions
+}
+
+/// A guitar and the chords it plays: those of the track its Accompaniment's Chords from names, which take the place
+/// of the clip's notes before the guitar frets and strikes them, or the clip's own notes where it names none.
+pub struct ChordedGuitar {
+    pub guitar: Guitar,
+    pub chords: Option<ChordSource>,
+}
+
+impl ChordedGuitar {
+    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+        match &self.chords {
+            Some(chords) => self.guitar.generate(&chorded(clip, chords)?),
+            None => self.guitar.generate(clip),
+        }
+    }
+}
+
+/// A clip's notes as the chords another track plays under them: each note or chord cut where the chord heard
+/// changes, and each piece the chord heard, its root nearest the written note's lowest, as loud as that note.
+fn chorded(clip: &Clip, chords: &ChordSource) -> Rendered<Clip> {
+    let mut parts = Vec::new();
+    for part in parts_of(&clip.resolved_sounds()?) {
+        if part.is_note() && part.place > Rational::ZERO {
+            parts.extend(chorded_part(&part, chords)?);
+        } else {
+            parts.push(part);
+        }
+    }
+    let sounds = parts.iter().flat_map(Part::sounds).collect();
+    Ok(Clip {
+        sounds,
+        ..clip.clone()
+    })
+}
+
+/// A part cut where the chord heard changes under it, each piece the chord heard there.
+fn chorded_part(part: &Part, chords: &ChordSource) -> Rendered<Vec<Part>> {
+    let end = part.start + part.place;
+    let mut pieces = Vec::new();
+    let mut start = part.start;
+    while start < end {
+        let change = chords
+            .chord_after(start)
+            .map_or(end, |(time, _)| time.min(end));
+        pieces.push(chord_piece(part, chords.chord_at(start), (start, change))?);
+        start = change;
+    }
+    Ok(pieces)
+}
+
+/// A piece of a part from one time to another, played over the chord heard there, its root placed nearest the part's
+/// lowest note: a single written note stands for the whole chord heard, and each note of a written chord moves to
+/// the heard chord's note of the same role, so that a power chord stays a power chord. The part's own sound plays
+/// before any chord is heard.
+fn chord_piece(
+    part: &Part,
+    chord: Option<&HeardChord>,
+    (start, end): (Rational, Rational),
+) -> Rendered<Part> {
+    let length = end - start;
+    let written = part.notes();
+    let (Some(chord), Some(&lowest)) = (chord, written.iter().min_by_key(|note| note.midi)) else {
+        return Ok(Part::struck(start, length, lasting(&part.sound, length)));
+    };
+    let base = nearest(chord.0, lowest.midi);
+    let pitches: Vec<i64> = if written.len() == 1 {
+        chord_pitches(chord, base)
+    } else {
+        written
+            .iter()
+            .map(|note| pitch_in_role(note.midi - lowest.midi, chord, base))
+            .collect()
+    };
+    let notes = pitches
+        .iter()
+        .map(|pitch| moved(&lowest, *pitch))
+        .collect::<Rendered<Vec<NoteSound>>>()?;
+    let sound = lasting(&Sound::chord(notes), length);
+    Ok(Part::struck(start, length, sound))
+}
+
+/// Every note of a heard chord, upward from its root placed at a pitch.
+fn chord_pitches((root, classes): &HeardChord, base: i64) -> Vec<i64> {
+    classes
+        .iter()
+        .map(|class| base + (class - root).rem_euclid(HALF_STEPS_PER_OCTAVE))
+        .collect()
+}
+
+/// The pitch of a heard chord, its root placed at a pitch, in the role a written note had at some half steps above
+/// its chord's lowest note: the heard chord's note nearest that interval, in the written note's octave.
+fn pitch_in_role(above_lowest: i64, (root, classes): &HeardChord, base: i64) -> i64 {
+    let within = above_lowest.rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let interval = classes
+        .iter()
+        .map(|class| (class - root).rem_euclid(HALF_STEPS_PER_OCTAVE))
+        .min_by_key(|interval| circular_distance(*interval, within))
+        .unwrap_or(within);
+    base + above_lowest - within + interval
+}
+
+/// How many half steps apart two pitch classes are, the shorter way round the octave.
+fn circular_distance(one: i64, other: i64) -> i64 {
+    let apart = (one - other).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    apart.min(HALF_STEPS_PER_OCTAVE - apart)
 }
 
 /// How an Accompaniment that strums strums a clip's chords, as its settings say.

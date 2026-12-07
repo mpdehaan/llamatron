@@ -6,6 +6,7 @@
 mod a_clip_plays_in_its_scale;
 mod a_clip_runs_through_its_chain;
 mod a_pattern_played_again;
+mod accompaniment_guitar;
 mod accompaniment_keys_band;
 mod accompaniment_strum;
 mod empty_scene;

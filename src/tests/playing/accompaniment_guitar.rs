@@ -1,0 +1,57 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! An Accompaniment in guitar mode with Chords from set strums the chords of the track it names: one note held under
+//! another track's bar of C and bar of F is fretted and struck as C, then as F.
+
+use llamatron_engine::generators::parts::parts_of;
+use llamatron_engine::realizer::SongRealizer;
+use llamatron_math::Rational;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_names::generator_names::{ACCOMPANIMENT, CHORDS_FROM};
+use llamatron_names::spec;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_tests::accompaniments::{
+    accompanied_c_then_f, AccompanimentStep, Written, CHORDS_TRACK, PLAYER_TRACK,
+};
+
+const SEED: i64 = 7;
+/// The octave the held note is written in.
+const MIDDLE_OCTAVE: i64 = 4;
+/// The pitch classes of the chords' roots and of the note F's chord has that C's has not, its third, A.
+const F_CLASS: i64 = 5;
+const A_CLASS: i64 = 9;
+
+/// The pitch classes the player's track sounds in a bar.
+fn classes_in_bar(bar: i128) -> Vec<i64> {
+    let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
+    guitar.set_written(CHORDS_FROM, Some(Data::text(CHORDS_TRACK)));
+    let step = AccompanimentStep {
+        name: PLAYER_TRACK,
+        settings: guitar,
+    };
+    let set = accompanied_c_then_f(vec![step], Written::HeldRootUnderChordsTrack, MIDDLE_OCTAVE);
+    let song = set.song(spec::SONG).expect("the scenario's song");
+    let grid = SongRealizer::new(&set, song, Some(SEED))
+        .render()
+        .expect("the scenario renders");
+    let clip = grid.rows[0]
+        .clip_of(PLAYER_TRACK)
+        .expect("the player's clip");
+    let sounds = clip.resolved_sounds().expect("the clip's sounds");
+    let (start, end) = (Rational::whole(bar), Rational::whole(bar + 1));
+    parts_of(&sounds)
+        .iter()
+        .filter(|part| part.is_note() && part.start >= start && part.start < end)
+        .flat_map(|part| part.notes())
+        .map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE))
+        .collect()
+}
+
+#[test]
+fn a_guitar_with_chords_from_strums_the_other_tracks_chords() {
+    let second_bar = classes_in_bar(1);
+    assert!(second_bar.contains(&F_CLASS), "{second_bar:?}");
+    assert!(second_bar.contains(&A_CLASS), "{second_bar:?}");
+}

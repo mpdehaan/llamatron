@@ -176,6 +176,10 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
         ColumnView {
             heading: Some(accompaniment::MSG_FINGERING_HEADING),
             settings: &[
+                SettingView::Track(TrackView {
+                    setting: generator_names::CHORDS_FROM,
+                    label: accompaniment::MSG_CHORDS_FROM_LABEL,
+                }),
                 SettingView::Toggle(ToggleView {
                     setting: file_format::LfoSetting::SHAPE,
                     label: "Shape chords",

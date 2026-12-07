@@ -15,6 +15,19 @@ use crate::timing::degree_note;
 /// A chord as a follower hears it: its root's MIDI number, and its notes within an octave.
 pub type HeardChord = (i64, Vec<i64>);
 
+/// Half the half steps of an octave: a root is placed within this many half steps below or above another note.
+const HALF_AN_OCTAVE: i64 = 6;
+
+/// The note of a pitch class nearest another note, within half an octave below or above it.
+pub fn nearest(pitch_class: i64, near: i64) -> i64 {
+    let up = (pitch_class - near).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    if up >= HALF_AN_OCTAVE {
+        near + up - HALF_STEPS_PER_OCTAVE
+    } else {
+        near + up
+    }
+}
+
 pub struct ChordSource {
     chords: Vec<(Rational, HeardChord)>,
 }

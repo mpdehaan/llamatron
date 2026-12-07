@@ -83,6 +83,7 @@ become the open C chord, C E G C E.
 
 | Setting | What it does |
 | --- | --- |
+| Chords from | A track whose chords the guitar plays. Each note or chord of the clip is moved onto the chord heard under it before it is fingered. With none, the clip's own notes are the chords. |
 | Shape chords | Turns Fingering on or off |
 | Tuning | Standard, drop D, open G, open D or DADGAD |
 | Position | Where the hand is. "open" uses open strings and the first three frets. A number from 1 to 12 uses that fret and the three above. |
