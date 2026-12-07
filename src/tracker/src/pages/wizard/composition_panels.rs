@@ -6,6 +6,8 @@
 //! with its plan and how it stands against the chorus; the pre-chorus, with its plan and its hand-off; and any other
 //! kind of section's tune. Each node of the chain has Another Take, and says whether the wizard or a person wrote it.
 
+use std::rc::Rc;
+
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
@@ -19,6 +21,7 @@ use llamatron_wizard::composition::{Composition, TuneNode};
 use llamatron_wizard::pre_chorus_tune::{PreChorusPlan, PRE_CHORUS_PLANS};
 use llamatron_wizard::verse_tune::Thread;
 
+use super::composition_editing::{change_rewriting, edit_notes_button, CompositionChange};
 use super::composition_listening::{listen_button, Hearing, Listened};
 use super::composition_names::{
     ending_name, operation_name, plan_name, pre_chorus_plan_name, role_name, thread_name,
@@ -112,16 +115,18 @@ fn another_take_button(state: &SharedState, node: TuneNode) -> Field {
 }
 
 fn draw_another_take(app: &mut App, state: &SharedState, node: TuneNode) {
-    state.borrow_mut().draw_another_take(node);
+    let take: CompositionChange = Rc::new(move |composition| composition.draw_another_take(node));
+    change_rewriting(app, state, node, take);
     app.say(messages::MSG_WIZARD_ANOTHER_TAKE);
 }
 
-/// Listen and Listen With Band for a kind of section, then Another Take on its node where it has one.
+/// Listen and Listen With Band for a kind of section, then Edit Notes and Another Take on its node where it has one.
 fn buttons(view: &CompositionView<'_>, part: Part, node: Option<TuneNode>) -> Vec<Field> {
     let mut fields: Vec<Field> = [Hearing::Alone, Hearing::WithBand]
         .into_iter()
         .map(|hearing| listen_button(view.app, view.state, Listened { part, hearing }))
         .collect();
+    fields.extend(node.map(|node| edit_notes_button(view.state, node, part)));
     fields.extend(node.map(|node| another_take_button(view.state, node)));
     fields
 }
@@ -139,6 +144,9 @@ fn written_by(composition: &Composition, node: TuneNode) -> String {
 /// and every value's name.
 struct CompositionChoice<'a> {
     label: &'a str,
+    /// The node the choice rewrites, which asks first where its notes were written by hand; None for a choice whose
+    /// change leaves notes written by hand standing.
+    node: Option<TuneNode>,
     given: &'static str,
     chosen: Option<&'static str>,
     names: Vec<&'static str>,
@@ -152,8 +160,12 @@ impl CompositionChoice<'_> {
         values: Vec<(T, &'static str)>,
         set: fn(&mut Composition, Option<T>),
     ) -> Field {
-        let changed = state.clone();
-        let cleared = state.clone();
+        let setting = CompositionSetting {
+            state: state.clone(),
+            node: self.node,
+            set,
+        };
+        let cleared = setting.clone();
         MarkedChoice {
             label: self.label,
             above: Above::Subgenre,
@@ -167,32 +179,56 @@ impl CompositionChoice<'_> {
                 .collect(),
         }
         .field()
-        .on_change(move |_, edit| choose(&changed, &values, set, edit))
-        .on_clear(move |_| clear_choice(&cleared, set))
+        .on_change(move |app, edit| choose(app, &setting, &values, edit))
+        .on_clear(move |app| cleared.made(app, None))
     }
 }
 
-/// A choice given back to the subgenre.
-fn clear_choice<T>(state: &SharedState, set: fn(&mut Composition, Option<T>)) {
-    state
-        .borrow_mut()
-        .change_composition(|composition| set(composition, None));
+/// What a Composition choice sets: the page's state, the node the choice rewrites where it rewrites one, and how the
+/// choice is kept in the composition.
+struct CompositionSetting<T> {
+    state: SharedState,
+    node: Option<TuneNode>,
+    set: fn(&mut Composition, Option<T>),
 }
 
-fn choose<T: Copy>(
-    state: &SharedState,
+impl<T> Clone for CompositionSetting<T> {
+    fn clone(&self) -> Self {
+        CompositionSetting {
+            state: self.state.clone(),
+            node: self.node,
+            set: self.set,
+        }
+    }
+}
+
+impl<T: Copy + 'static> CompositionSetting<T> {
+    /// A choice made, or given back to the subgenre with None: at once, or after asking where it rewrites a node's
+    /// notes written by hand.
+    fn made(&self, app: &mut App, value: Option<T>) {
+        let set = self.set;
+        let change: CompositionChange = Rc::new(move |composition| set(composition, value));
+        match self.node {
+            Some(node) => change_rewriting(app, &self.state, node, change),
+            None => self
+                .state
+                .borrow_mut()
+                .change_composition(|composition| change(composition)),
+        }
+    }
+}
+
+fn choose<T: Copy + 'static>(
+    app: &mut App,
+    setting: &CompositionSetting<T>,
     values: &[(T, &'static str)],
-    set: fn(&mut Composition, Option<T>),
     edit: &Edit,
 ) {
     let Edit::Choice(chosen) = edit else { return };
     let Some((value, _)) = values.iter().find(|(_, name)| name == chosen) else {
         return;
     };
-    let value = *value;
-    state
-        .borrow_mut()
-        .change_composition(|composition| set(composition, Some(value)));
+    setting.made(app, Some(*value));
 }
 
 fn set_writer(composition: &mut Composition, writer: Option<ChorusWriter>) {
@@ -229,6 +265,7 @@ pub(super) fn main_idea_panel(view: &CompositionView<'_>) -> TabColumn {
         let given = thread_name(choices.subgenre().thread);
         let choice = CompositionChoice {
             label: labels::MSG_WIZARD_THREAD_LABEL,
+            node: Some(TuneNode::Verse),
             given,
             chosen: composition.thread.map(thread_name),
             names: THREADS.iter().map(|thread| thread_name(*thread)).collect(),
@@ -245,10 +282,11 @@ pub(super) fn main_idea_panel(view: &CompositionView<'_>) -> TabColumn {
             hearing: Hearing::Alone,
         };
         fields.push(listen_button(view.app, view.state, alone));
+        fields.push(edit_notes_button(view.state, TuneNode::MainIdea, part));
     }
     fields.push(another_take_button(view.state, TuneNode::MainIdea));
     let heading = labels::MSG_WIZARD_MAIN_IDEA_NODE.to_uppercase();
-    let remarks = vec![summary, written_by(composition, TuneNode::MainIdea)];
+    let remarks = vec![written_by(composition, TuneNode::MainIdea), summary];
     TabColumn::panel(&heading, fields).with_remarks(remarks)
 }
 
@@ -321,6 +359,7 @@ fn writer_field(view: &CompositionView<'_>) -> Field {
     let choices = view.state.borrow().choices().clone();
     let choice = CompositionChoice {
         label: labels::MSG_WIZARD_WRITER_LABEL,
+        node: None,
         given: writer_name(choices.subgenre().chorus_writer),
         chosen: choices.composition().chorus_writer.map(writer_name),
         names: WRITERS.iter().map(|writer| writer_name(*writer)).collect(),
@@ -338,6 +377,7 @@ type PlanSetter = fn(&mut Composition, Option<LinePlan>);
 /// A line plan's field: the plans offered, the plan the subgenre draws, the plan a person chose, and how a choice is
 /// stored.
 struct PlanField<'a> {
+    node: TuneNode,
     plans: &'a [LinePlan],
     drawn: Option<LinePlan>,
     chosen: Option<LinePlan>,
@@ -348,6 +388,7 @@ impl PlanField<'_> {
     fn field(self, state: &SharedState) -> Field {
         let choice = CompositionChoice {
             label: labels::MSG_WIZARD_LINE_PLAN_LABEL,
+            node: Some(self.node),
             given: self.drawn.map_or("", plan_name),
             chosen: self.chosen.map(plan_name),
             names: self.plans.iter().map(|plan| plan_name(*plan)).collect(),
@@ -371,6 +412,7 @@ pub(super) fn main_tune_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
         _ => (composition.chorus_plan, set_chorus_plan),
     };
     let plan = PlanField {
+        node,
         plans,
         drawn: main_tune(view.drawn).map(|drawn| drawn.plan),
         chosen,
@@ -379,7 +421,7 @@ pub(super) fn main_tune_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
     let mut fields = vec![writer_field(view), plan.field(view.state)];
     fields.extend(buttons(view, tune.part, Some(node)));
     let mut remarks = line_summaries(tune.plan, &tune.operations);
-    remarks.push(written_by(&composition, node));
+    remarks.insert(0, written_by(&composition, node));
     let heading = tune_node_heading(tune.part);
     Some(TabColumn::panel(&heading, fields).with_remarks(remarks))
 }
@@ -432,6 +474,7 @@ pub(super) fn verse_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
     let verse = view.chart.verse.as_ref()?;
     let composition = view.state.borrow().choices().composition().clone();
     let plan = PlanField {
+        node: TuneNode::Verse,
         plans: &VERSE_PLANS,
         drawn: view.drawn.verse.as_ref().map(|drawn| drawn.plan),
         chosen: composition.verse_plan,
@@ -441,7 +484,7 @@ pub(super) fn verse_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
     fields.extend(buttons(view, Part::Verse, Some(TuneNode::Verse)));
     let mut remarks = against_the_chorus(view.chart);
     remarks.extend(line_summaries(verse.plan, &[None; LINES]));
-    remarks.push(written_by(&composition, TuneNode::Verse));
+    remarks.insert(0, written_by(&composition, TuneNode::Verse));
     let heading = labels::MSG_WIZARD_VERSE_NODE.to_uppercase();
     Some(TabColumn::panel(&heading, fields).with_remarks(remarks))
 }
@@ -480,6 +523,7 @@ pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> 
         .map(|drawn| drawn.choices.plan);
     let choice = CompositionChoice {
         label: labels::MSG_WIZARD_LINE_PLAN_LABEL,
+        node: Some(TuneNode::PreChorus),
         given: drawn.map_or("", pre_chorus_plan_name),
         chosen: composition.pre_chorus_plan.map(pre_chorus_plan_name),
         names: PRE_CHORUS_PLANS
@@ -500,7 +544,7 @@ pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> 
             &[(fill::WHAT, plan_name(chorus.plan).into())],
         ));
     }
-    remarks.push(written_by(composition, TuneNode::PreChorus));
+    remarks.insert(0, written_by(composition, TuneNode::PreChorus));
     let heading = labels::MSG_WIZARD_PRE_CHORUS_NODE.to_uppercase();
     Some(TabColumn::panel(&heading, fields).with_remarks(remarks))
 }

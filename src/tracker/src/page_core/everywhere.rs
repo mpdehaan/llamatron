@@ -21,6 +21,10 @@ pub const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
 pub type AfterSaving = Box<dyn FnOnce(&mut App)>;
 
 pub fn save(app: &mut App, then: Option<AfterSaving>) {
+    if app.is_drafting() {
+        app.refuse(messages::MSG_DRAFT_HELD);
+        return;
+    }
     let Some(path) = app.document.path().map(Path::to_path_buf) else {
         save_as(app, then);
         return;
@@ -59,10 +63,10 @@ pub fn save(app: &mut App, then: Option<AfterSaving>) {
             app,
             messages::MSG_FILE_CHANGED_ELSEWHERE_TITLE,
             lines,
-            Box::new(move |app: &mut App| write(app, &path, then, false)),
+            Box::new(move |app: &mut App| write(app, &path, then, Writing::InPlace)),
         );
     } else {
-        write(app, &path, then, false);
+        write(app, &path, then, Writing::InPlace);
     }
 }
 
@@ -98,8 +102,6 @@ fn save_to_typed_path(app: &mut App, typed: &str, then: Option<AfterSaving>) {
     }
     let path = PathBuf::from(path);
     let path_text = path.display().to_string();
-    // A copy made under a new name is not protected.
-    let as_copy = true;
     if app.document.file_is_protected(Some(&path)) {
         let lines = vec![
             named(
@@ -121,18 +123,24 @@ fn save_to_typed_path(app: &mut App, typed: &str, then: Option<AfterSaving>) {
             app,
             messages::MSG_REPLACE_FILE_TITLE,
             lines,
-            Box::new(move |app: &mut App| write(app, &path, then, as_copy)),
+            Box::new(move |app: &mut App| write(app, &path, then, Writing::AsCopy)),
         );
     } else {
-        write(app, &path, then, as_copy);
+        write(app, &path, then, Writing::AsCopy);
     }
 }
 
-fn write(app: &mut App, path: &Path, then: Option<AfterSaving>, as_copy: bool) {
-    let result = if as_copy {
-        app.document.save_as(path)
-    } else {
-        app.document.save(path)
+/// How a set is written: to its own file, or as a copy under a new name, which is not protected.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Writing {
+    InPlace,
+    AsCopy,
+}
+
+fn write(app: &mut App, path: &Path, then: Option<AfterSaving>, writing: Writing) {
+    let result = match writing {
+        Writing::AsCopy => app.document.save_as(path),
+        Writing::InPlace => app.document.save(path),
     };
     let path_text = path.display().to_string();
     if let Err(error) = result {
@@ -159,6 +167,8 @@ fn write(app: &mut App, path: &Path, then: Option<AfterSaving>, as_copy: bool) {
 }
 
 pub fn quit_program(app: &mut App) {
+    // A draft is the song wizard's, never saved: quitting asks about the set being edited behind it.
+    app.close_draft();
     if !app.document.is_dirty() {
         app.quitting = true;
         return;

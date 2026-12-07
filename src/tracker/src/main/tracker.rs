@@ -279,6 +279,12 @@ impl Tracker {
         self.app.say(&said);
     }
 
+    /// Closes the top layer, and tells the one under it that it is on top again.
+    fn close_top(&mut self) {
+        self.pages.close_top();
+        self.pages.top_mut().returned_to(&mut self.app);
+    }
+
     fn deliver_answer(&mut self, answer: Answer) {
         let answered = self.pages.count() - 1;
         self.pages.top_mut().answered(&mut self.app, answer);
@@ -310,7 +316,7 @@ impl Tracker {
     fn process_request(&mut self, request: Request) {
         match request {
             Request::Open(page) => self.pages.open(page),
-            Request::Back => self.pages.close_top(),
+            Request::Back => self.close_top(),
             Request::Answer(answer) => self.deliver_answer(answer),
             Request::Renamed(renames) => self.follow_renames(&renames),
             Request::CursorTo(row) => self.go_to_row(self.pages.count() - 1, &row),

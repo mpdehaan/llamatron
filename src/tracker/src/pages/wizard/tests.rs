@@ -7,7 +7,7 @@
 
 use llamatron_model::objects::song::Song;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::{SectionKind, TrackSetting};
+use llamatron_names::file_format::{Row, SectionKind, TrackSetting};
 use llamatron_names::generator_names::{ACTIVITY, MUSICIAN};
 use llamatron_names::{fill, keys};
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
@@ -15,9 +15,10 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 use llamatron_wizard::genres::SUBGENRES;
 
 use super::names::arc_name;
+use crate::document::settings::named_in;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, ChoiceDialog as ChoiceKeys, ConfirmDialog as ConfirmKeys,
-    Page as PageKeys, WizardPage as Keys,
+    Page as PageKeys, PatternEditor as EditorKeys, WizardPage as Keys,
 };
 use crate::main::tracker::Tracker;
 use crate::music::scales::scale_label;
@@ -26,8 +27,8 @@ use crate::screen::text::cell_width;
 use crate::tables::generator_views::{view_of, SettingView};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
-    go_down_to, go_down_to_button, go_right_to, go_right_to_button, go_to, go_up_to, press,
-    turn_to_tab, Screen,
+    go_down_to, go_down_to_button, go_down_to_line, go_right_to, go_right_to_button, go_to,
+    go_up_to, press, press_until_visible, turn_to_tab, Screen,
 };
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
@@ -547,4 +548,66 @@ fn the_verse_and_pre_chorus_panels_offer_their_own_line_plans() {
         let given = shown(&tracker, plan);
         assert!(given.ends_with(&mark), "{given}");
     }
+}
+
+/// The pattern editor open on the pre-chorus's tune, from Edit Notes on the wizard's pre-chorus panel.
+fn pre_chorus_notes_open() -> Tracker {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
+    go_to(&mut tracker, &[labels::MSG_WIZARD_PRE_CHORUS_NODE]);
+    press(&mut tracker, &Keys::ENTER);
+    go_down_to_button(&mut tracker, labels::MSG_WIZARD_EDIT_NOTES_BUTTON);
+    press(&mut tracker, &Keys::ENTER);
+    tracker
+}
+
+#[test]
+fn the_set_cannot_be_saved_while_the_wizards_notes_are_open() {
+    let mut tracker = pre_chorus_notes_open();
+    press(&mut tracker, &PageKeys::SAVE);
+    assert_eq!(Screen::of(&tracker).status(), messages::MSG_DRAFT_HELD);
+}
+
+/// The wizard on the pre-chorus's panel, its Edit Notes pressed, a degree typed on the pattern editor's first step,
+/// and the editor closed.
+fn pre_chorus_edited_by_hand() -> Tracker {
+    let mut tracker = pre_chorus_notes_open();
+    press(&mut tracker, &EditorKeys::TO_EDITOR);
+    let degree = named_in(labels::MSG_ROW_LABELS, Row::DEGREE);
+    go_down_to_line(&mut tracker, &degree);
+    let typed = "7";
+    tracker.press(typed);
+    press_until_visible(
+        &mut tracker,
+        keys::ESCAPE,
+        labels::MSG_WIZARD_COMPOSITION_TAB,
+    );
+    tracker
+}
+
+#[test]
+fn edit_notes_keeps_a_changed_tune_as_written_by_hand_and_leaves_the_set_alone() {
+    let songs_before = song_names(&wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB));
+    let tracker = pre_chorus_edited_by_hand();
+    let what = labels::MSG_WIZARD_PRE_CHORUS_NODE.to_lowercase();
+    let kept = named(
+        messages::MSG_WIZARD_NOTES_KEPT,
+        &[(fill::WHAT, what.as_str().into())],
+    );
+    let screen = Screen::of(&tracker);
+    assert_eq!(screen.status(), kept);
+    assert!(screen.shows(labels::MSG_WIZARD_WRITTEN_BY_HAND));
+    assert_eq!(song_names(&tracker), songs_before);
+}
+
+#[test]
+fn another_take_on_notes_written_by_hand_asks_before_rewriting_them() {
+    let mut tracker = pre_chorus_edited_by_hand();
+    go_down_to_button(&mut tracker, labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON);
+    press(&mut tracker, &Keys::ENTER);
+    let what = labels::MSG_WIZARD_PRE_CHORUS_NODE.to_lowercase();
+    let question = named(
+        messages::MSG_WIZARD_REWRITE_QUESTION,
+        &[(fill::WHAT, what.as_str().into())],
+    );
+    assert_eq!(Screen::of(&tracker).dialog_title(), Some(question));
 }

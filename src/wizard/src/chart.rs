@@ -262,6 +262,9 @@ pub struct Chart {
     /// The song's pre-chorus tune, written from its verse and chorus tunes, where a pre-chorus leads into its chorus.
     pub pre_chorus: Option<PreChorusTune>,
     pub frame: Frame,
+    /// The scale steps the key's placement moved every tune by, so that notes read back from the song can be put back
+    /// in the steps the tunes are written in.
+    pub placed_by: i64,
     pub main_idea: MainIdea,
     pub sections: Vec<Section>,
     /// The band as the song plays it, in the subgenre's order.
@@ -289,6 +292,7 @@ impl Chart {
             verse: tunes.verse.clone(),
             pre_chorus: tunes.pre_chorus.clone(),
             frame: frame_of(choices, harmony.scale, placement.key, &draws),
+            placed_by: placement.steps(),
             main_idea: MainIdea {
                 notes: moved(&written.notes, placement.steps()),
             },

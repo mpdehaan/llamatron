@@ -13,12 +13,13 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_wizard::band::PlayerType;
 use llamatron_wizard::band_choices::PlayerChoice;
 use llamatron_wizard::chart::{Chart, Choices, OwnSection};
-use llamatron_wizard::composition::{Composition, TuneNode};
+use llamatron_wizard::composition::Composition;
 use llamatron_wizard::energy::Arc;
 use llamatron_wizard::form::FormSection;
 use llamatron_wizard::genres::SUBGENRES;
 use llamatron_wizard::subgenre::Subgenre;
 
+use super::composition_editing::Editing;
 use crate::keys::stepping::Step;
 use crate::page_core::move_mode::MoveMode;
 
@@ -70,6 +71,8 @@ pub(crate) struct WizardState {
     /// The node chosen in each tree, in the order of TREE_TABS.
     chosen: Vec<usize>,
     carrying: Carrying,
+    /// The notes the pattern editor has open over the page, in a draft of the set, where any are.
+    editing: Option<Editing>,
 }
 
 /// The tabs that hold a tree, in the order of their tabs.
@@ -92,6 +95,7 @@ impl WizardState {
             charts: Vec::new(),
             chosen: vec![0; TREE_TABS.len()],
             carrying: Carrying::default(),
+            editing: None,
         }
     }
 
@@ -156,17 +160,20 @@ impl WizardState {
         self.change(|choices| *choices = Choices::new(subgenre, seed));
     }
 
+    pub(super) fn set_editing(&mut self, editing: Option<Editing>) {
+        self.editing = editing;
+    }
+
+    /// The notes being edited, handed over once.
+    pub(super) fn take_editing(&mut self) -> Option<Editing> {
+        self.editing.take()
+    }
+
     /// Changes the Composition tab's choices.
     pub(super) fn change_composition(&mut self, change: impl FnOnce(&mut Composition)) {
         let mut composition = self.choices.composition().clone();
         change(&mut composition);
         self.change(|choices| choices.set_composition(composition));
-    }
-
-    /// Another take of a node of the Composition tab's chain: the node drawn again, and every later node not written
-    /// by hand with it.
-    pub(super) fn draw_another_take(&mut self, node: TuneNode) {
-        self.change_composition(|composition| composition.draw_another_take(node));
     }
 
     pub(super) fn set_name(&mut self, name: &str) {
