@@ -14,7 +14,7 @@ use llamatron_names::units::PAIR;
 
 use crate::band_choices::{BandMember, PlayerChoice};
 use crate::chorus_tune::{
-    main_tune_part, written_chorus_tune, Arrival, ChorusFrame, ChorusTune, CHORUS_TUNE_BARS,
+    main_tune_bars, main_tune_part, written_chorus_tune, Arrival, ChorusFrame, ChorusTune,
 };
 use crate::draws::{Draws, Source};
 use crate::energy::{Arc, EnergyPlan};
@@ -267,6 +267,7 @@ impl Chart {
         let song = SongForm {
             choices,
             form: &form,
+            scale: harmony.scale,
         };
         let chorus = song_chorus_tune(&song, kind, &loops, &draws);
         let written = main_idea_of(chorus.as_ref(), &loops, &draws);
@@ -426,10 +427,11 @@ fn moved(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
 }
 
 /// The song's sections: the form's, each with its chords, tune and Energy, the tunes placed for the main idea's peak.
-/// The choices and the form the song's sections are written from.
+/// The choices, the form and the scale the song's sections are written from.
 struct SongForm<'a> {
     choices: &'a Choices,
     form: &'a [OwnSection],
+    scale: KeyScale,
 }
 
 fn song_sections(
@@ -454,10 +456,11 @@ fn song_chorus_tune(
     loops: &Loops,
     draws: &Draws,
 ) -> Option<ChorusTune> {
-    let chords = chords_of(main_tune_part(kind)?, CHORUS_TUNE_BARS, None, loops);
+    let chords = chords_of(main_tune_part(kind)?, main_tune_bars(kind), None, loops);
     let frame = ChorusFrame {
         subgenre: song.choices.subgenre,
         kind,
+        scale: song.scale,
         chords: &chords,
         arrival: arrival_of(song.form),
     };

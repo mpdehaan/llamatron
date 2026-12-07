@@ -10,6 +10,7 @@ use llamatron_music_theory::tune::eighths;
 
 use crate::band::PlayerStyle;
 use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::drums::DrumStyle;
 use crate::energy::{Arc, PartEnergy};
@@ -61,6 +62,8 @@ pub struct Subgenre {
     pub chorus_plans: Shares<LinePlan>,
     /// The plans of the style's verses that carry a refrain, where a song is a verse with a refrain.
     pub refrain_plans: Shares<LinePlan>,
+    /// The forms of the style's twelve-bar choruses, where a song is a twelve-bar.
+    pub twelve_bar_forms: Shares<TwelveBarForm>,
     pub forms: Shares<Form>,
     pub energy: PartEnergy,
     pub arcs: Shares<Arc>,

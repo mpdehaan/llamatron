@@ -12,7 +12,7 @@ pub mod ladder;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::hook_measures::longest_note;
-use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::line::TRIES;
@@ -20,7 +20,7 @@ use crate::chorus_methods::lines::tones_at;
 use crate::chorus_methods::stock::figures::{
     Figure, MIDDLES, OPENERS, OPENER_WEIGHTS, OPEN_CLOSERS,
 };
-use crate::chorus_methods::stock::ladder::{fitted, rung_near, step_of_rung, tones_of};
+use crate::chorus_methods::stock::ladder::{tones_of, Ladder, Placing};
 use crate::chorus_methods::writer::{NewNotes, Writer};
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -38,8 +38,34 @@ const MOST_NOTES: usize = 9;
 /// The moves of a walk along the ladder, in rungs, drawn: mostly a rung or none.
 const WALK_MOVES: [i64; 7] = [0, 1, -1, 1, -1, 2, -2];
 
-/// The stock-figure writer.
-pub struct StockWriter;
+/// The stock-figure writer, on its song's scale's pentatonic.
+pub struct StockWriter {
+    ladder: Ladder,
+}
+
+impl StockWriter {
+    pub fn on(scale: KeyScale) -> StockWriter {
+        StockWriter {
+            ladder: Ladder::of(scale),
+        }
+    }
+}
+
+/// How a line's pair of figures is drawn, and what the fitted line must pass.
+struct PairRule {
+    draw: fn(&mut MersenneTwister) -> Pair,
+    passes: fn(&[TuneNote], &[Numeral]) -> bool,
+}
+
+/// The hook: an opener and an open closer that join well, shaped as a hook; the answer: a middle and an open closer.
+const HOOK_RULE: PairRule = PairRule {
+    draw: hook_pair,
+    passes: is_hook_shaped,
+};
+const ANSWER_RULE: PairRule = PairRule {
+    draw: answer_pair,
+    passes: is_any_line,
+};
 
 /// Two figures for a line: the first bar's and the second bar's.
 struct Pair {
@@ -49,7 +75,7 @@ struct Pair {
 
 impl Writer for StockWriter {
     fn hook(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
-        line_of_pairs(hook_pair, is_hook_shaped, chords, generator)
+        self.line_of_pairs(&HOOK_RULE, chords, generator)
     }
 
     fn answer(
@@ -58,17 +84,17 @@ impl Writer for StockWriter {
         chords: &[Numeral],
         generator: &mut MersenneTwister,
     ) -> Vec<TuneNote> {
-        line_of_pairs(answer_pair, is_any_line, chords, generator)
+        self.line_of_pairs(&ANSWER_RULE, chords, generator)
     }
 
     fn notes_on(&self, line: &NewNotes<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
-        let mut rung = rung_near(line.from);
+        let mut rung = self.ladder.rung_near(line.from);
         let mut notes = Vec::new();
         for (start, length) in line.rhythm {
             notes.push(TuneNote {
                 start: *start,
                 length: *length,
-                step: step_of_rung(rung),
+                step: self.ladder.step_of_rung(rung),
             });
             rung += *generator.choice(&WALK_MOVES);
         }
@@ -76,25 +102,50 @@ impl Writer for StockWriter {
     }
 }
 
-/// A line of two figures from pairs drawn until one fits its chords and passes a check; after the tries, the last
-/// pair that fitted.
-fn line_of_pairs(
-    draw: fn(&mut MersenneTwister) -> Pair,
-    passes: fn(&[TuneNote], &[Numeral]) -> bool,
-    chords: &[Numeral],
-    generator: &mut MersenneTwister,
-) -> Vec<TuneNote> {
-    let mut notes = Vec::new();
-    for _ in 0..TRIES {
-        let Some(line) = fitted_pair(&draw(generator), chords, generator) else {
-            continue;
-        };
-        notes = line;
-        if passes(&notes, chords) {
-            break;
+impl StockWriter {
+    /// A line of two figures from pairs drawn until one fits its chords and passes a check; after the tries, the last
+    /// pair that fitted.
+    fn line_of_pairs(
+        &self,
+        rule: &PairRule,
+        chords: &[Numeral],
+        generator: &mut MersenneTwister,
+    ) -> Vec<TuneNote> {
+        let mut notes = Vec::new();
+        let mut passed = false;
+        let mut tries = 0;
+        while !passed && tries < TRIES {
+            let fitted = self.fitted_pair(&(rule.draw)(generator), chords, generator);
+            passed = fitted
+                .as_ref()
+                .is_some_and(|line| (rule.passes)(line, chords));
+            notes = fitted.unwrap_or(notes);
+            tries += 1;
         }
+        notes
     }
-    notes
+
+    /// A pair's figures, each fitted whole to its bar's chord; None where either cannot be.
+    fn fitted_pair(
+        &self,
+        pair: &Pair,
+        chords: &[Numeral],
+        generator: &mut MersenneTwister,
+    ) -> Option<Vec<TuneNote>> {
+        let first_tones = tones_of(chords.first());
+        let second_tones = tones_of(chords.get(1));
+        let first = Placing {
+            bar_start: 0,
+            tones: &first_tones,
+        };
+        let second = Placing {
+            bar_start: TICKS_IN_A_BAR,
+            tones: &second_tones,
+        };
+        let mut notes = self.ladder.fitted(pair.first, &first, generator)?;
+        notes.extend(self.ladder.fitted(pair.second, &second, generator)?);
+        Some(notes)
+    }
 }
 
 /// A middle figure and an open closer, drawn.
@@ -165,22 +216,6 @@ fn direction(figure: &Figure) -> Direction {
         std::cmp::Ordering::Less => Direction::Falls,
         std::cmp::Ordering::Equal => Direction::Holds,
     }
-}
-
-/// A pair's figures, each fitted whole to its bar's chord; None where either cannot be.
-fn fitted_pair(
-    pair: &Pair,
-    chords: &[Numeral],
-    generator: &mut MersenneTwister,
-) -> Option<Vec<TuneNote>> {
-    let mut notes = fitted(pair.first, 0, &tones_of(chords.first()), generator)?;
-    notes.extend(fitted(
-        pair.second,
-        TICKS_IN_A_BAR,
-        &tones_of(chords.get(1)),
-        generator,
-    )?);
-    Some(notes)
 }
 
 /// Whether a line has the hook's size, one peak and its long note on its chord: five to nine notes, the highest

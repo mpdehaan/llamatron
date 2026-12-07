@@ -12,11 +12,13 @@ pub mod line;
 pub mod weights;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::hook::hook_of;
-use crate::chorus_methods::expectation::weights::{LineContext, RANGE};
+use crate::chorus_methods::expectation::weights::{
+    DegreeWeights, LineContext, MAJOR_DEGREE_WEIGHTS, MINOR_DEGREE_WEIGHTS, RANGE,
+};
 use crate::chorus_methods::lines::home_step;
 use crate::chorus_methods::writer::{NewNotes, Writer};
 use crate::main_idea::rhythm::{Row, RHYTHM_FAMILIES};
@@ -29,19 +31,25 @@ const ANSWER_STARTS: [i64; 3] = [0, -2, 2];
 /// The expectation writer for one chorus: its middle note, and the rhythms of its hook and its answer.
 pub struct ExpectationWriter {
     middle: i64,
+    degree_weights: &'static DegreeWeights,
     hook_row: Row,
     answer_row: Row,
 }
 
 impl ExpectationWriter {
     /// A writer with its middle note and its rhythms drawn: the hook's and the answer's two rows of one family.
-    pub fn drawn(generator: &mut MersenneTwister) -> ExpectationWriter {
+    pub fn drawn(scale: KeyScale, generator: &mut MersenneTwister) -> ExpectationWriter {
         let family = *generator.choice(&RHYTHM_FAMILIES);
         let rows = family.rows(generator);
         let hook_place = generator.choice_place(rows.len());
         let answer_place = (hook_place + 1) % rows.len().max(1);
+        let degree_weights = match scale {
+            KeyScale::Major => &MAJOR_DEGREE_WEIGHTS,
+            KeyScale::Minor => &MINOR_DEGREE_WEIGHTS,
+        };
         ExpectationWriter {
             middle: home_step(*generator.choice(&MIDDLE_DEGREES)),
+            degree_weights,
             hook_row: rows.get(hook_place).cloned().unwrap_or_default(),
             answer_row: rows.get(answer_place).cloned().unwrap_or_default(),
         }
@@ -52,6 +60,7 @@ impl ExpectationWriter {
             chords,
             middle: self.middle,
             row,
+            degree_weights: self.degree_weights,
         }
     }
 

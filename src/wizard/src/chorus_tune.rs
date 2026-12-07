@@ -10,15 +10,17 @@
 //! kind has none.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chart::Part;
 use crate::chorus_methods::lines::{end, Ending, LINES, LINE_BARS, LINE_TICKS};
 use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LinePlan};
+use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarRequest, TWELVE_BARS};
+use crate::chorus_methods::writer::Writer;
 use crate::draws::{Draws, Source};
 use crate::song_kind::SongKind;
-use crate::subgenre::Subgenre;
+use crate::subgenre::{Subgenre, TICKS_IN_A_BAR};
 
 /// The bars of the chorus tune as written: four lines of two bars.
 pub const CHORUS_TUNE_BARS: usize = LINES * LINE_BARS;
@@ -34,61 +36,111 @@ pub enum Arrival {
     FromTheVerse,
 }
 
-/// The song's main tune: the part it is laid over, its plan, its eight bars of notes, and its hook line placed from
-/// the line's start.
+/// The song's main tune: the part it is laid over, its plan, its bars (eight, or twelve in a twelve-bar), its notes,
+/// and its hook line placed from the line's start. A twelve-bar's plan is the statement, restatement, departure,
+/// return that its form stands in for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChorusTune {
     pub part: Part,
     pub plan: LinePlan,
+    pub bars: usize,
     pub notes: Vec<TuneNote>,
     pub hook: Vec<TuneNote>,
 }
 
-/// What the main tune is written from: the subgenre, the song's kind, the chords of its part over its eight bars,
-/// and how the chorus is reached.
+/// What the main tune is written from: the subgenre, the song's kind and scale, the chords of its part over its eight
+/// bars, and how the chorus is reached.
 pub struct ChorusFrame<'a> {
     pub subgenre: &'static Subgenre,
     pub kind: SongKind,
+    pub scale: KeyScale,
     pub chords: &'a [Numeral],
     pub arrival: Arrival,
 }
 
-/// The part a song's main tune is laid over: the chorus where it has one, the verse where it has a refrain.
+/// The part a song's main tune is laid over: the chorus where it has one or is a twelve-bar, the verse where it has a
+/// refrain.
 pub fn main_tune_part(kind: SongKind) -> Option<Part> {
-    if kind.has_chorus() {
+    if kind.has_chorus() || kind == SongKind::TwelveBar {
         return Some(Part::Chorus);
     }
     kind.has_refrain().then_some(Part::Verse)
+}
+
+/// The bars of a song's main tune as written: twelve for a twelve-bar, eight otherwise.
+pub fn main_tune_bars(kind: SongKind) -> usize {
+    if kind == SongKind::TwelveBar {
+        TWELVE_BARS
+    } else {
+        CHORUS_TUNE_BARS
+    }
 }
 
 /// The song's main tune, where its kind has a chorus or a refrain.
 pub fn written_chorus_tune(frame: &ChorusFrame<'_>, draws: &Draws) -> Option<ChorusTune> {
     let part = main_tune_part(frame.kind)?;
     let mut generator = draws.from(Source::ChorusTune);
-    let writer = frame.subgenre.chorus_writer.writer(&mut generator);
-    let plan = if part == Part::Verse {
-        *frame.subgenre.refrain_plans.draw(&mut generator)
-    } else {
-        plan_of(frame, &mut generator)
-    };
+    let writer = frame
+        .subgenre
+        .chorus_writer
+        .writer(frame.scale, &mut generator);
+    if frame.kind == SongKind::TwelveBar {
+        return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
+    }
+    let plan = plan_of(frame, part, &mut generator);
     let request = ChorusRequest {
         chords: frame.chords,
         writer: writer.as_ref(),
         plan,
     };
     let notes = written_chorus(&request, &mut generator);
-    let hook = line_of(&notes, plan.hook_line());
+    Some(ChorusTune::of(part, plan, notes))
+}
+
+impl ChorusTune {
+    /// An eight-bar main tune of a part, written to a plan, its hook line taken from where the plan puts it.
+    fn of(part: Part, plan: LinePlan, notes: Vec<TuneNote>) -> ChorusTune {
+        let hook = line_of(&notes, plan.hook_line());
+        ChorusTune {
+            part,
+            plan,
+            bars: CHORUS_TUNE_BARS,
+            notes,
+            hook,
+        }
+    }
+}
+
+/// A twelve-bar song's main tune, in a form drawn from the subgenre's; None where its chorus is not twelve bars.
+fn twelve_bar_main_tune(
+    frame: &ChorusFrame<'_>,
+    writer: &dyn Writer,
+    generator: &mut MersenneTwister,
+) -> Option<ChorusTune> {
+    if frame.chords.len() != TWELVE_BARS {
+        return None;
+    }
+    let request = TwelveBarRequest {
+        writer,
+        chords: frame.chords,
+        form: *frame.subgenre.twelve_bar_forms.draw(generator),
+    };
+    let tune = twelve_bar_tune(&request, generator);
     Some(ChorusTune {
-        part,
-        plan,
-        notes,
-        hook,
+        part: Part::Chorus,
+        plan: LinePlan::StatementRestatementDepartureReturn,
+        bars: TWELVE_BARS,
+        notes: tune.notes,
+        hook: tune.hook,
     })
 }
 
-/// The chorus's plan: drawn from the subgenre's, the arriving ones alone after a pre-chorus, and hook every line where
-/// the subgenre offers none of those.
-fn plan_of(frame: &ChorusFrame<'_>, generator: &mut MersenneTwister) -> LinePlan {
+/// The main tune's plan: a verse's drawn from the subgenre's refrain plans; a chorus's from its chorus plans, the
+/// arriving ones alone after a pre-chorus, and hook every line where the subgenre offers none of those.
+fn plan_of(frame: &ChorusFrame<'_>, part: Part, generator: &mut MersenneTwister) -> LinePlan {
+    if part == Part::Verse {
+        return *frame.subgenre.refrain_plans.draw(generator);
+    }
     let plans = &frame.subgenre.chorus_plans;
     if frame.arrival == Arrival::FromTheVerse {
         return *plans.draw(generator);
@@ -124,13 +176,13 @@ fn line_of(notes: &[TuneNote], line: usize) -> Vec<TuneNote> {
 impl ChorusTune {
     /// The tune laid over a chorus section of some bars; None where the length is not one the tune is laid over.
     pub fn over_bars(&self, bars: usize) -> Option<Vec<TuneNote>> {
-        if bars == SHORT_CHORUS_LINES * LINE_BARS {
+        if bars == SHORT_CHORUS_LINES * LINE_BARS && self.bars == CHORUS_TUNE_BARS {
             return Some(self.short());
         }
-        if !bars.is_multiple_of(CHORUS_TUNE_BARS) {
+        if !bars.is_multiple_of(self.bars) {
             return None;
         }
-        let times = bars / CHORUS_TUNE_BARS;
+        let times = bars / self.bars;
         Some(
             (0..times)
                 .flat_map(|time| self.stated(time, times))
@@ -156,11 +208,11 @@ impl ChorusTune {
             .notes
             .iter()
             .map(|note| TuneNote {
-                start: note.start + time * LINES * LINE_TICKS,
+                start: note.start + time * self.bars * TICKS_IN_A_BAR,
                 ..*note
             })
             .collect();
-        if time + 1 < times {
+        if time + 1 < times && self.bars == CHORUS_TUNE_BARS {
             end(&mut notes, Ending::Half);
         }
         notes
