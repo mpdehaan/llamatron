@@ -26,6 +26,7 @@
 | A7 | Claude's own decision | A decision of Claude's that is listed for confirmation MUST be a full question: what, where, the rule chosen, the alternative and an example. |
 | A8 | What is open | A reply that asks MUST end with the open items, one line a number, each with its kind of answer: "77, yes or no." "78, choose A or B." |
 | A9 | Restating | When Claude restates a subject, it MUST give the whole gist of the subject in a short summary, then the open questions. |
+| A10 | No bare references | A question, a proposal or a report MUST carry its own context, so that the user never scrolls up to understand it. Claude MUST NOT refer to an earlier question or answer by its number alone ("98 A"), nor to a rule or a design item by its id alone ("WIZ-21.7"). Claude MUST say in plain words what that question, answer, rule or item says, and MAY add its number or id after, in parentheses. |
 
 ## Macros
 
