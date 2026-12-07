@@ -38,6 +38,7 @@ use crate::genres::ways::{
     HORN_STAB_ON_ONE, MELODIC_BUSY_HIGH, ONE, ONE_AND, ROOT_HELD, ROOT_WITH_THE_KICK, THREE,
     THREE_AND, TRIAD_HELD, TRIAD_OFFBEATS, TWO_AND,
 };
+use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -352,6 +353,10 @@ pub static FUNK_PRESETS: Subgenre = Subgenre {
     chorus_plans: Shares::new(&CHORUS_PLANS),
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
+    riff: Some(RiffStyle {
+        job: Job::Bass,
+        kind: RiffKind::BassGroove,
+    }),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 6,

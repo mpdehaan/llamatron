@@ -29,6 +29,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, HIGH_TRIAD_HELD, LITTLE_RUN_UP, ROOT_HELD, ROOT_QUARTERS,
     ROOT_WITH_THE_KICK, TRIAD_HELD,
 };
+use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -328,6 +329,10 @@ pub static NEW_WAVE_PRESETS: Subgenre = Subgenre {
     chorus_plans: Shares::new(&CHORUS_PLANS),
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
+    riff: Some(RiffStyle {
+        job: Job::Color,
+        kind: RiffKind::KeyboardFigure,
+    }),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 4,

@@ -22,8 +22,13 @@ const LAST_CHORD: i64 = 104;
 
 /// A way of playing as a bar of eighths in an octave.
 pub fn way_figure(way: &Way, octave: i64) -> Figure {
+    hits_figure(way.hits, octave)
+}
+
+/// Hits as a bar of eighths in an octave.
+pub fn hits_figure(hits: &[Hit], octave: i64) -> Figure {
     let mut figure = Figure::silent(EIGHTHS_IN_A_BAR);
-    for hit in way.hits {
+    for hit in hits {
         if let Some(step) = figure.steps.get_mut(hit.at) {
             *step = Some(hit_stroke(hit, octave));
         }

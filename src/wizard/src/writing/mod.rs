@@ -38,15 +38,16 @@ use llamatron_names::{fill, spec};
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN,
-    MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_SCALE, MSG_WIZARD_SCENE,
-    MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN, MSG_WIZARD_STRONG_STATE,
-    MSG_WIZARD_TUNE_TRACK,
+    MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_RIFF_PATTERN, MSG_WIZARD_SCALE,
+    MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN,
+    MSG_WIZARD_STRONG_STATE, MSG_WIZARD_TUNE_TRACK,
 };
 
 use crate::band::{Accompaniment, Job, PlayerStyle, State};
 use crate::band_choices::BandMember;
 use crate::chart::{Chart, Part, Section};
 use crate::drums::DrumTrack;
+use crate::riff::Riff;
 use crate::writing::drummer::{crash, groove_on, tracks_needed};
 use crate::writing::figure::Figure;
 use crate::writing::fills::{fill_bar, Fill};
@@ -54,7 +55,7 @@ use crate::writing::guide::guide_pattern;
 use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
 use crate::writing::phrasing::tune_phrasing;
-use crate::writing::players::{last_chord, line_figure, way_figure};
+use crate::writing::players::{hits_figure, last_chord, line_figure, way_figure};
 use crate::writing::timing::timing_for;
 use crate::writing::tune::tune_pattern;
 
@@ -318,6 +319,13 @@ impl SongWriter<'_> {
         )
     }
 
+    /// The riff a member plays in a section, where it plays one there.
+    fn riff_in(&self, place: usize, section: &Section) -> Option<&Riff> {
+        self.chart
+            .riff_of(place)
+            .filter(|_| self.chart.plays_riff(place, section))
+    }
+
     /// A member's clip in a section where the member plays, its state's Accompaniment built in; or, for a member with
     /// an Accompaniment playing as written in this state, the Musician that moves the written figure onto the chords.
     fn put_member(
@@ -330,7 +338,7 @@ impl SongWriter<'_> {
             return Ok(());
         }
         let member = &self.chart.band[place];
-        let Some(plan) = member_plan(member, section, spot) else {
+        let Some(plan) = member_plan(member, section, spot, self.riff_in(place, section)) else {
             return Ok(());
         };
         let accompaniment = plan
@@ -510,10 +518,16 @@ fn member_plan(
     member: &BandMember,
     section: &Section,
     spot: &SceneSpot<'_>,
+    riff: Option<&Riff>,
 ) -> Option<ClipPlan<'static>> {
     let style = member.style;
     if section.part == Part::Ending {
         return Some(last_chord_plan(style));
+    }
+    if let Some(riff) = riff {
+        return style
+            .state_at(section.energy)
+            .map(|_| riff_plan(style, riff, section));
     }
     if style.job == Job::Lead && !section.solo.is_empty() {
         return Some(solo_plan(style, section, spot));
@@ -527,6 +541,19 @@ fn member_plan(
         repeat: section.bars() as i64,
         state: Some(state),
     })
+}
+
+/// The riff, a bar said through the section: written over the home chord, played with no state so that the player's
+/// Musician moves each note onto the chord heard, keeping its role, instead of an accompaniment playing it again.
+fn riff_plan(style: &PlayerStyle, riff: &Riff, section: &Section) -> ClipPlan<'static> {
+    ClipPlan {
+        track: style.track,
+        kind: TrackKind::Normal,
+        wanted: named(MSG_WIZARD_RIFF_PATTERN, &[(fill::NAME, style.track.into())]),
+        figure: hits_figure(&riff.hits, style.octave),
+        repeat: section.bars() as i64,
+        state: None,
+    }
 }
 
 /// A player's last chord, struck once.

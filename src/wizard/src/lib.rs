@@ -19,6 +19,7 @@ pub mod harmony;
 pub mod key_choice;
 pub mod main_idea;
 pub mod melody;
+pub mod riff;
 pub mod shares;
 pub mod song_kind;
 pub mod subgenre;

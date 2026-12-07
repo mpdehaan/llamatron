@@ -23,6 +23,7 @@ use crate::harmony::{chords_of, Loops};
 use crate::key_choice::{place_peak, PeakSearch, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::{solo_line, tune_of, TuneContext};
+use crate::riff::{drawn_riff, Riff, RIFF_PARTS};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ScaleHarmony, Subgenre};
 
@@ -250,6 +251,8 @@ pub struct Chart {
     pub kind: SongKind,
     /// The song's one chorus tune, in the scale's steps before the key places it, where its kind has a chorus.
     pub chorus: Option<ChorusTune>,
+    /// The song's riff, written first, where its style's first hook is a riff or a groove.
+    pub riff: Option<Riff>,
     pub frame: Frame,
     pub main_idea: MainIdea,
     pub sections: Vec<Section>,
@@ -265,12 +268,10 @@ impl Chart {
         let loops = loops_of(harmony, &draws);
         let kind = *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind));
         let form = form_of(choices, kind, &draws);
-        let song = SongForm {
-            choices,
-            form: &form,
-            scale: harmony.scale,
-        };
-        let chorus = song_chorus_tune(&song, kind, &loops, &draws);
+        let song = SongForm::new(choices, &form, harmony.scale);
+        let riff = riff_of(choices, &draws);
+        let chorus = song_chorus_tune(&song, kind, &loops, &draws)
+            .map(|tune| tune.in_gaps_of(riff.as_ref()));
         let written = main_idea_of(chorus.as_ref(), &loops, &draws);
         let placement = placement_of(choices, harmony.scale, &written, &draws);
         let context = TuneContext::new(&written, &draws, chorus.as_ref());
@@ -278,6 +279,7 @@ impl Chart {
             subgenre: choices.subgenre,
             kind,
             chorus: chorus.clone(),
+            riff,
             frame: frame_of(choices, harmony.scale, placement.key, &draws),
             main_idea: MainIdea {
                 notes: moved(&written.notes, placement.steps()),
@@ -290,6 +292,22 @@ impl Chart {
     /// The song's length in bars.
     pub fn bars(&self) -> usize {
         self.sections.iter().map(Section::bars).sum()
+    }
+
+    /// The riff a member of the band plays: the song's riff, where the member is the first of the job the style gives
+    /// its riff to.
+    pub fn riff_of(&self, place: usize) -> Option<&Riff> {
+        let style = self.subgenre.riff?;
+        let carrier = self
+            .band
+            .iter()
+            .position(|member| member.style.job == style.job)?;
+        (carrier == place).then_some(self.riff.as_ref()?)
+    }
+
+    /// Whether a member plays the song's riff in a section, in place of its way of playing.
+    pub fn plays_riff(&self, place: usize, section: &Section) -> bool {
+        self.riff_of(place).is_some() && RIFF_PARTS.contains(&section.part)
     }
 
     /// Whether a player of the band plays in a section: a person's choice for the section where made, else the
@@ -466,6 +484,24 @@ fn song_chorus_tune(
         arrival: arrival_of(song.form),
     };
     written_chorus_tune(&frame, draws)
+}
+
+/// The song's riff, drawn, where its style's first hook is a riff or a groove.
+fn riff_of(choices: &Choices, draws: &Draws) -> Option<Riff> {
+    choices
+        .subgenre
+        .riff
+        .map(|style| drawn_riff(style, &mut draws.from(Source::Riff)))
+}
+
+impl<'a> SongForm<'a> {
+    fn new(choices: &'a Choices, form: &'a [OwnSection], scale: KeyScale) -> SongForm<'a> {
+        SongForm {
+            choices,
+            form,
+            scale,
+        }
+    }
 }
 
 /// The song's tempo, key and scale.

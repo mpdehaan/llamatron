@@ -34,3 +34,5 @@ pub const MSG_WIZARD_LAST_CHORD_PATTERN: &str = "{name} last chord";
 pub const MSG_WIZARD_SCALE: &str = "{root}_{kind}";
 pub const MSG_WIZARD_SCENE: &str = "{part} {number}";
 pub const MSG_WIZARD_SECTION_PATTERN: &str = "{name} {scene}";
+/// The pattern of a player's riff, written first and played in its verses and choruses.
+pub const MSG_WIZARD_RIFF_PATTERN: &str = "{name} riff";
