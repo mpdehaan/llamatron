@@ -14,11 +14,12 @@ pub mod operations;
 pub mod plans;
 pub mod skeleton;
 pub mod stock;
+pub mod twelve_bar;
 pub mod words;
 pub mod writer;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::ExpectationWriter;
@@ -57,9 +58,12 @@ impl Method {
             Method::MotifAndOperations => motif::chorus(chords, generator),
             Method::SkeletonThenDecoration => skeleton::chorus(chords, generator),
             Method::ListenerExpectation => {
-                planned_chorus(&ExpectationWriter::drawn(generator), chords, generator)
+                let writer = ExpectationWriter::drawn(KeyScale::Major, generator);
+                planned_chorus(&writer, chords, generator)
             }
-            Method::StockFigures => planned_chorus(&StockWriter, chords, generator),
+            Method::StockFigures => {
+                planned_chorus(&StockWriter::on(KeyScale::Major), chords, generator)
+            }
             Method::WordsFirst => words::chorus(chords, generator),
         }
     }
@@ -89,12 +93,12 @@ pub enum ChorusWriter {
 }
 
 impl ChorusWriter {
-    /// The writer for one chorus, with whatever it draws for itself drawn.
-    pub fn writer(self, generator: &mut MersenneTwister) -> Box<dyn Writer> {
+    /// The writer for one chorus on a scale, with whatever it draws for itself drawn.
+    pub fn writer(self, scale: KeyScale, generator: &mut MersenneTwister) -> Box<dyn Writer> {
         match self {
-            ChorusWriter::StockFigures => Box::new(StockWriter),
-            ChorusWriter::Expectation => Box::new(ExpectationWriter::drawn(generator)),
-            ChorusWriter::StockHookExpectedRest => Box::new(MixedWriter::drawn(generator)),
+            ChorusWriter::StockFigures => Box::new(StockWriter::on(scale)),
+            ChorusWriter::Expectation => Box::new(ExpectationWriter::drawn(scale, generator)),
+            ChorusWriter::StockHookExpectedRest => Box::new(MixedWriter::drawn(scale, generator)),
         }
     }
 }

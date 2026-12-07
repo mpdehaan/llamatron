@@ -7,7 +7,7 @@
 //! what came just before. The odds are judgment set from those findings; the pull matches the corpus scan, where a
 //! leap landing away from the middle turns back about four times in five and one landing nearer about three in five.
 
-use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, eighths, TICKS_IN_AN_EIGHTH};
 
 use crate::chorus_methods::lines::{tones_at, STRONG_BEAT_TICKS};
@@ -29,8 +29,13 @@ const MOVE_WEIGHTS: [(i64, f64); 9] = [
 ];
 /// The factor for a note's distance from the middle note, in scale steps, 0 to the range's edge.
 const MIDDLE_PULL: [f64; 5] = [1.0, 0.9, 0.7, 0.5, 0.3];
-/// Each degree's factor, 1 to 7: the pentatonic's degrees favored, 4 and 7 least.
-const DEGREE_WEIGHTS: [f64; 7] = [0.9, 0.7, 0.9, 0.35, 1.0, 0.6, 0.2];
+/// A factor for each degree of the scale, 1 to 7.
+pub type DegreeWeights = [f64; DEGREES_IN_A_SCALE as usize];
+
+/// Each degree's factor, 1 to 7, in major: the pentatonic's degrees favored, 4 and 7 least; and in minor: the minor
+/// pentatonic's (1, 3, 4, 5, 7) favored, 2 and 6 least (judgment, after Temperley's folk profiles).
+pub const MAJOR_DEGREE_WEIGHTS: DegreeWeights = [0.9, 0.7, 0.9, 0.35, 1.0, 0.6, 0.2];
+pub const MINOR_DEGREE_WEIGHTS: DegreeWeights = [0.9, 0.35, 0.9, 0.7, 1.0, 0.35, 0.6];
 /// A long note, or a line's first note on a strong beat, leans this much toward the chord's tones.
 const CHORD_TONE_WEIGHT: f64 = 3.0;
 const SALIENT_TICKS: usize = eighths(3);
@@ -56,6 +61,7 @@ pub struct LineContext<'a> {
     pub chords: &'a [Numeral],
     pub middle: i64,
     pub row: &'a Row,
+    pub degree_weights: &'static DegreeWeights,
 }
 
 impl LineContext<'_> {
@@ -83,13 +89,18 @@ impl LineContext<'_> {
 
     fn weight(&self, drawn: &[i64], step: i64) -> f64 {
         let Some(last) = drawn.last() else {
-            return middle_pull(step, self.middle) * degree_weight(step);
+            return middle_pull(step, self.middle) * self.degree_weight(step);
         };
         move_weight(step - last)
             * middle_pull(step, self.middle)
-            * degree_weight(step)
+            * self.degree_weight(step)
             * self.chord_weight(drawn.len(), step)
             * self.history_weight(drawn, step)
+    }
+
+    fn degree_weight(&self, step: i64) -> f64 {
+        let place = (degree_of(step) - 1) as usize;
+        self.degree_weights.get(place).copied().unwrap_or(0.0)
     }
 
     /// The chord's pull on a long note, or on the line's first note on a strong beat; none on the others.
@@ -155,11 +166,6 @@ fn move_weight(moved: i64) -> f64 {
 fn middle_pull(step: i64, middle: i64) -> f64 {
     let distance = (step - middle).unsigned_abs() as usize;
     MIDDLE_PULL.get(distance).copied().unwrap_or(0.0)
-}
-
-fn degree_weight(step: i64) -> f64 {
-    let place = (degree_of(step) - 1) as usize;
-    DEGREE_WEIGHTS.get(place).copied().unwrap_or(0.0)
 }
 
 /// A leaning degree going on by step to the degree it resolves to.

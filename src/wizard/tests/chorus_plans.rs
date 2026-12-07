@@ -6,7 +6,7 @@
 //! the hook is heard where the plan puts it.
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_music_theory::numeral::{Numeral, I, IV, V, VI};
+use llamatron_music_theory::numeral::{KeyScale, Numeral, I, IV, V, VI};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_wizard::chorus_methods::expectation::ExpectationWriter;
 use llamatron_wizard::chorus_methods::lines::{LINES, LINE_TICKS};
@@ -49,8 +49,9 @@ fn chorus_by(writer: &dyn Writer, plan: LinePlan, seed: i128) -> Vec<TuneNote> {
 
 /// Each writer for a seed: the stock figures, and the expectation writer drawn from the seed.
 fn writers(seed: i128) -> Vec<Box<dyn Writer>> {
-    let drawn = ExpectationWriter::drawn(&mut MersenneTwister::new(Seed::Whole(seed)));
-    vec![Box::new(StockWriter), Box::new(drawn)]
+    let scale = KeyScale::Major;
+    let drawn = ExpectationWriter::drawn(scale, &mut MersenneTwister::new(Seed::Whole(seed)));
+    vec![Box::new(StockWriter::on(scale)), Box::new(drawn)]
 }
 
 /// A chorus to every plan by every writer on every seed, each with its plan.

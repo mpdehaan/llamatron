@@ -25,6 +25,7 @@ use crate::band::{
 };
 use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -293,6 +294,12 @@ static CHORUS_PLANS: [Share<LinePlan>; 1] =
 /// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
 static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
 
+/// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
+static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] = [
+    share(TwelveBarForm::StopTimeRefrain, 60.0),
+    share(TwelveBarForm::SungLines, 40.0),
+];
+
 pub static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: NEW_ORLEANS,
@@ -306,6 +313,7 @@ pub static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
     chorus_writer: ChorusWriter::StockFigures,
     chorus_plans: Shares::new(&CHORUS_PLANS),
     refrain_plans: Shares::new(&REFRAIN_PLANS),
+    twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 5,

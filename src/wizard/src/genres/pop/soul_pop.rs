@@ -21,6 +21,7 @@ use llamatron_strings::song_wizard::{
 use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -323,6 +324,9 @@ static REFRAIN_PLANS: [Share<LinePlan>; 2] = [
     share(LinePlan::LineRefrainLineRefrain, 40.0),
 ];
 
+/// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
+static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
+
 pub static SOUL_POP_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: SOUL_POP,
@@ -336,6 +340,7 @@ pub static SOUL_POP_PRESETS: Subgenre = Subgenre {
     chorus_writer: ChorusWriter::StockHookExpectedRest,
     chorus_plans: Shares::new(&CHORUS_PLANS),
     refrain_plans: Shares::new(&REFRAIN_PLANS),
+    twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 4,

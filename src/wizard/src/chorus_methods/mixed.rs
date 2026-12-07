@@ -6,7 +6,7 @@
 //! steps around the hook (the research's recommended combination, joined at whole lines).
 
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::ExpectationWriter;
@@ -15,20 +15,22 @@ use crate::chorus_methods::writer::{NewNotes, Writer};
 
 /// The hook from the stock figures, the rest from expectation.
 pub struct MixedWriter {
+    stock: StockWriter,
     expected: ExpectationWriter,
 }
 
 impl MixedWriter {
-    pub fn drawn(generator: &mut MersenneTwister) -> MixedWriter {
+    pub fn drawn(scale: KeyScale, generator: &mut MersenneTwister) -> MixedWriter {
         MixedWriter {
-            expected: ExpectationWriter::drawn(generator),
+            stock: StockWriter::on(scale),
+            expected: ExpectationWriter::drawn(scale, generator),
         }
     }
 }
 
 impl Writer for MixedWriter {
     fn hook(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
-        StockWriter.hook(chords, generator)
+        self.stock.hook(chords, generator)
     }
 
     fn answer(
