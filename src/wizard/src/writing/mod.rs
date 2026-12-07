@@ -77,6 +77,7 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
         chart,
         patterns: Vec::new(),
         accompaniments: Vec::new(),
+        following_musicians: Vec::new(),
         drum_tracks: tracks_needed(&chart.subgenre.drums),
     };
     writer.add_scale()?;
@@ -85,7 +86,7 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
         .set_style(chart.subgenre.genre, chart.subgenre.name);
     writer.add_tracks()?;
     for (place, member) in chart.band.iter().enumerate() {
-        writer.add_musician(member);
+        writer.add_musician(place, member);
         writer.keep_accompaniments(place, member);
         writer.add_lean(member);
     }
@@ -117,12 +118,14 @@ struct ClipPlan<'p> {
 
 /// A song being written: the builder it goes through, its chart, each shared pattern added so far by the name it
 /// wanted and the name it was given, each member's Accompaniment for a state, by the member's place in the band and
-/// the state, which the clips of that state have built in, and the drum tracks the song has.
+/// the state, which the clips of that state have built in, each member's Musician that reads the guide's chords, by
+/// the member's place, and the drum tracks the song has.
 struct SongWriter<'c> {
     builder: SongBuilder,
     chart: &'c Chart,
     patterns: Vec<(String, String)>,
     accompaniments: Vec<((usize, State), GeneratorSettings)>,
+    following_musicians: Vec<(usize, GeneratorSettings)>,
     drum_tracks: Vec<DrumTrack>,
 }
 
@@ -182,37 +185,53 @@ impl SongWriter<'_> {
     }
 
     /// A member's Musician on the member's track's Musician tab, giving way to the tune, set as the member's type and
-    /// touch say. A member who plays as written has it read the guide track's chords, which move the written line
-    /// onto them; a member's Accompaniment reads the chords itself, and its figure's passing notes are left alone.
-    fn add_musician(&mut self, member: &BandMember) {
+    /// touch say, and reading the guide track's chords, which move what the clip writes onto them, except for a
+    /// member whose keys/band styles read the chords themselves, whose figures' passing notes are left alone; that
+    /// member's Musician that reads the chords is kept for the clips of a state that plays as written.
+    fn add_musician(&mut self, place: usize, member: &BandMember) {
         let Some(mut musician) = GeneratorSettings::of_kind(MUSICIAN) else {
             return;
         };
         musician.set_written(spec::INSTRUMENT, Some(Data::text(member.style.musician)));
-        if matches!(member.style.accompaniment, Accompaniment::AsWritten) {
-            musician.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
-        }
         musician.set_written(TUNE_FROM, Some(Data::text(MSG_WIZARD_TUNE_TRACK)));
         for (setting, value) in &member.touch {
             musician.set_written(setting, Some(value.clone()));
         }
+        let mut following = musician.clone();
+        following.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
+        let on_track = match member.style.accompaniment {
+            Accompaniment::KeysBand(_) => &musician,
+            Accompaniment::AsWritten | Accompaniment::Guitar(_) => &following,
+        };
         self.builder
-            .set_track_built_in(member.style.track, MUSICIAN, &musician);
+            .set_track_built_in(member.style.track, MUSICIAN, on_track);
+        self.following_musicians.push((place, following));
     }
 
-    /// A member's Accompaniment for each state that has one, a guitar's strokes or a keys/band style, reading the
-    /// guide track's chords, kept for the Accompaniment tab of that state's clips, which plays before the track's
-    /// Musician.
+    /// A member's Accompaniment for each state that has one, a guitar's strokes or a keys/band style, kept for the
+    /// Accompaniment tab of that state's clips, which plays before the track's Musician. A keys/band style reads the
+    /// guide track's chords; guitar mode plays the chords its clip's notes become.
     fn keep_accompaniments(&mut self, place: usize, member: &BandMember) {
         let accompaniments = match member.style.accompaniment {
             Accompaniment::AsWritten => return,
             Accompaniment::Guitar(guitar) => guitar_accompaniments(guitar),
-            Accompaniment::KeysBand(keys_band) => keys_band_accompaniments(keys_band),
+            Accompaniment::KeysBand(keys_band) => keys_band_accompaniments(keys_band)
+                .into_iter()
+                .map(reading_the_guide)
+                .collect(),
         };
-        for (state, mut accompaniment) in accompaniments {
-            accompaniment.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
+        for (state, accompaniment) in accompaniments {
             self.accompaniments.push(((place, state), accompaniment));
         }
+    }
+
+    /// The Musician that reads the guide track's chords, for a member's clips that play as written in a state that
+    /// has no keys/band style.
+    fn following_musician_of(&self, place: usize) -> Option<GeneratorSettings> {
+        self.following_musicians
+            .iter()
+            .find(|(held, _)| *held == place)
+            .map(|(_, settings)| settings.clone())
     }
 
     /// The Accompaniment a member plays in a state, where it has one.
@@ -294,7 +313,8 @@ impl SongWriter<'_> {
         )
     }
 
-    /// A member's clip in a section where the member plays, its state's Accompaniment built in.
+    /// A member's clip in a section where the member plays, its state's Accompaniment built in; or, for a keys/band
+    /// member playing as written, the Musician that moves the written figure onto the chords.
     fn put_member(
         &mut self,
         place: usize,
@@ -304,15 +324,23 @@ impl SongWriter<'_> {
         if !self.chart.plays(place, section) {
             return Ok(());
         }
-        let Some(plan) = member_plan(&self.chart.band[place], section, spot) else {
+        let member = &self.chart.band[place];
+        let Some(plan) = member_plan(member, section, spot) else {
             return Ok(());
         };
         let accompaniment = plan
             .state
             .and_then(|state| self.accompaniment_of(place, state));
-        let built_ins: Vec<(&str, &GeneratorSettings)> = accompaniment
+        let built_in = match (accompaniment, member.style.accompaniment) {
+            (Some(accompaniment), _) => Some((ACCOMPANIMENT, accompaniment)),
+            (None, Accompaniment::KeysBand(_)) => self
+                .following_musician_of(place)
+                .map(|musician| (MUSICIAN, musician)),
+            (None, _) => None,
+        };
+        let built_ins: Vec<(&str, &GeneratorSettings)> = built_in
             .iter()
-            .map(|settings| (ACCOMPANIMENT, settings))
+            .map(|(kind, settings)| (*kind, settings))
             .collect();
         self.put_shared(spot, &plan, &built_ins)
     }
@@ -446,6 +474,14 @@ impl SongWriter<'_> {
         self.patterns.push((plan.wanted.clone(), given.clone()));
         Ok(given)
     }
+}
+
+/// A keys/band style's Accompaniment reading its chords from the guide track.
+fn reading_the_guide(
+    (state, mut accompaniment): (State, GeneratorSettings),
+) -> (State, GeneratorSettings) {
+    accompaniment.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
+    (state, accompaniment)
 }
 
 /// A pattern of a section's own to put on a track.
