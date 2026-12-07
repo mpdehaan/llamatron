@@ -72,11 +72,6 @@ fn chain_step(kind: &str, name: &str, settings: Data) -> Rendered<ChainStep> {
     })
 }
 
-/// Whether a built-in generator's settings switch it on: a built-in is off unless written on.
-fn is_switched_on(settings: &Data) -> bool {
-    settings.get(GENERATOR_ENABLED).is_some_and(Data::is_true)
-}
-
 impl<'a> SongRealizer<'a> {
     /// What a track's clip in a written-out scene runs its notes through, in order: its built-ins switched on, a clip's
     /// standing in for its track's of the same kind, then the chains of its own list, its scene's and its track's.
@@ -98,28 +93,13 @@ impl<'a> SongRealizer<'a> {
             return Ok(Vec::new());
         };
         let on_track = self.track(track)?;
-        let mut kinds: Vec<_> = GENERATOR_REGISTRY
-            .iter()
-            .filter(|entry| entry.built_in_place.is_some())
-            .collect();
-        kinds.sort_by_key(|entry| entry.built_in_place);
         let mut steps = Vec::new();
-        for entry in kinds {
-            let held = [
-                clip_slot.stored_value(ClipSlotSetting::BUILT_IN),
-                on_track.stored_value(TrackSetting::BUILT_IN),
-            ]
-            .into_iter()
-            .flatten()
-            .filter_map(|built_ins| built_ins.get(entry.name))
-            .find(|settings| is_switched_on(settings));
-            if let Some(settings) = held {
-                steps.push(chain_step(
-                    entry.name,
-                    names::MSG_BUILT_IN_NAME,
-                    settings.clone(),
-                )?);
-            }
+        for (kind, settings) in clip_slot.built_ins_played(on_track) {
+            steps.push(chain_step(
+                kind,
+                names::MSG_BUILT_IN_NAME,
+                settings.clone(),
+            )?);
         }
         let lists = [
             clip_slot.stored_value(ClipSlotSetting::CHAINS),

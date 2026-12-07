@@ -317,11 +317,14 @@ pub fn built_in_tab(app: &App, generator_ref: &GeneratorRef, kind: &'static str)
 }
 
 pub fn tab_label_of(kind: &str) -> String {
-    use llamatron_strings::generator_texts::{accompaniment, arp, chords, phrasing, timing};
+    use llamatron_strings::generator_texts::{
+        accompaniment, arp, chords, musician, phrasing, timing,
+    };
     match kind {
         generator_names::CHORDS => chords::MSG_TAB_LABEL,
         generator_names::ARP => arp::MSG_TAB_LABEL,
         generator_names::ACCOMPANIMENT => accompaniment::MSG_TAB_LABEL,
+        generator_names::MUSICIAN => musician::MSG_TAB_LABEL,
         generator_names::TIMING => timing::MSG_TAB_LABEL,
         _ => phrasing::MSG_TAB_LABEL,
     }
