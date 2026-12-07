@@ -34,9 +34,10 @@ use llamatron_strings::{errors, labels, messages, named};
 use self::apply_tab::{apply_tab, ApplyView};
 use self::band_tab::{band_tab, BandView};
 use self::composition_editing::returned_from_editing;
+use self::composition_listening::listen_buttons;
 use self::composition_panels::CompositionView;
-use self::composition_tab::composition_tab;
-use self::form_tab::{form_tab, FormView};
+use self::composition_tab::{composition_heard, composition_tab};
+use self::form_tab::{form_heard, form_tab, FormView};
 use self::genre_tab::{genre_tab, GenreView};
 use self::names::section_name;
 use self::state::{ChartOf, WizardState};
@@ -175,7 +176,6 @@ impl Form for SongWizard {
             chart: &chart,
         };
         let composition = CompositionView {
-            app,
             state: &self.state,
             chart: &chart,
             drawn: &drawn_composition,
@@ -192,10 +192,24 @@ impl Form for SongWizard {
             composition_tab(app, &composition),
             apply_tab(&apply),
         ];
-        vec![Node::TabBox(TabBox {
+        let chosen_tab = app.session.chosen_tabs.get(self.name()).cloned();
+        let heard = match chosen_tab.as_deref() {
+            Some(labels::MSG_WIZARD_FORM_TAB) => form_heard(&form),
+            Some(labels::MSG_WIZARD_COMPOSITION_TAB) => composition_heard(app, &composition),
+            _ => None,
+        };
+        let mut nodes = vec![Node::TabBox(TabBox {
             label: labels::MSG_TABS_LABEL.to_string(),
             tabs: with_feet(tabs),
-        })]
+        })];
+        let buttons = heard.map(|part| listen_buttons(app, &self.state, part));
+        nodes.extend(
+            buttons
+                .into_iter()
+                .flatten()
+                .map(|button| Node::Field(Box::new(button))),
+        );
+        nodes
     }
 
     /// Asks for the song's name, which the page keeps until Apply.

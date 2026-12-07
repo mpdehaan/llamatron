@@ -525,13 +525,23 @@ fn opening_the_chorus_shows_a_node_for_each_line_whose_panel_says_what_the_line_
 }
 
 #[test]
-fn the_pre_chorus_panel_offers_listen_and_listen_with_band() {
+fn the_pre_chorus_offers_another_take_on_its_panel_and_listen_and_listen_with_band_under_the_box() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
     go_to(&mut tracker, &[labels::MSG_WIZARD_PRE_CHORUS_NODE]);
     press(&mut tracker, &Keys::ENTER);
-    go_down_to_button(&mut tracker, labels::MSG_LISTEN_LABEL);
-    go_down_to_button(&mut tracker, labels::MSG_WIZARD_WITH_BAND_BUTTON);
     go_down_to_button(&mut tracker, labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON);
+    go_down_to_button(&mut tracker, labels::MSG_LISTEN_LABEL);
+    go_right_to_button(&mut tracker, labels::MSG_WIZARD_WITH_BAND_BUTTON);
+}
+
+#[test]
+fn a_form_section_offers_listen_under_the_box_and_the_song_node_does_not() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
+    go_to(&mut tracker, &[labels::MSG_WIZARD_SONG_NODE]);
+    assert!(!Screen::of(&tracker).shows(labels::MSG_WIZARD_WITH_BAND_BUTTON));
+    let first_verse = numbered(SectionKind::VERSE, 1);
+    go_to(&mut tracker, &[&first_verse]);
+    assert!(Screen::of(&tracker).shows(labels::MSG_WIZARD_WITH_BAND_BUTTON));
 }
 
 #[test]
@@ -539,7 +549,7 @@ fn the_verse_and_pre_chorus_panels_offer_their_own_line_plans() {
     let plan = labels::MSG_WIZARD_LINE_PLAN_LABEL;
     let mut verse = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
     go_to(&mut verse, &[labels::MSG_WIZARD_VERSE_NODE]);
-    go_right_to_button(&mut verse, labels::MSG_LISTEN_LABEL);
+    go_right_to_button(&mut verse, labels::MSG_WIZARD_EDIT_NOTES_BUTTON);
     go_up_to(&mut verse, plan);
     let mut pre_chorus = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
     into_panel_at(&mut pre_chorus, labels::MSG_WIZARD_PRE_CHORUS_NODE, plan);

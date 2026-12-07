@@ -389,3 +389,10 @@ pub(super) fn form_tab(app: &App, view: &FormView<'_>) -> Tab {
     }
     tab
 }
+
+/// The kind of the Form tab's chosen section, which the Listen buttons play; None on the song's node.
+pub(super) fn form_heard(view: &FormView<'_>) -> Option<Part> {
+    let chosen = view.state.borrow().chosen(TreeTab::Form);
+    let place = chosen.checked_sub(1)?;
+    view.chart.sections.get(place).map(|section| section.part)
+}

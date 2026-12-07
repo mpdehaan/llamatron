@@ -181,3 +181,31 @@ pub(super) fn composition_tab(app: &App, view: &CompositionView<'_>) -> Tab {
     let entries = nodes.into_iter().map(|(entry, _)| entry).collect();
     rows.tab(labels::MSG_WIZARD_COMPOSITION_TAB, entries, panel)
 }
+
+/// The kind of section the Composition tab's chosen node is heard in, which the Listen buttons play.
+pub(super) fn composition_heard(app: &App, view: &CompositionView<'_>) -> Option<Part> {
+    let nodes = composition_nodes(app, view.chart);
+    let chosen = view
+        .state
+        .borrow()
+        .chosen(TreeTab::Composition)
+        .min(nodes.len().saturating_sub(1));
+    nodes
+        .get(chosen)
+        .and_then(|(_, node)| part_of(view.chart, *node))
+}
+
+/// The kind of section a node's tune is heard in: the main tune's for the main idea and its lines, the verse's for
+/// the verse and its lines; None for the chords.
+fn part_of(chart: &Chart, node: CompositionNode) -> Option<Part> {
+    let main_tune_part = chart.chorus.as_ref().map(|tune| tune.part);
+    match node {
+        CompositionNode::Chords => None,
+        CompositionNode::MainIdea
+        | CompositionNode::MainTune
+        | CompositionNode::MainTuneLine(_) => main_tune_part,
+        CompositionNode::Verse | CompositionNode::VerseLine(_) => Some(Part::Verse),
+        CompositionNode::PreChorus => Some(Part::PreChorus),
+        CompositionNode::Tune(part) => Some(part),
+    }
+}

@@ -22,7 +22,6 @@ use llamatron_wizard::pre_chorus_tune::{PreChorusPlan, PRE_CHORUS_PLANS};
 use llamatron_wizard::verse_tune::Thread;
 
 use super::composition_editing::{change_rewriting, edit_notes_button, CompositionChange};
-use super::composition_listening::{listen_button, Hearing, Listened};
 use super::composition_names::{
     ending_name, operation_name, plan_name, pre_chorus_plan_name, role_name, thread_name,
     writer_name, THREADS, WRITERS,
@@ -39,7 +38,6 @@ use crate::widgets::controls::from_above::Above;
 /// What the Composition tab shows: the page's state, the chart of the song as chosen, and the chart of what the
 /// subgenre would draw for the tab's choices.
 pub(super) struct CompositionView<'a> {
-    pub(super) app: &'a App,
     pub(super) state: &'a SharedState,
     pub(super) chart: &'a Chart,
     pub(super) drawn: &'a Chart,
@@ -120,12 +118,10 @@ fn draw_another_take(app: &mut App, state: &SharedState, node: TuneNode) {
     app.say(messages::MSG_WIZARD_ANOTHER_TAKE);
 }
 
-/// Listen and Listen With Band for a kind of section, then Edit Notes and Another Take on its node where it has one.
+/// Edit Notes and Another Take on a kind of section's node where it has one; Listen and Listen With Band stand under
+/// the tab's box.
 fn buttons(view: &CompositionView<'_>, part: Part, node: Option<TuneNode>) -> Vec<Field> {
-    let mut fields: Vec<Field> = [Hearing::Alone, Hearing::WithBand]
-        .into_iter()
-        .map(|hearing| listen_button(view.app, view.state, Listened { part, hearing }))
-        .collect();
+    let mut fields = Vec::new();
     fields.extend(node.map(|node| edit_notes_button(view.state, node, part)));
     fields.extend(node.map(|node| another_take_button(view.state, node)));
     fields
@@ -277,11 +273,6 @@ pub(super) fn main_idea_panel(view: &CompositionView<'_>) -> TabColumn {
         fields.push(choice.field(view.state, values, set_thread));
     }
     if let Some(part) = view.chart.chorus.as_ref().map(|tune| tune.part) {
-        let alone = Listened {
-            part,
-            hearing: Hearing::Alone,
-        };
-        fields.push(listen_button(view.app, view.state, alone));
         fields.push(edit_notes_button(view.state, TuneNode::MainIdea, part));
     }
     fields.push(another_take_button(view.state, TuneNode::MainIdea));
