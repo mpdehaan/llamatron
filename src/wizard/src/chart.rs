@@ -76,7 +76,8 @@ pub struct Section {
     pub chords: Vec<Numeral>,
     /// The section's tune, each note placed from the section's start.
     pub tune: Vec<TuneNote>,
-    /// The lead's line in a solo, placed as the tune is; empty in every other kind of section.
+    /// The lead's own line, placed as the tune is: its solo in a solo, its answers in a twelve-bar chorus that leaves
+    /// room for them; empty elsewhere.
     pub solo: Vec<TuneNote>,
     pub energy: i64,
     /// For each player of the band, in the band's order, a person's choice of whether the player plays here.
@@ -519,7 +520,7 @@ fn sections_of(form: &[OwnSection], loops: &Loops, context: &TuneContext<'_>) ->
             part,
             number: number_of(&sections, part),
             tune: tune_of(part, &chords, context),
-            solo: solo_of(part, &chords, context.main_idea),
+            solo: lead_line_of(part, &chords, context),
             chords,
             energy: 0,
             plays: own.plays.clone(),
@@ -534,9 +535,14 @@ fn number_of(before: &[Section], part: Part) -> i64 {
 }
 
 /// The lead's line in a solo, and nothing in any other kind of section.
-fn solo_of(part: Part, chords: &[Numeral], idea: &MainIdea) -> Vec<TuneNote> {
+fn lead_line_of(part: Part, chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
     match part {
-        Part::Solo => solo_line(chords, idea),
+        Part::Solo => solo_line(chords, context.main_idea),
+        Part::Chorus => context
+            .chorus
+            .filter(|tune| tune.part == Part::Chorus)
+            .map(|tune| tune.answers_over_bars(chords.len()))
+            .unwrap_or_default(),
         _ => Vec::new(),
     }
 }

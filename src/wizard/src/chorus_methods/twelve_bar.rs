@@ -20,6 +20,9 @@ use crate::subgenre::TICKS_IN_A_BAR;
 /// The bars of a twelve-bar chorus, and of each of its three lines.
 pub const TWELVE_BARS: usize = 12;
 const BARS_IN_A_LINE: usize = 4;
+/// The lines of a twelve-bar, and the bar of each line where a sung line's answer starts: its third.
+const LINES_OF_A_TWELVE_BAR: usize = TWELVE_BARS / BARS_IN_A_LINE;
+const ANSWER_FROM_BAR: usize = 2;
 /// The bars the riff, and a stop-time call, each take.
 const RIFF_BARS: usize = 1;
 /// How many times the riff is said in the first line, and the calls in the stop-time verse.
@@ -40,10 +43,12 @@ pub struct TwelveBarRequest<'a> {
     pub form: TwelveBarForm,
 }
 
-/// A twelve-bar's tune and its hook: the line the song's main idea is.
+/// A twelve-bar's tune, its hook (the line the song's main idea is), and the answering instrument's answers in the
+/// room the tune leaves.
 pub struct TwelveBarTune {
     pub notes: Vec<TuneNote>,
     pub hook: Vec<TuneNote>,
+    pub answers: Vec<TuneNote>,
 }
 
 /// The twelve-bar's tune in its form.
@@ -79,6 +84,7 @@ fn sung_lines(
     TwelveBarTune {
         notes,
         hook: line.to_vec(),
+        answers: answers(request, line, generator),
     }
 }
 
@@ -105,7 +111,11 @@ fn riff_chorus(
     }
     let closing = closing_line(request, line, 2 * BARS_IN_A_LINE, generator);
     notes.extend(moved(&closing, 2 * BARS_IN_A_LINE * TICKS_IN_A_BAR, 0));
-    TwelveBarTune { notes, hook: riff }
+    TwelveBarTune {
+        notes,
+        hook: riff,
+        answers: Vec::new(),
+    }
 }
 
 /// Four short calls, the line's first half bar at each bar, then the refrain: the line, the line staying put, and the
@@ -133,7 +143,27 @@ fn stop_time(
     TwelveBarTune {
         notes,
         hook: line.to_vec(),
+        answers: Vec::new(),
     }
+}
+
+/// The answering instrument's answer in each line's last two bars: the writer's answer to the line over those bars'
+/// chords, ending open so that it leads on, the last one round to the next chorus.
+fn answers(
+    request: &TwelveBarRequest<'_>,
+    line: &[TuneNote],
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
+    let mut notes = Vec::new();
+    for place in 0..LINES_OF_A_TWELVE_BAR {
+        let bar = place * BARS_IN_A_LINE + ANSWER_FROM_BAR;
+        let mut answer = request
+            .writer
+            .answer(line, bars_from(request.chords, bar), generator);
+        end(&mut answer, Ending::Open);
+        notes.extend(moved(&answer, bar * TICKS_IN_A_BAR, 0));
+    }
+    notes
 }
 
 /// A line to make from another: the line, the bar from whose chords on it is made, and the operation.

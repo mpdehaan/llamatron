@@ -503,8 +503,9 @@ struct PlayedGroove {
     bars: usize,
 }
 
-/// What a member plays in a section: the last chord in the ending, the solo where the lead takes one, otherwise the
-/// way of the member's state; None where that state plays nothing.
+/// What a member plays in a section: the last chord in the ending, the lead's own line where it has one there (its
+/// solo, or its answers in a twelve-bar chorus), otherwise the way of the member's state; None where that state plays
+/// nothing.
 fn member_plan(
     member: &BandMember,
     section: &Section,
@@ -514,7 +515,7 @@ fn member_plan(
     if section.part == Part::Ending {
         return Some(last_chord_plan(style));
     }
-    if section.part == Part::Solo && style.job == Job::Lead {
+    if style.job == Job::Lead && !section.solo.is_empty() {
         return Some(solo_plan(style, section, spot));
     }
     let state = style.state_at(section.energy).unwrap_or(State::Light);
@@ -541,7 +542,7 @@ fn last_chord_plan(style: &PlayerStyle) -> ClipPlan<'static> {
     }
 }
 
-/// The lead's solo in a section, a pattern of the section's own.
+/// The lead's own line in a section, its solo or its answers, a pattern of the section's own.
 fn solo_plan(style: &PlayerStyle, section: &Section, spot: &SceneSpot<'_>) -> ClipPlan<'static> {
     let fills = [
         (fill::NAME, style.track.into()),
