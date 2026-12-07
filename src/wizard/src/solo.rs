@@ -8,7 +8,9 @@
 //! - a climb, high and dense, its phrases shortening, a burst of the grid's finer notes in each;
 //! - the peak: the highest note held, then the hook's head as the cue back to the song.
 //!
-//! Each phrase arches, rising to its highest note and falling by step to a long note, then breathes. Each note on a
+//! Each phrase is built from one of the solo's two motifs, short figures taken in turn and changed as drawn (as they
+//! stand, upside down, or their first half twice), kept inside its stage's span by a leap that answers a move past
+//! it; it holds its highest note and falls a step to its long last note, then breathes. Each note on a
 //! bar's first beat is a tone of the chord arriving there. A phrase may say the phrase before it again a step or two
 //! higher, within its stage, never more than three times running. Rock, blues and soul walk the pentatonic scale the
 //! song's key holds; pop and the ballads walk the whole scale, a ballad's climb staying in quarters. A blues solo
@@ -18,6 +20,7 @@
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::{degree_of, eighths, TuneNote};
+use llamatron_names::units::PAIR;
 
 use crate::grid::Grid;
 use crate::main_idea::shape::nearest_tone;
@@ -62,8 +65,27 @@ const LONG_PHRASE: usize = 2 * TICKS_IN_A_BAR;
 /// The share of a solo its statement and its development each take, a quarter, and its climb, three eighths.
 const STATEMENT_SHARE: usize = 4;
 const CLIMB_SHARE: (usize, usize) = (3, 8);
-/// How far into a phrase its notes stop rising and start to fall: two thirds.
-const TURN_SHARE: (usize, usize) = (2, 3);
+/// The motifs a solo's phrases are built from, each a cycle of moves in the walked scale's notes (after Berliner 1994
+/// and Norgaard 2014: a solo is built from a vocabulary of short figures, varied): a turn around a note; a leap up
+/// answered by steps back (von Hippel and Huron 2000); a note said twice before a step up; a three-note cell that
+/// crosses the beat; a rise by step then a skip and a step back.
+const MOTIFS: [&[i64]; 5] = [
+    &[1, -1, -1, 1],
+    &[3, -1, -1],
+    &[0, 1, 0, 1],
+    &[2, -1, 1],
+    &[1, 1, 2, -1],
+];
+/// The draws' shares of a phrase taking its motif as it stands, or turned upside down, the rest its first half twice.
+const AS_IT_STANDS: f64 = 0.5;
+const INVERTED: f64 = 0.75;
+/// The leap that answers a move past a stage's span, and the fewest notes a phrase falls at its end in.
+const ANSWERING_LEAP: i64 = 2;
+const FALLING_END_LEAST: usize = 3;
+/// The notes before the next that show a back and forth beginning: three.
+const ROCKING_NOTES: usize = 3;
+/// The motifs a solo takes in turn.
+const MOTIFS_A_SOLO: usize = 2;
 /// Each stage's lowest and highest step, as steps from the hook's highest note (judgment, after the research's arc:
 /// start low, climb, peak near the end).
 const STATEMENT_SPAN: (i64, i64) = (-4, -1);
@@ -87,6 +109,10 @@ pub fn written_solo(
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
     let peak = hook.iter().map(|note| note.step).max().unwrap_or(0);
+    let motifs = [
+        generator.randint(0, MOTIFS.len() as i128 - 1) as usize,
+        generator.randint(0, MOTIFS.len() as i128 - 1) as usize,
+    ];
     let mut writer = SoloWriter {
         setting,
         chords,
@@ -95,6 +121,8 @@ pub fn written_solo(
         highest: peak,
         last: None,
         sequences: 0,
+        motifs,
+        phrases: 0,
         generator,
     };
     let mut notes = Vec::new();
@@ -135,6 +163,9 @@ struct SoloWriter<'a> {
     highest: i64,
     last: Option<Vec<TuneNote>>,
     sequences: usize,
+    /// The solo's two motifs, by their places among the motifs, which its phrases take in turn.
+    motifs: [usize; MOTIFS_A_SOLO],
+    phrases: usize,
     generator: &'a mut MersenneTwister,
 }
 
@@ -184,7 +215,7 @@ impl SoloWriter<'_> {
             None => {
                 self.sequences = 0;
                 let rhythm = self.rhythm(stage, length);
-                self.arched(stage, at, &rhythm)
+                self.shaped(stage, at, &rhythm)
             }
         };
         let reached = phrase.iter().map(|note| note.step).max();
@@ -213,7 +244,7 @@ impl SoloWriter<'_> {
                 step: self.walked(note.step, higher),
             })
             .collect();
-        Some(self.on_the_chords(moved))
+        Some(without_rocking(self.on_the_chords(moved)))
     }
 
     /// A phrase's notes as places and lengths in ticks from its start, leaving a breath at its end: the hook's own in
@@ -243,22 +274,75 @@ impl SoloWriter<'_> {
         lengths
     }
 
-    /// A phrase's notes on its rhythm, arching from the stage's low step to its high one two thirds of the way and
-    /// falling by step to its end, each bar's first note a tone of its chord.
-    fn arched(&self, stage: Stage, at: usize, rhythm: &[(usize, usize)]) -> Vec<TuneNote> {
+    /// A phrase's notes on its rhythm, built from one of the solo's motifs, changed as drawn, starting from the stage's
+    /// low step and kept inside its span: a move past the top answered by a leap back down, one past the bottom by a
+    /// leap up. The phrase holds its highest note and ends falling a step, each bar's first note a tone of its chord.
+    fn shaped(&mut self, stage: Stage, at: usize, rhythm: &[(usize, usize)]) -> Vec<TuneNote> {
         let (low, high) = self.span(stage);
-        let turn = (rhythm.len() * TURN_SHARE.0 / TURN_SHARE.1).max(1);
-        let mut step = self.peak + low;
-        let mut notes = Vec::new();
-        for (place, (offset, length)) in rhythm.iter().enumerate() {
-            step = self.toward(step, self.peak + goal_at(place, turn, (low, high)));
-            notes.push(TuneNote {
+        let span = (self.peak + low, self.peak + high);
+        let moves = self.drawn_moves();
+        let steps = self.path(&moves, span, rhythm.len());
+        let mut notes: Vec<TuneNote> = rhythm
+            .iter()
+            .zip(steps)
+            .map(|((offset, length), step)| TuneNote {
                 start: at + offset,
                 length: *length,
                 step,
-            });
+            })
+            .collect();
+        self.falling_at_the_end(&mut notes);
+        without_rocking(self.on_the_chords(held_at_the_top(notes)))
+    }
+
+    /// A phrase's steps, as many as its notes: from the first note of the walked scale inside a span, each the motif's
+    /// next move from the one before, kept inside the span and never rocking between two notes.
+    fn path(&self, moves: &[i64], span: (i64, i64), count: usize) -> Vec<i64> {
+        let mut steps = vec![self.walked(span.0 - 1, 1)];
+        for place in 1..count {
+            let last = steps[place - 1];
+            let moved = self.moved_within(last, moves[(place - 1) % moves.len()], span);
+            steps.push(unrocked(&steps, moved));
         }
-        self.on_the_chords(notes)
+        steps
+    }
+
+    /// The moves of the motif this phrase takes, the solo's two in turn, as it stands, turned upside down, or its
+    /// first half said twice, as drawn.
+    fn drawn_moves(&mut self) -> Vec<i64> {
+        let motif = MOTIFS[self.motifs[self.phrases % self.motifs.len()]];
+        self.phrases += 1;
+        let change = self.generator.random();
+        if change < AS_IT_STANDS {
+            return motif.to_vec();
+        }
+        if change < INVERTED {
+            return motif.iter().map(|by| -by).collect();
+        }
+        let half = &motif[..motif.len().div_ceil(PAIR)];
+        half.iter().chain(half).copied().collect()
+    }
+
+    /// A step moved by some of the walked scale's notes, kept inside a span: a move past its top answered by a leap
+    /// back down, one past its bottom by a leap up.
+    fn moved_within(&self, step: i64, by: i64, (floor, ceiling): (i64, i64)) -> i64 {
+        let moved = self.walked(step, by);
+        if moved > ceiling {
+            return self.walked(step, -ANSWERING_LEAP);
+        }
+        if moved < floor {
+            return self.walked(step, ANSWERING_LEAP);
+        }
+        moved
+    }
+
+    /// A phrase of three notes or more ending a step below the note before its last, falling to its close.
+    fn falling_at_the_end(&self, notes: &mut [TuneNote]) {
+        let count = notes.len();
+        if count < FALLING_END_LEAST {
+            return;
+        }
+        notes[count - 1].step = self.walked(notes[count - PAIR].step, -1);
     }
 
     /// A stage's lowest and highest steps from the hook's highest note.
@@ -267,15 +351,6 @@ impl SoloWriter<'_> {
             Stage::Statement => STATEMENT_SPAN,
             Stage::Development => DEVELOPMENT_SPAN,
             Stage::Climb | Stage::Peak => CLIMB_SPAN,
-        }
-    }
-
-    /// The next step from one toward a goal: a step of the scale walked, or the same step at the goal.
-    fn toward(&self, step: i64, goal: i64) -> i64 {
-        match goal.cmp(&step) {
-            std::cmp::Ordering::Greater => self.walked(step, 1),
-            std::cmp::Ordering::Less => self.walked(step, -1),
-            std::cmp::Ordering::Equal => self.walked(step, -1),
         }
     }
 
@@ -375,13 +450,58 @@ impl SoloWriter<'_> {
     }
 }
 
-/// Where a phrase's notes head: the stage's high step before the turn, its low step after.
-fn goal_at(place: usize, turn: usize, (low, high): (i64, i64)) -> i64 {
-    if place < turn {
-        high
-    } else {
-        low
+/// A phrase's next step, said again in place of the last where it would make the fourth note of a back and forth
+/// between two notes: a see-saw is heard as scale runs, not a figure.
+fn unrocked(steps: &[i64], next: i64) -> i64 {
+    let count = steps.len();
+    if count < ROCKING_NOTES {
+        return next;
     }
+    let third_last = steps[count - ROCKING_NOTES];
+    let second_last = steps[count - PAIR];
+    let last = steps[count - 1];
+    let rocks = third_last == last && second_last == next && last != next;
+    if rocks {
+        last
+    } else {
+        next
+    }
+}
+
+/// A finished phrase with any back and forth between two notes broken: the fourth note of one says the note before it
+/// again, or, where it falls on a bar's first beat and holds a chord tone, the note before it says the one before
+/// that.
+fn without_rocking(mut notes: Vec<TuneNote>) -> Vec<TuneNote> {
+    for place in ROCKING_NOTES..notes.len() {
+        let rocks = notes[place - ROCKING_NOTES].step == notes[place - 1].step
+            && notes[place - PAIR].step == notes[place].step
+            && notes[place - 1].step != notes[place].step;
+        if !rocks {
+            continue;
+        }
+        let on_a_bar = notes[place].start.is_multiple_of(TICKS_IN_A_BAR);
+        let changed = if on_a_bar { place - 1 } else { place };
+        notes[changed].step = notes[changed - 1].step;
+    }
+    notes
+}
+
+/// A phrase with its highest note held: the first note to reach it takes the length of the note after it, which is
+/// left out, so that the phrase lands on its top note instead of wobbling around it; a phrase's last note is never
+/// taken.
+fn held_at_the_top(mut notes: Vec<TuneNote>) -> Vec<TuneNote> {
+    let Some(top) = notes.iter().map(|note| note.step).max() else {
+        return notes;
+    };
+    let Some(place) = notes.iter().position(|note| note.step == top) else {
+        return notes;
+    };
+    if place + PAIR >= notes.len() {
+        return notes;
+    }
+    let after = notes.remove(place + 1);
+    notes[place].length = after.end() - notes[place].start;
+    notes
 }
 
 /// The hook's notes as places and lengths from its start, those that end within some room.

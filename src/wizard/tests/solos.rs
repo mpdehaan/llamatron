@@ -5,7 +5,7 @@
 //! half higher than its first quarter; it is busier than the hook it comes from in the bars it plays, a ballad's
 //! aside; every note on a
 //! bar's first beat is a tone of the chord there; and a rock solo in a major key walks the key's pentatonic notes
-//! between its chord tones.
+//! between its chord tones; and no solo rocks between two notes four times running, a see-saw heard as scale runs.
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_music_theory::tune::{degree_of, TuneNote};
@@ -21,6 +21,10 @@ const QUARTERS: usize = 4;
 const MAJOR_PENTATONIC: [i64; 5] = [1, 2, 3, 5, 6];
 /// The hook's notes that come back at a solo's end as the cue to the song.
 const CUE_NOTES: usize = 3;
+/// The notes that rocking between two notes takes to be heard as a see-saw: four.
+const SEE_SAW_NOTES: usize = 4;
+/// Two notes in a row.
+const PAIR: usize = 2;
 /// The quarters of a solo its development and its climb fill, where it is busier than the hook.
 const DEVELOPMENT: usize = 1;
 const CLIMB: usize = 2;
@@ -167,6 +171,39 @@ fn a_rock_solo_in_a_major_key_walks_the_pentatonic_between_its_chord_tones() {
             Vec::new(),
             "{}",
             chart.subgenre.name
+        );
+    }
+}
+
+/// Whether a run of notes rocks between two notes, each following the one before without a rest.
+fn rocks(run: &[TuneNote]) -> bool {
+    let (first, second) = (run[0].step, run[1].step);
+    let joined = run.windows(PAIR).all(|pair| pair[0].end() == pair[1].start);
+    let between_two = run.iter().enumerate().all(|(place, note)| {
+        let expected = if place.is_multiple_of(PAIR) {
+            first
+        } else {
+            second
+        };
+        note.step == expected
+    });
+    first != second && joined && between_two
+}
+
+/// Where a solo rocks between two notes for a run of notes, the run's first place; None where it never does.
+fn see_saw_in(notes: &[TuneNote]) -> Option<usize> {
+    notes.windows(SEE_SAW_NOTES).position(rocks)
+}
+
+#[test]
+fn a_solo_never_rocks_between_two_notes() {
+    for (chart, solo) in solos() {
+        assert_eq!(
+            see_saw_in(&solo.solo),
+            None,
+            "{}: {:?}",
+            chart.subgenre.name,
+            solo.solo
         );
     }
 }
