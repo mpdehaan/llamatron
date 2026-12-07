@@ -6,6 +6,7 @@
 //! Methods, Each a Whole Writer"). Each writes four two-bar lines over the chorus's chords, a bar each, the first
 //! line its hook, and none scores and throws away what it writes.
 
+pub mod chord_lock;
 pub mod expectation;
 pub mod lines;
 pub mod mixed;
