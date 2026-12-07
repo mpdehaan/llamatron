@@ -35,6 +35,7 @@ pub const CLAP: KitPiece = piece(NoteName::D, true, LOW_OCTAVE);
 pub const CLOSED_HAT: KitPiece = piece(NoteName::F, true, LOW_OCTAVE);
 pub const LOW_TOM: KitPiece = piece(NoteName::A, false, LOW_OCTAVE);
 pub const OPEN_HAT: KitPiece = piece(NoteName::A, true, LOW_OCTAVE);
+pub const PEDAL_HAT: KitPiece = piece(NoteName::G, true, LOW_OCTAVE);
 pub const MIDDLE_TOM: KitPiece = piece(NoteName::B, false, LOW_OCTAVE);
 pub const CRASH: KitPiece = piece(NoteName::C, true, HIGH_OCTAVE);
 pub const HIGH_TOM: KitPiece = piece(NoteName::D, false, HIGH_OCTAVE);
@@ -52,6 +53,7 @@ impl Drum {
             Drum::Clap => CLAP,
             Drum::ClosedHat => CLOSED_HAT,
             Drum::OpenHat => OPEN_HAT,
+            Drum::PedalHat => PEDAL_HAT,
             Drum::Ride => RIDE,
             Drum::Crash => CRASH,
             Drum::HighTom => HIGH_TOM,

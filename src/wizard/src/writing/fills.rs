@@ -13,12 +13,18 @@
 //! next section. Two fills take turns, so that the same fill never comes twice running.
 
 use crate::chart::Part;
-use crate::drums::DrumTrack;
+use crate::drums::{DrumTrack, FillStyle};
 use crate::grid::Grid;
 use crate::subgenre::EIGHTHS_IN_A_BAR;
+use crate::touch::Touch;
 use crate::writing::figure::{Figure, Sound, Stroke};
 use crate::writing::kit::{KitPiece, CRASH, HIGH_TOM, KICK, LOW_TOM, MIDDLE_TOM, SNARE};
 
+/// Funk's fill: the snare on a beat's eighths, struck loud, ghost, plain, loud on its sixteenths.
+const SNARE_ALONE: [KitPiece; ONE_BEAT] = [SNARE; ONE_BEAT];
+const SNARE_ALONE_TOUCHES: [Touch; SIXTEENTHS_IN_A_BEAT] =
+    [Touch::Accent, Touch::Ghost, Touch::Plain, Touch::Accent];
+const SIXTEENTHS_IN_A_BEAT: usize = 4;
 /// The eighths of a fill of two beats, and of one.
 const TWO_BEATS: usize = 4;
 const ONE_BEAT: usize = 2;
@@ -142,6 +148,8 @@ pub enum Fill {
     SnareIntoToms,
     DownTheToms,
     SnareWithFloorTom,
+    /// Funk's fill: one beat of snare, loud, ghost, plain, loud.
+    SnareAlone,
 }
 
 const FILLS: [Fill; 2] = [Fill::SnareIntoToms, Fill::DownTheToms];
@@ -153,7 +161,10 @@ impl Fill {
     }
 
     /// The fill that ends a section of a part: the pre-chorus's own, else the two taking turns by the scene's place.
-    pub fn ending(part: Part, scene: usize) -> Fill {
+    pub fn ending(part: Part, scene: usize, style: FillStyle) -> Fill {
+        if style == FillStyle::OneBeatOfSnare {
+            return Fill::SnareAlone;
+        }
         if part == Part::PreChorus {
             Fill::SnareWithFloorTom
         } else {
@@ -170,6 +181,7 @@ impl Fill {
             Fill::DownTheToms if whole_bar => &DOWN_THE_TOMS_BAR,
             Fill::DownTheToms => &DOWN_THE_TOMS,
             Fill::SnareWithFloorTom => &SNARE_WITH_FLOOR_TOM,
+            Fill::SnareAlone => &SNARE_ALONE,
         }
     }
 
@@ -189,6 +201,7 @@ pub struct PlayedFill {
     pub fill: Fill,
     pub size: FillSize,
     pub grid: Grid,
+    pub style: FillStyle,
 }
 
 /// The bar a drum track plays to end a section in a fill: its groove until the fill, then its own strokes of the
@@ -234,11 +247,12 @@ fn stroke_at(
     let grid = played.grid;
     let start = grid.step_of_eighth(played.size.start());
     let grooved = groove.steps.get(place).copied().flatten();
-    if place < start || (track == DrumTrack::Kick && place == start) {
+    let keeps = played.style.keeps_playing(track);
+    if place < start || keeps || (track == DrumTrack::Kick && place == start) {
         return grooved;
     }
     let eighth = grid.eighth_of_step(place);
-    let strength = FILL_STRENGTH[eighth];
+    let strength = played.strength_at(place - start, eighth);
     if track == DrumTrack::Kick {
         let on_a_beat = place.is_multiple_of(grid.steps_in_a_beat());
         let drives = played.size == FillSize::OneBar && on_a_beat;
@@ -248,6 +262,38 @@ fn stroke_at(
     let index = pieces.len() + eighth - EIGHTHS_IN_A_BAR;
     let piece = played.fill.piece_on(track, pieces, index)?;
     Some(Stroke::struck(Sound::Drum(piece), strength))
+}
+
+impl PlayedFill {
+    /// How hard a step of the fill is struck, by its place in the fill and the eighth of the bar it falls in: funk's
+    /// snare in its own pattern of touches, every other fill growing louder through the bar.
+    fn strength_at(self, into: usize, eighth: usize) -> i64 {
+        if self.fill == Fill::SnareAlone {
+            return SNARE_ALONE_TOUCHES[into % SNARE_ALONE_TOUCHES.len()].velocity();
+        }
+        FILL_STRENGTH[eighth]
+    }
+}
+
+impl FillStyle {
+    /// How long a drummer of this style fills where a join asks for a fill: funk a beat at most, its stop kept.
+    pub fn sized(self, size: FillSize) -> FillSize {
+        let barely = self == FillStyle::OneBeatOfSnare && size != FillSize::Stop;
+        if barely {
+            FillSize::OneBeat
+        } else {
+            size
+        }
+    }
+
+    /// Whether a track plays its groove on through a fill: the dance floor's kick, the sixties' tambourine.
+    fn keeps_playing(self, track: DrumTrack) -> bool {
+        match self {
+            FillStyle::KickKeepsGoing => track == DrumTrack::Kick,
+            FillStyle::TambourineKeepsGoing => track == DrumTrack::Tambourine,
+            FillStyle::DownTheKit | FillStyle::OneBeatOfSnare => false,
+        }
+    }
 }
 
 /// The piece a track strikes where the snare and the floor tom play together: the snare its own, the toms the floor

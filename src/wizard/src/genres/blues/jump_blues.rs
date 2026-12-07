@@ -21,7 +21,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, TWO_FIVE};
@@ -148,6 +148,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 6, 8],
     feel: DrumFeel::LaidBack,
     second_bar: &[],
+    fills: FillStyle::DownTheKit,
 };
 
 /// The bass: the two-feel while light, then a walking line into each next root, then the walk down and the boogie as

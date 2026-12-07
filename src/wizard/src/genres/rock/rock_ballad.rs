@@ -24,7 +24,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
@@ -201,6 +201,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 7, 9],
     feel: DrumFeel::LaidBack,
     second_bar: &[],
+    fills: FillStyle::DownTheKit,
 };
 
 /// The clean guitar: the strings picked a beat apart, then picked up and down the chord, then half-note strums,
@@ -347,7 +348,7 @@ pub static ROCK_BALLAD_PRESETS: Subgenre = Subgenre {
         band: Strength::Strong,
     },
     pre_chorus_share: PreChorusShare::Often,
-    grid: Grid::Eighths,
+    grid: Grid::Sixteenths,
     key_change: KeyChange::HalfTheSongs,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,

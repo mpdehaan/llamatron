@@ -16,6 +16,7 @@ pub enum Drum {
     Clap,
     ClosedHat,
     OpenHat,
+    PedalHat,
     Ride,
     Crash,
     HighTom,
@@ -60,7 +61,7 @@ impl Drum {
             Drum::Kick => DrumTrack::Kick,
             Drum::Snare | Drum::SideStick => DrumTrack::Snare,
             Drum::Clap => DrumTrack::Clap,
-            Drum::ClosedHat | Drum::OpenHat => DrumTrack::Hats,
+            Drum::ClosedHat | Drum::OpenHat | Drum::PedalHat => DrumTrack::Hats,
             Drum::Ride => DrumTrack::Ride,
             Drum::Crash => DrumTrack::Crash,
             Drum::HighTom | Drum::MiddleTom | Drum::LowTom => DrumTrack::Toms,
@@ -102,6 +103,17 @@ pub struct DrumStyle {
     pub feel: DrumFeel,
     /// Pieces the drummer adds to every second bar of a section, for a figure two bars long.
     pub second_bar: &'static [(Drum, Beats)],
+    pub fills: FillStyle,
+}
+
+/// How a drummer fills, after the drumming styles: down the kit on every step of the grid; funk's one beat of snare
+/// sixteenths at most; the dance floor's kick never stopping; or the sixties' tambourine playing on through the fill.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FillStyle {
+    DownTheKit,
+    OneBeatOfSnare,
+    KickKeepsGoing,
+    TambourineKeepsGoing,
 }
 
 /// Where a drummer sits against the beat (WIZ-26.20).
@@ -112,6 +124,8 @@ pub enum DrumFeel {
     LaidBack,
     /// Ahead of the beat, every piece by about the same.
     Pushed,
+    /// The snare a little behind the beat, the kick and the cymbals on it: soul's lean.
+    SnareBehind,
 }
 
 /// How far each piece of a laid-back and of a pushed drummer moves, in milliseconds, late above zero: Danielsen and
@@ -123,15 +137,20 @@ const LAID_BACK_CYMBALS: f64 = 15.0;
 const PUSHED_KICK: f64 = -39.0;
 const PUSHED_SNARE: f64 = -38.0;
 const PUSHED_CYMBALS: f64 = -37.0;
+/// How far soul's snare sits behind the beat: about 10 ms, mostly on beat 2, on two of seven records measured (Carter
+/// and von Appen 2024-25); the kick and the cymbals on the beat.
+const SOUL_SNARE: f64 = 10.0;
+const ON_THE_BEAT: f64 = 0.0;
 
 impl DrumFeel {
     /// How far a drum track moves against the beat, in milliseconds, late above zero: the snare and the clap as the
     /// snare, the cymbals, the toms and the hand percussion as the cymbals.
     pub fn offset_of(self, track: DrumTrack) -> f64 {
         let (kick, snare, cymbals) = match self {
-            DrumFeel::OnTheBeat => return 0.0,
+            DrumFeel::OnTheBeat => return ON_THE_BEAT,
             DrumFeel::LaidBack => (LAID_BACK_KICK, LAID_BACK_SNARE, LAID_BACK_CYMBALS),
             DrumFeel::Pushed => (PUSHED_KICK, PUSHED_SNARE, PUSHED_CYMBALS),
+            DrumFeel::SnareBehind => (ON_THE_BEAT, SOUL_SNARE, ON_THE_BEAT),
         };
         match track {
             DrumTrack::Kick => kick,

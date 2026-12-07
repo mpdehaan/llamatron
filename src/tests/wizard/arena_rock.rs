@@ -317,7 +317,10 @@ fn the_first_verse_guitar_is_palm_muted() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
         let (verse, _) = first_and_last(&chart, Part::Verse);
-        let strokes = strokes_of(&set, verse, MSG_WIZARD_GUITAR_TRACK);
+        let strokes: Vec<String> = strokes_of(&set, verse, MSG_WIZARD_GUITAR_TRACK)
+            .into_iter()
+            .filter(|stroke| *stroke != Stroke::NOTHING)
+            .collect();
         let muted = strokes
             .iter()
             .filter(|stroke| *stroke == Stroke::MUTE)

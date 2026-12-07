@@ -26,7 +26,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
@@ -229,7 +229,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[],
         },
         DrumBar {
-            kick: &[L, N, N, P, N, N, N, P, N, N, P, N, N, N, N, N],
+            kick: &[L, N, N, P, N, N, N, P, N, N, P, P, N, N, N, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, G, N, N, L, N, N, G, N, G, N, N, L, N, N, G],
             cymbal: Drum::ClosedHat,
@@ -243,6 +243,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 3, 6, 8],
     feel: DrumFeel::OnTheBeat,
     second_bar: &[],
+    fills: FillStyle::OneBeatOfSnare,
 };
 
 /// The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up on the

@@ -21,7 +21,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
@@ -111,8 +111,9 @@ static FORMS: [Share<Form>; 2] = [share(&WITH_A_BRIDGE, 55.0), share(&SHORT, 45.
 static ARCS: [Share<Arc>; 2] = [share(Arc::LoudChoruses, 60.0), share(Arc::Level, 40.0)];
 
 /// The drummer: the hats in quarters with the kick on one and three, then the template's hats in eighths and kick,
-/// then the two-beat (the kick on every beat, the snare on every and), then the two-beat with the hats half open (the
-/// drumming research, verified: punk's two-beat groove).
+/// then the two-beat (the kick on every beat, the snare on every and) over loose half-open hats, then the same harder
+/// (the drumming research, verified: punk's two-beat groove; the drumming styles: half-open hats, not closed).
+/// General MIDI has no half-open hat: the open hat stands for it.
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
@@ -135,8 +136,8 @@ const DRUMS: DrumStyle = DrumStyle {
             kick: &[L, N, L, N, L, N, L, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, L, N, L, N, L, N, L],
-            cymbal: Drum::ClosedHat,
-            cymbal_beats: &[L, P, L, P, L, P, L, P],
+            cymbal: Drum::OpenHat,
+            cymbal_beats: &[P, S, P, S, P, S, P, S],
             others: &[],
         },
         DrumBar {
@@ -151,6 +152,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 5, 7, 9],
     feel: DrumFeel::Pushed,
     second_bar: &[],
+    fills: FillStyle::DownTheKit,
 };
 
 /// The guitarist: one chord rung, then palm-muted eighths, then open downstrokes on power chords, then open
@@ -251,7 +253,7 @@ pub static PUNK_PRESETS: Subgenre = Subgenre {
         band: Strength::Clear,
     },
     pre_chorus_share: PreChorusShare::Often,
-    grid: Grid::Eighths,
+    grid: Grid::Sixteenths,
     key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,

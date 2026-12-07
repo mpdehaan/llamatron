@@ -22,7 +22,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, SLOW_CHANGE, TWELVE_BAR};
@@ -37,7 +37,7 @@ use crate::last_chorus::KeyChange;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
-use crate::touch::{L, N, P, S};
+use crate::touch::{G, L, N, P, S};
 use crate::verse_tune::Thread;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
@@ -115,8 +115,8 @@ static FORMS: [Share<Form>; 3] = [
 static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 65.0), share(Arc::Level, 35.0)];
 
 /// The drummer: the hats in quarters and the kick on one and three, then the template's plain shuffle with the kick
-/// on every beat, then the kick on one and three with a soft pickup before each, then the ride with the snare filling
-/// between the beats (the drumming research: a shuffle's kick on one and three with pickups, or on every beat).
+/// on every beat, then the kick on one and three with a soft pickup before each, then the ride with ghost notes on the
+/// snare between the beats, the double shuffle, kept as ghosts so the backbeat stands out (the drumming styles) (the drumming research: a shuffle's kick on one and three with pickups, or on every beat).
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
@@ -146,7 +146,7 @@ const DRUMS: DrumStyle = DrumStyle {
         DrumBar {
             kick: &[L, N, P, N, L, N, P, N],
             backbeat: Drum::Snare,
-            backbeat_beats: &[S, S, L, S, S, S, L, S],
+            backbeat_beats: &[G, G, L, G, G, G, L, G],
             cymbal: Drum::Ride,
             cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
@@ -155,6 +155,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 6, 8],
     feel: DrumFeel::LaidBack,
     second_bar: &[],
+    fills: FillStyle::DownTheKit,
 };
 
 /// The guitarist over held power chords: chops on two and four, then palm-muted eighths, then the shuffle's chug,

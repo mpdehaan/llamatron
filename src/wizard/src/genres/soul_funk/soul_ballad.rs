@@ -5,8 +5,8 @@
 //! strings, an organ holding the chords, horns swelling once the song lifts, a saxophone answering and taking the
 //! solo, backing voices on held vowels, roots with a climb on the bass, slow drums, at 54 to 68 beats a minute, in
 //! major keys on the doo-wop and circle progressions. The research note (genres/SOUL_FUNK.md) gives keys first,
-//! twelve-eight or slow four, the band swelling at the chorus. The template's twelve eighths a bar are written as
-//! eight, so the triplets are not heard yet; its verse ends on the hook, and until the wizard writes refrain forms
+//! twelve-eight or slow four, the band swelling at the chorus. The band and the drums play on triplets, the drums in
+//! twelve-eight (the drumming styles' soul ballad); its verse ends on the hook, and until the wizard writes refrain forms
 //! each such verse is written as a verse and a four-bar chorus that holds the refrain. Every state and share is
 //! judgment.
 
@@ -29,7 +29,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::PIANO_KEYS;
@@ -149,46 +149,48 @@ static ARCS: [Share<Arc>; 2] = [
     share(Arc::RisingInSteps, 40.0),
 ];
 
-/// The drummer: a side stick with the hats in quarters, then the template's slow twelve-eight with the hats on every
-/// eighth, then the ride, then the ride with ghost notes on the snare.
+/// The drummer, in twelve-eight on the triplets (the drumming styles' soul ballad): a side stick under the hats loud,
+/// ghost, ghost; then the snare, the kick on triplets 0, 5 and 6; then the ride on all twelve, the kick adding 10;
+/// then the ride with ghost notes on the snare.
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: &[L, N, N, N, P, N, N, N],
+            kick: &[L, N, N, N, N, N, P, N, N, N, N, N],
             backbeat: Drum::SideStick,
-            backbeat_beats: &[N, N, P, N, N, N, P, N],
+            backbeat_beats: &[N, N, N, P, N, N, N, N, N, P, N, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: &[P, N, S, N, P, N, S, N],
+            cymbal_beats: &[P, G, G, P, G, G, P, G, G, P, G, G],
             others: &[],
         },
         DrumBar {
-            kick: &[L, N, N, N, L, N, N, S],
+            kick: &[L, N, N, N, N, P, P, N, N, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, N, L, N, N, N, N, N, L, N, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, G, G, P, G, G, L, G, G, P, G, G],
             others: &[],
         },
         DrumBar {
-            kick: &[L, N, N, N, L, N, N, S],
+            kick: &[L, N, N, N, N, P, P, N, N, N, P, N],
             backbeat: Drum::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, N, L, N, N, N, N, N, L, N, N],
             cymbal: Drum::Ride,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, G, G, L, G, G, L, G, G, L, G, G],
             others: &[],
         },
         DrumBar {
-            kick: &[L, N, N, S, L, N, N, S],
+            kick: &[L, N, N, N, N, P, P, N, N, N, P, N],
             backbeat: Drum::Snare,
-            backbeat_beats: &[N, G, L, N, N, G, L, G],
+            backbeat_beats: &[N, N, N, L, N, G, N, N, N, L, N, G],
             cymbal: Drum::Ride,
-            cymbal_beats: &[L, P, P, P, L, P, P, P],
+            cymbal_beats: &[L, S, S, L, S, S, L, S, S, L, S, S],
             others: &[],
         },
     ],
     enters: [1, 4, 7, 9],
     feel: DrumFeel::LaidBack,
     second_bar: &[],
+    fills: FillStyle::DownTheKit,
 };
 
 /// The guitarist: the strings picked a beat apart, then the template's picking up and down the chord, then
@@ -353,7 +355,7 @@ pub static SOUL_BALLAD_PRESETS: Subgenre = Subgenre {
         band: Strength::Strong,
     },
     pre_chorus_share: PreChorusShare::Rare,
-    grid: Grid::Eighths,
+    grid: Grid::Triplets,
     key_change: KeyChange::HalfTheSongs,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
