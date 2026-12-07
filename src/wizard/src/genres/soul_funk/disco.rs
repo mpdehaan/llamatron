@@ -176,8 +176,8 @@ static ARCS: [Share<Arc>; 2] = [
     share(Arc::OneLongBreakdown, 40.0),
 ];
 
-/// The drummer: the kick on every beat under the hats in quarters, then the snare on two and four with the hats in
-/// eighths, then the template's hats closed on the beat and open on every offbeat, then a tambourine over it.
+/// The drummer: the hats closed on the beat and open on every offbeat in every state, the style's mark; the kick on
+/// every beat; the clap, then the snare, on two and four; and a tambourine over it at the fullest.
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
@@ -186,15 +186,15 @@ const DRUMS: DrumStyle = DrumStyle {
             backbeat_beats: [N, N, S, N, N, N, S, N],
             cymbal: Drum::ClosedHat,
             cymbal_beats: [L, N, P, N, L, N, P, N],
-            others: &[],
+            others: &[(Drum::OpenHat, [N, S, N, S, N, S, N, S])],
         },
         DrumBar {
             kick: [L, N, P, N, L, N, P, N],
             backbeat: Drum::Snare,
             backbeat_beats: [N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
-            others: &[],
+            cymbal_beats: [L, N, P, N, L, N, P, N],
+            others: &[(Drum::OpenHat, [N, S, N, L, N, S, N, L])],
         },
         DrumBar {
             kick: [L, N, P, N, L, N, P, N],

@@ -114,12 +114,13 @@ pub enum DrumFeel {
 
 /// How far each piece of a laid-back and of a pushed drummer moves, in milliseconds, late above zero: Danielsen and
 /// others 2015 and Camara and others 2020, a drummer at 96 beats a minute, the offset roughly the same at any tempo.
+/// The pushed offsets are measured against the same drummers' own on-the-beat playing, which ran 9 to 14 ms early.
 const LAID_BACK_KICK: f64 = 7.0;
 const LAID_BACK_SNARE: f64 = 17.0;
 const LAID_BACK_CYMBALS: f64 = 15.0;
-const PUSHED_KICK: f64 = -53.0;
-const PUSHED_SNARE: f64 = -52.0;
-const PUSHED_CYMBALS: f64 = -46.0;
+const PUSHED_KICK: f64 = -39.0;
+const PUSHED_SNARE: f64 = -38.0;
+const PUSHED_CYMBALS: f64 = -37.0;
 
 impl DrumFeel {
     /// How far a drum track moves against the beat, in milliseconds, late above zero: the snare and the clap as the
