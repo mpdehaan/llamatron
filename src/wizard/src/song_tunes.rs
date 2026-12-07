@@ -126,6 +126,7 @@ fn song_chorus_tune(song: &SongForm<'_>, loops: &Loops, draws: &Draws) -> Option
         scale: song.scale,
         chords: &chords,
         arrival: arrival_of(song.form),
+        long_notes: song.choices.contrast_strengths().long_notes,
     };
     written_chorus_tune(&frame, draws)
 }
@@ -151,7 +152,7 @@ fn song_verse_tune(
         plan: song.verse_plan(arrival, &mut generator),
         thread: composition.thread.unwrap_or(song.choices.subgenre().thread),
         arrival,
-        contrast: song.choices.subgenre().contrast,
+        contrast: song.choices.contrast_strengths(),
     };
     let written = written_verse_tune(&frame, chorus, &mut generator);
     Some(written.with_notes_by_hand(composition.by_hand(TuneNode::Verse)))

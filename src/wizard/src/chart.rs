@@ -14,6 +14,7 @@ use llamatron_names::file_format::SectionKind;
 use crate::band_choices::{BandMember, PlayerChoice};
 use crate::chorus_tune::ChorusTune;
 use crate::composition::Composition;
+use crate::contrast::{ContrastStrengths, Strength};
 use crate::draws::{Draws, Source};
 use crate::drums::{DrumFeel, FillStyle};
 use crate::energy::{Arc, EnergyPlan};
@@ -21,6 +22,7 @@ use crate::form::{refrain_form, with_pre_choruses, FormSection};
 use crate::grid::Grid;
 use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopDraw, Loops};
 use crate::key_choice::{place_peak, PeakSearch, Placement};
+use crate::last_chorus::whole_step_above;
 use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::{solo_line, tune_of, verse_fills, SectionPlan, TuneContext};
 use crate::own_chords::OwnChords;
@@ -152,6 +154,25 @@ pub struct Choices {
     composition: Composition,
     chords: OwnChords,
     drummer: DrummerChoice,
+    kind: Option<SongKind>,
+    key_change: Option<KeyChanges>,
+    contrast_strengths: ContrastChoice,
+}
+
+/// Whether a person chose that the last chorus rises a whole step, or keeps the song's key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyChanges {
+    Rises,
+    Kept,
+}
+
+/// A person's choice of each of the four strengths of contrast, None where the subgenre's stands.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ContrastChoice {
+    pub height: Option<Strength>,
+    pub busyness: Option<Strength>,
+    pub long_notes: Option<Strength>,
+    pub band: Option<Strength>,
 }
 
 /// A person's choices about the drummer, each None where the subgenre's stands.
@@ -185,6 +206,33 @@ impl Drummer {
     }
 }
 
+/// What the subgenre draws for the song where a person chooses nothing: the kind of song, and whether its last chorus
+/// rises. A page marks these as the subgenre's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SubgenreDraws {
+    pub kind: SongKind,
+    pub key_change: KeyChanges,
+}
+
+/// The kind of song the subgenre draws by its kinds' shares.
+fn drawn_kind(choices: &Choices, draws: &Draws) -> SongKind {
+    *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind))
+}
+
+impl SubgenreDraws {
+    fn of(choices: &Choices, key: &'static str, draws: &Draws) -> SubgenreDraws {
+        let rises = choices.subgenre.key_change.drawn(key, draws).is_some();
+        SubgenreDraws {
+            kind: drawn_kind(choices, draws),
+            key_change: if rises {
+                KeyChanges::Rises
+            } else {
+                KeyChanges::Kept
+            },
+        }
+    }
+}
+
 impl Choices {
     /// Choices that leave everything to the subgenre.
     pub fn new(subgenre: &'static Subgenre, seed: i64) -> Choices {
@@ -201,6 +249,9 @@ impl Choices {
             composition: Composition::default(),
             chords: OwnChords::default(),
             drummer: DrummerChoice::default(),
+            kind: None,
+            key_change: None,
+            contrast_strengths: ContrastChoice::default(),
         }
     }
 
@@ -281,6 +332,44 @@ impl Choices {
         self.composition = composition;
     }
 
+    /// The kind of song a person chose, where chosen.
+    pub fn kind(&self) -> Option<SongKind> {
+        self.kind
+    }
+
+    pub fn set_kind(&mut self, kind: Option<SongKind>) {
+        self.kind = kind;
+    }
+
+    /// Whether a person chose that the last chorus rises or keeps the key, where chosen.
+    pub fn key_change(&self) -> Option<KeyChanges> {
+        self.key_change
+    }
+
+    pub fn set_key_change(&mut self, key_change: Option<KeyChanges>) {
+        self.key_change = key_change;
+    }
+
+    /// A person's choices of the four strengths of contrast.
+    pub fn contrast_choice(&self) -> ContrastChoice {
+        self.contrast_strengths
+    }
+
+    pub fn set_contrast_choice(&mut self, choice: ContrastChoice) {
+        self.contrast_strengths = choice;
+    }
+
+    /// The song's four strengths of contrast: a person's where chosen, else the subgenre's.
+    pub fn contrast_strengths(&self) -> ContrastStrengths {
+        let (chosen, given) = (self.contrast_strengths, self.subgenre.contrast);
+        ContrastStrengths {
+            height: chosen.height.unwrap_or(given.height),
+            busyness: chosen.busyness.unwrap_or(given.busyness),
+            long_notes: chosen.long_notes.unwrap_or(given.long_notes),
+            band: chosen.band.unwrap_or(given.band),
+        }
+    }
+
     /// A person's choices about the drummer.
     pub fn drummer(&self) -> DrummerChoice {
         self.drummer
@@ -336,7 +425,7 @@ impl Frame {
 /// The song's plan.
 pub struct Chart {
     pub subgenre: &'static Subgenre,
-    /// The kind of song this one is, drawn from the subgenre's kinds by their shares.
+    /// The kind of song this one is: a person's where chosen, else drawn from the subgenre's kinds by their shares.
     pub kind: SongKind,
     /// The song's one chorus tune, in the scale's steps before the key places it, where its kind has a chorus.
     pub chorus: Option<ChorusTune>,
@@ -356,6 +445,8 @@ pub struct Chart {
     pub band: Vec<BandMember>,
     /// How the drums start the song's pre-choruses.
     pub pre_chorus_drums: PreChorusDrums,
+    /// What the subgenre drew where a person chose nothing.
+    pub subgenre_draws: SubgenreDraws,
 }
 
 impl Chart {
@@ -363,7 +454,7 @@ impl Chart {
     pub fn write(choices: &Choices) -> Chart {
         let draws = Draws::new(choices.seed);
         let harmony = harmony_of(choices, &draws);
-        let kind = *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind));
+        let kind = choices.kind.unwrap_or(drawn_kind(choices, &draws));
         let loops = loops_of(harmony, kind, &draws, &choices.chords);
         let form = form_of(choices, kind, harmony.scale, &draws);
         let song = SongForm::new(choices, &form.sections, harmony.scale, kind);
@@ -384,6 +475,7 @@ impl Chart {
             sections: song_sections(&song, &loops, &context, placement),
             band: band_of(choices),
             pre_chorus_drums: PreChorusDrums::drawn(&draws),
+            subgenre_draws: SubgenreDraws::of(choices, placement.key, &draws),
         }
     }
 
@@ -514,7 +606,7 @@ fn energies_of(choices: &Choices, form: &[OwnSection]) -> Vec<i64> {
         arc: choices.arc.unwrap_or_else(|| subgenre.usual_arc()),
         contrast: choices
             .contrast
-            .unwrap_or(subgenre.contrast.energy_contrast()),
+            .unwrap_or(choices.contrast_strengths().energy_contrast()),
     };
     plan.energies()
         .into_iter()
@@ -643,10 +735,20 @@ fn frame_of(choices: &Choices, scale: KeyScale, key: &'static str, draws: &Draws
     Frame {
         tempo: tempo_of(choices, draws),
         key,
-        raised_key: choices.subgenre.key_change.drawn(key, draws),
+        raised_key: raised_key_of(choices, key, draws),
         drummer: Drummer::of(choices),
         scale,
         chosen_scale: choices.scale,
+    }
+}
+
+/// The key the last chorus rises to: a whole step up where a person chose that it rises, none where a person chose
+/// that it keeps the key, else as the subgenre draws.
+fn raised_key_of(choices: &Choices, key: &'static str, draws: &Draws) -> Option<&'static str> {
+    match choices.key_change {
+        Some(KeyChanges::Rises) => whole_step_above(key),
+        Some(KeyChanges::Kept) => None,
+        None => choices.subgenre.key_change.drawn(key, draws),
     }
 }
 

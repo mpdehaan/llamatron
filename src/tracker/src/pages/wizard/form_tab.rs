@@ -15,6 +15,7 @@ use llamatron_wizard::form::{FEWEST_BARS, MOST_BARS};
 use super::chords_row::chords_field;
 use super::marked_choice::MarkedChoice;
 use super::names::{arc_name, from, section_name};
+use super::song_fields::song_choice_fields;
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
 use super::SharedState;
@@ -214,7 +215,8 @@ fn song_summary(chart: &Chart) -> Vec<String> {
 }
 
 fn song_panel(view: &FormView<'_>) -> TabColumn {
-    let fields = vec![arc_field(view.state), contrast_field(view.state)];
+    let mut fields = vec![arc_field(view.state), contrast_field(view.state)];
+    fields.extend(song_choice_fields(view.state, view.chart));
     TabColumn::panel(labels::MSG_WIZARD_SONG_HEADING, fields).with_remarks(song_summary(view.chart))
 }
 

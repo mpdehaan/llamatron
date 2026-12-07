@@ -688,3 +688,31 @@ fn a_grid_chosen_on_the_drums_panel_steps_the_made_songs_drums_until_bksp_gives_
     let triplet = llamatron_math::Rational::new(1, Grid::Triplets.steps_in_a_bar() as i128);
     assert_eq!(step, Some(triplet));
 }
+
+/// Whether any scene of a made song is in a key of its own, as the scenes from a last chorus that rises are.
+fn changes_key(song: &Song) -> bool {
+    song.scenes()
+        .iter()
+        .any(|scene| scene.scale_name().is_some())
+}
+
+#[test]
+fn the_key_change_picked_on_the_song_panel_decides_whether_the_last_chorus_rises() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
+    into_panel_at(
+        &mut tracker,
+        labels::MSG_WIZARD_SONG_NODE,
+        labels::MSG_WIZARD_KEY_CHANGE_LABEL,
+    );
+    let label = labels::MSG_WIZARD_KEY_CHANGE_LABEL;
+    let given = shown(&tracker, label);
+    let (other, rises) = if given.starts_with(labels::MSG_WIZARD_KEY_RISES) {
+        (labels::MSG_WIZARD_KEY_KEPT, false)
+    } else {
+        (labels::MSG_WIZARD_KEY_RISES, true)
+    };
+    press(&mut tracker, &Keys::MORE);
+    assert_eq!(shown(&tracker, label), other);
+    let song = applied(&mut tracker);
+    assert_eq!(changes_key(&song), rises);
+}

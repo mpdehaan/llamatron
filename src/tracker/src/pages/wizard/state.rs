@@ -151,6 +151,15 @@ impl WizardState {
         self.change_player(player, |choice| choice.player_type = player_type);
     }
 
+    /// Sets one of a person's choices about the song, kept where `keep` puts it, or gives it back with None.
+    pub(super) fn set_song_choice<T>(
+        &mut self,
+        keep: fn(&mut Choices, Option<T>),
+        value: Option<T>,
+    ) {
+        self.change(|choices| keep(choices, value));
+    }
+
     /// Sets one of a person's choices about the drummer, kept where `keep` puts it, or gives it back with None.
     pub(super) fn set_drummer<T>(
         &mut self,

@@ -18,6 +18,7 @@ mod form_tab;
 mod genre_tab;
 mod marked_choice;
 mod names;
+mod song_fields;
 mod state;
 #[cfg(test)]
 mod tests;

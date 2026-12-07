@@ -202,6 +202,28 @@ pub const MSG_WIZARD_APPLY_HEADING: &str = "APPLY";
 /// The song wizard's fields.
 pub const MSG_WIZARD_ARC_LABEL: &str = "Arc";
 pub const MSG_WIZARD_CONTRAST_LABEL: &str = "Contrast";
+/// The song panel's choices of the kind of song, the key change and the four strengths of contrast, and each choice's
+/// name (placeholders, the names being the user's).
+pub const MSG_WIZARD_KIND_OF_SONG_LABEL: &str = "Kind of song";
+pub const MSG_WIZARD_KEY_CHANGE_LABEL: &str = "Key change";
+pub const MSG_WIZARD_HEIGHT_LABEL: &str = "Height";
+pub const MSG_WIZARD_BUSYNESS_LABEL: &str = "Busyness";
+pub const MSG_WIZARD_LONG_NOTES_LABEL: &str = "Long notes";
+pub const MSG_WIZARD_BAND_CONTRAST_LABEL: &str = "Band contrast";
+pub const MSG_WIZARD_KIND_CONTRASTING: &str = "verse and chorus";
+pub const MSG_WIZARD_KIND_ONE_LOOP: &str = "verse and chorus on one loop";
+pub const MSG_WIZARD_KIND_REFRAIN: &str = "verse with refrain";
+pub const MSG_WIZARD_KIND_TWELVE_BAR: &str = "twelve-bar";
+pub const MSG_WIZARD_KIND_GROOVE: &str = "groove and chant";
+pub const MSG_WIZARD_KIND_BUILD_AND_DROP: &str = "build and drop";
+pub const MSG_WIZARD_KIND_TERRACE: &str = "layers on a terrace";
+pub const MSG_WIZARD_KIND_DRIFT: &str = "drift";
+pub const MSG_WIZARD_KEY_RISES: &str = "rises a whole step";
+pub const MSG_WIZARD_KEY_KEPT: &str = "keeps the key";
+pub const MSG_WIZARD_STRENGTH_NONE: &str = "none";
+pub const MSG_WIZARD_STRENGTH_SLIGHT: &str = "slight";
+pub const MSG_WIZARD_STRENGTH_CLEAR: &str = "clear";
+pub const MSG_WIZARD_STRENGTH_STRONG: &str = "strong";
 pub const MSG_WIZARD_BARS_LABEL: &str = "Bars";
 pub const MSG_WIZARD_CHORDS_LABEL: &str = "Chords";
 /// A bar of a section's Chords row, and one chord the bar may take: its numeral and its chord in the song's key.
