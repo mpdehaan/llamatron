@@ -143,7 +143,7 @@ pub fn nearest_tone(step: i64, tones: &[i64]) -> i64 {
 }
 
 /// One note off the strong beats, and not the last, moved a step up or down: the figure's one surprise.
-fn move_one_aside(notes: &mut [TuneNote], generator: &mut MersenneTwister) {
+pub(crate) fn move_one_aside(notes: &mut [TuneNote], generator: &mut MersenneTwister) {
     let last = notes.len().saturating_sub(1);
     let weak: Vec<usize> = (0..last)
         .filter(|place| !notes[*place].start.is_multiple_of(EIGHTHS_IN_A_STRONG_BEAT))

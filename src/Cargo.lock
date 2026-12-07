@@ -637,6 +637,22 @@ name = "llamatron-names"
 version = "0.1.0"
 
 [[package]]
+name = "llamatron-song-analyzer"
+version = "0.1.0"
+dependencies = [
+ "llamatron-engine",
+ "llamatron-exporters",
+ "llamatron-importers",
+ "llamatron-math",
+ "llamatron-model",
+ "llamatron-music-theory",
+ "llamatron-names",
+ "llamatron-strings",
+ "llamatron-tracker",
+ "llamatron-wizard",
+]
+
+[[package]]
 name = "llamatron-strings"
 version = "0.1.0"
 dependencies = [
@@ -694,7 +710,9 @@ dependencies = [
 name = "llamatron-wizard-preview"
 version = "0.1.0"
 dependencies = [
+ "llamatron-math",
  "llamatron-model",
+ "llamatron-music-theory",
  "llamatron-names",
  "llamatron-strings",
  "llamatron-tracker",

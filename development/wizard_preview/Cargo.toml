@@ -16,7 +16,9 @@ name = "llamatron-wizard-preview"
 path = "src/main.rs"
 
 [dependencies]
+llamatron-math = { path = "../../src/math" }
 llamatron-model = { path = "../../src/model" }
+llamatron-music-theory = { path = "../../src/music_theory" }
 llamatron-names = { path = "../../src/names" }
 llamatron-strings = { path = "../../src/strings" }
 llamatron-tracker = { path = "../../src/tracker" }

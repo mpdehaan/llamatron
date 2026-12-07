@@ -6,6 +6,7 @@
 //! scored on the measures of a good hook, weighted; and one is drawn from the top band by the song's seed, never simply
 //! the single highest, so that two songs do not share the safest hook.
 
+pub mod build;
 pub mod rhythm;
 pub mod shape;
 

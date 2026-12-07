@@ -93,12 +93,23 @@ flowchart TD
     tracker["tracker"]
     chains["chains"]
     compare["compare"]
+    song_analyzer["song-analyzer"]
     wizard_preview["wizard-preview"]
+    wizard_preview --> math
     wizard_preview --> model
     wizard_preview --> names
     wizard_preview --> strings
     wizard_preview --> tracker
     wizard_preview --> wizard
+    song_analyzer --> engine
+    song_analyzer --> exporters
+    song_analyzer --> importers
+    song_analyzer --> math
+    song_analyzer --> model
+    song_analyzer --> names
+    song_analyzer --> strings
+    song_analyzer --> tracker
+    song_analyzer --> wizard
     compare --> backend
     compare --> engine
     compare --> exporters
@@ -169,7 +180,8 @@ flowchart TD
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
 | chains | `development/chains/` | llamatron-chains: the Markov chains of one or more scores, Humdrum **kern or MIDI, printed as JSON. | `chains`, `dump`, `figures`, `kern`, `midi`, `names`, `texts` |
 | compare | `development/compare/` | llamatron-compare: what llamatron makes of a set, printed for development/scripts/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shots`, `steps`, `tour`, `workspace` |
-| wizard-preview | `development/wizard_preview/` | Writes a set of songs the song wizard makes, one for each of a few seeds, each subgenre's to a set of its own in `output/previews/song_wizard_design/`, so that they can be opened and heard before the wizard's page exists. | `names` |
+| song-analyzer | `development/song_analyzer/` | Measures songs as they are heard, section by section, and prints a report of each (WIZ-60.34). | `grid`, `heard`, `measures`, `names`, `pitch`, `report`, `roles` |
+| wizard-preview | `development/wizard_preview/` | Writes a set of songs the song wizard makes, one for each of a few seeds, each subgenre's to a set of its own in `output/previews/song_wizard_design/`, so that they can be opened and heard before the wizard's page exists. | `hook_trial`, `names` |
 <!-- end of the generated diagram -->
 
 ### The Set

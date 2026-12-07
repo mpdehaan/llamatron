@@ -64,6 +64,12 @@ chains:  ## print the Markov chains of one or more scores as JSON, SCORE= such a
 wizard-preview:  ## write songs the song wizard makes to output/previews/song_wizard_design/, SEEDS= such as 5 6 7
 	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-wizard-preview -- $(SEEDS)
 
+hook-trial:  ## write the hook trial, one song whose scenes each state one hook, to output/previews/song_wizard_design/, SUBGENRE= such as funk
+	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-wizard-preview -- hooks $(SUBGENRE)
+
+analyze:  ## measure songs section by section: SET= a set, every wizard subgenre's songs when none; PARTS=1 adds each section's parts
+	development/scripts/analyze_songs.sh $(if $(PARTS),--parts) $(SET)
+
 shots: compare-tool  ## retake the screenshots, print what changed in each, and commit those that changed
 	development/scripts/retake_screenshots.sh
 
