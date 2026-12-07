@@ -8,36 +8,41 @@
 use llamatron_music_theory::numeral::{Numeral, I, V};
 
 use crate::chart::Part;
+use crate::own_chords::OwnChords;
 use crate::song_kind::SongKind;
 use crate::subgenre::ChordLoop;
 
-/// The loops a song's sections draw on, and the chord that sets a chorus up.
+/// The loops a song's sections draw on, the chord that sets a chorus up, and the chords a person chose for each kind
+/// of section, laid over its sections bar by bar.
 pub struct Loops {
-    pub verse: ChordLoop,
-    pub pre_chorus: ChordLoop,
-    pub chorus: ChordLoop,
-    pub bridge: ChordLoop,
+    pub verse: Vec<Numeral>,
+    pub pre_chorus: Vec<Numeral>,
+    pub chorus: Vec<Numeral>,
+    pub bridge: Vec<Numeral>,
     pub approach: Numeral,
+    pub own: OwnChords,
 }
 
-/// A section's chords, a bar each, and the chord it ends on where the next section is a chorus.
+/// A section's chords, a bar each, and the chord it ends on where the next section is a chorus; the chords a person
+/// chose for its kind laid over them, the approach chord included.
 pub fn chords_of(part: Part, bars: usize, next: Option<Part>, loops: &Loops) -> Vec<Numeral> {
     let mut chords: Vec<Numeral> = match part {
-        Part::Intro | Part::Chorus => repeated(loops.chorus, bars),
-        Part::Verse | Part::Solo => repeated(loops.verse, bars),
-        Part::PreChorus => repeated(loops.pre_chorus, bars),
-        Part::Bridge => repeated(loops.bridge, bars),
+        Part::Intro | Part::Chorus => repeated(&loops.chorus, bars),
+        Part::Verse | Part::Solo => repeated(&loops.verse, bars),
+        Part::PreChorus => repeated(&loops.pre_chorus, bars),
+        Part::Bridge => repeated(&loops.bridge, bars),
         Part::Ending => vec![I; bars],
     };
     let leads_into_chorus = next == Some(Part::Chorus) && part != Part::Chorus;
     if let Some(last) = chords.last_mut().filter(|_| leads_into_chorus) {
         *last = loops.approach;
     }
+    loops.own.over_section(part, &mut chords);
     chords
 }
 
 /// A loop repeated to fill a number of bars.
-fn repeated(chord_loop: ChordLoop, bars: usize) -> Vec<Numeral> {
+fn repeated(chord_loop: &[Numeral], bars: usize) -> Vec<Numeral> {
     chord_loop.iter().copied().cycle().take(bars).collect()
 }
 

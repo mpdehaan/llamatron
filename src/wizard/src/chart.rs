@@ -21,6 +21,7 @@ use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopDraw,
 use crate::key_choice::{place_peak, PeakSearch, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::{solo_line, tune_of, verse_fills, TuneContext};
+use crate::own_chords::OwnChords;
 use crate::pre_chorus_tune::PreChorusTune;
 use crate::returns::{VerseLength, VerseReturns};
 use crate::riff::{Riff, RIFF_PARTS};
@@ -145,6 +146,7 @@ pub struct Choices {
     contrast: Option<i64>,
     players: Vec<PlayerChoice>,
     composition: Composition,
+    chords: OwnChords,
 }
 
 impl Choices {
@@ -161,6 +163,7 @@ impl Choices {
             contrast: None,
             players: vec![PlayerChoice::default(); subgenre.players.len()],
             composition: Composition::default(),
+            chords: OwnChords::default(),
         }
     }
 
@@ -240,6 +243,16 @@ impl Choices {
     pub fn set_composition(&mut self, composition: Composition) {
         self.composition = composition;
     }
+
+    /// The chords a person chose for each kind of section.
+    pub fn chords(&self) -> &OwnChords {
+        &self.chords
+    }
+
+    /// A bar's chord for every section of a kind, or None to give the bar back to the style.
+    pub fn set_chord(&mut self, part: Part, bar: usize, chord: Option<Numeral>) {
+        self.chords.set(part, bar, chord);
+    }
 }
 
 /// The tempo, key and scale the whole song keeps: the scale whose loops its chords come from, and the scale a person
@@ -303,7 +316,7 @@ impl Chart {
         let draws = Draws::new(choices.seed);
         let harmony = harmony_of(choices, &draws);
         let kind = *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind));
-        let loops = loops_of(harmony, kind, &draws);
+        let loops = loops_of(harmony, kind, &draws, &choices.chords);
         let form = form_of(choices, kind, &draws);
         let song = SongForm::new(choices, &form.sections, harmony.scale, kind);
         let tunes = song_tunes(&song, &loops, &draws);
@@ -486,23 +499,33 @@ fn placement_of(
 /// The loops of each kind of section, drawn from the scale's, and the chord that sets a chorus up. In a song with a
 /// chorus of its own, the verse's, pre-chorus's and chorus's loops are drawn by how well each fits its section's job
 /// (WIZ-59.60); other kinds of song keep their loops' own weights.
-fn loops_of(harmony: &'static ScaleHarmony, kind: SongKind, draws: &Draws) -> Loops {
+fn loops_of(
+    harmony: &'static ScaleHarmony,
+    kind: SongKind,
+    draws: &Draws,
+    own: &OwnChords,
+) -> Loops {
     let drawn = LoopDraw::for_kind(kind);
+    let verse = harmony.verse.draw_by_fit(
+        |chords| drawn.fit(verse_fit, chords),
+        &mut draws.from(Source::VerseLoop),
+    );
+    let pre_chorus = harmony.pre_chorus.draw_by_fit(
+        |chords| drawn.fit(pre_chorus_fit, chords),
+        &mut draws.from(Source::PreChorusLoop),
+    );
+    let chorus = harmony.chorus.draw_by_fit(
+        |chords| drawn.fit(chorus_fit, chords),
+        &mut draws.from(Source::ChorusLoop),
+    );
+    let bridge = harmony.bridge.draw(&mut draws.from(Source::BridgeLoop));
     Loops {
-        verse: harmony.verse.draw_by_fit(
-            |chords| drawn.fit(verse_fit, chords),
-            &mut draws.from(Source::VerseLoop),
-        ),
-        pre_chorus: harmony.pre_chorus.draw_by_fit(
-            |chords| drawn.fit(pre_chorus_fit, chords),
-            &mut draws.from(Source::PreChorusLoop),
-        ),
-        chorus: harmony.chorus.draw_by_fit(
-            |chords| drawn.fit(chorus_fit, chords),
-            &mut draws.from(Source::ChorusLoop),
-        ),
-        bridge: harmony.bridge.draw(&mut draws.from(Source::BridgeLoop)),
+        verse: verse.to_vec(),
+        pre_chorus: pre_chorus.to_vec(),
+        chorus: chorus.to_vec(),
+        bridge: bridge.to_vec(),
         approach: harmony.approach,
+        own: own.clone(),
     }
 }
 
