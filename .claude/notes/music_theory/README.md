@@ -38,6 +38,7 @@ summary of any of it written for people.
 | --- | --- |
 | `SONG_STRUCTURE.md` | sections, forms, lengths, intros, endings, every join |
 | `HOOKS.md` | what a hook is, where hooks go, repetition and variation |
+| `HOOK_AND_CHORUS.md` | the hook against the rest of its chorus in notes: plans of lines, the six operations, pushes, the one odd detail, genres, a constructive writer's steps, and a professor's second opinion on the genres |
 | `MELODY.md` | how a melody is made and made interesting |
 | `PHRASING.md` | lines, each section's layout of them, density, stress, checks a program runs |
 | `HARMONY.md` | progressions, borrowed chords, chords across sections |
