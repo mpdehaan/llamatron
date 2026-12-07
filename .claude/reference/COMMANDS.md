@@ -100,10 +100,12 @@ make chains SCORE=output/corpus/joplin/kern/entertainer.krn   # development/chai
 make wizard-preview SEEDS="5 6 7"                # development/wizard_preview (llamatron-wizard-preview): a set of songs the song wizard
                                                  #   makes, one for each seed (1 to 4 where none is named), each subgenre's set written to
                                                  #   output/previews/song_wizard_design/, for listening before the wizard's page exists
-make hook-trial SUBGENRE=funk                    # development/wizard_preview: one song of a subgenre (sunshine where none is named) whose
-                                                 #   scenes each state one hook twice, most built with no score and a few chosen by the
-                                                 #   score, shuffled; written to output/previews/song_wizard_design/hook_trial.yml, its
-                                                 #   key to /tmp/claude/llamatron/demos/hook_trial_key.txt (WIZ-60.27)
+make chorus-trial SUBGENRE=funk                  # development/wizard_preview: one song of a subgenre (sunshine where none is named) whose
+                                                 #   scenes are each an eight-bar chorus over the same chords, by one of the competing
+                                                 #   ways of writing it on one of three seeds or by the wizard's own writer, over the
+                                                 #   drums, the bass and the guide's held chords, shuffled; written to
+                                                 #   output/previews/song_wizard_design/chorus_trial.yml, its key to
+                                                 #   /tmp/claude/llamatron/demos/chorus_trial_key.txt (WIZ-60.27)
 make analyze SET=examples/by_genre/blues/intersection_pact.yml PARTS=1   # development/scripts/analyze_songs.sh, running
                                                  #   development/song_analyzer (llamatron-song-analyzer): each song measured as heard,
                                                  #   section by section (mud, crowding, chords, the hook, distances between sections,
