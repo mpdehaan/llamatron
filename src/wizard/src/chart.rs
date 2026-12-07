@@ -53,6 +53,18 @@ pub enum Part {
     Ending,
 }
 
+/// Whether a section fades: not at all, in from quiet over its bars, or out to quiet over its bars.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Fade {
+    #[default]
+    Not,
+    In,
+    Out,
+}
+
+/// Every fade, in the order a person picks among them.
+pub const FADES: [Fade; 3] = [Fade::Not, Fade::In, Fade::Out];
+
 /// The kinds of section a person may give a section, in the order a song meets them.
 pub const PARTS: [Part; 7] = [
     Part::Intro,
@@ -98,6 +110,8 @@ pub struct Section {
     pub drums: Option<DrumShape>,
     /// How a person chose that the band enters the section, where chosen.
     pub enters: Option<Entry>,
+    /// Whether the section fades.
+    pub fade: Fade,
 }
 
 impl Section {
@@ -139,6 +153,8 @@ pub struct OwnSection {
     pub changes: ChosenChanges,
     /// How a person chose that the band enters the section, where chosen.
     pub enters: Option<Entry>,
+    /// Whether the section fades.
+    pub fade: Fade,
     /// The changes the wizard drew for the section as a returning verse when the form became a person's, kept so that
     /// the song does not change under an edit elsewhere; empty where the wizard draws them.
     pub drawn_changes: Vec<VerseChange>,
@@ -154,6 +170,7 @@ impl OwnSection {
             changes: ChosenChanges::default(),
             drawn_changes: Vec::new(),
             enters: None,
+            fade: Fade::Not,
         }
     }
 }
@@ -833,6 +850,7 @@ fn sections_of(form: &[OwnSection], loops: &Loops, context: &TuneContext<'_>) ->
             plays: own.plays.clone(),
             drums: own.drums,
             enters: own.enters,
+            fade: own.fade,
         });
     }
     sections

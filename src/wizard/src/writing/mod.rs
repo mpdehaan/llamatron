@@ -32,7 +32,7 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::file_format::{
-    SceneSetting, Section as SetSection, SongSetting, TrackSetting,
+    SceneSetting, Section as SetSection, SongSetting, TrackSetting, VelocitySetting,
 };
 use llamatron_names::generator_names::{
     ACCOMPANIMENT, BACKING_ORGAN, CHORDS_FROM, DRUMMER, LEAD_ORGAN, LOOSENESS, MUSICIAN, PHRASING,
@@ -50,7 +50,7 @@ use llamatron_strings::song_wizard::{
 
 use crate::band::{Accompaniment, Job, PlayerStyle, State};
 use crate::band_choices::BandMember;
-use crate::chart::{Chart, Part, Section};
+use crate::chart::{Chart, Fade, Part, Section};
 use crate::drums::DrumTrack;
 use crate::grid::Grid;
 use crate::last_chorus::{fitted_to_lead, last_chorus_place, Pitches};
@@ -210,6 +210,33 @@ impl SongWriter<'_> {
             .set_scene_value(index, SceneSetting::SCALE, Some(Data::text(&raised)));
     }
 
+    /// A fading section's scene: its loudness ramped from quiet to full over its bars, or from full to quiet.
+    fn fade_scene(&mut self, section: &Section, index: usize) {
+        let (start, end, over) = match section.fade {
+            Fade::Not => return,
+            Fade::In => (
+                VelocitySetting::IN_START,
+                VelocitySetting::IN_END,
+                VelocitySetting::IN_OVER,
+            ),
+            Fade::Out => (
+                VelocitySetting::OUT_START,
+                VelocitySetting::OUT_END,
+                VelocitySetting::OUT_OVER,
+            ),
+        };
+        let (from, to) = match section.fade {
+            Fade::Out => (FULL_LOUDNESS, FADED_LOUDNESS),
+            _ => (FADED_LOUDNESS, FULL_LOUDNESS),
+        };
+        let bars = Data::whole(section.bars() as i64);
+        self.builder
+            .set_scene_value(index, start, Some(Data::whole(from)));
+        self.builder
+            .set_scene_value(index, end, Some(Data::whole(to)));
+        self.builder.set_scene_value(index, over, Some(bars));
+    }
+
     /// The guide track, muted, the tune's track, the band's tracks in order, then the drum tracks.
     fn add_tracks(&mut self) -> Result<(), String> {
         self.add_pitched_track(MSG_WIZARD_CHORDS_TRACK, GUIDE_SOUND)?;
@@ -357,6 +384,7 @@ impl SongWriter<'_> {
         let scene = named(MSG_WIZARD_SCENE, &fills);
         let index = self.builder.add_scene(&scene, Some(kind))?;
         self.raise_key_from_the_last_chorus(place, index);
+        self.fade_scene(section, index);
         let spot = SceneSpot {
             index,
             scene: &scene,
@@ -867,6 +895,10 @@ pub fn subgenre_entry(chart: &Chart, place: usize) -> Option<Entry> {
     let join = join_after(chart, before)?;
     Some(Entry::of_fill(join.fill_size()))
 }
+
+/// A scene's loudness, as a percentage of its clips', at full and where a fade starts or ends (judgment).
+const FULL_LOUDNESS: i64 = 100;
+const FADED_LOUDNESS: i64 = 15;
 
 /// The drummer's bars through the section at a place, in its shape, building through its last bars where the next
 /// section enters on a build.

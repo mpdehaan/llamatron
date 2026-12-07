@@ -5,10 +5,11 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::{Scene, Song};
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::{Row, SectionKind, TrackSetting};
+use llamatron_names::file_format::{Row, SectionKind, TrackSetting, VelocitySetting};
 use llamatron_names::generator_names::{ACTIVITY, MUSICIAN};
 use llamatron_names::{fill, keys};
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
@@ -916,4 +917,42 @@ fn a_chorus_entered_on_a_stop_leaves_the_kick_alone_on_the_last_bars_first_beat_
         .pattern(&clip.first_pattern_name())
         .expect("the kick's pattern");
     assert_eq!(struck_in_last_bar(pattern), vec![0]);
+}
+
+#[test]
+fn a_section_picked_to_fade_out_ramps_its_scene_to_quiet_over_its_bars() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
+    let first_verse = numbered(SectionKind::VERSE, 1);
+    into_panel_at(&mut tracker, &first_verse, labels::MSG_WIZARD_FADES_LABEL);
+    let label = labels::MSG_WIZARD_FADES_LABEL;
+    assert_eq!(shown(&tracker, label), labels::MSG_WIZARD_FADE_NONE);
+    while shown(&tracker, label) != labels::MSG_WIZARD_FADE_OUT {
+        press(&mut tracker, &Keys::MORE);
+    }
+    let song = applied(&mut tracker);
+    let scene_name = named(
+        llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
+        &[
+            (fill::PART, SectionKind::VERSE.into()),
+            (fill::NUMBER, 1.into()),
+        ],
+    );
+    let verse = song
+        .scenes()
+        .iter()
+        .find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))
+        .expect("the first verse's scene");
+    let start = verse
+        .stored_value(VelocitySetting::OUT_START)
+        .and_then(Data::as_i64);
+    let end = verse
+        .stored_value(VelocitySetting::OUT_END)
+        .and_then(Data::as_i64);
+    assert!(start > end, "{start:?} falls to {end:?}");
+    let other = song
+        .scenes()
+        .iter()
+        .find(|scene| scene.name().as_deref() != Some(scene_name.as_str()))
+        .expect("another scene");
+    assert_eq!(other.stored_value(VelocitySetting::OUT_START), None);
 }
