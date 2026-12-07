@@ -280,5 +280,4 @@ pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: LEAD_GUITAR,
-    tune_transpose: 0,
 };

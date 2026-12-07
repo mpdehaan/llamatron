@@ -369,5 +369,4 @@ pub static SIXTIES_SOUL_PRESETS: Subgenre = Subgenre {
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: TUNE_GUITAR,
-    tune_transpose: 0,
 };

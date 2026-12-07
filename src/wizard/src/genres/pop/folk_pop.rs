@@ -330,5 +330,4 @@ pub static FOLK_POP_PRESETS: Subgenre = Subgenre {
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: TUNE_GUITAR,
-    tune_transpose: 0,
 };
