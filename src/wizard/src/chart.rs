@@ -15,8 +15,10 @@ use crate::band_choices::{BandMember, PlayerChoice};
 use crate::chorus_tune::ChorusTune;
 use crate::composition::Composition;
 use crate::draws::{Draws, Source};
+use crate::drums::{DrumFeel, FillStyle};
 use crate::energy::{Arc, EnergyPlan};
 use crate::form::{refrain_form, with_pre_choruses, FormSection};
+use crate::grid::Grid;
 use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopDraw, Loops};
 use crate::key_choice::{place_peak, PeakSearch, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
@@ -29,6 +31,7 @@ use crate::solo::SoloSetting;
 use crate::song_kind::SongKind;
 use crate::song_tunes::{song_tunes, SongForm};
 use crate::subgenre::{ScaleHarmony, Subgenre, TICKS_IN_A_BAR};
+use crate::swing::Swing;
 use crate::verse_tune::VerseTune;
 
 /// The bars the main idea spans.
@@ -148,6 +151,38 @@ pub struct Choices {
     players: Vec<PlayerChoice>,
     composition: Composition,
     chords: OwnChords,
+    drummer: DrummerChoice,
+}
+
+/// A person's choices about the drummer, each None where the subgenre's stands.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DrummerChoice {
+    pub grid: Option<Grid>,
+    pub swing: Option<Swing>,
+    pub feel: Option<DrumFeel>,
+    pub fills: Option<FillStyle>,
+}
+
+/// How the song's drummer and band play: the grid, the swing, the drummer's feel and fill style, a person's where
+/// chosen, else the subgenre's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Drummer {
+    pub grid: Grid,
+    pub swing: Swing,
+    pub feel: DrumFeel,
+    pub fills: FillStyle,
+}
+
+impl Drummer {
+    fn of(choices: &Choices) -> Drummer {
+        let (chosen, subgenre) = (choices.drummer, choices.subgenre);
+        Drummer {
+            grid: chosen.grid.unwrap_or(subgenre.grid),
+            swing: chosen.swing.unwrap_or(subgenre.swing),
+            feel: chosen.feel.unwrap_or(subgenre.drums.feel),
+            fills: chosen.fills.unwrap_or(subgenre.drums.fills),
+        }
+    }
 }
 
 impl Choices {
@@ -165,6 +200,7 @@ impl Choices {
             players: vec![PlayerChoice::default(); subgenre.players.len()],
             composition: Composition::default(),
             chords: OwnChords::default(),
+            drummer: DrummerChoice::default(),
         }
     }
 
@@ -245,6 +281,15 @@ impl Choices {
         self.composition = composition;
     }
 
+    /// A person's choices about the drummer.
+    pub fn drummer(&self) -> DrummerChoice {
+        self.drummer
+    }
+
+    pub fn set_drummer(&mut self, drummer: DrummerChoice) {
+        self.drummer = drummer;
+    }
+
     /// The chords a person chose for each kind of section.
     pub fn chords(&self) -> &OwnChords {
         &self.chords
@@ -264,6 +309,8 @@ pub struct Frame {
     pub key: &'static str,
     /// The key the last chorus rises to, where the song changes key.
     pub raised_key: Option<&'static str>,
+    /// How the drummer and band play.
+    pub drummer: Drummer,
     pub scale: KeyScale,
     pub chosen_scale: Option<ScaleType>,
 }
@@ -426,7 +473,7 @@ fn nearest_family(scale: ScaleType) -> KeyScale {
 fn form_of(choices: &Choices, kind: SongKind, scale: KeyScale, draws: &Draws) -> SongSections {
     let solo = SoloSetting {
         style: choices.subgenre.solo,
-        grid: choices.subgenre.grid,
+        grid: Drummer::of(choices).grid,
         scale,
     };
     if let Some(own) = &choices.form {
@@ -597,6 +644,7 @@ fn frame_of(choices: &Choices, scale: KeyScale, key: &'static str, draws: &Draws
         tempo: tempo_of(choices, draws),
         key,
         raised_key: choices.subgenre.key_change.drawn(key, draws),
+        drummer: Drummer::of(choices),
         scale,
         chosen_scale: choices.scale,
     }

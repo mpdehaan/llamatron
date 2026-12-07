@@ -13,6 +13,7 @@ use llamatron_names::{fill, keys};
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 use llamatron_strings::{labels, legends, marks, messages, named};
 use llamatron_wizard::genres::SUBGENRES;
+use llamatron_wizard::grid::{Grid, GRIDS};
 
 use super::names::arc_name;
 use crate::document::settings::named_in;
@@ -652,4 +653,38 @@ fn a_verses_chord_stepped_plays_in_every_verse_until_bksp_gives_it_back() {
     );
     press(&mut tracker, &Keys::CLEAR);
     assert_eq!(first_cell(&tracker, labels::MSG_WIZARD_CHORDS_LABEL), drawn);
+}
+
+#[test]
+fn a_grid_chosen_on_the_drums_panel_steps_the_made_songs_drums_until_bksp_gives_it_back() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_BAND_TAB);
+    go_to(&mut tracker, &[labels::MSG_WIZARD_DRUMS_NODE]);
+    go_right_to(&mut tracker, labels::MSG_WIZARD_FILLS_LABEL);
+    go_up_to(&mut tracker, labels::MSG_WIZARD_GRID_LABEL);
+    let label = labels::MSG_WIZARD_GRID_LABEL;
+    assert!(shown(&tracker, label).ends_with(&mark_of(Above::Subgenre)));
+    let choices = GRIDS.len() + 1;
+    for _ in 0..choices {
+        if shown(&tracker, label) == labels::MSG_WIZARD_GRID_TRIPLETS {
+            break;
+        }
+        press(&mut tracker, &Keys::MORE);
+    }
+    assert_eq!(shown(&tracker, label), labels::MSG_WIZARD_GRID_TRIPLETS);
+    press(&mut tracker, &Keys::CLEAR);
+    assert!(shown(&tracker, label).ends_with(&mark_of(Above::Subgenre)));
+    while shown(&tracker, label) != labels::MSG_WIZARD_GRID_TRIPLETS {
+        press(&mut tracker, &Keys::MORE);
+    }
+    let song = applied(&mut tracker);
+    let kick = llamatron_strings::song_wizard::MSG_WIZARD_KICK_TRACK;
+    let setlist = tracker.app.document.setlist();
+    let step = song
+        .scenes()
+        .iter()
+        .filter_map(|scene| scene.clip_slot(kick))
+        .filter_map(|clip| setlist.pattern(&clip.first_pattern_name()))
+        .find_map(|pattern| pattern.step_size());
+    let triplet = llamatron_math::Rational::new(1, Grid::Triplets.steps_in_a_bar() as i128);
+    assert_eq!(step, Some(triplet));
 }

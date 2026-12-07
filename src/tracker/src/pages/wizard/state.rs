@@ -13,7 +13,7 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_wizard::band::PlayerType;
 use llamatron_wizard::band_choices::PlayerChoice;
-use llamatron_wizard::chart::{Chart, Choices, OwnSection, Part};
+use llamatron_wizard::chart::{Chart, Choices, DrummerChoice, OwnSection, Part};
 use llamatron_wizard::composition::Composition;
 use llamatron_wizard::energy::Arc;
 use llamatron_wizard::form::FormSection;
@@ -149,6 +149,17 @@ impl WizardState {
 
     pub(super) fn set_player_type(&mut self, player: usize, player_type: Option<PlayerType>) {
         self.change_player(player, |choice| choice.player_type = player_type);
+    }
+
+    /// Sets one of a person's choices about the drummer, kept where `keep` puts it, or gives it back with None.
+    pub(super) fn set_drummer<T>(
+        &mut self,
+        keep: fn(&mut DrummerChoice, Option<T>),
+        value: Option<T>,
+    ) {
+        let mut drummer = self.choices.drummer();
+        keep(&mut drummer, value);
+        self.change(|choices| choices.set_drummer(drummer));
     }
 
     pub(super) fn set_sound(&mut self, player: usize, sound: Option<i64>) {
