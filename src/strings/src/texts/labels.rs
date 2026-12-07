@@ -279,6 +279,11 @@ pub const MSG_WIZARD_DOUBLE_OFF: &str = "own part";
 pub const MSG_WIZARD_SECTION_DRUMS_LABEL: &str = "Drums";
 /// How the band enters a section on the Form tab, and each way's name (252 A).
 pub const MSG_WIZARD_ENTERS_WITH_LABEL: &str = "Enters with";
+/// Whether a section fades on the Form tab, and each fade's name.
+pub const MSG_WIZARD_FADES_LABEL: &str = "Fades";
+pub const MSG_WIZARD_FADE_NONE: &str = "none";
+pub const MSG_WIZARD_FADE_IN: &str = "fade-in";
+pub const MSG_WIZARD_FADE_OUT: &str = "fade-out";
 pub const MSG_WIZARD_ENTRY_STRAIGHT_IN: &str = "straight in";
 pub const MSG_WIZARD_ENTRY_ONE_BEAT: &str = "one-beat fill";
 pub const MSG_WIZARD_ENTRY_TWO_BEAT: &str = "two-beat fill";

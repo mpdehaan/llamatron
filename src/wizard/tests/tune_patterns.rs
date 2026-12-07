@@ -9,7 +9,7 @@ use llamatron_music_theory::numeral::I;
 use llamatron_music_theory::tune::{
     eighths, TuneNote, TICKS_IN_AN_EIGHTH, TICKS_IN_A_SIXTEENTH, TICKS_IN_A_TRIPLET_EIGHTH,
 };
-use llamatron_wizard::chart::{Part, Section};
+use llamatron_wizard::chart::{Fade, Part, Section};
 use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
 use llamatron_wizard::writing::tune::tune_pattern;
 
@@ -40,6 +40,7 @@ fn one_bar_with_second_note_at(ticks: usize) -> Section {
         plays: Vec::new(),
         drums: None,
         enters: None,
+        fade: Fade::Not,
     }
 }
 

@@ -1,17 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A section's Enters with field on the song wizard's Form tab (252 A): how the band crosses into the section, the
-//! fill the join asks for until a person picks another, Bksp giving it back. The song's first section has none.
+//! A section's joins on the song wizard's Form tab: Enters with (252 A), how the band crosses into the section, the
+//! fill the join asks for until a person picks another, Bksp giving it back, which the song's first section has none
+//! of; and Fades, whether the section fades in or out.
 
 use llamatron_strings::labels;
-use llamatron_wizard::chart::Chart;
+use llamatron_wizard::chart::{Chart, Fade, FADES};
 use llamatron_wizard::writing::fills::{Entry, ENTRIES};
 use llamatron_wizard::writing::subgenre_entry;
 
 use super::marked_choice::MarkedChoice;
 use super::SharedState;
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::widgets::controls::from_above::Above;
 
 fn entry_name(entry: Entry) -> String {
@@ -66,5 +67,45 @@ pub(super) fn entry_field(state: &SharedState, chart: &Chart, place: usize) -> O
     .field()
     .on_change(move |_, edit| choose_entry(&changed, place, edit))
     .on_clear(move |_| give_back_entry(&cleared, place));
+    Some(field)
+}
+
+fn fade_name(fade: Fade) -> &'static str {
+    match fade {
+        Fade::Not => labels::MSG_WIZARD_FADE_NONE,
+        Fade::In => labels::MSG_WIZARD_FADE_IN,
+        Fade::Out => labels::MSG_WIZARD_FADE_OUT,
+    }
+}
+
+/// The fade a person picked, by its name, kept on the section at a place.
+fn choose_fade(state: &SharedState, place: usize, edit: &Edit) {
+    let Edit::Choice(chosen) = edit else { return };
+    let Some(picked) = FADES
+        .iter()
+        .copied()
+        .find(|fade| fade_name(*fade) == chosen)
+    else {
+        return;
+    };
+    state
+        .borrow_mut()
+        .change_section(place, |own| own.fade = picked);
+}
+
+/// The Fades field of the section at a place.
+pub(super) fn fade_field(state: &SharedState, chart: &Chart, place: usize) -> Option<Field> {
+    let fade = chart.sections.get(place)?.fade;
+    let changed = state.clone();
+    let field = Field::choice(ChoiceField {
+        label: labels::MSG_WIZARD_FADES_LABEL,
+        choices: FADES
+            .iter()
+            .map(|fade| fade_name(*fade).to_string())
+            .collect(),
+        current: fade_name(fade),
+        ..ChoiceField::default()
+    })
+    .on_change(move |_, edit| choose_fade(&changed, place, edit));
     Some(field)
 }
