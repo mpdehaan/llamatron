@@ -97,7 +97,7 @@ const fn line(role: Role, ending: Ending) -> PlannedLine {
 }
 
 /// A plan of a chorus's four lines.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LinePlan {
     StatementRestatementDepartureReturn,
     HookEveryLine,

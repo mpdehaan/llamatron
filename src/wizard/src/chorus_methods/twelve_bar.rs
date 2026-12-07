@@ -29,7 +29,7 @@ const RIFF_BARS: usize = 1;
 const STATEMENTS_IN_A_LINE: usize = BARS_IN_A_LINE / RIFF_BARS;
 
 /// A form of the twelve-bar's tune.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum TwelveBarForm {
     SungLines,
     RiffChorus,
