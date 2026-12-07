@@ -86,14 +86,22 @@ pub enum Arrival {
     Other,
 }
 
-/// A join between two sections: the part that ends, the part that follows, how the loudness moves, and whether the
-/// last chorus follows.
+/// Whether a song's choruses are twelve-bar choruses, which turn around into each other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Choruses {
+    TwelveBar,
+    Other,
+}
+
+/// A join between two sections: the part that ends, the part that follows, how the loudness moves, whether the
+/// last chorus follows, and whether the choruses are twelve-bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Join {
     pub from: Part,
     pub to: Part,
     pub loudness: Loudness,
     pub arrival: Arrival,
+    pub choruses: Choruses,
 }
 
 impl Join {
@@ -101,6 +109,9 @@ impl Join {
     pub fn fill_size(self) -> Option<FillSize> {
         if self.to == Part::Ending {
             return Some(FillSize::OneBar);
+        }
+        if self.is_a_turnaround() {
+            return Some(FillSize::OneBeat);
         }
         if self.from == Part::Chorus {
             return is_a_detour(self.to).then_some(FillSize::TwoBeats);
@@ -115,6 +126,17 @@ impl Join {
             return Some(into_a_chorus_from(self.from));
         }
         (self.loudness == Loudness::Rising).then_some(FillSize::OneBeat)
+    }
+}
+
+impl Join {
+    /// Whether the join turns one twelve-bar chorus around into the next, as the blues drummer does on bar 12 (the
+    /// drumming styles), whatever the loudness.
+    pub fn is_a_turnaround(self) -> bool {
+        self.choruses == Choruses::TwelveBar
+            && self.from == Part::Chorus
+            && self.to == Part::Chorus
+            && self.arrival == Arrival::Other
     }
 }
 
@@ -150,6 +172,8 @@ pub enum Fill {
     SnareWithFloorTom,
     /// Funk's fill: one beat of snare, loud, ghost, plain, loud.
     SnareAlone,
+    /// The twelve-bar turnaround: the snare on the beat's steps, the floor tom on its last.
+    Turnaround,
 }
 
 const FILLS: [Fill; 2] = [Fill::SnareIntoToms, Fill::DownTheToms];
@@ -181,7 +205,7 @@ impl Fill {
             Fill::DownTheToms if whole_bar => &DOWN_THE_TOMS_BAR,
             Fill::DownTheToms => &DOWN_THE_TOMS,
             Fill::SnareWithFloorTom => &SNARE_WITH_FLOOR_TOM,
-            Fill::SnareAlone => &SNARE_ALONE,
+            Fill::SnareAlone | Fill::Turnaround => &SNARE_ALONE,
         }
     }
 
@@ -257,6 +281,11 @@ fn stroke_at(
         let on_a_beat = place.is_multiple_of(grid.steps_in_a_beat());
         let drives = played.size == FillSize::OneBar && on_a_beat;
         return drives.then_some(Stroke::struck(Sound::Drum(KICK), strength));
+    }
+    let last_step = place + 1 == grid.steps_in_a_bar();
+    if played.fill == Fill::Turnaround && last_step {
+        return (track == DrumTrack::Toms)
+            .then_some(Stroke::struck(Sound::Drum(LOW_TOM), strength));
     }
     let pieces = played.fill.pieces(played.size);
     let index = pieces.len() + eighth - EIGHTHS_IN_A_BAR;
