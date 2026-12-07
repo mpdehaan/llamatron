@@ -15,6 +15,7 @@ and the documents.
 | RW1 | Full sentences | Every rule MUST be one or more full sentences, in a row of a table under its id and a short title. A rule MUST NOT be a list of phrases under a title. |
 | RW2 | Who acts | Each sentence of a rule MUST name who or what acts (Claude, a function, a page, a test), and MUST use MUST, MUST NOT, SHOULD or MAY. A sentence that only states a fact or gives a reason MAY stand without one of those words. |
 | RW3 | Rewording | When Claude shortens or rewords a rule, the rule MUST keep its meaning and its strength, and MUST still meet `RW1` and `RW2`. |
+| RW4 | In order | The rows of every table of rules MUST stand in the order of their ids: by prefix in the order the table first uses it, then by number, so that `A10` follows `A9` and comes before `A11`. Claude MUST put a new rule in its place by id, and MUST NOT add it at the end or beside the rule it relates to. |
 
 ## Mandates
 

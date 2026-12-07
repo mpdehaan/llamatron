@@ -31,11 +31,11 @@ and drawing is in `.claude/rules/UX_DRAWING.md`, which Claude MUST read before a
 | --- | --- | --- |
 | G1 | `move` | The legend MUST call every cursor motion `move`, whichever arrows do it. Where all four arrows move, the legend MUST show one entry, `←↑↓→ move`. In Move mode the legend MUST call the arrows `carry`, because they move a thing and not the cursor. |
 | G2 | Order | A legend MUST list ESC, then the arrows, then the keys the page has in all modes, then the rest. A key that acts on a step MUST say so in full: `insert step`, `remove step`, `insert cell`, `remove cell`. A legend MUST list only the keys that do something where the cursor is. Every legend and F1's list MUST fit 80x24. |
-| G7 | Legend height | A page whose legend takes a second row in any state MUST keep room for two rows in every state, so that the page never changes height. One row SHOULD be preferred. |
 | G3 | Reverse video | Reverse video MUST be used only for things that act: key labels and buttons. An edited or chosen value MUST be marked only with the cursor's `❯`. Where lists stand side by side, as on the Chord dialog, each list's chosen value MUST be marked `•` while the cursor is in another list. The mark and the value's text MUST be in the cursor's azure wherever the cursor is. |
 | G4 | Capitals | OK, YES, NO, CANCEL, ENTER and ESC MUST be written in capitals everywhere: buttons, legends, help, messages, documents. |
 | G5 | Marks | An on toggle MUST be `▣` and an off toggle `□`. A step grid's off cell MUST be blank. A mark that only reports (`● unsaved`) MUST NOT look like a toggle. `■` MUST be the stop mark and `▶` the play mark; neither MAY be the cursor's mark. A cell that cannot take a value MUST show a light `/`. Bars MUST be drawn with block characters. |
 | G6 | The page's name | A page's colored strip MUST name the page, in a color that reads against the strip's. The header's first line MUST NOT repeat the page's name. |
+| G7 | Legend height | A page whose legend takes a second row in any state MUST keep room for two rows in every state, so that the page never changes height. One row SHOULD be preferred. |
 
 ## Lists and Move mode
 
