@@ -248,11 +248,11 @@ pub const MSG_WIZARD_ARC_PEAK_AND_QUIET_CLOSE: &str = "a peak and a quiet close"
 pub const MSG_WIZARD_ARC_SWELL_AND_FADE: &str = "a swell and a fade";
 pub const MSG_WIZARD_ARC_LEVEL: &str = "level";
 /// The kinds of player, as the Type field names them.
-pub const MSG_WIZARD_TYPE_ANCHORS: &str = "the one who anchors";
-pub const MSG_WIZARD_TYPE_BUSY: &str = "the busy one";
-pub const MSG_WIZARD_TYPE_MELODIC: &str = "the melodic one";
-pub const MSG_WIZARD_TYPE_LEAVES_MOST_OUT: &str = "the one who leaves most out";
-pub const MSG_WIZARD_TYPE_SHOWS_OFF: &str = "the one who shows off";
+pub const MSG_WIZARD_TYPE_ANCHORS: &str = "anchoring";
+pub const MSG_WIZARD_TYPE_BUSY: &str = "syncopated";
+pub const MSG_WIZARD_TYPE_MELODIC: &str = "melodic";
+pub const MSG_WIZARD_TYPE_LEAVES_MOST_OUT: &str = "sparse";
+pub const MSG_WIZARD_TYPE_SHOWS_OFF: &str = "virtuosic";
 /// The jobs of a band's players, as the Band panel lists them.
 pub const MSG_WIZARD_JOB_CHORDS: &str = "the chords";
 pub const MSG_WIZARD_JOB_COLOR: &str = "a color";
