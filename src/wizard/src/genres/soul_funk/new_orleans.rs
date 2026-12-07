@@ -129,11 +129,12 @@ static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 55.0), share(Arc::Leve
 const COWBELL: (Drum, Beats) = (Drum::Cowbell, [L, N, S, N, P, N, S, N]);
 
 /// The drummer: the snare on two and four with the cowbell, then the template's second-line snare, then the hats in
-/// quarters over it, then the ride.
+/// quarters over it, then the ride, the kick on one and three throughout (the drumming research, corrected: the second
+/// line's kick on one and three, its heavy fourth beat every other bar waiting for a figure of two bars).
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, P, N, N, P, N],
+            kick: [L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
             backbeat_beats: [N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
@@ -141,7 +142,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[COWBELL],
         },
         DrumBar {
-            kick: [L, N, N, P, N, N, P, N],
+            kick: [L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
             backbeat_beats: [L, S, S, L, S, L, P, S],
             cymbal: Drum::ClosedHat,
@@ -149,7 +150,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[COWBELL],
         },
         DrumBar {
-            kick: [L, N, N, P, N, N, P, N],
+            kick: [L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
             backbeat_beats: [L, S, S, L, S, L, P, S],
             cymbal: Drum::ClosedHat,
@@ -157,7 +158,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[COWBELL],
         },
         DrumBar {
-            kick: [L, N, N, P, L, N, P, N],
+            kick: [L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
             backbeat_beats: [L, S, S, L, S, L, P, S],
             cymbal: Drum::Ride,

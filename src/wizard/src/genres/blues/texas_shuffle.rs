@@ -107,7 +107,8 @@ static ARCS: [Share<Arc>; 2] = [
 ];
 
 /// The drummer: the hats in a plain shuffle, then the template's both hands, the ride over ghost notes on the snare,
-/// then the kick on every beat under it, then the hats half open with the ghosts.
+/// then the kick on one and three with a soft pickup before each under it, then the hats half open with the ghosts (the
+/// drumming research: the Texas shuffle leans on one and three).
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
@@ -127,7 +128,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[],
         },
         DrumBar {
-            kick: [L, P, L, P, L, P, L, P],
+            kick: [L, N, N, S, L, N, N, S],
             backbeat: Drum::Snare,
             backbeat_beats: [S, S, L, S, S, S, L, S],
             cymbal: Drum::Ride,
@@ -135,7 +136,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[],
         },
         DrumBar {
-            kick: [L, P, L, P, L, P, L, P],
+            kick: [L, N, N, S, L, N, N, S],
             backbeat: Drum::Snare,
             backbeat_beats: [S, S, L, S, S, S, L, S],
             cymbal: Drum::OpenHat,
