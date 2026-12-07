@@ -98,11 +98,24 @@ pub enum LinePlan {
     VerseWithRefrain,
     /// A verse whose second and fourth lines are the refrain.
     LineRefrainLineRefrain,
+    /// A verse of a line and its answer, twice, never closing.
+    VerseLineAndAnswer,
+    /// A verse of two pairs: a line and the line again, then another line and its answer, never closing.
+    VerseTwoPairs,
+    /// A verse of one line said four times, turning the last time: only with a busy band under it.
+    VerseOneLineTurning,
 }
 
 /// The plans of a verse that carries the song's refrain.
 pub const REFRAIN_PLANS: [LinePlan; 2] =
     [LinePlan::VerseWithRefrain, LinePlan::LineRefrainLineRefrain];
+
+/// The plans of a verse written against its chorus.
+pub const VERSE_PLANS: [LinePlan; 3] = [
+    LinePlan::VerseLineAndAnswer,
+    LinePlan::VerseTwoPairs,
+    LinePlan::VerseOneLineTurning,
+];
 
 /// The plans of a chorus.
 pub const LINE_PLANS: [LinePlan; 8] = [
@@ -177,6 +190,24 @@ const LINE_REFRAIN_LINE_REFRAIN: [PlannedLine; LINES] = [
     line(Role::AnswerAgain, Ending::Open),
     line(Role::FromHook(&[Operation::Exact]), Ending::Closed),
 ];
+const VERSE_LINE_AND_ANSWER: [PlannedLine; LINES] = [
+    line(Role::Hook, Ending::Open),
+    line(Role::Answer, Ending::Half),
+    line(Role::FromHook(&[Operation::Exact]), Ending::Open),
+    line(Role::AnswerAgain, Ending::Open),
+];
+const VERSE_TWO_PAIRS: [PlannedLine; LINES] = [
+    line(Role::Hook, Ending::Open),
+    line(Role::FromHook(&[Operation::Exact]), Ending::Half),
+    line(Role::Answer, Ending::Open),
+    line(Role::AnswerAgain, Ending::Open),
+];
+const VERSE_ONE_LINE_TURNING: [PlannedLine; LINES] = [
+    line(Role::Hook, Ending::Open),
+    line(Role::FromHook(&[Operation::Exact]), Ending::Open),
+    line(Role::FromHook(&[Operation::Exact]), Ending::Open),
+    line(Role::FromHook(&[Operation::HeadKeptNewTail]), Ending::Open),
+];
 const CHANT: [PlannedLine; LINES] = [
     line(Role::Chant, Ending::Open),
     line(Role::ChantTurned, Ending::Open),
@@ -198,6 +229,9 @@ impl LinePlan {
             LinePlan::Chant => CHANT,
             LinePlan::VerseWithRefrain => VERSE_WITH_REFRAIN,
             LinePlan::LineRefrainLineRefrain => LINE_REFRAIN_LINE_REFRAIN,
+            LinePlan::VerseLineAndAnswer => VERSE_LINE_AND_ANSWER,
+            LinePlan::VerseTwoPairs => VERSE_TWO_PAIRS,
+            LinePlan::VerseOneLineTurning => VERSE_ONE_LINE_TURNING,
         }
     }
 

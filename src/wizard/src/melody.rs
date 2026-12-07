@@ -16,6 +16,7 @@ use crate::draws::{Draws, Source};
 use crate::main_idea::shape::nearest_tone;
 use crate::main_idea::MainIdea;
 use crate::subgenre::TICKS_IN_A_BAR;
+use crate::verse_tune::VerseTune;
 
 /// The bars of a line of the tune, and the lines a statement of the hook and its answer take together.
 const LINE_BARS: usize = 2;
@@ -51,6 +52,8 @@ pub struct TuneContext<'c> {
     pub draws: &'c Draws,
     /// The song's one chorus tune, where its kind has a chorus of its own.
     pub chorus: Option<&'c ChorusTune>,
+    /// The song's verse tune, written against its chorus, where it has one.
+    pub verse: Option<&'c VerseTune>,
 }
 
 impl<'c> TuneContext<'c> {
@@ -63,7 +66,13 @@ impl<'c> TuneContext<'c> {
             main_idea,
             draws,
             chorus,
+            verse: None,
         }
+    }
+
+    /// The context with the song's verse tune.
+    pub fn with_verse(self, verse: Option<&'c VerseTune>) -> TuneContext<'c> {
+        TuneContext { verse, ..self }
     }
 }
 
@@ -82,6 +91,11 @@ pub fn tune_of(part: Part, chords: &[Numeral], context: &TuneContext<'_>) -> Vec
             main_tune_over(context, part, chords.len()).unwrap_or_else(|| chorus_tune(chords, idea))
         }
         Part::Verse => main_tune_over(context, part, chords.len())
+            .or_else(|| {
+                context
+                    .verse
+                    .and_then(|verse| verse.over_bars(chords.len()))
+            })
             .unwrap_or_else(|| reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK)),
         Part::PreChorus => reciting_tune(
             chords,

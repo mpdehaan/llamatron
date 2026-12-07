@@ -18,6 +18,7 @@ use crate::form::Form;
 use crate::riff::RiffStyle;
 use crate::shares::Shares;
 use crate::song_kind::SongKind;
+use crate::verse_tune::Thread;
 
 /// The bars of a phrase: every chord loop is a whole number of phrases, four bars in most styles and twelve in the
 /// blues.
@@ -63,6 +64,9 @@ pub struct Subgenre {
     pub chorus_plans: Shares<LinePlan>,
     /// The plans of the style's verses that carry a refrain, where a song is a verse with a refrain.
     pub refrain_plans: Shares<LinePlan>,
+    /// The plans of the style's verses written against a chorus, and the one thread a verse borrows from the hook.
+    pub verse_plans: Shares<LinePlan>,
+    pub thread: Thread,
     /// The forms of the style's twelve-bar choruses, where a song is a twelve-bar.
     pub twelve_bar_forms: Shares<TwelveBarForm>,
     /// The style's riff, where its first hook is a riff or a groove written first (WIZ-59.54).

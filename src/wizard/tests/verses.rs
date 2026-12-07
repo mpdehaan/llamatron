@@ -1,0 +1,119 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A verse written against its chorus, in songs of the styles whose songs have a chorus of their own: it has at least
+//! 1.3 times the chorus's notes a bar, no line of it ends home, and where no pre-chorus comes between, its last note is
+//! a step from the chorus's first strong note or degree 5 beneath it, handing off.
+
+use llamatron_music_theory::tune::TuneNote;
+use llamatron_names::genre_names::{ARENA_ROCK, PUNK, ROCK};
+use llamatron_wizard::chart::{Chart, Choices, Part};
+use llamatron_wizard::chorus_methods::lines::{LINES, LINE_TICKS, STRONG_BEAT_TICKS};
+use llamatron_wizard::genres::presets_of;
+use llamatron_wizard::subgenre::Subgenre;
+
+const SEEDS: [i64; 6] = [1, 2, 3, 5, 8, 13];
+const HOME_DEGREE: i64 = 1;
+const HAND_OFF_DEGREE: i64 = 5;
+const BUSIER_BY: f64 = 1.3;
+
+fn charts() -> Vec<Chart> {
+    let styles: Vec<&'static Subgenre> = [ARENA_ROCK, PUNK]
+        .iter()
+        .filter_map(|name| presets_of(ROCK, name))
+        .collect();
+    let mut charts = Vec::new();
+    for subgenre in styles {
+        charts.extend(SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))));
+    }
+    charts
+}
+
+/// The tune of the first section of a part.
+fn first_tune(chart: &Chart, part: Part) -> Option<&Vec<TuneNote>> {
+    chart
+        .sections
+        .iter()
+        .find(|section| section.part == part)
+        .map(|section| &section.tune)
+}
+
+fn notes_a_bar(tune: &[TuneNote], bars: usize) -> f64 {
+    tune.len() as f64 / bars.max(1) as f64
+}
+
+#[test]
+fn a_verse_is_busier_than_its_chorus() {
+    for chart in charts() {
+        let (Some(verse), Some(chorus)) = (chart.verse.as_ref(), chart.chorus.as_ref()) else {
+            continue;
+        };
+        let bars = chorus.bars;
+        let busier =
+            notes_a_bar(&verse.notes, bars) >= notes_a_bar(&chorus.notes, bars) * BUSIER_BY;
+        assert!(
+            busier,
+            "{}: {} against {}",
+            chart.subgenre.name,
+            verse.notes.len(),
+            chorus.notes.len()
+        );
+    }
+}
+
+#[test]
+fn no_line_of_a_verse_ends_home() {
+    for chart in charts() {
+        let Some(verse) = chart.verse.as_ref() else {
+            continue;
+        };
+        for line in 0..LINES {
+            let last = verse
+                .notes
+                .iter()
+                .rfind(|note| note.start / LINE_TICKS == line);
+            assert_ne!(
+                last.map(|note| note.degree()),
+                Some(HOME_DEGREE),
+                "{}, line {line}",
+                chart.subgenre.name
+            );
+        }
+    }
+}
+
+#[test]
+fn a_verse_hands_off_to_its_chorus() {
+    for chart in charts() {
+        let leads_into = chart
+            .sections
+            .iter()
+            .any(|section| section.part == Part::PreChorus);
+        let (Some(verse), Some(chorus)) = (
+            first_tune(&chart, Part::Verse),
+            first_tune(&chart, Part::Chorus),
+        ) else {
+            continue;
+        };
+        if leads_into || chart.verse.is_none() {
+            continue;
+        }
+        let target = chorus
+            .iter()
+            .find(|note| note.start.is_multiple_of(STRONG_BEAT_TICKS));
+        let last = verse.last();
+        assert!(
+            hands_off(last, target),
+            "{}: {last:?} into {target:?}",
+            chart.subgenre.name
+        );
+    }
+}
+
+/// Whether a verse's last note hands off to the chorus's first strong note: a step from it, or degree 5.
+fn hands_off(last: Option<&TuneNote>, target: Option<&TuneNote>) -> bool {
+    let (Some(last), Some(target)) = (last, target) else {
+        return false;
+    };
+    (last.step - target.step).abs() == 1 || last.degree() == HAND_OFF_DEGREE
+}

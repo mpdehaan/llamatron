@@ -34,6 +34,7 @@ use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{G, L, N, P, S};
+use crate::verse_tune::Thread;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const GUITAR: i64 = 28;
@@ -225,6 +226,9 @@ static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] = [
     share(TwelveBarForm::SungLines, 40.0),
 ];
 
+/// The plans of the style's verses, with shares (judgment, from the subgenre research).
+static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
+
 pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: TEXAS_SHUFFLE,
@@ -238,6 +242,8 @@ pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
     chorus_writer: ChorusWriter::StockFigures,
     chorus_plans: Shares::new(&CHORUS_PLANS),
     refrain_plans: Shares::new(&REFRAIN_PLANS),
+    verse_plans: Shares::new(&VERSE_PLANS),
+    thread: Thread::SameFigureThinner,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

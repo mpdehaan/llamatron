@@ -24,6 +24,7 @@ pub mod shares;
 pub mod song_kind;
 pub mod subgenre;
 pub mod touch;
+pub mod verse_tune;
 pub mod writing;
 
 use llamatron_model::objects::setlist::Setlist;
