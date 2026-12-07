@@ -611,3 +611,35 @@ fn another_take_on_notes_written_by_hand_asks_before_rewriting_them() {
     );
     assert_eq!(Screen::of(&tracker).dialog_title(), Some(question));
 }
+
+/// The first word of a row's shown value: the first cell's.
+fn first_cell(tracker: &Tracker, label: &str) -> String {
+    shown(tracker, label)
+        .split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .to_string()
+}
+
+#[test]
+fn a_verses_chord_stepped_plays_in_every_verse_until_bksp_gives_it_back() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
+    let first_verse = numbered(SectionKind::VERSE, 1);
+    into_panel_at(&mut tracker, &first_verse, labels::MSG_WIZARD_CHORDS_LABEL);
+    let drawn = first_cell(&tracker, labels::MSG_WIZARD_CHORDS_LABEL);
+    press(&mut tracker, &Keys::MORE);
+    let chosen = first_cell(&tracker, labels::MSG_WIZARD_CHORDS_LABEL);
+    assert_ne!(chosen, drawn);
+    let screen = Screen::of(&tracker);
+    assert!(screen.has_key_labeled(&Keys::CLEAR, legends::MSG_FROM_SUBGENRE_WHAT));
+    press(&mut tracker, &Keys::ESCAPE_TO_LIST);
+    let second = 2;
+    let second_verse = numbered(SectionKind::VERSE, second);
+    into_panel_at(&mut tracker, &second_verse, labels::MSG_WIZARD_CHORDS_LABEL);
+    assert_eq!(
+        first_cell(&tracker, labels::MSG_WIZARD_CHORDS_LABEL),
+        chosen
+    );
+    press(&mut tracker, &Keys::CLEAR);
+    assert_eq!(first_cell(&tracker, labels::MSG_WIZARD_CHORDS_LABEL), drawn);
+}
