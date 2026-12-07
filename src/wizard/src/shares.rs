@@ -40,6 +40,23 @@ impl<T> Shares<T> {
         &self.entries[place].value
     }
 
+    /// One choice drawn by its weight times how well it fits, so that a choice that fits better is likelier and every
+    /// choice stays possible; the same as a plain draw where every choice fits alike.
+    pub fn draw_by_fit(
+        &self,
+        fit: impl Fn(&T) -> f64,
+        generator: &mut MersenneTwister,
+    ) -> &'static T {
+        let weights: Vec<f64> = self
+            .entries
+            .iter()
+            .map(|share| share.weight * fit(&share.value))
+            .collect();
+        let drawn = generator.choices_places(weights.len(), Some(&weights), 1);
+        let place = drawn.first().copied().unwrap_or(0);
+        &self.entries[place].value
+    }
+
     /// One choice drawn by weight from those allowed; None where none is.
     pub fn draw_among(
         &self,

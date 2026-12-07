@@ -17,7 +17,7 @@ use crate::composition::Composition;
 use crate::draws::{Draws, Source};
 use crate::energy::{Arc, EnergyPlan};
 use crate::form::{refrain_form, FormSection};
-use crate::harmony::{chords_of, Loops};
+use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopDraw, Loops};
 use crate::key_choice::{place_peak, PeakSearch, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::{solo_line, tune_of, TuneContext};
@@ -273,8 +273,8 @@ impl Chart {
     pub fn write(choices: &Choices) -> Chart {
         let draws = Draws::new(choices.seed);
         let harmony = harmony_of(choices, &draws);
-        let loops = loops_of(harmony, &draws);
         let kind = *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind));
+        let loops = loops_of(harmony, kind, &draws);
         let form = form_of(choices, kind, &draws);
         let song = SongForm::new(choices, &form, harmony.scale, kind);
         let tunes = song_tunes(&song, &loops, &draws);
@@ -407,14 +407,24 @@ fn placement_of(
     place_peak(&search, &mut draws.from(Source::Key))
 }
 
-/// The loops of each kind of section, drawn from the scale's, and the chord that sets a chorus up.
-fn loops_of(harmony: &'static ScaleHarmony, draws: &Draws) -> Loops {
+/// The loops of each kind of section, drawn from the scale's, and the chord that sets a chorus up. In a song with a
+/// chorus of its own, the verse's, pre-chorus's and chorus's loops are drawn by how well each fits its section's job
+/// (WIZ-59.60); other kinds of song keep their loops' own weights.
+fn loops_of(harmony: &'static ScaleHarmony, kind: SongKind, draws: &Draws) -> Loops {
+    let drawn = LoopDraw::for_kind(kind);
     Loops {
-        verse: harmony.verse.draw(&mut draws.from(Source::VerseLoop)),
-        pre_chorus: harmony
-            .pre_chorus
-            .draw(&mut draws.from(Source::PreChorusLoop)),
-        chorus: harmony.chorus.draw(&mut draws.from(Source::ChorusLoop)),
+        verse: harmony.verse.draw_by_fit(
+            |chords| drawn.fit(verse_fit, chords),
+            &mut draws.from(Source::VerseLoop),
+        ),
+        pre_chorus: harmony.pre_chorus.draw_by_fit(
+            |chords| drawn.fit(pre_chorus_fit, chords),
+            &mut draws.from(Source::PreChorusLoop),
+        ),
+        chorus: harmony.chorus.draw_by_fit(
+            |chords| drawn.fit(chorus_fit, chords),
+            &mut draws.from(Source::ChorusLoop),
+        ),
         bridge: harmony.bridge.draw(&mut draws.from(Source::BridgeLoop)),
         approach: harmony.approach,
     }

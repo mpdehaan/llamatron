@@ -5,9 +5,10 @@
 //! loop, the intro the chorus's, the solo the verse's; a section that leads into a chorus ends on the approach chord,
 //! so that the chorus arrives at home; the ending holds the home chord.
 
-use llamatron_music_theory::numeral::{Numeral, I};
+use llamatron_music_theory::numeral::{Numeral, I, V};
 
 use crate::chart::Part;
+use crate::song_kind::SongKind;
 use crate::subgenre::ChordLoop;
 
 /// The loops a song's sections draw on, and the chord that sets a chorus up.
@@ -38,4 +39,69 @@ pub fn chords_of(part: Part, bars: usize, next: Option<Part>, loops: &Loops) -> 
 /// A loop repeated to fill a number of bars.
 fn repeated(chord_loop: ChordLoop, bars: usize) -> Vec<Numeral> {
     chord_loop.iter().copied().cycle().take(bars).collect()
+}
+
+/// How a song's loops are drawn: by how well each fits its section's job, in a song with a chorus of its own, or by
+/// their weights alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoopDraw {
+    ByJob,
+    ByWeight,
+}
+
+impl LoopDraw {
+    pub fn for_kind(kind: SongKind) -> LoopDraw {
+        if kind.has_chorus() {
+            LoopDraw::ByJob
+        } else {
+            LoopDraw::ByWeight
+        }
+    }
+
+    /// How well a loop fits, as this way of drawing weighs it.
+    pub fn fit(self, fit: fn(&ChordLoop) -> f64, chords: &ChordLoop) -> f64 {
+        match self {
+            LoopDraw::ByJob => fit(chords),
+            LoopDraw::ByWeight => 1.0,
+        }
+    }
+}
+
+/// How much likelier a verse loop that holds no dominant chord is, and a chorus loop that starts on the home chord, and
+/// how much less likely a pre-chorus loop that touches the home chord (judgment, after de Clercq 2017: verses on the
+/// tonic in 47% of their bars, choruses in 39%; Nobile 2022: the verse static on the home chord, the pre-chorus moving
+/// away toward the dominant, the chorus arriving).
+const VERSE_WITHOUT_THE_DOMINANT: f64 = 2.0;
+const CHORUS_ON_HOME: f64 = 3.0;
+const PRE_CHORUS_AT_HOME: f64 = 0.25;
+
+/// How well a verse loop fits its job in a song with a chorus: the more of its bars on the home chord the better, and
+/// better without the dominant, so that the verse stays put.
+pub fn verse_fit(chords: &ChordLoop) -> f64 {
+    let at_home = chords.iter().filter(|chord| chord.is_home()).count() as f64;
+    let share = at_home / chords.len().max(1) as f64;
+    let dominant_fit = if chords.contains(&V) {
+        1.0
+    } else {
+        VERSE_WITHOUT_THE_DOMINANT
+    };
+    (1.0 + share) * dominant_fit
+}
+
+/// How well a pre-chorus loop fits its job: away from the home chord, so that the chorus arrives there.
+pub fn pre_chorus_fit(chords: &ChordLoop) -> f64 {
+    if chords.contains(&I) {
+        PRE_CHORUS_AT_HOME
+    } else {
+        1.0
+    }
+}
+
+/// How well a chorus loop fits its job: starting on the home chord, the arrival.
+pub fn chorus_fit(chords: &ChordLoop) -> f64 {
+    if chords.first().is_some_and(|chord| chord.is_home()) {
+        CHORUS_ON_HOME
+    } else {
+        1.0
+    }
 }
