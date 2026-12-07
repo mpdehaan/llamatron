@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song wizard's Form tab: a tree of the song, a node a section with its bars and its Energy, and `+ (New)`,
 //! beside the panel of the node under the cursor. The song's panel holds its arc and Contrast and sums it up; a
-//! section's holds its kind, bars, Energy and who plays in it.
+//! section's holds its kind, bars, chords, Energy and who plays in it.
 
 use llamatron_math::Rational;
 use llamatron_names::fill;
@@ -12,6 +12,7 @@ use llamatron_wizard::chart::{Chart, OwnSection, Part, PARTS};
 use llamatron_wizard::energy::{ARCS, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST, MOST_ENERGY};
 use llamatron_wizard::form::{FEWEST_BARS, MOST_BARS};
 
+use super::chords_row::chords_field;
 use super::marked_choice::MarkedChoice;
 use super::names::{arc_name, from, section_name};
 use super::state::TreeTab;
@@ -336,8 +337,9 @@ fn section_panel(app: &App, view: &FormView<'_>, place: usize) -> Option<TabColu
     let mut fields = vec![
         kind_field(&section, played.part),
         bars_field(&section, played.bars()),
-        energy_field(&section, played.energy, is_own),
     ];
+    fields.extend(chords_field(view.state, chart, place));
+    fields.push(energy_field(&section, played.energy, is_own));
     fields.extend(who_plays_fields(app, view, &section));
     let heading = section_name(&chart.sections, played).to_uppercase();
     Some(TabColumn::panel(&heading, fields))

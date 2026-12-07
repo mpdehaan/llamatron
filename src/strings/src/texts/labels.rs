@@ -203,6 +203,10 @@ pub const MSG_WIZARD_APPLY_HEADING: &str = "APPLY";
 pub const MSG_WIZARD_ARC_LABEL: &str = "Arc";
 pub const MSG_WIZARD_CONTRAST_LABEL: &str = "Contrast";
 pub const MSG_WIZARD_BARS_LABEL: &str = "Bars";
+pub const MSG_WIZARD_CHORDS_LABEL: &str = "Chords";
+/// A bar of a section's Chords row, and one chord the bar may take: its numeral and its chord in the song's key.
+pub const MSG_WIZARD_CHORD_BAR_LABEL: &str = "Bar {bar}";
+pub const MSG_WIZARD_CHORD_CHOICE: &str = "{degree}  ({chord})";
 pub const MSG_WIZARD_ENERGY_LABEL: &str = "Energy";
 pub const MSG_WIZARD_WHO_PLAYS_LABEL: &str = "Who plays";
 pub const MSG_WIZARD_TYPE_LABEL: &str = "Type";

@@ -10,9 +10,10 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::SongBuilder;
 use llamatron_model::values::scale::ScaleType;
+use llamatron_music_theory::numeral::Numeral;
 use llamatron_wizard::band::PlayerType;
 use llamatron_wizard::band_choices::PlayerChoice;
-use llamatron_wizard::chart::{Chart, Choices, OwnSection};
+use llamatron_wizard::chart::{Chart, Choices, OwnSection, Part};
 use llamatron_wizard::composition::Composition;
 use llamatron_wizard::energy::Arc;
 use llamatron_wizard::form::FormSection;
@@ -127,6 +128,11 @@ impl WizardState {
 
     pub(super) fn set_contrast(&mut self, contrast: Option<i64>) {
         self.change(|choices| choices.set_contrast(contrast));
+    }
+
+    /// A bar's chord for every section of a kind, or None to give the bar back to the subgenre.
+    pub(super) fn set_chord(&mut self, part: Part, bar: usize, chord: Option<Numeral>) {
+        self.change(|choices| choices.set_chord(part, bar, chord));
     }
 
     /// Changes a person's choice about one player of the band.

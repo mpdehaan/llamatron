@@ -5,9 +5,16 @@
 //! playing them at the same bar, the bars left unchosen keeping the style's. The tunes are written over the same
 //! chords, so that they follow them.
 
-use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::numeral::{
+    Numeral, FLAT_III, FLAT_VI, FLAT_VII, I, II, III, IV, MINOR_IV, V, VI, VII,
+};
 
 use crate::chart::Part;
+
+/// The chords a person may choose for a bar: the key's own on each degree, then the four borrowed from the minor key.
+pub const CHORD_CHOICES: [Numeral; 11] = [
+    I, II, III, IV, V, VI, VII, FLAT_III, MINOR_IV, FLAT_VI, FLAT_VII,
+];
 
 /// A person's chords, by kind of section, each a bar's chord or None where the style's stands.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

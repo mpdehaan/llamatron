@@ -7,6 +7,7 @@
 
 mod apply_tab;
 mod band_tab;
+mod chords_row;
 mod composition_editing;
 mod composition_listening;
 mod composition_names;

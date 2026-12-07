@@ -3,18 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The field of a chord progression, which shows its Roman numerals and opens its editor.
 
-use llamatron_engine::units::{
-    AUGMENTED_FIFTH, DIMINISHED_FIFTH, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH,
-};
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::Quality;
 use llamatron_names::generator_names;
 use llamatron_names::pairs::lookup;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::marks;
 
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
+use crate::music::numerals::{half_steps_above, triad_quality, FIFTH_STEPS, THIRD_STEPS};
 use crate::music::patterns::scale_half_steps;
 use crate::page_core::app::App;
 use crate::page_core::page::Page;
@@ -27,28 +24,6 @@ use crate::tables::generator_views::ProgressionView;
 
 const MAJOR_SHAPE: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 pub(crate) const ROMAN_NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
-const THIRD_STEPS: i64 = 2;
-const FIFTH_STEPS: i64 = 4;
-
-fn half_steps_above(shape: &[i64], place: i64, steps: i64) -> i64 {
-    let length = shape.len() as i64;
-    let above = shape[((place + steps) % length) as usize];
-    (above - shape[place as usize]).rem_euclid(HALF_STEPS_PER_OCTAVE)
-}
-
-fn triad_quality(third: i64, fifth: i64) -> &'static str {
-    if third == MINOR_THIRD && fifth == PERFECT_FIFTH {
-        return Quality::MINOR;
-    }
-    if third == MINOR_THIRD && fifth == DIMINISHED_FIFTH {
-        return Quality::DIMINISHED;
-    }
-    if third == MAJOR_THIRD && fifth == AUGMENTED_FIFTH {
-        return Quality::AUGMENTED;
-    }
-    Quality::MAJOR
-}
-
 fn accidental_mark(accidental: Option<&str>) -> &'static str {
     let Some(accidental) = accidental else {
         return "";
