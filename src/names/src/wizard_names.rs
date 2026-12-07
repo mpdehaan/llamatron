@@ -32,4 +32,5 @@ impl SourceWord {
     pub const CHORUS_TUNE: &'static str = "chorus tune";
     pub const CHORUS_LINES: &'static str = "chorus lines";
     pub const VERSE_TUNE: &'static str = "verse tune";
+    pub const VERSE_RETURNS: &'static str = "verse returns";
 }
