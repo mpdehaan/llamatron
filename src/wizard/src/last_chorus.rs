@@ -106,6 +106,8 @@ const LEAD_RANGES: [(i64, LeadRange); 8] = [
 /// The octaves a double is tried in: a low instrument's below first, a high one's above first.
 const BELOW_FIRST: OctaveOrder = [-1, 1];
 const ABOVE_FIRST: OctaveOrder = [1, -1];
+/// The octaves a lead's own line is tried in: as written, then down, then up.
+const FITTING_OCTAVES: [i64; 3] = [0, -1, 1];
 /// The octaves a double is tried in, in order: one way, then the other.
 type OctaveOrder = [i64; PAIR];
 
@@ -160,6 +162,23 @@ impl Pitches {
     pub fn midi_of(&self, step: i64) -> i64 {
         midi_of(step, self.tonic, self.shape)
     }
+}
+
+/// A line the lead plays alone, its solo or its answers, moved by the octaves that keep every note inside the
+/// instrument's range: as written where it fits, else an octave down, else up; as written where none fits or the
+/// lead's range is not known.
+pub fn fitted_to_lead(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Vec<TuneNote> {
+    let Some(range) = lookup(&LEAD_RANGES, &sound) else {
+        return notes.to_vec();
+    };
+    FITTING_OCTAVES
+        .iter()
+        .map(|octaves| moved_by_octaves(notes, *octaves))
+        .find(|line| {
+            line.iter()
+                .all(|note| range.holds(pitches.midi_of(note.step)))
+        })
+        .unwrap_or_else(|| notes.to_vec())
 }
 
 /// The lead's double of a tune: in the octave its instrument tries first (below for a tenor saxophone, a guitar or an

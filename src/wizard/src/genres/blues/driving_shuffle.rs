@@ -36,6 +36,7 @@ use crate::grid::Grid;
 use crate::last_chorus::KeyChange;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
+use crate::solo::SoloStyle;
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::swing::Swing;
@@ -265,6 +266,7 @@ pub static DRIVING_SHUFFLE_PRESETS: Subgenre = Subgenre {
     grid: Grid::Triplets,
     key_change: KeyChange::Never,
     swing: Swing::Straight,
+    solo: SoloStyle::Blues,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Chords,

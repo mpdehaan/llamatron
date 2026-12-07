@@ -21,6 +21,7 @@ use crate::last_chorus::KeyChange;
 use crate::pre_chorus_tune::PreChorusStyle;
 use crate::riff::RiffStyle;
 use crate::shares::Shares;
+use crate::solo::SoloStyle;
 use crate::song_kind::SongKind;
 use crate::swing::Swing;
 use crate::verse_tune::Thread;
@@ -83,6 +84,8 @@ pub struct Subgenre {
     pub key_change: KeyChange,
     /// How much its songs swing.
     pub swing: Swing,
+    /// How its lead solos.
+    pub solo: SoloStyle,
     /// The forms of the style's twelve-bar choruses, where a song is a twelve-bar.
     pub twelve_bar_forms: Shares<TwelveBarForm>,
     /// The style's riff, where its first hook is a riff or a groove written first (WIZ-59.54).

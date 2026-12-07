@@ -29,6 +29,7 @@ pub mod pre_chorus_tune;
 pub mod returns;
 pub mod riff;
 pub mod shares;
+pub mod solo;
 pub mod song_kind;
 pub mod song_tunes;
 pub mod subgenre;

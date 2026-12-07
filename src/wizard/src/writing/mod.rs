@@ -53,7 +53,7 @@ use crate::band_choices::BandMember;
 use crate::chart::{Chart, Part, Section};
 use crate::drums::DrumTrack;
 use crate::grid::Grid;
-use crate::last_chorus::{doubled_line, last_chorus_place, Pitches};
+use crate::last_chorus::{doubled_line, fitted_to_lead, last_chorus_place, Pitches};
 use crate::riff::Riff;
 use crate::song_kind::SongKind;
 use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
@@ -63,7 +63,7 @@ use crate::writing::guide::guide_pattern;
 use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
 use crate::writing::phrasing::tune_phrasing;
-use crate::writing::players::{hits_figure, last_chord, line_figure, way_figure};
+use crate::writing::players::{hits_figure, last_chord, line_figure, way_figure, LineLoudness};
 use crate::writing::section_drums::{DrumShape, StateBars};
 use crate::writing::timing::{drum_lean, timing_for};
 use crate::writing::tune::tune_pattern;
@@ -72,6 +72,9 @@ use crate::writing::tune::tune_pattern;
 const GUIDE_SOUND: i64 = 90;
 /// How hard the lead plays its solo.
 const SOLO_STRENGTH: i64 = 104;
+/// How hard a solo's first note and its last are struck, the solo growing louder stage by stage toward its peak.
+const SOLO_STARTS: i64 = 86;
+const SOLO_PEAKS: i64 = 120;
 /// The General MIDI electric guitars, counted from 1: jazz, clean, muted, overdriven, distortion and harmonics.
 const ELECTRIC_GUITARS: std::ops::RangeInclusive<i64> = 27..=32;
 /// How much the drummer's strokes vary in loudness from bar to bar, on the Musician's Looseness, so that the written
@@ -396,24 +399,29 @@ impl SongWriter<'_> {
             member: &self.chart.band[place],
             riff: self.riff_in(place, section),
             grid: self.chart.subgenre.grid,
-            double: self.double_of(place, section),
+            line: self.own_line_of(place, section),
         }
     }
 
-    /// The lead's double of the tune in the last chorus, in the octave that fits its instrument and in the key the
-    /// last chorus is in; None for any other member or section, or where no octave fits.
-    fn double_of(&self, place: usize, section: &Section) -> Option<Vec<TuneNote>> {
+    /// The lead's own line in a section, in its own register: its double of the tune in the last chorus, in the
+    /// octave that fits its instrument, else its solo or its answers, moved into the instrument's range; None for any
+    /// other member, or where the section gives the lead no line.
+    fn own_line_of(&self, place: usize, section: &Section) -> Option<Vec<TuneNote>> {
         let member = &self.chart.band[place];
-        if member.style.job != Job::Lead || !self.chart.is_last_chorus(section) {
+        if member.style.job != Job::Lead {
             return None;
         }
         let frame = self.chart.frame;
-        let key = frame.raised_key.unwrap_or(frame.key);
-        doubled_line(
-            &section.tune,
-            member.sound,
-            &Pitches::of(key, frame.shape()),
-        )
+        if self.chart.is_last_chorus(section) {
+            let key = frame.raised_key.unwrap_or(frame.key);
+            return doubled_line(
+                &section.tune,
+                member.sound,
+                &Pitches::of(key, frame.shape()),
+            );
+        }
+        let pitches = Pitches::of(frame.key, frame.shape());
+        (!section.solo.is_empty()).then(|| fitted_to_lead(&section.solo, member.sound, &pitches))
     }
 
     /// A member's clip in a section where the member plays, its state's Accompaniment built in; or, for a member with
@@ -669,19 +677,15 @@ struct MemberPart<'a> {
     member: &'a BandMember,
     riff: Option<&'a Riff>,
     grid: Grid,
-    /// The lead's double of the tune, in the last chorus.
-    double: Option<Vec<TuneNote>>,
+    /// The lead's own line in the section, in its own register.
+    line: Option<Vec<TuneNote>>,
 }
 
 impl MemberPart<'_> {
     /// The lead's own line in a section, where it has one: its double of the tune in the last chorus, else its solo
     /// or its answers.
-    fn own_line<'s>(&'s self, section: &'s Section) -> Option<&'s [TuneNote]> {
-        if let Some(double) = &self.double {
-            return Some(double);
-        }
-        let leads = self.member.style.job == Job::Lead && !section.solo.is_empty();
-        leads.then_some(section.solo.as_slice())
+    fn own_line(&self) -> Option<&[TuneNote]> {
+        self.line.as_deref()
     }
 }
 
@@ -702,7 +706,7 @@ fn member_plan(
             .state_at(section.energy)
             .map(|_| riff_plan(style, riff, section, grid));
     }
-    if let Some(line) = part.own_line(section) {
+    if let Some(line) = part.own_line() {
         let line = OwnLine::of(line, section);
         return Some(own_line_plan(style, &line, spot, grid));
     }
@@ -758,7 +762,7 @@ fn own_line_plan(
         track: style.track,
         kind: TrackKind::Normal,
         wanted: named(MSG_WIZARD_SECTION_PATTERN, &fills),
-        figure: line_figure(line.notes, line.bars, SOLO_STRENGTH, grid),
+        figure: line_figure(line.notes, line.bars, line.loudness, grid),
         repeat: 1,
         state: None,
     }
@@ -769,13 +773,24 @@ fn own_line_plan(
 struct OwnLine<'a> {
     notes: &'a [TuneNote],
     bars: usize,
+    loudness: LineLoudness,
 }
 
 impl<'a> OwnLine<'a> {
+    /// A section's own line, struck growing louder through a solo and evenly elsewhere.
     fn of(notes: &'a [TuneNote], section: &Section) -> OwnLine<'a> {
+        let loudness = if section.part == Part::Solo {
+            LineLoudness::Rising {
+                from: SOLO_STARTS,
+                to: SOLO_PEAKS,
+            }
+        } else {
+            LineLoudness::Even(SOLO_STRENGTH)
+        };
         OwnLine {
             notes,
             bars: section.bars(),
+            loudness,
         }
     }
 }

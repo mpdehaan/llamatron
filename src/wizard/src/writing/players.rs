@@ -9,6 +9,7 @@ use llamatron_music_theory::tune::TuneNote;
 
 use crate::band::{Hit, Job, PlayerStyle, Tone, Way};
 use crate::grid::Grid;
+use crate::subgenre::TICKS_IN_A_BAR;
 use crate::writing::figure::{Figure, Sound, Stroke};
 
 /// The home chord's degree, which every figure is written over, and its third, fifth, sixth and seventh.
@@ -85,10 +86,31 @@ pub fn last_chord(style: &PlayerStyle, grid: Grid) -> Figure {
     figure
 }
 
+/// How loud a line is struck: evenly, or growing from one loudness to another across it, as a solo builds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineLoudness {
+    Even(i64),
+    Rising { from: i64, to: i64 },
+}
+
+impl LineLoudness {
+    /// How hard a note starting at a tick of a line some ticks long is struck.
+    fn at(self, tick: usize, length: usize) -> i64 {
+        match self {
+            LineLoudness::Even(velocity) => velocity,
+            LineLoudness::Rising { from, to } => {
+                let share = tick as f64 / length.max(1) as f64;
+                from + ((to - from) as f64 * share).round() as i64
+            }
+        }
+    }
+}
+
 /// A line of notes as the steps of a number of bars on a grid, each note held through its length. A note starting
 /// on neither the grid's steps nor an eighth is left out.
-pub fn line_figure(notes: &[TuneNote], bars: usize, velocity: i64, grid: Grid) -> Figure {
+pub fn line_figure(notes: &[TuneNote], bars: usize, loudness: LineLoudness, grid: Grid) -> Figure {
     let mut figure = Figure::silent(grid, bars);
+    let length = bars * TICKS_IN_A_BAR;
     for note in notes {
         let Some(start) = grid.step_of_tick(note.start) else {
             continue;
@@ -101,7 +123,7 @@ pub fn line_figure(notes: &[TuneNote], bars: usize, velocity: i64, grid: Grid) -
                 degree: note.degree(),
                 octave: note.octave(),
             },
-            velocity,
+            velocity: loudness.at(note.start, length),
             held: end.saturating_sub(start).saturating_sub(1),
             muted: false,
         };

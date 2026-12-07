@@ -40,6 +40,7 @@ use crate::grid::Grid;
 use crate::last_chorus::KeyChange;
 use crate::pre_chorus_styles::SIXTIES_POP;
 use crate::shares::{share, Share, Shares};
+use crate::solo::SoloStyle;
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::swing::Swing;
@@ -313,6 +314,7 @@ pub static FOLK_POP_PRESETS: Subgenre = Subgenre {
     grid: Grid::Eighths,
     key_change: KeyChange::HalfTheSongs,
     swing: Swing::Straight,
+    solo: SoloStyle::Pop,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),
