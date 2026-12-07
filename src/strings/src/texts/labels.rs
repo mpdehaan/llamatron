@@ -277,6 +277,14 @@ pub const MSG_WIZARD_DOUBLE_ABOVE: &str = "octave above";
 pub const MSG_WIZARD_DOUBLE_OFF: &str = "own part";
 /// A section's drums on the Form tab, and each shape's name.
 pub const MSG_WIZARD_SECTION_DRUMS_LABEL: &str = "Drums";
+/// How the band enters a section on the Form tab, and each way's name (252 A).
+pub const MSG_WIZARD_ENTERS_WITH_LABEL: &str = "Enters with";
+pub const MSG_WIZARD_ENTRY_STRAIGHT_IN: &str = "straight in";
+pub const MSG_WIZARD_ENTRY_ONE_BEAT: &str = "one-beat fill";
+pub const MSG_WIZARD_ENTRY_TWO_BEAT: &str = "two-beat fill";
+pub const MSG_WIZARD_ENTRY_ONE_BAR: &str = "one-bar fill";
+pub const MSG_WIZARD_ENTRY_STOP: &str = "stop";
+pub const MSG_WIZARD_ENTRY_BUILD: &str = "build";
 /// A returning verse's changes on the Form tab, and each change's name.
 pub const MSG_WIZARD_CHANGE_LABEL: &str = "Change";
 pub const MSG_WIZARD_SECOND_CHANGE_LABEL: &str = "Second change";

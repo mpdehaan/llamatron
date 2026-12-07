@@ -15,6 +15,7 @@ mod composition_panels;
 mod composition_tab;
 mod double_field;
 mod drummer_fields;
+mod entry_field;
 mod form_tab;
 mod genre_tab;
 mod marked_choice;

@@ -58,13 +58,13 @@ use crate::riff::Riff;
 use crate::song_kind::SongKind;
 use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
 use crate::writing::figure::Figure;
-use crate::writing::fills::{fill_bar, Arrival, Choruses, Fill, Join, Loudness, PlayedFill};
+use crate::writing::fills::{fill_bar, Arrival, Choruses, Entry, Fill, Join, Loudness, PlayedFill};
 use crate::writing::guide::guide_pattern;
 use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
 use crate::writing::phrasing::tune_phrasing;
 use crate::writing::players::{hits_figure, last_chord, line_figure, way_figure, LineLoudness};
-use crate::writing::section_drums::{DrumShape, StateBars};
+use crate::writing::section_drums::{DrumShape, SectionBar, StateBars};
 use crate::writing::timing::{drum_lean, timing_for};
 use crate::writing::tune::tune_pattern;
 
@@ -481,7 +481,8 @@ impl SongWriter<'_> {
         let drums = &self.chart.subgenre.drums;
         let state = drums.state_at(section.energy);
         let grid = self.chart.frame.drummer.grid;
-        let section_bars = shape.bars_of(&StateBars::of(drums, state, grid), section.bars());
+        let section_bars =
+            drum_bars_of(self.chart, place, shape, &StateBars::of(drums, state, grid));
         let ending = SectionEnds {
             fill: fill_after(self.chart, place, spot.index),
             crashes: crashes(self.chart, place, shape),
@@ -841,8 +842,12 @@ fn loudness_between(before: &Section, after: &Section) -> Loudness {
 fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
     let style = chart.frame.drummer.fills;
     let join = join_after(chart, place)?;
-    let size = style.sized(join.fill_size()?);
-    let fill = if join.is_a_turnaround() {
+    let chosen = chart.sections.get(place + 1).and_then(|next| next.enters);
+    let size = match chosen {
+        Some(entry) => style.sized(entry.fill_size()?),
+        None => style.sized(join.fill_size()?),
+    };
+    let fill = if join.is_a_turnaround() && chosen.is_none() {
         Fill::Turnaround
     } else {
         Fill::ending(chart.sections[place].part, scene, style, size)
@@ -853,6 +858,36 @@ fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
         grid: chart.frame.drummer.grid,
         style,
     })
+}
+
+/// How the band enters the section at a place where a person chooses nothing: by the fill the join into it asks for.
+/// None for the song's first section, which nothing joins.
+pub fn subgenre_entry(chart: &Chart, place: usize) -> Option<Entry> {
+    let before = place.checked_sub(1)?;
+    let join = join_after(chart, before)?;
+    Some(Entry::of_fill(join.fill_size()))
+}
+
+/// The drummer's bars through the section at a place, in its shape, building through its last bars where the next
+/// section enters on a build.
+fn drum_bars_of(
+    chart: &Chart,
+    place: usize,
+    shape: DrumShape,
+    state_bars: &StateBars,
+) -> Vec<SectionBar> {
+    let bars = chart.sections.get(place).map_or(0, Section::bars);
+    let mut section_bars = shape.bars_of(state_bars, bars);
+    if builds_into_next(chart, place) {
+        state_bars.build_through_the_end(&mut section_bars);
+    }
+    section_bars
+}
+
+/// Whether the band enters the section after a place on a build.
+fn builds_into_next(chart: &Chart, place: usize) -> bool {
+    let next = chart.sections.get(place + 1).and_then(|next| next.enters);
+    next == Some(Entry::Build)
 }
 
 /// The join at a section's end, where another section follows.

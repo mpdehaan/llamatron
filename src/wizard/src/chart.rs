@@ -35,6 +35,7 @@ use crate::song_tunes::{song_tunes, SongForm};
 use crate::subgenre::{ScaleHarmony, Subgenre, TICKS_IN_A_BAR};
 use crate::swing::Swing;
 use crate::verse_tune::VerseTune;
+use crate::writing::fills::Entry;
 use crate::writing::section_drums::DrumShape;
 
 /// The bars the main idea spans.
@@ -95,6 +96,8 @@ pub struct Section {
     pub plays: Vec<Option<bool>>,
     /// How a person chose that the drums shape the section, where chosen.
     pub drums: Option<DrumShape>,
+    /// How a person chose that the band enters the section, where chosen.
+    pub enters: Option<Entry>,
 }
 
 impl Section {
@@ -134,6 +137,8 @@ pub struct OwnSection {
     pub drums: Option<DrumShape>,
     /// How a person chose that the section changes as a verse returns.
     pub changes: ChosenChanges,
+    /// How a person chose that the band enters the section, where chosen.
+    pub enters: Option<Entry>,
     /// The changes the wizard drew for the section as a returning verse when the form became a person's, kept so that
     /// the song does not change under an edit elsewhere; empty where the wizard draws them.
     pub drawn_changes: Vec<VerseChange>,
@@ -148,6 +153,7 @@ impl OwnSection {
             drums: None,
             changes: ChosenChanges::default(),
             drawn_changes: Vec::new(),
+            enters: None,
         }
     }
 }
@@ -826,6 +832,7 @@ fn sections_of(form: &[OwnSection], loops: &Loops, context: &TuneContext<'_>) ->
             energy: 0,
             plays: own.plays.clone(),
             drums: own.drums,
+            enters: own.enters,
         });
     }
     sections

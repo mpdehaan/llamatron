@@ -13,6 +13,7 @@ use llamatron_wizard::energy::{ARCS, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST
 use llamatron_wizard::form::{FEWEST_BARS, MOST_BARS};
 
 use super::chords_row::chords_field;
+use super::entry_field::entry_field;
 use super::marked_choice::MarkedChoice;
 use super::names::{arc_name, from, section_name};
 use super::section_drums_field::section_drums_field;
@@ -344,6 +345,7 @@ fn section_panel(app: &App, view: &FormView<'_>, place: usize) -> Option<TabColu
     ];
     fields.extend(chords_field(view.state, chart, place));
     fields.push(energy_field(&section, played.energy, is_own));
+    fields.extend(entry_field(view.state, chart, place));
     fields.extend(section_drums_field(view.state, chart, place));
     fields.extend(verse_change_fields(view.state, chart, place));
     fields.extend(who_plays_fields(app, view, &section));

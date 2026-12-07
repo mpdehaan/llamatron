@@ -17,6 +17,7 @@ use llamatron_wizard::genres::SUBGENRES;
 use llamatron_wizard::grid::{Grid, GRIDS};
 use llamatron_wizard::last_chorus::LEAD_DOUBLES;
 use llamatron_wizard::returns::PICKED_CHANGES;
+use llamatron_wizard::writing::fills::ENTRIES;
 use llamatron_wizard::writing::section_drums::DRUM_SHAPES;
 
 use super::names::arc_name;
@@ -858,4 +859,61 @@ fn a_change_picked_for_the_second_verse_changes_its_tune_until_bksp_gives_it_bac
     press(&mut picked, &Keys::MORE);
     let song = applied(&mut picked);
     assert_ne!(second_verse_tune(&picked, &song), as_drawn);
+}
+
+/// The steps of a pattern's last bar that sound, counted from the bar's start.
+fn struck_in_last_bar(pattern: &Pattern) -> Vec<usize> {
+    let whole = llamatron_math::Rational::whole(1);
+    let step = pattern.step_size().unwrap_or(whole);
+    let steps_in_a_bar = (whole / step).floor() as usize;
+    let steps = pattern.step_count() as usize;
+    let last_bar = steps.saturating_sub(steps_in_a_bar);
+    (last_bar..steps)
+        .filter(|step| pattern.has_sound(*step))
+        .map(|step| step - last_bar)
+        .collect()
+}
+
+#[test]
+fn a_chorus_entered_on_a_stop_leaves_the_kick_alone_on_the_last_bars_first_beat_before_it() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
+    let first_chorus = numbered(SectionKind::CHORUS, 1);
+    into_panel_at(
+        &mut tracker,
+        &first_chorus,
+        labels::MSG_WIZARD_ENTERS_WITH_LABEL,
+    );
+    let label = labels::MSG_WIZARD_ENTERS_WITH_LABEL;
+    let target = labels::MSG_WIZARD_ENTRY_STOP;
+    let choices = ENTRIES.len() + 1;
+    for _ in 0..choices {
+        if shown(&tracker, label) == target {
+            break;
+        }
+        press(&mut tracker, &Keys::MORE);
+    }
+    assert_eq!(shown(&tracker, label), target);
+    let song = applied(&mut tracker);
+    let scene_name = named(
+        llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
+        &[
+            (fill::PART, SectionKind::CHORUS.into()),
+            (fill::NUMBER, 1.into()),
+        ],
+    );
+    let chorus = song
+        .scenes()
+        .iter()
+        .position(|scene| scene.name().as_deref() == Some(scene_name.as_str()))
+        .expect("the first chorus's scene");
+    let before = &song.scenes()[chorus - 1];
+    let kick = llamatron_strings::song_wizard::MSG_WIZARD_KICK_TRACK;
+    let clip = before
+        .clip_slot(kick)
+        .expect("the kick plays before the first chorus");
+    let setlist = tracker.app.document.setlist();
+    let pattern = setlist
+        .pattern(&clip.first_pattern_name())
+        .expect("the kick's pattern");
+    assert_eq!(struck_in_last_bar(pattern), vec![0]);
 }
