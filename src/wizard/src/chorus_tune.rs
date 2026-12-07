@@ -61,10 +61,11 @@ pub struct ChorusFrame<'a> {
     pub arrival: Arrival,
 }
 
-/// The part a song's main tune is laid over: the chorus where it has one or is a twelve-bar, the verse where it has a
-/// refrain.
+/// The part a song's main tune is laid over: the chorus where it has one, is a twelve-bar, or is a groove whose chant is
+/// its chorus; the verse where it has a refrain.
 pub fn main_tune_part(kind: SongKind) -> Option<Part> {
-    if kind.has_chorus() || kind == SongKind::TwelveBar {
+    let chorus_kinds = [SongKind::TwelveBar, SongKind::GrooveAndChant];
+    if kind.has_chorus() || chorus_kinds.contains(&kind) {
         return Some(Part::Chorus);
     }
     kind.has_refrain().then_some(Part::Verse)

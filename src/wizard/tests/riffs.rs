@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The riff written first: each kind's riff starts on the one with its root struck hardest and leaves gaps (the
 //! octave bass excepted, which runs in eighths); a tune note that would land on a riff hit moves into a gap of its half
-//! bar; and in a hard rock song the guitar carries the riff in the verses and choruses, and not in a solo.
+//! bar; in a hard rock song the guitar carries the riff in the verses and choruses, and not in a solo; and a funk
+//! song's chorus is a chant over its bass groove.
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
-use llamatron_names::genre_names::{HARD_ROCK, ROCK};
+use llamatron_names::genre_names::{FUNK, FUNK_GENRE, HARD_ROCK, ROCK};
 use llamatron_wizard::band::{Job, Tone};
 use llamatron_wizard::chart::{Chart, Choices, Part};
+use llamatron_wizard::chorus_methods::plans::LinePlan;
 use llamatron_wizard::genres::presets_of;
 use llamatron_wizard::riff::{drawn_riff, RiffKind, RiffStyle};
 use llamatron_wizard::subgenre::{EIGHTHS_IN_A_BAR, TICKS_IN_A_BAR};
@@ -90,5 +92,23 @@ fn in_a_hard_rock_song_the_guitar_carries_the_riff_in_verses_and_choruses_not_in
             let expected = matches!(section.part, Part::Intro | Part::Verse | Part::Chorus);
             assert_eq!(riffs, expected, "seed {seed}, {:?}", section.part);
         }
+    }
+}
+
+#[test]
+fn a_funk_songs_chorus_is_a_chant_over_its_bass_groove() {
+    let subgenre = presets_of(FUNK_GENRE, FUNK).expect("the wizard writes funk");
+    for seed in SEEDS {
+        let chart = Chart::write(&Choices::new(subgenre, seed as i64));
+        let plan = chart.chorus.as_ref().map(|tune| tune.plan);
+        assert_eq!(plan, Some(LinePlan::Chant), "seed {seed}");
+        let bass = chart
+            .band
+            .iter()
+            .position(|member| member.style.job == Job::Bass);
+        assert!(
+            bass.and_then(|place| chart.riff_of(place)).is_some(),
+            "seed {seed}"
+        );
     }
 }
