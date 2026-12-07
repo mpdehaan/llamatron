@@ -27,6 +27,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
+use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -364,6 +365,13 @@ pub static DISCO_PRESETS: Subgenre = Subgenre {
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::OppositeShape,
     pre_chorus_tune: Some(&LOOP_POP),
+    contrast: ContrastStrengths {
+        height: Strength::Clear,
+        busyness: Strength::Clear,
+        long_notes: Strength::Strong,
+        band: Strength::Strong,
+    },
+    pre_chorus_share: PreChorusShare::Often,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Bass,
@@ -379,7 +387,6 @@ pub static DISCO_PRESETS: Subgenre = Subgenre {
         solo: 7,
         ending: 7,
         peak: 9,
-        contrast: 5,
     },
     arcs: Shares::new(&ARCS),
     drums: DRUMS,

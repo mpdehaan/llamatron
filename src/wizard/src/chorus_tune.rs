@@ -100,11 +100,8 @@ pub fn written_chorus_tune(frame: &ChorusFrame<'_>, draws: &Draws) -> Option<Cho
         return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
     }
     let plan = plan_of(frame, part, &mut generator);
-    let request = ChorusRequest {
-        chords: frame.chords,
-        writer: writer.as_ref(),
-        plan,
-    };
+    let request = ChorusRequest::new(frame.chords, writer.as_ref(), plan)
+        .with_long_notes(frame.subgenre.contrast.long_notes);
     let hook = match composition.by_hand(TuneNode::MainIdea) {
         Some(notes) => notes.to_vec(),
         None => written_hook(&request, &mut generator),

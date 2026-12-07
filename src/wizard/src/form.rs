@@ -31,6 +31,24 @@ const REFRAIN_FORM_VERSES: usize = 3;
 /// A form made a verse with a refrain (WIZ-59.52): its choruses and pre-choruses left out, since the verse carries the
 /// refrain; at least three verses, the first said again after itself where there are fewer; and a bridge before the
 /// last verse where it has none, as long as that verse.
+/// The bars of a pre-chorus a form is given: half an eight-bar verse, the research's standard.
+const PRE_CHORUS_BARS: usize = 4;
+
+/// A form with a pre-chorus of four bars before each chorus that follows a verse.
+pub fn with_pre_choruses(form: &[FormSection]) -> Vec<FormSection> {
+    let mut given = Vec::new();
+    for (place, each) in form.iter().enumerate() {
+        let after_a_verse = place
+            .checked_sub(1)
+            .is_some_and(|before| form[before].part == Part::Verse);
+        if each.part == Part::Chorus && after_a_verse {
+            given.push(section(Part::PreChorus, PRE_CHORUS_BARS));
+        }
+        given.push(*each);
+    }
+    given
+}
+
 pub fn refrain_form(form: &[FormSection]) -> Vec<FormSection> {
     let mut kept: Vec<FormSection> = form
         .iter()

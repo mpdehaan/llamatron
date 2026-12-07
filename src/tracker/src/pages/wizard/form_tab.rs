@@ -159,7 +159,7 @@ fn arc_field(state: &SharedState) -> Field {
 fn contrast_field(state: &SharedState) -> Field {
     let choices = state.borrow().choices().clone();
     let contrast = choices.contrast();
-    let number = contrast.unwrap_or(choices.subgenre().energy.contrast);
+    let number = contrast.unwrap_or(choices.subgenre().contrast.energy_contrast());
     let value = match contrast {
         Some(_) => number.to_string(),
         None => from(Above::Subgenre, &number.to_string()),

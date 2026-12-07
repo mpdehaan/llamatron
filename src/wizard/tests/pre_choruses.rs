@@ -51,11 +51,13 @@ fn peak_of(notes: &[TuneNote]) -> i64 {
     notes.iter().map(|note| note.step).max().unwrap_or(0)
 }
 
-/// The chorus's first note on beat 1 or 3.
+/// The chorus's first note on beat 1 or 3, or its first note where none falls there, as in a chorus set into a riff's
+/// gaps.
 fn first_strong_note(notes: &[TuneNote]) -> Option<&TuneNote> {
     notes
         .iter()
         .find(|note| note.start.is_multiple_of(STRONG_BEAT_TICKS))
+        .or(notes.first())
 }
 
 /// The degrees of a chord's root, third, fifth and seventh.

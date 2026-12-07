@@ -16,7 +16,7 @@ use crate::chorus_tune::ChorusTune;
 use crate::composition::Composition;
 use crate::draws::{Draws, Source};
 use crate::energy::{Arc, EnergyPlan};
-use crate::form::{refrain_form, FormSection};
+use crate::form::{refrain_form, with_pre_choruses, FormSection};
 use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopDraw, Loops};
 use crate::key_choice::{place_peak, PeakSearch, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
@@ -346,6 +346,24 @@ fn harmony_of(choices: &Choices, draws: &Draws) -> &'static ScaleHarmony {
         .unwrap_or_else(|| subgenre.harmony.draw(&mut draws.from(Source::Scale)))
 }
 
+/// A drawn form, given a pre-chorus before each chorus that follows a verse as often as the subgenre's share says,
+/// where the song has a chorus of its own, the style writes a pre-chorus's tune, and the form has none.
+fn pre_choruses_given(
+    subgenre: &Subgenre,
+    kind: SongKind,
+    drawn: &[FormSection],
+    draws: &Draws,
+) -> Vec<FormSection> {
+    let has_one = drawn.iter().any(|each| each.part == Part::PreChorus);
+    let may_have_one = kind.has_chorus() && subgenre.pre_chorus_tune.is_some() && !has_one;
+    let drawn_one =
+        draws.from(Source::PreChorusChance).random() < subgenre.pre_chorus_share.chance();
+    if may_have_one && drawn_one {
+        return with_pre_choruses(drawn);
+    }
+    drawn.to_vec()
+}
+
 /// The scale whose loops suit a scale type: minor where its third is minor, else major.
 fn nearest_family(scale: ScaleType) -> KeyScale {
     if scale.has_minor_third() {
@@ -363,7 +381,7 @@ fn form_of(choices: &Choices, kind: SongKind, draws: &Draws) -> Vec<OwnSection> 
     let sections = if kind.has_refrain() {
         refrain_form(drawn)
     } else {
-        drawn.to_vec()
+        pre_choruses_given(choices.subgenre, kind, drawn, draws)
     };
     sections.into_iter().map(OwnSection::of).collect()
 }
@@ -376,7 +394,9 @@ fn energies_of(choices: &Choices, form: &[OwnSection]) -> Vec<i64> {
         form: &sections,
         levels: &subgenre.energy,
         arc: choices.arc.unwrap_or_else(|| subgenre.usual_arc()),
-        contrast: choices.contrast.unwrap_or(subgenre.energy.contrast),
+        contrast: choices
+            .contrast
+            .unwrap_or(subgenre.contrast.energy_contrast()),
     };
     plan.energies()
         .into_iter()
