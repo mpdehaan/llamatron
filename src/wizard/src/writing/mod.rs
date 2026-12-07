@@ -17,7 +17,7 @@ pub mod keys_band;
 pub mod kit;
 pub mod phrasing;
 pub mod players;
-pub(crate) mod section_drums;
+pub mod section_drums;
 pub mod timing;
 pub mod tune;
 

@@ -8,7 +8,7 @@
 //! triplets the half-time shuffle; an intro of four bars or more adds a piece every two bars, the tom groove, then the
 //! kick, then the rest; a solo follows its stages, the riding cymbal on the beats alone under the statement and on the
 //! ride from the climb; and every other section lifts the end of each four-bar phrase but its last, the closed hat
-//! opening on the phrase's last eighth.
+//! opening on the phrase's last eighth. A person may give any section another of these shapes.
 
 use crate::band::State;
 use crate::chart::{Part, PreChorusDrums, Section};
@@ -17,6 +17,16 @@ use crate::grid::Grid;
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
 use crate::writing::figure::{Figure, Sound, Stroke};
+
+/// Every shape, in the order a person picks among them.
+pub const DRUM_SHAPES: [DrumShape; 6] = [
+    DrumShape::Plain,
+    DrumShape::Build,
+    DrumShape::DropThenBuild,
+    DrumShape::HalfTime,
+    DrumShape::LayeredIntro,
+    DrumShape::SoloStages,
+];
 
 /// The bars of a drummer's figure, the second adding its pieces.
 const BARS_IN_A_FIGURE: usize = 2;
@@ -51,7 +61,7 @@ type Steps = Vec<Option<Touch>>;
 
 /// How the drums shape a section.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum DrumShape {
+pub enum DrumShape {
     Plain,
     Build,
     DropThenBuild,
@@ -61,16 +71,24 @@ pub(crate) enum DrumShape {
 }
 
 impl DrumShape {
-    /// The shape of a section's drums, by its part and, for a pre-chorus, how the song's pre-choruses start.
+    /// The shape of a section's drums: a person's where chosen, else the subgenre's.
     pub(crate) fn of(section: &Section, pre_chorus: PreChorusDrums) -> DrumShape {
-        match section.part {
+        section
+            .drums
+            .unwrap_or_else(|| DrumShape::given(section.part, section.bars(), pre_chorus))
+    }
+
+    /// The shape the subgenre gives a section's drums, by its part, its bars and, for a pre-chorus, how the song's
+    /// pre-choruses start.
+    pub fn given(part: Part, bars: usize, pre_chorus: PreChorusDrums) -> DrumShape {
+        match part {
             Part::PreChorus if pre_chorus == PreChorusDrums::DropThenBuild => {
                 DrumShape::DropThenBuild
             }
             Part::PreChorus => DrumShape::Build,
             Part::Bridge => DrumShape::HalfTime,
             Part::Solo => DrumShape::SoloStages,
-            Part::Intro if section.bars() >= LAYERED_INTRO_BARS => DrumShape::LayeredIntro,
+            Part::Intro if bars >= LAYERED_INTRO_BARS => DrumShape::LayeredIntro,
             _ => DrumShape::Plain,
         }
     }

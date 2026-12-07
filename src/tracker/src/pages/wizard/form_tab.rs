@@ -15,6 +15,7 @@ use llamatron_wizard::form::{FEWEST_BARS, MOST_BARS};
 use super::chords_row::chords_field;
 use super::marked_choice::MarkedChoice;
 use super::names::{arc_name, from, section_name};
+use super::section_drums_field::section_drums_field;
 use super::song_fields::song_choice_fields;
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
@@ -342,6 +343,7 @@ fn section_panel(app: &App, view: &FormView<'_>, place: usize) -> Option<TabColu
     ];
     fields.extend(chords_field(view.state, chart, place));
     fields.push(energy_field(&section, played.energy, is_own));
+    fields.extend(section_drums_field(view.state, chart, place));
     fields.extend(who_plays_fields(app, view, &section));
     let heading = section_name(&chart.sections, played).to_uppercase();
     Some(TabColumn::panel(&heading, fields))
