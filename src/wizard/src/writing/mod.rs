@@ -56,7 +56,7 @@ use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
 use crate::writing::phrasing::tune_phrasing;
 use crate::writing::players::{hits_figure, last_chord, line_figure, way_figure};
-use crate::writing::timing::timing_for;
+use crate::writing::timing::{drum_lean, timing_for};
 use crate::writing::tune::tune_pattern;
 
 /// The General MIDI sound the muted guide track keeps, a pad, so that unmuting it plays its chords plainly.
@@ -267,7 +267,19 @@ impl SongWriter<'_> {
         for track in self.drum_tracks.clone() {
             self.builder
                 .set_track_built_in(track.track_name(), MUSICIAN, &drummer);
+            self.add_drum_feel(track);
         }
+    }
+
+    /// A drum track's Timing, on its Timing tab, where its drummer's feel moves it against the beat.
+    fn add_drum_feel(&mut self, track: DrumTrack) {
+        let feel = self.chart.subgenre.drums.feel;
+        let lean = drum_lean(feel, track, self.chart.frame.tempo);
+        let Some(timing) = lean.and_then(timing_for) else {
+            return;
+        };
+        self.builder
+            .set_track_built_in(track.track_name(), TIMING, &timing);
     }
 
     /// The tune's Phrasing, on the tune's track's Phrasing tab.
