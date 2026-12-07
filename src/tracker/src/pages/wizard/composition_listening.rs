@@ -76,9 +76,17 @@ pub(super) fn listen_button(app: &App, state: &SharedState, listened: Listened) 
     };
     let playing = app.preview.playing_copy() == Some(listened.heard().as_str());
     let shown = if playing { stop } else { face };
-    let field = Field::bracketed_button(shown.name, shown.enter_what);
+    let field = Field::button(shown.name, "", shown.enter_what);
     let pressed = state.clone();
     field.on_press(move |app| listen(app, &pressed, listened))
+}
+
+/// Listen and Listen With Band for a kind of section, the buttons that stand in a row under the tab box.
+pub(super) fn listen_buttons(app: &App, state: &SharedState, part: Part) -> Vec<Field> {
+    [Hearing::Alone, Hearing::WithBand]
+        .into_iter()
+        .map(|hearing| listen_button(app, state, Listened { part, hearing }))
+        .collect()
 }
 
 /// Stops what plays where it is this listen; otherwise plays it.
