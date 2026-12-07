@@ -6,7 +6,7 @@
 //! its songs are, with shares, and the writers ask for the kind, never the genre (WIZ-59.51).
 
 /// A kind of song.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SongKind {
     /// A verse and a chorus with chords of their own; the hook in the chorus, most often its first line.
     ContrastingVerseAndChorus,
