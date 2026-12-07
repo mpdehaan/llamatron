@@ -19,6 +19,7 @@ pub mod key_choice;
 pub mod main_idea;
 pub mod melody;
 pub mod shares;
+pub mod song_kind;
 pub mod subgenre;
 pub mod touch;
 pub mod writing;

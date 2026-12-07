@@ -35,6 +35,7 @@ use crate::genres::ways::{
     ROOT_HELD, ROOT_QUARTERS, THREE, THREE_AND, TRIAD_HALVES, TRIAD_HELD, TWO, TWO_AND,
 };
 use crate::shares::{share, Share, Shares};
+use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{Touch, L, N, P, S};
 
@@ -318,6 +319,12 @@ static PLAYERS: [PlayerStyle; 5] = [
     },
 ];
 
+/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
+static KINDS: [Share<SongKind>; 2] = [
+    share(SongKind::ContrastingVerseAndChorus, 60.0),
+    share(SongKind::VerseAndChorusOnOneLoop, 40.0),
+];
+
 pub static DISCO_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: DISCO,
@@ -327,6 +334,7 @@ pub static DISCO_PRESETS: Subgenre = Subgenre {
     },
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
+    kinds: Shares::new(&KINDS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 4,

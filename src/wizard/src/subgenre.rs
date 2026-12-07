@@ -13,6 +13,7 @@ use crate::drums::DrumStyle;
 use crate::energy::{Arc, PartEnergy};
 use crate::form::Form;
 use crate::shares::Shares;
+use crate::song_kind::SongKind;
 
 /// The bars of a phrase: every chord loop is a whole number of phrases, four bars in most styles and twelve in the
 /// blues.
@@ -51,6 +52,8 @@ pub struct Subgenre {
     pub keys: Shares<&'static str>,
     /// The scales the style's songs are in, each with its chords, shared by how often each is used.
     pub harmony: Shares<ScaleHarmony>,
+    /// The kinds of song the style's songs are, shared by how often each is (WIZ-59.51).
+    pub kinds: Shares<SongKind>,
     pub forms: Shares<Form>,
     pub energy: PartEnergy,
     pub arcs: Shares<Arc>,

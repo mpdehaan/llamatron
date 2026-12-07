@@ -29,6 +29,7 @@ use crate::genres::ways::{
     ROOT_EIGHTHS, ROOT_HELD,
 };
 use crate::shares::{share, Share, Shares};
+use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{L, N, P, S};
 
@@ -210,6 +211,9 @@ static PLAYERS: [PlayerStyle; 3] = [
     },
 ];
 
+/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
+static KINDS: [Share<SongKind>; 1] = [share(SongKind::TwelveBar, 100.0)];
+
 pub static DRIVING_SHUFFLE_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: DRIVING_SHUFFLE,
@@ -219,6 +223,7 @@ pub static DRIVING_SHUFFLE_PRESETS: Subgenre = Subgenre {
     },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
+    kinds: Shares::new(&KINDS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 5,

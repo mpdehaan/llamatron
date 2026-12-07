@@ -38,6 +38,7 @@ use crate::genres::ways::{
     TRIAD_HELD, TRIAD_OFFBEATS, TRIAD_QUARTERS, TWO_AND, VOICES_ANSWER,
 };
 use crate::shares::{share, Share, Shares};
+use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{Beats, Touch, L, N, P, S};
 
@@ -280,6 +281,9 @@ static PLAYERS: [PlayerStyle; 6] = [
     },
 ];
 
+/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
+static KINDS: [Share<SongKind>; 1] = [share(SongKind::TwelveBar, 100.0)];
+
 pub static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: NEW_ORLEANS,
@@ -289,6 +293,7 @@ pub static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
     },
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
+    kinds: Shares::new(&KINDS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 5,
