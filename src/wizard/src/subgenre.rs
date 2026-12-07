@@ -9,6 +9,8 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::eighths;
 
 use crate::band::PlayerStyle;
+use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::ChorusWriter;
 use crate::drums::DrumStyle;
 use crate::energy::{Arc, PartEnergy};
 use crate::form::Form;
@@ -54,6 +56,9 @@ pub struct Subgenre {
     pub harmony: Shares<ScaleHarmony>,
     /// The kinds of song the style's songs are, shared by how often each is (WIZ-59.51).
     pub kinds: Shares<SongKind>,
+    /// The writer of the style's choruses, and the plans of their lines, shared by how often each is used.
+    pub chorus_writer: ChorusWriter,
+    pub chorus_plans: Shares<LinePlan>,
     pub forms: Shares<Form>,
     pub energy: PartEnergy,
     pub arcs: Shares<Arc>,

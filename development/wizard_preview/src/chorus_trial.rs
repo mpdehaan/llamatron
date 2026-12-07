@@ -128,6 +128,7 @@ fn control_trial(seed: i64, chords: &[Numeral]) -> Trial {
     let context = TuneContext {
         main_idea: &main_idea,
         draws: &draws,
+        chorus: None,
     };
     Trial {
         tune: tune_of(Part::Chorus, chords, &context),

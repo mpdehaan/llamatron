@@ -11,10 +11,12 @@ pub mod figures;
 pub mod ladder;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_music_theory::hook_measures::longest_note;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::line::TRIES;
+use crate::chorus_methods::lines::tones_at;
 use crate::chorus_methods::stock::figures::{
     Figure, MIDDLES, OPENERS, OPENER_WEIGHTS, OPEN_CLOSERS,
 };
@@ -78,7 +80,7 @@ impl Writer for StockWriter {
 /// pair that fitted.
 fn line_of_pairs(
     draw: fn(&mut MersenneTwister) -> Pair,
-    passes: fn(&[TuneNote]) -> bool,
+    passes: fn(&[TuneNote], &[Numeral]) -> bool,
     chords: &[Numeral],
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
@@ -88,7 +90,7 @@ fn line_of_pairs(
             continue;
         };
         notes = line;
-        if passes(&notes) {
+        if passes(&notes, chords) {
             break;
         }
     }
@@ -104,7 +106,7 @@ fn answer_pair(generator: &mut MersenneTwister) -> Pair {
 }
 
 /// Every line passes: an answer needs only to fit its chords.
-fn is_any_line(_notes: &[TuneNote]) -> bool {
+fn is_any_line(_notes: &[TuneNote], _chords: &[Numeral]) -> bool {
     true
 }
 
@@ -181,12 +183,15 @@ fn fitted_pair(
     Some(notes)
 }
 
-/// Whether a line has the hook's size and one peak: five to nine notes, the highest heard once.
-fn is_hook_shaped(notes: &[TuneNote]) -> bool {
+/// Whether a line has the hook's size, one peak and its long note on its chord: five to nine notes, the highest
+/// heard once, the longest a tone of the chord under it (the main idea's rule, WIZ-28.25).
+fn is_hook_shaped(notes: &[TuneNote], chords: &[Numeral]) -> bool {
     let highest = notes.iter().map(|note| note.step).max();
     let peaks = notes
         .iter()
         .filter(|note| Some(note.step) == highest)
         .count();
-    (FEWEST_NOTES..=MOST_NOTES).contains(&notes.len()) && peaks == 1
+    let long_on_chord = longest_note(notes)
+        .is_some_and(|longest| tones_at(chords, longest.start).contains(&longest.degree()));
+    (FEWEST_NOTES..=MOST_NOTES).contains(&notes.len()) && peaks == 1 && long_on_chord
 }

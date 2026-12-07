@@ -10,8 +10,10 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::file_format::SectionKind;
+use llamatron_names::units::PAIR;
 
 use crate::band_choices::{BandMember, PlayerChoice};
+use crate::chorus_tune::{written_chorus_tune, Arrival, ChorusFrame, ChorusTune, CHORUS_TUNE_BARS};
 use crate::draws::{Draws, Source};
 use crate::energy::{Arc, EnergyPlan};
 use crate::form::FormSection;
@@ -243,6 +245,8 @@ pub struct Chart {
     pub subgenre: &'static Subgenre,
     /// The kind of song this one is, drawn from the subgenre's kinds by their shares.
     pub kind: SongKind,
+    /// The song's one chorus tune, in the scale's steps before the key places it, where its kind has a chorus.
+    pub chorus: Option<ChorusTune>,
     pub frame: Frame,
     pub main_idea: MainIdea,
     pub sections: Vec<Section>,
@@ -256,25 +260,25 @@ impl Chart {
         let draws = Draws::new(choices.seed);
         let harmony = harmony_of(choices, &draws);
         let loops = loops_of(harmony, &draws);
-        let written = choose_main_idea(&loops.chorus[..MAIN_IDEA_BARS], &draws);
-        let placement = placement_of(choices, harmony.scale, &written, &draws);
-        let context = TuneContext {
-            main_idea: &written,
-            draws: &draws,
+        let form = form_of(choices, &draws);
+        let kind = *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind));
+        let song = SongForm {
+            choices,
+            form: &form,
         };
+        let chorus = song_chorus_tune(&song, kind, &loops, &draws);
+        let written = main_idea_of(chorus.as_ref(), &loops, &draws);
+        let placement = placement_of(choices, harmony.scale, &written, &draws);
+        let context = TuneContext::new(&written, &draws, chorus.as_ref());
         Chart {
             subgenre: choices.subgenre,
-            kind: *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind)),
-            frame: Frame {
-                tempo: tempo_of(choices, &draws),
-                key: placement.key,
-                scale: harmony.scale,
-                chosen_scale: choices.scale,
-            },
+            kind,
+            chorus: chorus.clone(),
+            frame: frame_of(choices, harmony.scale, placement.key, &draws),
             main_idea: MainIdea {
                 notes: moved(&written.notes, placement.steps()),
             },
-            sections: song_sections(choices, &loops, &context, placement),
+            sections: song_sections(&song, &loops, &context, placement),
             band: band_of(choices),
         }
     }
@@ -415,20 +419,74 @@ fn moved(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
 }
 
 /// The song's sections: the form's, each with its chords, tune and Energy, the tunes placed for the main idea's peak.
+/// The choices and the form the song's sections are written from.
+struct SongForm<'a> {
+    choices: &'a Choices,
+    form: &'a [OwnSection],
+}
+
 fn song_sections(
-    choices: &Choices,
+    song: &SongForm<'_>,
     loops: &Loops,
     context: &TuneContext<'_>,
     placement: Placement,
 ) -> Vec<Section> {
-    let form = form_of(choices, context.draws);
-    let mut sections = sections_of(&form, loops, context);
+    let mut sections = sections_of(song.form, loops, context);
     place_sections(
         &mut sections,
-        &energies_of(choices, &form),
+        &energies_of(song.choices, song.form),
         placement.steps(),
     );
     sections
+}
+
+/// The song's one chorus tune, over the chorus's chords for its eight bars, where its kind has a chorus.
+fn song_chorus_tune(
+    song: &SongForm<'_>,
+    kind: SongKind,
+    loops: &Loops,
+    draws: &Draws,
+) -> Option<ChorusTune> {
+    let chords = chords_of(Part::Chorus, CHORUS_TUNE_BARS, None, loops);
+    let frame = ChorusFrame {
+        subgenre: song.choices.subgenre,
+        kind,
+        chords: &chords,
+        arrival: arrival_of(song.form),
+    };
+    written_chorus_tune(&frame, draws)
+}
+
+/// The song's tempo, key and scale.
+fn frame_of(choices: &Choices, scale: KeyScale, key: &'static str, draws: &Draws) -> Frame {
+    Frame {
+        tempo: tempo_of(choices, draws),
+        key,
+        scale,
+        chosen_scale: choices.scale,
+    }
+}
+
+/// Whether a pre-chorus leads into a chorus anywhere in the form.
+fn arrival_of(form: &[OwnSection]) -> Arrival {
+    let leads_in = form.windows(PAIR).any(|pair| {
+        pair[0].section.part == Part::PreChorus && pair[1].section.part == Part::Chorus
+    });
+    if leads_in {
+        Arrival::AfterPreChorus
+    } else {
+        Arrival::FromTheVerse
+    }
+}
+
+/// The main idea: the chorus tune's hook where the song has one, else chosen over the chorus's first two chords.
+fn main_idea_of(chorus: Option<&ChorusTune>, loops: &Loops, draws: &Draws) -> MainIdea {
+    match chorus {
+        Some(tune) => MainIdea {
+            notes: tune.hook.clone(),
+        },
+        None => choose_main_idea(&loops.chorus[..MAIN_IDEA_BARS], draws),
+    }
 }
 
 /// Each section given its Energy, and its tune and solo moved by the steps that place the main idea's peak.

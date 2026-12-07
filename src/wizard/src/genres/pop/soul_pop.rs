@@ -20,6 +20,8 @@ use llamatron_strings::song_wizard::{
 
 use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
+use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::ChorusWriter;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -308,6 +310,13 @@ static KINDS: [Share<SongKind>; 2] = [
     share(SongKind::VerseWithRefrain, 40.0),
 ];
 
+/// The plans of the style's choruses, with shares (judgment, from the subgenre research).
+static CHORUS_PLANS: [Share<LinePlan>; 3] = [
+    share(LinePlan::QuestionAndAnswerTwice, 50.0),
+    share(LinePlan::Chant, 30.0),
+    share(LinePlan::HookEveryLine, 20.0),
+];
+
 pub static SOUL_POP_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: SOUL_POP,
@@ -318,6 +327,8 @@ pub static SOUL_POP_PRESETS: Subgenre = Subgenre {
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),
+    chorus_writer: ChorusWriter::StockHookExpectedRest,
+    chorus_plans: Shares::new(&CHORUS_PLANS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 4,

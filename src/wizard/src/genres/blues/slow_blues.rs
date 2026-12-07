@@ -18,6 +18,8 @@ use llamatron_strings::song_wizard::{
 
 use crate::band::{Accompaniment, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
+use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::ChorusWriter;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -194,6 +196,10 @@ static PLAYERS: [PlayerStyle; 3] = [
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
 static KINDS: [Share<SongKind>; 1] = [share(SongKind::TwelveBar, 100.0)];
 
+/// The plans of the style's choruses, with shares (judgment, from the subgenre research).
+static CHORUS_PLANS: [Share<LinePlan>; 1] =
+    [share(LinePlan::StatementRestatementDepartureReturn, 100.0)];
+
 pub static SLOW_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: SLOW_BLUES,
@@ -204,6 +210,8 @@ pub static SLOW_BLUES_PRESETS: Subgenre = Subgenre {
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),
+    chorus_writer: ChorusWriter::StockFigures,
+    chorus_plans: Shares::new(&CHORUS_PLANS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 3,
