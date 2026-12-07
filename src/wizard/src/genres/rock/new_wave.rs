@@ -316,4 +316,5 @@ pub static NEW_WAVE_PRESETS: Subgenre = Subgenre {
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: SQUARE_LEAD,
+    tune_transpose: 0,
 };

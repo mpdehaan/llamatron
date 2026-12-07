@@ -55,8 +55,11 @@ pub struct Subgenre {
     /// The melodic players, in the order their tracks stand: the chords first, then the lead and the backing, then
     /// the bass (SW11).
     pub players: &'static [PlayerStyle],
-    /// The General MIDI sound that sings the tune, counted from 1.
+    /// The General MIDI sound that plays the tune, counted from 1.
     pub tune_sound: i64,
+    /// How many scale steps the tune's track moves the tune, on its Transpose: an octave up where the tune plays on
+    /// a guitar the band's own guitars would cover.
+    pub tune_transpose: i64,
 }
 
 impl Subgenre {

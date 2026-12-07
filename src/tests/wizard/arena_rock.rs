@@ -11,14 +11,14 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{
-    AccompanimentSetting, InstrumentSetting, Omission, Row, Stroke,
+    AccompanimentSetting, InstrumentSetting, Omission, Row, Stroke, TrackSetting,
 };
 use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, TIMING};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::spec;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,
-    MSG_WIZARD_VOICES_TRACK,
+    MSG_WIZARD_TUNE_TRACK, MSG_WIZARD_VOICES_TRACK,
 };
 use llamatron_tests::{built_ins_of, ClipPlace};
 use llamatron_wizard::chart::{Chart, Choices, Part};
@@ -26,6 +26,8 @@ use llamatron_wizard::genres::presets_of;
 use llamatron_wizard::make_song;
 
 const SONG: &str = "arena rock song";
+/// An octave of a seven-note scale, in the scale steps a track's Transpose counts.
+const OCTAVE_IN_SCALE_STEPS: i128 = 7;
 const SEEDS: [i64; 2] = [1, 17];
 /// How many times longer the last chorus's guitar notes are than the first verse's, at least (WIZ-21.16).
 const CHORUS_RINGS_LONGER: f64 = 2.0;
@@ -214,6 +216,19 @@ fn no_clip_plays_an_empty_pattern() {
             }
         }
     }
+}
+
+#[test]
+fn the_tune_plays_an_octave_above_the_rhythm_guitars() {
+    let (_, set) = made(SEEDS[0]);
+    let tune = set
+        .song(SONG)
+        .and_then(|song| song.track(MSG_WIZARD_TUNE_TRACK))
+        .expect("the tune's track");
+    let transpose = tune
+        .stored_value(TrackSetting::TRANSPOSE)
+        .and_then(Data::as_whole);
+    assert_eq!(transpose, Some(OCTAVE_IN_SCALE_STEPS));
 }
 
 #[test]
