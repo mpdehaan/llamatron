@@ -22,7 +22,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, TWELVE_BAR};
@@ -38,7 +38,7 @@ use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
-use crate::touch::{L, N, P, S};
+use crate::touch::{G, L, N, P, S};
 use crate::verse_tune::Thread;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
@@ -146,7 +146,7 @@ const DRUMS: DrumStyle = DrumStyle {
         DrumBar {
             kick: &[L, S, P, S, L, S, P, S],
             backbeat: Drum::Snare,
-            backbeat_beats: &[P, N, L, N, P, N, L, N],
+            backbeat_beats: &[G, N, L, N, G, N, L, N],
             cymbal: Drum::Ride,
             cymbal_beats: &[L, P, L, P, L, P, L, P],
             others: &[],
@@ -155,6 +155,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 6, 8],
     feel: DrumFeel::LaidBack,
     second_bar: &[],
+    fills: FillStyle::DownTheKit,
 };
 
 /// The guitarist over held power chords: downstrokes on the beat, then palm-muted eighths, then the shuffle's chug,

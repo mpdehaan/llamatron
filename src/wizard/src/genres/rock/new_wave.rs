@@ -21,7 +21,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
@@ -205,6 +205,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 6, 9],
     feel: DrumFeel::OnTheBeat,
     second_bar: &[],
+    fills: FillStyle::DownTheKit,
 };
 
 /// The clean guitar: chords on the beat, then up on the ands of two and four, then the template's clipped offbeats,
@@ -351,7 +352,7 @@ pub static NEW_WAVE_PRESETS: Subgenre = Subgenre {
         band: Strength::Strong,
     },
     pre_chorus_share: PreChorusShare::Sometimes,
-    grid: Grid::Eighths,
+    grid: Grid::Sixteenths,
     key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {

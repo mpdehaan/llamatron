@@ -13,7 +13,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::SongBuilder;
 use llamatron_names::file_format::TrackSetting;
 use llamatron_names::generator_names::{DRAG_AMOUNT, RUSH_AMOUNT, TIMING};
-use llamatron_names::genre_names::{ARENA_ROCK, FUNK_GENRE, PUNK, ROCK, SIXTIES_SOUL};
+use llamatron_names::genre_names::{ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_KICK_TRACK, MSG_WIZARD_SNARE_TRACK,
 };
@@ -130,10 +130,20 @@ fn timing_amount(subgenre: &'static Subgenre, track: &str, row: &str) -> Option<
 
 #[test]
 fn a_drummers_feel_moves_each_drum_track_on_its_timing_tab() {
-    let laid_back = presets_of(FUNK_GENRE, SIXTIES_SOUL).expect("the wizard writes sixties soul");
+    let laid_back = presets_of(ROCK, HARD_ROCK).expect("the wizard writes hard rock");
     let snare = timing_amount(laid_back, MSG_WIZARD_SNARE_TRACK, DRAG_AMOUNT);
     let kick = timing_amount(laid_back, MSG_WIZARD_KICK_TRACK, DRAG_AMOUNT);
     assert!(snare > kick && kick.is_some(), "{snare:?} against {kick:?}");
+    let soul = presets_of(FUNK_GENRE, SIXTIES_SOUL).expect("the wizard writes sixties soul");
+    let soul_snare = timing_amount(soul, MSG_WIZARD_SNARE_TRACK, DRAG_AMOUNT);
+    assert!(
+        soul_snare.is_some() && soul_snare < snare,
+        "{soul_snare:?} against {snare:?}"
+    );
+    assert_eq!(
+        timing_amount(soul, MSG_WIZARD_KICK_TRACK, DRAG_AMOUNT),
+        None
+    );
     let pushed = presets_of(ROCK, PUNK).expect("the wizard writes punk");
     assert!(timing_amount(pushed, MSG_WIZARD_SNARE_TRACK, RUSH_AMOUNT).is_some());
     let on_the_beat = arena_rock();

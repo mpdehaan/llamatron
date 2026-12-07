@@ -806,11 +806,13 @@ fn loudness_between(before: &Section, after: &Section) -> Loudness {
 
 /// The fill a section ends in, where its join asks for one, the two fills taking turns by the scene's place.
 fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
-    let size = join_after(chart, place)?.fill_size()?;
+    let style = chart.subgenre.drums.fills;
+    let size = style.sized(join_after(chart, place)?.fill_size()?);
     Some(PlayedFill {
-        fill: Fill::ending(chart.sections[place].part, scene),
+        fill: Fill::ending(chart.sections[place].part, scene, style),
         size,
         grid: chart.subgenre.grid,
+        style,
     })
 }
 

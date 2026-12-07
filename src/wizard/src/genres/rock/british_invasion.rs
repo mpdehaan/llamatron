@@ -21,7 +21,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
@@ -118,8 +118,10 @@ static ARCS: [Share<Arc>; 2] = [
     share(Arc::LoudChoruses, 30.0),
 ];
 
-/// The drummer, by the retired rock plan's cymbals: the hats in quarters, then in eighths with the template's kick,
-/// then the tambourine joining, then the ride.
+/// The drummer: the hats in quarters, then the half-open hat in eighths accented on every beat over the kick on one,
+/// the "and" of two, three and its "and" (the drumming styles' British beat, after Hurry, Phillips and Richards 2001:
+/// a driving emphasis on all the beats), then the tambourine joining, then harder. General MIDI has no half-open hat:
+/// the open hat stands for it.
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
@@ -131,33 +133,34 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[],
         },
         DrumBar {
-            kick: &[L, N, N, N, L, L, N, N],
+            kick: &[L, N, N, P, L, L, N, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: Drum::ClosedHat,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
+            cymbal: Drum::OpenHat,
+            cymbal_beats: &[L, S, L, S, L, S, L, S],
             others: &[],
         },
         DrumBar {
-            kick: &[L, N, N, N, L, L, N, N],
+            kick: &[L, N, N, P, L, L, N, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: Drum::ClosedHat,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
+            cymbal: Drum::OpenHat,
+            cymbal_beats: &[L, S, L, S, L, S, L, S],
             others: &[(Drum::Tambourine, &[N, N, L, N, N, N, L, N])],
         },
         DrumBar {
-            kick: &[L, N, N, N, L, L, N, N],
+            kick: &[L, N, N, P, L, L, N, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: Drum::Ride,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
+            cymbal: Drum::OpenHat,
+            cymbal_beats: &[L, S, L, S, L, S, L, S],
             others: &[(Drum::Tambourine, &[N, N, L, N, N, N, L, N])],
         },
     ],
     enters: [1, 4, 6, 9],
     feel: DrumFeel::OnTheBeat,
     second_bar: &[],
+    fills: FillStyle::TambourineKeepsGoing,
 };
 
 /// The strummed guitar: half-note strums, then downstrokes on the beat, then the template's strum, then down and up

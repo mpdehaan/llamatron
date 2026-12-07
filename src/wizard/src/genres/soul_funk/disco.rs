@@ -28,7 +28,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::PIANO_KEYS;
@@ -179,11 +179,11 @@ static ARCS: [Share<Arc>; 2] = [
 ];
 
 /// The drummer: the hats closed on the beat and open on every offbeat in every state, the style's mark; the kick on
-/// every beat; the clap, then the snare, on two and four; and a tambourine over it at the fullest.
+/// every beat at one loudness (the drumming styles' disco); the clap, then the snare, on two and four; and a tambourine over it at the fullest.
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: &[L, N, P, N, L, N, P, N],
+            kick: &[P, N, P, N, P, N, P, N],
             backbeat: Drum::Clap,
             backbeat_beats: &[N, N, S, N, N, N, S, N],
             cymbal: Drum::ClosedHat,
@@ -191,7 +191,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[(Drum::OpenHat, &[N, S, N, S, N, S, N, S])],
         },
         DrumBar {
-            kick: &[L, N, P, N, L, N, P, N],
+            kick: &[P, N, P, N, P, N, P, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
@@ -199,7 +199,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[(Drum::OpenHat, &[N, S, N, L, N, S, N, L])],
         },
         DrumBar {
-            kick: &[L, N, P, N, L, N, P, N],
+            kick: &[P, N, P, N, P, N, P, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
@@ -207,7 +207,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[(Drum::OpenHat, &[N, L, N, P, N, L, N, P])],
         },
         DrumBar {
-            kick: &[L, N, P, N, L, N, P, N],
+            kick: &[P, N, P, N, P, N, P, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
@@ -221,6 +221,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 6, 9],
     feel: DrumFeel::OnTheBeat,
     second_bar: &[],
+    fills: FillStyle::KickKeepsGoing,
 };
 
 /// The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up on the

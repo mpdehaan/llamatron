@@ -40,13 +40,13 @@ const PHRASE_BARS: usize = 4;
 const LAYERED_INTRO_BARS: usize = 4;
 
 /// A made song: its chart, and the set holding it.
-struct MadeSong {
-    chart: Chart,
+pub(crate) struct MadeSong {
+    pub(crate) chart: Chart,
     set: Setlist,
 }
 
 impl MadeSong {
-    fn of(subgenre: &'static Subgenre, seed: i64) -> MadeSong {
+    pub(crate) fn of(subgenre: &'static Subgenre, seed: i64) -> MadeSong {
         let choices = Choices::new(subgenre, seed);
         let empty = Setlist::empty().expect("an empty set");
         let set = make_song(&empty, &choices, SONG).expect("the made song");
@@ -56,12 +56,12 @@ impl MadeSong {
         }
     }
 
-    fn scenes(&self) -> Vec<Scene> {
+    pub(crate) fn scenes(&self) -> Vec<Scene> {
         self.set.song(SONG).expect("the song").scenes().to_vec()
     }
 
     /// The first pattern a track plays in a scene, where it plays one.
-    fn pattern_in(&self, scene: &Scene, track: &str) -> Option<Pattern> {
+    pub(crate) fn pattern_in(&self, scene: &Scene, track: &str) -> Option<Pattern> {
         let clip = scene.clip_slot(track)?;
         self.set.pattern(&clip.first_pattern_name()).cloned()
     }
@@ -80,13 +80,13 @@ fn arena_rock() -> &'static Subgenre {
 }
 
 /// The steps a bar of a pattern holds, by its step size: eight on eighths, twelve on triplets, sixteen on sixteenths.
-fn steps_in_a_bar(pattern: &Pattern) -> usize {
+pub(crate) fn steps_in_a_bar(pattern: &Pattern) -> usize {
     let step = pattern.step_size().expect("a drum pattern has a step size");
     (step.denominator() / step.numerator()) as usize
 }
 
 /// The steps of a bar on each beat.
-fn beats_of(steps: usize) -> Vec<usize> {
+pub(crate) fn beats_of(steps: usize) -> Vec<usize> {
     (0..steps).step_by(steps / BEATS_IN_A_BAR).collect()
 }
 
@@ -97,9 +97,12 @@ fn struck(pattern: &Pattern) -> Vec<usize> {
         .collect()
 }
 
-/// The steps of a section's last bar that sound in a pattern, counted from the bar's start.
-fn struck_in_last_bar(pattern: &Pattern, section: &Section) -> Vec<usize> {
-    let last_bar = (section.bars() - 1) * steps_in_a_bar(pattern);
+/// The steps of a section's last bar that sound in a pattern, counted from the bar's start: a pattern of one bar,
+/// shared by every bar of the section, is its own last bar.
+pub(crate) fn struck_in_last_bar(pattern: &Pattern, section: &Section) -> Vec<usize> {
+    let steps = steps_in_a_bar(pattern);
+    let bars = (pattern.step_count() as usize / steps).min(section.bars());
+    let last_bar = bars.saturating_sub(1) * steps;
     struck(pattern)
         .into_iter()
         .filter(|step| *step >= last_bar)
@@ -156,7 +159,8 @@ fn assert_toms_fill(song: &MadeSong, place: usize, scene: &Scene) {
         return;
     };
     let toms = toms.expect("a fill strikes the toms");
-    let fill_starts = section.bars() * EIGHTHS_IN_A_BAR - eighths;
+    let steps_in_an_eighth = steps_in_a_bar(&toms) / EIGHTHS_IN_A_BAR;
+    let fill_starts = (section.bars() * EIGHTHS_IN_A_BAR - eighths) * steps_in_an_eighth;
     let strokes = struck(&toms);
     assert!(!strokes.is_empty(), "scene {place}: the toms strike");
     assert!(
@@ -421,11 +425,13 @@ fn a_verse_of_eight_bars_lifts_its_fourth_with_an_open_hat() {
         let hats = song
             .pattern_in(scene, MSG_WIZARD_HATS_TRACK)
             .expect("the hats play the verse");
-        let last_eighth = fourth_bar * EIGHTHS_IN_A_BAR + EIGHTHS_IN_A_BAR - 1;
+        let steps = steps_in_a_bar(&hats);
+        let eighth = steps / EIGHTHS_IN_A_BAR;
+        let last_eighth = fourth_bar * steps + steps - eighth;
         assert!(hats.has_sound(last_eighth), "seed {seed}");
         assert_ne!(
             drum_at(&hats, last_eighth),
-            drum_at(&hats, last_eighth - EIGHTHS_IN_A_BEAT),
+            drum_at(&hats, last_eighth - EIGHTHS_IN_A_BEAT * eighth),
             "seed {seed}: the hat opens"
         );
     }

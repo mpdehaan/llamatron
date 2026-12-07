@@ -24,7 +24,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
@@ -127,8 +127,9 @@ static FORMS: [Share<Form>; 3] = [
 
 static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::Level, 40.0)];
 
-/// The drummer: the hats in quarters, then the template's ride in eighths, then the hats half open, then the ride
-/// with the snare on every beat.
+/// The drummer: the hats in quarters, then the ride in eighths over a soft kick on every beat with the hat pedal
+/// closing on two and four (the drumming styles' early rock and roll), then the hats half open, then the ride with
+/// the snare on every beat.
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
@@ -140,12 +141,12 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[],
         },
         DrumBar {
-            kick: &[L, N, N, N, L, N, N, N],
+            kick: &[S, N, S, N, S, N, S, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::Ride,
             cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[],
+            others: &[(Drum::PedalHat, &[N, N, P, N, N, N, P, N])],
         },
         DrumBar {
             kick: &[L, N, N, P, L, N, N, N],
@@ -167,6 +168,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 7, 9],
     feel: DrumFeel::OnTheBeat,
     second_bar: &[],
+    fills: FillStyle::DownTheKit,
 };
 
 /// The guitarist over held power chords: half-note strums, then downstrokes on the beat, then the shuffle's chug,
@@ -306,7 +308,7 @@ pub static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
-    grid: Grid::Eighths,
+    grid: Grid::Sixteenths,
     key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,

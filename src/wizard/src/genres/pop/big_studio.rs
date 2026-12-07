@@ -25,7 +25,7 @@ use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::PIANO_KEYS;
@@ -183,6 +183,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 7, 10],
     feel: DrumFeel::OnTheBeat,
     second_bar: &[],
+    fills: FillStyle::TambourineKeepsGoing,
 };
 
 /// The strummed guitar: half-note strums, then downstrokes on the beat, then the template's strum, then down and up
