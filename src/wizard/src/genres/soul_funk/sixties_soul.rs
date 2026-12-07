@@ -135,8 +135,9 @@ static ARCS: [Share<Arc>; 2] = [
     share(Arc::LoudChoruses, 40.0),
 ];
 
-/// The drummer: a plain backbeat with the hats in quarters, then the template's snare on every beat with the hats in
-/// eighths, then the tambourine on two and four, then the tambourine on every eighth.
+/// The drummer: a plain backbeat with the hats in quarters, then the plain backbeat with the hats in eighths, then the
+/// template's snare on every beat with the tambourine on two and four, then the tambourine on every eighth (the
+/// drumming research, corrected: the plain backbeat at least as common as the snare on every beat).
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
@@ -150,7 +151,7 @@ const DRUMS: DrumStyle = DrumStyle {
         DrumBar {
             kick: [L, N, N, P, L, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [S, N, L, N, S, N, L, N],
+            backbeat_beats: [N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
             cymbal_beats: [L, S, P, S, L, S, P, S],
             others: &[],

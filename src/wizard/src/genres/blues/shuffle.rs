@@ -111,7 +111,8 @@ static FORMS: [Share<Form>; 3] = [
 static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 65.0), share(Arc::Level, 35.0)];
 
 /// The drummer: the hats in quarters and the kick on one and three, then the template's plain shuffle with the kick
-/// on every beat, then the kick driving on every eighth, then the ride with the snare filling between the beats.
+/// on every beat, then the kick on one and three with a soft pickup before each, then the ride with the snare filling
+/// between the beats (the drumming research: a shuffle's kick on one and three with pickups, or on every beat).
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
@@ -131,7 +132,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[],
         },
         DrumBar {
-            kick: [L, S, P, S, L, S, P, S],
+            kick: [L, N, N, S, L, N, N, S],
             backbeat: Drum::Snare,
             backbeat_beats: [N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,

@@ -19,7 +19,7 @@ pub enum Touch {
 const ACCENT_VELOCITY: i64 = 112;
 const PLAIN_VELOCITY: i64 = 98;
 const SOFT_VELOCITY: i64 = 80;
-const GHOST_VELOCITY: i64 = 52;
+const GHOST_VELOCITY: i64 = 40;
 const MUTED_VELOCITY: i64 = 94;
 /// How long a muted note sounds, as a pattern's Gate row writes it: a sixteenth, half an eighth.
 pub const MUTED_GATE: &str = "1/16";

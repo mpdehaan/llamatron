@@ -108,7 +108,8 @@ static FORMS: [Share<Form>; 2] = [share(&WITH_A_BRIDGE, 55.0), share(&SHORT, 45.
 static ARCS: [Share<Arc>; 2] = [share(Arc::LoudChoruses, 60.0), share(Arc::Level, 40.0)];
 
 /// The drummer: the hats in quarters with the kick on one and three, then the template's hats in eighths and kick,
-/// then the kick on every beat, then the hats half open with the kick on every beat.
+/// then the two-beat (the kick on every beat, the snare on every and), then the two-beat with the hats half open (the
+/// drumming research, verified: punk's two-beat groove).
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
@@ -128,17 +129,17 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[],
         },
         DrumBar {
-            kick: [L, N, L, N, L, L, L, N],
+            kick: [L, N, L, N, L, N, L, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: [N, L, N, L, N, L, N, L],
             cymbal: Drum::ClosedHat,
             cymbal_beats: [L, P, L, P, L, P, L, P],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, L, N, L, L, L, N],
+            kick: [L, N, L, N, L, N, L, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: [N, L, N, L, N, L, N, L],
             cymbal: Drum::OpenHat,
             cymbal_beats: [L, P, L, P, L, P, L, P],
             others: &[],
