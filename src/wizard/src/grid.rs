@@ -86,8 +86,12 @@ impl Grid {
         self.step_of_eighth(start + eighths) - self.step_of_eighth(start)
     }
 
-    /// A bar of eighths placed on the grid, each eighth's touch on its step and the steps between silent.
+    /// A bar placed on the grid: one written on the grid's own steps as written; one of eighths with each eighth's
+    /// touch on its step and the steps between silent.
     pub fn placed(self, eighths: &[Option<Touch>]) -> Vec<Option<Touch>> {
+        if eighths.len() == self.steps_in_a_bar() {
+            return eighths.to_vec();
+        }
         (0..self.steps_in_a_bar())
             .map(|step| self.eighth_on_step(step).and_then(|eighth| eighths[eighth]))
             .collect()

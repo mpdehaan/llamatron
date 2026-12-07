@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a note or a drum is struck: accented, plainly, softly, or muted short, as a guitarist's palm mutes a chug.
 
-use crate::subgenre::EIGHTHS_IN_A_BAR;
-
 /// How hard a stroke is, and whether it is muted short.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Touch {
@@ -40,8 +38,9 @@ impl Touch {
     }
 }
 
-/// The eighths of a bar in four, each struck with a touch or left silent: a drum's bar.
-pub type Beats = [Option<Touch>; EIGHTHS_IN_A_BAR];
+/// A drum's bar, each step struck with a touch or left silent: eight eighths, or the steps of the subgenre's grid where
+/// it is written on the grid itself.
+pub type Beats = &'static [Option<Touch>];
 
 /// The marks a drum bar is written with in a subgenre's file: loud, plain, soft, a ghost note, and silent.
 pub const L: Option<Touch> = Some(Touch::Accent);

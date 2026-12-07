@@ -5,8 +5,8 @@
 //! chords on every eighth, a lead guitar answering and taking the solos, the bass walking slowly, the drums moving to
 //! the ride with a rim click, at 54 to 70 beats a minute, in major keys. The research note (genres/BLUES.md) gives
 //! twelve-eight time, room for long answers and the drums on the ride with soft ghost notes. The band and the drums
-//! play on triplets, the template's eighths placed long and short; its three eighths to a beat are not written yet.
-//! Every state and share is judgment.
+//! play on triplets, the template's eighths placed long and short; the riding cymbal plays three to a beat. Every
+//! state and share is judgment.
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::file_format::AccompanimentStyle;
@@ -90,45 +90,47 @@ static ARCS: [Share<Arc>; 2] = [
     share(Arc::RisingInSteps, 45.0),
 ];
 
-/// The drummer: the template's slow and sparse bar, then its slow twelve-eight with the hats on every eighth, then the
-/// ride with a rim click and ghost notes, then the ride with the snare struck.
+/// The drummer: the template's slow and sparse bar, then its slow twelve-eight with the hats three to a beat on the
+/// triplets (WIZ-26.18), then the ride three to a beat with a rim click and ghost notes, then the ride with the snare
+/// struck.
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, P, N, N, N, P, N],
+            backbeat_beats: &[N, N, P, N, N, N, P, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [P, N, P, N, P, N, P, S],
+            cymbal_beats: &[P, N, P, N, P, N, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, N, L, N, N, S],
+            kick: &[L, N, N, N, L, N, N, S],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, S, P, S, S, L, S, S, P, S, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, S, L, N, N, N],
+            kick: &[L, N, N, S, L, N, N, N],
             backbeat: Drum::SideStick,
-            backbeat_beats: [N, G, L, N, N, G, L, N],
+            backbeat_beats: &[N, G, L, N, N, G, L, N],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, S, P, S, S, L, S, S, P, S, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, S, L, N, N, S],
+            kick: &[L, N, N, S, L, N, N, S],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, G, L, N, N, G, L, G],
+            backbeat_beats: &[N, G, L, N, N, G, L, G],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, P, L, P, L, P, L, P],
+            cymbal_beats: &[L, P, P, L, P, P, L, P, P, L, P, P],
             others: &[],
         },
     ],
     enters: [1, 3, 5, 8],
     feel: DrumFeel::LaidBack,
+    second_bar: &[],
 };
 
 /// The piano: a chord held while light, then quarter-note chords over the low root on one and three (catalog 12),

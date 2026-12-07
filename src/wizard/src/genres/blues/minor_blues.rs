@@ -5,8 +5,8 @@
 //! chords, an organ holding them, a lead guitar that sings the tune and takes the solos, the bass walking slowly, the
 //! drums slow, at 58 to 76 beats a minute. The research note (genres/BLUES.md) gives the same twelve bars on minor
 //! chords, darker and slower. The band and the drums play on triplets, the template's eighths placed long and short;
-//! its three eighths to a beat are not written yet, and the five chord is the minor scale's own, not the dominant
-//! chord the style often borrows. Every state and share is judgment.
+//! the riding cymbal plays three to a beat, and the five chord is the minor scale's own, not the dominant chord the
+//! style often borrows. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::{KeyScale, IV, V, VI, VII};
 use llamatron_names::file_format::AccompanimentStyle;
@@ -92,45 +92,47 @@ static ARCS: [Share<Arc>; 2] = [
     share(Arc::SwellAndFade, 45.0),
 ];
 
-/// The drummer: the template's slow and sparse bar, then its slow twelve-eight, then the ride with a rim click, then
-/// the ride with the snare struck over ghost notes.
+/// The drummer: the template's slow and sparse bar, then its slow twelve-eight with the hats three to a beat on the
+/// triplets (WIZ-26.18), then the ride three to a beat with a rim click, then the ride with the snare struck over ghost
+/// notes.
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, N, N, N],
             backbeat: Drum::SideStick,
-            backbeat_beats: [N, N, P, N, N, N, P, N],
+            backbeat_beats: &[N, N, P, N, N, N, P, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [P, N, P, N, P, N, P, S],
+            cymbal_beats: &[P, N, P, N, P, N, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, N, L, N, N, S],
+            kick: &[L, N, N, N, L, N, N, S],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, S, P, S, S, L, S, S, P, S, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, S, L, N, N, N],
+            kick: &[L, N, N, S, L, N, N, N],
             backbeat: Drum::SideStick,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, S, P, S, S, L, S, S, P, S, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, S, L, N, N, S],
+            kick: &[L, N, N, S, L, N, N, S],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, G, L, N, N, G, L, G],
+            backbeat_beats: &[N, G, L, N, N, G, L, G],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, P, L, P, L, P, L, P],
+            cymbal_beats: &[L, P, P, L, P, P, L, P, P, L, P, P],
             others: &[],
         },
     ],
     enters: [1, 3, 5, 8],
     feel: DrumFeel::LaidBack,
+    second_bar: &[],
 };
 
 /// The organ: a chord held while light, then shell voicings, root, third and the key's own seventh held for the bar,

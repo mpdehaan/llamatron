@@ -114,40 +114,41 @@ static ARCS: [Share<Arc>; 2] = [
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, P, N, L, N, P, N],
+            kick: &[L, N, P, N, L, N, P, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [G, G, L, G, G, G, L, G],
+            backbeat_beats: &[G, G, L, G, G, G, L, G],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, S, L, N, N, S],
+            kick: &[L, N, N, S, L, N, N, S],
             backbeat: Drum::Snare,
-            backbeat_beats: [S, S, L, S, S, S, L, S],
+            backbeat_beats: &[S, S, L, S, S, S, L, S],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, S, L, N, N, S],
+            kick: &[L, N, N, S, L, N, N, S],
             backbeat: Drum::Snare,
-            backbeat_beats: [S, S, L, S, S, S, L, S],
+            backbeat_beats: &[S, S, L, S, S, S, L, S],
             cymbal: Drum::OpenHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
     ],
     enters: [1, 4, 6, 8],
     feel: DrumFeel::LaidBack,
+    second_bar: &[],
 };
 
 /// The guitarist: up on the ands of two and four, then up on every and, then muting on the beat and sounding up on

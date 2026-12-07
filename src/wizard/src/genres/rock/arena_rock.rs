@@ -315,40 +315,41 @@ static ARCS: [Share<Arc>; 3] = [
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, N, P, N, N, N],
+            kick: &[L, N, N, N, P, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, S, N, N, N, S, N],
+            backbeat_beats: &[N, N, S, N, N, N, S, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [P, N, S, N, P, N, S, N],
+            cymbal_beats: &[P, N, S, N, P, N, S, N],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, N, L, P, N, N],
+            kick: &[L, N, N, N, L, P, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [P, S, P, S, P, S, P, S],
+            cymbal_beats: &[P, S, P, S, P, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, P, L, P, N, N],
+            kick: &[L, N, N, P, L, P, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, P, L, P, N, P],
+            kick: &[L, N, N, P, L, P, N, P],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::OpenHat,
-            cymbal_beats: [L, N, P, N, L, N, P, N],
+            cymbal_beats: &[L, N, P, N, L, N, P, N],
             others: &[],
         },
     ],
     enters: [1, 3, 6, 8],
     feel: DrumFeel::OnTheBeat,
+    second_bar: &[],
 };
 
 /// The guitarist's strokes over the held power chord: one chord rung through the bar; palm-muted eighths, the first

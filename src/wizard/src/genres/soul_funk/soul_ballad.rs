@@ -153,40 +153,41 @@ static ARCS: [Share<Arc>; 2] = [
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, N, P, N, N, N],
+            kick: &[L, N, N, N, P, N, N, N],
             backbeat: Drum::SideStick,
-            backbeat_beats: [N, N, P, N, N, N, P, N],
+            backbeat_beats: &[N, N, P, N, N, N, P, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [P, N, S, N, P, N, S, N],
+            cymbal_beats: &[P, N, S, N, P, N, S, N],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, N, L, N, N, S],
+            kick: &[L, N, N, N, L, N, N, S],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, N, L, N, N, S],
+            kick: &[L, N, N, N, L, N, N, S],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, S, L, N, N, S],
+            kick: &[L, N, N, S, L, N, N, S],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, G, L, N, N, G, L, G],
+            backbeat_beats: &[N, G, L, N, N, G, L, G],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, P, P, P, L, P, P, P],
+            cymbal_beats: &[L, P, P, P, L, P, P, P],
             others: &[],
         },
     ],
     enters: [1, 4, 7, 9],
     feel: DrumFeel::LaidBack,
+    second_bar: &[],
 };
 
 /// The guitarist: the strings picked a beat apart, then the template's picking up and down the chord, then

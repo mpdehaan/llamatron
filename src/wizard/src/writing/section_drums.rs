@@ -9,13 +9,16 @@
 //! kick, then the rest; and every other section lifts the end of each four-bar phrase but its last, the closed hat
 //! opening on the phrase's last eighth.
 
+use crate::band::State;
 use crate::chart::{Part, PreChorusDrums, Section};
-use crate::drums::{Drum, DrumBar, DrumTrack};
+use crate::drums::{Drum, DrumBar, DrumStyle, DrumTrack};
 use crate::grid::Grid;
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
 use crate::writing::figure::{Figure, Sound, Stroke};
 
+/// The bars of a drummer's figure, the second adding its pieces.
+const BARS_IN_A_FIGURE: usize = 2;
 /// The bars of a phrase, at whose end a section lifts.
 const PHRASE_BARS: usize = 4;
 /// The bars each layer of an intro lasts, and the fewest bars of an intro that adds its pieces in layers.
@@ -61,11 +64,10 @@ impl DrumShape {
         self == DrumShape::DropThenBuild
     }
 
-    /// Each bar of a section of this shape, made from the state's bar placed on a grid.
-    pub(crate) fn bars_of(self, bar: &DrumBar, grid: Grid, bars: usize) -> Vec<SectionBar> {
-        let plain = SectionBar::of(bar, grid);
+    /// Each bar of a section of this shape, made from the state's bars, the first and the second taking turns.
+    pub(crate) fn bars_of(self, state: &StateBars, bars: usize) -> Vec<SectionBar> {
         (0..bars)
-            .map(|index| self.bar_at(&plain, index, bars))
+            .map(|index| self.bar_at(state.at(index), index, bars))
             .collect()
     }
 
@@ -79,6 +81,36 @@ impl DrumShape {
             DrumShape::LayeredIntro => plain.layered(index / LAYER_BARS),
             DrumShape::Plain if ends_a_phrase(index, bars) => plain.lifted(),
             DrumShape::Plain => plain.clone(),
+        }
+    }
+}
+
+/// A drummer's bars in a state, placed on the subgenre's grid: the state's bar, and the same with the pieces the
+/// drummer adds to every second bar.
+pub(crate) struct StateBars {
+    first: SectionBar,
+    second: SectionBar,
+}
+
+impl StateBars {
+    pub(crate) fn of(drums: &DrumStyle, state: State, grid: Grid) -> StateBars {
+        let first = SectionBar::of(drums.bar_in(state), grid);
+        let mut second = first.clone();
+        second.others.extend(
+            drums
+                .second_bar
+                .iter()
+                .map(|(drum, beats)| (*drum, grid.placed(beats))),
+        );
+        StateBars { first, second }
+    }
+
+    /// The bar a section plays at a place: the first of each pair, or the second.
+    fn at(&self, index: usize) -> &SectionBar {
+        if index.is_multiple_of(BARS_IN_A_FIGURE) {
+            &self.first
+        } else {
+            &self.second
         }
     }
 }
@@ -105,9 +137,9 @@ impl SectionBar {
     pub(crate) fn of(bar: &DrumBar, grid: Grid) -> SectionBar {
         SectionBar {
             grid,
-            kick: grid.placed(&bar.kick),
-            backbeat: (bar.backbeat, grid.placed(&bar.backbeat_beats)),
-            cymbal: (bar.cymbal, grid.placed(&bar.cymbal_beats)),
+            kick: grid.placed(bar.kick),
+            backbeat: (bar.backbeat, grid.placed(bar.backbeat_beats)),
+            cymbal: (bar.cymbal, grid.placed(bar.cymbal_beats)),
             others: bar
                 .others
                 .iter()

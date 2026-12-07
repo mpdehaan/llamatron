@@ -112,40 +112,41 @@ static ARCS: [Share<Arc>; 2] = [
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [P, N, S, N, P, N, S, N],
+            kick: &[P, N, S, N, P, N, S, N],
             backbeat: Drum::SideStick,
-            backbeat_beats: [N, N, S, N, N, N, S, N],
+            backbeat_beats: &[N, N, S, N, N, N, S, N],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, N, L, S, L, N, L, S],
+            cymbal_beats: &[L, N, L, S, L, N, L, S],
             others: &[],
         },
         DrumBar {
-            kick: [P, N, S, N, P, N, S, N],
+            kick: &[P, N, S, N, P, N, S, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, P, N, N, N, P, N],
+            backbeat_beats: &[N, N, P, N, N, N, P, N],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, N, L, S, L, N, L, S],
+            cymbal_beats: &[L, N, L, S, L, N, L, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, P, N, L, N, P, N],
+            kick: &[L, N, P, N, L, N, P, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, S, L, N],
+            backbeat_beats: &[N, N, L, N, N, S, L, N],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, N, L, P, L, N, L, P],
+            cymbal_beats: &[L, N, L, P, L, N, L, P],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, P, N, L, N, P, N],
+            kick: &[L, N, P, N, L, N, P, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, S, L, N],
+            backbeat_beats: &[N, N, L, N, N, S, L, N],
             cymbal: Drum::OpenHat,
-            cymbal_beats: [L, N, L, P, L, N, L, P],
+            cymbal_beats: &[L, N, L, P, L, N, L, P],
             others: &[],
         },
     ],
     enters: [1, 4, 6, 8],
     feel: DrumFeel::LaidBack,
+    second_bar: &[],
 };
 
 /// The bass: the two-feel while light, then a walking line into each next root, then the walk down and the boogie as
