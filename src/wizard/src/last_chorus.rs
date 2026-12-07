@@ -42,7 +42,7 @@ impl KeyChange {
 }
 
 /// The key a whole step above another, spelled with flats where the key is, else with sharps.
-fn whole_step_above(key: &'static str) -> Option<&'static str> {
+pub fn whole_step_above(key: &'static str) -> Option<&'static str> {
     let above_c = *lookup(SEMITONES_ABOVE_C, &key)?;
     let raised = (above_c + WHOLE_STEP).rem_euclid(HALF_STEPS_IN_AN_OCTAVE) as usize;
     let names = if key.ends_with(FLAT_SIGN) {

@@ -23,6 +23,7 @@ use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarRequest, TWELV
 use crate::chorus_methods::writer::Writer;
 use crate::chorus_methods::ChorusWriter;
 use crate::composition::{Composition, TuneNode};
+use crate::contrast::Strength;
 use crate::draws::{Draws, Source};
 use crate::riff::Riff;
 use crate::song_kind::SongKind;
@@ -67,6 +68,8 @@ pub struct ChorusFrame<'a> {
     pub scale: KeyScale,
     pub chords: &'a [Numeral],
     pub arrival: Arrival,
+    /// How much of the chorus's hook is long notes, as the song's contrast says.
+    pub long_notes: Strength,
 }
 
 /// The part a song's main tune is laid over: the chorus where it has one, is a twelve-bar, or is a groove whose chant is
@@ -100,8 +103,8 @@ pub fn written_chorus_tune(frame: &ChorusFrame<'_>, draws: &Draws) -> Option<Cho
         return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
     }
     let plan = plan_of(frame, part, &mut generator);
-    let request = ChorusRequest::new(frame.chords, writer.as_ref(), plan)
-        .with_long_notes(frame.subgenre.contrast.long_notes);
+    let request =
+        ChorusRequest::new(frame.chords, writer.as_ref(), plan).with_long_notes(frame.long_notes);
     let hook = match composition.by_hand(TuneNode::MainIdea) {
         Some(notes) => notes.to_vec(),
         None => written_hook(&request, &mut generator),

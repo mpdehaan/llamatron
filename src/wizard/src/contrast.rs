@@ -19,7 +19,7 @@ pub enum Strength {
 }
 
 /// The strengths, weakest first, each table's places in this order.
-const STRENGTHS: [Strength; 4] = [
+pub const STRENGTHS: [Strength; 4] = [
     Strength::None,
     Strength::Slight,
     Strength::Clear,
