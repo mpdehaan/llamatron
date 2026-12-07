@@ -7,3 +7,4 @@ mod arena_rock;
 mod choices;
 mod keys_band;
 mod made_songs;
+mod song_drums;

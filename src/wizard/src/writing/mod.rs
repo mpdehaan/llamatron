@@ -48,9 +48,9 @@ use crate::band_choices::BandMember;
 use crate::chart::{Chart, Part, Section};
 use crate::drums::DrumTrack;
 use crate::riff::Riff;
-use crate::writing::drummer::{crash, groove_on, tracks_needed};
+use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
 use crate::writing::figure::Figure;
-use crate::writing::fills::{fill_bar, Fill, Join, Loudness, PlayedFill};
+use crate::writing::fills::{fill_bar, Arrival, Fill, Join, Loudness, PlayedFill};
 use crate::writing::guide::guide_pattern;
 use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
@@ -392,9 +392,6 @@ impl SongWriter<'_> {
             return self.put_last_hit(spot);
         }
         let crashes = crashes(self.chart, place);
-        if crashes == Crash::OnTheOne {
-            self.put_own_figure(spot, DrumTrack::Crash, &crash())?;
-        }
         let drums = &self.chart.subgenre.drums;
         let state = drums.state_at(section.energy);
         let fill = fill_after(self.chart, place, spot.index);
@@ -433,9 +430,12 @@ impl SongWriter<'_> {
         self.put_shared(spot, &plan, &[])
     }
 
-    /// The last chord's hit: the kick and the crash together, once.
+    /// The last chord's hit: the crash, the snare and the kick together, once (WIZ-26.22).
     fn put_last_hit(&mut self, spot: &SceneSpot<'_>) -> Result<(), String> {
         self.put_own_figure(spot, DrumTrack::Crash, &crash())?;
+        if self.drum_tracks.contains(&DrumTrack::Snare) {
+            self.put_own_figure(spot, DrumTrack::Snare, &last_snare())?;
+        }
         let full = self.chart.subgenre.drums.bar_in(State::Full);
         let kick = groove_on(full, DrumTrack::Kick);
         let first_only = Figure::of_eighths(|place| kick.steps[place].filter(|_| place == 0));
@@ -523,16 +523,15 @@ struct PlayedGroove {
 }
 
 impl PlayedGroove {
-    /// The groove through the section as a figure of its own, where its first bar gives the riding cymbal's first
-    /// stroke to the crash or its last bar ends in a fill; None where the shared groove plays unchanged.
+    /// The groove through the section as a figure of its own, where its first bar opens on the crash, the riding
+    /// cymbal giving the crash its first stroke, or its last bar ends in a fill; None where the shared groove plays
+    /// unchanged.
     fn own_figure(&self) -> Option<Figure> {
         let fill = self
             .ending
             .fill
             .and_then(|fill| fill_bar(self.track, &self.groove, fill));
-        let rides = matches!(self.track, DrumTrack::Hats | DrumTrack::Ride);
-        let opening =
-            (self.ending.crashes == Crash::OnTheOne && rides).then(|| self.groove.with_rest_at(0));
+        let opening = self.opening();
         if fill.is_none() && opening.is_none() {
             return None;
         }
@@ -540,6 +539,19 @@ impl PlayedGroove {
             self.groove
                 .as_section(self.bars, opening.as_ref(), fill.as_ref()),
         )
+    }
+
+    /// The section's first bar where it opens on the crash: the crash itself on the crash's track, the groove resting
+    /// on its first eighth on the riding cymbal's; None elsewhere, or where the section has no crash.
+    fn opening(&self) -> Option<Figure> {
+        if self.ending.crashes == Crash::None {
+            return None;
+        }
+        match self.track {
+            DrumTrack::Crash => Some(crash()),
+            DrumTrack::Hats | DrumTrack::Ride => Some(self.groove.with_rest_at(0)),
+            _ => None,
+        }
     }
 }
 
@@ -682,10 +694,20 @@ fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
 fn join_after(chart: &Chart, place: usize) -> Option<Join> {
     let section = chart.sections.get(place)?;
     let next = chart.sections.get(place + 1)?;
+    let last_chorus = chart
+        .sections
+        .iter()
+        .rposition(|later| later.part == Part::Chorus);
+    let arrival = if last_chorus == Some(place + 1) {
+        Arrival::LastChorus
+    } else {
+        Arrival::Other
+    };
     Some(Join {
         from: section.part,
         to: next.part,
         loudness: loudness_between(section, next),
+        arrival,
     })
 }
 

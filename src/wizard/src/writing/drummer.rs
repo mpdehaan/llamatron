@@ -19,6 +19,8 @@ use crate::writing::figure::{Figure, Sound, Stroke};
 
 /// How hard the crash lands a section.
 const CRASH_HIT: i64 = 112;
+/// How hard the snare lands the song's last hit, with the crash and the kick.
+const LAST_SNARE_HIT: i64 = 116;
 
 impl DrumTrack {
     pub fn track_name(self) -> &'static str {
@@ -87,7 +89,17 @@ fn strike(figure: &mut Figure, drum: Drum, beats: &Beats) {
 
 /// The crash on a section's first beat.
 pub fn crash() -> Figure {
+    struck_on_the_one(Drum::Crash, CRASH_HIT)
+}
+
+/// The snare struck with the crash and the kick on the song's last hit.
+pub fn last_snare() -> Figure {
+    struck_on_the_one(Drum::Snare, LAST_SNARE_HIT)
+}
+
+/// A drum struck once, on a bar's first beat.
+fn struck_on_the_one(drum: Drum, velocity: i64) -> Figure {
     Figure::of_eighths(|place| {
-        (place == 0).then_some(Stroke::struck(Sound::Drum(Drum::Crash.piece()), CRASH_HIT))
+        (place == 0).then_some(Stroke::struck(Sound::Drum(drum.piece()), velocity))
     })
 }
