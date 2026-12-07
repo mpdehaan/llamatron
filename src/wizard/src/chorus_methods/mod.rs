@@ -22,6 +22,8 @@ use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::ExpectationWriter;
 use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LINE_PLANS};
+use crate::chorus_methods::stock::StockWriter;
+use crate::chorus_methods::writer::Writer;
 
 /// A school's way of writing a chorus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,19 +54,24 @@ impl Method {
         match self {
             Method::MotifAndOperations => motif::chorus(chords, generator),
             Method::SkeletonThenDecoration => skeleton::chorus(chords, generator),
-            Method::ListenerExpectation => expected_chorus(chords, generator),
-            Method::StockFigures => stock::chorus(chords, generator),
+            Method::ListenerExpectation => {
+                planned_chorus(&ExpectationWriter::drawn(generator), chords, generator)
+            }
+            Method::StockFigures => planned_chorus(&StockWriter, chords, generator),
             Method::WordsFirst => words::chorus(chords, generator),
         }
     }
 }
 
-/// A chorus by the expectation writer, to a line plan drawn among them all.
-fn expected_chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
-    let writer = ExpectationWriter::drawn(generator);
+/// A chorus by a writer, to a line plan drawn among them all.
+fn planned_chorus(
+    writer: &dyn Writer,
+    chords: &[Numeral],
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
     let request = ChorusRequest {
         chords,
-        writer: &writer,
+        writer,
         plan: *generator.choice(&LINE_PLANS),
     };
     written_chorus(&request, generator)

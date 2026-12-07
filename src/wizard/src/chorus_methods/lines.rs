@@ -85,13 +85,20 @@ pub enum Ending {
 pub const PERIOD_ENDINGS: [Ending; LINES] =
     [Ending::Open, Ending::Half, Ending::Open, Ending::Closed];
 
+impl Ending {
+    /// The degrees a line with this ending may end on.
+    pub fn degrees(self) -> &'static [i64] {
+        match self {
+            Ending::Open => &OPEN,
+            Ending::Half => &HALF,
+            Ending::Closed => &CLOSED,
+        }
+    }
+}
+
 /// A line's last note moved to the nearest note of its ending.
 pub fn end(notes: &mut [TuneNote], ending: Ending) {
-    match ending {
-        Ending::Open => open(notes),
-        Ending::Half => end_on(notes, &HALF),
-        Ending::Closed => close(notes),
-    }
+    end_on(notes, ending.degrees());
 }
 
 /// A line's last note moved to the nearest home note, so that the line closes.
