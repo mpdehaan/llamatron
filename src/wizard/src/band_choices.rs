@@ -14,6 +14,7 @@ use llamatron_names::generator_names::{
 use llamatron_names::spec::RANGE;
 
 use crate::band::{PlayerStyle, PlayerType};
+use crate::last_chorus::LeadDouble;
 
 /// How loose the player who shows off plays, on the Musician's Looseness.
 const SHOWING_OFF_LOOSENESS: i64 = 2;
@@ -29,6 +30,8 @@ pub struct PlayerChoice {
     pub sound: Option<i64>,
     /// The Musician's settings a person set, each over what the type sets.
     pub touch: Vec<TouchSetting>,
+    /// How a person chose that the lead doubles the last chorus, where chosen.
+    pub double: Option<LeadDouble>,
 }
 
 impl PlayerChoice {
@@ -58,6 +61,8 @@ pub struct BandMember {
     pub sound: i64,
     /// Every Musician setting the player's type and a person set, the person's last.
     pub touch: Vec<TouchSetting>,
+    /// How a person chose that the lead doubles the last chorus, where chosen.
+    pub double: Option<LeadDouble>,
 }
 
 impl BandMember {
@@ -75,6 +80,7 @@ impl BandMember {
             player_type,
             sound: choice.sound.unwrap_or(style.sound),
             touch,
+            double: choice.double,
         }
     }
 }

@@ -53,7 +53,7 @@ use crate::band_choices::BandMember;
 use crate::chart::{Chart, Part, Section};
 use crate::drums::DrumTrack;
 use crate::grid::Grid;
-use crate::last_chorus::{doubled_line, fitted_to_lead, last_chorus_place, Pitches};
+use crate::last_chorus::{fitted_to_lead, last_chorus_place, Pitches};
 use crate::riff::Riff;
 use crate::song_kind::SongKind;
 use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
@@ -413,12 +413,10 @@ impl SongWriter<'_> {
         }
         let frame = self.chart.frame;
         if self.chart.is_last_chorus(section) {
-            let key = frame.raised_key.unwrap_or(frame.key);
-            return doubled_line(
-                &section.tune,
-                member.sound,
-                &Pitches::of(key, frame.shape()),
-            );
+            let double = member
+                .double
+                .unwrap_or_else(|| self.chart.fitting_double(member, section));
+            return double.line(&section.tune);
         }
         let pitches = Pitches::of(frame.key, frame.shape());
         (!section.solo.is_empty()).then(|| fitted_to_lead(&section.solo, member.sound, &pitches))

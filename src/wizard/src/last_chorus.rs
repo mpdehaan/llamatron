@@ -181,17 +181,62 @@ pub fn fitted_to_lead(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Vec<
         .unwrap_or_else(|| notes.to_vec())
 }
 
-/// The lead's double of a tune: in the octave its instrument tries first (below for a tenor saxophone, a guitar or an
+/// How the lead doubles the last chorus's tune: an octave below, an octave above, or not at all, playing its own part.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LeadDouble {
+    Below,
+    Above,
+    Off,
+}
+
+/// Every way of doubling, in the order a person picks among them.
+pub const LEAD_DOUBLES: [LeadDouble; 3] = [LeadDouble::Below, LeadDouble::Above, LeadDouble::Off];
+
+impl LeadDouble {
+    /// The octaves the double moves the tune by; None where the lead does not double it.
+    fn octaves(self) -> Option<i64> {
+        match self {
+            LeadDouble::Below => Some(-1),
+            LeadDouble::Above => Some(1),
+            LeadDouble::Off => None,
+        }
+    }
+
+    /// The doubled tune; None where the lead does not double it.
+    pub fn line(self, notes: &[TuneNote]) -> Option<Vec<TuneNote>> {
+        self.octaves()
+            .map(|octaves| moved_by_octaves(notes, octaves))
+    }
+
+    fn of_octaves(octaves: i64) -> LeadDouble {
+        if octaves < 0 {
+            LeadDouble::Below
+        } else {
+            LeadDouble::Above
+        }
+    }
+}
+
+/// How the lead's instrument doubles a tune: in the octave it tries first (below for a tenor saxophone, a guitar or an
 /// organ, above for a flute, an oboe or a harmonica) where every note sounds inside the instrument's range, else the
-/// other; None where neither fits or the lead's range is not known.
-pub fn doubled_line(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Option<Vec<TuneNote>> {
-    let range = *lookup(&LEAD_RANGES, &sound)?;
+/// other; not at all where neither fits or the lead's range is not known.
+pub fn fitting_double(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> LeadDouble {
+    let Some(range) = lookup(&LEAD_RANGES, &sound) else {
+        return LeadDouble::Off;
+    };
+    let fits = |octaves: &&i64| {
+        moved_by_octaves(notes, **octaves)
+            .iter()
+            .all(|note| range.holds(pitches.midi_of(note.step)))
+    };
     range
         .octaves
         .iter()
-        .map(|octaves| moved_by_octaves(notes, *octaves))
-        .find(|line| {
-            line.iter()
-                .all(|note| range.holds(pitches.midi_of(note.step)))
-        })
+        .find(fits)
+        .map_or(LeadDouble::Off, |octaves| LeadDouble::of_octaves(*octaves))
+}
+
+/// The lead's double of a tune, in the octave its instrument fits (`fitting_double`); None where it fits neither.
+pub fn doubled_line(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Option<Vec<TuneNote>> {
+    fitting_double(notes, sound, pitches).line(notes)
 }
