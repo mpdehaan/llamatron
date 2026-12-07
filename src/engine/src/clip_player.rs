@@ -23,7 +23,7 @@ use llamatron_strings::errors;
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, Control};
 use crate::error::{refused, Rendered};
-use crate::generators::accompaniment::guitar::Guitar;
+use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar};
 use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
 use crate::generators::arp::Arp;
@@ -325,9 +325,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         Ok(generator)
     }
 
-    /// An Accompaniment step's generator, as its Mode says: a guitar with its seed along the clip's chains and where it
-    /// carries on from; nothing that changes the notes for one that strums, since the chords are strummed at the very
-    /// end; or the keys/band figures, over the chords the track Chords from names unless the clip plays drums.
+    /// An Accompaniment step's generator, as its Mode says: a guitar; nothing that changes the notes for one that
+    /// strums, since the chords are strummed at the very end; or the keys/band figures, over the chords the track
+    /// Chords from names unless the clip plays drums.
     fn accompaniment_of(
         &self,
         step: &ChainStep,
@@ -337,19 +337,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let signature = self.realizer.time_signature();
         let generator = match Technique::of(&step.settings) {
             Technique::Strum => Generator::Unchanged,
-            Technique::Guitar => {
-                let seed =
-                    self.realizer
-                        .chain_step_seed(self.scene, self.track_name, index as i128)?;
-                let continuation = self.continuation_of(step, key)?;
-                Generator::Guitar(Guitar::of(
-                    &step.settings,
-                    signature.bar_length(),
-                    self.tempo(),
-                    seed,
-                    continuation.offset,
-                )?)
-            }
+            Technique::Guitar => self.guitar_of(step, index, key)?,
             Technique::KeysBand => {
                 let place = GeneratorPlace {
                     bar: signature.bar_length(),
@@ -361,6 +349,26 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
         };
         Ok(generator)
+    }
+
+    /// An Accompaniment step's guitar, with its seed along the clip's chains and where it carries on from, over the
+    /// chords the track Chords from names unless the clip plays drums.
+    fn guitar_of(&self, step: &ChainStep, index: usize, key: &GeneratorKey) -> Rendered<Generator> {
+        let seed = self
+            .realizer
+            .chain_step_seed(self.scene, self.track_name, index as i128)?;
+        let continuation = self.continuation_of(step, key)?;
+        let guitar = Guitar::of(
+            &step.settings,
+            self.realizer.time_signature().bar_length(),
+            self.tempo(),
+            seed,
+            continuation.offset,
+        )?;
+        Ok(Generator::Guitar(ChordedGuitar {
+            guitar,
+            chords: self.chords_named_by(step)?,
+        }))
     }
 
     /// The chords of the track a step's Chords from names, or None where it names none or the clip plays drums.

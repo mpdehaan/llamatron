@@ -2,11 +2,17 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What identifies arena rock, held on the songs the wizard makes, as the pattern editor shows them (SW17): the
-//! guitar plays power chords through its Musician and then an Accompaniment in guitar mode, its strokes palm-muted in the first verse and
-//! ringing at least twice as long in the last chorus;
+//! guitar plays power chords, sounding only roots and fifths, through an Accompaniment in guitar mode and then its
+//! Musician, its strokes palm-muted in the first verse and ringing at least twice as long in the last chorus; the
+//! tune plays an octave above the guitars;
 //! the chorus has more players than the verse; the drummer keeps time on another cymbal in the chorus; the backing
 //! voices sing only in the last chorus; and the lead plays every solo.
 
+use std::collections::BTreeSet;
+
+use llamatron_engine::generators::parts::parts_of;
+use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
@@ -16,6 +22,7 @@ use llamatron_names::file_format::{
 use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, TIMING};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::spec;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,
     MSG_WIZARD_TUNE_TRACK, MSG_WIZARD_VOICES_TRACK,
@@ -28,6 +35,10 @@ use llamatron_wizard::make_song;
 const SONG: &str = "arena rock song";
 /// An octave of a seven-note scale, in the scale steps a track's Transpose counts.
 const OCTAVE_IN_SCALE_STEPS: i128 = 7;
+/// The seed the made song is played under.
+const RENDER_SEED: i64 = 7;
+/// The pitch classes of a power chord: its root and its fifth.
+const ROOT_AND_FIFTH: usize = 2;
 const SEEDS: [i64; 2] = [1, 17];
 /// How many times longer the last chorus's guitar notes are than the first verse's, at least (WIZ-21.16).
 const CHORUS_RINGS_LONGER: f64 = 2.0;
@@ -156,6 +167,49 @@ fn the_guitar_plays_only_power_chords() {
                     "seed {seed}, scene {scene}, step {step}"
                 );
             }
+        }
+    }
+}
+
+/// The pitch classes a track sounds in each bar of a scene.
+#[cfg(test)]
+fn classes_by_bar(grid: &Grid, scene: usize, track: &str) -> Vec<BTreeSet<i64>> {
+    let Some(clip) = grid.rows[scene].clip_of(track) else {
+        return Vec::new();
+    };
+    let sounds = clip.resolved_sounds().expect("the clip's sounds");
+    let mut bars: Vec<BTreeSet<i64>> = Vec::new();
+    for part in parts_of(&sounds).iter().filter(|part| part.is_note()) {
+        let bar = part.start.floor() as usize;
+        bars.resize(bars.len().max(bar + 1), BTreeSet::new());
+        bars[bar].extend(
+            part.notes()
+                .iter()
+                .map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)),
+        );
+    }
+    bars
+}
+
+#[test]
+fn the_guitar_sounds_only_roots_and_fifths() {
+    let (chart, set) = made(SEEDS[0]);
+    let song = set.song(SONG).expect("the song");
+    let grid = SongRealizer::new(&set, song, Some(RENDER_SEED))
+        .render()
+        .expect("the song plays");
+    for (scene, section) in chart.sections.iter().enumerate() {
+        if section.part == Part::Ending {
+            continue;
+        }
+        for (bar, classes) in classes_by_bar(&grid, scene, MSG_WIZARD_GUITAR_TRACK)
+            .iter()
+            .enumerate()
+        {
+            assert!(
+                classes.len() <= ROOT_AND_FIFTH,
+                "scene {scene}, bar {bar}: {classes:?}"
+            );
         }
     }
 }

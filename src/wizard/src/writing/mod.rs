@@ -194,7 +194,7 @@ impl SongWriter<'_> {
 
     /// A member's Musician on the member's track's Musician tab, giving way to the tune, set as the member's type and
     /// touch say, and reading the guide track's chords, which move what the clip writes onto them, except for a
-    /// member whose keys/band styles read the chords themselves, whose figures' passing notes are left alone; that
+    /// member whose Accompaniment reads the chords itself, whose figures' passing notes are left alone; that
     /// member's Musician that reads the chords is kept for the clips of a state that plays as written.
     fn add_musician(&mut self, place: usize, member: &BandMember) {
         let Some(mut musician) = GeneratorSettings::of_kind(MUSICIAN) else {
@@ -208,8 +208,8 @@ impl SongWriter<'_> {
         let mut following = musician.clone();
         following.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
         let on_track = match member.style.accompaniment {
-            Accompaniment::KeysBand(_) => &musician,
-            Accompaniment::AsWritten | Accompaniment::Guitar(_) => &following,
+            Accompaniment::KeysBand(_) | Accompaniment::Guitar(_) => &musician,
+            Accompaniment::AsWritten => &following,
         };
         self.builder
             .set_track_built_in(member.style.track, MUSICIAN, on_track);
@@ -217,18 +217,15 @@ impl SongWriter<'_> {
     }
 
     /// A member's Accompaniment for each state that has one, a guitar's strokes or a keys/band style, kept for the
-    /// Accompaniment tab of that state's clips, which plays before the track's Musician. A keys/band style reads the
-    /// guide track's chords; guitar mode plays the chords its clip's notes become.
+    /// Accompaniment tab of that state's clips, which plays before the track's Musician, each reading the guide
+    /// track's chords.
     fn keep_accompaniments(&mut self, place: usize, member: &BandMember) {
         let accompaniments = match member.style.accompaniment {
             Accompaniment::AsWritten => return,
             Accompaniment::Guitar(guitar) => guitar_accompaniments(guitar),
-            Accompaniment::KeysBand(keys_band) => keys_band_accompaniments(keys_band)
-                .into_iter()
-                .map(reading_the_guide)
-                .collect(),
+            Accompaniment::KeysBand(keys_band) => keys_band_accompaniments(keys_band),
         };
-        for (state, accompaniment) in accompaniments {
+        for (state, accompaniment) in accompaniments.into_iter().map(reading_the_guide) {
             self.accompaniments.push(((place, state), accompaniment));
         }
     }
@@ -321,8 +318,8 @@ impl SongWriter<'_> {
         )
     }
 
-    /// A member's clip in a section where the member plays, its state's Accompaniment built in; or, for a keys/band
-    /// member playing as written, the Musician that moves the written figure onto the chords.
+    /// A member's clip in a section where the member plays, its state's Accompaniment built in; or, for a member with
+    /// an Accompaniment playing as written in this state, the Musician that moves the written figure onto the chords.
     fn put_member(
         &mut self,
         place: usize,
@@ -341,10 +338,10 @@ impl SongWriter<'_> {
             .and_then(|state| self.accompaniment_of(place, state));
         let built_in = match (accompaniment, member.style.accompaniment) {
             (Some(accompaniment), _) => Some((ACCOMPANIMENT, accompaniment)),
-            (None, Accompaniment::KeysBand(_)) => self
+            (None, Accompaniment::KeysBand(_) | Accompaniment::Guitar(_)) => self
                 .following_musician_of(place)
                 .map(|musician| (MUSICIAN, musician)),
-            (None, _) => None,
+            (None, Accompaniment::AsWritten) => None,
         };
         let built_ins: Vec<(&str, &GeneratorSettings)> = built_in
             .iter()
@@ -484,7 +481,7 @@ impl SongWriter<'_> {
     }
 }
 
-/// A keys/band style's Accompaniment reading its chords from the guide track.
+/// A state's Accompaniment reading its chords from the guide track.
 fn reading_the_guide(
     (state, mut accompaniment): (State, GeneratorSettings),
 ) -> (State, GeneratorSettings) {
