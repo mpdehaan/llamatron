@@ -24,6 +24,7 @@ pub enum Source {
     HookPitches,
     HookPick,
     ChorusTune,
+    ChorusLines,
     VerseTune,
     PreChorusTune,
     BridgeTune,
@@ -51,6 +52,7 @@ impl Source {
             Source::HookPitches => SourceWord::HOOK_PITCHES,
             Source::HookPick => SourceWord::HOOK_PICK,
             Source::ChorusTune => SourceWord::CHORUS_TUNE,
+            Source::ChorusLines => SourceWord::CHORUS_LINES,
             Source::VerseTune => SourceWord::VERSE_TUNE,
         }
     }
@@ -70,6 +72,18 @@ impl Draws {
     /// A generator for one source, the same for the same seed and source every time.
     pub fn from(&self, source: Source) -> MersenneTwister {
         let text = [self.seed.to_string().as_str(), source.word()].join(SEED_JOIN);
+        MersenneTwister::new(Seed::Text(&text))
+    }
+
+    /// A generator for one source in a take of its node: the first take is the source's own generator, and each later
+    /// take another, the same for the same seed, source and take every time.
+    pub fn from_take(&self, source: Source, take: u32) -> MersenneTwister {
+        if take == 0 {
+            return self.from(source);
+        }
+        let seed = self.seed.to_string();
+        let take = take.to_string();
+        let text = [seed.as_str(), source.word(), take.as_str()].join(SEED_JOIN);
         MersenneTwister::new(Seed::Text(&text))
     }
 }

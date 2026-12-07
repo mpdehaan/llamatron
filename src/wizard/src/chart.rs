@@ -13,6 +13,7 @@ use llamatron_names::file_format::SectionKind;
 
 use crate::band_choices::{BandMember, PlayerChoice};
 use crate::chorus_tune::ChorusTune;
+use crate::composition::Composition;
 use crate::draws::{Draws, Source};
 use crate::energy::{Arc, EnergyPlan};
 use crate::form::{refrain_form, FormSection};
@@ -121,6 +122,7 @@ pub struct Choices {
     arc: Option<Arc>,
     contrast: Option<i64>,
     players: Vec<PlayerChoice>,
+    composition: Composition,
 }
 
 impl Choices {
@@ -136,6 +138,7 @@ impl Choices {
             arc: None,
             contrast: None,
             players: vec![PlayerChoice::default(); subgenre.players.len()],
+            composition: Composition::default(),
         }
     }
 
@@ -213,6 +216,15 @@ impl Choices {
     /// The choices about one player, to change.
     pub fn player_mut(&mut self, place: usize) -> Option<&mut PlayerChoice> {
         self.players.get_mut(place)
+    }
+
+    /// The Composition tab's choices.
+    pub fn composition(&self) -> &Composition {
+        &self.composition
+    }
+
+    pub fn set_composition(&mut self, composition: Composition) {
+        self.composition = composition;
     }
 }
 

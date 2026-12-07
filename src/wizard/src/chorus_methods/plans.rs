@@ -266,11 +266,26 @@ pub fn written_chorus(
     request: &ChorusRequest<'_>,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
+    let hook = written_hook(request, generator);
+    written_chorus_on(request, hook, generator)
+}
+
+/// The hook a writer writes for a plan, over the chords of the line the plan puts it on, ending open.
+pub fn written_hook(request: &ChorusRequest<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let hook_line = request.plan.hook_line();
     let mut hook = request
         .writer
         .hook(line_chords(request.chords, hook_line), generator);
     end(&mut hook, Ending::Open);
+    hook
+}
+
+/// A chorus written by a writer to a plan on a given hook.
+pub fn written_chorus_on(
+    request: &ChorusRequest<'_>,
+    hook: Vec<TuneNote>,
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
     let mut written = WrittenLines {
         request,
         hook,

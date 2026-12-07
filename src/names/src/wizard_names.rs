@@ -28,5 +28,6 @@ impl SourceWord {
     pub const HOOK_PITCHES: &'static str = "hook pitches";
     pub const HOOK_PICK: &'static str = "hook pick";
     pub const CHORUS_TUNE: &'static str = "chorus tune";
+    pub const CHORUS_LINES: &'static str = "chorus lines";
     pub const VERSE_TUNE: &'static str = "verse tune";
 }

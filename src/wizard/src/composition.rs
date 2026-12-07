@@ -1,0 +1,85 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a person chose on the Composition tab (WIZ-59.40 to WIZ-59.48): the chorus's writer and plan, the verse's plan
+//! and the thread it borrows from the hook, and the pre-chorus's plan, each left to the subgenre until chosen; a take
+//! for each node of the chain (the main idea, the chorus, the verse, the pre-chorus), counted up by Another Take; and
+//! the notes a person wrote by hand for a node, which the wizard never rewrites.
+
+use llamatron_music_theory::tune::TuneNote;
+
+use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::ChorusWriter;
+use crate::pre_chorus_tune::PreChorusPlan;
+use crate::verse_tune::Thread;
+
+/// A node of the Composition tab's chain that holds notes, in the order each is written from the one before.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TuneNode {
+    MainIdea,
+    Chorus,
+    Verse,
+    PreChorus,
+}
+
+/// The chain's nodes in the order they are written.
+pub const TUNE_NODES: [TuneNode; 4] = [
+    TuneNode::MainIdea,
+    TuneNode::Chorus,
+    TuneNode::Verse,
+    TuneNode::PreChorus,
+];
+
+impl TuneNode {
+    fn index(self) -> usize {
+        TUNE_NODES
+            .iter()
+            .position(|node| *node == self)
+            .unwrap_or(0)
+    }
+}
+
+/// The Composition tab's choices.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Composition {
+    pub chorus_writer: Option<ChorusWriter>,
+    pub chorus_plan: Option<LinePlan>,
+    pub verse_plan: Option<LinePlan>,
+    pub thread: Option<Thread>,
+    pub pre_chorus_plan: Option<PreChorusPlan>,
+    takes: [u32; TUNE_NODES.len()],
+    by_hand: [Option<Vec<TuneNote>>; TUNE_NODES.len()],
+}
+
+impl Composition {
+    /// Which take of a node is written: 0 for the first.
+    pub fn take(&self, node: TuneNode) -> u32 {
+        self.takes[node.index()]
+    }
+
+    /// Another take of a node: its notes drawn again, and with them every node after it that a person has not
+    /// written by hand, since each is written from the ones before it.
+    pub fn draw_another_take(&mut self, node: TuneNode) {
+        self.takes[node.index()] += 1;
+    }
+
+    /// The notes a person wrote by hand for a node, in the scale's steps before the key places them.
+    pub fn by_hand(&self, node: TuneNode) -> Option<&[TuneNote]> {
+        self.by_hand[node.index()].as_deref()
+    }
+
+    pub fn set_by_hand(&mut self, node: TuneNode, notes: Option<Vec<TuneNote>>) {
+        self.by_hand[node.index()] = notes;
+    }
+
+    /// The nodes after a node that a person wrote by hand: those a change of the node would leave standing against
+    /// notes they were not written from.
+    pub fn written_by_hand_after(&self, node: TuneNode) -> Vec<TuneNode> {
+        TUNE_NODES
+            .iter()
+            .skip(node.index() + 1)
+            .filter(|later| self.by_hand(**later).is_some())
+            .copied()
+            .collect()
+    }
+}
