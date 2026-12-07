@@ -170,7 +170,10 @@ const DRUMS: DrumStyle = DrumStyle {
             backbeat_beats: &[N, N, N, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
             cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[(Drum::Tambourine, &[S, S, L, S, S, S, L, S])],
+            others: &[
+                (Drum::Tambourine, &[N, N, N, N, N, N, L, N]),
+                (Drum::Clap, &[N, N, N, N, N, N, L, N]),
+            ],
         },
         DrumBar {
             kick: &[L, N, N, L, L, N, N, N],

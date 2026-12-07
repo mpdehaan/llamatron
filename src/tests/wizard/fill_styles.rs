@@ -4,10 +4,11 @@
 //! Each drummer fills in its style (WIZ-26.28, after the drumming styles): funk barely fills, its toms silent outside
 //! the sections whose riding hand plays the floor tom; disco's kick strikes every beat of a section's last bar, fill
 //! or none; the sixties' tambourine plays on through a fill; the rock styles fill in sixteenths; and a twelve-bar
-//! chorus turns around into the next on its last beat, the snare and then the floor tom on the last triplet.
+//! chorus turns around into the next on its last beat, the snare and then the floor tom on the last triplet; and a
+//! ballad leads into some choruses with a beat of silence, the kick and the snare resting on the last beat.
 
 use llamatron_names::genre_names::{
-    ARENA_ROCK, BLUES, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, ROCK, SHUFFLE,
+    ARENA_ROCK, BLUES, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, ROCK, ROCK_BALLAD, SHUFFLE,
 };
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_KICK_TRACK, MSG_WIZARD_SNARE_TRACK, MSG_WIZARD_TAMBOURINE_TRACK,
@@ -171,4 +172,39 @@ fn a_twelve_bar_chorus_turns_around_into_the_next_on_its_last_beat() {
         }
     }
     assert!(turned > 0, "some shuffle chorus turns around into the next");
+}
+
+/// Whether a section's last beat is silent on a track whose last bar strikes before it.
+fn rests_on_the_last_beat(song: &MadeSong, place: usize, track: &str) -> bool {
+    let scenes = song.scenes();
+    let Some(pattern) = song.pattern_in(&scenes[place], track) else {
+        return false;
+    };
+    let steps = steps_in_a_bar(&pattern);
+    let last_beat = steps - steps / BEATS_IN_A_BAR;
+    let struck = struck_in_last_bar(&pattern, &song.chart.sections[place]);
+    !struck.is_empty() && struck.iter().all(|step| *step < last_beat)
+}
+
+#[test]
+fn a_ballad_leads_into_some_choruses_with_a_beat_of_silence() {
+    let mut silences = 0;
+    for seed in SEEDS {
+        let song = MadeSong::of(subgenre(ROCK, ROCK_BALLAD), seed);
+        let sections = &song.chart.sections;
+        let into_a_chorus = (0..sections.len().saturating_sub(1)).filter(|place| {
+            sections[place + 1].part == Part::Chorus && sections[*place].part != Part::Chorus
+        });
+        silences += into_a_chorus
+            .filter(|place| {
+                [MSG_WIZARD_KICK_TRACK, MSG_WIZARD_SNARE_TRACK]
+                    .iter()
+                    .all(|track| rests_on_the_last_beat(&song, *place, track))
+            })
+            .count();
+    }
+    assert!(
+        silences > 0,
+        "some rock ballad leads into a chorus with a beat of silence"
+    );
 }

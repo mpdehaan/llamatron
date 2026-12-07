@@ -107,13 +107,15 @@ pub struct DrumStyle {
 }
 
 /// How a drummer fills, after the drumming styles: down the kit on every step of the grid; funk's one beat of snare
-/// sixteenths at most; the dance floor's kick never stopping; or the sixties' tambourine playing on through the fill.
+/// sixteenths at most; the dance floor's kick never stopping; the sixties' tambourine playing on through the fill; or a
+/// ballad's beat of silence taking the place of every other beat's fill.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FillStyle {
     DownTheKit,
     OneBeatOfSnare,
     KickKeepsGoing,
     TambourineKeepsGoing,
+    BeatOfSilence,
 }
 
 /// Where a drummer sits against the beat (WIZ-26.20).

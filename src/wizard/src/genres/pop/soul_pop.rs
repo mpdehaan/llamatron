@@ -176,7 +176,7 @@ const DRUMS: DrumStyle = DrumStyle {
             backbeat_beats: &[S, N, L, N, S, N, L, N],
             cymbal: Drum::ClosedHat,
             cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[(Drum::Tambourine, &[N, N, L, N, N, N, L, N])],
+            others: &[(Drum::Tambourine, &[P, N, L, N, P, N, L, N])],
         },
         DrumBar {
             kick: &[L, N, N, L, L, N, N, N],
@@ -185,7 +185,7 @@ const DRUMS: DrumStyle = DrumStyle {
             cymbal: Drum::ClosedHat,
             cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[
-                (Drum::Tambourine, &[N, N, L, N, N, N, L, N]),
+                (Drum::Tambourine, &[P, N, L, N, P, N, L, N]),
                 (Drum::Clap, &[N, N, L, N, N, N, L, N]),
             ],
         },
