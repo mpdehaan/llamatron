@@ -231,6 +231,7 @@ pub static PUNK_PRESETS: Subgenre = Subgenre {
     chorus_plans: Shares::new(&CHORUS_PLANS),
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
+    riff: None,
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 7,

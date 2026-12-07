@@ -19,6 +19,7 @@ use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LinePlan};
 use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarRequest, TWELVE_BARS};
 use crate::chorus_methods::writer::Writer;
 use crate::draws::{Draws, Source};
+use crate::riff::Riff;
 use crate::song_kind::SongKind;
 use crate::subgenre::{Subgenre, TICKS_IN_A_BAR};
 
@@ -192,6 +193,19 @@ impl ChorusTune {
                 .flat_map(|time| self.stated(time, times))
                 .collect(),
         )
+    }
+
+    /// The tune with its notes that would land on a riff's hits moved into the riff's gaps, its hook as well; itself
+    /// where there is no riff.
+    pub fn in_gaps_of(self, riff: Option<&Riff>) -> ChorusTune {
+        let Some(riff) = riff else {
+            return self;
+        };
+        ChorusTune {
+            notes: riff.tune_in_gaps(&self.notes),
+            hook: riff.tune_in_gaps(&self.hook),
+            ..self
+        }
     }
 
     /// The answers laid over a section of some bars, a statement for each statement of the tune; none where the

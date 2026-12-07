@@ -153,7 +153,8 @@ fn scenes_playing(chart: &Chart, styles: &[AccompanimentStyle]) -> Vec<Played> {
     for (scene, section) in chart.sections.iter().enumerate() {
         for (member, player) in chart.band.iter().enumerate() {
             let plays_one = style_in(player, section).is_some_and(|style| styles.contains(&style));
-            if plays_one && chart.plays(member, section) {
+            let as_written = chart.plays_riff(member, section);
+            if plays_one && chart.plays(member, section) && !as_written {
                 found.push(Played { scene, member });
             }
         }
