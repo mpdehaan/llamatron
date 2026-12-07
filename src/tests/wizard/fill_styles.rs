@@ -27,7 +27,10 @@ fn subgenre(genre: &str, name: &str) -> &'static Subgenre {
 
 /// Whether a part's riding hand plays the floor tom, or the section holds no fill of its own to test.
 fn rides_the_floor_tom_or_ends(part: Part) -> bool {
-    matches!(part, Part::PreChorus | Part::Bridge | Part::Ending)
+    matches!(
+        part,
+        Part::PreChorus | Part::Intro | Part::Bridge | Part::Ending
+    )
 }
 
 #[test]

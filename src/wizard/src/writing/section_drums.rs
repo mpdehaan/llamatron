@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How the drums shape a section bar by bar (WIZ-26.24, WIZ-26.25, from the drumming lessons, Summach 2011 and Geary
 //! 2024), the state's bar placed on the subgenre's grid and changed where the section asks: a pre-chorus builds, the
-//! riding hand on the floor tom and the kick on every beat, after the drums are out for its first half in a song whose
-//! pre-choruses drop; a bridge plays half-time, the kick on the first beat and the backbeat on the third alone, the
-//! riding hand on the floor tom; an intro of four bars or more adds a piece every two bars, the riding cymbal, then the
+//! riding hand on the tom groove and the kick on every beat, after the drums are out for its first half in a song whose
+//! pre-choruses drop; a bridge plays half-time, the backbeat on the third beat alone, on the hats or the ride, or on
+//! triplets the half-time shuffle; an intro of four bars or more adds a piece every two bars, the tom groove, then the
 //! kick, then the rest; and every other section lifts the end of each four-bar phrase but its last, the closed hat
 //! opening on the phrase's last eighth.
 
@@ -29,6 +29,16 @@ const KICK_LAYER: usize = 1;
 const EVERY_PIECE_LAYER: usize = 2;
 /// The eighth of beat 3, where a half-time backbeat falls.
 const BEAT_THREE: usize = 4;
+/// The half-time kick's eighths, the second tom's in a tom groove, and the states a drummer plays loudly.
+const HALF_TIME_KICK: [usize; 3] = [0, 3, 7];
+const SECOND_TOM_EIGHTHS: [usize; 2] = [3, 7];
+/// The hat pedal's eighths in a tom groove: every beat.
+const PEDAL_EIGHTHS: [usize; 4] = [0, 2, 4, 6];
+const LOUD_STATES: [State; 2] = [State::Strong, State::Full];
+/// The half-time shuffle's triplets: the backbeat, the ghost notes around it, and the kick's pickup.
+const SHUFFLE_BACKBEAT: usize = 6;
+const SHUFFLE_GHOSTS: [usize; 4] = [1, 4, 7, 10];
+const SHUFFLE_PICKUP: usize = 5;
 /// The last eighth of a bar, where a lift opens the hat.
 const LAST_EIGHTH: usize = EIGHTHS_IN_A_BAR - 1;
 
@@ -94,7 +104,8 @@ pub(crate) struct StateBars {
 
 impl StateBars {
     pub(crate) fn of(drums: &DrumStyle, state: State, grid: Grid) -> StateBars {
-        let first = SectionBar::of(drums.bar_in(state), grid);
+        let mut first = SectionBar::of(drums.bar_in(state), grid);
+        first.loud = LOUD_STATES.contains(&state);
         let mut second = first.clone();
         second.others.extend(
             drums
@@ -126,6 +137,8 @@ fn ends_a_phrase(index: usize, bars: usize) -> bool {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct SectionBar {
     grid: Grid,
+    /// Whether the drummer plays the state loudly, so that a half-time bridge rides the ride.
+    loud: bool,
     kick: Steps,
     backbeat: (Drum, Steps),
     cymbal: (Drum, Steps),
@@ -137,6 +150,7 @@ impl SectionBar {
     pub(crate) fn of(bar: &DrumBar, grid: Grid) -> SectionBar {
         SectionBar {
             grid,
+            loud: false,
             kick: grid.placed(bar.kick),
             backbeat: (bar.backbeat, grid.placed(bar.backbeat_beats)),
             cymbal: (bar.cymbal, grid.placed(bar.cymbal_beats)),
@@ -153,6 +167,7 @@ impl SectionBar {
         let silent = like.silent_steps();
         SectionBar {
             grid: like.grid,
+            loud: like.loud,
             kick: silent.clone(),
             backbeat: (like.backbeat.0, silent.clone()),
             cymbal: (like.cymbal.0, silent),
@@ -187,35 +202,91 @@ impl SectionBar {
 
     /// The bar building: the riding hand on the floor tom, the kick on every beat.
     fn building(&self) -> SectionBar {
-        let mut built = self.clone();
-        built.cymbal.0 = Drum::LowTom;
+        let mut built = self.tom_groove();
         built.kick = self.on_every_beat(&self.kick);
         built
     }
 
-    /// The bar in half-time: the kick on the first beat, the backbeat on the third alone, the riding hand on the
-    /// floor tom.
+    /// The bar's tom groove (the drumming styles): the riding hand on the floor tom, the hat pedal on every beat, and
+    /// a second tom on the "and" of two and of four.
+    fn tom_groove(&self) -> SectionBar {
+        let mut grooved = self.clone();
+        grooved.cymbal.0 = Drum::LowTom;
+        let pedal = self.at_eighths(&PEDAL_EIGHTHS, Touch::Plain);
+        let pedal = self.accented_on_one_and_three(&pedal);
+        let second_tom = self.at_eighths(&SECOND_TOM_EIGHTHS, Touch::Plain);
+        grooved.others.push((Drum::PedalHat, pedal));
+        grooved.others.push((Drum::MiddleTom, second_tom));
+        grooved
+    }
+
+    /// The bar in half-time (the drumming styles): the backbeat on the third beat alone, the kick on eighths 0, 3 and
+    /// 7, the hats accented on one and three, or the ride where the drummer plays loudly; on triplets, the half-time
+    /// shuffle, ghost notes around the backbeat and the kick on the first beat and its last triplet.
     fn half_time(&self) -> SectionBar {
+        if self.grid == Grid::Triplets {
+            return self.half_time_shuffle();
+        }
         let mut halved = self.clone();
-        halved.cymbal.0 = Drum::LowTom;
-        halved.kick = self.only_at(0, first_touch(&self.kick));
+        halved.kick = self.at_eighths(&HALF_TIME_KICK, first_touch(&self.kick));
         let beat_three = self.grid.step_of_eighth(BEAT_THREE);
         halved.backbeat.1 = self.only_at(beat_three, first_touch(&self.backbeat.1));
+        halved.cymbal.1 = self.accented_on_one_and_three(&self.cymbal.1);
+        if self.loud {
+            halved.cymbal.0 = Drum::Ride;
+        }
         halved
     }
 
-    /// The bar with only an intro's first layers: the riding cymbal alone at the first, the kick joining at the
-    /// second, every piece from the third.
+    /// The half-time shuffle (the drumming styles): the hats' shuffle kept, the snare on triplet 6 with ghost notes on
+    /// 1, 4, 7 and 10, the kick on triplets 0 and 5.
+    fn half_time_shuffle(&self) -> SectionBar {
+        let mut halved = self.clone();
+        let mut snare = self.only_at(SHUFFLE_BACKBEAT, Touch::Accent);
+        for ghost in SHUFFLE_GHOSTS {
+            snare[ghost] = Some(Touch::Ghost);
+        }
+        halved.backbeat.1 = snare;
+        let mut kick = self.only_at(0, first_touch(&self.kick));
+        kick[SHUFFLE_PICKUP] = Some(Touch::Soft);
+        halved.kick = kick;
+        halved
+    }
+
+    /// The bar with only an intro's first layers, on its tom groove: the floor tom and the hat pedal alone at the
+    /// first, the kick joining at the second, every piece from the third.
     fn layered(&self, layer: usize) -> SectionBar {
         if layer >= EVERY_PIECE_LAYER {
             return self.clone();
         }
+        let grooved = self.tom_groove();
         let mut layered = SectionBar::silent(self);
-        layered.cymbal = self.cymbal.clone();
+        layered.cymbal = grooved.cymbal;
+        layered.others = grooved.others[self.others.len()..].to_vec();
         if layer >= KICK_LAYER {
             layered.kick = self.kick.clone();
         }
         layered
+    }
+
+    /// A riding cymbal's steps with the accents on one and three, its other strokes plain.
+    fn accented_on_one_and_three(&self, steps: &Steps) -> Steps {
+        let one_and_three = [0, self.grid.step_of_eighth(BEAT_THREE)];
+        (0..steps.len())
+            .map(|place| steps[place].and(Some(accent_at(place, &one_and_three))))
+            .collect()
+    }
+
+    /// A bar struck on some eighths, each placed on the grid, the first with one touch and the rest plainly.
+    fn at_eighths(&self, eighths: &[usize], first: Touch) -> Steps {
+        let mut steps = self.silent_steps();
+        for eighth in eighths {
+            steps[self.grid.step_of_eighth(*eighth)] = Some(Touch::Plain);
+        }
+        if let Some(opening) = eighths.first() {
+            steps[self.grid.step_of_eighth(*opening)] = Some(first);
+        }
+        steps
     }
 
     /// The bar lifting a phrase's end: a closed hat opening on the last eighth, the closed stroke there given up.
@@ -247,6 +318,15 @@ impl SectionBar {
         let mut steps = self.silent_steps();
         steps[place] = Some(touch);
         steps
+    }
+}
+
+/// The touch a riding cymbal strikes a step with in half-time: an accent on one and three, else plainly.
+fn accent_at(place: usize, one_and_three: &[usize]) -> Touch {
+    if one_and_three.contains(&place) {
+        Touch::Accent
+    } else {
+        Touch::Plain
     }
 }
 
