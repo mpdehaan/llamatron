@@ -22,7 +22,8 @@ pub const EIGHTHS_IN_A_BAR: usize = 8;
 /// A loop of chords, a chord to a bar.
 pub type ChordLoop = &'static [Numeral];
 
-/// The slowest and fastest tempos of a style, in beats a minute.
+/// The slowest and fastest tempos of a style, in beats a minute. Each subgenre's band is judgment, most read from the
+/// retired templates, as each subgenre's file says, until a trait test holds it.
 pub struct TempoBand {
     pub slowest: i64,
     pub fastest: i64,
