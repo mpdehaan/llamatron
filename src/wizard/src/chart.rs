@@ -35,6 +35,7 @@ use crate::song_tunes::{song_tunes, SongForm};
 use crate::subgenre::{ScaleHarmony, Subgenre, TICKS_IN_A_BAR};
 use crate::swing::Swing;
 use crate::verse_tune::VerseTune;
+use crate::writing::section_drums::DrumShape;
 
 /// The bars the main idea spans.
 const MAIN_IDEA_BARS: usize = 2;
@@ -92,6 +93,8 @@ pub struct Section {
     pub energy: i64,
     /// For each player of the band, in the band's order, a person's choice of whether the player plays here.
     pub plays: Vec<Option<bool>>,
+    /// How a person chose that the drums shape the section, where chosen.
+    pub drums: Option<DrumShape>,
 }
 
 impl Section {
@@ -127,6 +130,8 @@ pub struct OwnSection {
     pub section: FormSection,
     pub energy: Option<i64>,
     pub plays: Vec<Option<bool>>,
+    /// How a person chose that the drums shape the section, where chosen.
+    pub drums: Option<DrumShape>,
 }
 
 impl OwnSection {
@@ -135,6 +140,7 @@ impl OwnSection {
             section,
             energy: None,
             plays: Vec::new(),
+            drums: None,
         }
     }
 }
@@ -792,6 +798,7 @@ fn sections_of(form: &[OwnSection], loops: &Loops, context: &TuneContext<'_>) ->
             chords,
             energy: 0,
             plays: own.plays.clone(),
+            drums: own.drums,
         });
     }
     sections

@@ -38,6 +38,7 @@ fn one_bar_with_second_note_at(ticks: usize) -> Section {
         solo: Vec::new(),
         energy: 1,
         plays: Vec::new(),
+        drums: None,
     }
 }
 

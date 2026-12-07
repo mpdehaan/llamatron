@@ -270,6 +270,14 @@ pub const MSG_WIZARD_STATE_ENTRY: &str = "{state} {number}";
 pub const MSG_WIZARD_DRUMS_SUMMARY: &str = "{count} tracks: {what}";
 /// The drummer's choices on the Drums panel, and each choice's name (placeholders, the names being the user's).
 pub const MSG_WIZARD_GRID_LABEL: &str = "Grid";
+/// A section's drums on the Form tab, and each shape's name (placeholders, the names being the user's).
+pub const MSG_WIZARD_SECTION_DRUMS_LABEL: &str = "Drums";
+pub const MSG_WIZARD_DRUMS_PLAIN: &str = "plain, lifting each phrase's end";
+pub const MSG_WIZARD_DRUMS_BUILD: &str = "building";
+pub const MSG_WIZARD_DRUMS_DROP_THEN_BUILD: &str = "out, then building";
+pub const MSG_WIZARD_DRUMS_HALF_TIME: &str = "half-time";
+pub const MSG_WIZARD_DRUMS_LAYERED: &str = "a piece added every two bars";
+pub const MSG_WIZARD_DRUMS_SOLO_STAGES: &str = "following the solo's stages";
 pub const MSG_WIZARD_SWING_LABEL: &str = "Swing";
 pub const MSG_WIZARD_FEEL_LABEL: &str = "Feel";
 pub const MSG_WIZARD_FILLS_LABEL: &str = "Fills";

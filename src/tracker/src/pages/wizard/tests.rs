@@ -14,6 +14,7 @@ use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 use llamatron_strings::{labels, legends, marks, messages, named};
 use llamatron_wizard::genres::SUBGENRES;
 use llamatron_wizard::grid::{Grid, GRIDS};
+use llamatron_wizard::writing::section_drums::DRUM_SHAPES;
 
 use super::names::arc_name;
 use crate::document::settings::named_in;
@@ -715,4 +716,50 @@ fn the_key_change_picked_on_the_song_panel_decides_whether_the_last_chorus_rises
     assert_eq!(shown(&tracker, label), other);
     let song = applied(&mut tracker);
     assert_eq!(changes_key(&song), rises);
+}
+
+#[test]
+fn drums_picked_out_then_building_leave_the_first_verses_first_half_without_a_kick() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
+    let first_verse = numbered(SectionKind::VERSE, 1);
+    into_panel_at(
+        &mut tracker,
+        &first_verse,
+        labels::MSG_WIZARD_SECTION_DRUMS_LABEL,
+    );
+    let label = labels::MSG_WIZARD_SECTION_DRUMS_LABEL;
+    let target = labels::MSG_WIZARD_DRUMS_DROP_THEN_BUILD;
+    let choices = DRUM_SHAPES.len() + 1;
+    for _ in 0..choices {
+        if shown(&tracker, label) == target {
+            break;
+        }
+        press(&mut tracker, &Keys::MORE);
+    }
+    assert_eq!(shown(&tracker, label), target);
+    let song = applied(&mut tracker);
+    let kick = llamatron_strings::song_wizard::MSG_WIZARD_KICK_TRACK;
+    let setlist = tracker.app.document.setlist();
+    let scene_name = named(
+        llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
+        &[
+            (fill::PART, SectionKind::VERSE.into()),
+            (fill::NUMBER, 1.into()),
+        ],
+    );
+    let verse = song
+        .scenes()
+        .iter()
+        .find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))
+        .expect("the first verse's scene");
+    let clip = verse
+        .clip_slot(kick)
+        .expect("the kick plays in the first verse");
+    let pattern = setlist
+        .pattern(&clip.first_pattern_name())
+        .expect("the kick's pattern");
+    let steps = pattern.step_count() as usize;
+    let half = steps / 2;
+    assert!((0..half).all(|step| !pattern.has_sound(step)));
+    assert!((half..steps).any(|step| pattern.has_sound(step)));
 }

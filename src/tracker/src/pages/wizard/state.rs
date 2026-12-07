@@ -265,6 +265,7 @@ impl WizardState {
                 },
                 energy: None,
                 plays: section.plays.clone(),
+                drums: section.drums,
             })
             .collect()
     }
