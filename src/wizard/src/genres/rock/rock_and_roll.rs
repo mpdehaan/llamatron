@@ -34,6 +34,7 @@ use crate::genres::ways::{
     POWER_RINGING, ROOT_HELD, ROOT_WITH_THE_KICK, TRIAD_HALVES, TRIAD_HELD,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -306,6 +307,7 @@ pub static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Never,
     grid: Grid::Eighths,
+    key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

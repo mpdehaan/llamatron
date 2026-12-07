@@ -43,6 +43,7 @@ use crate::genres::ways::{
     ROOT_AND_FIFTH_HALVES, ROOT_HELD, ROOT_QUARTERS, THREE, TRIAD_HALVES, TRIAD_HELD,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::pre_chorus_styles::BALLAD;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -353,6 +354,7 @@ pub static SOUL_BALLAD_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Rare,
     grid: Grid::Eighths,
+    key_change: KeyChange::HalfTheSongs,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

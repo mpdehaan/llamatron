@@ -248,6 +248,8 @@ impl Choices {
 pub struct Frame {
     pub tempo: i64,
     pub key: &'static str,
+    /// The key the last chorus rises to, where the song changes key.
+    pub raised_key: Option<&'static str>,
     pub scale: KeyScale,
     pub chosen_scale: Option<ScaleType>,
 }
@@ -322,6 +324,16 @@ impl Chart {
             band: band_of(choices),
             pre_chorus_drums: PreChorusDrums::drawn(&draws),
         }
+    }
+
+    /// Whether a section is the song's last chorus, where the chorus returns: the chorus the song dresses.
+    pub fn is_last_chorus(&self, section: &Section) -> bool {
+        let choruses = self
+            .sections
+            .iter()
+            .filter(|each| each.part == Part::Chorus)
+            .count() as i64;
+        section.part == Part::Chorus && choruses > 1 && section.number == choruses
     }
 
     /// The song's length in bars.
@@ -555,6 +567,7 @@ fn frame_of(choices: &Choices, scale: KeyScale, key: &'static str, draws: &Draws
     Frame {
         tempo: tempo_of(choices, draws),
         key,
+        raised_key: choices.subgenre.key_change.drawn(key, draws),
         scale,
         chosen_scale: choices.scale,
     }

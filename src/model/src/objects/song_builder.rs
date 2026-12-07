@@ -189,6 +189,13 @@ impl SongBuilder {
         Ok(())
     }
 
+    /// Set one of a scene's own settings.
+    pub fn set_scene_value(&mut self, index: usize, name: &str, value: Option<Data>) {
+        if let Some(song) = self.set.song_mut(&self.song) {
+            song.set_scene_written(index, name, value);
+        }
+    }
+
     /// Set one of the song's own settings.
     pub fn set_song_value(&mut self, name: &str, value: Option<Data>) {
         if let Some(song) = self.set.song_mut(&self.song) {

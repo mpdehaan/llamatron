@@ -31,6 +31,7 @@ use crate::genres::ways::{
     HIGH_TRIAD_HELD, ROOT_AND_FIFTH_HALVES, ROOT_HELD, SLOW_WALK, TRIAD_HELD, TRIAD_QUARTERS,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -232,6 +233,7 @@ pub static MINOR_BLUES_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Never,
     grid: Grid::Triplets,
+    key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

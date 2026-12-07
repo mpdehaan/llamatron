@@ -39,6 +39,7 @@ use crate::genres::ways::{
     ROOT_FIFTH_TO_OCTAVE, ROOT_HELD, TRIAD_HALVES, TRIAD_HELD, TRIAD_QUARTERS, WALKING_DOWN,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::pre_chorus_styles::SIXTIES_POP;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -335,6 +336,7 @@ pub static SUNSHINE_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Sometimes,
     grid: Grid::Eighths,
+    key_change: KeyChange::HalfTheSongs,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

@@ -33,6 +33,7 @@ use crate::genres::ways::{
     ROOT_EIGHTHS, ROOT_HELD,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -260,6 +261,7 @@ pub static DRIVING_SHUFFLE_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Never,
     grid: Grid::Triplets,
+    key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Chords,
