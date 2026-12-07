@@ -274,6 +274,7 @@ impl WizardState {
                 drums: section.drums,
                 changes: ChosenChanges::default(),
                 drawn_changes: chart.verse_returns.drawn_of(section).to_vec(),
+                enters: section.enters,
             })
             .collect()
     }

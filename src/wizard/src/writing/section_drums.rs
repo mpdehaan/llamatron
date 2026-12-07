@@ -33,6 +33,8 @@ const BARS_IN_A_FIGURE: usize = 2;
 /// A solo's statement is its first quarter, and its climb starts halfway (the solo's stages).
 const SOLO_STATEMENT_SHARE: usize = 4;
 const SOLO_CLIMB_FROM: usize = 2;
+/// The bars at a section's end that build into the next section where it enters on a build.
+const BUILD_BARS: usize = 2;
 /// The bars of a phrase, at whose end a section lifts.
 const PHRASE_BARS: usize = 4;
 /// The bars each layer of an intro lasts, and the fewest bars of an intro that adds its pieces in layers.
@@ -141,6 +143,14 @@ impl StateBars {
                 .map(|(drum, beats)| (*drum, grid.placed(beats))),
         );
         StateBars { first, second }
+    }
+
+    /// A section's last bars made to build into the next section, each the state's bar building.
+    pub(crate) fn build_through_the_end(&self, bars: &mut [SectionBar]) {
+        let from = bars.len().saturating_sub(BUILD_BARS);
+        for (index, bar) in bars.iter_mut().enumerate().skip(from) {
+            *bar = self.at(index).building();
+        }
     }
 
     /// The bar a section plays at a place: the first of each pair, or the second.

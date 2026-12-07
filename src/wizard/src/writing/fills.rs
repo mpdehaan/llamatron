@@ -86,6 +86,52 @@ pub enum Arrival {
     Other,
 }
 
+/// How the band crosses into a section: straight in, on a fill of a beat, two beats or a bar, on the stop, or on a
+/// build, the drums of the section before building through its last two bars.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Entry {
+    StraightIn,
+    OneBeatFill,
+    TwoBeatFill,
+    OneBarFill,
+    Stop,
+    Build,
+}
+
+/// Every way of entering, in the order a person picks among them.
+pub const ENTRIES: [Entry; 6] = [
+    Entry::StraightIn,
+    Entry::OneBeatFill,
+    Entry::TwoBeatFill,
+    Entry::OneBarFill,
+    Entry::Stop,
+    Entry::Build,
+];
+
+impl Entry {
+    /// The entry a join's fill makes: straight in where it asks for none.
+    pub fn of_fill(size: Option<FillSize>) -> Entry {
+        match size {
+            None => Entry::StraightIn,
+            Some(FillSize::OneBeat) => Entry::OneBeatFill,
+            Some(FillSize::TwoBeats) => Entry::TwoBeatFill,
+            Some(FillSize::OneBar) => Entry::OneBarFill,
+            Some(FillSize::Stop) => Entry::Stop,
+        }
+    }
+
+    /// The fill the section before plays into it; none for straight in or a build.
+    pub fn fill_size(self) -> Option<FillSize> {
+        match self {
+            Entry::StraightIn | Entry::Build => None,
+            Entry::OneBeatFill => Some(FillSize::OneBeat),
+            Entry::TwoBeatFill => Some(FillSize::TwoBeats),
+            Entry::OneBarFill => Some(FillSize::OneBar),
+            Entry::Stop => Some(FillSize::Stop),
+        }
+    }
+}
+
 /// Whether a song's choruses are twelve-bar choruses, which turn around into each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Choruses {
