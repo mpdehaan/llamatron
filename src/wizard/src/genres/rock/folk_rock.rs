@@ -32,6 +32,7 @@ use crate::genres::ways::{
     TRIAD_HELD, VOICES_ANSWER,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::pre_chorus_styles::SIXTIES_POP;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -324,6 +325,7 @@ pub static FOLK_ROCK_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Rare,
     grid: Grid::Eighths,
+    key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

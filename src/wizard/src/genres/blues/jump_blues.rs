@@ -31,6 +31,7 @@ use crate::genres::ways::{
     HORN_ANSWER_LATE, HORN_PUSH_TO_THREE, ONE_AND, ROOT_HELD, TRIAD_HELD, TWO, WALKING_DOWN,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -254,6 +255,7 @@ pub static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Never,
     grid: Grid::Triplets,
+    key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

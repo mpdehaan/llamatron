@@ -32,6 +32,7 @@ pub enum Source {
     BridgeTune,
     SoloLine,
     VerseReturns,
+    KeyChange,
 }
 
 impl Source {
@@ -54,6 +55,7 @@ impl Source {
             Source::BridgeTune => SourceWord::BRIDGE_TUNE,
             Source::SoloLine => SourceWord::SOLO_LINE,
             Source::VerseReturns => SourceWord::VERSE_RETURNS,
+            Source::KeyChange => SourceWord::KEY_CHANGE,
             Source::HookRhythm => SourceWord::HOOK_RHYTHM,
             Source::HookPitches => SourceWord::HOOK_PITCHES,
             Source::HookPick => SourceWord::HOOK_PICK,

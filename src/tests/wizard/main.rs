@@ -7,5 +7,6 @@ mod arena_rock;
 mod choices;
 mod grids;
 mod keys_band;
+mod last_chorus;
 mod made_songs;
 mod song_drums;

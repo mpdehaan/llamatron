@@ -20,6 +20,7 @@ pub mod genres;
 pub mod grid;
 pub mod harmony;
 pub mod key_choice;
+pub mod last_chorus;
 pub mod main_idea;
 pub mod melody;
 pub mod pre_chorus_styles;

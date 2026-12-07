@@ -32,6 +32,7 @@ use crate::genres::ways::{
     BOOGIE_UP_AND_BACK, ROOT_AND_FIFTH_HALVES, ROOT_HELD, ROOT_QUARTERS, TRIAD_HELD,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -258,6 +259,7 @@ pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Never,
     grid: Grid::Triplets,
+    key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

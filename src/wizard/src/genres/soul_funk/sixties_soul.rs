@@ -40,6 +40,7 @@ use crate::genres::ways::{
     TRIAD_HELD, TRIAD_QUARTERS, VOICES_ANSWER,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::pre_chorus_styles::FUNK_AND_SOUL;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -347,6 +348,7 @@ pub static SIXTIES_SOUL_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Sometimes,
     grid: Grid::Eighths,
+    key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

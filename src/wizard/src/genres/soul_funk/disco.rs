@@ -39,6 +39,7 @@ use crate::genres::ways::{
     ROOT_HELD, ROOT_QUARTERS, THREE, THREE_AND, TRIAD_HALVES, TRIAD_HELD, TWO, TWO_AND,
 };
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::pre_chorus_styles::LOOP_POP;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
@@ -375,6 +376,7 @@ pub static DISCO_PRESETS: Subgenre = Subgenre {
     },
     pre_chorus_share: PreChorusShare::Often,
     grid: Grid::Sixteenths,
+    key_change: KeyChange::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Bass,

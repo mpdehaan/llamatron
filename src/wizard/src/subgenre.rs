@@ -17,6 +17,7 @@ use crate::drums::DrumStyle;
 use crate::energy::{Arc, PartEnergy};
 use crate::form::Form;
 use crate::grid::Grid;
+use crate::last_chorus::KeyChange;
 use crate::pre_chorus_tune::PreChorusStyle;
 use crate::riff::RiffStyle;
 use crate::shares::Shares;
@@ -77,6 +78,8 @@ pub struct Subgenre {
     pub pre_chorus_share: PreChorusShare,
     /// The grid its band and drums play on.
     pub grid: Grid,
+    /// Whether its songs may rise a whole step for the last chorus.
+    pub key_change: KeyChange,
     /// The forms of the style's twelve-bar choruses, where a song is a twelve-bar.
     pub twelve_bar_forms: Shares<TwelveBarForm>,
     /// The style's riff, where its first hook is a riff or a groove written first (WIZ-59.54).

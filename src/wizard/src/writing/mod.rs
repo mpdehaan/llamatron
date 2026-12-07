@@ -29,7 +29,10 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{Section as SetSection, SongSetting, TrackSetting};
+use llamatron_music_theory::tune::TuneNote;
+use llamatron_names::file_format::{
+    SceneSetting, Section as SetSection, SongSetting, TrackSetting,
+};
 use llamatron_names::generator_names::{
     ACCOMPANIMENT, BACKING_ORGAN, CHORDS_FROM, DRUMMER, LEAD_ORGAN, LOOSENESS, MUSICIAN, PHRASING,
     TIMING, TUNE_FROM,
@@ -49,6 +52,7 @@ use crate::band_choices::BandMember;
 use crate::chart::{Chart, Part, Section};
 use crate::drums::DrumTrack;
 use crate::grid::Grid;
+use crate::last_chorus::{doubled_line, last_chorus_place, Pitches};
 use crate::riff::Riff;
 use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
 use crate::writing::figure::Figure;
@@ -83,6 +87,7 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
         accompaniments: Vec::new(),
         following_musicians: Vec::new(),
         drum_tracks: tracks_needed(&chart.subgenre.drums),
+        raised_scale: None,
     };
     writer.add_scale()?;
     writer
@@ -130,25 +135,48 @@ struct SongWriter<'c> {
     accompaniments: Vec<((usize, State), GeneratorSettings)>,
     following_musicians: Vec<(usize, GeneratorSettings)>,
     drum_tracks: Vec<DrumTrack>,
+    /// The scale of the key the last chorus rises to, where the song changes key.
+    raised_scale: Option<String>,
 }
 
 impl SongWriter<'_> {
-    /// The song's key as a scale of the set in the song's scale, and the song's scale set to it.
+    /// The song's key as a scale of the set in the song's scale, and the song's scale set to it; and the key the last
+    /// chorus rises to, where the song changes key.
     fn add_scale(&mut self) -> Result<(), String> {
         let frame = self.chart.frame;
-        let kind = frame.scale_kind();
-        let scale = NamedScale::of(frame.key, &kind).map_err(|problem| problem.message)?;
-        let fills = [
-            (fill::ROOT, frame.key.into()),
-            (fill::KIND, kind.as_str().into()),
-        ];
+        let scale_name = self.add_key_scale(frame.key)?;
+        self.builder
+            .set_song_value(SongSetting::SCALE, Some(Data::text(&scale_name)));
+        if let Some(raised) = frame.raised_key {
+            self.raised_scale = Some(self.add_key_scale(raised)?);
+        }
+        Ok(())
+    }
+
+    /// A key as a scale of the set in the song's scale; the scale's name.
+    fn add_key_scale(&mut self, key: &str) -> Result<String, String> {
+        let kind = self.chart.frame.scale_kind();
+        let scale = NamedScale::of(key, &kind).map_err(|problem| problem.message)?;
+        let fills = [(fill::ROOT, key.into()), (fill::KIND, kind.as_str().into())];
         let scale_name = self
             .builder
             .free_name(SetSection::SCALES, &named(MSG_WIZARD_SCALE, &fills));
         self.builder.add_scale(&scale_name, scale)?;
+        Ok(scale_name)
+    }
+
+    /// The raised key's scale on a scene from the last chorus on, where the song changes key.
+    fn raise_key_from_the_last_chorus(&mut self, place: usize, index: usize) {
+        let from = last_chorus_place(&self.chart.sections);
+        let Some(raised) = self
+            .raised_scale
+            .clone()
+            .filter(|_| from.is_some_and(|last| place >= last))
+        else {
+            return;
+        };
         self.builder
-            .set_song_value(SongSetting::SCALE, Some(Data::text(&scale_name)));
-        Ok(())
+            .set_scene_value(index, SceneSetting::SCALE, Some(Data::text(&raised)));
     }
 
     /// The guide track, muted, the tune's track, the band's tracks in order, then the drum tracks.
@@ -305,6 +333,7 @@ impl SongWriter<'_> {
         ];
         let scene = named(MSG_WIZARD_SCENE, &fills);
         let index = self.builder.add_scene(&scene, Some(kind))?;
+        self.raise_key_from_the_last_chorus(place, index);
         let spot = SceneSpot {
             index,
             scene: &scene,
@@ -347,7 +376,24 @@ impl SongWriter<'_> {
             member: &self.chart.band[place],
             riff: self.riff_in(place, section),
             grid: self.chart.subgenre.grid,
+            double: self.double_of(place, section),
         }
+    }
+
+    /// The lead's double of the tune in the last chorus, in the octave that fits its instrument and in the key the
+    /// last chorus is in; None for any other member or section, or where no octave fits.
+    fn double_of(&self, place: usize, section: &Section) -> Option<Vec<TuneNote>> {
+        let member = &self.chart.band[place];
+        if member.style.job != Job::Lead || !self.chart.is_last_chorus(section) {
+            return None;
+        }
+        let frame = self.chart.frame;
+        let key = frame.raised_key.unwrap_or(frame.key);
+        doubled_line(
+            &section.tune,
+            member.sound,
+            &Pitches::of(key, frame.shape()),
+        )
     }
 
     /// A member's clip in a section where the member plays, its state's Accompaniment built in; or, for a member with
@@ -603,10 +649,24 @@ struct MemberPart<'a> {
     member: &'a BandMember,
     riff: Option<&'a Riff>,
     grid: Grid,
+    /// The lead's double of the tune, in the last chorus.
+    double: Option<Vec<TuneNote>>,
+}
+
+impl MemberPart<'_> {
+    /// The lead's own line in a section, where it has one: its double of the tune in the last chorus, else its solo
+    /// or its answers.
+    fn own_line<'s>(&'s self, section: &'s Section) -> Option<&'s [TuneNote]> {
+        if let Some(double) = &self.double {
+            return Some(double);
+        }
+        let leads = self.member.style.job == Job::Lead && !section.solo.is_empty();
+        leads.then_some(section.solo.as_slice())
+    }
 }
 
 /// What a member plays in a section: the last chord in the ending, the lead's own line where it has one there (its
-/// solo, or its answers in a twelve-bar chorus), otherwise the way of the member's state; None where that state plays
+/// double of the tune in the last chorus, its solo, or its answers in a twelve-bar chorus), otherwise the way of the member's state; None where that state plays
 /// nothing.
 fn member_plan(
     part: &MemberPart<'_>,
@@ -622,8 +682,9 @@ fn member_plan(
             .state_at(section.energy)
             .map(|_| riff_plan(style, riff, section, grid));
     }
-    if style.job == Job::Lead && !section.solo.is_empty() {
-        return Some(solo_plan(style, section, spot, grid));
+    if let Some(line) = part.own_line(section) {
+        let line = OwnLine::of(line, section);
+        return Some(own_line_plan(style, &line, spot, grid));
     }
     let state = style.state_at(section.energy).unwrap_or(State::Light);
     Some(ClipPlan {
@@ -662,10 +723,10 @@ fn last_chord_plan(style: &PlayerStyle, grid: Grid) -> ClipPlan<'static> {
     }
 }
 
-/// The lead's own line in a section, its solo or its answers, a pattern of the section's own.
-fn solo_plan(
+/// The lead's own line in a section, its solo, its answers or its double of the tune, a pattern of the section's own.
+fn own_line_plan(
     style: &PlayerStyle,
-    section: &Section,
+    line: &OwnLine<'_>,
     spot: &SceneSpot<'_>,
     grid: Grid,
 ) -> ClipPlan<'static> {
@@ -677,9 +738,25 @@ fn solo_plan(
         track: style.track,
         kind: TrackKind::Normal,
         wanted: named(MSG_WIZARD_SECTION_PATTERN, &fills),
-        figure: line_figure(&section.solo, section.bars(), SOLO_STRENGTH, grid),
+        figure: line_figure(line.notes, line.bars, SOLO_STRENGTH, grid),
         repeat: 1,
         state: None,
+    }
+}
+
+/// A line the lead plays as a section's own pattern, its solo, its answers or its double of the tune, over the
+/// section's bars.
+struct OwnLine<'a> {
+    notes: &'a [TuneNote],
+    bars: usize,
+}
+
+impl<'a> OwnLine<'a> {
+    fn of(notes: &'a [TuneNote], section: &Section) -> OwnLine<'a> {
+        OwnLine {
+            notes,
+            bars: section.bars(),
+        }
     }
 }
 
