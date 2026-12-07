@@ -26,7 +26,7 @@ use crate::screen::text::cell_width;
 use crate::tables::generator_views::{view_of, SettingView};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
-    go_down_to, go_right_to, go_to, go_up_to, press, turn_to_tab, Screen,
+    go_down_to, go_down_to_button, go_right_to, go_to, go_up_to, press, turn_to_tab, Screen,
 };
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
@@ -115,6 +115,14 @@ fn tree_text(tracker: &Tracker) -> Vec<String> {
 fn into_panel_at(tracker: &mut Tracker, node: &str, label: &str) {
     go_to(tracker, &[node]);
     press(tracker, &Keys::ENTER);
+    go_down_to(tracker, label);
+}
+
+/// The field of a label on the panel of a node that holds others, which ENTER opens and closes: Right goes into the
+/// panel, onto its first field.
+fn into_holders_panel_at(tracker: &mut Tracker, node: &str, (first, label): (&str, &str)) {
+    go_to(tracker, &[node]);
+    go_right_to(tracker, first);
     go_down_to(tracker, label);
 }
 
@@ -445,12 +453,11 @@ fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
 }
 
 #[test]
-fn another_take_on_the_main_idea_says_it_drew_the_song_again() {
+fn another_take_on_the_main_idea_says_it_drew_another_take() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
     go_to(&mut tracker, &[labels::MSG_WIZARD_MAIN_IDEA_NODE]);
     press(&mut tracker, &Keys::ENTER);
-    let button = Screen::of(&tracker).selected_button().unwrap_or_default();
-    assert_eq!(button, labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON);
+    go_down_to_button(&mut tracker, labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON);
     press(&mut tracker, &Keys::ENTER);
     assert_eq!(
         Screen::of(&tracker).status(),
@@ -490,4 +497,54 @@ fn n_asks_for_the_songs_name() {
         &[(fill::NAME, name.into())],
     );
     assert_eq!(Screen::of(&tracker).dialog_title(), Some(title));
+}
+
+#[test]
+fn a_line_plan_chosen_on_the_chorus_is_shown_as_chosen_and_bksp_gives_it_back() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
+    into_holders_panel_at(
+        &mut tracker,
+        labels::MSG_WIZARD_CHORUS_NODE,
+        (
+            labels::MSG_WIZARD_WRITER_LABEL,
+            labels::MSG_WIZARD_LINE_PLAN_LABEL,
+        ),
+    );
+    let mark = mark_of(Above::Subgenre);
+    let given = shown(&tracker, labels::MSG_WIZARD_LINE_PLAN_LABEL);
+    assert!(given.ends_with(&mark), "{given}");
+    press(&mut tracker, &Keys::MORE);
+    let chosen = shown(&tracker, labels::MSG_WIZARD_LINE_PLAN_LABEL);
+    assert!(!chosen.ends_with(&mark), "{chosen}");
+    assert!(Screen::of(&tracker).has_key_labeled(&Keys::CLEAR, legends::MSG_FROM_SUBGENRE_WHAT));
+    press(&mut tracker, &Keys::CLEAR);
+    assert_eq!(shown(&tracker, labels::MSG_WIZARD_LINE_PLAN_LABEL), given);
+}
+
+#[test]
+fn opening_the_chorus_shows_a_node_for_each_line_whose_panel_says_what_the_line_is() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
+    go_to(&mut tracker, &[labels::MSG_WIZARD_CHORUS_NODE]);
+    press(&mut tracker, &Keys::ENTER);
+    let line = 2;
+    let second = named(labels::MSG_WIZARD_LINE_NODE, &[(fill::NUMBER, line.into())]);
+    go_to(&mut tracker, &[second.as_str()]);
+    let screen = Screen::of(&tracker);
+    assert!(screen.shows(&second.to_uppercase()));
+    let node_and_summary = 2;
+    assert!(screen.lines_showing(&second) >= node_and_summary);
+}
+
+#[test]
+fn the_verse_and_pre_chorus_panels_offer_their_own_line_plans() {
+    let plan = labels::MSG_WIZARD_LINE_PLAN_LABEL;
+    let mut verse = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
+    into_holders_panel_at(&mut verse, labels::MSG_WIZARD_VERSE_NODE, (plan, plan));
+    let mut pre_chorus = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
+    into_panel_at(&mut pre_chorus, labels::MSG_WIZARD_PRE_CHORUS_NODE, plan);
+    let mark = mark_of(Above::Subgenre);
+    for tracker in [verse, pre_chorus] {
+        let given = shown(&tracker, plan);
+        assert!(given.ends_with(&mark), "{given}");
+    }
 }

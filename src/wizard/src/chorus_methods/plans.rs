@@ -259,6 +259,24 @@ struct WrittenLines<'a> {
     answer: Option<Vec<TuneNote>>,
     higher: Option<Vec<TuneNote>>,
     build: Option<Vec<TuneNote>>,
+    operations: [Option<Operation>; LINES],
+}
+
+/// A chorus as written: its notes, and the operation that made each line from another, where one did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WrittenChorus {
+    pub notes: Vec<TuneNote>,
+    pub operations: [Option<Operation>; LINES],
+}
+
+impl WrittenChorus {
+    /// A chorus a person wrote by hand, no line made by an operation.
+    pub fn by_hand(notes: &[TuneNote]) -> WrittenChorus {
+        WrittenChorus {
+            notes: notes.to_vec(),
+            operations: [None; LINES],
+        }
+    }
 }
 
 /// A chorus written by a writer to a plan.
@@ -267,7 +285,7 @@ pub fn written_chorus(
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
     let hook = written_hook(request, generator);
-    written_chorus_on(request, hook, generator)
+    written_chorus_on(request, hook, generator).notes
 }
 
 /// The hook a writer writes for a plan, over the chords of the line the plan puts it on, ending open.
@@ -285,18 +303,22 @@ pub fn written_chorus_on(
     request: &ChorusRequest<'_>,
     hook: Vec<TuneNote>,
     generator: &mut MersenneTwister,
-) -> Vec<TuneNote> {
+) -> WrittenChorus {
     let mut written = WrittenLines {
         request,
         hook,
         answer: None,
         higher: None,
         build: None,
+        operations: [None; LINES],
     };
     let planned = request.plan.lines();
     let lines: [Vec<TuneNote>; LINES] =
         std::array::from_fn(|place| written.line(place, planned[place], generator));
-    chorus_of(&lines)
+    WrittenChorus {
+        notes: chorus_of(&lines),
+        operations: written.operations,
+    }
 }
 
 impl WrittenLines<'_> {
@@ -308,23 +330,17 @@ impl WrittenLines<'_> {
         generator: &mut MersenneTwister,
     ) -> Vec<TuneNote> {
         let chords = line_chords(self.request.chords, place);
-        let mut notes = self.notes_of(planned.role, chords, generator);
+        let base = self.base_of(planned.role, chords, generator);
+        let mut notes = match planned.role.operations() {
+            Some(operations) => {
+                let operation = *generator.choice(operations);
+                self.operations[place] = Some(operation);
+                operation.line(&self.source(&base, chords), generator)
+            }
+            None => base,
+        };
         end(&mut notes, planned.ending);
         notes
-    }
-
-    /// A line's notes: the line it is made from, then the operation that makes it, where its role names one.
-    fn notes_of(
-        &mut self,
-        role: Role,
-        chords: &[Numeral],
-        generator: &mut MersenneTwister,
-    ) -> Vec<TuneNote> {
-        let base = self.base_of(role, chords, generator);
-        match role.operations() {
-            Some(operations) => made_by(operations, &self.source(&base, chords), generator),
-            None => base,
-        }
     }
 
     /// The line a role's line is made from: the hook, the answer, the higher line, the building line, the chant, or a
@@ -397,16 +413,6 @@ impl WrittenLines<'_> {
         laid_close(&mut notes, generator.choice(&CLOSES));
         notes
     }
-}
-
-/// A line made from another by one of some operations, drawn.
-fn made_by(
-    operations: &[Operation],
-    source: &LineSource<'_>,
-    generator: &mut MersenneTwister,
-) -> Vec<TuneNote> {
-    let operation = *generator.choice(operations);
-    operation.line(source, generator)
 }
 
 /// The hook's first bar said twice: a one-bar cell over and over.

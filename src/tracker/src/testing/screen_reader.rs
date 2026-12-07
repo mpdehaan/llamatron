@@ -423,6 +423,14 @@ pub(crate) fn go_to_line_end(tracker: &mut Tracker, line_of: &str) {
     press_many(tracker, keys::RIGHT);
 }
 
+/// Goes down until a button of a name is the selected one.
+pub(crate) fn go_down_to_button(tracker: &mut Tracker, name: &str) {
+    let reached = press_until(tracker, keys::DOWN, &|tracker| {
+        Screen::of(tracker).selected_button().as_deref() == Some(name)
+    });
+    assert_reached(tracker, reached, name);
+}
+
 pub(crate) fn go_down_to_line(tracker: &mut Tracker, text: &str) {
     let reached = can_go_down_to_line(tracker, text);
     assert_reached(tracker, reached, text);

@@ -13,6 +13,7 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_wizard::band::PlayerType;
 use llamatron_wizard::band_choices::PlayerChoice;
 use llamatron_wizard::chart::{Chart, Choices, OwnSection};
+use llamatron_wizard::composition::{Composition, TuneNode};
 use llamatron_wizard::energy::Arc;
 use llamatron_wizard::form::FormSection;
 use llamatron_wizard::genres::SUBGENRES;
@@ -40,6 +41,9 @@ pub(super) enum ChartOf {
     Chosen,
     DrawnKey,
     DrawnScale,
+    /// What the subgenre would draw for the Composition tab's writer and plans, the takes and the notes written by
+    /// hand kept.
+    DrawnComposition,
 }
 
 /// A chart written for the choices as they stood at a revision.
@@ -152,10 +156,17 @@ impl WizardState {
         self.change(|choices| *choices = Choices::new(subgenre, seed));
     }
 
-    /// Moves on to another take, which draws everything left to the subgenre again.
-    pub(super) fn draw_another_take(&mut self) {
-        let seed = self.choices.seed() + 1;
-        self.change(|choices| *choices = choices.with_seed(seed));
+    /// Changes the Composition tab's choices.
+    pub(super) fn change_composition(&mut self, change: impl FnOnce(&mut Composition)) {
+        let mut composition = self.choices.composition().clone();
+        change(&mut composition);
+        self.change(|choices| choices.set_composition(composition));
+    }
+
+    /// Another take of a node of the Composition tab's chain: the node drawn again, and every later node not written
+    /// by hand with it.
+    pub(super) fn draw_another_take(&mut self, node: TuneNode) {
+        self.change_composition(|composition| composition.draw_another_take(node));
     }
 
     pub(super) fn set_name(&mut self, name: &str) {
@@ -196,6 +207,11 @@ impl WizardState {
             ChartOf::Chosen => {}
             ChartOf::DrawnKey => choices.set_key(None),
             ChartOf::DrawnScale => choices.set_scale(None),
+            ChartOf::DrawnComposition => {
+                let mut drawn = choices.composition().clone();
+                drawn.leave_choices_to_the_subgenre();
+                choices.set_composition(drawn);
+            }
         }
         choices
     }
