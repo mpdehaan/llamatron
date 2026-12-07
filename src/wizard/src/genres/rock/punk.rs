@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Punk, as rough presets read from the retired rock template's row: an overdriven guitar downpicking every eighth,
 //! palm-muted in the verse and open in the chorus, opening out to full chords at the top, roots in eighths on the
-//! bass, the hats in eighths and the kick on one, three and the and of three, no solo, at 170 to 200 beats a minute,
+//! bass, the hats in eighths and the kick on one, three and the and of three, no solo, at 155 to 185 beats a minute,
 //! in major keys. The research note (genres/ROCK.md, "Punk" and "Pop punk") gives fast, everyone at once, few fills,
 //! no ghost notes, a hard stop, hardly a solo, and power chords downpicked, muted in verses and opened in choruses;
-//! the shares and the drummer's states are judgment.
+//! the shares, the drummer's states and the tempo band are judgment, the band narrowed from the retired template's 170
+//! to 200 toward mid-tempo pop punk.
 
 use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI};
 use llamatron_names::file_format::AccompanimentStyle;
@@ -196,8 +197,8 @@ pub static PUNK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: PUNK,
     tempo: TempoBand {
-        slowest: 170,
-        fastest: 200,
+        slowest: 155,
+        fastest: 185,
     },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
