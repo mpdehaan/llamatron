@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The melodic players' figures: a way of playing becomes a bar of eighths over the home chord, each hit sounding the
+//! The melodic players' figures, on the subgenre's grid: a way of playing becomes a bar over the home chord, each hit sounding the
 //! chord's root, fifth, octave, power chord or triad, held or muted as the way writes it; the last chord is struck
 //! together and left to ring; and a line of notes, such as the solo, becomes the steps it plays.
 
-use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
+use llamatron_music_theory::tune::TuneNote;
 
 use crate::band::{Hit, Job, PlayerStyle, Tone, Way};
-use crate::subgenre::EIGHTHS_IN_A_BAR;
+use crate::grid::Grid;
 use crate::writing::figure::{Figure, Sound, Stroke};
 
 /// The home chord's degree, which every figure is written over, and its third, fifth, sixth and seventh.
@@ -20,28 +20,28 @@ const SEVENTH: i64 = 7;
 /// How hard the last chord is struck.
 const LAST_CHORD: i64 = 104;
 
-/// A way of playing as a bar of eighths in an octave.
-pub fn way_figure(way: &Way, octave: i64) -> Figure {
-    hits_figure(way.hits, octave)
+/// A way of playing as a bar on a grid in an octave.
+pub fn way_figure(way: &Way, octave: i64, grid: Grid) -> Figure {
+    hits_figure(way.hits, octave, grid)
 }
 
-/// Hits as a bar of eighths in an octave.
-pub fn hits_figure(hits: &[Hit], octave: i64) -> Figure {
-    let mut figure = Figure::silent(EIGHTHS_IN_A_BAR);
+/// Hits written in eighths as a bar on a grid in an octave, each placed on its eighth's step.
+pub fn hits_figure(hits: &[Hit], octave: i64, grid: Grid) -> Figure {
+    let mut figure = Figure::silent(grid, 1);
     for hit in hits {
-        if let Some(step) = figure.steps.get_mut(hit.at) {
-            *step = Some(hit_stroke(hit, octave));
+        if let Some(step) = figure.steps.get_mut(grid.step_of_eighth(hit.at)) {
+            *step = Some(hit_stroke(hit, octave, grid));
         }
     }
     figure
 }
 
-/// The stroke a hit plays.
-fn hit_stroke(hit: &Hit, octave: i64) -> Stroke {
+/// The stroke a hit plays, held over the steps its eighths last on the grid.
+fn hit_stroke(hit: &Hit, octave: i64, grid: Grid) -> Stroke {
     Stroke {
         sound: tone_sound(hit.tone, octave),
         velocity: hit.touch.velocity(),
-        held: hit.eighths.saturating_sub(1),
+        held: grid.steps_of_eighths(hit.at, hit.eighths).saturating_sub(1),
         muted: hit.touch.is_muted(),
     }
 }
@@ -68,41 +68,44 @@ fn tone_sound(tone: Tone, octave: i64) -> Sound {
 
 /// The last chord, struck together and held through the bar: the bass on the root, every other player on the tone
 /// its fullest way opens with, such as a guitar's power chord, or the triad.
-pub fn last_chord(style: &PlayerStyle) -> Figure {
+pub fn last_chord(style: &PlayerStyle, grid: Grid) -> Figure {
     let fullest = style.ways.iter().rev().flatten().next();
     let opening = fullest.and_then(|way| way.hits.first()).map(|hit| hit.tone);
     let tone = match style.job {
         Job::Bass => Tone::Root,
         Job::Chords | Job::Color | Job::Lead | Job::Voices => opening.unwrap_or(Tone::Triad),
     };
-    let mut figure = Figure::silent(EIGHTHS_IN_A_BAR);
+    let mut figure = Figure::silent(grid, 1);
     figure.steps[0] = Some(Stroke {
         sound: tone_sound(tone, style.octave),
         velocity: LAST_CHORD,
-        held: EIGHTHS_IN_A_BAR - 1,
+        held: grid.steps_in_a_bar() - 1,
         muted: false,
     });
     figure
 }
 
-/// A line of notes as the eighths of a number of bars, each note held through its length. A player's figure is a
-/// grid of eighths, so a note starting between eighths is left out.
-pub fn line_figure(notes: &[TuneNote], bars: usize, velocity: i64) -> Figure {
-    let mut figure = Figure::silent(bars * EIGHTHS_IN_A_BAR);
+/// A line of notes as the steps of a number of bars on a grid, each note held through its length. A note starting
+/// on neither the grid's steps nor an eighth is left out.
+pub fn line_figure(notes: &[TuneNote], bars: usize, velocity: i64, grid: Grid) -> Figure {
+    let mut figure = Figure::silent(grid, bars);
     for note in notes {
-        if !note.start.is_multiple_of(TICKS_IN_AN_EIGHTH) {
+        let Some(start) = grid.step_of_tick(note.start) else {
             continue;
-        }
+        };
+        let end = grid
+            .step_of_tick(note.end())
+            .unwrap_or(note.end() / grid.ticks_in_a_step());
         let stroke = Stroke {
             sound: Sound::Note {
                 degree: note.degree(),
                 octave: note.octave(),
             },
             velocity,
-            held: (note.length / TICKS_IN_AN_EIGHTH).saturating_sub(1),
+            held: end.saturating_sub(start).saturating_sub(1),
             muted: false,
         };
-        if let Some(step) = figure.steps.get_mut(note.start / TICKS_IN_AN_EIGHTH) {
+        if let Some(step) = figure.steps.get_mut(start) {
             *step = Some(stroke);
         }
     }

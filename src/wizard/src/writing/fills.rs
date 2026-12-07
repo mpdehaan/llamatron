@@ -14,6 +14,7 @@
 
 use crate::chart::Part;
 use crate::drums::DrumTrack;
+use crate::grid::Grid;
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::writing::figure::{Figure, Sound, Stroke};
 use crate::writing::kit::{KitPiece, CRASH, HIGH_TOM, KICK, LOW_TOM, MIDDLE_TOM, SNARE};
@@ -36,11 +37,8 @@ const DOWN_THE_TOMS_BAR: [KitPiece; EIGHTHS_IN_A_BAR] = [
 ];
 /// The pre-chorus's fill: the snare on every eighth, the floor tom struck with it.
 const SNARE_WITH_FLOOR_TOM: [KitPiece; EIGHTHS_IN_A_BAR] = [SNARE; EIGHTHS_IN_A_BAR];
-/// The eighths of a bar on a beat, where a full bar's kick strikes.
-const EIGHTHS_IN_A_BEAT: usize = 2;
-/// How hard the stop's crash and kick land, and the eighths and strengths of the snare's pickup after the silence.
+/// How hard the stop's crash and kick land, and the strengths of the snare's pickup on the bar's last steps.
 const STOP_HIT: i64 = 112;
-const PICKUP: [usize; 2] = [6, 7];
 const PICKUP_STRENGTH: [i64; 2] = [100, 118];
 
 /// How long a fill lasts, or the stop, a fill of silence.
@@ -190,25 +188,30 @@ impl Fill {
 pub struct PlayedFill {
     pub fill: Fill,
     pub size: FillSize,
+    pub grid: Grid,
 }
 
 /// The bar a drum track plays to end a section in a fill: its groove until the fill, then its own strokes of the
 /// fill; for the crash, only the stop's, the crash otherwise waiting for the next section's first beat.
 pub fn fill_bar(track: DrumTrack, groove: &Figure, played: PlayedFill) -> Option<Figure> {
+    let grid = played.grid;
     if played.size == FillSize::Stop {
-        return Some(Figure::of_eighths(|place| stop_stroke(track, place)));
+        return Some(Figure::of_steps(grid, |place| {
+            stop_stroke(track, place, grid)
+        }));
     }
     if track == DrumTrack::Crash {
         return None;
     }
-    Some(Figure::of_eighths(|place| {
+    Some(Figure::of_steps(grid, |place| {
         stroke_at(track, groove, played, place)
     }))
 }
 
-/// A drum's stroke at an eighth of the stop's bar: the crash and the kick on the first, the snare's pickup at the end.
-fn stop_stroke(track: DrumTrack, place: usize) -> Option<Stroke> {
-    let pickup = PICKUP.iter().position(|eighth| *eighth == place);
+/// A drum's stroke at a step of the stop's bar: the crash and the kick on the first, the snare's pickup on the last two.
+fn stop_stroke(track: DrumTrack, place: usize, grid: Grid) -> Option<Stroke> {
+    let from_the_end = grid.steps_in_a_bar() - place;
+    let pickup = PICKUP_STRENGTH.len().checked_sub(from_the_end);
     match track {
         DrumTrack::Crash if place == 0 => Some(Stroke::struck(Sound::Drum(CRASH), STOP_HIT)),
         DrumTrack::Kick if place == 0 => Some(Stroke::struck(Sound::Drum(KICK), STOP_HIT)),
@@ -219,27 +222,30 @@ fn stop_stroke(track: DrumTrack, place: usize) -> Option<Stroke> {
     }
 }
 
-/// A drum's stroke at an eighth of the fill's bar: its groove's before the fill starts, its piece of the fill after,
-/// the kick keeping its groove's stroke on the fill's first eighth and, in a full bar, striking every beat.
+/// A drum's stroke at a step of the fill's bar: its groove's before the fill starts, its piece of the fill after, on
+/// every step of the grid, the kick keeping its groove's stroke on the fill's first step and, in a full bar, striking
+/// every beat.
 fn stroke_at(
     track: DrumTrack,
     groove: &Figure,
     played: PlayedFill,
     place: usize,
 ) -> Option<Stroke> {
-    let start = played.size.start();
+    let grid = played.grid;
+    let start = grid.step_of_eighth(played.size.start());
     let grooved = groove.steps.get(place).copied().flatten();
     if place < start || (track == DrumTrack::Kick && place == start) {
         return grooved;
     }
-    let strength = FILL_STRENGTH[place];
+    let eighth = grid.eighth_of_step(place);
+    let strength = FILL_STRENGTH[eighth];
     if track == DrumTrack::Kick {
-        let on_a_beat = place.is_multiple_of(EIGHTHS_IN_A_BEAT);
+        let on_a_beat = place.is_multiple_of(grid.steps_in_a_beat());
         let drives = played.size == FillSize::OneBar && on_a_beat;
         return drives.then_some(Stroke::struck(Sound::Drum(KICK), strength));
     }
     let pieces = played.fill.pieces(played.size);
-    let index = pieces.len() + place - EIGHTHS_IN_A_BAR;
+    let index = pieces.len() + eighth - EIGHTHS_IN_A_BAR;
     let piece = played.fill.piece_on(track, pieces, index)?;
     Some(Stroke::struck(Sound::Drum(piece), strength))
 }

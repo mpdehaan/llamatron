@@ -4,8 +4,8 @@
 //! Jump blues, as rough presets read from the retired blues template's row: twelve-bar choruses with the six, two and
 //! five leading home, horns riffing behind the singer, a saxophone answering and taking the solos in pairs, a walking
 //! bass, the drums on a swing ride, at 160 to 180 beats a minute, in major keys. The research note (genres/BLUES.md)
-//! gives fast, swung, horns riffing behind the singer; the swing and the turnaround's two chords a bar are not
-//! written yet. Every state and share is judgment.
+//! gives fast, swung, horns riffing behind the singer. The band and the drums play on triplets, swung; the
+//! turnaround's two chords a bar are not written yet. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::file_format::AccompanimentStyle;
@@ -30,6 +30,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_FALLING, ANSWER_RISING, BOOGIE_UP_AND_BACK, DOTTED_QUARTER, EIGHTH,
     HORN_ANSWER_LATE, HORN_PUSH_TO_THREE, ONE_AND, ROOT_HELD, TRIAD_HELD, TWO, WALKING_DOWN,
 };
+use crate::grid::Grid;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -251,6 +252,7 @@ pub static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Triplets,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

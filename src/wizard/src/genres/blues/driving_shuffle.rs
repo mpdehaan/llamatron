@@ -5,8 +5,8 @@
 //! chugging on power chords, a lead guitar answering and taking the solos in pairs, roots driving on the bass, the
 //! kick on every eighth and a hard backbeat, at 140 to 164 beats a minute, in major keys. The research note
 //! (genres/BLUES.md) gives the long-short pair on every beat, the bass walking and the backbeat harder than the plain
-//! shuffle's; the swing of the pair and the boogie guitar's sixth are not written yet. Every state and share is
-//! judgment.
+//! shuffle's. The band and the drums play on triplets, each pair long and short; the boogie guitar's sixth is not
+//! written yet. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::file_format::AccompanimentStyle;
@@ -32,6 +32,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_RISING, BOOGIE_EIGHTHS, BOOGIE_UP_AND_BACK, POWER_RINGING,
     ROOT_EIGHTHS, ROOT_HELD,
 };
+use crate::grid::Grid;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -257,6 +258,7 @@ pub static DRIVING_SHUFFLE_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Triplets,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Chords,

@@ -13,7 +13,7 @@ use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::numeral::TRIAD_NOTES;
 use llamatron_names::file_format::{Accidental, Omission, Row};
 
-use crate::subgenre::EIGHTHS_IN_A_BAR;
+use crate::grid::Grid;
 use crate::touch::MUTED_GATE;
 use crate::writing::kit::KitPiece;
 
@@ -57,19 +57,19 @@ pub struct Figure {
 }
 
 impl Figure {
-    /// A bar of eighths, each step made by a function of its place.
-    pub fn of_eighths(stroke_at: impl Fn(usize) -> Option<Stroke>) -> Figure {
+    /// A bar on a grid, each step made by a function of its place.
+    pub fn of_steps(grid: Grid, stroke_at: impl Fn(usize) -> Option<Stroke>) -> Figure {
         Figure {
-            steps: (0..EIGHTHS_IN_A_BAR).map(stroke_at).collect(),
-            step_size: Rational::new(1, EIGHTHS_IN_A_BAR as i128),
+            steps: (0..grid.steps_in_a_bar()).map(stroke_at).collect(),
+            step_size: grid.step_size(),
         }
     }
 
-    /// A figure of a number of empty eighths.
-    pub fn silent(eighths: usize) -> Figure {
+    /// A figure of a number of bars on a grid, every step empty.
+    pub fn silent(grid: Grid, bars: usize) -> Figure {
         Figure {
-            steps: vec![None; eighths],
-            step_size: Rational::new(1, EIGHTHS_IN_A_BAR as i128),
+            steps: vec![None; bars * grid.steps_in_a_bar()],
+            step_size: grid.step_size(),
         }
     }
 
@@ -90,15 +90,15 @@ impl Figure {
         }
     }
 
-    /// Bars played one after another, as one figure.
-    pub fn joined(bars: &[Figure]) -> Figure {
+    /// Bars on one grid played one after another, as one figure.
+    pub fn joined(grid: Grid, bars: &[Figure]) -> Figure {
         let steps = bars
             .iter()
             .flat_map(|bar| bar.steps.iter().copied())
             .collect();
         Figure {
             steps,
-            step_size: Rational::new(1, EIGHTHS_IN_A_BAR as i128),
+            step_size: grid.step_size(),
         }
     }
 

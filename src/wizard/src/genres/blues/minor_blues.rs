@@ -4,9 +4,9 @@
 //! Minor blues, as rough presets read from the retired blues template's row: the twelve bars on the minor key's
 //! chords, an organ holding them, a lead guitar that sings the tune and takes the solos, the bass walking slowly, the
 //! drums slow, at 58 to 76 beats a minute. The research note (genres/BLUES.md) gives the same twelve bars on minor
-//! chords, darker and slower. The template's twelve eighths a bar are written as eight, so the triplets of
-//! twelve-eight are not heard yet, and the five chord is the minor scale's own, not the dominant chord the style
-//! often borrows. Every state and share is judgment.
+//! chords, darker and slower. The band and the drums play on triplets, the template's eighths placed long and short;
+//! its three eighths to a beat are not written yet, and the five chord is the minor scale's own, not the dominant
+//! chord the style often borrows. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::{KeyScale, IV, V, VI, VII};
 use llamatron_names::file_format::AccompanimentStyle;
@@ -30,6 +30,7 @@ use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::ways::{
     HIGH_TRIAD_HELD, ROOT_AND_FIFTH_HALVES, ROOT_HELD, SLOW_WALK, TRIAD_HELD, TRIAD_QUARTERS,
 };
+use crate::grid::Grid;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -228,6 +229,7 @@ pub static MINOR_BLUES_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Triplets,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

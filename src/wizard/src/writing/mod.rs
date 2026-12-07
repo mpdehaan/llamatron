@@ -48,6 +48,7 @@ use crate::band::{Accompaniment, Job, PlayerStyle, State};
 use crate::band_choices::BandMember;
 use crate::chart::{Chart, Part, Section};
 use crate::drums::DrumTrack;
+use crate::grid::Grid;
 use crate::riff::Riff;
 use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
 use crate::writing::figure::Figure;
@@ -224,7 +225,9 @@ impl SongWriter<'_> {
     fn keep_accompaniments(&mut self, place: usize, member: &BandMember) {
         let accompaniments = match member.style.accompaniment {
             Accompaniment::AsWritten => return,
-            Accompaniment::Guitar(guitar) => guitar_accompaniments(guitar),
+            Accompaniment::Guitar(guitar) => {
+                guitar_accompaniments(guitar, self.chart.subgenre.grid)
+            }
             Accompaniment::KeysBand(keys_band) => keys_band_accompaniments(keys_band),
         };
         for (state, accompaniment) in accompaniments.into_iter().map(reading_the_guide) {
@@ -338,6 +341,15 @@ impl SongWriter<'_> {
             .filter(|_| self.chart.plays_riff(place, section))
     }
 
+    /// A member of the band as it plays a section: the riff where it carries one, on the subgenre's grid.
+    fn member_part(&self, place: usize, section: &Section) -> MemberPart<'_> {
+        MemberPart {
+            member: &self.chart.band[place],
+            riff: self.riff_in(place, section),
+            grid: self.chart.subgenre.grid,
+        }
+    }
+
     /// A member's clip in a section where the member plays, its state's Accompaniment built in; or, for a member with
     /// an Accompaniment playing as written in this state, the Musician that moves the written figure onto the chords.
     fn put_member(
@@ -350,7 +362,7 @@ impl SongWriter<'_> {
             return Ok(());
         }
         let member = &self.chart.band[place];
-        let Some(plan) = member_plan(member, section, spot, self.riff_in(place, section)) else {
+        let Some(plan) = member_plan(&self.member_part(place, section), section, spot) else {
             return Ok(());
         };
         let accompaniment = plan
@@ -396,7 +408,8 @@ impl SongWriter<'_> {
         let shape = DrumShape::of(section, self.chart.pre_chorus_drums);
         let drums = &self.chart.subgenre.drums;
         let state = drums.state_at(section.energy);
-        let section_bars = shape.bars_of(drums.bar_in(state), section.bars());
+        let grid = self.chart.subgenre.grid;
+        let section_bars = shape.bars_of(drums.bar_in(state), grid, section.bars());
         let ending = SectionEnds {
             fill: fill_after(self.chart, place, spot.index),
             crashes: crashes(self.chart, place, shape),
@@ -404,7 +417,8 @@ impl SongWriter<'_> {
         for track in self.drum_tracks.clone() {
             let played = PlayedGroove {
                 track,
-                groove: groove_on(drums.bar_in(state), track),
+                grid,
+                groove: groove_on(drums.bar_in(state), track, grid),
                 state,
                 bars: section_bars.iter().map(|bar| bar.on_track(track)).collect(),
                 ending,
@@ -437,13 +451,14 @@ impl SongWriter<'_> {
 
     /// The last chord's hit: the crash, the snare and the kick together, once (WIZ-26.22).
     fn put_last_hit(&mut self, spot: &SceneSpot<'_>) -> Result<(), String> {
-        self.put_own_figure(spot, DrumTrack::Crash, &crash())?;
+        let grid = self.chart.subgenre.grid;
+        self.put_own_figure(spot, DrumTrack::Crash, &crash(grid))?;
         if self.drum_tracks.contains(&DrumTrack::Snare) {
-            self.put_own_figure(spot, DrumTrack::Snare, &last_snare())?;
+            self.put_own_figure(spot, DrumTrack::Snare, &last_snare(grid))?;
         }
         let full = self.chart.subgenre.drums.bar_in(State::Full);
-        let kick = groove_on(full, DrumTrack::Kick);
-        let first_only = Figure::of_eighths(|place| kick.steps[place].filter(|_| place == 0));
+        let kick = groove_on(full, DrumTrack::Kick, grid);
+        let first_only = Figure::of_steps(grid, |place| kick.steps[place].filter(|_| place == 0));
         self.put_own_figure(spot, DrumTrack::Kick, &first_only)
     }
 
@@ -522,6 +537,7 @@ struct OwnClip<'o> {
 /// strikes as the section's shape plays it.
 struct PlayedGroove {
     track: DrumTrack,
+    grid: Grid,
     groove: Figure,
     state: State,
     bars: Vec<Figure>,
@@ -550,7 +566,7 @@ impl PlayedGroove {
         if let (Some(fill), Some(ending)) = (fill, bars.last_mut()) {
             *ending = fill;
         }
-        Some(Figure::joined(&bars))
+        Some(Figure::joined(self.grid, &bars))
     }
 
     /// The section's first bar where it opens on the crash: the crash itself on the crash's track, the groove resting
@@ -560,7 +576,7 @@ impl PlayedGroove {
             return None;
         }
         match self.track {
-            DrumTrack::Crash => Some(crash()),
+            DrumTrack::Crash => Some(crash(self.grid)),
             DrumTrack::Hats | DrumTrack::Ride => Some(first.with_rest_at(0)),
             _ => None,
         }
@@ -581,33 +597,40 @@ enum Crash {
     None,
 }
 
+/// A member of the band as it plays: the member, the song's riff where the member carries it, and the grid it plays
+/// on.
+struct MemberPart<'a> {
+    member: &'a BandMember,
+    riff: Option<&'a Riff>,
+    grid: Grid,
+}
+
 /// What a member plays in a section: the last chord in the ending, the lead's own line where it has one there (its
 /// solo, or its answers in a twelve-bar chorus), otherwise the way of the member's state; None where that state plays
 /// nothing.
 fn member_plan(
-    member: &BandMember,
+    part: &MemberPart<'_>,
     section: &Section,
     spot: &SceneSpot<'_>,
-    riff: Option<&Riff>,
 ) -> Option<ClipPlan<'static>> {
-    let style = member.style;
+    let (style, grid) = (part.member.style, part.grid);
     if section.part == Part::Ending {
-        return Some(last_chord_plan(style));
+        return Some(last_chord_plan(style, grid));
     }
-    if let Some(riff) = riff {
+    if let Some(riff) = part.riff {
         return style
             .state_at(section.energy)
-            .map(|_| riff_plan(style, riff, section));
+            .map(|_| riff_plan(style, riff, section, grid));
     }
     if style.job == Job::Lead && !section.solo.is_empty() {
-        return Some(solo_plan(style, section, spot));
+        return Some(solo_plan(style, section, spot, grid));
     }
     let state = style.state_at(section.energy).unwrap_or(State::Light);
     Some(ClipPlan {
         track: style.track,
         kind: TrackKind::Normal,
         wanted: state_pattern_name(style.track, state),
-        figure: way_figure(style.way_in(state)?, style.octave),
+        figure: way_figure(style.way_in(state)?, style.octave, grid),
         repeat: section.bars() as i64,
         state: Some(state),
     })
@@ -615,32 +638,37 @@ fn member_plan(
 
 /// The riff, a bar said through the section: written over the home chord, played with no state so that the player's
 /// Musician moves each note onto the chord heard, keeping its role, instead of an accompaniment playing it again.
-fn riff_plan(style: &PlayerStyle, riff: &Riff, section: &Section) -> ClipPlan<'static> {
+fn riff_plan(style: &PlayerStyle, riff: &Riff, section: &Section, grid: Grid) -> ClipPlan<'static> {
     ClipPlan {
         track: style.track,
         kind: TrackKind::Normal,
         wanted: named(MSG_WIZARD_RIFF_PATTERN, &[(fill::NAME, style.track.into())]),
-        figure: hits_figure(&riff.hits, style.octave),
+        figure: hits_figure(&riff.hits, style.octave, grid),
         repeat: section.bars() as i64,
         state: None,
     }
 }
 
 /// A player's last chord, struck once.
-fn last_chord_plan(style: &PlayerStyle) -> ClipPlan<'static> {
+fn last_chord_plan(style: &PlayerStyle, grid: Grid) -> ClipPlan<'static> {
     let fills = [(fill::NAME, style.track.into())];
     ClipPlan {
         track: style.track,
         kind: TrackKind::Normal,
         wanted: named(MSG_WIZARD_LAST_CHORD_PATTERN, &fills),
-        figure: last_chord(style),
+        figure: last_chord(style, grid),
         repeat: 1,
         state: None,
     }
 }
 
 /// The lead's own line in a section, its solo or its answers, a pattern of the section's own.
-fn solo_plan(style: &PlayerStyle, section: &Section, spot: &SceneSpot<'_>) -> ClipPlan<'static> {
+fn solo_plan(
+    style: &PlayerStyle,
+    section: &Section,
+    spot: &SceneSpot<'_>,
+    grid: Grid,
+) -> ClipPlan<'static> {
     let fills = [
         (fill::NAME, style.track.into()),
         (fill::SCENE, spot.scene.into()),
@@ -649,7 +677,7 @@ fn solo_plan(style: &PlayerStyle, section: &Section, spot: &SceneSpot<'_>) -> Cl
         track: style.track,
         kind: TrackKind::Normal,
         wanted: named(MSG_WIZARD_SECTION_PATTERN, &fills),
-        figure: line_figure(&section.solo, section.bars(), SOLO_STRENGTH),
+        figure: line_figure(&section.solo, section.bars(), SOLO_STRENGTH, grid),
         repeat: 1,
         state: None,
     }
@@ -705,6 +733,7 @@ fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
     Some(PlayedFill {
         fill: Fill::ending(chart.sections[place].part, scene),
         size,
+        grid: chart.subgenre.grid,
     })
 }
 

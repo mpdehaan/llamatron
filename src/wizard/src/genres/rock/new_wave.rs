@@ -30,6 +30,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, HIGH_TRIAD_HELD, LITTLE_RUN_UP, ROOT_HELD, ROOT_QUARTERS,
     ROOT_WITH_THE_KICK, TRIAD_HELD,
 };
+use crate::grid::Grid;
 use crate::pre_chorus_styles::RIFF_ROCK;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
@@ -348,6 +349,7 @@ pub static NEW_WAVE_PRESETS: Subgenre = Subgenre {
         band: Strength::Strong,
     },
     pre_chorus_share: PreChorusShare::Sometimes,
+    grid: Grid::Eighths,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Color,

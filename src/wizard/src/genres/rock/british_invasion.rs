@@ -30,6 +30,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_RISING, HIGH_TRIAD_HELD, ROOT_FIFTH_TO_OCTAVE, ROOT_HELD, TRIAD_HELD,
     TRIAD_QUARTERS,
 };
+use crate::grid::Grid;
 use crate::pre_chorus_styles::SIXTIES_POP;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -288,6 +289,7 @@ pub static BRITISH_INVASION_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Rare,
+    grid: Grid::Eighths,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

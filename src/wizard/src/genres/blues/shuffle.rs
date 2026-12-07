@@ -4,8 +4,9 @@
 //! Shuffle, as rough presets read from the retired blues template's row: twelve-bar choruses, a guitar chugging on
 //! power chords, a harmonica answering and taking the solos, a boogie bass walking, the hats on every eighth and the
 //! kick on every beat, at 110 to 132 beats a minute, in major keys. The research note (genres/BLUES.md) gives the
-//! long-short pair on every beat and the bass walking; the swing of the pair, the boogie guitar's sixth and the
-//! answers in the second bar of every line are not written yet. Every state and share is judgment.
+//! long-short pair on every beat and the bass walking. The band and the drums play on triplets, each pair long and
+//! short; the boogie guitar's sixth and the answers in the second bar of every line are not written yet. Every state
+//! and share is judgment.
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::file_format::AccompanimentStyle;
@@ -31,6 +32,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_FALLING, ANSWER_RISING, BOOGIE_EIGHTHS, BOOGIE_UP_AND_BACK,
     POWER_RINGING, ROOT_AND_FIFTH_HALVES, ROOT_HELD, TRIAD_HELD,
 };
+use crate::grid::Grid;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -265,6 +267,7 @@ pub static SHUFFLE_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Triplets,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

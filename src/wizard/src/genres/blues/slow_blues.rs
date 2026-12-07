@@ -4,9 +4,9 @@
 //! Slow blues, as rough presets read from the retired blues template's row: twelve-bar choruses, a piano striking the
 //! chords on every eighth, a lead guitar answering and taking the solos, the bass walking slowly, the drums moving to
 //! the ride with a rim click, at 54 to 70 beats a minute, in major keys. The research note (genres/BLUES.md) gives
-//! twelve-eight time, room for long answers and the drums on the ride with soft ghost notes. The template's twelve
-//! eighths a bar are written as eight, so the triplets of twelve-eight are not heard yet. Every state and share is
-//! judgment.
+//! twelve-eight time, room for long answers and the drums on the ride with soft ghost notes. The band and the drums
+//! play on triplets, the template's eighths placed long and short; its three eighths to a beat are not written yet.
+//! Every state and share is judgment.
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::file_format::AccompanimentStyle;
@@ -31,6 +31,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_FALLING, ANSWER_RISING, HIGH_TRIAD_EIGHTHS, ROOT_AND_FIFTH_HALVES,
     ROOT_HELD, SLOW_WALK, TRIAD_EIGHTHS, TRIAD_HELD,
 };
+use crate::grid::Grid;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -236,6 +237,7 @@ pub static SLOW_BLUES_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Triplets,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

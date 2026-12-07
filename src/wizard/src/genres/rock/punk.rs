@@ -29,6 +29,7 @@ use crate::genres::strokes::{EIGHTH_DOWNS, ONE_STRUM, PALM_MUTED};
 use crate::genres::ways::{
     POWER_RINGING, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD, ROOT_QUARTERS, TRIAD_HELD,
 };
+use crate::grid::Grid;
 use crate::pre_chorus_styles::POP_PUNK;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -248,6 +249,7 @@ pub static PUNK_PRESETS: Subgenre = Subgenre {
         band: Strength::Clear,
     },
     pre_chorus_share: PreChorusShare::Often,
+    grid: Grid::Eighths,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

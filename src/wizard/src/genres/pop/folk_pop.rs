@@ -36,6 +36,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_FALLING, HIGH_TRIAD_HELD, LITTLE_RUN_UP, ROOT_AND_FIFTH,
     ROOT_FIFTH_TO_OCTAVE, ROOT_HELD, TRIAD_HELD, TRIAD_QUARTERS,
 };
+use crate::grid::Grid;
 use crate::pre_chorus_styles::SIXTIES_POP;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -305,6 +306,7 @@ pub static FOLK_POP_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Eighths,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

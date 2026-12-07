@@ -33,6 +33,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_RISING, HIGH_TRIAD_HELD, ROOT_AND_FIFTH_HALVES,
     ROOT_AND_FIFTH_SPACED, ROOT_HELD, TRIAD_HELD,
 };
+use crate::grid::Grid;
 use crate::pre_chorus_styles::BALLAD;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -344,6 +345,7 @@ pub static ROCK_BALLAD_PRESETS: Subgenre = Subgenre {
         band: Strength::Strong,
     },
     pre_chorus_share: PreChorusShare::Often,
+    grid: Grid::Eighths,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),
