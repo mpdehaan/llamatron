@@ -26,7 +26,7 @@ use crate::returns::{VerseLength, VerseReturns};
 use crate::riff::{Riff, RIFF_PARTS};
 use crate::song_kind::SongKind;
 use crate::song_tunes::{song_tunes, SongForm};
-use crate::subgenre::{ScaleHarmony, Subgenre};
+use crate::subgenre::{ScaleHarmony, Subgenre, TICKS_IN_A_BAR};
 use crate::verse_tune::VerseTune;
 
 /// The bars the main idea spans.
@@ -600,9 +600,11 @@ fn sections_of(form: &[OwnSection], loops: &Loops, context: &TuneContext<'_>) ->
         let next = form.get(place + 1).map(|next| next.section.part);
         let chords = chords_of(part, own.section.bars, next, loops);
         let number = number_of(&sections, part);
-        let tune = tune_of(part, number, &chords, context);
+        let end = chords.len() * TICKS_IN_A_BAR;
+        let tune = cut_at(&tune_of(part, number, &chords, context), end);
         let mut solo = lead_line_of(part, &chords, context);
         solo.extend(verse_fills(part, number, &tune, context));
+        let solo = cut_at(&solo, end);
         sections.push(Section {
             part,
             number,
@@ -614,6 +616,19 @@ fn sections_of(form: &[OwnSection], loops: &Loops, context: &TuneContext<'_>) ->
         });
     }
     sections
+}
+
+/// Notes cut at a section's end, in ticks: a note that would sound past it ends there, and one that starts there or
+/// later is left out, so that every section's notes stay inside it.
+fn cut_at(notes: &[TuneNote], end: usize) -> Vec<TuneNote> {
+    notes
+        .iter()
+        .filter(|note| note.start < end)
+        .map(|note| TuneNote {
+            length: note.length.min(end - note.start),
+            ..*note
+        })
+        .collect()
 }
 
 /// Which statement of its part a section is, counted from 1, after the sections before it.
