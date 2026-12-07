@@ -8,6 +8,7 @@
 
 pub mod expectation;
 pub mod lines;
+pub mod mixed;
 pub mod motif;
 pub mod operations;
 pub mod plans;
@@ -21,6 +22,7 @@ use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::ExpectationWriter;
+use crate::chorus_methods::mixed::MixedWriter;
 use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LINE_PLANS};
 use crate::chorus_methods::stock::StockWriter;
 use crate::chorus_methods::writer::Writer;
@@ -75,4 +77,24 @@ fn planned_chorus(
         plan: *generator.choice(&LINE_PLANS),
     };
     written_chorus(&request, generator)
+}
+
+/// The writer a subgenre's choruses are written by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChorusWriter {
+    StockFigures,
+    Expectation,
+    /// The hook from the stock figures, the other lines from expectation.
+    StockHookExpectedRest,
+}
+
+impl ChorusWriter {
+    /// The writer for one chorus, with whatever it draws for itself drawn.
+    pub fn writer(self, generator: &mut MersenneTwister) -> Box<dyn Writer> {
+        match self {
+            ChorusWriter::StockFigures => Box::new(StockWriter),
+            ChorusWriter::Expectation => Box::new(ExpectationWriter::drawn(generator)),
+            ChorusWriter::StockHookExpectedRest => Box::new(MixedWriter::drawn(generator)),
+        }
+    }
 }

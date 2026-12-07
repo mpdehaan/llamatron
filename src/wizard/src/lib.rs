@@ -9,6 +9,7 @@ pub mod band;
 pub mod band_choices;
 pub mod chart;
 pub mod chorus_methods;
+pub mod chorus_tune;
 pub mod draws;
 pub mod drums;
 pub mod energy;

@@ -25,3 +25,13 @@ pub enum SongKind {
     /// Loops of unequal length drifting under a still harmony, with no blocks and no hook.
     Drift,
 }
+
+impl SongKind {
+    /// Whether the song has a chorus section of its own, apart from its verse.
+    pub fn has_chorus(self) -> bool {
+        matches!(
+            self,
+            SongKind::ContrastingVerseAndChorus | SongKind::VerseAndChorusOnOneLoop
+        )
+    }
+}

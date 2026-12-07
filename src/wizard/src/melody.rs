@@ -11,6 +11,7 @@ use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{eighths, step_of, TuneNote};
 
 use crate::chart::Part;
+use crate::chorus_tune::ChorusTune;
 use crate::draws::{Draws, Source};
 use crate::main_idea::shape::nearest_tone;
 use crate::main_idea::MainIdea;
@@ -48,6 +49,22 @@ const TICKS_IN_A_STRONG_BEAT: usize = eighths(4);
 pub struct TuneContext<'c> {
     pub main_idea: &'c MainIdea,
     pub draws: &'c Draws,
+    /// The song's one chorus tune, where its kind has a chorus of its own.
+    pub chorus: Option<&'c ChorusTune>,
+}
+
+impl<'c> TuneContext<'c> {
+    pub fn new(
+        main_idea: &'c MainIdea,
+        draws: &'c Draws,
+        chorus: Option<&'c ChorusTune>,
+    ) -> TuneContext<'c> {
+        TuneContext {
+            main_idea,
+            draws,
+            chorus,
+        }
+    }
 }
 
 /// How far under the hook's peak each kind of reciting line stays, in scale steps: the verse a third, the pre-chorus
@@ -61,7 +78,10 @@ pub fn tune_of(part: Part, chords: &[Numeral], context: &TuneContext<'_>) -> Vec
     let idea = context.main_idea;
     match part {
         Part::Intro => repeated_hook(chords.len(), idea),
-        Part::Chorus => chorus_tune(chords, idea),
+        Part::Chorus => context
+            .chorus
+            .and_then(|tune| tune.over_bars(chords.len()))
+            .unwrap_or_else(|| chorus_tune(chords, idea)),
         Part::Verse => reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK),
         Part::PreChorus => reciting_tune(
             chords,

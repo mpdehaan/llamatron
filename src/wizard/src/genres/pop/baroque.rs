@@ -22,6 +22,8 @@ use llamatron_strings::song_wizard::{
 
 use crate::band::{hit, Accompaniment, Job, KeysBandStyle, PlayerStyle, PlayerType, Tone, Way};
 use crate::chart::Part;
+use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::ChorusWriter;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -304,6 +306,9 @@ static PLAYERS: [PlayerStyle; 5] = [
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
 static KINDS: [Share<SongKind>; 1] = [share(SongKind::VerseWithRefrain, 100.0)];
 
+/// The plans of the style's choruses, with shares (judgment, from the subgenre research).
+static CHORUS_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::HookAnswerHookClose, 100.0)];
+
 pub static BAROQUE_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: BAROQUE,
@@ -314,6 +319,8 @@ pub static BAROQUE_PRESETS: Subgenre = Subgenre {
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),
+    chorus_writer: ChorusWriter::Expectation,
+    chorus_plans: Shares::new(&CHORUS_PLANS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 3,

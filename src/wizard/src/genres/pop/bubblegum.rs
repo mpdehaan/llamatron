@@ -20,6 +20,8 @@ use llamatron_strings::song_wizard::{
 
 use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
+use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::ChorusWriter;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -276,6 +278,13 @@ static PLAYERS: [PlayerStyle; 5] = [
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
 static KINDS: [Share<SongKind>; 1] = [share(SongKind::ContrastingVerseAndChorus, 100.0)];
 
+/// The plans of the style's choruses, with shares (judgment, from the subgenre research).
+static CHORUS_PLANS: [Share<LinePlan>; 3] = [
+    share(LinePlan::HookEveryLine, 50.0),
+    share(LinePlan::Chant, 30.0),
+    share(LinePlan::ThreeHooksAndATail, 20.0),
+];
+
 pub static BUBBLEGUM_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: BUBBLEGUM,
@@ -286,6 +295,8 @@ pub static BUBBLEGUM_PRESETS: Subgenre = Subgenre {
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),
+    chorus_writer: ChorusWriter::StockHookExpectedRest,
+    chorus_plans: Shares::new(&CHORUS_PLANS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 5,
