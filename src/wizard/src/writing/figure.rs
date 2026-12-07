@@ -77,13 +77,33 @@ impl Figure {
         self.steps.iter().all(Option::is_none)
     }
 
-    /// This figure played a number of times, then another of the same step, once: a groove that ends in a fill.
-    pub fn ending_in(&self, times: usize, last: &Figure) -> Figure {
-        let mut steps: Vec<Option<Stroke>> = Vec::new();
-        for _ in 0..times {
-            steps.extend(self.steps.iter().copied());
+    /// The figure with a rest on one step: a cymbal giving a stroke to the crash.
+    pub fn with_rest_at(&self, step: usize) -> Figure {
+        let mut steps = self.steps.clone();
+        if let Some(rested) = steps.get_mut(step) {
+            *rested = None;
         }
-        steps.extend(last.steps.iter().copied());
+        Figure {
+            steps,
+            step_size: self.step_size,
+        }
+    }
+
+    /// This figure, a bar, played through a section of some bars: its first bar replaced where an opening is given,
+    /// its last where a fill is.
+    pub fn as_section(
+        &self,
+        bars: usize,
+        opening: Option<&Figure>,
+        fill: Option<&Figure>,
+    ) -> Figure {
+        let mut steps: Vec<Option<Stroke>> = Vec::new();
+        for bar in 0..bars {
+            let last = fill.filter(|_| bar + 1 == bars);
+            let first = opening.filter(|_| bar == 0);
+            let played = last.or(first).unwrap_or(self);
+            steps.extend(played.steps.iter().copied());
+        }
         Figure {
             steps,
             step_size: self.step_size,

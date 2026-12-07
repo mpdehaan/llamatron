@@ -9,11 +9,15 @@ use std::thread::{spawn, JoinHandle};
 
 use llamatron_math::Rational;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::Scene;
 use llamatron_model::objects::song_builder::SongBuilder;
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
-use llamatron_strings::song_wizard::{MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_TOMS_TRACK};
+use llamatron_strings::song_wizard::{
+    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_CRASH_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_RIDE_TRACK,
+    MSG_WIZARD_TOMS_TRACK,
+};
 use llamatron_tracker::document::Document;
-use llamatron_wizard::chart::{Chart, Choices};
+use llamatron_wizard::chart::{Chart, Choices, Part};
 use llamatron_wizard::genres::{presets_of, SUBGENRES};
 use llamatron_wizard::make_song;
 use llamatron_wizard::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
@@ -109,34 +113,101 @@ fn two_made_songs_in_one_set_save_and_open_again() {
     assert_eq!(opened.song_names(), vec![SONG, name.as_str()]);
 }
 
+/// The eighths of a fill into a chorus: two beats from a bridge or a solo, a beat from anything else.
+fn fill_eighths_into_a_chorus(from: Part) -> usize {
+    let one_beat = 2;
+    let two_beats = 4;
+    if matches!(from, Part::Bridge | Part::Solo) {
+        two_beats
+    } else {
+        one_beat
+    }
+}
+
 #[test]
-fn the_toms_play_only_in_the_fill_that_ends_each_section_but_the_last() {
-    let choices = arena_rock_choices(SEEDS[0]);
-    let chart = Chart::write(&choices);
-    let empty = Setlist::empty().expect("an empty set");
-    let set = make_song(&empty, &choices, SONG).expect("the made song");
-    let song = set.song(SONG).expect("the song");
-    let last = song.scenes().len() - 1;
-    for (place, scene) in song.scenes().iter().enumerate() {
-        let clip = scene.clip_slot(MSG_WIZARD_TOMS_TRACK);
-        if place == last {
-            assert!(clip.is_none(), "the last scene has no fill");
-            continue;
+fn the_toms_play_only_in_a_fill_sized_by_its_join() {
+    for seed in SEEDS {
+        let choices = arena_rock_choices(seed);
+        let chart = Chart::write(&choices);
+        let empty = Setlist::empty().expect("an empty set");
+        let set = make_song(&empty, &choices, SONG).expect("the made song");
+        let song = set.song(SONG).expect("the song");
+        for (place, scene) in song.scenes().iter().enumerate() {
+            let section = &chart.sections[place];
+            let Some(next) = chart.sections.get(place + 1) else {
+                continue;
+            };
+            let clip = scene.clip_slot(MSG_WIZARD_TOMS_TRACK);
+            let quieter_or_level = next.energy <= section.energy;
+            if section.part == Part::Chorus && quieter_or_level {
+                assert!(
+                    clip.is_none(),
+                    "seed {seed}, scene {place}: no fill out of a chorus"
+                );
+                continue;
+            }
+            if next.part != Part::Chorus || section.part == Part::Chorus {
+                continue;
+            }
+            let names = clip
+                .expect("a section into a chorus has a fill")
+                .pattern_names();
+            let pattern = set.pattern(&names[0]).expect("the toms' pattern");
+            let fill_starts =
+                section.bars() * EIGHTHS_IN_A_BAR - fill_eighths_into_a_chorus(section.part);
+            let struck: Vec<usize> = (0..pattern.step_count() as usize)
+                .filter(|step| pattern.has_sound(*step))
+                .collect();
+            assert!(
+                !struck.is_empty(),
+                "seed {seed}, scene {place}: the toms strike"
+            );
+            assert!(
+                struck.iter().all(|step| *step >= fill_starts),
+                "seed {seed}, scene {place}: {struck:?}"
+            );
         }
-        let names = clip
-            .expect("a scene that leads on has a fill")
-            .pattern_names();
-        let pattern = set.pattern(&names[0]).expect("the toms' pattern");
-        let bars = chart.sections[place].bars();
-        let fill_starts = (bars - 1) * EIGHTHS_IN_A_BAR + EIGHTHS_IN_A_BAR / 2;
-        let struck: Vec<usize> = (0..pattern.step_count() as usize)
-            .filter(|step| pattern.has_sound(*step))
-            .collect();
-        assert!(!struck.is_empty(), "scene {place}: the toms strike");
-        assert!(
-            struck.iter().all(|step| *step >= fill_starts),
-            "scene {place}: {struck:?}"
-        );
+    }
+}
+
+/// Whether no riding cymbal of a scene, the hats or the ride, strikes on its first step.
+fn cymbals_rest_on_the_one(set: &Setlist, scene: &Scene) -> bool {
+    [MSG_WIZARD_HATS_TRACK, MSG_WIZARD_RIDE_TRACK]
+        .iter()
+        .filter_map(|cymbal| scene.clip_slot(cymbal))
+        .filter_map(|clip| set.pattern(&clip.first_pattern_name()))
+        .all(|pattern| !pattern.has_sound(0))
+}
+
+#[test]
+fn the_crash_takes_the_riding_cymbals_place_and_a_quieter_section_has_none() {
+    for seed in SEEDS {
+        let choices = arena_rock_choices(seed);
+        let chart = Chart::write(&choices);
+        let empty = Setlist::empty().expect("an empty set");
+        let set = make_song(&empty, &choices, SONG).expect("the made song");
+        let song = set.song(SONG).expect("the song");
+        for (place, scene) in song.scenes().iter().enumerate() {
+            let section = &chart.sections[place];
+            if section.part == Part::Ending {
+                continue;
+            }
+            let crashes = scene.clip_slot(MSG_WIZARD_CRASH_TRACK).is_some();
+            let quieter = place
+                .checked_sub(1)
+                .is_some_and(|before| chart.sections[before].energy > section.energy);
+            assert!(
+                !(quieter && crashes),
+                "seed {seed}, scene {place}: a quieter section crashes"
+            );
+            if !crashes {
+                continue;
+            }
+            assert!(
+                cymbals_rest_on_the_one(&set, scene),
+                "seed {seed}, scene {place}: a cymbal under the crash"
+            );
+        }
     }
 }
 
