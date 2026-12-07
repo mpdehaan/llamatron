@@ -176,3 +176,81 @@ pianists do it alone, with the hands trading bass and chord.
   moves, and lasts one, two or four bars. (practice)
 - A riff has a relation to the hook: it is the hook, it answers the hook, or
   it stays under the hook. (practice)
+
+## Making Room for the Singer
+
+A professor's review, asked whether a singer gets an octave to themselves and
+whether the Musician makes room as a player does. Every source was cited from
+memory, without pages; "judgment" marks the professor's own opinion.
+
+- **The singer does not get an octave.** A pop male lead sits about MIDI 48 to
+  69, a female lead about 55 to 76; open guitar chords sound about 40 to 67
+  and a pianist's comping hand about an octave either side of middle C. A
+  voice is picked out by timbre, vibrato, words, loudness and its own rhythm,
+  and chord tones under it in its octave fuse into the harmony. (practice:
+  Bregman, *Auditory Scene Analysis*; Huron, "Tone and Voice", 2001)
+- **The top note is what matters.** The ear takes an accompaniment's highest
+  moving voice as a second melody: a background's top voice stays under the
+  tune, a third or more below, or clearly above it as a deliberate line, and
+  does not weave across it; inner voices in the singer's octave are harmless.
+  (practice: Pease and Pullig, *Modern Jazz Voicings*; Sebesky, *The
+  Contemporary Arranger*; Nestico, *The Complete Arranger*)
+- **Doubling the tune's note** is fine on long notes, hooks and choruses, and
+  poor on fast syllabic lines; a pianist leaves the melody out of the right
+  hand under a secure singer. (practice: Harrison, *The Pop Piano Book*;
+  Levine, *The Jazz Piano Book*)
+- **Open or thinned voicings under a voice**, not a close voicing moved down an
+  octave, which lands on the low interval limit (thirds below about MIDI 46 to
+  48 turn muddy) and on the bass. (practice: Pease and Pullig; Levine)
+- **Register by instrument:** the bass under everyone and never asked to move;
+  rhythm guitar in the singer's octave, thinned by muting and partial chords
+  rather than moved; keys in the register the guitar leaves; pads under the
+  voice or well above it; horns stabbing in gaps or a soft bed under; rarely
+  more than four parts at once, no two in one register doing one job.
+  (practice: Owsinski, *The Mixing Engineer's Handbook*; Senior, *Mixing
+  Secrets for the Small Studio*)
+- **Rhythm is the strongest tool:** plain, repeated comping under a line,
+  anything interesting in the singer's breaths; a repeated part recedes, a
+  changing one draws the ear. Loudness is the weakest tool, set for a passage
+  rather than note by note. (practice: Berliner, *Thinking in Jazz*; Monson,
+  *Saying Something*)
+- **Verse and chorus differ:** a thinner, lower, simpler, shorter band under a
+  verse's words; in a chorus the band rises into and above the singer, doubles
+  the hook and sustains, and overlap is the point. (practice)
+- **Trouble is specific:** a minor second or ninth against a held tune note,
+  worst with the accompaniment above; the same pitch restruck against a held
+  note; a busy part in the tune's octave under a busy tune; a top voice moving
+  by leap or in its own rhythm at or above the tune; a voice-like sustained
+  sound at the tune's pitch but not with it. (practice: Levine; Pease and
+  Pullig)
+- **What players listen for is phrases, not notes:** a gap is a rest of about
+  a beat or more after a line, prepared before the line ends. A keyboardist
+  picks a home position for the section with its top note under the tune's
+  usual notes in a verse, chooses each chord's inversion nearest the last
+  whose top is not above the tune's note nor a half step from it, and thins
+  a chord tone the tune holds; a guitarist never changes octave but plays
+  partial, muted chords under the voice and full ringing ones in gaps; a
+  bassist ignores the tune's register, locks to the kick, and keeps runs for
+  phrase ends. (practice: Aldwell and Schachter, *Harmony and Voice Leading*,
+  for the voice leading; Friedland, *Building Walking Bass Lines*; the rest
+  judgment from practice)
+- **llamatron's Musician, read in its code:** it knows only whether the tune
+  sounds at the instant a note starts, not its pitches, and can only play a
+  note softer or silence it; any rest counts as a gap; held players lengthen
+  their last gap note under the whole next line, since holding comes after
+  giving way; accents after giving way put a softened note back at full
+  loudness; one amount in every section. (judgment, from reading)
+- **A smart player, in order of what matters:** place the part's top below the
+  tune's usual notes once a section (above or level in a chorus); choose each
+  chord's inversion against the tune's current note; thin the voicing and keep
+  the strike; work by phrase, under the line plain, in the gap free; shorten
+  notes under the line; soften last, by line and not by note; differ by
+  section; know the other chord players. It needs the tune's pitches over
+  time and its lines, each chord's notes one by one, the chord always, which
+  kinds of section join the tune, and the other players' registers. (judgment)
+- **Risks:** a part that hops register with the singer's breathing; pumping
+  loudness; a band so polite it sounds thin; clash rules that remove passing
+  notes, suspensions and blue notes, so applied only to tune notes held about
+  a beat or more; a fill in every gap; a riff that is the hook re-voiced, so
+  "as written" stays a real choice; a chorus treated like a verse.
+  (judgment)
