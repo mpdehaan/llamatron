@@ -10,12 +10,13 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
 };
 use llamatron_strings::{labels, legends, messages, named, synths};
-use llamatron_wizard::band::{PlayerStyle, State, PLAYER_TYPES, STATES};
+use llamatron_wizard::band::{Job, PlayerStyle, State, PLAYER_TYPES, STATES};
 use llamatron_wizard::band_choices::BandMember;
 use llamatron_wizard::chart::Chart;
 use llamatron_wizard::drums::DrumTrack;
 use llamatron_wizard::writing::drummer::tracks_needed;
 
+use super::double_field::double_field;
 use super::drummer_fields::drummer_fields;
 use super::marked_choice::MarkedChoice;
 use super::names::{from, job_name, listed, type_name};
@@ -228,6 +229,9 @@ fn player_panel(state: &SharedState, chart: &Chart, player: usize) -> Option<Tab
         from_type: &from_type,
     };
     fields.extend(touch.fields());
+    if member.style.job == Job::Lead {
+        fields.extend(double_field(state, chart, player));
+    }
     let heading = member.style.track.to_uppercase();
     Some(TabColumn::panel(&heading, fields).with_remarks(player_summary(member.style)))
 }

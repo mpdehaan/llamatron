@@ -270,6 +270,11 @@ pub const MSG_WIZARD_STATE_ENTRY: &str = "{state} {number}";
 pub const MSG_WIZARD_DRUMS_SUMMARY: &str = "{count} tracks: {what}";
 /// The drummer's choices on the Drums panel, and each choice's name (placeholders, the names being the user's).
 pub const MSG_WIZARD_GRID_LABEL: &str = "Grid";
+/// How the lead doubles the last chorus, and each way's name (placeholders, the names being the user's).
+pub const MSG_WIZARD_LAST_CHORUS_LABEL: &str = "Last chorus";
+pub const MSG_WIZARD_DOUBLE_BELOW: &str = "doubles the tune an octave below";
+pub const MSG_WIZARD_DOUBLE_ABOVE: &str = "doubles the tune an octave above";
+pub const MSG_WIZARD_DOUBLE_OFF: &str = "plays its own part";
 /// A section's drums on the Form tab, and each shape's name (placeholders, the names being the user's).
 pub const MSG_WIZARD_SECTION_DRUMS_LABEL: &str = "Drums";
 pub const MSG_WIZARD_DRUMS_PLAIN: &str = "plain, lifting each phrase's end";

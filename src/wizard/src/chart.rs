@@ -22,7 +22,7 @@ use crate::form::{refrain_form, with_pre_choruses, FormSection};
 use crate::grid::Grid;
 use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopDraw, Loops};
 use crate::key_choice::{place_peak, PeakSearch, Placement};
-use crate::last_chorus::whole_step_above;
+use crate::last_chorus::{fitting_double, whole_step_above, LeadDouble, Pitches};
 use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::{solo_line, tune_of, verse_fills, SectionPlan, TuneContext};
 use crate::own_chords::OwnChords;
@@ -493,6 +493,24 @@ impl Chart {
             .filter(|each| each.part == Part::Chorus)
             .count() as i64;
         section.part == Part::Chorus && choruses > 1 && section.number == choruses
+    }
+
+    /// How a member's instrument doubles the tune of a section in the key the section plays in.
+    pub fn fitting_double(&self, member: &BandMember, section: &Section) -> LeadDouble {
+        let key = self.frame.raised_key.unwrap_or(self.frame.key);
+        let pitches = Pitches::of(key, self.frame.shape());
+        fitting_double(&section.tune, member.sound, &pitches)
+    }
+
+    /// How the lead at a place doubles the last chorus where a person chooses nothing; None where the song has no
+    /// last chorus.
+    pub fn subgenre_double(&self, place: usize) -> Option<LeadDouble> {
+        let member = self.band.get(place)?;
+        let last = self
+            .sections
+            .iter()
+            .find(|section| self.is_last_chorus(section))?;
+        Some(self.fitting_double(member, last))
     }
 
     /// The song's length in bars.

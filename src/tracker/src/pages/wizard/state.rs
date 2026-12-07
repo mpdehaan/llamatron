@@ -18,6 +18,7 @@ use llamatron_wizard::composition::Composition;
 use llamatron_wizard::energy::Arc;
 use llamatron_wizard::form::FormSection;
 use llamatron_wizard::genres::SUBGENRES;
+use llamatron_wizard::last_chorus::LeadDouble;
 use llamatron_wizard::subgenre::Subgenre;
 
 use super::composition_editing::Editing;
@@ -145,6 +146,10 @@ impl WizardState {
 
     pub(super) fn set_plays(&mut self, player: usize, is_in: Option<bool>) {
         self.change_player(player, |choice| choice.is_in = is_in);
+    }
+
+    pub(super) fn set_double(&mut self, player: usize, double: Option<LeadDouble>) {
+        self.change_player(player, |choice| choice.double = double);
     }
 
     pub(super) fn set_player_type(&mut self, player: usize, player_type: Option<PlayerType>) {

@@ -5,7 +5,8 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::song::{Scene, Song};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{Row, SectionKind, TrackSetting};
 use llamatron_names::generator_names::{ACTIVITY, MUSICIAN};
@@ -14,6 +15,7 @@ use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 use llamatron_strings::{labels, legends, marks, messages, named};
 use llamatron_wizard::genres::SUBGENRES;
 use llamatron_wizard::grid::{Grid, GRIDS};
+use llamatron_wizard::last_chorus::LEAD_DOUBLES;
 use llamatron_wizard::writing::section_drums::DRUM_SHAPES;
 
 use super::names::arc_name;
@@ -762,4 +764,43 @@ fn drums_picked_out_then_building_leave_the_first_verses_first_half_without_a_ki
     let half = steps / 2;
     assert!((0..half).all(|step| !pattern.has_sound(step)));
     assert!((half..steps).any(|step| pattern.has_sound(step)));
+}
+
+/// Whether a made song's scene is a chorus, by the name the wizard gives it.
+fn is_a_chorus(scene: &&Scene) -> bool {
+    let name = scene.name().unwrap_or_default();
+    name.starts_with(SectionKind::CHORUS)
+}
+
+/// The lead's pattern in a made song's last chorus.
+fn last_chorus_lead(tracker: &Tracker, song: &Song) -> Option<Pattern> {
+    let lead = llamatron_strings::song_wizard::MSG_WIZARD_LEAD_TRACK;
+    let last = song.scenes().iter().rfind(is_a_chorus)?;
+    let clip = last.clip_slot(lead)?;
+    let setlist = tracker.app.document.setlist();
+    setlist.pattern(&clip.first_pattern_name()).cloned()
+}
+
+#[test]
+fn the_lead_picked_to_play_its_own_part_in_the_last_chorus_stops_doubling_the_tune() {
+    let mut doubling = wizard_on(labels::MSG_WIZARD_BAND_TAB);
+    let song = applied(&mut doubling);
+    let doubled = last_chorus_lead(&doubling, &song);
+    let mut own_part = wizard_on(labels::MSG_WIZARD_BAND_TAB);
+    let lead = llamatron_strings::song_wizard::MSG_WIZARD_LEAD_TRACK;
+    go_to(&mut own_part, &[lead]);
+    let label = labels::MSG_WIZARD_LAST_CHORUS_LABEL;
+    go_right_to(&mut own_part, labels::MSG_WIZARD_TYPE_LABEL);
+    go_down_to(&mut own_part, label);
+    let target = labels::MSG_WIZARD_DOUBLE_OFF;
+    let choices = LEAD_DOUBLES.len() + 1;
+    for _ in 0..choices {
+        if shown(&own_part, label) == target {
+            break;
+        }
+        press(&mut own_part, &Keys::MORE);
+    }
+    assert_eq!(shown(&own_part, label), target);
+    let song = applied(&mut own_part);
+    assert_ne!(last_chorus_lead(&own_part, &song), doubled);
 }
