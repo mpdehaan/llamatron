@@ -7,8 +7,8 @@
 
 use llamatron_model::objects::song::Song;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::SectionKind;
-use llamatron_names::generator_names::{ACTIVITY, MUSICIAN, MUSICIANS};
+use llamatron_names::file_format::{SectionKind, TrackSetting};
+use llamatron_names::generator_names::{ACTIVITY, MUSICIAN};
 use llamatron_names::{fill, keys};
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 use llamatron_strings::{labels, legends, marks, messages, named};
@@ -434,14 +434,13 @@ fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
     assert_ne!(chosen, before);
     assert!(!chosen.ends_with(&mark));
     assert!(Screen::of(&tracker).has_key_labeled(&Keys::CLEAR, legends::MSG_FROM_TYPE_WHAT));
-    applied(&mut tracker);
-    let setlist = tracker.app.document.setlist();
-    let musician = setlist
-        .generator(MUSICIANS, player)
-        .expect("the player's Musician");
-    let written = musician
-        .stored_value(ACTIVITY)
-        .map(|value| value.as_written());
+    let song = applied(&mut tracker);
+    let musician = song
+        .track(player)
+        .and_then(|track| track.stored_value(TrackSetting::BUILT_IN))
+        .and_then(|built_ins| built_ins.get(MUSICIAN))
+        .expect("the player's Musician tab");
+    let written = musician.get(ACTIVITY).map(|value| value.as_written());
     assert_eq!(written.as_deref(), Some(chosen.as_str()));
 }
 

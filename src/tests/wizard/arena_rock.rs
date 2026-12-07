@@ -13,13 +13,14 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{
     AccompanimentSetting, InstrumentSetting, Omission, Row, Stroke,
 };
-use llamatron_names::generator_names::{ACCOMPANIMENT, ACCOMPANIMENTS, MUSICIAN, TIMING};
+use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, TIMING};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::spec;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,
     MSG_WIZARD_VOICES_TRACK,
 };
+use llamatron_tests::{built_ins_of, ClipPlace};
 use llamatron_wizard::chart::{Chart, Choices, Part};
 use llamatron_wizard::genres::presets_of;
 use llamatron_wizard::make_song;
@@ -75,33 +76,37 @@ fn holds(pattern: &Pattern, row: &str, step: usize, text: &str) -> bool {
     value.and_then(|value| value.as_str()) == Some(text)
 }
 
-/// The kinds of generator a track's clip in a scene plays through, in order, each with its name.
+/// The built-in generators a track's clip in a scene plays through, in the order they run, each its kind and its
+/// settings.
 #[cfg(test)]
-fn generators_of(set: &Setlist, scene: usize, track: &str) -> Vec<(String, String)> {
-    let Some(clip) = set
-        .song(SONG)
-        .and_then(|song| song.scenes()[scene].clip_slot(track))
-    else {
-        return Vec::new();
+fn generators_of<'s>(set: &'s Setlist, scene: usize, track: &str) -> Vec<(&'static str, &'s Data)> {
+    let clip = ClipPlace {
+        song: SONG,
+        scene,
+        track,
     };
-    clip.chain_names()
-        .iter()
-        .filter_map(|name| set.chain(name))
-        .flat_map(|chain| chain.steps().to_vec())
+    built_ins_of(set, &clip)
+}
+
+/// The kinds of generator a track's clip in a scene plays through, in the order they run.
+#[cfg(test)]
+fn kinds_of(set: &Setlist, scene: usize, track: &str) -> Vec<&'static str> {
+    generators_of(set, scene, track)
+        .into_iter()
+        .map(|(kind, _)| kind)
         .collect()
 }
 
 /// The strokes of the Accompaniment a track's clip in a scene plays through.
 #[cfg(test)]
 fn strokes_of(set: &Setlist, scene: usize, track: &str) -> Vec<String> {
-    let steps = generators_of(set, scene, track);
-    let Some((_, name)) = steps.iter().find(|(kind, _)| kind == ACCOMPANIMENT) else {
+    let generators = generators_of(set, scene, track);
+    let Some((_, settings)) = generators.iter().find(|(kind, _)| *kind == ACCOMPANIMENT) else {
         return Vec::new();
     };
-    let bar = set
-        .generator(ACCOMPANIMENTS, name)
-        .and_then(|accompaniment| accompaniment.stored_value(AccompanimentSetting::BAR));
-    bar.and_then(|bar| bar.as_list())
+    settings
+        .get(AccompanimentSetting::BAR)
+        .and_then(|bar| bar.as_list())
         .unwrap_or(&[])
         .iter()
         .filter_map(|stroke| stroke.as_text())
@@ -154,15 +159,12 @@ fn the_guitar_plays_only_power_chords() {
 }
 
 #[test]
-fn the_guitar_plays_through_its_musician_then_its_accompaniment() {
+fn the_guitar_plays_through_its_accompaniment_then_its_musician() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
         let (verse, _) = first_and_last(&chart, Part::Verse);
-        let kinds: Vec<String> = generators_of(&set, verse, MSG_WIZARD_GUITAR_TRACK)
-            .into_iter()
-            .map(|(kind, _)| kind)
-            .collect();
-        assert_eq!(kinds, vec![MUSICIAN, ACCOMPANIMENT], "seed {seed}");
+        let kinds = kinds_of(&set, verse, MSG_WIZARD_GUITAR_TRACK);
+        assert_eq!(kinds, vec![ACCOMPANIMENT, MUSICIAN], "seed {seed}");
     }
 }
 
@@ -170,11 +172,7 @@ fn the_guitar_plays_through_its_musician_then_its_accompaniment() {
 fn every_drum_track_plays_through_the_drummers_musician() {
     let (chart, set) = made(SEEDS[0]);
     let (verse, _) = first_and_last(&chart, Part::Verse);
-    let kinds: Vec<String> = generators_of(&set, verse, MSG_WIZARD_HATS_TRACK)
-        .into_iter()
-        .map(|(kind, _)| kind)
-        .collect();
-    assert_eq!(kinds, vec![MUSICIAN]);
+    assert_eq!(kinds_of(&set, verse, MSG_WIZARD_HATS_TRACK), vec![MUSICIAN]);
 }
 
 #[test]
@@ -240,15 +238,8 @@ fn the_melodic_lead_lays_back_through_timing() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
         let (_, chorus) = first_and_last(&chart, Part::Chorus);
-        let kinds: Vec<String> = generators_of(&set, chorus, MSG_WIZARD_LEAD_TRACK)
-            .into_iter()
-            .map(|(kind, _)| kind)
-            .collect();
-        assert_eq!(
-            kinds.last().map(String::as_str),
-            Some(TIMING),
-            "seed {seed}"
-        );
+        let kinds = kinds_of(&set, chorus, MSG_WIZARD_LEAD_TRACK);
+        assert_eq!(kinds.last().copied(), Some(TIMING), "seed {seed}");
     }
 }
 

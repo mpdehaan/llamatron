@@ -5,11 +5,35 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::test_names::SETS_FOLDER;
 
 pub mod accompaniments;
 pub mod sounds;
+
+/// The built-in generators a track's clip in a scene of a song plays through, in the order they run, each its kind
+/// and its settings; none where the song, the clip or the track is missing.
+pub fn built_ins_of<'s>(set: &'s Setlist, clip: &ClipPlace<'_>) -> Vec<(&'static str, &'s Data)> {
+    let Some(song) = set.song(clip.song) else {
+        return Vec::new();
+    };
+    let slot = song
+        .scenes()
+        .get(clip.scene)
+        .and_then(|scene| scene.clip_slot(clip.track));
+    match (slot, song.track(clip.track)) {
+        (Some(slot), Some(track)) => slot.built_ins_played(track),
+        _ => Vec::new(),
+    }
+}
+
+/// Where a clip is: its song, its scene's place among the song's scenes, and its track.
+pub struct ClipPlace<'c> {
+    pub song: &'c str,
+    pub scene: usize,
+    pub track: &'c str,
+}
 
 /// A path from the repository's top folder.
 pub fn from_top(path: &str) -> PathBuf {

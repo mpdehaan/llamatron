@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A chart written into a set as an ordinary song, through the model's song builder: its scale and style, the muted
-//! `CHORDS` guide track, the tune's track, the band's tracks and the drum tracks in order, each melodic player's
-//! Musician playing as the player's type and touch say, and a scene a section, marked as its kind of section, holding
-//! the guide's chords, the tune, each playing member's pattern for its state, and the drums for theirs. Every name
-//! the set already uses is left alone: a scale, pattern, generator or chain gets the next free name instead.
+//! `CHORDS` guide track, the tune's track, the band's tracks and the drum tracks in order, each with its generators on
+//! its built-in tabs (a player's Musician and Timing, the drummer's Musician on each drum track, the tune's Phrasing),
+//! and a scene a section, marked as its kind of section, holding the guide's chords, the tune, each playing member's
+//! pattern for its state with that state's Accompaniment built into the clip, and the drums for theirs. Every name
+//! the set already uses is left alone: a scale or a pattern gets the next free name instead.
 
 pub mod drummer;
 pub mod figure;
@@ -22,24 +23,24 @@ pub mod tune;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits::NewTrack;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::named::{Chain, GeneratorSettings, NamedScale};
+use llamatron_model::objects::named::{GeneratorSettings, NamedScale};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{Section as SetSection, SongSetting, TrackSetting};
 use llamatron_names::generator_names::{
-    ACCOMPANIMENT, ACCOMPANIMENTS, BACKING_ORGAN, CHORDS_FROM, DRUMMER, LEAD_ORGAN, LOOSENESS,
-    MUSICIAN, MUSICIANS, PHRASING, PHRASINGS, TIMING, TIMINGS, TUNE_FROM,
+    ACCOMPANIMENT, BACKING_ORGAN, CHORDS_FROM, DRUMMER, LEAD_ORGAN, LOOSENESS, MUSICIAN, PHRASING,
+    TIMING, TUNE_FROM,
 };
 use llamatron_names::spec::{DRIVE_EFFECT, ROTARY};
 use llamatron_names::{fill, spec};
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
-    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN, MSG_WIZARD_LEAN,
-    MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_PLAYER_CHAIN, MSG_WIZARD_SCALE,
-    MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN,
-    MSG_WIZARD_STRONG_STATE, MSG_WIZARD_TUNE_TRACK,
+    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN,
+    MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_SCALE, MSG_WIZARD_SCENE,
+    MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN, MSG_WIZARD_STRONG_STATE,
+    MSG_WIZARD_TUNE_TRACK,
 };
 
 use crate::band::{Accompaniment, Job, PlayerStyle, State};
@@ -75,8 +76,7 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
         builder: SongBuilder::start(set, name, chart.frame.tempo)?,
         chart,
         patterns: Vec::new(),
-        chains: Vec::new(),
-        tune_chain: None,
+        accompaniments: Vec::new(),
         drum_tracks: tracks_needed(&chart.subgenre.drums),
     };
     writer.add_scale()?;
@@ -85,24 +85,16 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
         .set_style(chart.subgenre.genre, chart.subgenre.name);
     writer.add_tracks()?;
     for (place, member) in chart.band.iter().enumerate() {
-        writer.add_musician(place, member)?;
-        writer.add_accompaniments(place, member)?;
-        writer.add_lean(place, member)?;
+        writer.add_musician(member);
+        writer.keep_accompaniments(place, member);
+        writer.add_lean(member);
     }
-    writer.add_drummer()?;
-    writer.add_tune_phrasing()?;
+    writer.add_drummer();
+    writer.add_tune_phrasing();
     for (index, section) in chart.sections.iter().enumerate() {
         writer.add_scene(index, section)?;
     }
     writer.builder.finish()
-}
-
-/// The one generator a track's clips play through: its kind, the set's section that holds generators of the kind, and
-/// the track it plays.
-struct PlayerChain<'p> {
-    kind: &'p str,
-    section: &'p str,
-    track: &'p str,
 }
 
 /// A scene being filled: its place among the song's scenes, its name, and whether another section follows it.
@@ -123,24 +115,14 @@ struct ClipPlan<'p> {
     state: Option<State>,
 }
 
-/// What a chain plays: a member's Musician, by the member's place in the band; a member's Accompaniment for one state;
-/// a member's Timing; or the drummer's Musician, which every drum track plays through.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ChainKey {
-    Member(usize),
-    Accompaniment(usize, State),
-    Lean(usize),
-    Drummer,
-}
-
 /// A song being written: the builder it goes through, its chart, each shared pattern added so far by the name it
-/// wanted and the name it was given, each chain by what it plays, the tune's chain, and the drum tracks the song has.
+/// wanted and the name it was given, each member's Accompaniment for a state, by the member's place in the band and
+/// the state, which the clips of that state have built in, and the drum tracks the song has.
 struct SongWriter<'c> {
     builder: SongBuilder,
     chart: &'c Chart,
     patterns: Vec<(String, String)>,
-    chains: Vec<(ChainKey, String)>,
-    tune_chain: Option<String>,
+    accompaniments: Vec<((usize, State), GeneratorSettings)>,
     drum_tracks: Vec<DrumTrack>,
 }
 
@@ -199,138 +181,78 @@ impl SongWriter<'_> {
         self.builder.add_track(&track, instrument)
     }
 
-    /// A member's Musician, reading the guide track's chords and giving way to the tune, set as the member's type
-    /// and touch say, and the chain its clips play through.
-    fn add_musician(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
+    /// A member's Musician on the member's track's Musician tab, giving way to the tune, set as the member's type and
+    /// touch say. A member who plays as written has it read the guide track's chords, which move the written line
+    /// onto them; a member's Accompaniment reads the chords itself, and its figure's passing notes are left alone.
+    fn add_musician(&mut self, member: &BandMember) {
         let Some(mut musician) = GeneratorSettings::of_kind(MUSICIAN) else {
-            return Ok(());
+            return;
         };
         musician.set_written(spec::INSTRUMENT, Some(Data::text(member.style.musician)));
-        musician.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
+        if matches!(member.style.accompaniment, Accompaniment::AsWritten) {
+            musician.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
+        }
         musician.set_written(TUNE_FROM, Some(Data::text(MSG_WIZARD_TUNE_TRACK)));
         for (setting, value) in &member.touch {
             musician.set_written(setting, Some(value.clone()));
         }
-        let player_chain = PlayerChain {
-            kind: MUSICIAN,
-            section: MUSICIANS,
-            track: member.style.track,
-        };
-        let chain_name = self.add_player_chain(&player_chain, musician)?;
-        self.chains.push((ChainKey::Member(place), chain_name));
-        Ok(())
+        self.builder
+            .set_track_built_in(member.style.track, MUSICIAN, &musician);
     }
 
-    /// A member's Accompaniment for each state that has one, a guitar's strokes or a keys/band style, and the chain
-    /// its clips play it through after the member's Musician.
-    fn add_accompaniments(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
+    /// A member's Accompaniment for each state that has one, a guitar's strokes or a keys/band style, reading the
+    /// guide track's chords, kept for the Accompaniment tab of that state's clips, which plays before the track's
+    /// Musician.
+    fn keep_accompaniments(&mut self, place: usize, member: &BandMember) {
         let accompaniments = match member.style.accompaniment {
-            Accompaniment::AsWritten => return Ok(()),
+            Accompaniment::AsWritten => return,
             Accompaniment::Guitar(guitar) => guitar_accompaniments(guitar),
             Accompaniment::KeysBand(keys_band) => keys_band_accompaniments(keys_band),
         };
-        for (state, accompaniment) in accompaniments {
-            let named_for = state_pattern_name(member.style.track, state);
-            let key = ChainKey::Accompaniment(place, state);
-            self.add_keyed_chain(key, &named_for, accompaniment)?;
+        for (state, mut accompaniment) in accompaniments {
+            accompaniment.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
+            self.accompaniments.push(((place, state), accompaniment));
         }
-        Ok(())
     }
 
-    /// An Accompaniment generator named for a track's state, and the chain that plays it, kept under its key.
-    fn add_keyed_chain(
-        &mut self,
-        key: ChainKey,
-        named_for: &str,
-        accompaniment: GeneratorSettings,
-    ) -> Result<(), String> {
-        let player_chain = PlayerChain {
-            kind: ACCOMPANIMENT,
-            section: ACCOMPANIMENTS,
-            track: named_for,
-        };
-        let chain_name = self.add_player_chain(&player_chain, accompaniment)?;
-        self.chains.push((key, chain_name));
-        Ok(())
+    /// The Accompaniment a member plays in a state, where it has one.
+    fn accompaniment_of(&self, place: usize, state: State) -> Option<GeneratorSettings> {
+        self.accompaniments
+            .iter()
+            .find(|(key, _)| *key == (place, state))
+            .map(|(_, settings)| settings.clone())
     }
 
-    /// A member's Timing, where the member's type leans against the beat, and the chain its clips play it through
-    /// last.
-    fn add_lean(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
+    /// A member's Timing on the member's track's Timing tab, where the member's type leans against the beat.
+    fn add_lean(&mut self, member: &BandMember) {
         let Some(timing) = member.player_type.lean().and_then(timing_for) else {
-            return Ok(());
+            return;
         };
-        let named_for = named(MSG_WIZARD_LEAN, &[(fill::NAME, member.style.track.into())]);
-        let player_chain = PlayerChain {
-            kind: TIMING,
-            section: TIMINGS,
-            track: &named_for,
-        };
-        let chain_name = self.add_player_chain(&player_chain, timing)?;
-        self.chains.push((ChainKey::Lean(place), chain_name));
-        Ok(())
+        self.builder
+            .set_track_built_in(member.style.track, TIMING, &timing);
     }
 
-    /// The drummer's Musician, giving way to the tune, which every drum track's clips play through.
-    fn add_drummer(&mut self) -> Result<(), String> {
+    /// The drummer's Musician, giving way to the tune, on every drum track's Musician tab.
+    fn add_drummer(&mut self) {
         let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
-            return Ok(());
+            return;
         };
         drummer.set_written(spec::INSTRUMENT, Some(Data::text(DRUMMER)));
         drummer.set_written(TUNE_FROM, Some(Data::text(MSG_WIZARD_TUNE_TRACK)));
         drummer.set_written(LOOSENESS, Some(Data::whole(DRUMMER_LOOSENESS)));
-        let player_chain = PlayerChain {
-            kind: MUSICIAN,
-            section: MUSICIANS,
-            track: DrumTrack::Kick.track_name(),
-        };
-        let chain_name = self.add_player_chain(&player_chain, drummer)?;
-        self.chains.push((ChainKey::Drummer, chain_name));
-        Ok(())
+        for track in self.drum_tracks.clone() {
+            self.builder
+                .set_track_built_in(track.track_name(), MUSICIAN, &drummer);
+        }
     }
 
-    /// The names of the chains that play what the keys name, in the keys' order, leaving out a key with no chain.
-    fn chains_of(&self, keys: &[ChainKey]) -> Vec<String> {
-        keys.iter()
-            .filter_map(|key| self.chains.iter().find(|(held, _)| held == key))
-            .map(|(_, name)| name.clone())
-            .collect()
-    }
-
-    /// A track's generator, under the next free name for the track, and the chain its clips play it through, under
-    /// the next free name for the track's player; the chain's name.
-    fn add_player_chain(
-        &mut self,
-        player_chain: &PlayerChain<'_>,
-        settings: GeneratorSettings,
-    ) -> Result<String, String> {
-        let generator = self
-            .builder
-            .free_name(player_chain.section, player_chain.track);
-        self.builder
-            .add_generator(player_chain.section, &generator, settings)?;
-        let mut chain = Chain::default();
-        chain.add_step(player_chain.kind, &generator);
-        let fills = [(fill::NAME, player_chain.track.into())];
-        let chain_name = self
-            .builder
-            .free_name(SetSection::CHAINS, &named(MSG_WIZARD_PLAYER_CHAIN, &fills));
-        self.builder.add_chain(&chain_name, chain)?;
-        Ok(chain_name)
-    }
-
-    /// The tune's Phrasing and the chain its clips play through.
-    fn add_tune_phrasing(&mut self) -> Result<(), String> {
+    /// The tune's Phrasing, on the tune's track's Phrasing tab.
+    fn add_tune_phrasing(&mut self) {
         let Some(phrasing) = tune_phrasing() else {
-            return Ok(());
+            return;
         };
-        let player_chain = PlayerChain {
-            kind: PHRASING,
-            section: PHRASINGS,
-            track: MSG_WIZARD_TUNE_TRACK,
-        };
-        self.tune_chain = Some(self.add_player_chain(&player_chain, phrasing)?);
-        Ok(())
+        self.builder
+            .set_track_built_in(MSG_WIZARD_TUNE_TRACK, PHRASING, &phrasing);
     }
 
     /// A section's scene: the guide's chords, the tune, each playing member's clip and the drums.
@@ -350,7 +272,6 @@ impl SongWriter<'_> {
         let guide = OwnClip {
             track: MSG_WIZARD_CHORDS_TRACK,
             pattern: guide_pattern(section)?,
-            keys: &[],
         };
         self.put_own_pattern(&spot, guide)?;
         self.put_tune(&spot, section)?;
@@ -366,17 +287,14 @@ impl SongWriter<'_> {
             return Ok(());
         }
         let name = self.add_own_pattern(spot, MSG_WIZARD_TUNE_TRACK, tune_pattern(section)?)?;
-        let chains: Vec<&str> = self.tune_chain.iter().map(String::as_str).collect();
-        let clip = NewClip {
-            pattern: &name,
-            repeat: 1,
-            chains: &chains,
-        };
-        self.builder
-            .put_clip(spot.index, MSG_WIZARD_TUNE_TRACK, &clip)
+        self.builder.put_clip(
+            spot.index,
+            MSG_WIZARD_TUNE_TRACK,
+            &NewClip::playing(&name, 1),
+        )
     }
 
-    /// A member's clip in a section where the member plays, through the member's chain.
+    /// A member's clip in a section where the member plays, its state's Accompaniment built in.
     fn put_member(
         &mut self,
         place: usize,
@@ -389,30 +307,25 @@ impl SongWriter<'_> {
         let Some(plan) = member_plan(&self.chart.band[place], section, spot) else {
             return Ok(());
         };
-        let mut keys = vec![ChainKey::Member(place)];
-        keys.extend(
-            plan.state
-                .map(|state| ChainKey::Accompaniment(place, state)),
-        );
-        keys.push(ChainKey::Lean(place));
-        self.put_shared(spot, &plan, &keys)
+        let accompaniment = plan
+            .state
+            .and_then(|state| self.accompaniment_of(place, state));
+        let built_ins: Vec<(&str, &GeneratorSettings)> = accompaniment
+            .iter()
+            .map(|settings| (ACCOMPANIMENT, settings))
+            .collect();
+        self.put_shared(spot, &plan, &built_ins)
     }
 
-    /// A shared pattern's clip in a scene, through the chains the keys name.
+    /// A shared pattern's clip in a scene, with the generators built into it.
     fn put_shared(
         &mut self,
         spot: &SceneSpot<'_>,
         plan: &ClipPlan<'_>,
-        keys: &[ChainKey],
+        built_ins: &[(&str, &GeneratorSettings)],
     ) -> Result<(), String> {
         let pattern = self.shared_pattern(plan)?;
-        let chains = self.chains_of(keys);
-        let names: Vec<&str> = chains.iter().map(String::as_str).collect();
-        let clip = NewClip {
-            pattern: &pattern,
-            repeat: plan.repeat,
-            chains: &names,
-        };
+        let clip = NewClip::playing(&pattern, plan.repeat).with_built_ins(built_ins);
         self.builder.put_clip(spot.index, plan.track, &clip)
     }
 
@@ -466,7 +379,7 @@ impl SongWriter<'_> {
             repeat: played.bars as i64,
             state: None,
         };
-        self.put_shared(spot, &plan, &[ChainKey::Drummer])
+        self.put_shared(spot, &plan, &[])
     }
 
     /// The last chord's hit: the kick and the crash together, once.
@@ -492,23 +405,15 @@ impl SongWriter<'_> {
         let own = OwnClip {
             track: track.track_name(),
             pattern,
-            keys: &[ChainKey::Drummer],
         };
         self.put_own_pattern(spot, own)
     }
 
-    /// A pattern of a section's own on a track, named for the track and the scene, played once in the scene through
-    /// the chains its keys name.
+    /// A pattern of a section's own on a track, named for the track and the scene, played once in the scene.
     fn put_own_pattern(&mut self, spot: &SceneSpot<'_>, own: OwnClip<'_>) -> Result<(), String> {
         let name = self.add_own_pattern(spot, own.track, own.pattern)?;
-        let chains = self.chains_of(own.keys);
-        let names: Vec<&str> = chains.iter().map(String::as_str).collect();
-        let clip = NewClip {
-            pattern: &name,
-            repeat: 1,
-            chains: &names,
-        };
-        self.builder.put_clip(spot.index, own.track, &clip)
+        self.builder
+            .put_clip(spot.index, own.track, &NewClip::playing(&name, 1))
     }
 
     /// A pattern of a section's own, added under the next free name for the track and the scene; the name it was given.
@@ -543,11 +448,10 @@ impl SongWriter<'_> {
     }
 }
 
-/// A pattern of a section's own to put on a track, and what its clip plays through.
+/// A pattern of a section's own to put on a track.
 struct OwnClip<'o> {
     track: &'o str,
     pattern: Pattern,
-    keys: &'o [ChainKey],
 }
 
 /// A drum track's groove in a section: the track, the bar it strikes, the drummer's state and the section's bars.

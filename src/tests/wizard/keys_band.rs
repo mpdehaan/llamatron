@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A band player whose state names a keys/band style plays it in every made song, of every subgenre: its clip plays
-//! through its Musician, then an Accompaniment in keys/band mode with that style and no Chords from, so that the
-//! figure is built from the chords the Musician leaves, then its Timing where its type leans against the beat.
+//! through an Accompaniment in keys/band mode with that style, reading the guide track's chords, built into the clip,
+//! then its track's Musician, which gives way on every note the figure strikes, then its Timing where its type leans
+//! against the beat.
 
 use std::thread::{spawn, JoinHandle};
 
@@ -14,11 +15,10 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
-use llamatron_names::generator_names::{
-    ACCOMPANIMENT, ACCOMPANIMENTS, CHORDS_FROM, KEYS_BAND, MUSICIAN, TIMING,
-};
+use llamatron_names::generator_names::{ACCOMPANIMENT, CHORDS_FROM, KEYS_BAND, MUSICIAN, TIMING};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
+use llamatron_tests::{built_ins_of, ClipPlace};
 use llamatron_wizard::band::{Accompaniment, Job, State};
 use llamatron_wizard::band_choices::BandMember;
 use llamatron_wizard::chart::{Chart, Choices, Part, Section};
@@ -86,51 +86,45 @@ fn style_in(member: &BandMember, section: &Section) -> Option<AccompanimentStyle
     keys_band.style_in(state)
 }
 
-/// The kinds of generator a track's clip in a scene plays through, in order, each with its name.
-fn generators_of(set: &Setlist, scene: usize, track: &str) -> Vec<(String, String)> {
-    let Some(clip) = set
-        .song(SONG)
-        .and_then(|song| song.scenes()[scene].clip_slot(track))
-    else {
-        return Vec::new();
-    };
-    clip.chain_names()
-        .iter()
-        .filter_map(|name| set.chain(name))
-        .flat_map(|chain| chain.steps().to_vec())
-        .collect()
-}
-
-/// A stored value of an Accompaniment, as its file writes it.
-fn accompaniment_value(set: &Setlist, name: &str, setting: &str) -> Option<String> {
-    let accompaniment = set.generator(ACCOMPANIMENTS, name)?;
-    accompaniment
-        .stored_value(setting)
+/// A stored value of a built-in generator's settings, as its file writes it.
+fn written_value(settings: &Data, setting: &str) -> Option<String> {
+    settings
+        .get(setting)
         .filter(|value| !value.is_null())
         .map(Data::as_written)
 }
 
-/// Holds that a member's clip in a scene plays through its Musician, an Accompaniment in keys/band mode with a style
-/// and no Chords from, then its Timing where its type leans; the label names the song in a failure.
+/// Holds that a member's clip in a scene plays through an Accompaniment in keys/band mode with a style, reading the
+/// guide track's chords, then its track's Musician, then its Timing where its type leans; the label names the song in
+/// a failure.
 fn assert_plays_style(set: &Setlist, scene: usize, member: &BandMember, style: AccompanimentStyle) {
     let label = format!("{}, scene {scene}", member.style.track);
-    let steps = generators_of(set, scene, member.style.track);
-    let kinds: Vec<&str> = steps.iter().map(|(kind, _)| kind.as_str()).collect();
-    let mut expected = vec![MUSICIAN, ACCOMPANIMENT];
+    let clip = ClipPlace {
+        song: SONG,
+        scene,
+        track: member.style.track,
+    };
+    let generators = built_ins_of(set, &clip);
+    let kinds: Vec<&str> = generators.iter().map(|(kind, _)| *kind).collect();
+    let mut expected = vec![ACCOMPANIMENT, MUSICIAN];
     if member.player_type.lean().is_some() {
         expected.push(TIMING);
     }
     assert_eq!(kinds, expected, "{label}");
-    let name = &steps[1].1;
-    let mode = accompaniment_value(set, name, AccompanimentSetting::MODE);
+    let accompaniment = generators[0].1;
+    let mode = written_value(accompaniment, AccompanimentSetting::MODE);
     assert_eq!(mode.as_deref(), Some(KEYS_BAND), "{label}");
-    let written = accompaniment_value(set, name, AccompanimentSetting::STYLE);
+    let written = written_value(accompaniment, AccompanimentSetting::STYLE);
     assert_eq!(written.as_deref(), Some(style.word()), "{label}");
-    assert_eq!(accompaniment_value(set, name, CHORDS_FROM), None, "{label}");
+    assert_eq!(
+        written_value(accompaniment, CHORDS_FROM).as_deref(),
+        Some(MSG_WIZARD_CHORDS_TRACK),
+        "{label}"
+    );
 }
 
 #[test]
-fn every_state_with_a_keys_band_style_plays_musician_then_accompaniment_then_timing() {
+fn every_state_with_a_keys_band_style_plays_accompaniment_then_musician_then_timing() {
     summed_over_subgenres(styles_held);
 }
 
