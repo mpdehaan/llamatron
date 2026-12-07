@@ -15,6 +15,36 @@ pub(crate) const MSG_MOTION_TURNS: &str =
     "What follows a step and a leap, and where they land, in percent";
 pub(crate) const MSG_MOTION_ENDINGS: &str =
     "How phrases end and how the leaning degrees resolve, in percent, and the span";
+pub(crate) const MSG_MOTION_FIGURES: &str = "Short figures found in at least 5 pieces by at least 2 composers, \
+     each note as its degree of the key, its start in sixteenths from the span's start, and its role in the chord";
+/// The title of one table of figures: its mode, its span, its place, and how many figures were kept.
+pub(crate) const MSG_FIGURE_GROUP: &str = "{mode}, {length}, {place}: {count} kept";
+pub(crate) const MSG_MAJOR: &str = "major";
+pub(crate) const MSG_MINOR: &str = "minor";
+pub(crate) const MSG_HALF_BAR_SPAN: &str = "half bar";
+pub(crate) const MSG_BAR_SPAN: &str = "bar";
+pub(crate) const MSG_OPENER: &str = "opener";
+pub(crate) const MSG_MIDDLE: &str = "middle";
+pub(crate) const MSG_CLOSER: &str = "closer";
+/// A figure note's role in the chord under it.
+pub(crate) const MSG_ROOT_ROLE: &str = "R";
+pub(crate) const MSG_THIRD_ROLE: &str = "3";
+pub(crate) const MSG_FIFTH_ROLE: &str = "5";
+pub(crate) const MSG_SEVENTH_ROLE: &str = "7";
+pub(crate) const MSG_NOT_IN_CHORD: &str = "x";
+pub(crate) const MSG_NO_CHORD: &str = "?";
+/// The columns of a table of figures.
+pub(crate) const FIGURE_COLUMNS: [(&str, &str); 6] = [
+    ("found", "how many times the figure was found"),
+    ("pieces", "in how many movements"),
+    ("composers", "in how many composers' collections"),
+    ("degrees", "each note's degree of the key, with any accidental"),
+    ("starts", "each note's start, in sixteenths from the span's start"),
+    (
+        "roles",
+        "each note's role in the chord under it: R root, 3 third, 5 fifth, 7 seventh, x not in the chord, ? no chord heard",
+    ),
+];
 /// A line of a table's legend.
 pub(crate) const MSG_LEGEND_LINE: &str = "  {name}: {description}";
 /// A cell with no value: no chance to measure it.

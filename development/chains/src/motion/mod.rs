@@ -3,18 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The melodic motion of the corpus: every listed collection's scores are read once, each movement's melody counted
 //! for how it steps, leaps, turns back and ends, its opening theme apart from the rest, and the counts printed by
-//! collection, by period and for all. Nothing of a single score is kept or printed.
+//! collection, by period and for all; then the short figures common across pieces and composers. Nothing of a single
+//! score is kept or printed.
 
 pub(crate) mod collections;
 pub(crate) mod counts;
+pub(crate) mod figure_counts;
 pub(crate) mod melody;
 pub(crate) mod report;
 
 use std::path::{Path, PathBuf};
 
+use crate::figures::figures_of;
 use crate::kern::read_score;
 use crate::motion::collections::{collection_place, Collection, COLLECTIONS};
 use crate::motion::counts::MotionCounts;
+use crate::motion::figure_counts::{FigureCounts, PieceFigures};
 use crate::motion::melody::{melody_of, Melody, MelodyNote};
 use crate::motion::report::motion_report;
 use crate::names::KERN_ENDING;
@@ -53,9 +57,10 @@ impl GroupCounts {
     }
 }
 
-/// The counts of each listed collection, in the list's order.
+/// The counts of each listed collection, in the list's order, and the figures of them all.
 pub(crate) struct CorpusCounts {
     pub(crate) collections: Vec<GroupCounts>,
+    pub(crate) figures: FigureCounts,
 }
 
 impl CorpusCounts {
@@ -69,15 +74,25 @@ impl CorpusCounts {
 pub(crate) fn measure_corpus(root: &Path) -> Result<Vec<String>, String> {
     let mut corpus = CorpusCounts {
         collections: vec![GroupCounts::default(); COLLECTIONS.len()],
+        figures: FigureCounts::default(),
     };
-    for path in score_paths(root)? {
-        let Some(place) = collection_of(root, &path) else {
+    for (piece, path) in score_paths(root)?.iter().enumerate() {
+        let Some(collection) = collection_of(root, path) else {
             continue;
         };
-        let Ok(text) = std::fs::read_to_string(&path) else {
+        let Ok(text) = std::fs::read_to_string(path) else {
             continue;
         };
-        corpus.collections[place].add_melody(&melody_of(&read_score(&text)));
+        let score = read_score(&text);
+        let melody = melody_of(&score);
+        corpus.collections[collection].add_melody(&melody);
+        corpus.figures.add_piece(&PieceFigures {
+            score: &score,
+            figures: &figures_of(&score).figures,
+            melody: &melody,
+            piece,
+            collection,
+        });
     }
     Ok(motion_report(&corpus))
 }
