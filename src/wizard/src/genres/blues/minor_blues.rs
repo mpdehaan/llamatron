@@ -27,6 +27,7 @@ use crate::genres::ways::{
     HIGH_TRIAD_HELD, ROOT_AND_FIFTH_HALVES, ROOT_HELD, SLOW_WALK, TRIAD_HELD, TRIAD_QUARTERS,
 };
 use crate::shares::{share, Share, Shares};
+use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{G, L, N, P, S};
 
@@ -182,6 +183,9 @@ static PLAYERS: [PlayerStyle; 3] = [
     },
 ];
 
+/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
+static KINDS: [Share<SongKind>; 1] = [share(SongKind::TwelveBar, 100.0)];
+
 pub static MINOR_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: MINOR_BLUES,
@@ -191,6 +195,7 @@ pub static MINOR_BLUES_PRESETS: Subgenre = Subgenre {
     },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
+    kinds: Shares::new(&KINDS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 3,

@@ -28,6 +28,7 @@ use crate::genres::ways::{
     BOOGIE_UP_AND_BACK, ROOT_AND_FIFTH_HALVES, ROOT_HELD, ROOT_QUARTERS, TRIAD_HELD,
 };
 use crate::shares::{share, Share, Shares};
+use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{G, L, N, P, S};
 
@@ -205,6 +206,9 @@ static PLAYERS: [PlayerStyle; 3] = [
     },
 ];
 
+/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
+static KINDS: [Share<SongKind>; 1] = [share(SongKind::TwelveBar, 100.0)];
+
 pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: TEXAS_SHUFFLE,
@@ -214,6 +218,7 @@ pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
     },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
+    kinds: Shares::new(&KINDS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 5,

@@ -33,6 +33,7 @@ use crate::genres::ways::{
     ROOT_FIFTH_TO_OCTAVE, ROOT_HELD, TRIAD_HELD, TRIAD_QUARTERS,
 };
 use crate::shares::{share, Share, Shares};
+use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{L, N, P, S};
 
@@ -253,6 +254,12 @@ static PLAYERS: [PlayerStyle; 4] = [
     },
 ];
 
+/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
+static KINDS: [Share<SongKind>; 2] = [
+    share(SongKind::VerseWithRefrain, 60.0),
+    share(SongKind::VerseAndChorusOnOneLoop, 40.0),
+];
+
 pub static FOLK_POP_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: FOLK_POP,
@@ -262,6 +269,7 @@ pub static FOLK_POP_PRESETS: Subgenre = Subgenre {
     },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
+    kinds: Shares::new(&KINDS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 4,

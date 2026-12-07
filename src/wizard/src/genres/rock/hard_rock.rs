@@ -27,6 +27,7 @@ use crate::genres::ways::{
     ROOT_WITH_THE_KICK,
 };
 use crate::shares::{share, Share, Shares};
+use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{L, N, P, S};
 
@@ -247,6 +248,12 @@ static PLAYERS: [PlayerStyle; 3] = [
     },
 ];
 
+/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
+static KINDS: [Share<SongKind>; 2] = [
+    share(SongKind::VerseAndChorusOnOneLoop, 60.0),
+    share(SongKind::ContrastingVerseAndChorus, 40.0),
+];
+
 pub static HARD_ROCK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: HARD_ROCK,
@@ -256,6 +263,7 @@ pub static HARD_ROCK_PRESETS: Subgenre = Subgenre {
     },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
+    kinds: Shares::new(&KINDS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 6,

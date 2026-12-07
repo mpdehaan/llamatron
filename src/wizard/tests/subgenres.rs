@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Every subgenre the wizard registers has presets it can draw from: every list holds entries with weights above zero,
+//! Every subgenre the wizard registers has presets it can draw from, its kinds of song among them: every list holds
+//! entries with weights above zero,
 //! its variety is worth at least one choice, its tempos run slowest to fastest, each player and the drummer enter
 //! their states in order within the Energy's range, every loop is a whole number of four-bar phrases, its major loops
 //! never mix the flat side with iii, every form has a chorus, every drum state keeps time with accents, and no tune
@@ -65,6 +66,7 @@ fn every_subgenre_list_can_be_drawn_from() {
         let name = presets.name;
         assert!(can_be_drawn(&presets.keys), "{name}: keys");
         assert!(can_be_drawn(&presets.harmony), "{name}: scales");
+        assert!(can_be_drawn(&presets.kinds), "{name}: kinds of song");
         assert!(can_be_drawn(&presets.forms), "{name}: forms");
         assert!(can_be_drawn(&presets.arcs), "{name}: arcs");
         let lists: Vec<&Shares<ChordLoop>> = presets

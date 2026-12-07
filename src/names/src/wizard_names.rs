@@ -17,6 +17,7 @@ impl SourceWord {
     pub const CHORUS_LOOP: &'static str = "chorus loop";
     pub const SCALE: &'static str = "scale";
     pub const FORM: &'static str = "form";
+    pub const KIND: &'static str = "kind of song";
     pub const PRE_CHORUS_LOOP: &'static str = "pre-chorus loop";
     pub const BRIDGE_LOOP: &'static str = "bridge loop";
     pub const PRE_CHORUS_TUNE: &'static str = "pre-chorus tune";

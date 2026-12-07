@@ -36,6 +36,7 @@ use crate::genres::ways::{
     TRIAD_QUARTERS, TWO, WALKING_DOWN,
 };
 use crate::shares::{share, Share, Shares};
+use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{Touch, L, N, P, S};
 
@@ -300,6 +301,9 @@ static PLAYERS: [PlayerStyle; 5] = [
     },
 ];
 
+/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
+static KINDS: [Share<SongKind>; 1] = [share(SongKind::VerseWithRefrain, 100.0)];
+
 pub static BAROQUE_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: BAROQUE,
@@ -309,6 +313,7 @@ pub static BAROQUE_PRESETS: Subgenre = Subgenre {
     },
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
+    kinds: Shares::new(&KINDS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 3,

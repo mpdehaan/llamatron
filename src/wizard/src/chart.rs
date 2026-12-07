@@ -19,6 +19,7 @@ use crate::harmony::{chords_of, Loops};
 use crate::key_choice::{place_peak, PeakSearch, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::{solo_line, tune_of, TuneContext};
+use crate::song_kind::SongKind;
 use crate::subgenre::{ScaleHarmony, Subgenre};
 
 /// The bars the main idea spans.
@@ -240,6 +241,8 @@ impl Frame {
 /// The song's plan.
 pub struct Chart {
     pub subgenre: &'static Subgenre,
+    /// The kind of song this one is, drawn from the subgenre's kinds by their shares.
+    pub kind: SongKind,
     pub frame: Frame,
     pub main_idea: MainIdea,
     pub sections: Vec<Section>,
@@ -261,6 +264,7 @@ impl Chart {
         };
         Chart {
             subgenre: choices.subgenre,
+            kind: *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind)),
             frame: Frame {
                 tempo: tempo_of(choices, &draws),
                 key: placement.key,
