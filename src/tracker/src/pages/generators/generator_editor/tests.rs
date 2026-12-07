@@ -324,7 +324,7 @@ fn an_accompaniments_mode_steps_through_guitar_keys_band_and_strum_by_name() {
     assert!(cursor_row_shows(&tracker, accompaniment::MSG_KEYS_BAND));
     let screen = Screen::of(&tracker);
     let style_row = screen.row_with(accompaniment::MSG_STYLE_LABEL);
-    assert!(style_row.is_some_and(|row| row.contains(accompaniment::MSG_BLOCK_CHORDS)));
+    assert!(style_row.is_some_and(|row| row.contains(accompaniment::MSG_SHORT_BEAT_CHORDS)));
     assert!(screen.shows(accompaniment::MSG_CHORDS_FROM_LABEL));
     assert!(!screen.shows(fretting));
     assert!(!screen.shows(strumming));
@@ -361,7 +361,10 @@ fn a_keys_band_accompaniments_style_steps_to_the_next_by_name() {
         Some(Data::text(boom_chick))
     );
     press(&mut tracker, &Keys::LESS);
-    assert!(cursor_row_shows(&tracker, accompaniment::MSG_BLOCK_CHORDS));
+    assert!(cursor_row_shows(
+        &tracker,
+        accompaniment::MSG_SHORT_BEAT_CHORDS
+    ));
     assert_eq!(stored(&tracker, &name, kind, style), None);
 }
 

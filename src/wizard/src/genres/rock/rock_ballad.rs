@@ -205,12 +205,12 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 6,
 };
 
-/// The organ: a pad held while light, then ballad quarter chords, then the rocking broken chord, then the chord an
+/// The organ: a pad held while light, then quarter-note chords, then the rocking broken chord, then the chord an
 /// octave up held (catalog 12, 119).
 static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
-        Some(AccompanimentStyle::BalladQuarterChords),
+        Some(AccompanimentStyle::QuarterNoteChords),
         Some(AccompanimentStyle::RockingBrokenChord),
         None,
     ],

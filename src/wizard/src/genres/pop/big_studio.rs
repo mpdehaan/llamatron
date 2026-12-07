@@ -186,12 +186,12 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 6,
 };
 
-/// The piano: a chord held while light, then block chords, then hammered eighths, then the hammered chord an octave
-/// up as written (catalog: sixties pop, 13 and block chords).
+/// The piano: a chord held while light, then short beat chords, then hammered eighths, then the hammered chord an
+/// octave up as written (catalog: sixties pop, 13 and block chords).
 static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
-        Some(AccompanimentStyle::BlockChords),
+        Some(AccompanimentStyle::ShortBeatChords),
         Some(AccompanimentStyle::HammeredEighths),
         None,
     ],

@@ -208,12 +208,12 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 0,
 };
 
-/// The organ: a pad held while light, then block chords, then the reed-tone eighths as hammered eighths, then the
+/// The organ: a pad held while light, then short beat chords, then the reed-tone eighths as hammered eighths, then the
 /// chord an octave up held (catalog 114).
 static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
-        Some(AccompanimentStyle::BlockChords),
+        Some(AccompanimentStyle::ShortBeatChords),
         Some(AccompanimentStyle::HammeredEighths),
         None,
     ],

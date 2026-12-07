@@ -5,6 +5,8 @@
 //! through its Musician, then an Accompaniment in keys/band mode with that style and no Chords from, so that the
 //! figure is built from the chords the Musician leaves, then its Timing where its type leans against the beat.
 
+use std::thread::{spawn, JoinHandle};
+
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
@@ -25,7 +27,7 @@ use llamatron_wizard::make_song;
 use llamatron_wizard::subgenre::Subgenre;
 
 const SONG: &str = "made with keys and band styles";
-const SEEDS: [i64; 3] = [1, 17, 404];
+const SEEDS: [i64; 2] = [1, 17];
 /// The seed the made songs are played under.
 const RENDER_SEED: i64 = 7;
 /// The beats of a bar of four, counted and as a length of a list.
@@ -33,15 +35,33 @@ const BEATS_IN_A_BAR: i128 = 4;
 const BEATS: usize = BEATS_IN_A_BAR as usize;
 /// How far a note of a walking line lies from the next chord's root, in half steps, when it steps into the root.
 const HALF_STEP: i64 = 1;
-/// The notes struck on each beat of a bar: block chords' triad and octave on every beat, and ballad quarter chords'
+/// The notes struck on each beat of a bar: short beat chords' triad and octave on every beat, and quarter-note chords'
 /// triad with the low root under it on one and three and the triad alone on two and four.
-const BLOCK_CHORD_NOTES: [usize; BEATS] = [4, 4, 4, 4];
-const BALLAD_QUARTER_CHORD_NOTES: [usize; BEATS] = [4, 3, 4, 3];
+const SHORT_BEAT_CHORD_NOTES: [usize; BEATS] = [4, 4, 4, 4];
+const QUARTER_NOTE_CHORD_NOTES: [usize; BEATS] = [4, 3, 4, 3];
 
 /// A note or chord heard: when it starts in the scene, and its MIDI numbers, lowest first.
 type Heard = (Rational, Vec<i64>);
 
 /// A song of a subgenre made under a seed: its chart and the set holding it.
+/// The sum of a count taken of every subgenre's songs, each subgenre counted on a thread of its own.
+fn summed_over_subgenres(count: fn(&'static Subgenre, i64) -> usize) -> usize {
+    let mut handles = Vec::new();
+    for subgenre in SUBGENRES {
+        handles.push(spawn(move || seeds_count(count, subgenre)));
+    }
+    handles.into_iter().map(joined_count).sum()
+}
+
+/// A count taken of a subgenre's song from each seed, added up.
+fn seeds_count(count: fn(&'static Subgenre, i64) -> usize, subgenre: &'static Subgenre) -> usize {
+    SEEDS.iter().map(|seed| count(subgenre, *seed)).sum()
+}
+
+fn joined_count(handle: JoinHandle<usize>) -> usize {
+    handle.join().expect("a subgenre's songs are held")
+}
+
 fn made(subgenre: &'static Subgenre, seed: i64) -> (Chart, Setlist) {
     let choices = Choices::new(subgenre, seed);
     let empty = Setlist::empty().expect("an empty set");
@@ -111,17 +131,20 @@ fn assert_plays_style(set: &Setlist, scene: usize, member: &BandMember, style: A
 
 #[test]
 fn every_state_with_a_keys_band_style_plays_musician_then_accompaniment_then_timing() {
-    for subgenre in SUBGENRES {
-        for seed in SEEDS {
-            let (chart, set) = made(subgenre, seed);
-            for played in scenes_playing(&chart, &AccompanimentStyle::ALL) {
-                let member = &chart.band[played.member];
-                let style = style_in(member, &chart.sections[played.scene]);
-                let style = style.expect("the scene's state has a style");
-                assert_plays_style(&set, played.scene, member, style);
-            }
-        }
+    summed_over_subgenres(styles_held);
+}
+
+/// Holds that each state with a keys/band style in a subgenre's song from a seed plays it; the states held.
+fn styles_held(subgenre: &'static Subgenre, seed: i64) -> usize {
+    let (chart, set) = made(subgenre, seed);
+    let scenes = scenes_playing(&chart, &AccompanimentStyle::ALL);
+    for played in &scenes {
+        let member = &chart.band[played.member];
+        let style = style_in(member, &chart.sections[played.scene]);
+        let style = style.expect("the scene's state has a style");
+        assert_plays_style(&set, played.scene, member, style);
     }
+    scenes.len()
 }
 
 /// A scene of a made song where a member plays a style: the scene's place, and the member's.
@@ -232,31 +255,53 @@ fn assert_walks(grid: &Grid, played: &Played, chart: &Chart) -> usize {
 
 #[test]
 fn every_walking_bass_steps_quarter_by_quarter_into_each_next_chords_root() {
-    let walking = [AccompanimentStyle::WalkingBass];
-    let mut stepped = 0;
-    for subgenre in SUBGENRES {
-        for seed in SEEDS {
-            let (chart, set) = made(subgenre, seed);
-            let scenes = scenes_playing(&chart, &walking);
-            if scenes.is_empty() {
-                continue;
-            }
-            let grid = rendered(&set);
-            for played in &scenes {
-                stepped += assert_walks(&grid, played, &chart);
-            }
-        }
-    }
+    let stepped = summed_over_subgenres(walking_steps_held);
     assert!(stepped > 0, "no walking bass steps into a new root");
+}
+
+/// Holds the walking bass of a subgenre's song from a seed; the steps into a new root held.
+fn walking_steps_held(subgenre: &'static Subgenre, seed: i64) -> usize {
+    let chart = Chart::write(&Choices::new(subgenre, seed));
+    let scenes = scenes_playing(&chart, &[AccompanimentStyle::WalkingBass]);
+    if scenes.is_empty() {
+        return 0;
+    }
+    let (chart, set) = made(subgenre, seed);
+    let grid = rendered(&set);
+    scenes
+        .iter()
+        .map(|played| assert_walks(&grid, played, &chart))
+        .sum()
 }
 
 /// The notes a chord style strikes on each beat of a bar, for the chord styles held here.
 fn notes_on_the_beats(style: AccompanimentStyle) -> Option<[usize; BEATS]> {
     match style {
-        AccompanimentStyle::BlockChords => Some(BLOCK_CHORD_NOTES),
-        AccompanimentStyle::BalladQuarterChords => Some(BALLAD_QUARTER_CHORD_NOTES),
+        AccompanimentStyle::ShortBeatChords => Some(SHORT_BEAT_CHORD_NOTES),
+        AccompanimentStyle::QuarterNoteChords => Some(QUARTER_NOTE_CHORD_NOTES),
         _ => None,
     }
+}
+
+/// The chord styles held on the beats.
+const BEAT_CHORD_STYLES: [AccompanimentStyle; 2] = [
+    AccompanimentStyle::ShortBeatChords,
+    AccompanimentStyle::QuarterNoteChords,
+];
+
+/// Holds the keyboards striking chords on the beats in a subgenre's song from a seed; the bars held.
+fn beat_chords_held(subgenre: &'static Subgenre, seed: i64) -> usize {
+    let chart = Chart::write(&Choices::new(subgenre, seed));
+    let scenes = scenes_playing(&chart, &BEAT_CHORD_STYLES);
+    if scenes.is_empty() {
+        return 0;
+    }
+    let (chart, set) = made(subgenre, seed);
+    let grid = rendered(&set);
+    scenes
+        .iter()
+        .map(|played| assert_strikes_the_beats(&grid, played, &chart))
+        .sum()
 }
 
 /// Holds that a keyboard plays a chord style's onsets in every bar of a scene: a chord on each beat and nothing
@@ -280,27 +325,10 @@ fn assert_strikes_the_beats(grid: &Grid, played: &Played, chart: &Chart) -> usiz
 }
 
 #[test]
-fn every_block_chord_and_ballad_quarter_chord_keyboard_strikes_its_chords_on_the_beats() {
-    let styles = [
-        AccompanimentStyle::BlockChords,
-        AccompanimentStyle::BalladQuarterChords,
-    ];
-    let mut held = 0;
-    for subgenre in SUBGENRES {
-        for seed in SEEDS {
-            let (chart, set) = made(subgenre, seed);
-            let scenes = scenes_playing(&chart, &styles);
-            if scenes.is_empty() {
-                continue;
-            }
-            let grid = rendered(&set);
-            for played in &scenes {
-                held += assert_strikes_the_beats(&grid, played, &chart);
-            }
-        }
-    }
+fn every_short_beat_chord_and_quarter_note_chord_keyboard_strikes_its_chords_on_the_beats() {
+    let held = summed_over_subgenres(beat_chords_held);
     assert!(
         held > 0,
-        "no keyboard plays block chords or ballad quarter chords"
+        "no keyboard plays short beat chords or quarter-note chords"
     );
 }

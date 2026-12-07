@@ -5,7 +5,7 @@
 //! ring open in the chorus, an organ filling the middle once the song lifts, a bass locked to the kick and then
 //! pumping eighths, a melodic guitar solo, backing voices only at the peak, and a pre-chorus that climbs into each
 //! chorus, at 110 to 145 beats a minute, in a major key three songs in four. Every list is a recipe from the subgenre
-//! research note (genres/ROCK.md, "Arena Rock"), its shares judgment until measured.
+//! research note (genres/ROCK.md, "Arena Rock"), its shares and its tempo band judgment until measured.
 
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VI, FLAT_VII, I, II, III, IV, V, VI, VII};
@@ -389,13 +389,13 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 6,
 };
 
-/// The organ: a pad held while the song is light, then ballad quarter chords in the verses, block chords, and hammered
-/// eighths in the fullest choruses (catalog: 12 in verses, 13 in choruses).
+/// The organ: out in the verses and the bridge, a pad held in the intro, quarter-note chords in the pre-chorus, short
+/// beat chords in the choruses, the solo and the ending, and hammered eighths at the peak (catalog: 12 and 13).
 static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
-        Some(AccompanimentStyle::BalladQuarterChords),
-        Some(AccompanimentStyle::BlockChords),
+        Some(AccompanimentStyle::QuarterNoteChords),
+        Some(AccompanimentStyle::ShortBeatChords),
         Some(AccompanimentStyle::HammeredEighths),
     ],
 };

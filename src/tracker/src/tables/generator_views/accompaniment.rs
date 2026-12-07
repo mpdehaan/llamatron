@@ -32,12 +32,12 @@ static STYLE_NAMES: [(Plain, &str); 17] = [
         accompaniment::MSG_ARPEGGIO_UP_AND_DOWN,
     ),
     (
-        Plain::Text(AccompanimentStyle::BalladQuarterChords.word()),
-        accompaniment::MSG_BALLAD_QUARTER_CHORDS,
+        Plain::Text(AccompanimentStyle::QuarterNoteChords.word()),
+        accompaniment::MSG_QUARTER_NOTE_CHORDS,
     ),
     (
-        Plain::Text(AccompanimentStyle::BlockChords.word()),
-        accompaniment::MSG_BLOCK_CHORDS,
+        Plain::Text(AccompanimentStyle::ShortBeatChords.word()),
+        accompaniment::MSG_SHORT_BEAT_CHORDS,
     ),
     (
         Plain::Text(AccompanimentStyle::BoomChick.word()),
@@ -100,7 +100,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     setting: file_format::AccompanimentSetting::STYLE,
                     label: accompaniment::MSG_STYLE_LABEL,
                     choices: &ACCOMPANIMENT_STYLES,
-                    default: Plain::Text(AccompanimentStyle::BlockChords.word()),
+                    default: Plain::Text(AccompanimentStyle::ShortBeatChords.word()),
                     names: Some(&STYLE_NAMES),
                 }),
                 SettingView::Track(TrackView {

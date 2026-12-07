@@ -85,9 +85,9 @@ fn walking_bass_walks_one_held_note_through_each_chord_the_chords_track_plays() 
 }
 
 #[test]
-fn block_chords_strike_the_clips_own_chords_on_every_beat() {
+fn short_beat_chords_strike_the_clips_own_chords_on_every_beat() {
     let played = heard(
-        AccompanimentStyle::BlockChords,
+        AccompanimentStyle::ShortBeatChords,
         Written::OwnChords,
         MIDDLE_OCTAVE,
     );

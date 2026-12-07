@@ -174,11 +174,11 @@ static GUITAR_STROKES: GuitarStyle = GuitarStyle {
     loose_timing: 0,
 };
 
-/// The piano: block chords on the beats while light, then the offbeat chords as written, then the right hand's
+/// The piano: short beat chords on the beats while light, then the offbeat chords as written, then the right hand's
 /// repeated chords as hammered eighths, then the chord an octave up held (catalog 23's right hand, judgment).
 static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
-        Some(AccompanimentStyle::BlockChords),
+        Some(AccompanimentStyle::ShortBeatChords),
         None,
         Some(AccompanimentStyle::HammeredEighths),
         None,

@@ -122,12 +122,12 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 3, 5, 8],
 };
 
-/// The piano: a chord held while light, then ballad quarter chords over the low root on one and three (catalog 12),
+/// The piano: a chord held while light, then quarter-note chords over the low root on one and three (catalog 12),
 /// then the chords in eighths as written.
 static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
-        Some(AccompanimentStyle::BalladQuarterChords),
+        Some(AccompanimentStyle::QuarterNoteChords),
         None,
         None,
     ],

@@ -224,7 +224,7 @@ fn each_arpeggio_climbs_or_falls_through_the_chord_in_eighths() {
 }
 
 #[test]
-fn ballad_quarter_chords_strike_the_triad_on_each_beat_over_the_low_root_on_one_and_three() {
+fn quarter_note_chords_strike_the_triad_on_each_beat_over_the_low_root_on_one_and_three() {
     let over_root: &[i64] = &[-OCTAVE_STEPS, 0, MAJOR_THIRD, PERFECT_FIFTH];
     let strikes = [
         (ONE, Q, over_root),
@@ -234,13 +234,13 @@ fn ballad_quarter_chords_strike_the_triad_on_each_beat_over_the_low_root_on_one_
     ];
     let c = c_in(MIDDLE_OCTAVE).midi;
     assert_eq!(
-        played(AccompanimentStyle::BalladQuarterChords, c_then_f_triads()),
+        played(AccompanimentStyle::QuarterNoteChords, c_then_f_triads()),
         over_both_bars(c, &strikes)
     );
 }
 
 #[test]
-fn block_chords_strike_the_triad_and_octave_short_on_each_beat() {
+fn short_beat_chords_strike_the_triad_and_octave_short_on_each_beat() {
     let strikes = [
         (ONE, E, TRIAD_AND_OCTAVE_STEPS),
         (TWO, E, TRIAD_AND_OCTAVE_STEPS),
@@ -249,7 +249,7 @@ fn block_chords_strike_the_triad_and_octave_short_on_each_beat() {
     ];
     let c = c_in(MIDDLE_OCTAVE).midi;
     assert_eq!(
-        played(AccompanimentStyle::BlockChords, c_then_f_triads()),
+        played(AccompanimentStyle::ShortBeatChords, c_then_f_triads()),
         over_both_bars(c, &strikes)
     );
 }
@@ -558,7 +558,7 @@ fn every_figure_fills_each_written_chord_exactly() {
 }
 
 #[test]
-fn a_style_left_out_plays_block_chords() {
+fn a_style_left_out_plays_short_beat_chords() {
     let keys_band = KeysBand::of(&Data::map_of(Vec::new()), &place(), None);
     let clip = keys_band
         .generate(&clip_of(c_then_f_triads()))

@@ -182,12 +182,12 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 6,
 };
 
-/// The organ: a pad held while light, then block chords, then the short chords on the offbeats as written, then
+/// The organ: a pad held while light, then short beat chords, then the short chords on the offbeats as written, then
 /// hammered eighths at the fullest (catalog: sixties pop, 13 and block chords).
 static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
     styles: [
         None,
-        Some(AccompanimentStyle::BlockChords),
+        Some(AccompanimentStyle::ShortBeatChords),
         None,
         Some(AccompanimentStyle::HammeredEighths),
     ],

@@ -32,7 +32,7 @@ it. In guitar mode they stand in two columns, Fingering and Strokes.
 
 | Setting | What it does |
 | --- | --- |
-| Style | The figure each chord becomes. Block chords is the default. |
+| Style | The figure each chord becomes. Short beat chords is the default. |
 | Chords from | A track whose chords the figure follows. With none, the clip's own notes are the chords. |
 
 Each note or chord of the clip becomes the figure, for as long as it lasts.
@@ -47,16 +47,16 @@ part should play, and the figure follows the other track's chords under it.
 | arpeggio down | The chord's notes falling from the octave to the root, in eighths |
 | arpeggio up | The chord's notes rising from the root to the octave, in eighths |
 | arpeggio up and down | The chord's notes rising to the tenth and falling back, in eighths |
-| ballad quarter chords | The triad on every beat, held, with the root an octave lower on 1 and 3 |
-| block chords | The triad and its octave together, short, on every beat |
 | boom-chick | The low root on 1, the triad on 2, the low fifth on 3, the triad on 4 |
 | hammered eighths | The triad with the root doubled on top, struck on every eighth |
 | octave bass | The root on each beat and its octave, short, on each offbeat |
 | oom-pah | The low root on 1, the low fifth on 3, a short triad on every offbeat |
 | ostinato | The clip's first bar, repeated under every later chord and moved onto it |
 | pumping eighths | The root on every eighth, the last before a new chord a half step from its root |
+| quarter-note chords | The triad on every beat, held, with the root an octave lower on 1 and 3 |
 | rocking broken chord | The triad's lower two notes, then its fifth, in eighths, over a low root and fifth |
 | shell voicing | Root, third and seventh, held for the bar. The seventh is the one the key gives. |
+| short beat chords | The triad and its octave together, short, on every beat |
 | stride | Low roots in octaves on 1, the triad on 2, low fifths in octaves on 3, the triad on 4, played straight |
 | two-feel | The root on 1 and the fifth below on 3 in half notes, with a pickup on 4 into the next root |
 | walking bass | Root, third, fifth and sixth in quarters, the last beat before a new chord a half step from its root |
