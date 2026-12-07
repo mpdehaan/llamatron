@@ -16,6 +16,7 @@ use crate::draws::{Draws, Source};
 use crate::main_idea::shape::nearest_tone;
 use crate::main_idea::MainIdea;
 use crate::pre_chorus_tune::PreChorusTune;
+use crate::returns::{changed_verse, fills_of, VerseChange, VerseReturns};
 use crate::song_tunes::SongTunes;
 use crate::subgenre::TICKS_IN_A_BAR;
 use crate::verse_tune::VerseTune;
@@ -58,17 +59,25 @@ pub struct TuneContext<'c> {
     pub verse: Option<&'c VerseTune>,
     /// The song's pre-chorus tune, written from its verse and chorus, where it has one.
     pub pre_chorus: Option<&'c PreChorusTune>,
+    /// The changes each returning verse takes.
+    pub returns: &'c VerseReturns,
 }
 
 impl<'c> TuneContext<'c> {
     /// The context of a song's main idea, draws and tunes.
-    pub fn new(main_idea: &'c MainIdea, draws: &'c Draws, tunes: &'c SongTunes) -> TuneContext<'c> {
+    pub fn new(
+        main_idea: &'c MainIdea,
+        draws: &'c Draws,
+        tunes: &'c SongTunes,
+        returns: &'c VerseReturns,
+    ) -> TuneContext<'c> {
         TuneContext {
             main_idea,
             draws,
             chorus: tunes.chorus.as_ref(),
             verse: tunes.verse.as_ref(),
             pre_chorus: tunes.pre_chorus.as_ref(),
+            returns,
         }
     }
 }
@@ -78,16 +87,21 @@ impl<'c> TuneContext<'c> {
 const PRE_CHORUS_UNDER_PEAK: i64 = 1;
 const BRIDGE_UNDER_PEAK: i64 = 0;
 
-/// A section's tune, its notes placed from the section's start, over its chords a bar each. A solo has none: the
-/// lead plays it.
-pub fn tune_of(part: Part, chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
+/// A section's tune, its notes placed from the section's start, over its chords a bar each, by its part and its number
+/// among its part's sections. A solo has none: the lead plays it.
+pub fn tune_of(
+    part: Part,
+    number: i64,
+    chords: &[Numeral],
+    context: &TuneContext<'_>,
+) -> Vec<TuneNote> {
     let idea = context.main_idea;
     match part {
         Part::Intro => repeated_hook(chords.len(), idea),
         Part::Chorus => {
             main_tune_over(context, part, chords.len()).unwrap_or_else(|| chorus_tune(chords, idea))
         }
-        Part::Verse => verse_tune_over(chords, context),
+        Part::Verse => verse_tune_over(chords, number, context),
         Part::PreChorus => pre_chorus_tune_over(chords, context),
         Part::Bridge => reciting_tune(chords, context, Source::BridgeTune, BRIDGE_UNDER_PEAK),
         Part::Solo => Vec::new(),
@@ -95,15 +109,34 @@ pub fn tune_of(part: Part, chords: &[Numeral], context: &TuneContext<'_>) -> Vec
     }
 }
 
-/// A verse's tune: the song's main tune where it is the verse's, else its verse tune, else a reciting tune.
-fn verse_tune_over(chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
-    main_tune_over(context, Part::Verse, chords.len())
-        .or_else(|| {
-            context
-                .verse
-                .and_then(|verse| verse.over_bars(chords.len()))
-        })
-        .unwrap_or_else(|| reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK))
+/// A verse's tune: the song's main tune where it is the verse's, its hook unchanged; else its verse tune, else a
+/// reciting tune, changed as the verse returns.
+fn verse_tune_over(chords: &[Numeral], number: i64, context: &TuneContext<'_>) -> Vec<TuneNote> {
+    if let Some(main) = main_tune_over(context, Part::Verse, chords.len()) {
+        return main;
+    }
+    let tune = context
+        .verse
+        .and_then(|verse| verse.over_bars(chords.len()))
+        .unwrap_or_else(|| reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK));
+    changed_verse(&tune, context.returns.of_verse(number))
+}
+
+/// The lead's fills in a verse that returns with them, in the breaths of its tune; empty in any other section.
+pub fn verse_fills(
+    part: Part,
+    number: i64,
+    tune: &[TuneNote],
+    context: &TuneContext<'_>,
+) -> Vec<TuneNote> {
+    let fills = context
+        .returns
+        .of_verse(number)
+        .contains(&VerseChange::Fills);
+    if part != Part::Verse || !fills {
+        return Vec::new();
+    }
+    fills_of(tune)
 }
 
 /// A pre-chorus's tune: the song's pre-chorus tune where it has one, else a reciting tune.

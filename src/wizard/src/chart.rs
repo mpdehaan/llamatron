@@ -20,8 +20,9 @@ use crate::form::{refrain_form, with_pre_choruses, FormSection};
 use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopDraw, Loops};
 use crate::key_choice::{place_peak, PeakSearch, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
-use crate::melody::{solo_line, tune_of, TuneContext};
+use crate::melody::{solo_line, tune_of, verse_fills, TuneContext};
 use crate::pre_chorus_tune::PreChorusTune;
+use crate::returns::{VerseLength, VerseReturns};
 use crate::riff::{Riff, RIFF_PARTS};
 use crate::song_kind::SongKind;
 use crate::song_tunes::{song_tunes, SongForm};
@@ -302,11 +303,11 @@ impl Chart {
         let kind = *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind));
         let loops = loops_of(harmony, kind, &draws);
         let form = form_of(choices, kind, &draws);
-        let song = SongForm::new(choices, &form, harmony.scale, kind);
+        let song = SongForm::new(choices, &form.sections, harmony.scale, kind);
         let tunes = song_tunes(&song, &loops, &draws);
         let written = main_idea_of(tunes.chorus.as_ref(), &loops, &draws);
         let placement = placement_of(choices, harmony.scale, &written, &draws);
-        let context = TuneContext::new(&written, &draws, &tunes);
+        let context = TuneContext::new(&written, &draws, &tunes, &form.returns);
         Chart {
             subgenre: choices.subgenre,
             kind,
@@ -394,18 +395,35 @@ fn nearest_family(scale: ScaleType) -> KeyScale {
     KeyScale::Major
 }
 
-/// A person's own form, else one of the subgenre's drawn by its share.
-fn form_of(choices: &Choices, kind: SongKind, draws: &Draws) -> Vec<OwnSection> {
+/// A person's own form, else one of the subgenre's drawn by its share and shortened where a verse returns at half
+/// length; with the changes each returning verse takes.
+fn form_of(choices: &Choices, kind: SongKind, draws: &Draws) -> SongSections {
     if let Some(own) = &choices.form {
-        return own.clone();
+        let returns = VerseReturns::drawn(own, VerseLength::Kept, draws);
+        return SongSections {
+            sections: own.clone(),
+            returns,
+        };
     }
     let drawn = choices.subgenre.forms.draw(&mut draws.from(Source::Form));
-    let sections = if kind.has_refrain() {
-        refrain_form(drawn)
+    let (sections, length) = if kind.has_refrain() {
+        (refrain_form(drawn), VerseLength::Kept)
     } else {
-        pre_choruses_given(choices.subgenre, kind, drawn, draws)
+        let given = pre_choruses_given(choices.subgenre, kind, drawn, draws);
+        (given, VerseLength::MayHalve)
     };
-    sections.into_iter().map(OwnSection::of).collect()
+    let sections: Vec<OwnSection> = sections.into_iter().map(OwnSection::of).collect();
+    let returns = VerseReturns::drawn(&sections, length, draws);
+    SongSections {
+        sections: returns.shortened(sections),
+        returns,
+    }
+}
+
+/// A song's form and the changes its returning verses take.
+struct SongSections {
+    sections: Vec<OwnSection>,
+    returns: VerseReturns,
 }
 
 /// Each section's Energy: a person's where chosen, else the arc's.
@@ -568,11 +586,15 @@ fn sections_of(form: &[OwnSection], loops: &Loops, context: &TuneContext<'_>) ->
         let part = own.section.part;
         let next = form.get(place + 1).map(|next| next.section.part);
         let chords = chords_of(part, own.section.bars, next, loops);
+        let number = number_of(&sections, part);
+        let tune = tune_of(part, number, &chords, context);
+        let mut solo = lead_line_of(part, &chords, context);
+        solo.extend(verse_fills(part, number, &tune, context));
         sections.push(Section {
             part,
-            number: number_of(&sections, part),
-            tune: tune_of(part, &chords, context),
-            solo: lead_line_of(part, &chords, context),
+            number,
+            tune,
+            solo,
             chords,
             energy: 0,
             plays: own.plays.clone(),

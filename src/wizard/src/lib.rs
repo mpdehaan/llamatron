@@ -24,6 +24,7 @@ pub mod main_idea;
 pub mod melody;
 pub mod pre_chorus_styles;
 pub mod pre_chorus_tune;
+pub mod returns;
 pub mod riff;
 pub mod shares;
 pub mod song_kind;

@@ -27,6 +27,7 @@ use llamatron_wizard::draws::{Draws, Source};
 use llamatron_wizard::genres::SUBGENRES;
 use llamatron_wizard::main_idea::choose_main_idea;
 use llamatron_wizard::melody::{tune_of, TuneContext};
+use llamatron_wizard::returns::VerseReturns;
 use llamatron_wizard::subgenre::Subgenre;
 use llamatron_wizard::writing::write_song;
 
@@ -125,15 +126,18 @@ fn trials(chords: &[Numeral]) -> Vec<Trial> {
 fn control_trial(seed: i64, chords: &[Numeral]) -> Trial {
     let draws = Draws::new(seed);
     let main_idea = choose_main_idea(&chords[..HOOK_BARS], &draws);
+    let returns = VerseReturns::default();
     let context = TuneContext {
         main_idea: &main_idea,
         draws: &draws,
         chorus: None,
         verse: None,
         pre_chorus: None,
+        returns: &returns,
     };
+    let first_chorus = 1;
     Trial {
-        tune: tune_of(Part::Chorus, chords, &context),
+        tune: tune_of(Part::Chorus, first_chorus, chords, &context),
         made_by: named(CONTROL_KEY_LINE, &[(fill::NUMBER, seed.into())]),
     }
 }

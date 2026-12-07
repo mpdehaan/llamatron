@@ -1,0 +1,302 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! How a verse changes when it returns (WIZ-59.49): every verse after the first takes one change or two, drawn by
+//! weight (judgment): new pickups rising into its lines, the longest note of each line split in two, two short notes
+//! joined, the lead filling the breath at each line's end, or, where the wizard drew the form and the verse is whole
+//! statements of its tune, half its length. A verse that carries the song's main tune keeps its notes, since the hook's
+//! rhythm never changes.
+
+use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_music_theory::tune::{eighths, TuneNote, TICKS_IN_AN_EIGHTH};
+use llamatron_names::units::PAIR;
+
+use crate::chart::{OwnSection, Part};
+use crate::chorus_methods::lines::LINE_TICKS;
+use crate::draws::{Draws, Source};
+use crate::shares::{share, Share, Shares};
+
+/// A change a returning verse takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VerseChange {
+    NewPickups,
+    SplitNote,
+    JoinedNotes,
+    Fills,
+    HalfLength,
+}
+
+/// How often each change is drawn (judgment).
+static CHANGE_SHARES: [Share<VerseChange>; 5] = [
+    share(VerseChange::NewPickups, 25.0),
+    share(VerseChange::SplitNote, 20.0),
+    share(VerseChange::JoinedNotes, 15.0),
+    share(VerseChange::Fills, 25.0),
+    share(VerseChange::HalfLength, 15.0),
+];
+const CHANGES: Shares<VerseChange> = Shares::new(&CHANGE_SHARES);
+/// The chance a returning verse takes a second change (judgment).
+const SECOND_CHANGE_CHANCE: f64 = 0.4;
+/// The number of the first verse that returns, counted from 1.
+const SECOND_VERSE: i64 = 2;
+/// The bars of one statement of the verse's tune: a verse of whole statements may return at half its length.
+const VERSE_TUNE_BARS: usize = 8;
+/// The pickups' length, two eighths rising by step into the line's first note, and the steps under it they start.
+const PICKUP_TICKS: usize = eighths(2);
+const PICKUP_STEPS: [i64; 2] = [-2, -1];
+/// The shortest note split in two, and the longest a joined note is made from.
+const SPLIT_LEAST: usize = eighths(2);
+const JOINED_MOST: usize = eighths(1);
+/// The lead's fill: the shortest breath it fills, and the steps over the line's last note it plays, falling to it.
+const FILL_LEAST: usize = eighths(2);
+const FILL_STEPS: [i64; 3] = [2, 1, 0];
+
+/// Whether a song's returning verses may be halved: in a form the wizard drew whose verses carry no refrain; not in a
+/// person's own form, which stands, nor where halving would cut the refrain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VerseLength {
+    MayHalve,
+    Kept,
+}
+
+/// The changes each returning verse of a song takes, the second verse's first.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct VerseReturns {
+    changes: Vec<Vec<VerseChange>>,
+}
+
+impl VerseReturns {
+    /// The changes of every verse after the first in a form, drawn.
+    pub fn drawn(form: &[OwnSection], length: VerseLength, draws: &Draws) -> VerseReturns {
+        let mut generator = draws.from(Source::VerseReturns);
+        let verses: Vec<usize> = form
+            .iter()
+            .filter(|own| own.section.part == Part::Verse)
+            .map(|own| own.section.bars)
+            .collect();
+        let changes = verses
+            .iter()
+            .skip(1)
+            .map(|bars| drawn_changes(may_halve(length, *bars), &mut generator))
+            .collect();
+        VerseReturns { changes }
+    }
+
+    /// The changes a verse takes, by its number among the verses, counted from 1: none for the first.
+    pub fn of_verse(&self, number: i64) -> &[VerseChange] {
+        let returns = usize::try_from(number - SECOND_VERSE).ok();
+        returns
+            .and_then(|place| self.changes.get(place))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// A form with each verse that returns at half length halved.
+    pub fn shortened(&self, mut form: Vec<OwnSection>) -> Vec<OwnSection> {
+        let verses = form
+            .iter_mut()
+            .filter(|own| own.section.part == Part::Verse);
+        for (number, own) in (1..).zip(verses) {
+            own.section.bars = self.bars_of(number, own.section.bars);
+        }
+        form
+    }
+
+    /// A verse's bars as it returns: half where it returns at half length.
+    fn bars_of(&self, number: i64, bars: usize) -> usize {
+        if self.of_verse(number).contains(&VerseChange::HalfLength) {
+            bars / 2
+        } else {
+            bars
+        }
+    }
+}
+
+/// Whether a verse may return at half length: where the song's verses may be halved and it is whole statements of
+/// its tune.
+fn may_halve(length: VerseLength, bars: usize) -> bool {
+    length == VerseLength::MayHalve && bars.is_multiple_of(VERSE_TUNE_BARS)
+}
+
+/// One change or two for a returning verse, half length only where the verse may be halved.
+fn drawn_changes(halves: bool, generator: &mut MersenneTwister) -> Vec<VerseChange> {
+    let allowed = |change: &VerseChange| halves || *change != VerseChange::HalfLength;
+    let first = *CHANGES
+        .draw_among(allowed, generator)
+        .unwrap_or(&VerseChange::NewPickups);
+    let mut changes = vec![first];
+    if generator.random() < SECOND_CHANGE_CHANCE {
+        let other = |change: &VerseChange| allowed(change) && *change != first;
+        changes.extend(CHANGES.draw_among(other, generator).copied());
+    }
+    changes
+}
+
+/// A returning verse's notes with its changes of notes made. Where the verse keeps its length and the changes drawn
+/// find nothing to change in its notes, the first change of notes that does, so that it never returns the same: the
+/// lead's fills may find no breath to fill.
+pub fn changed_verse(notes: &[TuneNote], changes: &[VerseChange]) -> Vec<TuneNote> {
+    if changes.is_empty() {
+        return notes.to_vec();
+    }
+    let changed = changes
+        .iter()
+        .fold(notes.to_vec(), |changed, change| change.applied(&changed));
+    if changed != notes || changes.contains(&VerseChange::HalfLength) {
+        return changed;
+    }
+    NOTE_CHANGES
+        .iter()
+        .map(|change| change.applied(notes))
+        .find(|fallback| fallback != notes)
+        .unwrap_or(changed)
+}
+
+/// The changes made to a verse's own notes, in the order a verse that finds nothing to change tries them.
+const NOTE_CHANGES: [VerseChange; 3] = [
+    VerseChange::NewPickups,
+    VerseChange::SplitNote,
+    VerseChange::JoinedNotes,
+];
+
+impl VerseChange {
+    /// A verse's notes with this change made, where it changes the notes.
+    fn applied(self, notes: &[TuneNote]) -> Vec<TuneNote> {
+        match self {
+            VerseChange::NewPickups => with_pickups(notes),
+            VerseChange::SplitNote => by_line(notes, split_longest),
+            VerseChange::JoinedNotes => by_line(notes, join_shortest),
+            VerseChange::Fills | VerseChange::HalfLength => notes.to_vec(),
+        }
+    }
+}
+
+/// The notes of each line changed by a function of the line.
+fn by_line(notes: &[TuneNote], change: fn(&[TuneNote]) -> Vec<TuneNote>) -> Vec<TuneNote> {
+    lines_of(notes)
+        .iter()
+        .flat_map(|line| change(line))
+        .collect()
+}
+
+/// The notes grouped into their lines of two bars, in order.
+fn lines_of(notes: &[TuneNote]) -> Vec<Vec<TuneNote>> {
+    let mut lines: Vec<Vec<TuneNote>> = Vec::new();
+    for note in notes {
+        let line = note.start / LINE_TICKS;
+        if lines.len() <= line {
+            lines.resize(line + 1, Vec::new());
+        }
+        lines[line].push(*note);
+    }
+    lines
+}
+
+/// Two eighths rising by step into the first note of each line after the first, where the breath before it is free.
+fn with_pickups(notes: &[TuneNote]) -> Vec<TuneNote> {
+    let mut changed = notes.to_vec();
+    for line in lines_of(notes).iter().skip(1) {
+        let Some(first) = line.first() else {
+            continue;
+        };
+        changed.extend(pickups_into(first, notes));
+    }
+    changed.sort_by_key(|note| note.start);
+    changed
+}
+
+/// The pickups into a line's first note, where no note sounds in the beat before its line starts.
+fn pickups_into(first: &TuneNote, notes: &[TuneNote]) -> Vec<TuneNote> {
+    let line_start = first.start - first.start % LINE_TICKS;
+    let Some(start) = line_start.checked_sub(PICKUP_TICKS) else {
+        return Vec::new();
+    };
+    if notes
+        .iter()
+        .any(|note| note.end() > start && note.start < line_start)
+    {
+        return Vec::new();
+    }
+    PICKUP_STEPS
+        .iter()
+        .enumerate()
+        .map(|(place, below)| TuneNote {
+            start: start + place * TICKS_IN_AN_EIGHTH,
+            length: TICKS_IN_AN_EIGHTH,
+            step: first.step + below,
+        })
+        .collect()
+}
+
+/// A line with its longest note of a beat or more split into two on the same step.
+fn split_longest(line: &[TuneNote]) -> Vec<TuneNote> {
+    let longest = line
+        .iter()
+        .enumerate()
+        .filter(|(_, note)| note.length >= SPLIT_LEAST)
+        .max_by_key(|(_, note)| note.length);
+    let Some((place, note)) = longest else {
+        return line.to_vec();
+    };
+    let first = note.length / SPLIT_LEAST * TICKS_IN_AN_EIGHTH;
+    let halves = [
+        TuneNote {
+            length: first,
+            ..*note
+        },
+        TuneNote {
+            start: note.start + first,
+            length: note.length - first,
+            ..*note
+        },
+    ];
+    let mut changed = line.to_vec();
+    changed.splice(place..=place, halves);
+    changed
+}
+
+/// A line with its first two short notes in a row joined into one, the first's step held through both.
+fn join_shortest(line: &[TuneNote]) -> Vec<TuneNote> {
+    let pair = line.windows(PAIR).position(|pair| {
+        pair[0].length <= JOINED_MOST
+            && pair[1].length <= JOINED_MOST
+            && pair[0].end() == pair[1].start
+    });
+    let Some(place) = pair else {
+        return line.to_vec();
+    };
+    let mut changed = line.to_vec();
+    changed[place].length += changed[place + 1].length;
+    changed.remove(place + 1);
+    changed
+}
+
+/// The lead's fills in a returning verse: in the breath after each line's last note, notes falling by step to it.
+pub fn fills_of(notes: &[TuneNote]) -> Vec<TuneNote> {
+    lines_of(notes)
+        .iter()
+        .enumerate()
+        .flat_map(|(place, line)| fill_after(line, (place + 1) * LINE_TICKS))
+        .collect()
+}
+
+/// The fill in the breath between a line's last note and the line's end, where the breath is a beat or longer.
+fn fill_after(line: &[TuneNote], line_end: usize) -> Vec<TuneNote> {
+    let Some(last) = line.last() else {
+        return Vec::new();
+    };
+    let start = last.end().next_multiple_of(TICKS_IN_AN_EIGHTH);
+    let breath = line_end.saturating_sub(start);
+    if breath < FILL_LEAST {
+        return Vec::new();
+    }
+    let count = (breath / TICKS_IN_AN_EIGHTH).min(FILL_STEPS.len());
+    FILL_STEPS[FILL_STEPS.len() - count..]
+        .iter()
+        .enumerate()
+        .map(|(place, over)| TuneNote {
+            start: start + place * TICKS_IN_AN_EIGHTH,
+            length: TICKS_IN_AN_EIGHTH,
+            step: last.step + over,
+        })
+        .collect()
+}
