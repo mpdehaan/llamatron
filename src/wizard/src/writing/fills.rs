@@ -1,41 +1,60 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The fill that ends a section into the next (WIZ-26, WIZ-58), sized by the join (WIZ-26.17, from the drumming
-//! research's verified table): into a chorus a beat, on beat 4, or two beats from a bridge or a solo; out of a chorus
-//! none, the next section's drop in loudness enough; elsewhere a beat where the music grows louder, else none. In the
-//! section's last bar each drum plays its groove until the fill, then the snare and the toms play it, growing louder,
-//! the kick keeping its stroke on the fill's first eighth while the cymbals and the hand percussion stop. Two fills take
-//! turns, so that the same fill never comes twice running.
+//! The fill that ends a section into the next (WIZ-26, WIZ-58), sized by the join (WIZ-26.17, WIZ-26.22, WIZ-26.24,
+//! from the drumming research's verified table and the drumming lessons): into the ending a full bar down the kit;
+//! into the last chorus a stop from a bridge or a solo, else a full bar; into any other chorus a beat, on beat 4, or two
+//! beats from a bridge or a solo; out of a chorus two beats into a bridge or a solo and none into a verse, the drop in
+//! loudness enough; elsewhere a beat where the music grows louder, else none. In the section's last bar each drum plays
+//! its groove until the fill, then the snare and the toms play it, growing louder, the kick keeping its stroke on the
+//! fill's first eighth (and in a full bar striking every beat) while the cymbals and the hand percussion stop. A stop is
+//! a fill of silence: the crash and the kick on the bar's first beat, then nothing until two snare strokes pick up the
+//! next section. Two fills take turns, so that the same fill never comes twice running.
 
 use crate::chart::Part;
 use crate::drums::DrumTrack;
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::writing::figure::{Figure, Sound, Stroke};
-use crate::writing::kit::{KitPiece, HIGH_TOM, LOW_TOM, MIDDLE_TOM, SNARE};
+use crate::writing::kit::{KitPiece, CRASH, HIGH_TOM, KICK, LOW_TOM, MIDDLE_TOM, SNARE};
 
-/// The eighths of the longest fill, two beats, which a shorter fill is the end of.
-const FILL_EIGHTHS: usize = 4;
-/// The eighths a fill of a beat lasts.
+/// The eighths of a fill of two beats, and of one.
+const TWO_BEATS: usize = 4;
 const ONE_BEAT: usize = 2;
-/// How hard each eighth of the longest fill is struck, growing into the next section.
-const FILL_STRENGTH: [i64; FILL_EIGHTHS] = [96, 104, 112, 122];
-/// The two fills, each the piece struck on each of its eighths.
-const SNARE_INTO_TOMS: [KitPiece; FILL_EIGHTHS] = [SNARE, SNARE, HIGH_TOM, LOW_TOM];
-const DOWN_THE_TOMS: [KitPiece; FILL_EIGHTHS] = [SNARE, HIGH_TOM, MIDDLE_TOM, LOW_TOM];
+/// How hard each eighth of the longest fill, a bar, is struck, growing into the next section; a shorter fill is struck
+/// as the end of it.
+const FILL_STRENGTH: [i64; EIGHTHS_IN_A_BAR] = [64, 72, 80, 88, 96, 104, 112, 122];
+/// The two fills of two beats, each the piece struck on each of its eighths; a fill of a beat is the end of one.
+const SNARE_INTO_TOMS: [KitPiece; TWO_BEATS] = [SNARE, SNARE, HIGH_TOM, LOW_TOM];
+const DOWN_THE_TOMS: [KitPiece; TWO_BEATS] = [SNARE, HIGH_TOM, MIDDLE_TOM, LOW_TOM];
+/// The same two fills over a whole bar.
+const SNARE_INTO_TOMS_BAR: [KitPiece; EIGHTHS_IN_A_BAR] = [
+    SNARE, SNARE, SNARE, SNARE, HIGH_TOM, HIGH_TOM, LOW_TOM, LOW_TOM,
+];
+const DOWN_THE_TOMS_BAR: [KitPiece; EIGHTHS_IN_A_BAR] = [
+    SNARE, SNARE, HIGH_TOM, HIGH_TOM, MIDDLE_TOM, MIDDLE_TOM, LOW_TOM, LOW_TOM,
+];
+/// The eighths of a bar on a beat, where a full bar's kick strikes.
+const EIGHTHS_IN_A_BEAT: usize = 2;
+/// How hard the stop's crash and kick land, and the eighths and strengths of the snare's pickup after the silence.
+const STOP_HIT: i64 = 112;
+const PICKUP: [usize; 2] = [6, 7];
+const PICKUP_STRENGTH: [i64; 2] = [100, 118];
 
-/// How long a fill lasts.
+/// How long a fill lasts, or the stop, a fill of silence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FillSize {
     OneBeat,
     TwoBeats,
+    OneBar,
+    Stop,
 }
 
 impl FillSize {
     fn eighths(self) -> usize {
         match self {
             FillSize::OneBeat => ONE_BEAT,
-            FillSize::TwoBeats => FILL_EIGHTHS,
+            FillSize::TwoBeats => TWO_BEATS,
+            FillSize::OneBar | FillSize::Stop => EIGHTHS_IN_A_BAR,
         }
     }
 
@@ -53,32 +72,62 @@ pub enum Loudness {
     Falling,
 }
 
-/// A join between two sections: the part that ends, the part that follows, and how the loudness moves.
+/// Whether the section after a join is the song's last chorus, the biggest arrival.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Arrival {
+    LastChorus,
+    Other,
+}
+
+/// A join between two sections: the part that ends, the part that follows, how the loudness moves, and whether the
+/// last chorus follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Join {
     pub from: Part,
     pub to: Part,
     pub loudness: Loudness,
+    pub arrival: Arrival,
 }
 
 impl Join {
     /// The fill the join asks for, or none.
     pub fn fill_size(self) -> Option<FillSize> {
-        let into_a_chorus = self.to == Part::Chorus && self.from != Part::Chorus;
-        if into_a_chorus {
+        if self.to == Part::Ending {
+            return Some(FillSize::OneBar);
+        }
+        if self.from == Part::Chorus {
+            return is_a_detour(self.to).then_some(FillSize::TwoBeats);
+        }
+        if self.arrival == Arrival::LastChorus {
+            return Some(into_the_last_chorus_from(self.from));
+        }
+        if self.to == Part::Chorus {
             return Some(into_a_chorus_from(self.from));
         }
-        let rising = self.loudness == Loudness::Rising;
-        (self.from != Part::Chorus && rising).then_some(FillSize::OneBeat)
+        (self.loudness == Loudness::Rising).then_some(FillSize::OneBeat)
     }
 }
 
-/// The fill into a chorus: two beats from a bridge or a solo, which detour from the song, a beat from anything else.
+/// Whether a part detours from the song's verses and choruses: a bridge or a solo.
+fn is_a_detour(part: Part) -> bool {
+    matches!(part, Part::Bridge | Part::Solo)
+}
+
+/// The fill into a chorus: two beats from a bridge or a solo, a beat from anything else.
 fn into_a_chorus_from(from: Part) -> FillSize {
-    if matches!(from, Part::Bridge | Part::Solo) {
+    if is_a_detour(from) {
         FillSize::TwoBeats
     } else {
         FillSize::OneBeat
+    }
+}
+
+/// The fill into the last chorus: the stop from a bridge or a solo, a full bar from anything else.
+fn into_the_last_chorus_from(from: Part) -> FillSize {
+    if is_a_detour(from) {
+        FillSize::Stop
+    } else {
+        FillSize::OneBar
     }
 }
 
@@ -97,10 +146,14 @@ impl Fill {
         FILLS[place % FILLS.len()]
     }
 
-    fn pieces(self) -> [KitPiece; FILL_EIGHTHS] {
+    /// The pieces the fill strikes over a size's longest form: a bar for a fill of a bar, else two beats.
+    fn pieces(self, size: FillSize) -> &'static [KitPiece] {
+        let whole_bar = size.eighths() == EIGHTHS_IN_A_BAR;
         match self {
-            Fill::SnareIntoToms => SNARE_INTO_TOMS,
-            Fill::DownTheToms => DOWN_THE_TOMS,
+            Fill::SnareIntoToms if whole_bar => &SNARE_INTO_TOMS_BAR,
+            Fill::SnareIntoToms => &SNARE_INTO_TOMS,
+            Fill::DownTheToms if whole_bar => &DOWN_THE_TOMS_BAR,
+            Fill::DownTheToms => &DOWN_THE_TOMS,
         }
     }
 }
@@ -113,8 +166,11 @@ pub struct PlayedFill {
 }
 
 /// The bar a drum track plays to end a section in a fill: its groove until the fill, then its own strokes of the
-/// fill; None for the crash, which waits for the next section's first beat.
+/// fill; for the crash, only the stop's, the crash otherwise waiting for the next section's first beat.
 pub fn fill_bar(track: DrumTrack, groove: &Figure, played: PlayedFill) -> Option<Figure> {
+    if played.size == FillSize::Stop {
+        return Some(Figure::of_eighths(|place| stop_stroke(track, place)));
+    }
     if track == DrumTrack::Crash {
         return None;
     }
@@ -123,8 +179,21 @@ pub fn fill_bar(track: DrumTrack, groove: &Figure, played: PlayedFill) -> Option
     }))
 }
 
+/// A drum's stroke at an eighth of the stop's bar: the crash and the kick on the first, the snare's pickup at the end.
+fn stop_stroke(track: DrumTrack, place: usize) -> Option<Stroke> {
+    let pickup = PICKUP.iter().position(|eighth| *eighth == place);
+    match track {
+        DrumTrack::Crash if place == 0 => Some(Stroke::struck(Sound::Drum(CRASH), STOP_HIT)),
+        DrumTrack::Kick if place == 0 => Some(Stroke::struck(Sound::Drum(KICK), STOP_HIT)),
+        DrumTrack::Snare => {
+            pickup.map(|at| Stroke::struck(Sound::Drum(SNARE), PICKUP_STRENGTH[at]))
+        }
+        _ => None,
+    }
+}
+
 /// A drum's stroke at an eighth of the fill's bar: its groove's before the fill starts, its piece of the fill after,
-/// the kick keeping its groove's stroke on the fill's first eighth.
+/// the kick keeping its groove's stroke on the fill's first eighth and, in a full bar, striking every beat.
 fn stroke_at(
     track: DrumTrack,
     groove: &Figure,
@@ -136,9 +205,15 @@ fn stroke_at(
     if place < start || (track == DrumTrack::Kick && place == start) {
         return grooved;
     }
-    let into = place - start + FILL_EIGHTHS - played.size.eighths();
-    let piece = played.fill.pieces()[into];
-    strikes(track, piece).then_some(Stroke::struck(Sound::Drum(piece), FILL_STRENGTH[into]))
+    let strength = FILL_STRENGTH[place];
+    if track == DrumTrack::Kick {
+        let on_a_beat = place.is_multiple_of(EIGHTHS_IN_A_BEAT);
+        let drives = played.size == FillSize::OneBar && on_a_beat;
+        return drives.then_some(Stroke::struck(Sound::Drum(KICK), strength));
+    }
+    let pieces = played.fill.pieces(played.size);
+    let piece = pieces[pieces.len() + place - EIGHTHS_IN_A_BAR];
+    strikes(track, piece).then_some(Stroke::struck(Sound::Drum(piece), strength))
 }
 
 /// Whether a track strikes a piece of the kit in a fill: the snare its own, the toms theirs, the rest nothing.
