@@ -277,6 +277,15 @@ pub const MSG_WIZARD_DOUBLE_ABOVE: &str = "octave above";
 pub const MSG_WIZARD_DOUBLE_OFF: &str = "own part";
 /// A section's drums on the Form tab, and each shape's name.
 pub const MSG_WIZARD_SECTION_DRUMS_LABEL: &str = "Drums";
+/// A returning verse's changes on the Form tab, and each change's name (placeholders, the names being the user's).
+pub const MSG_WIZARD_CHANGE_LABEL: &str = "Change";
+pub const MSG_WIZARD_SECOND_CHANGE_LABEL: &str = "Second change";
+pub const MSG_WIZARD_CHANGE_PICKUPS: &str = "pickups into each line";
+pub const MSG_WIZARD_CHANGE_SPLIT: &str = "longest note split";
+pub const MSG_WIZARD_CHANGE_JOINED: &str = "short notes joined";
+pub const MSG_WIZARD_CHANGE_FILLS: &str = "lead fills the breaths";
+pub const MSG_WIZARD_CHANGE_HALF: &str = "half its length";
+pub const MSG_WIZARD_CHANGE_NONE: &str = "none";
 pub const MSG_WIZARD_DRUMS_PLAIN: &str = "steady";
 pub const MSG_WIZARD_DRUMS_BUILD: &str = "build";
 pub const MSG_WIZARD_DRUMS_DROP_THEN_BUILD: &str = "drop, then build";

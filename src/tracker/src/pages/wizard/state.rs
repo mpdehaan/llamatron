@@ -19,6 +19,7 @@ use llamatron_wizard::energy::Arc;
 use llamatron_wizard::form::FormSection;
 use llamatron_wizard::genres::SUBGENRES;
 use llamatron_wizard::last_chorus::LeadDouble;
+use llamatron_wizard::returns::ChosenChanges;
 use llamatron_wizard::subgenre::Subgenre;
 
 use super::composition_editing::Editing;
@@ -271,6 +272,8 @@ impl WizardState {
                 energy: None,
                 plays: section.plays.clone(),
                 drums: section.drums,
+                changes: ChosenChanges::default(),
+                drawn_changes: chart.verse_returns.drawn_of(section).to_vec(),
             })
             .collect()
     }

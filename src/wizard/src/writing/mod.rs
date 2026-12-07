@@ -477,7 +477,7 @@ impl SongWriter<'_> {
         if section.part == Part::Ending {
             return self.put_last_hit(spot);
         }
-        let shape = DrumShape::of(section, self.chart.pre_chorus_drums);
+        let shape = DrumShape::of(section, self.chart.subgenre_draws.pre_chorus_drums);
         let drums = &self.chart.subgenre.drums;
         let state = drums.state_at(section.energy);
         let grid = self.chart.frame.drummer.grid;
