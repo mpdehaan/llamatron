@@ -203,23 +203,23 @@ pub const MSG_WIZARD_APPLY_HEADING: &str = "APPLY";
 pub const MSG_WIZARD_ARC_LABEL: &str = "Arc";
 pub const MSG_WIZARD_CONTRAST_LABEL: &str = "Contrast";
 /// The song panel's choices of the kind of song, the key change and the four strengths of contrast, and each choice's
-/// name (placeholders, the names being the user's).
-pub const MSG_WIZARD_KIND_OF_SONG_LABEL: &str = "Kind of song";
+/// name.
+pub const MSG_WIZARD_KIND_OF_SONG_LABEL: &str = "Kind";
 pub const MSG_WIZARD_KEY_CHANGE_LABEL: &str = "Key change";
 pub const MSG_WIZARD_HEIGHT_LABEL: &str = "Height";
 pub const MSG_WIZARD_BUSYNESS_LABEL: &str = "Busyness";
 pub const MSG_WIZARD_LONG_NOTES_LABEL: &str = "Long notes";
-pub const MSG_WIZARD_BAND_CONTRAST_LABEL: &str = "Band contrast";
+pub const MSG_WIZARD_BAND_CONTRAST_LABEL: &str = "Band";
 pub const MSG_WIZARD_KIND_CONTRASTING: &str = "verse and chorus";
-pub const MSG_WIZARD_KIND_ONE_LOOP: &str = "verse and chorus on one loop";
-pub const MSG_WIZARD_KIND_REFRAIN: &str = "verse with refrain";
+pub const MSG_WIZARD_KIND_ONE_LOOP: &str = "one loop";
+pub const MSG_WIZARD_KIND_REFRAIN: &str = "refrain";
 pub const MSG_WIZARD_KIND_TWELVE_BAR: &str = "twelve-bar";
-pub const MSG_WIZARD_KIND_GROOVE: &str = "groove and chant";
+pub const MSG_WIZARD_KIND_GROOVE: &str = "groove";
 pub const MSG_WIZARD_KIND_BUILD_AND_DROP: &str = "build and drop";
-pub const MSG_WIZARD_KIND_TERRACE: &str = "layers on a terrace";
+pub const MSG_WIZARD_KIND_TERRACE: &str = "terraced layers";
 pub const MSG_WIZARD_KIND_DRIFT: &str = "drift";
-pub const MSG_WIZARD_KEY_RISES: &str = "rises a whole step";
-pub const MSG_WIZARD_KEY_KEPT: &str = "keeps the key";
+pub const MSG_WIZARD_KEY_RISES: &str = "up a whole step";
+pub const MSG_WIZARD_KEY_KEPT: &str = "none";
 pub const MSG_WIZARD_STRENGTH_NONE: &str = "none";
 pub const MSG_WIZARD_STRENGTH_SLIGHT: &str = "slight";
 pub const MSG_WIZARD_STRENGTH_CLEAR: &str = "clear";
@@ -268,21 +268,21 @@ pub const MSG_WIZARD_JOB_SUMMARY: &str = "job: {what}";
 pub const MSG_WIZARD_STATES_SUMMARY: &str = "states by Energy: {what}";
 pub const MSG_WIZARD_STATE_ENTRY: &str = "{state} {number}";
 pub const MSG_WIZARD_DRUMS_SUMMARY: &str = "{count} tracks: {what}";
-/// The drummer's choices on the Drums panel, and each choice's name (placeholders, the names being the user's).
+/// The drummer's choices on the Drums panel, and each choice's name.
 pub const MSG_WIZARD_GRID_LABEL: &str = "Grid";
-/// How the lead doubles the last chorus, and each way's name (placeholders, the names being the user's).
+/// How the lead doubles the last chorus, and each way's name.
 pub const MSG_WIZARD_LAST_CHORUS_LABEL: &str = "Last chorus";
-pub const MSG_WIZARD_DOUBLE_BELOW: &str = "doubles the tune an octave below";
-pub const MSG_WIZARD_DOUBLE_ABOVE: &str = "doubles the tune an octave above";
-pub const MSG_WIZARD_DOUBLE_OFF: &str = "plays its own part";
-/// A section's drums on the Form tab, and each shape's name (placeholders, the names being the user's).
+pub const MSG_WIZARD_DOUBLE_BELOW: &str = "octave below";
+pub const MSG_WIZARD_DOUBLE_ABOVE: &str = "octave above";
+pub const MSG_WIZARD_DOUBLE_OFF: &str = "own part";
+/// A section's drums on the Form tab, and each shape's name.
 pub const MSG_WIZARD_SECTION_DRUMS_LABEL: &str = "Drums";
-pub const MSG_WIZARD_DRUMS_PLAIN: &str = "plain, lifting each phrase's end";
-pub const MSG_WIZARD_DRUMS_BUILD: &str = "building";
-pub const MSG_WIZARD_DRUMS_DROP_THEN_BUILD: &str = "out, then building";
+pub const MSG_WIZARD_DRUMS_PLAIN: &str = "steady";
+pub const MSG_WIZARD_DRUMS_BUILD: &str = "build";
+pub const MSG_WIZARD_DRUMS_DROP_THEN_BUILD: &str = "drop, then build";
 pub const MSG_WIZARD_DRUMS_HALF_TIME: &str = "half-time";
-pub const MSG_WIZARD_DRUMS_LAYERED: &str = "a piece added every two bars";
-pub const MSG_WIZARD_DRUMS_SOLO_STAGES: &str = "following the solo's stages";
+pub const MSG_WIZARD_DRUMS_LAYERED: &str = "layered entry";
+pub const MSG_WIZARD_DRUMS_SOLO_STAGES: &str = "solo stages";
 pub const MSG_WIZARD_SWING_LABEL: &str = "Swing";
 pub const MSG_WIZARD_FEEL_LABEL: &str = "Feel";
 pub const MSG_WIZARD_FILLS_LABEL: &str = "Fills";
@@ -291,14 +291,14 @@ pub const MSG_WIZARD_GRID_SIXTEENTHS: &str = "sixteenths";
 pub const MSG_WIZARD_GRID_TRIPLETS: &str = "triplets";
 pub const MSG_WIZARD_STRAIGHT: &str = "straight";
 pub const MSG_WIZARD_FEEL_ON_THE_BEAT: &str = "on the beat";
-pub const MSG_WIZARD_FEEL_LAID_BACK: &str = "laid back";
-pub const MSG_WIZARD_FEEL_PUSHED: &str = "pushed";
-pub const MSG_WIZARD_FEEL_SNARE_BEHIND: &str = "snare behind";
-pub const MSG_WIZARD_FILLS_DOWN_THE_KIT: &str = "down the kit";
-pub const MSG_WIZARD_FILLS_SNARE_ALONE: &str = "one beat of snare";
-pub const MSG_WIZARD_FILLS_KICK_GOES_ON: &str = "kick keeps going";
-pub const MSG_WIZARD_FILLS_TAMBOURINE_GOES_ON: &str = "tambourine keeps going";
-pub const MSG_WIZARD_FILLS_BEAT_OF_SILENCE: &str = "beat of silence";
+pub const MSG_WIZARD_FEEL_LAID_BACK: &str = "behind the beat";
+pub const MSG_WIZARD_FEEL_PUSHED: &str = "ahead of the beat";
+pub const MSG_WIZARD_FEEL_SNARE_BEHIND: &str = "snare behind the beat";
+pub const MSG_WIZARD_FILLS_DOWN_THE_KIT: &str = "descending toms";
+pub const MSG_WIZARD_FILLS_SNARE_ALONE: &str = "snare, one beat";
+pub const MSG_WIZARD_FILLS_KICK_GOES_ON: &str = "over steady kick";
+pub const MSG_WIZARD_FILLS_TAMBOURINE_GOES_ON: &str = "over steady tambourine";
+pub const MSG_WIZARD_FILLS_BEAT_OF_SILENCE: &str = "silent beat";
 pub const MSG_WIZARD_KIT_TRACK_SUMMARY: &str = "plays the kit's sound";
 pub const MSG_WIZARD_THROUGH_KIT_SUMMARY: &str = "plays through the {track} track's kit";
 pub const MSG_WIZARD_TUNE_SUMMARY: &str = "written by the wizard: {count} notes over {bars} bars";
