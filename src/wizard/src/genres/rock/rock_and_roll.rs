@@ -329,5 +329,4 @@ pub static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: OVERDRIVEN_GUITAR,
-    tune_transpose: 0,
 };

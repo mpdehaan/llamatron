@@ -156,7 +156,8 @@ impl Pitches {
         }
     }
 
-    fn midi_of(&self, step: i64) -> i64 {
+    /// The MIDI note a scale step sounds.
+    pub fn midi_of(&self, step: i64) -> i64 {
         midi_of(step, self.tonic, self.shape)
     }
 }

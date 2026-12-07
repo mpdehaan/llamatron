@@ -315,5 +315,4 @@ pub static BRITISH_INVASION_PRESETS: Subgenre = Subgenre {
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: CLEAN_GUITAR,
-    tune_transpose: 0,
 };

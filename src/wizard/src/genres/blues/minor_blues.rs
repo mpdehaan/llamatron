@@ -254,5 +254,4 @@ pub static MINOR_BLUES_PRESETS: Subgenre = Subgenre {
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: LEAD_GUITAR,
-    tune_transpose: 0,
 };

@@ -96,9 +96,6 @@ pub struct Subgenre {
     pub players: &'static [PlayerStyle],
     /// The General MIDI sound that plays the tune, counted from 1.
     pub tune_sound: i64,
-    /// How many scale steps the tune's track moves the tune, on its Transpose: an octave up where the tune plays on
-    /// a guitar the band's own guitars would cover.
-    pub tune_transpose: i64,
 }
 
 impl Subgenre {
