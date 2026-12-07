@@ -16,8 +16,9 @@ use crate::chorus_methods::operations::{LineSource, Operation};
 use crate::chorus_methods::writer::{rhythm_of, NewNotes, Writer};
 use crate::subgenre::TICKS_IN_A_BAR;
 
-/// The closing figures, each its steps from the home note: 3 2 1; 2 1; 5 3 2 1; and 5 and 6 below, then 1.
-const CLOSES: [&[i64]; 4] = [&[2, 1, 0], &[1, 0], &[4, 2, 1, 0], &[-3, -2, 0]];
+/// The closing figures, each its steps from the home note: 3 2 1; 2 1; 5 3 2 1; 5 and 6 below, then 1; and the
+/// dropping third, 3 1.
+const CLOSES: [&[i64]; 5] = [&[2, 1, 0], &[1, 0], &[4, 2, 1, 0], &[-3, -2, 0], &[2, 0]];
 const HOME_DEGREE: i64 = 1;
 /// The scale steps of an octave.
 const OCTAVE_STEPS: i64 = 7;
