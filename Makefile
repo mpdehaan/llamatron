@@ -14,7 +14,7 @@ STEPS := load layout migrate save edits pattern_edits render timeline player mid
 # The sets whose walk between them reaches every kind of page, for the key map.
 WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml,src/tests/data/pages/kits.yml
 
-.PHONY: help setup check-tools build run test test-release check audit-chains answer-change compare compare-all compare-tool shots site docs \
+.PHONY: help setup check-tools build run test test-release check audit-chains melodic-motion answer-change compare compare-all compare-tool shots site docs \
 	serve-docs keymap diagrams loc clean on-main bump bump-now push-main publish push
 
 help:  ## list the targets
@@ -60,6 +60,9 @@ compare-tool:  ## build the comparer the screenshots and the key map are taken w
 
 chains:  ## print the Markov chains of one or more scores as JSON, SCORE= such as output/corpus/joplin/kern/entertainer.krn
 	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-chains -- $(SCORE)
+
+melodic-motion:  ## print how the corpus's melodies step, leap, turn back and end, by composer, period and in all
+	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-chains -- --motion output/corpus
 
 wizard-preview:  ## write songs the song wizard makes to output/previews/song_wizard_design/, SEEDS= such as 5 6 7
 	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-wizard-preview -- $(SEEDS)

@@ -8,19 +8,22 @@
 //! added together, no window running from one score into the next.
 //!
 //! `llamatron-chains SCORE...` prints the chains of the scores; `llamatron-chains --figures SCORE...` prints their
-//! figures instead, a bar a line, for checking a reading against the score.
+//! figures instead, a bar a line, for checking a reading against the score. `llamatron-chains --motion FOLDER` prints
+//! how the melodies of the corpus under the folder move, by collection, period and in all, in place of chains.
 
 mod chains;
 mod dump;
 mod figures;
 mod kern;
 mod midi;
+mod motion;
 mod names;
 mod texts;
 
 use std::path::Path;
 use std::process::ExitCode;
 
+use llamatron_names::characters::NEWLINE;
 use llamatron_strings::named;
 
 use self::chains::{add_chains, chains_of};
@@ -28,6 +31,7 @@ use self::dump::{dump_chains, figures_by_bar, Dumped, Work};
 use self::figures::figures_of;
 use self::kern::{read_score, Score};
 use self::midi::read_midi_score;
+use self::motion::measure_corpus;
 
 /// What the tool exits with when it is called wrongly or cannot read its score.
 const MISUSED: u8 = 2;
@@ -46,6 +50,11 @@ fn score_at(path: &Path) -> Option<Score> {
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
+    if let [flag, folder] = arguments.as_slice() {
+        if flag == names::MOTION_FLAG {
+            return print_motion(Path::new(folder));
+        }
+    }
     let only_figures = arguments
         .iter()
         .any(|argument| argument == names::FIGURES_FLAG);
@@ -89,6 +98,20 @@ fn main() -> ExitCode {
         })
     );
     ExitCode::SUCCESS
+}
+
+/// The melodic motion of the corpus under a folder, printed.
+fn print_motion(folder: &Path) -> ExitCode {
+    match measure_corpus(folder) {
+        Ok(lines) => {
+            println!("{}", lines.join(&NEWLINE.to_string()));
+            ExitCode::SUCCESS
+        }
+        Err(problem) => {
+            eprintln!("{problem}");
+            ExitCode::from(MISUSED)
+        }
+    }
 }
 
 /// Each work's figures, a bar a line, for checking a reading against the score.

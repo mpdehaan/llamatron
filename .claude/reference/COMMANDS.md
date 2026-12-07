@@ -97,6 +97,12 @@ make chains SCORE=output/corpus/joplin/kern/entertainer.krn   # development/chai
                                                  #   each melody note a figure (chord numeral, degree, length, step), seven families of
                                                  #   its aspects, widths 3 to 10; --figures prints the figures a bar a line instead, for
                                                  #   checking a reading (.claude/notes/music_theory/SONG_ANALYSIS.md)
+make melodic-motion                              # development/chains, --motion: every listed collection of output/corpus/ read once
+                                                 #   (the fugues left out), each movement's melody the top staff's highest note, bars
+                                                 #   of block or broken chords left out; three tables of how the melodies move (moves
+                                                 #   by size, what follows a step and a leap, phrase endings and resolutions), each
+                                                 #   collection's opening themes apart from the rest, by composer, period and in all;
+                                                 #   nothing of one score kept
 make wizard-preview SEEDS="5 6 7"                # development/wizard_preview (llamatron-wizard-preview): a set of songs the song wizard
                                                  #   makes, one for each seed (1 to 4 where none is named), each subgenre's set written to
                                                  #   output/previews/song_wizard_design/, for listening before the wizard's page exists
