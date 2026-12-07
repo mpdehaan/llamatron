@@ -22,6 +22,7 @@ use crate::pre_chorus_tune::PreChorusStyle;
 use crate::riff::RiffStyle;
 use crate::shares::Shares;
 use crate::song_kind::SongKind;
+use crate::swing::Swing;
 use crate::verse_tune::Thread;
 
 /// The bars of a phrase: every chord loop is a whole number of phrases, four bars in most styles and twelve in the
@@ -80,6 +81,8 @@ pub struct Subgenre {
     pub grid: Grid,
     /// Whether its songs may rise a whole step for the last chorus.
     pub key_change: KeyChange,
+    /// How much its songs swing.
+    pub swing: Swing,
     /// The forms of the style's twelve-bar choruses, where a song is a twelve-bar.
     pub twelve_bar_forms: Shares<TwelveBarForm>,
     /// The style's riff, where its first hook is a riff or a groove written first (WIZ-59.54).

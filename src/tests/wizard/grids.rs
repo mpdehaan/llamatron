@@ -3,12 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The grid a made song's band and drums play on (WIZ-26.19): a shuffle's patterns step in eighth triplets, the "and"
 //! of each beat its third triplet so that the pair swings long and short, and funk's step in sixteenths; the guide
-//! tracks keep their own steps.
+//! tracks keep their own steps. Funk swings its sixteenths through the factory's swing 54 and the second line its
+//! eighths through 8th swing 58; early rock and roll swings its eighths at 56 through a groove of the set made for it,
+//! its second cell moved 12% of an eighth; arena rock plays straight.
 
 use llamatron_math::Rational;
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::genre_names::{BLUES, FUNK, FUNK_GENRE, SHUFFLE};
+use llamatron_names::file_format::SongSetting;
+use llamatron_names::genre_names::{
+    ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, NEW_ORLEANS, ROCK, ROCK_AND_ROLL, SHUFFLE,
+};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_TUNE_TRACK,
 };
@@ -25,6 +31,10 @@ const SIXTEENTHS_IN_A_BAR: i128 = 16;
 const TRIPLETS_IN_A_BEAT: usize = 3;
 /// The middle triplet of a beat, counted from 0, which a pair of shuffled eighths never strikes.
 const MIDDLE_TRIPLET: usize = 1;
+/// The swings: funk's and the second line's factory grooves, and rock and roll's cells, the second 12% of an eighth late.
+const FUNK_SWING: &str = "swing 54";
+const SECOND_LINE_SWING: &str = "8th swing 58";
+const ROCK_AND_ROLL_CELLS: [i64; 2] = [0, 12];
 
 /// A made song's set.
 fn made_set(subgenre: &'static Subgenre) -> Setlist {
@@ -94,4 +104,37 @@ fn a_shuffles_hats_strike_each_beat_long_and_short() {
             .all(|step| step % TRIPLETS_IN_A_BEAT != MIDDLE_TRIPLET),
         "{struck:?}"
     );
+}
+
+/// The groove a made song names, where it names one.
+fn song_groove(set: &Setlist) -> Option<String> {
+    set.song(SONG)?
+        .stored_value(SongSetting::GROOVE)
+        .and_then(Data::as_str)
+        .map(str::to_string)
+}
+
+#[test]
+fn funk_the_second_line_and_rock_and_roll_swing_and_arena_rock_plays_straight() {
+    let funk = made_set(presets_of(FUNK_GENRE, FUNK).expect("the wizard writes funk"));
+    assert_eq!(song_groove(&funk).as_deref(), Some(FUNK_SWING));
+    let second_line =
+        made_set(presets_of(FUNK_GENRE, NEW_ORLEANS).expect("the wizard writes New Orleans"));
+    assert_eq!(
+        song_groove(&second_line).as_deref(),
+        Some(SECOND_LINE_SWING)
+    );
+    let rock_and_roll =
+        made_set(presets_of(ROCK, ROCK_AND_ROLL).expect("the wizard writes rock and roll"));
+    let name = song_groove(&rock_and_roll).expect("rock and roll swings");
+    let groove = rock_and_roll
+        .groove(&name)
+        .expect("the set holds the swing");
+    let cells = groove
+        .cells()
+        .as_list()
+        .map(|cells| cells.iter().filter_map(Data::as_i64).collect::<Vec<_>>());
+    assert_eq!(cells, Some(ROCK_AND_ROLL_CELLS.to_vec()));
+    let arena_rock = made_set(presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock"));
+    assert_eq!(song_groove(&arena_rock), None);
 }

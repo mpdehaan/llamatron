@@ -109,6 +109,17 @@ impl Groove {
         }
     }
 
+    /// A groove of cells, each moving its step by a share of the cell in percent, its cells a length long as the
+    /// file writes it, such as 1/8.
+    pub fn of_cells(cells: &[i64], cell_length: &str) -> Groove {
+        let mut groove = Groove {
+            cells: Data::List(cells.iter().map(|cell| Data::whole(*cell)).collect()),
+            cell_length: None,
+        };
+        groove.set_cell_length(cell_length);
+        groove
+    }
+
     pub fn from_data(data: &Data) -> Result<Groove, InvalidValue> {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(

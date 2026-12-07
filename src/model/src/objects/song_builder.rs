@@ -13,7 +13,7 @@ use llamatron_strings::{errors, named};
 use crate::file::data::Data;
 use crate::objects::edits::{self, ClipSpot, NewTrack};
 use crate::objects::instrument::Instrument;
-use crate::objects::named::{Chain, GeneratorSettings, NamedScale};
+use crate::objects::named::{Chain, GeneratorSettings, Groove, NamedScale};
 use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::Pattern;
 use crate::objects::setlist::{Item, Setlist};
@@ -120,6 +120,11 @@ impl SongBuilder {
         settings: GeneratorSettings,
     ) -> Result<(), String> {
         self.add_item(section, name, Item::Generator(settings))
+    }
+
+    /// Add a groove to the set; refused where a groove has the name.
+    pub fn add_groove(&mut self, name: &str, groove: Groove) -> Result<(), String> {
+        self.add_item(Section::GROOVES, name, Item::Groove(groove))
     }
 
     /// Add a chain of generators to the set; refused where a chain has the name.

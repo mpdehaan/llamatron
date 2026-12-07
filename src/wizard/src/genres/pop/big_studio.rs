@@ -45,6 +45,7 @@ use crate::pre_chorus_styles::SIXTIES_POP;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::swing::Swing;
 use crate::touch::{L, N, P, S};
 use crate::verse_tune::Thread;
 
@@ -351,6 +352,7 @@ pub static BIG_STUDIO_PRESETS: Subgenre = Subgenre {
     pre_chorus_share: PreChorusShare::Sometimes,
     grid: Grid::Eighths,
     key_change: KeyChange::HalfTheSongs,
+    swing: Swing::Straight,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),
