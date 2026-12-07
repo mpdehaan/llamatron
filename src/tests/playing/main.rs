@@ -18,3 +18,4 @@ mod keyswitches;
 mod kits;
 mod looping;
 mod mixers;
+mod musician_over_accompaniment;

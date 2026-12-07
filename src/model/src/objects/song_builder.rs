@@ -4,7 +4,9 @@
 //! A whole song added to a set through the model's own edits and objects, as the tracker's pages add each part of one:
 //! the song, its scales, tracks, scenes, patterns, generators and clips, in turn, checked as the set reads each step.
 
-use llamatron_names::file_format::{ClipSlotSetting, SceneSetting, Section};
+use llamatron_names::file_format::{
+    ClipSlotSetting, SceneSetting, Section, TrackSetting, GENERATOR_ENABLED,
+};
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
@@ -18,12 +20,33 @@ use crate::objects::setlist::{Item, Setlist};
 
 /// A clip to put in a scene: the pattern it plays, how many times, and the chains it plays through, in order.
 pub struct NewClip<'c> {
-    pub pattern: &'c str,
-    pub repeat: i64,
-    pub chains: &'c [&'c str],
+    pattern: &'c str,
+    repeat: i64,
+    chains: &'c [&'c str],
+    /// The generators built into the clip, each its kind and its settings, switched on.
+    built_ins: &'c [(&'c str, &'c GeneratorSettings)],
 }
 
-impl NewClip<'_> {
+impl<'c> NewClip<'c> {
+    /// A clip playing a pattern a number of times, through nothing but its track's generators.
+    pub fn playing(pattern: &'c str, repeat: i64) -> NewClip<'c> {
+        NewClip {
+            pattern,
+            repeat,
+            chains: &[],
+            built_ins: &[],
+        }
+    }
+
+    /// The clip playing through chains of its own, in order.
+    pub fn through(self, chains: &'c [&'c str]) -> NewClip<'c> {
+        NewClip { chains, ..self }
+    }
+
+    /// The clip with generators built into it, switched on.
+    pub fn with_built_ins(self, built_ins: &'c [(&'c str, &'c GeneratorSettings)]) -> NewClip<'c> {
+        NewClip { built_ins, ..self }
+    }
     /// The clip as the set holds it.
     fn to_data(&self) -> Data {
         let mut clip = edits::new_clip(self.pattern);
@@ -32,8 +55,22 @@ impl NewClip<'_> {
             let chains = self.chains.iter().map(|name| Data::text(name)).collect();
             clip.set(ClipSlotSetting::CHAINS, Data::List(chains));
         }
+        if !self.built_ins.is_empty() {
+            let mut built_ins = Data::map_of(Vec::new());
+            for (kind, settings) in self.built_ins {
+                built_ins.set(kind, switched_on(settings));
+            }
+            clip.set(ClipSlotSetting::BUILT_IN, built_ins);
+        }
         clip
     }
+}
+
+/// A built-in generator's settings as a track or a clip holds them, switched on.
+fn switched_on(settings: &GeneratorSettings) -> Data {
+    let mut data = settings.to_data();
+    data.set(GENERATOR_ENABLED, Data::Bool(true));
+    data
 }
 
 /// A set with a song being added to it, and the song's name.
@@ -164,6 +201,20 @@ impl SongBuilder {
         if let Some(song) = self.set.song_mut(&self.song) {
             song.set_track_written(track, name, value);
         }
+    }
+
+    /// Switch on a generator built into a track, with its settings.
+    pub fn set_track_built_in(&mut self, track: &str, kind: &str, settings: &GeneratorSettings) {
+        let Some(song) = self.set.song_mut(&self.song) else {
+            return;
+        };
+        let mut built_ins = song
+            .track(track)
+            .and_then(|held| held.stored_value(TrackSetting::BUILT_IN))
+            .cloned()
+            .unwrap_or_else(|| Data::map_of(Vec::new()));
+        built_ins.set(kind, switched_on(settings));
+        song.set_track_written(track, TrackSetting::BUILT_IN, Some(built_ins));
     }
 
     /// Set the song's genre and subgenre.
