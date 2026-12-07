@@ -1,0 +1,354 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The line plans of a chorus: what each of its four lines is and how it ends (Caplin, *Classical Form*; Nobile, *Form
+//! as Harmony in Rock Music*; Summach 2011; Everett, *The Foundations of Rock*). A line is the hook, a line made from the
+//! hook by an operation, the writer's answer, a departure, or a closing line. The plan sets the endings, so that the
+//! chorus closes on its last line only. The three-line blues is not among them: its four-bar lines need a frame of
+//! their own.
+
+use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::tune::TuneNote;
+
+use crate::chorus_methods::lines::{chorus_of, end, home_step, line_chords, Ending, LINES};
+use crate::chorus_methods::operations::{LineSource, Operation};
+use crate::chorus_methods::writer::{rhythm_of, NewNotes, Writer};
+use crate::subgenre::TICKS_IN_A_BAR;
+
+/// The closing figures, each its steps from the home note: 3 2 1; 2 1; 5 3 2 1; and 5 and 6 below, then 1.
+const CLOSES: [&[i64]; 4] = [&[2, 1, 0], &[1, 0], &[4, 2, 1, 0], &[-3, -2, 0]];
+const HOME_DEGREE: i64 = 1;
+/// The scale steps of an octave.
+const OCTAVE_STEPS: i64 = 7;
+/// A line higher than the hook starts this many scale steps above it: a third.
+const HIGHER_BY: i64 = 2;
+/// The operations the plans offer for a line that restates the hook, one drawn.
+const RESTATEMENTS: [Operation; 3] = [Operation::Exact, Operation::Sequence, Operation::StayPut];
+const RETURNS: [Operation; 2] = [Operation::Exact, Operation::PeakLift];
+const LAST_HOOKS: [Operation; 2] = [Operation::Exact, Operation::HeadKeptNewTail];
+const CLIMBS: [Operation; 2] = [Operation::SequenceUp, Operation::CutShortAndRepeated];
+
+/// What one line of a plan is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    /// The hook itself.
+    Hook,
+    /// The hook, made into this line by one of these operations, drawn.
+    FromHook(&'static [Operation]),
+    /// The writer's answer to the hook.
+    Answer,
+    /// The answer again, its ending changed.
+    AnswerAgain,
+    /// The hook's rhythm with new notes, starting a third higher.
+    Higher,
+    /// The higher line again, its ending changed.
+    HigherAgain,
+    /// Material other than the hook, building toward it.
+    Build,
+    /// The building line, made into this line by one of these operations, drawn.
+    FromBuild(&'static [Operation]),
+    /// The hook's first bar said twice.
+    Chant,
+    /// The chant with a new second bar.
+    ChantTurned,
+    /// A new first bar and a stock close.
+    Closing,
+}
+
+/// A line of a plan: what it is and how it ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PlannedLine {
+    pub role: Role,
+    pub ending: Ending,
+}
+
+const fn line(role: Role, ending: Ending) -> PlannedLine {
+    PlannedLine { role, ending }
+}
+
+/// A plan of a chorus's four lines.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinePlan {
+    StatementRestatementDepartureReturn,
+    HookEveryLine,
+    ThreeHooksAndATail,
+    QuestionAndAnswerTwice,
+    HookAnswerHookClose,
+    TwoPairs,
+    BuildToTheHook,
+    Chant,
+}
+
+pub const LINE_PLANS: [LinePlan; 8] = [
+    LinePlan::StatementRestatementDepartureReturn,
+    LinePlan::HookEveryLine,
+    LinePlan::ThreeHooksAndATail,
+    LinePlan::QuestionAndAnswerTwice,
+    LinePlan::HookAnswerHookClose,
+    LinePlan::TwoPairs,
+    LinePlan::BuildToTheHook,
+    LinePlan::Chant,
+];
+
+/// Each plan's four lines, written as the professor's table gives them.
+const STATEMENT_RESTATEMENT_DEPARTURE_RETURN: [PlannedLine; LINES] = [
+    line(Role::Hook, Ending::Open),
+    line(Role::FromHook(&RESTATEMENTS), Ending::Half),
+    line(
+        Role::FromHook(&[Operation::CutShortAndRepeated]),
+        Ending::Open,
+    ),
+    line(Role::FromHook(&[Operation::Exact]), Ending::Closed),
+];
+const HOOK_EVERY_LINE: [PlannedLine; LINES] = [
+    line(Role::Hook, Ending::Open),
+    line(Role::FromHook(&[Operation::Exact]), Ending::Half),
+    line(Role::FromHook(&RETURNS), Ending::Open),
+    line(Role::FromHook(&LAST_HOOKS), Ending::Closed),
+];
+const THREE_HOOKS_AND_A_TAIL: [PlannedLine; LINES] = [
+    line(Role::Hook, Ending::Open),
+    line(Role::FromHook(&RESTATEMENTS), Ending::Open),
+    line(Role::FromHook(&RETURNS), Ending::Open),
+    line(Role::Closing, Ending::Closed),
+];
+const QUESTION_AND_ANSWER_TWICE: [PlannedLine; LINES] = [
+    line(Role::Hook, Ending::Open),
+    line(Role::Answer, Ending::Half),
+    line(Role::FromHook(&[Operation::Exact]), Ending::Open),
+    line(Role::AnswerAgain, Ending::Closed),
+];
+const HOOK_ANSWER_HOOK_CLOSE: [PlannedLine; LINES] = [
+    line(Role::Hook, Ending::Open),
+    line(Role::Answer, Ending::Half),
+    line(Role::FromHook(&RETURNS), Ending::Open),
+    line(Role::Closing, Ending::Closed),
+];
+const TWO_PAIRS: [PlannedLine; LINES] = [
+    line(Role::Hook, Ending::Open),
+    line(Role::FromHook(&[Operation::Exact]), Ending::Half),
+    line(Role::Higher, Ending::Open),
+    line(Role::HigherAgain, Ending::Closed),
+];
+const BUILD_TO_THE_HOOK: [PlannedLine; LINES] = [
+    line(Role::Build, Ending::Open),
+    line(Role::FromBuild(&[Operation::SequenceUp]), Ending::Open),
+    line(Role::FromBuild(&CLIMBS), Ending::Open),
+    line(Role::Hook, Ending::Closed),
+];
+const CHANT: [PlannedLine; LINES] = [
+    line(Role::Chant, Ending::Open),
+    line(Role::ChantTurned, Ending::Open),
+    line(Role::Chant, Ending::Open),
+    line(Role::ChantTurned, Ending::Closed),
+];
+
+impl LinePlan {
+    /// The plan's four lines.
+    pub fn lines(self) -> [PlannedLine; LINES] {
+        match self {
+            LinePlan::StatementRestatementDepartureReturn => STATEMENT_RESTATEMENT_DEPARTURE_RETURN,
+            LinePlan::HookEveryLine => HOOK_EVERY_LINE,
+            LinePlan::ThreeHooksAndATail => THREE_HOOKS_AND_A_TAIL,
+            LinePlan::QuestionAndAnswerTwice => QUESTION_AND_ANSWER_TWICE,
+            LinePlan::HookAnswerHookClose => HOOK_ANSWER_HOOK_CLOSE,
+            LinePlan::TwoPairs => TWO_PAIRS,
+            LinePlan::BuildToTheHook => BUILD_TO_THE_HOOK,
+            LinePlan::Chant => CHANT,
+        }
+    }
+}
+
+/// What a chorus is written from: its chords, a bar each, its writer and its plan.
+pub struct ChorusRequest<'a> {
+    pub chords: &'a [Numeral],
+    pub writer: &'a dyn Writer,
+    pub plan: LinePlan,
+}
+
+/// The lines a chorus is built from as they are written: the hook, and the answer, the higher line and the building
+/// line once each is first needed.
+struct WrittenLines<'a> {
+    request: &'a ChorusRequest<'a>,
+    hook: Vec<TuneNote>,
+    answer: Option<Vec<TuneNote>>,
+    higher: Option<Vec<TuneNote>>,
+    build: Option<Vec<TuneNote>>,
+}
+
+/// A chorus written by a writer to a plan.
+pub fn written_chorus(
+    request: &ChorusRequest<'_>,
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
+    let mut hook = request
+        .writer
+        .hook(line_chords(request.chords, 0), generator);
+    end(&mut hook, Ending::Open);
+    let mut written = WrittenLines {
+        request,
+        hook,
+        answer: None,
+        higher: None,
+        build: None,
+    };
+    let planned = request.plan.lines();
+    let lines: [Vec<TuneNote>; LINES] =
+        std::array::from_fn(|place| written.line(place, planned[place], generator));
+    chorus_of(&lines)
+}
+
+impl WrittenLines<'_> {
+    /// One line of the plan, ended as the plan says.
+    fn line(
+        &mut self,
+        place: usize,
+        planned: PlannedLine,
+        generator: &mut MersenneTwister,
+    ) -> Vec<TuneNote> {
+        let chords = line_chords(self.request.chords, place);
+        let mut notes = self.notes_of(planned.role, chords, generator);
+        end(&mut notes, planned.ending);
+        notes
+    }
+
+    fn notes_of(
+        &mut self,
+        role: Role,
+        chords: &[Numeral],
+        generator: &mut MersenneTwister,
+    ) -> Vec<TuneNote> {
+        match role {
+            Role::Hook => self.hook.clone(),
+            Role::FromHook(operations) => {
+                made_by(operations, &self.source(&self.hook, chords), generator)
+            }
+            Role::Answer | Role::AnswerAgain => self.answer(chords, generator),
+            Role::Higher | Role::HigherAgain => self.higher(chords, generator),
+            Role::Build => self.build(chords, generator),
+            Role::FromBuild(operations) => {
+                let build = self.build(chords, generator);
+                made_by(operations, &self.source(&build, chords), generator)
+            }
+            Role::Chant => chanted(&self.hook),
+            Role::ChantTurned => {
+                let chant = chanted(&self.hook);
+                made_by(
+                    &[Operation::HeadKeptNewTail],
+                    &self.source(&chant, chords),
+                    generator,
+                )
+            }
+            Role::Closing => self.closing(chords, generator),
+        }
+    }
+
+    /// What an operation works on: a line, its chords, and this chorus's writer.
+    fn source<'b>(&'b self, line: &'b [TuneNote], chords: &'b [Numeral]) -> LineSource<'b> {
+        LineSource {
+            hook: line,
+            chords,
+            writer: self.request.writer,
+        }
+    }
+
+    fn answer(&mut self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
+        if self.answer.is_none() {
+            self.answer = Some(self.request.writer.answer(&self.hook, chords, generator));
+        }
+        self.answer.clone().unwrap_or_default()
+    }
+
+    fn higher(&mut self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
+        if self.higher.is_none() {
+            let from = self.hook.first().map_or(0, |note| note.step) + HIGHER_BY;
+            let rhythm = rhythm_of(&self.hook);
+            let line = NewNotes {
+                rhythm: &rhythm,
+                from,
+                chords,
+            };
+            self.higher = Some(self.request.writer.notes_on(&line, generator));
+        }
+        self.higher.clone().unwrap_or_default()
+    }
+
+    fn build(&mut self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
+        if self.build.is_none() {
+            self.build = Some(self.request.writer.answer(&self.hook, chords, generator));
+        }
+        self.build.clone().unwrap_or_default()
+    }
+
+    /// New notes on the hook's rhythm, its last notes replaced by a stock close.
+    fn closing(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
+        let from = self.hook.last().map_or(0, |note| note.step);
+        let rhythm = rhythm_of(&self.hook);
+        let line = NewNotes {
+            rhythm: &rhythm,
+            from,
+            chords,
+        };
+        let mut notes = self.request.writer.notes_on(&line, generator);
+        laid_close(&mut notes, generator.choice(&CLOSES));
+        notes
+    }
+}
+
+/// A line made from another by one of some operations, drawn.
+fn made_by(
+    operations: &[Operation],
+    source: &LineSource<'_>,
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
+    let operation = *generator.choice(operations);
+    operation.line(source, generator)
+}
+
+/// The hook's first bar said twice: a one-bar cell over and over.
+fn chanted(hook: &[TuneNote]) -> Vec<TuneNote> {
+    let cell: Vec<TuneNote> = hook
+        .iter()
+        .filter(|note| note.start < TICKS_IN_A_BAR)
+        .copied()
+        .collect();
+    let mut notes = cell.clone();
+    notes.extend(cell.iter().map(|note| TuneNote {
+        start: note.start + TICKS_IN_A_BAR,
+        ..*note
+    }));
+    notes
+}
+
+/// A stock close laid over a line's last notes in its second bar, in the octave whose first note of the close lies
+/// nearest the note before it, so that the line joins its close by step or a short move.
+fn laid_close(notes: &mut [TuneNote], close: &[i64]) {
+    let tail_first = notes
+        .iter()
+        .position(|note| note.start >= TICKS_IN_A_BAR)
+        .unwrap_or(notes.len());
+    let room = (notes.len() - tail_first).min(close.len());
+    let first = notes.len() - room;
+    let used = &close[close.len() - room..];
+    let before = first
+        .checked_sub(1)
+        .and_then(|place| notes.get(place))
+        .map(|note| note.step);
+    let home = home_near(before, used.first().copied().unwrap_or(0));
+    for (note, from_home) in notes[first..].iter_mut().zip(used) {
+        note.step = home + from_home;
+    }
+}
+
+/// The home note, in the octave that puts a step some distance above it nearest a step before it.
+fn home_near(before: Option<i64>, above_home: i64) -> i64 {
+    let home = home_step(HOME_DEGREE);
+    let Some(before) = before else {
+        return home;
+    };
+    [home - OCTAVE_STEPS, home, home + OCTAVE_STEPS]
+        .into_iter()
+        .min_by_key(|each| (each + above_home - before).abs())
+        .unwrap_or(home)
+}

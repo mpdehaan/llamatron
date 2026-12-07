@@ -9,13 +9,19 @@
 pub mod expectation;
 pub mod lines;
 pub mod motif;
+pub mod operations;
+pub mod plans;
 pub mod skeleton;
 pub mod stock;
 pub mod words;
+pub mod writer;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
+
+use crate::chorus_methods::expectation::ExpectationWriter;
+use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LINE_PLANS};
 
 /// A school's way of writing a chorus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,9 +52,20 @@ impl Method {
         match self {
             Method::MotifAndOperations => motif::chorus(chords, generator),
             Method::SkeletonThenDecoration => skeleton::chorus(chords, generator),
-            Method::ListenerExpectation => expectation::chorus(chords, generator),
+            Method::ListenerExpectation => expected_chorus(chords, generator),
             Method::StockFigures => stock::chorus(chords, generator),
             Method::WordsFirst => words::chorus(chords, generator),
         }
     }
+}
+
+/// A chorus by the expectation writer, to a line plan drawn among them all.
+fn expected_chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
+    let writer = ExpectationWriter::drawn(generator);
+    let request = ChorusRequest {
+        chords,
+        writer: &writer,
+        plan: *generator.choice(&LINE_PLANS),
+    };
+    written_chorus(&request, generator)
 }

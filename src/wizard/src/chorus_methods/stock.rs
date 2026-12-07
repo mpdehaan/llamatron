@@ -8,10 +8,10 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_music_theory::tune::TuneNote;
+use llamatron_music_theory::tune::{eighths, TuneNote};
 
 use crate::chorus_methods::lines::{chorus_of, home_step, open, settle_strong};
-use crate::subgenre::EIGHTHS_IN_A_BAR;
+use crate::subgenre::TICKS_IN_A_BAR;
 
 /// A figure of a bar: each note's start and length in eighths, and its degree of the scale, the major pentatonic's
 /// 1, 2, 3, 5 and 6.
@@ -69,19 +69,19 @@ fn drawn(generator: &mut MersenneTwister) -> &'static Figure {
 /// Two figures, the second in the line's second bar.
 fn joined(first: &Figure, second: &Figure) -> Vec<TuneNote> {
     let mut notes = notes_of(first, 0);
-    notes.extend(notes_of(second, EIGHTHS_IN_A_BAR));
+    notes.extend(notes_of(second, TICKS_IN_A_BAR));
     notes
 }
 
-/// A figure's notes in a bar starting at an eighth.
+/// A figure's notes in a bar starting at a tick.
 fn notes_of(figure: &Figure, bar_start: usize) -> Vec<TuneNote> {
     figure
         .rhythm
         .iter()
         .zip(figure.degrees)
         .map(|((start, length), degree)| TuneNote {
-            start: bar_start + start,
-            length: *length,
+            start: bar_start + eighths(*start),
+            length: eighths(*length),
             step: home_step(*degree),
         })
         .collect()

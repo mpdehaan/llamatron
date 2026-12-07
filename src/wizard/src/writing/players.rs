@@ -5,7 +5,7 @@
 //! chord's root, fifth, octave, power chord or triad, held or muted as the way writes it; the last chord is struck
 //! together and left to ring; and a line of notes, such as the solo, becomes the steps it plays.
 
-use llamatron_music_theory::tune::TuneNote;
+use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
 
 use crate::band::{Hit, Job, PlayerStyle, Tone, Way};
 use crate::subgenre::EIGHTHS_IN_A_BAR;
@@ -80,20 +80,24 @@ pub fn last_chord(style: &PlayerStyle) -> Figure {
     figure
 }
 
-/// A line of notes as the eighths of a number of bars, each note held through its length.
+/// A line of notes as the eighths of a number of bars, each note held through its length. A player's figure is a
+/// grid of eighths, so a note starting between eighths is left out.
 pub fn line_figure(notes: &[TuneNote], bars: usize, velocity: i64) -> Figure {
     let mut figure = Figure::silent(bars * EIGHTHS_IN_A_BAR);
     for note in notes {
+        if !note.start.is_multiple_of(TICKS_IN_AN_EIGHTH) {
+            continue;
+        }
         let stroke = Stroke {
             sound: Sound::Note {
                 degree: note.degree(),
                 octave: note.octave(),
             },
             velocity,
-            held: note.length.saturating_sub(1),
+            held: (note.length / TICKS_IN_AN_EIGHTH).saturating_sub(1),
             muted: false,
         };
-        if let Some(step) = figure.steps.get_mut(note.start) {
+        if let Some(step) = figure.steps.get_mut(note.start / TICKS_IN_AN_EIGHTH) {
             *step = Some(stroke);
         }
     }

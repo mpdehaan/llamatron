@@ -8,7 +8,7 @@ use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::numeral::{Numeral, I, IV, V, VI};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::units::PAIR;
-use llamatron_wizard::chorus_methods::lines::{LINES, LINE_EIGHTHS};
+use llamatron_wizard::chorus_methods::lines::{LINES, LINE_TICKS};
 use llamatron_wizard::chorus_methods::{Method, METHODS};
 
 const SEEDS: [i128; 2] = [1, 17];
@@ -19,6 +19,42 @@ fn written(method: Method, seed: i128) -> Vec<TuneNote> {
     method.chorus(&CHORDS, &mut MersenneTwister::new(Seed::Whole(seed)))
 }
 
+/// Over many choruses drawn from expectation, the share of leaps of a fourth or more whose next move, in the same line,
+/// turns back; a line's breath before the next line is not a move.
+fn share_of_leaps_turning_back(seeds: std::ops::Range<i128>) -> f64 {
+    let mut turned = Vec::new();
+    for seed in seeds {
+        let notes = written(Method::ListenerExpectation, seed);
+        turned.extend(notes.windows(PAIR + 1).filter_map(leap_turning));
+    }
+    let turns = turned.iter().filter(|each| **each).count();
+    turns as f64 / turned.len().max(1) as f64
+}
+
+/// For three notes in one line whose first move is a leap of a fourth or more, whether the next move turns back.
+fn leap_turning(three: &[TuneNote]) -> Option<bool> {
+    let leap = 3;
+    let [before, at, after] = three else {
+        return None;
+    };
+    let first = at.step - before.step;
+    let second = after.step - at.step;
+    let in_one_line = before.start / LINE_TICKS == after.start / LINE_TICKS;
+    (in_one_line && first.abs() >= leap).then_some(second != 0 && second.signum() != first.signum())
+}
+
+#[test]
+fn a_chorus_drawn_from_expectation_turns_back_after_most_leaps_but_not_all() {
+    let choruses = 200;
+    let seeds = 1..choruses;
+    let (least, most) = (0.55, 0.9);
+    let share = share_of_leaps_turning_back(seeds);
+    assert!(
+        (least..=most).contains(&share),
+        "leaps turning back: {share}"
+    );
+}
+
 /// Holds that a chorus's notes do not overlap, end inside its eight bars, and fill each of its lines.
 fn assert_fits(notes: &[TuneNote], label: &str) {
     for pair in notes.windows(PAIR) {
@@ -27,7 +63,7 @@ fn assert_fits(notes: &[TuneNote], label: &str) {
             "{label}: {pair:?}"
         );
     }
-    let chorus_end = LINES * LINE_EIGHTHS;
+    let chorus_end = LINES * LINE_TICKS;
     assert!(
         notes
             .last()
@@ -37,7 +73,7 @@ fn assert_fits(notes: &[TuneNote], label: &str) {
     for line in 0..LINES {
         let in_line = notes
             .iter()
-            .filter(|note| note.start / LINE_EIGHTHS == line)
+            .filter(|note| note.start / LINE_TICKS == line)
             .count();
         assert!(in_line > 0, "{label}, line {line}");
     }

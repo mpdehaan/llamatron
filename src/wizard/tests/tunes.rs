@@ -12,7 +12,7 @@ use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::pairs::lookup;
 use llamatron_wizard::chart::{Chart, Choices, Part, Section};
 use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::subgenre::EIGHTHS_IN_A_BAR;
+use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
 
 const SEEDS: [i64; 8] = [1, 2, 3, 5, 8, 13, 21, 34];
 /// The bars from a chorus's start to its second statement of the main idea.
@@ -41,7 +41,7 @@ fn sections_of(chart: &Chart, part: Part) -> Vec<&Section> {
         .collect()
 }
 
-/// The notes of a tune from an eighth on, as many as the main idea has, placed from that eighth.
+/// The notes of a tune from a tick on, as many as the main idea has, placed from that tick.
 #[cfg(test)]
 fn statement_at(tune: &[TuneNote], from: usize, count: usize) -> Vec<TuneNote> {
     tune.iter()
@@ -66,7 +66,7 @@ fn every_chorus_opens_with_the_main_idea_and_states_it_again_halfway() {
                 idea,
                 "seed {seed}"
             );
-            let halfway = SECOND_STATEMENT_BARS * EIGHTHS_IN_A_BAR;
+            let halfway = SECOND_STATEMENT_BARS * TICKS_IN_A_BAR;
             assert_eq!(
                 &statement_at(&chorus.tune, halfway, idea.len()),
                 idea,
@@ -119,7 +119,7 @@ fn the_main_ideas_long_note_stands_on_its_chord() {
         let chart = chart_of(seed);
         let chorus = sections_of(&chart, Part::Chorus)[0];
         let longest = longest_note(&chart.main_idea.notes).expect("a long note");
-        let chord = chorus.chords[longest.start / EIGHTHS_IN_A_BAR];
+        let chord = chorus.chords[longest.start / TICKS_IN_A_BAR];
         assert!(
             chord.tones_in_key().contains(&longest.degree()),
             "seed {seed}"
