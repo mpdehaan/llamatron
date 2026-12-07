@@ -41,6 +41,7 @@ use crate::genres::ways::{
     HORN_ANSWER_LATE, HORN_PUSH_TO_THREE, QUARTER, ROOT_AND_FIFTH_HALVES, ROOT_WITH_THE_KICK,
     TRIAD_HELD, TRIAD_OFFBEATS, TRIAD_QUARTERS, TWO_AND, VOICES_ANSWER,
 };
+use crate::grid::Grid;
 use crate::pre_chorus_styles::FUNK_AND_SOUL;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -331,6 +332,7 @@ pub static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Eighths,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

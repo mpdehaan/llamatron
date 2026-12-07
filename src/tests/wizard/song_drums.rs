@@ -31,12 +31,13 @@ const ONE_BEAT: usize = 2;
 const TWO_BEATS: usize = 4;
 /// The eighths of a bar on a beat.
 const EIGHTHS_IN_A_BEAT: usize = 2;
-/// The eighth of beat 3, the bars of a phrase, and the fewest bars of an intro that adds its pieces in layers.
-const BEAT_THREE: usize = 4;
+/// Beat 3 counted from 0, the bars of a phrase, and the fewest bars of an intro that adds its pieces in layers.
+const BEAT_THREE: usize = 2;
+/// The beats of a bar, and the steps of the stop's pickup at the bar's end.
+const BEATS_IN_A_BAR: usize = 4;
+const PICKUP_STEPS: usize = 2;
 const PHRASE_BARS: usize = 4;
 const LAYERED_INTRO_BARS: usize = 4;
-/// The stop's pickup: the snare's last two eighths.
-const PICKUP: [usize; 2] = [6, 7];
 
 /// A made song: its chart, and the set holding it.
 struct MadeSong {
@@ -78,6 +79,17 @@ fn arena_rock() -> &'static Subgenre {
     presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock")
 }
 
+/// The steps a bar of a pattern holds, by its step size: eight on eighths, twelve on triplets, sixteen on sixteenths.
+fn steps_in_a_bar(pattern: &Pattern) -> usize {
+    let step = pattern.step_size().expect("a drum pattern has a step size");
+    (step.denominator() / step.numerator()) as usize
+}
+
+/// The steps of a bar on each beat.
+fn beats_of(steps: usize) -> Vec<usize> {
+    (0..steps).step_by(steps / BEATS_IN_A_BAR).collect()
+}
+
 /// The steps of a pattern that sound.
 fn struck(pattern: &Pattern) -> Vec<usize> {
     (0..pattern.step_count() as usize)
@@ -87,7 +99,7 @@ fn struck(pattern: &Pattern) -> Vec<usize> {
 
 /// The steps of a section's last bar that sound in a pattern, counted from the bar's start.
 fn struck_in_last_bar(pattern: &Pattern, section: &Section) -> Vec<usize> {
-    let last_bar = (section.bars() - 1) * EIGHTHS_IN_A_BAR;
+    let last_bar = (section.bars() - 1) * steps_in_a_bar(pattern);
     struck(pattern)
         .into_iter()
         .filter(|step| *step >= last_bar)
@@ -226,7 +238,7 @@ fn a_song_ends_on_the_crash_the_snare_and_the_kick_after_a_full_bars_fill() {
         let kick = song
             .pattern_in(&scenes[before], MSG_WIZARD_KICK_TRACK)
             .expect("the kick plays before the ending");
-        let every_beat: Vec<usize> = (0..EIGHTHS_IN_A_BAR).step_by(EIGHTHS_IN_A_BEAT).collect();
+        let every_beat = beats_of(steps_in_a_bar(&kick));
         assert_eq!(
             struck_in_last_bar(&kick, section),
             every_beat,
@@ -250,6 +262,12 @@ fn songs_stopping_before_the_last_chorus() -> Vec<(MadeSong, usize)> {
     found
 }
 
+/// The stop's pickup: the snare's last two steps of the bar.
+fn pickup_of(song: &MadeSong, scene: &Scene) -> Option<Vec<usize>> {
+    let steps = steps_in_a_bar(&song.pattern_in(scene, MSG_WIZARD_SNARE_TRACK)?);
+    Some((steps - PICKUP_STEPS..steps).collect())
+}
+
 #[test]
 fn a_bridge_or_a_solo_stops_before_the_last_chorus() {
     let songs = songs_stopping_before_the_last_chorus();
@@ -270,7 +288,7 @@ fn a_bridge_or_a_solo_stops_before_the_last_chorus() {
         assert!(crash.contains(&0), "{name}: the crash lands the stop");
         assert_eq!(
             last_bar_of(MSG_WIZARD_SNARE_TRACK),
-            Some(PICKUP.to_vec()),
+            pickup_of(&song, scene),
             "{name}"
         );
         assert_eq!(
@@ -301,21 +319,28 @@ fn first_scenes_of(part: Part) -> Vec<(MadeSong, usize)> {
 /// The steps a track strikes in a scene's first bar.
 fn first_bar_of(song: &MadeSong, place: usize, track: &str) -> Vec<usize> {
     let scene = &song.scenes()[place];
-    let strokes = song
-        .pattern_in(scene, track)
-        .map(|pattern| struck(&pattern))
-        .unwrap_or_default();
-    strokes
+    let Some(pattern) = song.pattern_in(scene, track) else {
+        return Vec::new();
+    };
+    let steps = steps_in_a_bar(&pattern);
+    struck(&pattern)
         .into_iter()
-        .filter(|step| *step < EIGHTHS_IN_A_BAR)
+        .filter(|step| *step < steps)
         .collect()
+}
+
+/// The steps a bar of a scene's kick holds, eight where the kick plays nothing.
+fn steps_of_kick(song: &MadeSong, place: usize) -> usize {
+    let scene = &song.scenes()[place];
+    song.pattern_in(scene, MSG_WIZARD_KICK_TRACK)
+        .map_or(EIGHTHS_IN_A_BAR, |pattern| steps_in_a_bar(&pattern))
 }
 
 #[test]
 fn a_pre_chorus_builds_on_the_floor_tom_and_the_kick_on_every_beat_or_starts_with_the_drums_out() {
-    let every_beat: Vec<usize> = (0..EIGHTHS_IN_A_BAR).step_by(EIGHTHS_IN_A_BEAT).collect();
     for (song, place) in first_scenes_of(Part::PreChorus) {
         let name = song.chart.subgenre.name;
+        let every_beat = beats_of(steps_of_kick(&song, place));
         let kick = first_bar_of(&song, place, MSG_WIZARD_KICK_TRACK);
         if song.chart.pre_chorus_drums == PreChorusDrums::DropThenBuild {
             assert!(kick.is_empty(), "{name}: the drums drop out");
@@ -348,8 +373,9 @@ fn a_bridge_plays_half_time_the_snare_on_beat_three_alone() {
     for (song, place) in first_scenes_of(Part::Bridge) {
         let name = song.chart.subgenre.name;
         let snare = first_bar_of(&song, place, MSG_WIZARD_SNARE_TRACK);
+        let beat_three = beats_of(steps_of_kick(&song, place))[BEAT_THREE];
         assert!(
-            snare.is_empty() || snare == vec![BEAT_THREE],
+            snare.is_empty() || snare == vec![beat_three],
             "{name}: {snare:?}"
         );
         let kick = first_bar_of(&song, place, MSG_WIZARD_KICK_TRACK);
@@ -407,9 +433,10 @@ fn a_verse_of_eight_bars_lifts_its_fourth_with_an_open_hat() {
 
 /// The velocities a pattern strikes in a section's last bar, eighth by eighth, or None for an eighth it leaves silent.
 fn last_bar_velocities(pattern: &Pattern, section: &Section) -> Option<Vec<i64>> {
-    let last_bar = (section.bars() - 1) * EIGHTHS_IN_A_BAR;
+    let steps = steps_in_a_bar(pattern);
+    let last_bar = (section.bars() - 1) * steps;
     let velocities = pattern.row(Row::VELOCITY)?;
-    velocities[last_bar..last_bar + EIGHTHS_IN_A_BAR]
+    velocities[last_bar..last_bar + steps]
         .iter()
         .map(Data::as_i64)
         .collect()

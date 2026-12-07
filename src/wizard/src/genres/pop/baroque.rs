@@ -39,6 +39,7 @@ use crate::genres::ways::{
     ROOT_AND_FIFTH, ROOT_AND_FIFTH_SPACED, ROOT_HELD, THREE, TRIAD_HALVES, TRIAD_HELD,
     TRIAD_QUARTERS, TWO, WALKING_DOWN,
 };
+use crate::grid::Grid;
 use crate::pre_chorus_styles::SIXTIES_POP;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -346,6 +347,7 @@ pub static BAROQUE_PRESETS: Subgenre = Subgenre {
         band: Strength::None,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Eighths,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

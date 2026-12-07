@@ -6,7 +6,7 @@
 //! solos in a row, a boogie bass walking, and both hands on the shuffle, the ride over a snare between the beats, at
 //! 116 to 140 beats a minute, in major keys. The research note (genres/BLUES.md, "The Texas shuffle") gives the bass
 //! walking in quarters, the guitar on the upbeats with a heavy down-up stroke while muting, swung hard, the guitar
-//! forward; the swing is not written yet. Every state and share is judgment.
+//! forward. The band and the drums play on triplets, swung. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::file_format::AccompanimentStyle;
@@ -31,6 +31,7 @@ use crate::genres::strokes::{MUTED_UPBEATS, OFFBEAT_STABS, OFFBEAT_UPS, OFFBEAT_
 use crate::genres::ways::{
     BOOGIE_UP_AND_BACK, ROOT_AND_FIFTH_HALVES, ROOT_HELD, ROOT_QUARTERS, TRIAD_HELD,
 };
+use crate::grid::Grid;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -255,6 +256,7 @@ pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Triplets,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

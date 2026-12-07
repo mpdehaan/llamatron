@@ -39,6 +39,7 @@ use crate::genres::ways::{
     HORN_ANSWER_LATE, HORN_STAB_ON_ONE, ONE, ROOT_HELD, ROOT_QUARTERS, ROOT_WITH_THE_KICK,
     THREE_AND, TRIAD_HALVES, TRIAD_HELD, TRIAD_QUARTERS,
 };
+use crate::grid::Grid;
 use crate::pre_chorus_styles::FUNK_AND_SOUL;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -329,6 +330,7 @@ pub static SOUTHERN_SOUL_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
+    grid: Grid::Eighths,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

@@ -17,6 +17,7 @@ pub mod drums;
 pub mod energy;
 pub mod form;
 pub mod genres;
+pub mod grid;
 pub mod harmony;
 pub mod key_choice;
 pub mod main_idea;
