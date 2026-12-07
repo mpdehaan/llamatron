@@ -404,3 +404,31 @@ fn a_verse_of_eight_bars_lifts_its_fourth_with_an_open_hat() {
         );
     }
 }
+
+/// The velocities a pattern strikes in a section's last bar, eighth by eighth, or None for an eighth it leaves silent.
+fn last_bar_velocities(pattern: &Pattern, section: &Section) -> Option<Vec<i64>> {
+    let last_bar = (section.bars() - 1) * EIGHTHS_IN_A_BAR;
+    let velocities = pattern.row(Row::VELOCITY)?;
+    velocities[last_bar..last_bar + EIGHTHS_IN_A_BAR]
+        .iter()
+        .map(Data::as_i64)
+        .collect()
+}
+
+#[test]
+fn a_pre_chorus_ends_in_a_bar_of_snare_and_floor_tom_growing_louder() {
+    for (song, place) in first_scenes_of(Part::PreChorus) {
+        let name = song.chart.subgenre.name;
+        let section = &song.chart.sections[place];
+        let scene = &song.scenes()[place];
+        for track in [MSG_WIZARD_SNARE_TRACK, MSG_WIZARD_TOMS_TRACK] {
+            let pattern = song
+                .pattern_in(scene, track)
+                .expect("the fill strikes the track");
+            let velocities = last_bar_velocities(&pattern, section)
+                .unwrap_or_else(|| panic!("{name}: {track} on every eighth"));
+            let grows = velocities.is_sorted() && velocities.first() < velocities.last();
+            assert!(grows, "{name}: {track} {velocities:?}");
+        }
+    }
+}

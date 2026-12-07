@@ -703,7 +703,7 @@ fn loudness_between(before: &Section, after: &Section) -> Loudness {
 fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
     let size = join_after(chart, place)?.fill_size()?;
     Some(PlayedFill {
-        fill: Fill::at(scene),
+        fill: Fill::ending(chart.sections[place].part, scene),
         size,
     })
 }

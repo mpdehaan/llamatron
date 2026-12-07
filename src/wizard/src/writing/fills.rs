@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The fill that ends a section into the next (WIZ-26, WIZ-58), sized by the join (WIZ-26.17, WIZ-26.22, WIZ-26.24,
 //! from the drumming research's verified table and the drumming lessons): into the ending a full bar down the kit;
-//! into the last chorus a stop from a bridge or a solo, else a full bar; into any other chorus a beat, on beat 4, or two
+//! into the last chorus a stop from a bridge or a solo, else a full bar; from a pre-chorus into a chorus a full bar of
+//! the snare and the floor tom struck together on every eighth, growing louder; into any other chorus a beat, on beat 4, or two
 //! beats from a bridge or a solo; out of a chorus two beats into a bridge or a solo and none into a verse, the drop in
 //! loudness enough; elsewhere a beat where the music grows louder, else none. In the section's last bar each drum plays
 //! its groove until the fill, then the snare and the toms play it, growing louder, the kick keeping its stroke on the
@@ -33,6 +34,8 @@ const SNARE_INTO_TOMS_BAR: [KitPiece; EIGHTHS_IN_A_BAR] = [
 const DOWN_THE_TOMS_BAR: [KitPiece; EIGHTHS_IN_A_BAR] = [
     SNARE, SNARE, HIGH_TOM, HIGH_TOM, MIDDLE_TOM, MIDDLE_TOM, LOW_TOM, LOW_TOM,
 ];
+/// The pre-chorus's fill: the snare on every eighth, the floor tom struck with it.
+const SNARE_WITH_FLOOR_TOM: [KitPiece; EIGHTHS_IN_A_BAR] = [SNARE; EIGHTHS_IN_A_BAR];
 /// The eighths of a bar on a beat, where a full bar's kick strikes.
 const EIGHTHS_IN_A_BEAT: usize = 2;
 /// How hard the stop's crash and kick land, and the eighths and strengths of the snare's pickup after the silence.
@@ -98,6 +101,9 @@ impl Join {
         if self.from == Part::Chorus {
             return is_a_detour(self.to).then_some(FillSize::TwoBeats);
         }
+        if self.from == Part::PreChorus && self.to == Part::Chorus {
+            return Some(FillSize::OneBar);
+        }
         if self.arrival == Arrival::LastChorus {
             return Some(into_the_last_chorus_from(self.from));
         }
@@ -131,11 +137,13 @@ fn into_the_last_chorus_from(from: Part) -> FillSize {
     }
 }
 
-/// A fill the drums play into the next section.
+/// A fill the drums play into the next section: two that take turns, and the pre-chorus's own, the snare and the floor
+/// tom struck together on every eighth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fill {
     SnareIntoToms,
     DownTheToms,
+    SnareWithFloorTom,
 }
 
 const FILLS: [Fill; 2] = [Fill::SnareIntoToms, Fill::DownTheToms];
@@ -146,6 +154,15 @@ impl Fill {
         FILLS[place % FILLS.len()]
     }
 
+    /// The fill that ends a section of a part: the pre-chorus's own, else the two taking turns by the scene's place.
+    pub fn ending(part: Part, scene: usize) -> Fill {
+        if part == Part::PreChorus {
+            Fill::SnareWithFloorTom
+        } else {
+            Fill::at(scene)
+        }
+    }
+
     /// The pieces the fill strikes over a size's longest form: a bar for a fill of a bar, else two beats.
     fn pieces(self, size: FillSize) -> &'static [KitPiece] {
         let whole_bar = size.eighths() == EIGHTHS_IN_A_BAR;
@@ -154,7 +171,17 @@ impl Fill {
             Fill::SnareIntoToms => &SNARE_INTO_TOMS,
             Fill::DownTheToms if whole_bar => &DOWN_THE_TOMS_BAR,
             Fill::DownTheToms => &DOWN_THE_TOMS,
+            Fill::SnareWithFloorTom => &SNARE_WITH_FLOOR_TOM,
         }
+    }
+
+    /// The piece a track strikes on an eighth of the fill, counted in the fill's pieces, or None.
+    fn piece_on(self, track: DrumTrack, pieces: &[KitPiece], index: usize) -> Option<KitPiece> {
+        if self == Fill::SnareWithFloorTom {
+            return together(track);
+        }
+        let piece = pieces[index];
+        strikes(track, piece).then_some(piece)
     }
 }
 
@@ -212,8 +239,19 @@ fn stroke_at(
         return drives.then_some(Stroke::struck(Sound::Drum(KICK), strength));
     }
     let pieces = played.fill.pieces(played.size);
-    let piece = pieces[pieces.len() + place - EIGHTHS_IN_A_BAR];
-    strikes(track, piece).then_some(Stroke::struck(Sound::Drum(piece), strength))
+    let index = pieces.len() + place - EIGHTHS_IN_A_BAR;
+    let piece = played.fill.piece_on(track, pieces, index)?;
+    Some(Stroke::struck(Sound::Drum(piece), strength))
+}
+
+/// The piece a track strikes where the snare and the floor tom play together: the snare its own, the toms the floor
+/// tom, the rest nothing.
+fn together(track: DrumTrack) -> Option<KitPiece> {
+    match track {
+        DrumTrack::Snare => Some(SNARE),
+        DrumTrack::Toms => Some(LOW_TOM),
+        _ => None,
+    }
 }
 
 /// Whether a track strikes a piece of the kit in a fill: the snare its own, the toms theirs, the rest nothing.
