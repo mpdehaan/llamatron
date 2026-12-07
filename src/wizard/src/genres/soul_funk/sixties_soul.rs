@@ -38,6 +38,7 @@ use crate::genres::ways::{
     MELODIC_BUSY, MELODIC_BUSY_HIGH, ROOT_AND_FIFTH, ROOT_AND_FIFTH_SPACED, TRIAD_EIGHTHS,
     TRIAD_HELD, TRIAD_QUARTERS, VOICES_ANSWER,
 };
+use crate::pre_chorus_styles::FUNK_AND_SOUL;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -332,6 +333,7 @@ pub static SIXTIES_SOUL_PRESETS: Subgenre = Subgenre {
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::SameFigureThinner,
+    pre_chorus_tune: Some(&FUNK_AND_SOUL),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

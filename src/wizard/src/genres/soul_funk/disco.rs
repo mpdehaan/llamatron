@@ -37,6 +37,7 @@ use crate::genres::ways::{
     DOTTED_QUARTER, EIGHTH, FOUR, FOUR_AND, HALF, HIGH_TRIAD_HELD, ONE, ONE_AND, QUARTER,
     ROOT_HELD, ROOT_QUARTERS, THREE, THREE_AND, TRIAD_HALVES, TRIAD_HELD, TWO, TWO_AND,
 };
+use crate::pre_chorus_styles::LOOP_POP;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -361,6 +362,7 @@ pub static DISCO_PRESETS: Subgenre = Subgenre {
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::OppositeShape,
+    pre_chorus_tune: Some(&LOOP_POP),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Bass,

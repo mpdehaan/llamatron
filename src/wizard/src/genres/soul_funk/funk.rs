@@ -38,6 +38,7 @@ use crate::genres::ways::{
     HORN_STAB_ON_ONE, MELODIC_BUSY_HIGH, ONE, ONE_AND, ROOT_HELD, ROOT_WITH_THE_KICK, THREE,
     THREE_AND, TRIAD_HELD, TRIAD_OFFBEATS, TWO_AND,
 };
+use crate::pre_chorus_styles::FUNK_AND_SOUL;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -358,6 +359,7 @@ pub static FUNK_PRESETS: Subgenre = Subgenre {
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::SameFigureThinner,
+    pre_chorus_tune: Some(&FUNK_AND_SOUL),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Bass,

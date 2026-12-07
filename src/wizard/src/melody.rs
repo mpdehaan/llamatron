@@ -15,6 +15,8 @@ use crate::chorus_tune::ChorusTune;
 use crate::draws::{Draws, Source};
 use crate::main_idea::shape::nearest_tone;
 use crate::main_idea::MainIdea;
+use crate::pre_chorus_tune::PreChorusTune;
+use crate::song_tunes::SongTunes;
 use crate::subgenre::TICKS_IN_A_BAR;
 use crate::verse_tune::VerseTune;
 
@@ -54,25 +56,20 @@ pub struct TuneContext<'c> {
     pub chorus: Option<&'c ChorusTune>,
     /// The song's verse tune, written against its chorus, where it has one.
     pub verse: Option<&'c VerseTune>,
+    /// The song's pre-chorus tune, written from its verse and chorus, where it has one.
+    pub pre_chorus: Option<&'c PreChorusTune>,
 }
 
 impl<'c> TuneContext<'c> {
-    pub fn new(
-        main_idea: &'c MainIdea,
-        draws: &'c Draws,
-        chorus: Option<&'c ChorusTune>,
-    ) -> TuneContext<'c> {
+    /// The context of a song's main idea, draws and tunes.
+    pub fn new(main_idea: &'c MainIdea, draws: &'c Draws, tunes: &'c SongTunes) -> TuneContext<'c> {
         TuneContext {
             main_idea,
             draws,
-            chorus,
-            verse: None,
+            chorus: tunes.chorus.as_ref(),
+            verse: tunes.verse.as_ref(),
+            pre_chorus: tunes.pre_chorus.as_ref(),
         }
-    }
-
-    /// The context with the song's verse tune.
-    pub fn with_verse(self, verse: Option<&'c VerseTune>) -> TuneContext<'c> {
-        TuneContext { verse, ..self }
     }
 }
 
@@ -90,23 +87,36 @@ pub fn tune_of(part: Part, chords: &[Numeral], context: &TuneContext<'_>) -> Vec
         Part::Chorus => {
             main_tune_over(context, part, chords.len()).unwrap_or_else(|| chorus_tune(chords, idea))
         }
-        Part::Verse => main_tune_over(context, part, chords.len())
-            .or_else(|| {
-                context
-                    .verse
-                    .and_then(|verse| verse.over_bars(chords.len()))
-            })
-            .unwrap_or_else(|| reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK)),
-        Part::PreChorus => reciting_tune(
-            chords,
-            context,
-            Source::PreChorusTune,
-            PRE_CHORUS_UNDER_PEAK,
-        ),
+        Part::Verse => verse_tune_over(chords, context),
+        Part::PreChorus => pre_chorus_tune_over(chords, context),
         Part::Bridge => reciting_tune(chords, context, Source::BridgeTune, BRIDGE_UNDER_PEAK),
         Part::Solo => Vec::new(),
         Part::Ending => held_home(idea),
     }
+}
+
+/// A verse's tune: the song's main tune where it is the verse's, else its verse tune, else a reciting tune.
+fn verse_tune_over(chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
+    main_tune_over(context, Part::Verse, chords.len())
+        .or_else(|| {
+            context
+                .verse
+                .and_then(|verse| verse.over_bars(chords.len()))
+        })
+        .unwrap_or_else(|| reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK))
+}
+
+/// A pre-chorus's tune: the song's pre-chorus tune where it has one, else a reciting tune.
+fn pre_chorus_tune_over(chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
+    let Some(tune) = context.pre_chorus else {
+        return reciting_tune(
+            chords,
+            context,
+            Source::PreChorusTune,
+            PRE_CHORUS_UNDER_PEAK,
+        );
+    };
+    tune.over_bars(chords.len())
 }
 
 /// The song's main tune laid over a section of some bars, where it is laid over this part.

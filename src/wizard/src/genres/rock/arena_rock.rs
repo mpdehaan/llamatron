@@ -31,6 +31,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_RISING, HIGH_TRIAD_HELD, POWER_RINGING, ROOT_EIGHTHS_TO_OCTAVE,
     ROOT_HELD, ROOT_WITH_THE_KICK, TRIAD_HELD,
 };
+use crate::pre_chorus_styles::ROCK_ANTHEM;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -525,6 +526,7 @@ pub static ARENA_ROCK_PRESETS: Subgenre = Subgenre {
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::Nothing,
+    pre_chorus_tune: Some(&ROCK_ANTHEM),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

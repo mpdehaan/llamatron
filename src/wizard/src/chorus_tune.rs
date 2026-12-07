@@ -151,20 +151,10 @@ fn plan_of(frame: &ChorusFrame<'_>, part: Part, generator: &mut MersenneTwister)
     if frame.arrival == Arrival::FromTheVerse {
         return *plans.draw(generator);
     }
-    let arriving: Vec<(LinePlan, f64)> = plans
-        .entries()
-        .iter()
-        .filter(|share| ARRIVING_PLANS.contains(&share.value))
-        .map(|share| (share.value, share.weight))
-        .collect();
-    let weights: Vec<f64> = arriving.iter().map(|(_, weight)| *weight).collect();
-    if weights.is_empty() {
-        return LinePlan::HookEveryLine;
-    }
-    let place = generator.choices_places(weights.len(), Some(&weights), 1)[0];
-    arriving
-        .get(place)
-        .map_or(LinePlan::HookEveryLine, |(plan, _)| *plan)
+    plans
+        .draw_among(|plan| ARRIVING_PLANS.contains(plan), generator)
+        .copied()
+        .unwrap_or(LinePlan::HookEveryLine)
 }
 
 /// One line of the tune, its notes placed from the line's start.

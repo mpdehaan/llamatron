@@ -29,6 +29,7 @@ use crate::genres::ways::{
     ANSWER_FALLING, ANSWER_RISING, POWER_RINGING, ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD,
     ROOT_WITH_THE_KICK,
 };
+use crate::pre_chorus_styles::RIFF_ROCK;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
@@ -290,6 +291,7 @@ pub static HARD_ROCK_PRESETS: Subgenre = Subgenre {
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::SameFigureThinner,
+    pre_chorus_tune: Some(&RIFF_ROCK),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Chords,

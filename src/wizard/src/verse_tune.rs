@@ -13,11 +13,11 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE};
-use llamatron_music_theory::tune::{degree_of, eighths, TuneNote, TICKS_IN_AN_EIGHTH};
+use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
 
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_TICKS, STRONG_BEAT_TICKS};
 use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LinePlan};
-use crate::chorus_methods::writer::{rhythm_of, NewNotes, Rhythm, Writer};
+use crate::chorus_methods::writer::{rhythm_of, split_long, NewNotes, Rhythm, Writer};
 use crate::chorus_tune::{Arrival, ChorusTune};
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -25,8 +25,6 @@ use crate::subgenre::TICKS_IN_A_BAR;
 const UNDER_THE_CHORUS: i64 = 2;
 /// How much busier the verse is than the chorus, in notes a bar, at the least.
 const BUSIER_BY: f64 = 1.3;
-/// The shortest note the verse's rhythm splits in two: a quarter.
-const SPLITTABLE: usize = eighths(2);
 /// How many times the rhythm's longer notes may be split to make it busy enough.
 const MOST_SPLITS: usize = 3;
 /// The degree a verse hands off on where a step from the chorus's first strong note will not do, and the home note it
@@ -120,22 +118,6 @@ fn verse_rhythm(hook: &[TuneNote], chorus_notes: usize) -> Rhythm {
         );
     }
     rhythm
-}
-
-/// A rhythm with each note of a quarter or longer split in two on the eighth grid: the first part the most whole eighths
-/// up to half the note, so that a dotted quarter becomes an eighth and a quarter.
-fn split_long(rhythm: &[(usize, usize)]) -> Rhythm {
-    let mut split = Vec::new();
-    for (start, length) in rhythm {
-        if *length < SPLITTABLE {
-            split.push((*start, *length));
-            continue;
-        }
-        let first = (length / 2 / TICKS_IN_AN_EIGHTH).max(1) * TICKS_IN_AN_EIGHTH;
-        split.push((*start, first));
-        split.push((start + first, length - first));
-    }
-    split
 }
 
 /// How the verse hands off to its chorus: the chorus, how it is reached, and the verse's ceiling.

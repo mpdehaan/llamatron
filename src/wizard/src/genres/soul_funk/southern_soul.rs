@@ -38,6 +38,7 @@ use crate::genres::ways::{
     HORN_ANSWER_LATE, HORN_STAB_ON_ONE, ONE, ROOT_HELD, ROOT_QUARTERS, ROOT_WITH_THE_KICK,
     THREE_AND, TRIAD_HALVES, TRIAD_HELD, TRIAD_QUARTERS,
 };
+use crate::pre_chorus_styles::FUNK_AND_SOUL;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -318,6 +319,7 @@ pub static SOUTHERN_SOUL_PRESETS: Subgenre = Subgenre {
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::RhythmEcho,
+    pre_chorus_tune: Some(&FUNK_AND_SOUL),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),
