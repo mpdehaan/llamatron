@@ -109,3 +109,4 @@ When a question waits on the user, do synth work that needs no mockup.
 - SYN-143 Drive's Fold anti-aliased in closed form.
 - OTH-107 Each component's strings its own.
 - OTH-108 The importer through the model's API; OTH-109 The file format only behind the API.
+- GEN-24 A note pushed before its clip's start (discussed with the user first).
