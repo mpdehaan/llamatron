@@ -13,9 +13,8 @@ use llamatron_strings::song_wizard::{
 };
 
 use crate::drums::{Drum, DrumBar, DrumStyle, DrumTrack, DRUM_TRACKS};
-use crate::subgenre::EIGHTHS_IN_A_BAR;
-use crate::touch::Beats;
 use crate::writing::figure::{Figure, Sound, Stroke};
+use crate::writing::section_drums::SectionBar;
 
 /// How hard the crash lands a section.
 const CRASH_HIT: i64 = 112;
@@ -70,21 +69,7 @@ fn strikes_on(bar: &DrumBar, track: DrumTrack) -> bool {
 
 /// A drum bar's strokes on one track, as a bar of eighths.
 pub fn groove_on(bar: &DrumBar, track: DrumTrack) -> Figure {
-    let mut figure = Figure::silent(EIGHTHS_IN_A_BAR);
-    let pieces = bar.pieces();
-    for (drum, beats) in pieces.iter().filter(|(drum, _)| drum.track() == track) {
-        strike(&mut figure, *drum, beats);
-    }
-    figure
-}
-
-/// A piece struck on its eighths of a bar.
-fn strike(figure: &mut Figure, drum: Drum, beats: &Beats) {
-    for (place, touch) in beats.iter().enumerate() {
-        if let Some(touch) = touch {
-            figure.steps[place] = Some(Stroke::struck(Sound::Drum(drum.piece()), touch.velocity()));
-        }
-    }
+    SectionBar::of(bar).on_track(track)
 }
 
 /// The crash on a section's first beat.

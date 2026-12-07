@@ -17,6 +17,7 @@ pub mod keys_band;
 pub mod kit;
 pub mod phrasing;
 pub mod players;
+pub(crate) mod section_drums;
 pub mod timing;
 pub mod tune;
 
@@ -56,6 +57,7 @@ use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
 use crate::writing::phrasing::tune_phrasing;
 use crate::writing::players::{hits_figure, last_chord, line_figure, way_figure};
+use crate::writing::section_drums::DrumShape;
 use crate::writing::timing::{drum_lean, timing_for};
 use crate::writing::tune::tune_pattern;
 
@@ -391,18 +393,21 @@ impl SongWriter<'_> {
         if section.part == Part::Ending {
             return self.put_last_hit(spot);
         }
-        let crashes = crashes(self.chart, place);
+        let shape = DrumShape::of(section, self.chart.pre_chorus_drums);
         let drums = &self.chart.subgenre.drums;
         let state = drums.state_at(section.energy);
-        let fill = fill_after(self.chart, place, spot.index);
+        let section_bars = shape.bars_of(drums.bar_in(state), section.bars());
+        let ending = SectionEnds {
+            fill: fill_after(self.chart, place, spot.index),
+            crashes: crashes(self.chart, place, shape),
+        };
         for track in self.drum_tracks.clone() {
-            let groove = groove_on(drums.bar_in(state), track);
             let played = PlayedGroove {
                 track,
-                groove,
+                groove: groove_on(drums.bar_in(state), track),
                 state,
-                bars: section.bars(),
-                ending: SectionEnds { fill, crashes },
+                bars: section_bars.iter().map(|bar| bar.on_track(track)).collect(),
+                ending,
             };
             self.put_groove(spot, played)?;
         }
@@ -424,7 +429,7 @@ impl SongWriter<'_> {
             kind: TrackKind::Drum,
             wanted: state_pattern_name(track.track_name(), played.state),
             figure: played.groove,
-            repeat: played.bars as i64,
+            repeat: played.bars.len() as i64,
             state: None,
         };
         self.put_shared(spot, &plan, &[])
@@ -513,43 +518,50 @@ struct OwnClip<'o> {
     pattern: Pattern,
 }
 
-/// A drum track's groove in a section: the track, the bar it strikes, the drummer's state and the section's bars.
+/// A drum track's groove in a section: the track, the state's bar it strikes, the drummer's state, and each bar it
+/// strikes as the section's shape plays it.
 struct PlayedGroove {
     track: DrumTrack,
     groove: Figure,
     state: State,
-    bars: usize,
+    bars: Vec<Figure>,
     ending: SectionEnds,
 }
 
 impl PlayedGroove {
-    /// The groove through the section as a figure of its own, where its first bar opens on the crash, the riding
-    /// cymbal giving the crash its first stroke, or its last bar ends in a fill; None where the shared groove plays
-    /// unchanged.
+    /// The groove through the section as a figure of its own, where the section's shape changes a bar, its first bar
+    /// opens on the crash, the riding cymbal giving the crash its first stroke, or its last bar ends in a fill; None
+    /// where the shared groove plays unchanged.
     fn own_figure(&self) -> Option<Figure> {
+        let (first, last) = (self.bars.first()?, self.bars.last()?);
         let fill = self
             .ending
             .fill
-            .and_then(|fill| fill_bar(self.track, &self.groove, fill));
-        let opening = self.opening();
-        if fill.is_none() && opening.is_none() {
+            .and_then(|fill| fill_bar(self.track, last, fill));
+        let opening = self.opening(first);
+        let shaped = self.bars.iter().any(|bar| *bar != self.groove);
+        if !shaped && fill.is_none() && opening.is_none() {
             return None;
         }
-        Some(
-            self.groove
-                .as_section(self.bars, opening.as_ref(), fill.as_ref()),
-        )
+        let mut bars = self.bars.clone();
+        if let Some(opening) = opening {
+            bars[0] = opening;
+        }
+        if let (Some(fill), Some(ending)) = (fill, bars.last_mut()) {
+            *ending = fill;
+        }
+        Some(Figure::joined(&bars))
     }
 
     /// The section's first bar where it opens on the crash: the crash itself on the crash's track, the groove resting
     /// on its first eighth on the riding cymbal's; None elsewhere, or where the section has no crash.
-    fn opening(&self) -> Option<Figure> {
+    fn opening(&self, first: &Figure) -> Option<Figure> {
         if self.ending.crashes == Crash::None {
             return None;
         }
         match self.track {
             DrumTrack::Crash => Some(crash()),
-            DrumTrack::Hats | DrumTrack::Ride => Some(self.groove.with_rest_at(0)),
+            DrumTrack::Hats | DrumTrack::Ride => Some(first.with_rest_at(0)),
             _ => None,
         }
     }
@@ -657,9 +669,15 @@ fn instrument_of(member: &BandMember) -> Instrument {
     Instrument::general_midi(Some(sound))
 }
 
-/// Whether a section lifts the song, so that the drums land it with the crash: a chorus, a solo, or a section louder
-/// than the one before it.
-fn crashes(chart: &Chart, place: usize) -> Crash {
+/// Whether a section lifts the song, so that the drums land it with the crash: a chorus, a solo, a half-time bridge
+/// (WIZ-26.24), or a section louder than the one before it; never a section that opens with the drums out.
+fn crashes(chart: &Chart, place: usize, shape: DrumShape) -> Crash {
+    if shape.opens_silent() {
+        return Crash::None;
+    }
+    if shape == DrumShape::HalfTime {
+        return Crash::OnTheOne;
+    }
     let section = &chart.sections[place];
     let loudness = place.checked_sub(1).map_or(Loudness::Level, |before| {
         loudness_between(&chart.sections[before], section)

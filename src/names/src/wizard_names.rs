@@ -21,6 +21,7 @@ impl SourceWord {
     pub const RIFF: &'static str = "riff";
     pub const PRE_CHORUS_LOOP: &'static str = "pre-chorus loop";
     pub const PRE_CHORUS_CHANCE: &'static str = "pre-chorus chance";
+    pub const DRUM_DROP: &'static str = "drum drop";
     pub const BRIDGE_LOOP: &'static str = "bridge loop";
     pub const PRE_CHORUS_TUNE: &'static str = "pre-chorus tune";
     pub const BRIDGE_TUNE: &'static str = "bridge tune";
