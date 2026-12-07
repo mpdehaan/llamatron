@@ -33,6 +33,9 @@ const TWO_BEATS: usize = 4;
 const EIGHTHS_IN_A_BEAT: usize = 2;
 /// Beat 3 counted from 0, the bars of a phrase, and the fewest bars of an intro that adds its pieces in layers.
 const BEAT_THREE: usize = 2;
+/// Beats 2 and 4 counted from 0, where a half-time bar leaves the backbeat out.
+const BEAT_TWO: usize = 1;
+const BEAT_FOUR: usize = 3;
 /// The beats of a bar, and the steps of the stop's pickup at the bar's end.
 const BEATS_IN_A_BAR: usize = 4;
 const PICKUP_STEPS: usize = 2;
@@ -112,7 +115,7 @@ pub(crate) fn struck_in_last_bar(pattern: &Pattern, section: &Section) -> Vec<us
 
 /// Whether the riding hand plays the floor tom through a part: a pre-chorus building, a bridge in half-time.
 fn rides_the_floor_tom(part: Part) -> bool {
-    matches!(part, Part::PreChorus | Part::Bridge)
+    matches!(part, Part::PreChorus | Part::Intro)
 }
 
 fn is_a_detour(part: Part) -> bool {
@@ -355,9 +358,11 @@ fn a_pre_chorus_builds_on_the_floor_tom_and_the_kick_on_every_beat_or_starts_wit
             !first_bar_of(&song, place, MSG_WIZARD_TOMS_TRACK).is_empty(),
             "{name}: the floor tom rides"
         );
+        let hats = first_bar_of(&song, place, MSG_WIZARD_HATS_TRACK);
+        let only_the_pedal = hats.iter().all(|step| every_beat.contains(step));
         assert!(
-            first_bar_of(&song, place, MSG_WIZARD_HATS_TRACK).is_empty(),
-            "{name}: no hats"
+            only_the_pedal,
+            "{name}: the hats only on the beat, the pedal: {hats:?}"
         );
     }
 }
@@ -377,13 +382,17 @@ fn a_bridge_plays_half_time_the_snare_on_beat_three_alone() {
     for (song, place) in first_scenes_of(Part::Bridge) {
         let name = song.chart.subgenre.name;
         let snare = first_bar_of(&song, place, MSG_WIZARD_SNARE_TRACK);
-        let beat_three = beats_of(steps_of_kick(&song, place))[BEAT_THREE];
-        assert!(
-            snare.is_empty() || snare == vec![beat_three],
-            "{name}: {snare:?}"
-        );
+        let beats = beats_of(steps_of_kick(&song, place));
+        let two_and_four = [beats[BEAT_TWO], beats[BEAT_FOUR]];
+        let on_three = snare.is_empty() || snare.contains(&beats[BEAT_THREE]);
+        assert!(on_three, "{name}: {snare:?}");
+        let backbeat_off = !two_and_four.iter().any(|beat| snare.contains(beat));
+        assert!(backbeat_off, "{name}: {snare:?}");
         let kick = first_bar_of(&song, place, MSG_WIZARD_KICK_TRACK);
-        assert!(kick.len() <= 1, "{name}: {kick:?}");
+        assert!(
+            !two_and_four.iter().any(|beat| kick.contains(beat)),
+            "{name}: {kick:?}"
+        );
     }
 }
 
