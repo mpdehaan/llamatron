@@ -247,6 +247,61 @@ fn assert_walks(grid: &Grid, played: &Played, chart: &Chart) -> usize {
     stepped
 }
 
+/// Holds that a player's clip in a scene sounds, in every bar it strikes a note, the root of the bar's chord in the
+/// `CHORDS` guide; the number of bars held.
+fn assert_sounds_roots(grid: &Grid, scene: usize, track: &str, bars: usize) -> usize {
+    let roots = chord_roots(grid, scene, bars);
+    let line = heard_in(grid, scene, track);
+    let mut held = 0;
+    for (bar, root) in roots.iter().enumerate() {
+        let notes = in_bar(&line, bar);
+        if notes.is_empty() {
+            continue;
+        }
+        let classes: Vec<i64> = notes
+            .iter()
+            .flat_map(|(_, pitches)| pitches.iter().map(|pitch| pitch_class(*pitch)))
+            .collect();
+        assert!(
+            classes.contains(root),
+            "{track}, scene {scene}, bar {bar}: {classes:?} without {root}"
+        );
+        held += 1;
+    }
+    held
+}
+
+/// Whether a member plays a section through an Accompaniment: a guitarist's strokes, or a keys/band style.
+fn accompanies(member: &BandMember, section: &Section) -> bool {
+    matches!(member.style.accompaniment, Accompaniment::Guitar(_))
+        || style_in(member, section).is_some()
+}
+
+/// Holds that every player who plays through an Accompaniment in a subgenre's song from a seed sounds each bar's
+/// chord root, outside the solos and the ending; the bars held.
+fn roots_held(subgenre: &'static Subgenre, seed: i64) -> usize {
+    let (chart, set) = made(subgenre, seed);
+    let grid = rendered(&set);
+    let mut held = 0;
+    for (scene, section) in chart.sections.iter().enumerate() {
+        if matches!(section.part, Part::Solo | Part::Ending) {
+            continue;
+        }
+        for (place, member) in chart.band.iter().enumerate() {
+            if chart.plays(place, section) && accompanies(member, section) {
+                held += assert_sounds_roots(&grid, scene, member.style.track, section.bars());
+            }
+        }
+    }
+    held
+}
+
+#[test]
+fn every_player_through_an_accompaniment_sounds_each_bars_chord_root() {
+    let held = summed_over_subgenres(roots_held);
+    assert!(held > 0, "no player plays through an Accompaniment");
+}
+
 #[test]
 fn every_walking_bass_steps_quarter_by_quarter_into_each_next_chords_root() {
     let stepped = summed_over_subgenres(walking_steps_held);
