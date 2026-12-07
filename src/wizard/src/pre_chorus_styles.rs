@@ -1,0 +1,105 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The ways of writing a pre-chorus by family of styles, from the pre-chorus research's table by genre: the plans most
+//! likely first, where the cell comes from, and whether the last note is held or cut. Every weight is judgment, to be
+//! tuned by ear. The blues and the twelve-bar styles have none: their twelve bars hold their own turn.
+
+use crate::pre_chorus_tune::{CellSource, PreChorusEnding, PreChorusPlan, PreChorusStyle};
+use crate::shares::{share, Share, Shares};
+
+static LOOP_POP_PLANS: [Share<PreChorusPlan>; 3] = [
+    share(PreChorusPlan::LongRisingNotes, 45.0),
+    share(PreChorusPlan::ShortShortLong, 35.0),
+    share(PreChorusPlan::ClimbingSteps, 20.0),
+];
+static SIXTIES_POP_PLANS: [Share<PreChorusPlan>; 2] = [
+    share(PreChorusPlan::ShortShortLong, 60.0),
+    share(PreChorusPlan::LineAndLineRaised, 40.0),
+];
+static ROCK_ANTHEM_PLANS: [Share<PreChorusPlan>; 3] = [
+    share(PreChorusPlan::ClimbingSteps, 45.0),
+    share(PreChorusPlan::OneNoteTightening, 30.0),
+    share(PreChorusPlan::ShortShortLong, 25.0),
+];
+static RIFF_ROCK_PLANS: [Share<PreChorusPlan>; 3] = [
+    share(PreChorusPlan::OneNoteTightening, 45.0),
+    share(PreChorusPlan::ClimbingSteps, 35.0),
+    share(PreChorusPlan::ShortShortLong, 20.0),
+];
+static POP_PUNK_PLANS: [Share<PreChorusPlan>; 2] = [
+    share(PreChorusPlan::LongRisingNotes, 55.0),
+    share(PreChorusPlan::ClimbingSteps, 45.0),
+];
+static BALLAD_PLANS: [Share<PreChorusPlan>; 3] = [
+    share(PreChorusPlan::LineAndLineRaised, 45.0),
+    share(PreChorusPlan::ShortShortLong, 35.0),
+    share(PreChorusPlan::LongRisingNotes, 20.0),
+];
+static FUNK_AND_SOUL_PLANS: [Share<PreChorusPlan>; 2] = [
+    share(PreChorusPlan::OneNoteTightening, 60.0),
+    share(PreChorusPlan::LineAndLineRaised, 40.0),
+];
+
+static NEW_CELLS: [Share<CellSource>; 1] = [share(CellSource::New, 100.0)];
+static VERSES_TAIL_CELLS: [Share<CellSource>; 2] = [
+    share(CellSource::VersesTail, 60.0),
+    share(CellSource::New, 40.0),
+];
+static NEW_OR_VERSES_TAIL_CELLS: [Share<CellSource>; 2] = [
+    share(CellSource::New, 50.0),
+    share(CellSource::VersesTail, 50.0),
+];
+static BAND_FIGURE_CELLS: [Share<CellSource>; 2] = [
+    share(CellSource::BandFigure, 70.0),
+    share(CellSource::New, 30.0),
+];
+
+/// Pop on a loop: usually the calmest section, long rising notes over a band that thins and rebuilds, cut short.
+pub static LOOP_POP: PreChorusStyle = PreChorusStyle {
+    plans: Shares::new(&LOOP_POP_PLANS),
+    cells: Shares::new(&NEW_CELLS),
+    ending: PreChorusEnding::Cut,
+};
+
+/// 1960s pop: the old verse's departure, newly separate, its cell from the verse's tail, its last note held.
+pub static SIXTIES_POP: PreChorusStyle = PreChorusStyle {
+    plans: Shares::new(&SIXTIES_POP_PLANS),
+    cells: Shares::new(&VERSES_TAIL_CELLS),
+    ending: PreChorusEnding::Held,
+};
+
+/// The rock anthem: climbing steps or one note tightening, a long high note held under the chorus.
+pub static ROCK_ANTHEM: PreChorusStyle = PreChorusStyle {
+    plans: Shares::new(&ROCK_ANTHEM_PLANS),
+    cells: Shares::new(&NEW_OR_VERSES_TAIL_CELLS),
+    ending: PreChorusEnding::Held,
+};
+
+/// Riff-led rock: the cell doubles the riff's rhythm, one note tightening over the moving chords.
+pub static RIFF_ROCK: PreChorusStyle = PreChorusStyle {
+    plans: Shares::new(&RIFF_ROCK_PLANS),
+    cells: Shares::new(&BAND_FIGURE_CELLS),
+    ending: PreChorusEnding::Held,
+};
+
+/// Pop punk: after a busy verse it pulls back to long notes, then a fill into the chorus, cut short.
+pub static POP_PUNK: PreChorusStyle = PreChorusStyle {
+    plans: Shares::new(&POP_PUNK_PLANS),
+    cells: Shares::new(&NEW_CELLS),
+    ending: PreChorusEnding::Cut,
+};
+
+/// The ballad: the gentlest climb, a line and the line raised, its last note held.
+pub static BALLAD: PreChorusStyle = PreChorusStyle {
+    plans: Shares::new(&BALLAD_PLANS),
+    cells: Shares::new(&VERSES_TAIL_CELLS),
+    ending: PreChorusEnding::Held,
+};
+
+/// Funk and soul: rarely a tune; where it is one, one note tightening on the band's figure, cut short.
+pub static FUNK_AND_SOUL: PreChorusStyle = PreChorusStyle {
+    plans: Shares::new(&FUNK_AND_SOUL_PLANS),
+    cells: Shares::new(&BAND_FIGURE_CELLS),
+    ending: PreChorusEnding::Cut,
+};

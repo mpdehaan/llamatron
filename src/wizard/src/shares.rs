@@ -40,6 +40,26 @@ impl<T> Shares<T> {
         &self.entries[place].value
     }
 
+    /// One choice drawn by weight from those allowed; None where none is.
+    pub fn draw_among(
+        &self,
+        is_allowed: impl Fn(&T) -> bool,
+        generator: &mut MersenneTwister,
+    ) -> Option<&'static T> {
+        let allowed: Vec<&'static Share<T>> = self
+            .entries
+            .iter()
+            .filter(|share| is_allowed(&share.value))
+            .collect();
+        let weights: Vec<f64> = allowed.iter().map(|share| share.weight).collect();
+        if weights.is_empty() {
+            return None;
+        }
+        let drawn = generator.choices_places(weights.len(), Some(&weights), 1);
+        let place = drawn.first().copied().unwrap_or(0);
+        Some(&allowed[place].value)
+    }
+
     /// How many equally likely choices the list is worth.
     pub fn effective_number(&self) -> f64 {
         let total: f64 = self.entries.iter().map(|share| share.weight).sum();

@@ -30,6 +30,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, HIGH_TRIAD_HELD, ROOT_AND_FIFTH, ROOT_FIFTH_TO_OCTAVE, ROOT_HELD,
     TRIAD_HELD, VOICES_ANSWER,
 };
+use crate::pre_chorus_styles::SIXTIES_POP;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -310,6 +311,7 @@ pub static FOLK_ROCK_PRESETS: Subgenre = Subgenre {
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::RhythmEcho,
+    pre_chorus_tune: Some(&SIXTIES_POP),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

@@ -36,6 +36,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_RISING, HIGH_TRIAD_HELD, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE,
     ROOT_QUARTERS, ROOT_WITH_THE_KICK, TRIAD_HELD, TRIAD_OFFBEATS, TRIAD_QUARTERS, VOICES_ANSWER,
 };
+use crate::pre_chorus_styles::SIXTIES_POP;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -314,6 +315,7 @@ pub static BUBBLEGUM_PRESETS: Subgenre = Subgenre {
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::SameFigureThinner,
+    pre_chorus_tune: Some(&SIXTIES_POP),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

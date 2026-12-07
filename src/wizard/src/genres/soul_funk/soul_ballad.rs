@@ -41,6 +41,7 @@ use crate::genres::ways::{
     ANSWER_AT_THE_END, ANSWER_RISING, EIGHTH, FOUR, FOUR_AND, HALF, HIGH_TRIAD_HELD, ONE, QUARTER,
     ROOT_AND_FIFTH_HALVES, ROOT_HELD, ROOT_QUARTERS, THREE, TRIAD_HALVES, TRIAD_HELD,
 };
+use crate::pre_chorus_styles::BALLAD;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -339,6 +340,7 @@ pub static SOUL_BALLAD_PRESETS: Subgenre = Subgenre {
     refrain_plans: Shares::new(&REFRAIN_PLANS),
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::RhythmEcho,
+    pre_chorus_tune: Some(&BALLAD),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

@@ -130,6 +130,7 @@ fn control_trial(seed: i64, chords: &[Numeral]) -> Trial {
         draws: &draws,
         chorus: None,
         verse: None,
+        pre_chorus: None,
     };
     Trial {
         tune: tune_of(Part::Chorus, chords, &context),
