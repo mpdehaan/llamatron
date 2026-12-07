@@ -218,6 +218,7 @@ pub const MSG_LOOP_SONG_WHAT: &str = "loop song";
 pub const MSG_STOP_WHAT: &str = "stop";
 pub const MSG_STOP_CLIP_WHAT: &str = "stop clip";
 pub const MSG_LISTEN_WHAT: &str = "listen";
+pub const MSG_LISTEN_WITH_BAND_WHAT: &str = "listen with band";
 pub const MSG_TYPE_NOTE_WHAT: &str = "type a note";
 pub const MSG_GROUP_WHAT: &str = "group";
 pub const MSG_NEW_PATTERN_WHAT: &str = "new pattern";

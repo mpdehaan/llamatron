@@ -250,6 +250,8 @@ pub const MSG_CUT_TRACK: &str = "cut track ({name}): P pastes it before the trac
 pub const MSG_CUT_CLIP: &str = "cut clip ({name}): P pastes it into the empty cell under the cursor, ESC lets go";
 /// What the song wizard's Another Take and Apply did.
 pub const MSG_WIZARD_ANOTHER_TAKE: &str = "drew another take";
+pub const MSG_WIZARD_LISTENING_ALONE: &str = "listening to the {part} tune alone";
+pub const MSG_WIZARD_LISTENING_WITH_BAND: &str = "listening to the {part} with the band";
 pub const MSG_WIZARD_SONG_ADDED: &str = "added song ({name})";
 pub const MSG_WIZARD_SECTION_ADDED: &str = "added section ({name})";
 pub const MSG_WIZARD_SECTION_COPIED: &str = "copied section ({name})";

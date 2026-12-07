@@ -256,6 +256,7 @@ pub const MSG_WIZARD_APPLY_REMARK: &str = "writes the song as one undo step, the
 /// The Composition tab's nodes, choices and reports: each chain node's panel, and the line nodes under the chorus and
 /// the verse.
 pub const MSG_WIZARD_CHORUS_NODE: &str = "Chorus";
+pub const MSG_WIZARD_WITH_BAND_BUTTON: &str = "Listen With Band";
 pub const MSG_WIZARD_VERSE_NODE: &str = "Verse";
 pub const MSG_WIZARD_PRE_CHORUS_NODE: &str = "Pre-chorus";
 pub const MSG_WIZARD_LINE_NODE: &str = "line {number}";

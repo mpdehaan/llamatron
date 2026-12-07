@@ -19,6 +19,7 @@ use llamatron_wizard::composition::{Composition, TuneNode};
 use llamatron_wizard::pre_chorus_tune::{PreChorusPlan, PRE_CHORUS_PLANS};
 use llamatron_wizard::verse_tune::Thread;
 
+use super::composition_listening::{listen_button, Hearing, Listened};
 use super::composition_names::{
     ending_name, operation_name, plan_name, pre_chorus_plan_name, role_name, thread_name,
     writer_name, THREADS, WRITERS,
@@ -35,6 +36,7 @@ use crate::widgets::controls::from_above::Above;
 /// What the Composition tab shows: the page's state, the chart of the song as chosen, and the chart of what the
 /// subgenre would draw for the tab's choices.
 pub(super) struct CompositionView<'a> {
+    pub(super) app: &'a App,
     pub(super) state: &'a SharedState,
     pub(super) chart: &'a Chart,
     pub(super) drawn: &'a Chart,
@@ -102,9 +104,8 @@ pub(super) fn chords_panel(chart: &Chart) -> TabColumn {
 /// Another Take on a node of the chain.
 fn another_take_button(state: &SharedState, node: TuneNode) -> Field {
     let pressed = state.clone();
-    Field::button(
+    Field::bracketed_button(
         labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON,
-        "",
         legends::MSG_ANOTHER_TAKE_WHAT,
     )
     .on_press(move |app| draw_another_take(app, &pressed, node))
@@ -113,6 +114,16 @@ fn another_take_button(state: &SharedState, node: TuneNode) -> Field {
 fn draw_another_take(app: &mut App, state: &SharedState, node: TuneNode) {
     state.borrow_mut().draw_another_take(node);
     app.say(messages::MSG_WIZARD_ANOTHER_TAKE);
+}
+
+/// Listen and Listen With Band for a kind of section, then Another Take on its node where it has one.
+fn buttons(view: &CompositionView<'_>, part: Part, node: Option<TuneNode>) -> Vec<Field> {
+    let mut fields: Vec<Field> = [Hearing::Alone, Hearing::WithBand]
+        .into_iter()
+        .map(|hearing| listen_button(view.app, view.state, Listened { part, hearing }))
+        .collect();
+    fields.extend(node.map(|node| another_take_button(view.state, node)));
+    fields
 }
 
 /// Who wrote a node's notes: the wizard, or a person by hand.
@@ -227,6 +238,13 @@ pub(super) fn main_idea_panel(view: &CompositionView<'_>) -> TabColumn {
             .map(|thread| (*thread, thread_name(*thread)))
             .collect();
         fields.push(choice.field(view.state, values, set_thread));
+    }
+    if let Some(part) = view.chart.chorus.as_ref().map(|tune| tune.part) {
+        let alone = Listened {
+            part,
+            hearing: Hearing::Alone,
+        };
+        fields.push(listen_button(view.app, view.state, alone));
     }
     fields.push(another_take_button(view.state, TuneNode::MainIdea));
     let heading = labels::MSG_WIZARD_MAIN_IDEA_NODE.to_uppercase();
@@ -358,11 +376,8 @@ pub(super) fn main_tune_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
         chosen,
         set,
     };
-    let fields = vec![
-        writer_field(view),
-        plan.field(view.state),
-        another_take_button(view.state, node),
-    ];
+    let mut fields = vec![writer_field(view), plan.field(view.state)];
+    fields.extend(buttons(view, tune.part, Some(node)));
     let mut remarks = line_summaries(tune.plan, &tune.operations);
     remarks.push(written_by(&composition, node));
     let heading = tune_node_heading(tune.part);
@@ -422,10 +437,8 @@ pub(super) fn verse_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
         chosen: composition.verse_plan,
         set: set_verse_plan,
     };
-    let fields = vec![
-        plan.field(view.state),
-        another_take_button(view.state, TuneNode::Verse),
-    ];
+    let mut fields = vec![plan.field(view.state)];
+    fields.extend(buttons(view, Part::Verse, Some(TuneNode::Verse)));
     let mut remarks = against_the_chorus(view.chart);
     remarks.extend(line_summaries(verse.plan, &[None; LINES]));
     remarks.push(written_by(&composition, TuneNode::Verse));
@@ -478,10 +491,8 @@ pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> 
         .iter()
         .map(|plan| (*plan, pre_chorus_plan_name(*plan)))
         .collect();
-    let fields = vec![
-        choice.field(view.state, values, set_pre_chorus_plan),
-        another_take_button(view.state, TuneNode::PreChorus),
-    ];
+    let mut fields = vec![choice.field(view.state, values, set_pre_chorus_plan)];
+    fields.extend(buttons(view, Part::PreChorus, Some(TuneNode::PreChorus)));
     let mut remarks: Vec<String> = hand_off_summary(view.chart).into_iter().collect();
     if let Some(chorus) = view.chart.chorus.as_ref() {
         remarks.push(named(
@@ -496,8 +507,12 @@ pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> 
 
 /// A kind of section's tune outside the chain: how many notes over how many bars, the first section of the kind
 /// standing for the rest.
-pub(super) fn tune_panel(chart: &Chart, part: Part) -> Option<TabColumn> {
-    let section = chart.sections.iter().find(|section| section.part == part)?;
+pub(super) fn tune_panel(view: &CompositionView<'_>, part: Part) -> Option<TabColumn> {
+    let section = view
+        .chart
+        .sections
+        .iter()
+        .find(|section| section.part == part)?;
     let summary = named(
         labels::MSG_WIZARD_TUNE_SUMMARY,
         &[
@@ -506,5 +521,6 @@ pub(super) fn tune_panel(chart: &Chart, part: Part) -> Option<TabColumn> {
         ],
     );
     let heading = tune_node_name(part).to_uppercase();
-    Some(TabColumn::panel(&heading, Vec::new()).with_remarks(vec![summary]))
+    let fields = buttons(view, part, None);
+    Some(TabColumn::panel(&heading, fields).with_remarks(vec![summary]))
 }
