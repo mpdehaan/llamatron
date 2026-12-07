@@ -14,7 +14,7 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chart::Part;
-use crate::chorus_methods::lines::{end, Ending, LINES, LINE_BARS, LINE_TICKS};
+use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_BARS, LINE_TICKS};
 use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LinePlan};
 use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarRequest, TWELVE_BARS};
 use crate::chorus_methods::writer::Writer;
@@ -46,6 +46,8 @@ pub struct ChorusTune {
     pub bars: usize,
     pub notes: Vec<TuneNote>,
     pub hook: Vec<TuneNote>,
+    /// The answering instrument's answers in the room the tune leaves, where its form leaves room.
+    pub answers: Vec<TuneNote>,
 }
 
 /// What the main tune is written from: the subgenre, the song's kind and scale, the chords of its part over its eight
@@ -107,6 +109,7 @@ impl ChorusTune {
             bars: CHORUS_TUNE_BARS,
             notes,
             hook,
+            answers: Vec::new(),
         }
     }
 }
@@ -132,6 +135,7 @@ fn twelve_bar_main_tune(
         bars: TWELVE_BARS,
         notes: tune.notes,
         hook: tune.hook,
+        answers: tune.answers,
     })
 }
 
@@ -188,6 +192,17 @@ impl ChorusTune {
                 .flat_map(|time| self.stated(time, times))
                 .collect(),
         )
+    }
+
+    /// The answers laid over a section of some bars, a statement for each statement of the tune; none where the
+    /// length is not one the tune is laid over.
+    pub fn answers_over_bars(&self, bars: usize) -> Vec<TuneNote> {
+        if self.answers.is_empty() || !bars.is_multiple_of(self.bars) {
+            return Vec::new();
+        }
+        (0..bars / self.bars)
+            .flat_map(|time| moved(&self.answers, time * self.bars * TICKS_IN_A_BAR, 0))
+            .collect()
     }
 
     /// The first two lines, the second ending closed.

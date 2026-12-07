@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The twelve-bar's tune in its three forms, with both writers: sung lines leave the last two bars of each four-bar
 //! line for the answering instrument and close home; a riff chorus says one one-bar riff through its first four bars;
-//! a stop-time chorus opens with four short calls, one at the start of each bar.
+//! a stop-time chorus opens with four short calls, one at the start of each bar; and a sung chorus's answers fill the
+//! room each line leaves, and nothing else.
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::numeral::{KeyScale, Numeral, I, IV, V};
@@ -12,7 +13,7 @@ use llamatron_wizard::chorus_methods::expectation::ExpectationWriter;
 use llamatron_wizard::chorus_methods::lines::STRONG_BEAT_TICKS;
 use llamatron_wizard::chorus_methods::stock::StockWriter;
 use llamatron_wizard::chorus_methods::twelve_bar::{
-    twelve_bar_tune, TwelveBarForm, TwelveBarRequest, TWELVE_BARS,
+    twelve_bar_tune, TwelveBarForm, TwelveBarRequest, TwelveBarTune, TWELVE_BARS,
 };
 use llamatron_wizard::chorus_methods::writer::Writer;
 use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
@@ -26,13 +27,13 @@ const LINES: usize = 3;
 /// The twelve-bar's chords, a bar each.
 const TWELVE_BAR: [Numeral; TWELVE_BARS] = [I, I, I, I, IV, IV, I, I, V, IV, I, V];
 
-fn tune_of(writer: &dyn Writer, form: TwelveBarForm, seed: i128) -> Vec<TuneNote> {
+fn tune_of(writer: &dyn Writer, form: TwelveBarForm, seed: i128) -> TwelveBarTune {
     let request = TwelveBarRequest {
         writer,
         chords: &TWELVE_BAR,
         form,
     };
-    twelve_bar_tune(&request, &mut MersenneTwister::new(Seed::Whole(seed))).notes
+    twelve_bar_tune(&request, &mut MersenneTwister::new(Seed::Whole(seed)))
 }
 
 fn writers(seed: i128) -> Vec<Box<dyn Writer>> {
@@ -58,7 +59,7 @@ fn rhythm_in_bar(notes: &[TuneNote], bar: usize) -> Vec<(usize, usize)> {
 }
 
 /// A tune in a form by every writer on every seed.
-fn every_tune(form: TwelveBarForm) -> Vec<Vec<TuneNote>> {
+fn every_twelve_bar(form: TwelveBarForm) -> Vec<TwelveBarTune> {
     let mut tunes = Vec::new();
     for seed in SEEDS {
         tunes.extend(
@@ -68,6 +69,37 @@ fn every_tune(form: TwelveBarForm) -> Vec<Vec<TuneNote>> {
         );
     }
     tunes
+}
+
+/// The notes of a tune in a form by every writer on every seed.
+fn every_tune(form: TwelveBarForm) -> Vec<Vec<TuneNote>> {
+    every_twelve_bar(form)
+        .into_iter()
+        .map(|tune| tune.notes)
+        .collect()
+}
+
+#[test]
+fn a_sung_chorus_answers_in_the_room_each_line_leaves_and_nowhere_else() {
+    let room = answer_bars();
+    for tune in every_twelve_bar(TwelveBarForm::SungLines) {
+        let answered: Vec<usize> = tune
+            .answers
+            .iter()
+            .map(|note| note.start / TICKS_IN_A_BAR)
+            .collect();
+        assert!(
+            answered.iter().all(|bar| room.contains(bar)),
+            "{answered:?}"
+        );
+        for line in 0..LINES {
+            let first_room_bar = line * BARS_IN_A_LINE + ANSWER_BARS[0];
+            assert!(
+                answered.contains(&first_room_bar),
+                "line {line}: {answered:?}"
+            );
+        }
+    }
 }
 
 /// The bars of a twelve-bar a sung line leaves for its answer.
