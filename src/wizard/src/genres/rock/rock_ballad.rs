@@ -307,6 +307,9 @@ static CHORUS_PLANS: [Share<LinePlan>; 3] = [
     share(LinePlan::BuildToTheHook, 20.0),
 ];
 
+/// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
+static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
+
 pub static ROCK_BALLAD_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: ROCK_BALLAD,
@@ -319,6 +322,7 @@ pub static ROCK_BALLAD_PRESETS: Subgenre = Subgenre {
     kinds: Shares::new(&KINDS),
     chorus_writer: ChorusWriter::Expectation,
     chorus_plans: Shares::new(&CHORUS_PLANS),
+    refrain_plans: Shares::new(&REFRAIN_PLANS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 2,

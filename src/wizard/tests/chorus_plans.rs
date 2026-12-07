@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A chorus written to each line plan, by each writer: every line ends at the strength its plan sets (open, half, or
+//! A chorus, or a verse carrying a refrain, written to each line plan, by each writer: every line ends at the strength its plan sets (open, half, or
 //! closed on the last line only), and a line the plan makes from the hook unchanged keeps the hook's rhythm, so that
 //! the hook is heard where the plan puts it.
 
@@ -12,7 +12,7 @@ use llamatron_wizard::chorus_methods::expectation::ExpectationWriter;
 use llamatron_wizard::chorus_methods::lines::{LINES, LINE_TICKS};
 use llamatron_wizard::chorus_methods::operations::Operation;
 use llamatron_wizard::chorus_methods::plans::{
-    written_chorus, ChorusRequest, LinePlan, Role, LINE_PLANS,
+    written_chorus, ChorusRequest, LinePlan, Role, LINE_PLANS, REFRAIN_PLANS,
 };
 use llamatron_wizard::chorus_methods::stock::StockWriter;
 use llamatron_wizard::chorus_methods::writer::Writer;
@@ -55,10 +55,15 @@ fn writers(seed: i128) -> Vec<Box<dyn Writer>> {
 
 /// A chorus to every plan by every writer on every seed, each with its plan.
 fn every_chorus() -> Vec<(LinePlan, Vec<TuneNote>)> {
+    let plans: Vec<LinePlan> = LINE_PLANS.iter().chain(&REFRAIN_PLANS).copied().collect();
     let mut choruses = Vec::new();
     for seed in SEEDS {
         for writer in writers(seed) {
-            choruses.extend(LINE_PLANS.map(|plan| (plan, chorus_by(writer.as_ref(), plan, seed))));
+            choruses.extend(
+                plans
+                    .iter()
+                    .map(|plan| (*plan, chorus_by(writer.as_ref(), *plan, seed))),
+            );
         }
     }
     choruses

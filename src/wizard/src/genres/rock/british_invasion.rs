@@ -251,6 +251,9 @@ static CHORUS_PLANS: [Share<LinePlan>; 3] = [
     share(LinePlan::StatementRestatementDepartureReturn, 20.0),
 ];
 
+/// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
+static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
+
 pub static BRITISH_INVASION_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: BRITISH_INVASION,
@@ -263,6 +266,7 @@ pub static BRITISH_INVASION_PRESETS: Subgenre = Subgenre {
     kinds: Shares::new(&KINDS),
     chorus_writer: ChorusWriter::StockHookExpectedRest,
     chorus_plans: Shares::new(&CHORUS_PLANS),
+    refrain_plans: Shares::new(&REFRAIN_PLANS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 4,

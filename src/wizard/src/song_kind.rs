@@ -27,6 +27,11 @@ pub enum SongKind {
 }
 
 impl SongKind {
+    /// Whether the song's hook is a refrain at the end of its verse, with no chorus of its own.
+    pub fn has_refrain(self) -> bool {
+        self == SongKind::VerseWithRefrain
+    }
+
     /// Whether the song has a chorus section of its own, apart from its verse.
     pub fn has_chorus(self) -> bool {
         matches!(

@@ -59,6 +59,8 @@ pub struct Subgenre {
     /// The writer of the style's choruses, and the plans of their lines, shared by how often each is used.
     pub chorus_writer: ChorusWriter,
     pub chorus_plans: Shares<LinePlan>,
+    /// The plans of the style's verses that carry a refrain, where a song is a verse with a refrain.
+    pub refrain_plans: Shares<LinePlan>,
     pub forms: Shares<Form>,
     pub energy: PartEnergy,
     pub arcs: Shares<Arc>,

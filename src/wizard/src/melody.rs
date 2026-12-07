@@ -78,11 +78,11 @@ pub fn tune_of(part: Part, chords: &[Numeral], context: &TuneContext<'_>) -> Vec
     let idea = context.main_idea;
     match part {
         Part::Intro => repeated_hook(chords.len(), idea),
-        Part::Chorus => context
-            .chorus
-            .and_then(|tune| tune.over_bars(chords.len()))
-            .unwrap_or_else(|| chorus_tune(chords, idea)),
-        Part::Verse => reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK),
+        Part::Chorus => {
+            main_tune_over(context, part, chords.len()).unwrap_or_else(|| chorus_tune(chords, idea))
+        }
+        Part::Verse => main_tune_over(context, part, chords.len())
+            .unwrap_or_else(|| reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK)),
         Part::PreChorus => reciting_tune(
             chords,
             context,
@@ -93,6 +93,14 @@ pub fn tune_of(part: Part, chords: &[Numeral], context: &TuneContext<'_>) -> Vec
         Part::Solo => Vec::new(),
         Part::Ending => held_home(idea),
     }
+}
+
+/// The song's main tune laid over a section of some bars, where it is laid over this part.
+fn main_tune_over(context: &TuneContext<'_>, part: Part, bars: usize) -> Option<Vec<TuneNote>> {
+    context
+        .chorus
+        .filter(|tune| tune.part == part)
+        .and_then(|tune| tune.over_bars(bars))
 }
 
 /// A reciting tune drawn from its own source, kept a number of scale steps under the hook's peak.

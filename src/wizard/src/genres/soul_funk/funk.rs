@@ -328,6 +328,12 @@ static KINDS: [Share<SongKind>; 1] = [share(SongKind::GrooveAndChant, 100.0)];
 /// The plans of the style's choruses, with shares (judgment, from the subgenre research).
 static CHORUS_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::Chant, 100.0)];
 
+/// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
+static REFRAIN_PLANS: [Share<LinePlan>; 2] = [
+    share(LinePlan::LineRefrainLineRefrain, 60.0),
+    share(LinePlan::VerseWithRefrain, 40.0),
+];
+
 pub static FUNK_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: FUNK,
@@ -340,6 +346,7 @@ pub static FUNK_PRESETS: Subgenre = Subgenre {
     kinds: Shares::new(&KINDS),
     chorus_writer: ChorusWriter::StockFigures,
     chorus_plans: Shares::new(&CHORUS_PLANS),
+    refrain_plans: Shares::new(&REFRAIN_PLANS),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 6,

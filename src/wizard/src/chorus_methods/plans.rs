@@ -41,6 +41,8 @@ pub enum Role {
     Answer,
     /// The answer again, its ending changed.
     AnswerAgain,
+    /// The answer, made into this line by one of these operations, drawn.
+    FromAnswer(&'static [Operation]),
     /// The hook's rhythm with new notes, starting a third higher.
     Higher,
     /// The higher line again, its ending changed.
@@ -55,6 +57,19 @@ pub enum Role {
     ChantTurned,
     /// A new first bar and a stock close.
     Closing,
+}
+
+impl Role {
+    /// The operations that make this line from the line it is made from, where it is not that line itself.
+    fn operations(self) -> Option<&'static [Operation]> {
+        match self {
+            Role::FromHook(operations)
+            | Role::FromAnswer(operations)
+            | Role::FromBuild(operations) => Some(operations),
+            Role::ChantTurned => Some(&[Operation::HeadKeptNewTail]),
+            _ => None,
+        }
+    }
 }
 
 /// A line of a plan: what it is and how it ends.
@@ -79,8 +94,17 @@ pub enum LinePlan {
     TwoPairs,
     BuildToTheHook,
     Chant,
+    /// A verse ending on its refrain: an opening line, the opening changed, a departure, the refrain (the hook).
+    VerseWithRefrain,
+    /// A verse whose second and fourth lines are the refrain.
+    LineRefrainLineRefrain,
 }
 
+/// The plans of a verse that carries the song's refrain.
+pub const REFRAIN_PLANS: [LinePlan; 2] =
+    [LinePlan::VerseWithRefrain, LinePlan::LineRefrainLineRefrain];
+
+/// The plans of a chorus.
 pub const LINE_PLANS: [LinePlan; 8] = [
     LinePlan::StatementRestatementDepartureReturn,
     LinePlan::HookEveryLine,
@@ -138,6 +162,21 @@ const BUILD_TO_THE_HOOK: [PlannedLine; LINES] = [
     line(Role::FromBuild(&CLIMBS), Ending::Open),
     line(Role::Hook, Ending::Closed),
 ];
+const VERSE_WITH_REFRAIN: [PlannedLine; LINES] = [
+    line(Role::Answer, Ending::Open),
+    line(Role::AnswerAgain, Ending::Half),
+    line(
+        Role::FromAnswer(&[Operation::CutShortAndRepeated]),
+        Ending::Open,
+    ),
+    line(Role::Hook, Ending::Closed),
+];
+const LINE_REFRAIN_LINE_REFRAIN: [PlannedLine; LINES] = [
+    line(Role::Answer, Ending::Open),
+    line(Role::Hook, Ending::Half),
+    line(Role::AnswerAgain, Ending::Open),
+    line(Role::FromHook(&[Operation::Exact]), Ending::Closed),
+];
 const CHANT: [PlannedLine; LINES] = [
     line(Role::Chant, Ending::Open),
     line(Role::ChantTurned, Ending::Open),
@@ -157,7 +196,17 @@ impl LinePlan {
             LinePlan::TwoPairs => TWO_PAIRS,
             LinePlan::BuildToTheHook => BUILD_TO_THE_HOOK,
             LinePlan::Chant => CHANT,
+            LinePlan::VerseWithRefrain => VERSE_WITH_REFRAIN,
+            LinePlan::LineRefrainLineRefrain => LINE_REFRAIN_LINE_REFRAIN,
         }
+    }
+
+    /// The line the hook is first heard in: where its chords are the ones the hook is written over.
+    pub fn hook_line(self) -> usize {
+        self.lines()
+            .iter()
+            .position(|planned| planned.role == Role::Hook)
+            .unwrap_or(0)
     }
 }
 
@@ -183,9 +232,10 @@ pub fn written_chorus(
     request: &ChorusRequest<'_>,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
+    let hook_line = request.plan.hook_line();
     let mut hook = request
         .writer
-        .hook(line_chords(request.chords, 0), generator);
+        .hook(line_chords(request.chords, hook_line), generator);
     end(&mut hook, Ending::Open);
     let mut written = WrittenLines {
         request,
@@ -214,33 +264,36 @@ impl WrittenLines<'_> {
         notes
     }
 
+    /// A line's notes: the line it is made from, then the operation that makes it, where its role names one.
     fn notes_of(
         &mut self,
         role: Role,
         chords: &[Numeral],
         generator: &mut MersenneTwister,
     ) -> Vec<TuneNote> {
+        let base = self.base_of(role, chords, generator);
+        match role.operations() {
+            Some(operations) => made_by(operations, &self.source(&base, chords), generator),
+            None => base,
+        }
+    }
+
+    /// The line a role's line is made from: the hook, the answer, the higher line, the building line, the chant, or a
+    /// new closing line.
+    fn base_of(
+        &mut self,
+        role: Role,
+        chords: &[Numeral],
+        generator: &mut MersenneTwister,
+    ) -> Vec<TuneNote> {
         match role {
-            Role::Hook => self.hook.clone(),
-            Role::FromHook(operations) => {
-                made_by(operations, &self.source(&self.hook, chords), generator)
+            Role::Hook | Role::FromHook(_) => self.hook.clone(),
+            Role::Answer | Role::AnswerAgain | Role::FromAnswer(_) => {
+                self.answer(chords, generator)
             }
-            Role::Answer | Role::AnswerAgain => self.answer(chords, generator),
             Role::Higher | Role::HigherAgain => self.higher(chords, generator),
-            Role::Build => self.build(chords, generator),
-            Role::FromBuild(operations) => {
-                let build = self.build(chords, generator);
-                made_by(operations, &self.source(&build, chords), generator)
-            }
-            Role::Chant => chanted(&self.hook),
-            Role::ChantTurned => {
-                let chant = chanted(&self.hook);
-                made_by(
-                    &[Operation::HeadKeptNewTail],
-                    &self.source(&chant, chords),
-                    generator,
-                )
-            }
+            Role::Build | Role::FromBuild(_) => self.build(chords, generator),
+            Role::Chant | Role::ChantTurned => chanted(&self.hook),
             Role::Closing => self.closing(chords, generator),
         }
     }
