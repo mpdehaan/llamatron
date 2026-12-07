@@ -76,11 +76,7 @@ fn planned_chorus(
     chords: &[Numeral],
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let request = ChorusRequest {
-        chords,
-        writer,
-        plan: *generator.choice(&LINE_PLANS),
-    };
+    let request = ChorusRequest::new(chords, writer, *generator.choice(&LINE_PLANS));
     written_chorus(&request, generator)
 }
 

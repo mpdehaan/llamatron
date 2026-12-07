@@ -24,6 +24,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
+use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -337,6 +338,13 @@ pub static BIG_STUDIO_PRESETS: Subgenre = Subgenre {
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::RhythmEcho,
     pre_chorus_tune: Some(&SIXTIES_POP),
+    contrast: ContrastStrengths {
+        height: Strength::Clear,
+        busyness: Strength::Slight,
+        long_notes: Strength::Strong,
+        band: Strength::Strong,
+    },
+    pre_chorus_share: PreChorusShare::Sometimes,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),
@@ -349,7 +357,6 @@ pub static BIG_STUDIO_PRESETS: Subgenre = Subgenre {
         solo: 5,
         ending: 6,
         peak: 10,
-        contrast: 5,
     },
     arcs: Shares::new(&ARCS),
     drums: DRUMS,

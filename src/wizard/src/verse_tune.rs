@@ -19,12 +19,12 @@ use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_TICKS, STRONG
 use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LinePlan};
 use crate::chorus_methods::writer::{rhythm_of, split_long, NewNotes, Rhythm, Writer};
 use crate::chorus_tune::{Arrival, ChorusTune};
+use crate::contrast::ContrastStrengths;
 use crate::subgenre::TICKS_IN_A_BAR;
 
-/// How far under the chorus's highest note the verse's highest stays, in scale steps: a third.
-const UNDER_THE_CHORUS: i64 = 2;
-/// How much busier the verse is than the chorus, in notes a bar, at the least.
-const BUSIER_BY: f64 = 1.3;
+/// A third, in scale steps: how far under its ceiling the verse starts, and how far under the hook the verse's own
+/// echoes and thinner figures of it sit.
+const A_THIRD: i64 = 2;
 /// How many times the rhythm's longer notes may be split to make it busy enough.
 const MOST_SPLITS: usize = 3;
 /// The degree a verse hands off on where a step from the chorus's first strong note will not do, and the home note it
@@ -55,6 +55,8 @@ pub struct VerseFrame<'a> {
     pub plan: LinePlan,
     pub thread: Thread,
     pub arrival: Arrival,
+    /// How far under the chorus and how much busier the verse stands, by the subgenre's strengths.
+    pub contrast: ContrastStrengths,
 }
 
 /// The song's verse tune: its plan and its eight bars of notes.
@@ -70,20 +72,12 @@ pub fn written_verse_tune(
     chorus: &ChorusTune,
     generator: &mut MersenneTwister,
 ) -> VerseTune {
-    let ceiling = peak_of(&chorus.notes).min(peak_of(&chorus.hook)) - UNDER_THE_CHORUS;
-    let writer = VerseWriter {
-        inner: frame.writer,
-        rhythm: verse_rhythm(&chorus.hook, chorus.notes.len()),
-        ceiling,
-        thread: frame.thread,
-        hook: &chorus.hook,
-    };
-    let request = ChorusRequest {
-        chords: frame.chords,
-        writer: &writer,
-        plan: frame.plan,
-    };
+    let ceiling =
+        peak_of(&chorus.notes).min(peak_of(&chorus.hook)) - frame.contrast.verse_under_the_chorus();
+    let writer = verse_writer(frame, chorus, ceiling);
+    let request = ChorusRequest::new(frame.chords, &writer, frame.plan);
     let mut notes = written_chorus(&request, generator);
+    endings_under(&mut notes, frame.plan, ceiling);
     let handing = HandOff {
         chorus,
         arrival: frame.arrival,
@@ -96,14 +90,30 @@ pub fn written_verse_tune(
     }
 }
 
+/// The chorus's writer as it writes the verse under a ceiling, on the verse's busier rhythm.
+fn verse_writer<'a>(
+    frame: &VerseFrame<'a>,
+    chorus: &'a ChorusTune,
+    ceiling: i64,
+) -> VerseWriter<'a> {
+    let busier_by = frame.contrast.verse_busier_by();
+    VerseWriter {
+        inner: frame.writer,
+        rhythm: verse_rhythm(&chorus.hook, chorus.notes.len(), busier_by),
+        ceiling,
+        thread: frame.thread,
+        hook: &chorus.hook,
+    }
+}
+
 fn peak_of(notes: &[TuneNote]) -> i64 {
     notes.iter().map(|note| note.step).max().unwrap_or(0)
 }
 
 /// The verse line's rhythm: the hook's, its longer notes split until the verse has enough more notes a bar than the
 /// chorus, its first note moved after the downbeat where the hook starts on it.
-fn verse_rhythm(hook: &[TuneNote], chorus_notes: usize) -> Rhythm {
-    let wanted = (chorus_notes as f64 / LINES as f64 * BUSIER_BY).ceil() as usize;
+fn verse_rhythm(hook: &[TuneNote], chorus_notes: usize, busier_by: f64) -> Rhythm {
+    let wanted = (chorus_notes as f64 / LINES as f64 * busier_by).ceil() as usize;
     let mut rhythm = rhythm_of(hook);
     for _ in 0..MOST_SPLITS {
         if rhythm.len() >= wanted {
@@ -133,7 +143,7 @@ impl HandOff<'_> {
     /// pre-chorus, ending half.
     fn applied(&self, notes: &mut [TuneNote]) {
         if self.arrival == Arrival::AfterPreChorus {
-            ended_half(notes);
+            ended_half(notes, self.ceiling);
             return;
         }
         let target = self
@@ -148,21 +158,54 @@ impl HandOff<'_> {
     }
 
     /// The step the verse hands off on: a step under the chorus's first strong note, else a step over it, else degree
-    /// 5 beneath it, the first under the ceiling and not the home note, since a verse never closes.
+    /// 5 beneath it, the first under the ceiling and not the home note, since a verse never closes; where none lies
+    /// under the ceiling, as where the verse stands far under its chorus, the first that is not the home note, the
+    /// line rising to hand off.
     fn handing_step(&self, target: i64) -> i64 {
         let five_beneath = (target - DEGREES_IN_A_SCALE..target)
             .rev()
             .find(|step| degree_of(*step) == HAND_OFF_DEGREE);
-        [Some(target - 1), Some(target + 1), five_beneath]
+        let candidates: Vec<i64> = [Some(target - 1), Some(target + 1), five_beneath]
             .into_iter()
             .flatten()
-            .find(|step| *step <= self.ceiling && degree_of(*step) != HOME_DEGREE)
+            .filter(|step| degree_of(*step) != HOME_DEGREE)
+            .collect();
+        candidates
+            .iter()
+            .find(|step| **step <= self.ceiling)
+            .or(candidates.first())
+            .copied()
             .unwrap_or(self.ceiling)
     }
 }
 
-/// A verse's last line ended half, leading into the pre-chorus.
-fn ended_half(notes: &mut [TuneNote]) {
+/// Each line's last note, where its ending has carried it over the ceiling, on the nearest degree of the same ending at
+/// or under it, so that the verse never reaches into the chorus's register.
+fn endings_under(notes: &mut [TuneNote], plan: LinePlan, ceiling: i64) {
+    for (line, planned) in plan.lines().iter().enumerate() {
+        let lines_last = notes
+            .iter()
+            .rposition(|note| note.start / LINE_TICKS == line);
+        let Some(last) = lines_last.and_then(|place| notes.get_mut(place)) else {
+            continue;
+        };
+        if last.step > ceiling {
+            last.step = highest_of(planned.ending.degrees(), ceiling);
+        }
+    }
+}
+
+/// The highest step at or under a ceiling that falls on one of some degrees.
+fn highest_of(degrees: &[i64], ceiling: i64) -> i64 {
+    (ceiling - DEGREES_IN_A_SCALE..=ceiling)
+        .rev()
+        .find(|step| degrees.contains(&degree_of(*step)))
+        .unwrap_or(ceiling)
+}
+
+/// A verse's last line ended half, leading into the pre-chorus: its last note on the nearest degree 3 or 5 at or under
+/// the verse's ceiling, so that the verse never reaches into the chorus's register.
+fn ended_half(notes: &mut [TuneNote], ceiling: i64) {
     let last_line = LINES - 1;
     let Some(from) = notes
         .iter()
@@ -171,6 +214,10 @@ fn ended_half(notes: &mut [TuneNote]) {
         return;
     };
     end(&mut notes[from..], Ending::Half);
+    let Some(last) = notes.last_mut().filter(|last| last.step > ceiling) else {
+        return;
+    };
+    last.step = highest_of(Ending::Half.degrees(), ceiling);
 }
 
 /// The chorus's writer, writing a verse: each line on the verse's own busy rhythm, the answer with new notes from where
@@ -211,7 +258,7 @@ impl VerseWriter<'_> {
 
 impl Writer for VerseWriter<'_> {
     fn hook(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
-        let from = self.ceiling - UNDER_THE_CHORUS;
+        let from = self.ceiling - A_THIRD;
         let line = NewNotes {
             rhythm: &self.rhythm,
             from,
@@ -284,7 +331,7 @@ fn thinner(hook: &[TuneNote]) -> Vec<TuneNote> {
             .nth(place + 1)
             .map_or(LINE_TICKS, |each| each.start);
         note.length = next - note.start;
-        note.step -= UNDER_THE_CHORUS;
+        note.step -= A_THIRD;
     }
     kept
 }
@@ -304,7 +351,7 @@ fn echoed(answer: &[TuneNote], hook: &[TuneNote]) -> Vec<TuneNote> {
         .map(|(place, note)| TuneNote {
             start: note.start + TICKS_IN_A_BAR,
             length: note.length,
-            step: steps.get(place).copied().unwrap_or(note.step) - UNDER_THE_CHORUS,
+            step: steps.get(place).copied().unwrap_or(note.step) - A_THIRD,
         });
     head.into_iter().chain(echo).collect()
 }

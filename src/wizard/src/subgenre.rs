@@ -12,6 +12,7 @@ use crate::band::PlayerStyle;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
+use crate::contrast::{ContrastStrengths, PreChorusShare};
 use crate::drums::DrumStyle;
 use crate::energy::{Arc, PartEnergy};
 use crate::form::Form;
@@ -70,6 +71,9 @@ pub struct Subgenre {
     pub thread: Thread,
     /// How the style writes a pre-chorus's tune, where its songs have one.
     pub pre_chorus_tune: Option<&'static PreChorusStyle>,
+    /// How strongly the style's chorus stands apart from its verse, and how often a pre-chorus comes before it.
+    pub contrast: ContrastStrengths,
+    pub pre_chorus_share: PreChorusShare,
     /// The forms of the style's twelve-bar choruses, where a song is a twelve-bar.
     pub twelve_bar_forms: Shares<TwelveBarForm>,
     /// The style's riff, where its first hook is a riff or a groove written first (WIZ-59.54).

@@ -15,6 +15,7 @@ use crate::chorus_methods::chord_lock::{long_notes_off_chords, ChordLock};
 use crate::chorus_methods::lines::{chorus_of, end, home_step, line_chords, Ending, LINES};
 use crate::chorus_methods::operations::{LineSource, Operation};
 use crate::chorus_methods::writer::{rhythm_of, NewNotes, Writer};
+use crate::contrast::Strength;
 use crate::subgenre::TICKS_IN_A_BAR;
 
 /// The closing figures, each its steps from the home note: 3 2 1; 2 1; 5 3 2 1; 5 and 6 below, then 1; and the
@@ -278,9 +279,30 @@ impl LinePlan {
 
 /// What a chorus is written from: its chords, a bar each, its writer and its plan.
 pub struct ChorusRequest<'a> {
-    pub chords: &'a [Numeral],
-    pub writer: &'a dyn Writer,
-    pub plan: LinePlan,
+    chords: &'a [Numeral],
+    writer: &'a dyn Writer,
+    plan: LinePlan,
+    /// How much of the chorus is long notes, where its subgenre says; the hook is chosen to hold them.
+    long_notes: Option<Strength>,
+}
+
+impl<'a> ChorusRequest<'a> {
+    pub fn new(chords: &'a [Numeral], writer: &'a dyn Writer, plan: LinePlan) -> ChorusRequest<'a> {
+        ChorusRequest {
+            chords,
+            writer,
+            plan,
+            long_notes: None,
+        }
+    }
+
+    /// The request with the chorus's long notes as its subgenre has them.
+    pub fn with_long_notes(self, long_notes: Strength) -> ChorusRequest<'a> {
+        ChorusRequest {
+            long_notes: Some(long_notes),
+            ..self
+        }
+    }
 }
 
 impl ChorusRequest<'_> {
@@ -288,6 +310,9 @@ impl ChorusRequest<'_> {
     /// every line, and a miss over each other line its plan may say it unchanged in counts once.
     fn hook_misses(&self, hook: &[TuneNote]) -> usize {
         let own = self.plan.hook_line();
+        let short_of_long_notes = self
+            .long_notes
+            .map_or(0, |long_notes| long_notes.long_notes_short_by(hook) * LINES);
         let at_home = long_notes_off_chords(hook, line_chords(self.chords, own)) * LINES;
         let elsewhere: usize = self
             .plan
@@ -296,7 +321,7 @@ impl ChorusRequest<'_> {
             .filter(|place| *place != own)
             .map(|place| long_notes_off_chords(hook, line_chords(self.chords, place)))
             .sum();
-        at_home + elsewhere
+        at_home + elsewhere + short_of_long_notes
     }
 }
 

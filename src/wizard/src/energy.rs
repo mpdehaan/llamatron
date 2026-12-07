@@ -36,7 +36,6 @@ pub struct PartEnergy {
     pub solo: i64,
     pub ending: i64,
     pub peak: i64,
-    pub contrast: i64,
 }
 
 impl PartEnergy {

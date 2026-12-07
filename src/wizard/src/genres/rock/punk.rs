@@ -20,6 +20,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
+use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -240,6 +241,13 @@ pub static PUNK_PRESETS: Subgenre = Subgenre {
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::Nothing,
     pre_chorus_tune: Some(&POP_PUNK),
+    contrast: ContrastStrengths {
+        height: Strength::Strong,
+        busyness: Strength::None,
+        long_notes: Strength::Strong,
+        band: Strength::Clear,
+    },
+    pre_chorus_share: PreChorusShare::Often,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),
@@ -252,7 +260,6 @@ pub static PUNK_PRESETS: Subgenre = Subgenre {
         solo: 8,
         ending: 9,
         peak: 9,
-        contrast: 4,
     },
     arcs: Shares::new(&ARCS),
     drums: DRUMS,

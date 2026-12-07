@@ -151,6 +151,7 @@ fn song_verse_tune(
         plan: song.verse_plan(arrival, &mut generator),
         thread: composition.thread.unwrap_or(song.choices.subgenre().thread),
         arrival,
+        contrast: song.choices.subgenre().contrast,
     };
     let written = written_verse_tune(&frame, chorus, &mut generator);
     Some(written.with_notes_by_hand(composition.by_hand(TuneNode::Verse)))

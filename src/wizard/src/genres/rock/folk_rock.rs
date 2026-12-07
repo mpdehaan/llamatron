@@ -21,6 +21,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
+use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -313,6 +314,13 @@ pub static FOLK_ROCK_PRESETS: Subgenre = Subgenre {
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::RhythmEcho,
     pre_chorus_tune: Some(&SIXTIES_POP),
+    contrast: ContrastStrengths {
+        height: Strength::Slight,
+        busyness: Strength::Slight,
+        long_notes: Strength::Clear,
+        band: Strength::Slight,
+    },
+    pre_chorus_share: PreChorusShare::Rare,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),
@@ -325,7 +333,6 @@ pub static FOLK_ROCK_PRESETS: Subgenre = Subgenre {
         solo: 6,
         ending: 5,
         peak: 7,
-        contrast: 5,
     },
     arcs: Shares::new(&ARCS),
     drums: DRUMS,

@@ -24,6 +24,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
+use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -528,6 +529,13 @@ pub static ARENA_ROCK_PRESETS: Subgenre = Subgenre {
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::Nothing,
     pre_chorus_tune: Some(&ROCK_ANTHEM),
+    contrast: ContrastStrengths {
+        height: Strength::Strong,
+        busyness: Strength::Clear,
+        long_notes: Strength::Strong,
+        band: Strength::Clear,
+    },
+    pre_chorus_share: PreChorusShare::Usual,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),
@@ -540,7 +548,6 @@ pub static ARENA_ROCK_PRESETS: Subgenre = Subgenre {
         solo: 8,
         ending: 7,
         peak: 10,
-        contrast: 5,
     },
     arcs: Shares::new(&ARCS),
     drums: DRUMS,

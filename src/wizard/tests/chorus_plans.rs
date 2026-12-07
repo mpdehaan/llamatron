@@ -39,11 +39,7 @@ fn rhythm_of(notes: &[TuneNote]) -> Vec<(usize, usize)> {
 
 /// A chorus by a writer to a plan, from a seed.
 fn chorus_by(writer: &dyn Writer, plan: LinePlan, seed: i128) -> Vec<TuneNote> {
-    let request = ChorusRequest {
-        chords: &CHORDS,
-        writer,
-        plan,
-    };
+    let request = ChorusRequest::new(&CHORDS, writer, plan);
     written_chorus(&request, &mut MersenneTwister::new(Seed::Whole(seed)))
 }
 

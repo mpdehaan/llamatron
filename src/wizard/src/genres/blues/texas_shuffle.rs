@@ -21,6 +21,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
+use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
@@ -247,6 +248,13 @@ pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
     verse_plans: Shares::new(&VERSE_PLANS),
     thread: Thread::SameFigureThinner,
     pre_chorus_tune: None,
+    contrast: ContrastStrengths {
+        height: Strength::None,
+        busyness: Strength::None,
+        long_notes: Strength::None,
+        band: Strength::Slight,
+    },
+    pre_chorus_share: PreChorusShare::Never,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),
@@ -259,7 +267,6 @@ pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
         solo: 6,
         ending: 8,
         peak: 9,
-        contrast: 5,
     },
     arcs: Shares::new(&ARCS),
     drums: DRUMS,
