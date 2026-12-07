@@ -24,12 +24,13 @@ pub struct DrawnFields {
 }
 
 impl FieldColumn<'_> {
-    /// The room its labels take with the gap after them: its widest label's, or the least it shares with the columns
-    /// beside it, so that their values start alike.
+    /// The room its labels take with the gap after them: its widest label's, a button's name being no label, or the
+    /// least it shares with the columns beside it, so that their values start alike.
     pub fn label_width(&self) -> usize {
         let widest = self
             .fields
             .iter()
+            .filter(|field| !field.is_button())
             .map(|field| cell_width(&field.display_label()))
             .max()
             .unwrap_or(0);

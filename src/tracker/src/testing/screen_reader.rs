@@ -4,7 +4,7 @@
 //! Reads the drawn screen and presses keys for tests, as a person would.
 
 use llamatron_names::{characters, fill, keys};
-use llamatron_strings::{legends, named};
+use llamatron_strings::{legends, marks, named};
 
 use crate::keys::bindings::Binding;
 use crate::keys::shown::first_key;
@@ -172,6 +172,16 @@ impl Screen {
         let row = self.cursor_row()?;
         let (_, after) = row.split_once(SELECTED_MARK.trim())?;
         Some(after.trim_start())
+    }
+
+    /// Whether the button of a name is the one under the cursor: boxed and double-lined, or on one line in brackets
+    /// beside the cursor's mark.
+    pub(crate) fn cursor_on_button(&self, name: &str) -> bool {
+        let bracketed = named(marks::MSG_STACKED_BUTTON, &[(fill::NAME, name.into())]);
+        let in_brackets = self
+            .at_cursor()
+            .is_some_and(|after| after.starts_with(&bracketed));
+        in_brackets || self.selected_button().as_deref() == Some(name)
     }
 
     pub(crate) fn cursor_on(&self, label: &str) -> bool {
@@ -423,10 +433,18 @@ pub(crate) fn go_to_line_end(tracker: &mut Tracker, line_of: &str) {
     press_many(tracker, keys::RIGHT);
 }
 
-/// Goes down until a button of a name is the selected one.
+/// Goes down until the button of a name is under the cursor.
 pub(crate) fn go_down_to_button(tracker: &mut Tracker, name: &str) {
     let reached = press_until(tracker, keys::DOWN, &|tracker| {
-        Screen::of(tracker).selected_button().as_deref() == Some(name)
+        Screen::of(tracker).cursor_on_button(name)
+    });
+    assert_reached(tracker, reached, name);
+}
+
+/// Goes Right until the button of a name is under the cursor.
+pub(crate) fn go_right_to_button(tracker: &mut Tracker, name: &str) {
+    let reached = press_until(tracker, keys::RIGHT, &|tracker| {
+        Screen::of(tracker).cursor_on_button(name)
     });
     assert_reached(tracker, reached, name);
 }

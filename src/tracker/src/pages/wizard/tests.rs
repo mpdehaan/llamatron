@@ -26,7 +26,8 @@ use crate::screen::text::cell_width;
 use crate::tables::generator_views::{view_of, SettingView};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
-    go_down_to, go_down_to_button, go_right_to, go_to, go_up_to, press, turn_to_tab, Screen,
+    go_down_to, go_down_to_button, go_right_to, go_right_to_button, go_to, go_up_to, press,
+    turn_to_tab, Screen,
 };
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
@@ -115,14 +116,6 @@ fn tree_text(tracker: &Tracker) -> Vec<String> {
 fn into_panel_at(tracker: &mut Tracker, node: &str, label: &str) {
     go_to(tracker, &[node]);
     press(tracker, &Keys::ENTER);
-    go_down_to(tracker, label);
-}
-
-/// The field of a label on the panel of a node that holds others, which ENTER opens and closes: Right goes into the
-/// panel, onto its first field.
-fn into_holders_panel_at(tracker: &mut Tracker, node: &str, (first, label): (&str, &str)) {
-    go_to(tracker, &[node]);
-    go_right_to(tracker, first);
     go_down_to(tracker, label);
 }
 
@@ -502,14 +495,9 @@ fn n_asks_for_the_songs_name() {
 #[test]
 fn a_line_plan_chosen_on_the_chorus_is_shown_as_chosen_and_bksp_gives_it_back() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
-    into_holders_panel_at(
-        &mut tracker,
-        labels::MSG_WIZARD_CHORUS_NODE,
-        (
-            labels::MSG_WIZARD_WRITER_LABEL,
-            labels::MSG_WIZARD_LINE_PLAN_LABEL,
-        ),
-    );
+    go_to(&mut tracker, &[labels::MSG_WIZARD_CHORUS_NODE]);
+    go_right_to(&mut tracker, labels::MSG_WIZARD_WRITER_LABEL);
+    go_down_to(&mut tracker, labels::MSG_WIZARD_LINE_PLAN_LABEL);
     let mark = mark_of(Above::Subgenre);
     let given = shown(&tracker, labels::MSG_WIZARD_LINE_PLAN_LABEL);
     assert!(given.ends_with(&mark), "{given}");
@@ -536,10 +524,22 @@ fn opening_the_chorus_shows_a_node_for_each_line_whose_panel_says_what_the_line_
 }
 
 #[test]
+fn the_pre_chorus_panel_offers_listen_and_listen_with_band() {
+    let mut tracker = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
+    go_to(&mut tracker, &[labels::MSG_WIZARD_PRE_CHORUS_NODE]);
+    press(&mut tracker, &Keys::ENTER);
+    go_down_to_button(&mut tracker, labels::MSG_LISTEN_LABEL);
+    go_down_to_button(&mut tracker, labels::MSG_WIZARD_WITH_BAND_BUTTON);
+    go_down_to_button(&mut tracker, labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON);
+}
+
+#[test]
 fn the_verse_and_pre_chorus_panels_offer_their_own_line_plans() {
     let plan = labels::MSG_WIZARD_LINE_PLAN_LABEL;
     let mut verse = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
-    into_holders_panel_at(&mut verse, labels::MSG_WIZARD_VERSE_NODE, (plan, plan));
+    go_to(&mut verse, &[labels::MSG_WIZARD_VERSE_NODE]);
+    go_right_to_button(&mut verse, labels::MSG_LISTEN_LABEL);
+    go_up_to(&mut verse, plan);
     let mut pre_chorus = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
     into_panel_at(&mut pre_chorus, labels::MSG_WIZARD_PRE_CHORUS_NODE, plan);
     let mark = mark_of(Above::Subgenre);

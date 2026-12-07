@@ -7,6 +7,7 @@
 
 mod apply_tab;
 mod band_tab;
+mod composition_listening;
 mod composition_names;
 mod composition_panels;
 mod composition_tab;
@@ -167,6 +168,7 @@ impl Form for SongWizard {
             chart: &chart,
         };
         let composition = CompositionView {
+            app,
             state: &self.state,
             chart: &chart,
             drawn: &drawn_composition,

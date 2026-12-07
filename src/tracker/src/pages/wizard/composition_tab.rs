@@ -163,7 +163,7 @@ fn panel_of(view: &CompositionView<'_>, node: CompositionNode) -> Option<TabColu
             })
         }),
         CompositionNode::PreChorus => pre_chorus_panel(view),
-        CompositionNode::Tune(part) => tune_panel(chart, part),
+        CompositionNode::Tune(part) => tune_panel(view, part),
     }
 }
 

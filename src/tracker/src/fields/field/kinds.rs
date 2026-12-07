@@ -7,7 +7,7 @@ use llamatron_names::characters;
 use llamatron_strings::{labels, marks};
 
 use super::Field;
-use crate::fields::controls::button::ButtonControl;
+use crate::fields::controls::button::{ButtonControl, ButtonForm};
 use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::choice::Choice;
 use crate::fields::controls::list_item::ListItemControl;
@@ -201,6 +201,17 @@ impl Field {
         let button = ButtonControl {
             key_name: key_name.to_string(),
             enter_what: enter_what.to_string(),
+            form: ButtonForm::Boxed,
+        };
+        Field::of_control(label, "", button)
+    }
+
+    /// A button on one line in brackets, for a panel of a tree's node, which has no room for a box a button.
+    pub fn bracketed_button(label: &str, enter_what: &str) -> Field {
+        let button = ButtonControl {
+            key_name: String::new(),
+            enter_what: enter_what.to_string(),
+            form: ButtonForm::Bracketed,
         };
         Field::of_control(label, "", button)
     }

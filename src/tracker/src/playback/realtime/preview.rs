@@ -66,6 +66,8 @@ pub enum Previewing {
     Pattern(ListenedPattern),
     Instrument(String),
     Sound(usize),
+    /// Clips of a copy of a set that is not the open one, such as a song the song wizard would make, by what is heard.
+    Copy(String),
 }
 
 /// A pattern to listen to, and the track of the clip that its editor was opened from, if it was.
@@ -192,6 +194,33 @@ impl PatternPreview {
         self.playing = Some(Previewing::Sound(sound as usize));
         self.scale = None;
         Ok(())
+    }
+
+    /// Play clips of a scene of a copy of a set through its tracks' own instruments, again and again with forever, in
+    /// place of whatever the preview played; what is heard is told by its name.
+    pub fn play_copy(
+        &mut self,
+        copy: &Document,
+        launch: ClipLaunch,
+        heard: &str,
+    ) -> Result<(), String> {
+        self.stop();
+        let launched: Vec<(String, Route)> = routes(copy)
+            .into_iter()
+            .filter(|(track, _)| launch.tracks.contains(track))
+            .collect();
+        self.transport.play_routed(copy, launch, launched)?;
+        self.playing = Some(Previewing::Copy(heard.to_string()));
+        self.scale = None;
+        Ok(())
+    }
+
+    /// What a copy of a set plays now, by its name, or None.
+    pub fn playing_copy(&self) -> Option<&str> {
+        match self.playing() {
+            Some(Previewing::Copy(heard)) => Some(heard),
+            _ => None,
+        }
     }
 
     /// Why an instrument cannot be listened to, for the status line, or None when it can: it is off, its device is missing
@@ -322,8 +351,8 @@ impl PatternPreview {
                         None
                     }
                 },
-                // A sound's trial plays once, as it was asked for.
-                Some(Previewing::Sound(_)) => None,
+                // A sound's trial plays once, as it was asked for, and a copy of a set holds no edits to follow.
+                Some(Previewing::Sound(_) | Previewing::Copy(_)) => None,
                 None => None,
             };
         }
