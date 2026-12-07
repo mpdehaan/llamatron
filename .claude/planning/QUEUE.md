@@ -8,6 +8,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the song wizard
 
+- OTH-109 The file format only behind the API, as self-sufficient objects, before any other work, with OTH-108 in it.
 - WIZ-1 The wizard in Rust, in the order of WIZ-59.58, each step in full, except that everything a person can edit
   and every page's layout come first: every choice the wizard makes given a field, the Form tab's step (its form
   questions, endings, joins, fades, Outro and Drum solo kinds, each working in the made song) and the Composition
@@ -111,5 +112,5 @@ When a question waits on the user, do synth work that needs no mockup.
 - OTH-106 Release builds fully optimized.
 - SYN-143 Drive's Fold anti-aliased in closed form.
 - OTH-107 Each component's strings its own.
-- OTH-108 The importer through the model's API; OTH-109 The file format only behind the API.
+- OTH-108 The importer through the model's API.
 - GEN-24 A note pushed before its clip's start (discussed with the user first).
