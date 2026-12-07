@@ -34,6 +34,7 @@ use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::touch::{L, N, P, S};
+use crate::verse_tune::Thread;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const CLEAN_GUITAR: i64 = 28;
@@ -315,6 +316,12 @@ static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
 
+/// The plans of the style's verses, with shares (judgment, from the subgenre research).
+static VERSE_PLANS: [Share<LinePlan>; 2] = [
+    share(LinePlan::VerseLineAndAnswer, 60.0),
+    share(LinePlan::VerseOneLineTurning, 40.0),
+];
+
 pub static NEW_WAVE_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: NEW_WAVE,
@@ -328,6 +335,8 @@ pub static NEW_WAVE_PRESETS: Subgenre = Subgenre {
     chorus_writer: ChorusWriter::StockHookExpectedRest,
     chorus_plans: Shares::new(&CHORUS_PLANS),
     refrain_plans: Shares::new(&REFRAIN_PLANS),
+    verse_plans: Shares::new(&VERSE_PLANS),
+    thread: Thread::OppositeShape,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Color,

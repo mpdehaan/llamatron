@@ -15,6 +15,7 @@ use llamatron_names::units::PAIR;
 use crate::band_choices::{BandMember, PlayerChoice};
 use crate::chorus_tune::{
     main_tune_bars, main_tune_part, written_chorus_tune, Arrival, ChorusFrame, ChorusTune,
+    CHORUS_TUNE_BARS,
 };
 use crate::draws::{Draws, Source};
 use crate::energy::{Arc, EnergyPlan};
@@ -26,6 +27,7 @@ use crate::melody::{solo_line, tune_of, TuneContext};
 use crate::riff::{drawn_riff, Riff, RIFF_PARTS};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ScaleHarmony, Subgenre};
+use crate::verse_tune::{written_verse_tune, VerseFrame, VerseTune};
 
 /// The bars the main idea spans.
 const MAIN_IDEA_BARS: usize = 2;
@@ -253,6 +255,8 @@ pub struct Chart {
     pub chorus: Option<ChorusTune>,
     /// The song's riff, written first, where its style's first hook is a riff or a groove.
     pub riff: Option<Riff>,
+    /// The song's verse tune, written against its chorus tune, where the song has a chorus apart from its verse.
+    pub verse: Option<VerseTune>,
     pub frame: Frame,
     pub main_idea: MainIdea,
     pub sections: Vec<Section>,
@@ -269,17 +273,17 @@ impl Chart {
         let kind = *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind));
         let form = form_of(choices, kind, &draws);
         let song = SongForm::new(choices, &form, harmony.scale);
-        let riff = riff_of(choices, &draws);
-        let chorus = song_chorus_tune(&song, kind, &loops, &draws)
-            .map(|tune| tune.in_gaps_of(riff.as_ref()));
-        let written = main_idea_of(chorus.as_ref(), &loops, &draws);
+        let tunes = song_tunes(&song, kind, &loops, &draws);
+        let written = main_idea_of(tunes.chorus.as_ref(), &loops, &draws);
         let placement = placement_of(choices, harmony.scale, &written, &draws);
-        let context = TuneContext::new(&written, &draws, chorus.as_ref());
+        let context = TuneContext::new(&written, &draws, tunes.chorus.as_ref())
+            .with_verse(tunes.verse.as_ref());
         Chart {
             subgenre: choices.subgenre,
             kind,
-            chorus: chorus.clone(),
-            riff,
+            chorus: tunes.chorus.clone(),
+            riff: tunes.riff,
+            verse: tunes.verse.clone(),
             frame: frame_of(choices, harmony.scale, placement.key, &draws),
             main_idea: MainIdea {
                 notes: moved(&written.notes, placement.steps()),
@@ -484,6 +488,49 @@ fn song_chorus_tune(
         arrival: arrival_of(song.form),
     };
     written_chorus_tune(&frame, draws)
+}
+
+/// The tunes a song is written from: its riff, written first, its main tune set into the riff's gaps, and its verse
+/// tune written against the main tune.
+struct SongTunes {
+    riff: Option<Riff>,
+    chorus: Option<ChorusTune>,
+    verse: Option<VerseTune>,
+}
+
+fn song_tunes(song: &SongForm<'_>, kind: SongKind, loops: &Loops, draws: &Draws) -> SongTunes {
+    let riff = riff_of(song.choices, draws);
+    let chorus =
+        song_chorus_tune(song, kind, loops, draws).map(|tune| tune.in_gaps_of(riff.as_ref()));
+    let verse = song_verse_tune(song, chorus.as_ref(), loops, draws);
+    SongTunes {
+        riff,
+        chorus,
+        verse,
+    }
+}
+
+/// The song's verse tune, written against its chorus tune, where the song has a chorus apart from its verse.
+fn song_verse_tune(
+    song: &SongForm<'_>,
+    chorus: Option<&ChorusTune>,
+    loops: &Loops,
+    draws: &Draws,
+) -> Option<VerseTune> {
+    let chorus =
+        chorus.filter(|tune| tune.part == Part::Chorus && tune.bars == CHORUS_TUNE_BARS)?;
+    let subgenre = song.choices.subgenre;
+    let mut generator = draws.from(Source::VerseTune);
+    let writer = subgenre.chorus_writer.writer(song.scale, &mut generator);
+    let chords = chords_of(Part::Verse, CHORUS_TUNE_BARS, None, loops);
+    let frame = VerseFrame {
+        writer: writer.as_ref(),
+        chords: &chords,
+        plan: *subgenre.verse_plans.draw(&mut generator),
+        thread: subgenre.thread,
+        arrival: arrival_of(song.form),
+    };
+    Some(written_verse_tune(&frame, chorus, &mut generator))
 }
 
 /// The song's riff, drawn, where its style's first hook is a riff or a groove.
