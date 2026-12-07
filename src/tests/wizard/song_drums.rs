@@ -349,7 +349,7 @@ fn a_pre_chorus_builds_on_the_floor_tom_and_the_kick_on_every_beat_or_starts_wit
         let name = song.chart.subgenre.name;
         let every_beat = beats_of(steps_of_kick(&song, place));
         let kick = first_bar_of(&song, place, MSG_WIZARD_KICK_TRACK);
-        if song.chart.pre_chorus_drums == PreChorusDrums::DropThenBuild {
+        if song.chart.subgenre_draws.pre_chorus_drums == PreChorusDrums::DropThenBuild {
             assert!(kick.is_empty(), "{name}: the drums drop out");
             continue;
         }
@@ -372,7 +372,7 @@ fn some_songs_pre_choruses_start_with_the_drums_out() {
     let dropping = SUBGENRES
         .iter()
         .flat_map(|subgenre| SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))))
-        .filter(|chart| chart.pre_chorus_drums == PreChorusDrums::DropThenBuild)
+        .filter(|chart| chart.subgenre_draws.pre_chorus_drums == PreChorusDrums::DropThenBuild)
         .count();
     assert!(dropping > 0);
 }

@@ -51,7 +51,11 @@ pub(super) fn section_drums_field(
     place: usize,
 ) -> Option<Field> {
     let section = chart.sections.get(place)?;
-    let given = DrumShape::given(section.part, section.bars(), chart.pre_chorus_drums);
+    let given = DrumShape::given(
+        section.part,
+        section.bars(),
+        chart.subgenre_draws.pre_chorus_drums,
+    );
     let values = DRUM_SHAPES
         .iter()
         .map(|shape| (shape_name(*shape), shape_name(*shape)))

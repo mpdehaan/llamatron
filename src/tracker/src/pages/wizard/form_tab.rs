@@ -19,6 +19,7 @@ use super::section_drums_field::section_drums_field;
 use super::song_fields::song_choice_fields;
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
+use super::verse_change_fields::verse_change_fields;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
@@ -344,6 +345,7 @@ fn section_panel(app: &App, view: &FormView<'_>, place: usize) -> Option<TabColu
     fields.extend(chords_field(view.state, chart, place));
     fields.push(energy_field(&section, played.energy, is_own));
     fields.extend(section_drums_field(view.state, chart, place));
+    fields.extend(verse_change_fields(view.state, chart, place));
     fields.extend(who_plays_fields(app, view, &section));
     let heading = section_name(&chart.sections, played).to_uppercase();
     Some(TabColumn::panel(&heading, fields))

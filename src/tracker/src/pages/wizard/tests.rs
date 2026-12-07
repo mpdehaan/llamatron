@@ -16,6 +16,7 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 use llamatron_wizard::genres::SUBGENRES;
 use llamatron_wizard::grid::{Grid, GRIDS};
 use llamatron_wizard::last_chorus::LEAD_DOUBLES;
+use llamatron_wizard::returns::PICKED_CHANGES;
 use llamatron_wizard::writing::section_drums::DRUM_SHAPES;
 
 use super::names::arc_name;
@@ -803,4 +804,58 @@ fn the_lead_picked_to_play_its_own_part_in_the_last_chorus_stops_doubling_the_tu
     assert_eq!(shown(&own_part, label), target);
     let song = applied(&mut own_part);
     assert_ne!(last_chorus_lead(&own_part, &song), doubled);
+}
+
+/// The number of a song's second verse, the first that returns.
+const SECOND_VERSE: i64 = 2;
+
+/// The tune's pattern in a made song's second verse.
+fn second_verse_tune(tracker: &Tracker, song: &Song) -> Option<Pattern> {
+    let tune = llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
+    let scene_name = named(
+        llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
+        &[
+            (fill::PART, SectionKind::VERSE.into()),
+            (fill::NUMBER, SECOND_VERSE.into()),
+        ],
+    );
+    let verse = song
+        .scenes()
+        .iter()
+        .find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))?;
+    let clip = verse.clip_slot(tune)?;
+    let setlist = tracker.app.document.setlist();
+    setlist.pattern(&clip.first_pattern_name()).cloned()
+}
+
+#[test]
+fn a_change_picked_for_the_second_verse_changes_its_tune_until_bksp_gives_it_back() {
+    let mut drawn = wizard_on(labels::MSG_WIZARD_FORM_TAB);
+    let song = applied(&mut drawn);
+    let as_drawn = second_verse_tune(&drawn, &song);
+    assert!(as_drawn.is_some(), "the second verse has a tune");
+    let mut picked = wizard_on(labels::MSG_WIZARD_FORM_TAB);
+    let second_verse = numbered(SectionKind::VERSE, SECOND_VERSE);
+    into_panel_at(&mut picked, &second_verse, labels::MSG_WIZARD_CHANGE_LABEL);
+    let label = labels::MSG_WIZARD_CHANGE_LABEL;
+    let given = shown(&picked, label);
+    press(&mut picked, &Keys::MORE);
+    assert_ne!(shown(&picked, label), given);
+    go_down_to(&mut picked, labels::MSG_WIZARD_SECOND_CHANGE_LABEL);
+    let second = labels::MSG_WIZARD_SECOND_CHANGE_LABEL;
+    let none_and_the_marked_draw = 2;
+    let choices = PICKED_CHANGES.len() + none_and_the_marked_draw;
+    for _ in 0..choices {
+        if shown(&picked, second).starts_with(labels::MSG_WIZARD_CHANGE_NONE) {
+            break;
+        }
+        press(&mut picked, &Keys::MORE);
+    }
+    assert!(shown(&picked, second).starts_with(labels::MSG_WIZARD_CHANGE_NONE));
+    go_up_to(&mut picked, label);
+    press(&mut picked, &Keys::CLEAR);
+    assert_eq!(shown(&picked, label), given);
+    press(&mut picked, &Keys::MORE);
+    let song = applied(&mut picked);
+    assert_ne!(second_verse_tune(&picked, &song), as_drawn);
 }

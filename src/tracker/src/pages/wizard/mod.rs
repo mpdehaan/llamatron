@@ -26,6 +26,7 @@ mod state;
 mod tests;
 mod touch;
 mod tree;
+mod verse_change_fields;
 
 use std::cell::RefCell;
 use std::rc::Rc;

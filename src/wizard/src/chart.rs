@@ -27,7 +27,7 @@ use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::{solo_line, tune_of, verse_fills, SectionPlan, TuneContext};
 use crate::own_chords::OwnChords;
 use crate::pre_chorus_tune::PreChorusTune;
-use crate::returns::{VerseLength, VerseReturns};
+use crate::returns::{ChosenChanges, VerseChange, VerseLength, VerseReturns};
 use crate::riff::{Riff, RIFF_PARTS};
 use crate::solo::SoloSetting;
 use crate::song_kind::SongKind;
@@ -132,6 +132,11 @@ pub struct OwnSection {
     pub plays: Vec<Option<bool>>,
     /// How a person chose that the drums shape the section, where chosen.
     pub drums: Option<DrumShape>,
+    /// How a person chose that the section changes as a verse returns.
+    pub changes: ChosenChanges,
+    /// The changes the wizard drew for the section as a returning verse when the form became a person's, kept so that
+    /// the song does not change under an edit elsewhere; empty where the wizard draws them.
+    pub drawn_changes: Vec<VerseChange>,
 }
 
 impl OwnSection {
@@ -141,6 +146,8 @@ impl OwnSection {
             energy: None,
             plays: Vec::new(),
             drums: None,
+            changes: ChosenChanges::default(),
+            drawn_changes: Vec::new(),
         }
     }
 }
@@ -212,12 +219,13 @@ impl Drummer {
     }
 }
 
-/// What the subgenre draws for the song where a person chooses nothing: the kind of song, and whether its last chorus
-/// rises. A page marks these as the subgenre's.
+/// What the subgenre draws for the song where a person chooses nothing: the kind of song, whether its last chorus
+/// rises, and how the drums start its pre-choruses. A page marks these as the subgenre's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SubgenreDraws {
     pub kind: SongKind,
     pub key_change: KeyChanges,
+    pub pre_chorus_drums: PreChorusDrums,
 }
 
 /// The kind of song the subgenre draws by its kinds' shares.
@@ -230,6 +238,7 @@ impl SubgenreDraws {
         let rises = choices.subgenre.key_change.drawn(key, draws).is_some();
         SubgenreDraws {
             kind: drawn_kind(choices, draws),
+            pre_chorus_drums: PreChorusDrums::drawn(draws),
             key_change: if rises {
                 KeyChanges::Rises
             } else {
@@ -449,10 +458,10 @@ pub struct Chart {
     pub sections: Vec<Section>,
     /// The band as the song plays it, in the subgenre's order.
     pub band: Vec<BandMember>,
-    /// How the drums start the song's pre-choruses.
-    pub pre_chorus_drums: PreChorusDrums,
     /// What the subgenre drew where a person chose nothing.
     pub subgenre_draws: SubgenreDraws,
+    /// The changes each returning verse takes, as drawn and as a person chose.
+    pub verse_returns: VerseReturns,
 }
 
 impl Chart {
@@ -480,8 +489,8 @@ impl Chart {
             main_idea: placed_main_idea(&written, placement.steps()),
             sections: song_sections(&song, &loops, &context, placement),
             band: band_of(choices),
-            pre_chorus_drums: PreChorusDrums::drawn(&draws),
             subgenre_draws: SubgenreDraws::of(choices, placement.key, &draws),
+            verse_returns: form.plan.returns.clone(),
         }
     }
 
