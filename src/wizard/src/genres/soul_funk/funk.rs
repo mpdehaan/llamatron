@@ -25,7 +25,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
-use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
@@ -233,6 +233,7 @@ const DRUMS: DrumStyle = DrumStyle {
         },
     ],
     enters: [1, 3, 6, 8],
+    feel: DrumFeel::OnTheBeat,
 };
 
 /// The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up on the

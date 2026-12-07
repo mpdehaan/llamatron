@@ -20,7 +20,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
-use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, SLOW_CHANGE, TWELVE_BAR};
@@ -149,6 +149,7 @@ const DRUMS: DrumStyle = DrumStyle {
         },
     ],
     enters: [1, 4, 6, 8],
+    feel: DrumFeel::LaidBack,
 };
 
 /// The guitarist over held power chords: chops on two and four, then palm-muted eighths, then the shuffle's chug,

@@ -99,6 +99,48 @@ pub struct DrumStyle {
     pub bars: [DrumBar; STATE_COUNT],
     /// The Energy, 1 to 10, at which the drummer enters each state.
     pub enters: [i64; STATE_COUNT],
+    pub feel: DrumFeel,
+}
+
+/// Where a drummer sits against the beat (WIZ-26.20).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DrumFeel {
+    OnTheBeat,
+    /// Behind the beat, the snare and the cymbals furthest, the kick least.
+    LaidBack,
+    /// Ahead of the beat, every piece by about the same.
+    Pushed,
+}
+
+/// How far each piece of a laid-back and of a pushed drummer moves, in milliseconds, late above zero: Danielsen and
+/// others 2015 and Camara and others 2020, a drummer at 96 beats a minute, the offset roughly the same at any tempo.
+const LAID_BACK_KICK: f64 = 7.0;
+const LAID_BACK_SNARE: f64 = 17.0;
+const LAID_BACK_CYMBALS: f64 = 15.0;
+const PUSHED_KICK: f64 = -53.0;
+const PUSHED_SNARE: f64 = -52.0;
+const PUSHED_CYMBALS: f64 = -46.0;
+
+impl DrumFeel {
+    /// How far a drum track moves against the beat, in milliseconds, late above zero: the snare and the clap as the
+    /// snare, the cymbals, the toms and the hand percussion as the cymbals.
+    pub fn offset_of(self, track: DrumTrack) -> f64 {
+        let (kick, snare, cymbals) = match self {
+            DrumFeel::OnTheBeat => return 0.0,
+            DrumFeel::LaidBack => (LAID_BACK_KICK, LAID_BACK_SNARE, LAID_BACK_CYMBALS),
+            DrumFeel::Pushed => (PUSHED_KICK, PUSHED_SNARE, PUSHED_CYMBALS),
+        };
+        match track {
+            DrumTrack::Kick => kick,
+            DrumTrack::Snare | DrumTrack::Clap => snare,
+            DrumTrack::Hats
+            | DrumTrack::Ride
+            | DrumTrack::Crash
+            | DrumTrack::Toms
+            | DrumTrack::Tambourine
+            | DrumTrack::Cowbell => cymbals,
+        }
+    }
 }
 
 impl DrumStyle {

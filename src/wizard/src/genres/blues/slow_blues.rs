@@ -21,7 +21,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
-use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, SLOW_CHANGE, TWELVE_BAR};
@@ -126,6 +126,7 @@ const DRUMS: DrumStyle = DrumStyle {
         },
     ],
     enters: [1, 3, 5, 8],
+    feel: DrumFeel::LaidBack,
 };
 
 /// The piano: a chord held while light, then quarter-note chords over the low root on one and three (catalog 12),

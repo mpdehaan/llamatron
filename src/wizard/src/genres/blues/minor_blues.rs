@@ -21,7 +21,7 @@ use crate::chart::Part;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
-use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, MINOR_TWELVE_BAR};
@@ -128,6 +128,7 @@ const DRUMS: DrumStyle = DrumStyle {
         },
     ],
     enters: [1, 3, 5, 8],
+    feel: DrumFeel::LaidBack,
 };
 
 /// The organ: a chord held while light, then shell voicings, root, third and the key's own seventh held for the bar,
