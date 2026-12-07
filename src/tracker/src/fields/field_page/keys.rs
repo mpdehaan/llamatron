@@ -173,6 +173,10 @@ impl<F: Form> Keyed for FieldPage<F> {
         self.sync_after_layout(app, screen.width, room);
     }
 
+    fn returned_to(&mut self, app: &mut App) {
+        self.form.returned_to(app);
+    }
+
     fn answered(&mut self, app: &mut App, answer: Answer) {
         let Some((at, pending)) = self.pending_question.take() else {
             return;

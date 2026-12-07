@@ -12,6 +12,10 @@ use crate::pages::set::open_page::OpenPage;
 use crate::widgets::panels::dialog::TitleKind;
 
 pub(super) fn open_set(app: &mut App) {
+    if app.is_drafting() {
+        app.refuse(messages::MSG_DRAFT_HELD);
+        return;
+    }
     confirm_if_unsaved(app, |app: &mut App| {
         let page = OpenPage::new(app);
         app.show_page(Box::new(page));
@@ -19,6 +23,10 @@ pub(super) fn open_set(app: &mut App) {
 }
 
 pub(super) fn new_set(app: &mut App) {
+    if app.is_drafting() {
+        app.refuse(messages::MSG_DRAFT_HELD);
+        return;
+    }
     confirm_if_unsaved(app, |app: &mut App| match Document::new_set() {
         Ok(document) => {
             app.document = document;

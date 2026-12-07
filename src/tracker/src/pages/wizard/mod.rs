@@ -7,6 +7,7 @@
 
 mod apply_tab;
 mod band_tab;
+mod composition_editing;
 mod composition_listening;
 mod composition_names;
 mod composition_panels;
@@ -31,6 +32,7 @@ use llamatron_strings::{errors, labels, messages, named};
 
 use self::apply_tab::{apply_tab, ApplyView};
 use self::band_tab::{band_tab, BandView};
+use self::composition_editing::returned_from_editing;
 use self::composition_panels::CompositionView;
 use self::composition_tab::composition_tab;
 use self::form_tab::{form_tab, FormView};
@@ -142,6 +144,10 @@ fn with_feet(tabs: Vec<Tab>) -> Vec<Tab> {
 }
 
 impl Form for SongWizard {
+    fn returned_to(&self, app: &mut App) {
+        returned_from_editing(app, &self.state);
+    }
+
     fn form(&self, app: &App) -> Vec<Node> {
         let name = self.song_name(app);
         let (chart, drawn_key, drawn_scale, drawn_composition) = {

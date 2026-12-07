@@ -95,6 +95,9 @@ pub trait Keyed: Named {
 
     fn answered(&mut self, _app: &mut App, _answer: Answer) {}
 
+    /// The tracker calls this when the layer above has closed and this one is on top again.
+    fn returned_to(&mut self, _app: &mut App) {}
+
     /// The tracker calls this before drawing and before each key.
     fn lay_out(&mut self, _app: &App, _screen: Size) {}
 }

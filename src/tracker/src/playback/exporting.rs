@@ -30,6 +30,10 @@ const LOOP_ERRORS_SHOWN: usize = 10;
 
 /// Ask which kind of export to write for the current song, and write it; a set with no file is saved first.
 pub fn export(app: &mut App) {
+    if app.is_drafting() {
+        app.refuse(messages::MSG_DRAFT_HELD);
+        return;
+    }
     let lines = loop_error_lines(app);
     if !lines.is_empty() {
         app.show_dialog(Box::new(MessageDialog::new(

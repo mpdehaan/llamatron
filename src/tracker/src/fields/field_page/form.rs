@@ -65,6 +65,9 @@ pub trait Form: Identity + 'static {
     }
 
     fn open_other_side(&self, _app: &mut App) {}
+
+    /// The page is on top again, the layer above it closed.
+    fn returned_to(&self, _app: &mut App) {}
 }
 
 const SIDE_COUNT: usize = 2;

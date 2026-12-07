@@ -12,13 +12,14 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::tune::{
-    eighths, TuneNote, TICKS_IN_AN_EIGHTH, TICKS_IN_A_SIXTEENTH, TICKS_IN_A_TRIPLET_EIGHTH,
-    TICKS_IN_A_TRIPLET_SIXTEENTH,
+    eighths, step_of, TuneNote, TICKS_IN_AN_EIGHTH, TICKS_IN_A_SIXTEENTH,
+    TICKS_IN_A_TRIPLET_EIGHTH, TICKS_IN_A_TRIPLET_SIXTEENTH,
 };
 use llamatron_names::file_format::Row;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 
 use crate::chart::Section;
+use crate::chorus_methods::lines::TUNE_OCTAVE;
 use crate::subgenre::TICKS_IN_A_BAR;
 
 /// How hard a long note and a short note of the tune are struck; a note of a beat or more is long.
@@ -48,6 +49,43 @@ pub fn tune_pattern(section: &Section) -> Result<Pattern, String> {
         write_note(&mut pattern, note, ticks).map_err(|problem| problem.message)?;
     }
     Ok(pattern)
+}
+
+/// A tune read back from its pattern, as a person may have edited it in the pattern editor: each step with a degree
+/// starts a note, in the octave set on it or else the last one set before it (the tune's octave before any), held
+/// through the tied steps after it. A degree the pattern holds as something other than a whole number is passed over.
+pub fn tune_of_pattern(pattern: &Pattern) -> Vec<TuneNote> {
+    let ticks = pattern_step_ticks(pattern);
+    let degrees = pattern.row(Row::DEGREE).unwrap_or(&[]);
+    let octaves = pattern.row(Row::OCTAVE).unwrap_or(&[]);
+    let ties = pattern.row(Row::TIE).unwrap_or(&[]);
+    let mut octave = TUNE_OCTAVE;
+    let mut notes = Vec::new();
+    for (step, degree) in degrees.iter().enumerate() {
+        octave = octaves.get(step).and_then(Data::as_i64).unwrap_or(octave);
+        let Some(degree) = degree.as_i64() else {
+            continue;
+        };
+        let held = ties[(step + 1).min(ties.len())..]
+            .iter()
+            .take_while(|tie| tie.is_true())
+            .count();
+        notes.push(TuneNote {
+            start: step * ticks,
+            length: (held + 1) * ticks,
+            step: step_of(degree, octave),
+        });
+    }
+    notes
+}
+
+/// The ticks of a pattern's step, an eighth where the pattern gives none.
+fn pattern_step_ticks(pattern: &Pattern) -> usize {
+    let Some(size) = pattern.step_size() else {
+        return TICKS_IN_AN_EIGHTH;
+    };
+    let ticks = size * Rational::from(TICKS_IN_A_WHOLE_NOTE as i128);
+    (ticks.numerator() / ticks.denominator().max(1)).max(1) as usize
 }
 
 /// The coarsest step, in ticks, on which every note of a tune starts and ends.
