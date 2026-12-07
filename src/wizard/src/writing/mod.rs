@@ -55,9 +55,10 @@ use crate::drums::DrumTrack;
 use crate::grid::Grid;
 use crate::last_chorus::{doubled_line, last_chorus_place, Pitches};
 use crate::riff::Riff;
+use crate::song_kind::SongKind;
 use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
 use crate::writing::figure::Figure;
-use crate::writing::fills::{fill_bar, Arrival, Fill, Join, Loudness, PlayedFill};
+use crate::writing::fills::{fill_bar, Arrival, Choruses, Fill, Join, Loudness, PlayedFill};
 use crate::writing::guide::guide_pattern;
 use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
@@ -834,9 +835,15 @@ fn loudness_between(before: &Section, after: &Section) -> Loudness {
 /// The fill a section ends in, where its join asks for one, the two fills taking turns by the scene's place.
 fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
     let style = chart.subgenre.drums.fills;
-    let size = style.sized(join_after(chart, place)?.fill_size()?);
+    let join = join_after(chart, place)?;
+    let size = style.sized(join.fill_size()?);
+    let fill = if join.is_a_turnaround() {
+        Fill::Turnaround
+    } else {
+        Fill::ending(chart.sections[place].part, scene, style)
+    };
     Some(PlayedFill {
-        fill: Fill::ending(chart.sections[place].part, scene, style),
+        fill,
         size,
         grid: chart.subgenre.grid,
         style,
@@ -861,6 +868,11 @@ fn join_after(chart: &Chart, place: usize) -> Option<Join> {
         to: next.part,
         loudness: loudness_between(section, next),
         arrival,
+        choruses: if chart.kind == SongKind::TwelveBar {
+            Choruses::TwelveBar
+        } else {
+            Choruses::Other
+        },
     })
 }
 

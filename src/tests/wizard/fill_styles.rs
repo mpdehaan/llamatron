@@ -3,11 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Each drummer fills in its style (WIZ-26.28, after the drumming styles): funk barely fills, its toms silent outside
 //! the sections whose riding hand plays the floor tom; disco's kick strikes every beat of a section's last bar, fill
-//! or none; the sixties' tambourine plays on through a fill; and the rock styles fill in sixteenths.
+//! or none; the sixties' tambourine plays on through a fill; the rock styles fill in sixteenths; and a twelve-bar
+//! chorus turns around into the next on its last beat, the snare and then the floor tom on the last triplet.
 
-use llamatron_names::genre_names::{ARENA_ROCK, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, ROCK};
+use llamatron_names::genre_names::{
+    ARENA_ROCK, BLUES, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, ROCK, SHUFFLE,
+};
 use llamatron_strings::song_wizard::{
-    MSG_WIZARD_KICK_TRACK, MSG_WIZARD_TAMBOURINE_TRACK, MSG_WIZARD_TOMS_TRACK,
+    MSG_WIZARD_KICK_TRACK, MSG_WIZARD_SNARE_TRACK, MSG_WIZARD_TAMBOURINE_TRACK,
+    MSG_WIZARD_TOMS_TRACK,
 };
 use llamatron_wizard::chart::Part;
 use llamatron_wizard::genres::presets_of;
@@ -20,6 +24,8 @@ const SEEDS: std::ops::Range<i64> = 1..9;
 const BEAT_FOUR: usize = 6;
 /// The sixteenths of an eighth: a stroke off every other step is a sixteenth's.
 const SIXTEENTHS_IN_AN_EIGHTH: usize = 2;
+/// The beats of a bar.
+const BEATS_IN_A_BAR: usize = 4;
 
 fn subgenre(genre: &str, name: &str) -> &'static Subgenre {
     presets_of(genre, name).expect("the wizard writes the style")
@@ -124,4 +130,45 @@ fn the_rock_styles_fill_in_sixteenths() {
         }
     }
     assert!(fills > 0, "some arena rock section fills");
+}
+
+#[test]
+fn a_twelve_bar_chorus_turns_around_into_the_next_on_its_last_beat() {
+    let mut turned = 0;
+    for seed in SEEDS {
+        let song = MadeSong::of(subgenre(BLUES, SHUFFLE), seed);
+        let scenes = song.scenes();
+        let sections = &song.chart.sections;
+        let last_chorus = sections
+            .iter()
+            .rposition(|section| section.part == Part::Chorus);
+        for place in 0..sections.len().saturating_sub(1) {
+            let into_another = sections[place].part == Part::Chorus
+                && sections[place + 1].part == Part::Chorus
+                && Some(place + 1) != last_chorus;
+            if !into_another {
+                continue;
+            }
+            let toms = song
+                .pattern_in(&scenes[place], MSG_WIZARD_TOMS_TRACK)
+                .expect("the turnaround's floor tom");
+            let steps = steps_in_a_bar(&toms);
+            assert_eq!(
+                struck_in_last_bar(&toms, &sections[place]),
+                vec![steps - 1],
+                "seed {seed}, scene {place}"
+            );
+            let snare = song
+                .pattern_in(&scenes[place], MSG_WIZARD_SNARE_TRACK)
+                .expect("the snare plays");
+            let last_beat = steps - steps / BEATS_IN_A_BAR;
+            let struck = struck_in_last_bar(&snare, &sections[place]);
+            assert!(
+                struck.contains(&last_beat),
+                "seed {seed}, scene {place}: {struck:?}"
+            );
+            turned += 1;
+        }
+    }
+    assert!(turned > 0, "some shuffle chorus turns around into the next");
 }
