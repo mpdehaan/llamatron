@@ -174,6 +174,8 @@ pub enum Fill {
     SnareAlone,
     /// The twelve-bar turnaround: the snare on the beat's steps, the floor tom on its last.
     Turnaround,
+    /// A ballad's beat of silence: every drum resting through the fill's beat.
+    Silence,
 }
 
 const FILLS: [Fill; 2] = [Fill::SnareIntoToms, Fill::DownTheToms];
@@ -184,10 +186,15 @@ impl Fill {
         FILLS[place % FILLS.len()]
     }
 
-    /// The fill that ends a section of a part: the pre-chorus's own, else the two taking turns by the scene's place.
-    pub fn ending(part: Part, scene: usize, style: FillStyle) -> Fill {
+    /// The fill that ends a section of a part, by the drummer's style: funk's snare alone; a ballad's beat of silence
+    /// in place of every other beat's fill; the pre-chorus's own; else the two taking turns by the scene's place.
+    pub fn ending(part: Part, scene: usize, style: FillStyle, size: FillSize) -> Fill {
         if style == FillStyle::OneBeatOfSnare {
             return Fill::SnareAlone;
+        }
+        let one_beat = size == FillSize::OneBeat;
+        if style == FillStyle::BeatOfSilence && one_beat && scene.is_multiple_of(FILLS.len()) {
+            return Fill::Silence;
         }
         if part == Part::PreChorus {
             Fill::SnareWithFloorTom
@@ -205,7 +212,7 @@ impl Fill {
             Fill::DownTheToms if whole_bar => &DOWN_THE_TOMS_BAR,
             Fill::DownTheToms => &DOWN_THE_TOMS,
             Fill::SnareWithFloorTom => &SNARE_WITH_FLOOR_TOM,
-            Fill::SnareAlone | Fill::Turnaround => &SNARE_ALONE,
+            Fill::SnareAlone | Fill::Turnaround | Fill::Silence => &SNARE_ALONE,
         }
     }
 
@@ -271,29 +278,41 @@ fn stroke_at(
     let grid = played.grid;
     let start = grid.step_of_eighth(played.size.start());
     let grooved = groove.steps.get(place).copied().flatten();
-    let keeps = played.style.keeps_playing(track);
-    if place < start || keeps || (track == DrumTrack::Kick && place == start) {
+    if place < start || played.style.keeps_playing(track) {
         return grooved;
     }
-    let eighth = grid.eighth_of_step(place);
-    let strength = played.strength_at(place - start, eighth);
-    if track == DrumTrack::Kick {
-        let on_a_beat = place.is_multiple_of(grid.steps_in_a_beat());
-        let drives = played.size == FillSize::OneBar && on_a_beat;
-        return drives.then_some(Stroke::struck(Sound::Drum(KICK), strength));
+    if played.fill == Fill::Silence {
+        return None;
     }
-    let last_step = place + 1 == grid.steps_in_a_bar();
-    if played.fill == Fill::Turnaround && last_step {
-        return (track == DrumTrack::Toms)
-            .then_some(Stroke::struck(Sound::Drum(LOW_TOM), strength));
+    if track == DrumTrack::Kick && place == start {
+        return grooved;
     }
-    let pieces = played.fill.pieces(played.size);
-    let index = pieces.len() + eighth - EIGHTHS_IN_A_BAR;
-    let piece = played.fill.piece_on(track, pieces, index)?;
-    Some(Stroke::struck(Sound::Drum(piece), strength))
+    played.stroke_in_the_fill(track, place - start, place)
 }
 
 impl PlayedFill {
+    /// A drum's stroke at a step inside the fill, by how far into the fill it is and its place in the bar: the kick
+    /// driving every beat of a full bar, the turnaround's floor tom on the bar's last step, else the fill's own piece.
+    fn stroke_in_the_fill(self, track: DrumTrack, into: usize, place: usize) -> Option<Stroke> {
+        let (played, grid) = (self, self.grid);
+        let eighth = grid.eighth_of_step(place);
+        let strength = played.strength_at(into, eighth);
+        if track == DrumTrack::Kick {
+            let on_a_beat = place.is_multiple_of(grid.steps_in_a_beat());
+            let drives = played.size == FillSize::OneBar && on_a_beat;
+            return drives.then_some(Stroke::struck(Sound::Drum(KICK), strength));
+        }
+        let last_step = place + 1 == grid.steps_in_a_bar();
+        if played.fill == Fill::Turnaround && last_step {
+            return (track == DrumTrack::Toms)
+                .then_some(Stroke::struck(Sound::Drum(LOW_TOM), strength));
+        }
+        let pieces = played.fill.pieces(played.size);
+        let index = pieces.len() + eighth - EIGHTHS_IN_A_BAR;
+        let piece = played.fill.piece_on(track, pieces, index)?;
+        Some(Stroke::struck(Sound::Drum(piece), strength))
+    }
+
     /// How hard a step of the fill is struck, by its place in the fill and the eighth of the bar it falls in: funk's
     /// snare in its own pattern of touches, every other fill growing louder through the bar.
     fn strength_at(self, into: usize, eighth: usize) -> i64 {
@@ -320,7 +339,7 @@ impl FillStyle {
         match self {
             FillStyle::KickKeepsGoing => track == DrumTrack::Kick,
             FillStyle::TambourineKeepsGoing => track == DrumTrack::Tambourine,
-            FillStyle::DownTheKit | FillStyle::OneBeatOfSnare => false,
+            FillStyle::DownTheKit | FillStyle::OneBeatOfSnare | FillStyle::BeatOfSilence => false,
         }
     }
 }

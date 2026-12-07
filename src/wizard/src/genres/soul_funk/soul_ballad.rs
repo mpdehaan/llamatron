@@ -156,7 +156,7 @@ static ARCS: [Share<Arc>; 2] = [
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: &[L, N, N, N, N, N, P, N, N, N, N, N],
+            kick: &[P, N, N, N, N, S, S, N, N, N, S, N],
             backbeat: Drum::SideStick,
             backbeat_beats: &[N, N, N, P, N, N, N, N, N, P, N, N],
             cymbal: Drum::ClosedHat,
@@ -164,7 +164,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[],
         },
         DrumBar {
-            kick: &[L, N, N, N, N, P, P, N, N, N, N, N],
+            kick: &[L, N, N, N, N, P, P, N, N, N, P, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, N, N, L, N, N, N, N, N, L, N, N],
             cymbal: Drum::ClosedHat,
@@ -191,7 +191,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 7, 9],
     feel: DrumFeel::LaidBack,
     second_bar: &[],
-    fills: FillStyle::DownTheKit,
+    fills: FillStyle::BeatOfSilence,
 };
 
 /// The guitarist: the strings picked a beat apart, then the template's picking up and down the chord, then

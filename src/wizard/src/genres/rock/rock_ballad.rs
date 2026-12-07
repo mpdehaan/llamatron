@@ -167,7 +167,7 @@ static ARCS: [Share<Arc>; 2] = [
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: &[P, N, N, N, S, N, N, N],
+            kick: &[P, N, N, N, P, S, N, N],
             backbeat: Drum::SideStick,
             backbeat_beats: &[N, N, P, N, N, N, P, N],
             cymbal: Drum::ClosedHat,
@@ -175,7 +175,7 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[],
         },
         DrumBar {
-            kick: &[L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, P, N, N],
             backbeat: Drum::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
@@ -202,7 +202,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 7, 9],
     feel: DrumFeel::LaidBack,
     second_bar: &[],
-    fills: FillStyle::DownTheKit,
+    fills: FillStyle::BeatOfSilence,
 };
 
 /// The clean guitar: the strings picked a beat apart, then picked up and down the chord, then half-note strums,

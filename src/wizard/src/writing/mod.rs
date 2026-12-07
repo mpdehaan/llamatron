@@ -840,7 +840,7 @@ fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
     let fill = if join.is_a_turnaround() {
         Fill::Turnaround
     } else {
-        Fill::ending(chart.sections[place].part, scene, style)
+        Fill::ending(chart.sections[place].part, scene, style, size)
     };
     Some(PlayedFill {
         fill,

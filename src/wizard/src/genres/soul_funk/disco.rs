@@ -46,7 +46,7 @@ use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::swing::Swing;
-use crate::touch::{Touch, L, N, P, S};
+use crate::touch::{Touch, G, L, N, P, S};
 use crate::verse_tune::Thread;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
@@ -208,13 +208,16 @@ const DRUMS: DrumStyle = DrumStyle {
             others: &[(Drum::OpenHat, &[N, L, N, P, N, L, N, P])],
         },
         DrumBar {
-            kick: &[P, N, P, N, P, N, P, N],
+            kick: &[P, N, N, N, P, N, N, N, P, N, N, N, P, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, G, N, G, L, G, N, G, N, G, N, G, L, G, N, G],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: &[L, N, P, N, L, N, P, N],
+            cymbal_beats: &[L, N, N, N, N, N, N, N, P, N, N, N, N, N, N, N],
             others: &[
-                (Drum::OpenHat, &[N, L, N, P, N, L, N, P]),
+                (
+                    Drum::OpenHat,
+                    &[N, N, L, N, N, N, P, N, N, N, L, N, N, N, P, N],
+                ),
                 (Drum::Tambourine, &[S, S, L, S, S, S, L, S]),
             ],
         },
