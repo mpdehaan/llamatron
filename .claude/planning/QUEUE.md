@@ -6,7 +6,14 @@ GENERATOR_IDEAS, WIZ for WIZARD_IDEAS, DEM for DEMO_IDEAS, UX for UX_IDEAS, OTH 
 Before starting a line, check its idea is still in its file; if it is gone, it was likely done on another computer: check
 `git log` and drop the line.
 
-## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
+## Now: the song wizard
+
+- WIZ-1 The wizard in Rust, in the order of WIZ-59.58, each step in full.
+
+When a question about the wizard waits on the user, go on with the wizard's other steps, or synth work that needs no
+mockup.
+
+## Next: the synths (finish the outstanding synth work, then the other engines with their demos)
 
 - SYN-156 Asheville, OH3 and the filters made warm and alive.
 - SYN-157 The reverbs closer to their units.
@@ -60,11 +67,10 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-160 A gentle bus compressor (designed with the user first).
 - OTH-11 Drum-kit sequencing, at the end of all synth work.
 
-When a question waits on the user, do synth work that needs no mockup, or the song wizard.
+When a question waits on the user, do synth work that needs no mockup.
 
 ## Then
 
-- WIZ-1 The wizard in Rust, in its design's eight steps, the player types discussed first.
 - GEN-2 A generator as a self-contained plugin.
 - UX-6 The wording of everything shown, then the small ones in the file's order.
 - OTHER_IDEAS' sections Export, Import and Playback, then The Code.
