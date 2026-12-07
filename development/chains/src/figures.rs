@@ -86,7 +86,7 @@ pub(crate) fn figures_of(score: &Score) -> Figures {
 /// Each key signature's stretch and its key: the signature's major key, or its relative minor where the stretch ends
 /// with the minor key's tonic in the bass, as a piece's sections end on their tonic; and where it ends on neither, the
 /// one of the two that its notes' lengths fit best.
-fn key_stretches(score: &Score) -> Vec<KeyStretch> {
+pub(crate) fn key_stretches(score: &Score) -> Vec<KeyStretch> {
     let signatures = &score.signatures;
     let mut stretches = Vec::new();
     for (place, signature) in signatures.iter().enumerate() {
