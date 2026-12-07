@@ -29,6 +29,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::file_format::{
     SceneSetting, Section as SetSection, SongSetting, TrackSetting,
@@ -89,10 +90,7 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
         drum_tracks: tracks_needed(&chart.subgenre.drums),
         raised_scale: None,
     };
-    writer.add_scale()?;
-    writer
-        .builder
-        .set_style(chart.subgenre.genre, chart.subgenre.name);
+    writer.add_song_settings()?;
     writer.add_tracks()?;
     for (place, member) in chart.band.iter().enumerate() {
         writer.add_musician(place, member);
@@ -150,6 +148,35 @@ impl SongWriter<'_> {
         if let Some(raised) = frame.raised_key {
             self.raised_scale = Some(self.add_key_scale(raised)?);
         }
+        Ok(())
+    }
+
+    /// The song's own settings: its key's scale, its swing and its style.
+    fn add_song_settings(&mut self) -> Result<(), String> {
+        self.add_scale()?;
+        self.add_swing()?;
+        let subgenre = self.chart.subgenre;
+        self.builder.set_style(subgenre.genre, subgenre.name);
+        Ok(())
+    }
+
+    /// The song's groove where its subgenre swings: a factory groove where one has the swing's name, else a groove of
+    /// the set made for it.
+    fn add_swing(&mut self) -> Result<(), String> {
+        let swing = self.chart.subgenre.swing;
+        let Some((template, percent)) = swing.named() else {
+            return Ok(());
+        };
+        let mut name = named(template, &[(fill::NUMBER, percent.into())]);
+        let made = swing
+            .groove()
+            .filter(|_| !FACTORY_GROOVE_NAMES.contains(&name.as_str()));
+        if let Some(groove) = made {
+            name = self.builder.free_name(SetSection::GROOVES, &name);
+            self.builder.add_groove(&name, groove)?;
+        }
+        self.builder
+            .set_song_value(SongSetting::GROOVE, Some(Data::text(&name)));
         Ok(())
     }
 

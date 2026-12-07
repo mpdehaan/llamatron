@@ -1,0 +1,48 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! How much a subgenre's songs swing (WIZ-26.31, after the drumming styles): straight, or each pair of sixteenths or of
+//! eighths played long and short, the second of the pair starting at a percentage of the pair, 50 being straight; funk
+//! at 54 in sixteenths, the second line at 58 and early rock and roll at 56 in eighths. A song swings through a groove
+//! of the set, named as the factory grooves are, the factory's own used where one has the name.
+
+use llamatron_model::objects::named::Groove;
+use llamatron_strings::song_wizard::{MSG_WIZARD_EIGHTH_SWING, MSG_WIZARD_SIXTEENTH_SWING};
+
+/// How much a subgenre's songs swing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Swing {
+    Straight,
+    Sixteenths(i64),
+    Eighths(i64),
+}
+
+/// The percentage of a pair a straight second note starts at, and how far a groove's cell moves per point of swing:
+/// the second cell of the pair moves by twice the swing over straight, as a share of its cell.
+const STRAIGHT: i64 = 50;
+const CELL_SHARE_PER_POINT: i64 = 2;
+/// The cells' lengths of a sixteenth and of an eighth swing, as a groove's file writes them.
+const SIXTEENTH: &str = "1/16";
+const EIGHTH: &str = "1/8";
+
+impl Swing {
+    /// The groove's name template and its percentage, or None for a straight song.
+    pub fn named(self) -> Option<(&'static str, i64)> {
+        match self {
+            Swing::Straight => None,
+            Swing::Sixteenths(percent) => Some((MSG_WIZARD_SIXTEENTH_SWING, percent)),
+            Swing::Eighths(percent) => Some((MSG_WIZARD_EIGHTH_SWING, percent)),
+        }
+    }
+
+    /// The groove that plays the swing: a pair of cells, the second moved late.
+    pub fn groove(self) -> Option<Groove> {
+        let (percent, length) = match self {
+            Swing::Straight => return None,
+            Swing::Sixteenths(percent) => (percent, SIXTEENTH),
+            Swing::Eighths(percent) => (percent, EIGHTH),
+        };
+        let late = (percent - STRAIGHT) * CELL_SHARE_PER_POINT;
+        Some(Groove::of_cells(&[0, late], length))
+    }
+}

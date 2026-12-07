@@ -31,6 +31,7 @@ pub mod shares;
 pub mod song_kind;
 pub mod song_tunes;
 pub mod subgenre;
+pub mod swing;
 pub mod touch;
 pub mod verse_tune;
 pub mod writing;

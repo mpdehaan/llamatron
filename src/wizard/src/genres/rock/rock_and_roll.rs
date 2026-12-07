@@ -38,6 +38,7 @@ use crate::last_chorus::KeyChange;
 use crate::shares::{share, Share, Shares};
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::swing::Swing;
 use crate::touch::{L, N, P, S};
 use crate::verse_tune::Thread;
 
@@ -310,6 +311,7 @@ pub static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     pre_chorus_share: PreChorusShare::Never,
     grid: Grid::Sixteenths,
     key_change: KeyChange::Never,
+    swing: Swing::Eighths(56),
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

@@ -32,6 +32,9 @@ pub const MSG_WIZARD_STRONG_STATE: &str = "strong";
 pub const MSG_WIZARD_FULL_STATE: &str = "full";
 pub const MSG_WIZARD_LAST_CHORD_PATTERN: &str = "{name} last chord";
 pub const MSG_WIZARD_SCALE: &str = "{root}_{kind}";
+/// A swing groove the wizard plays a song in, named as the factory grooves are: its pairs of sixteenths, or of eighths.
+pub const MSG_WIZARD_SIXTEENTH_SWING: &str = "swing {number}";
+pub const MSG_WIZARD_EIGHTH_SWING: &str = "8th swing {number}";
 pub const MSG_WIZARD_SCENE: &str = "{part} {number}";
 pub const MSG_WIZARD_SECTION_PATTERN: &str = "{name} {scene}";
 /// The pattern of a player's riff, written first and played in its verses and choruses.
