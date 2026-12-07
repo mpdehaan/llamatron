@@ -8,16 +8,16 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_music_theory::tune::{degree_of, step_of, TuneNote};
+use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
 use llamatron_names::units::PAIR;
 
 use crate::main_idea::rhythm::Row;
-use crate::subgenre::EIGHTHS_IN_A_BAR;
+use crate::subgenre::TICKS_IN_A_BAR;
 
 /// The octave the main idea starts in: the singer's middle.
 const HOOK_OCTAVE: i64 = 4;
-/// The eighths of the half bar whose start is a strong beat.
-const EIGHTHS_IN_A_STRONG_BEAT: usize = 4;
+/// The ticks of the half bar whose start is a strong beat.
+const TICKS_IN_A_STRONG_BEAT: usize = eighths(4);
 /// The moves a shape is made of, in scale steps: a third up, a step either way, no move, and a leap of a fifth.
 const THIRD_UP: i64 = 2;
 const STEP_UP: i64 = 1;
@@ -125,8 +125,8 @@ fn starting_step(shape: ShapeFamily, chords: &[Numeral], generator: &mut Mersenn
 fn settle_on_chords(notes: &mut [TuneNote], chords: &[Numeral]) {
     let longest = notes.iter().map(|note| note.length).max().unwrap_or(0);
     for note in notes.iter_mut() {
-        let strong = note.start.is_multiple_of(EIGHTHS_IN_A_STRONG_BEAT) || note.length == longest;
-        let chord = chords.get(note.start / EIGHTHS_IN_A_BAR);
+        let strong = note.start.is_multiple_of(TICKS_IN_A_STRONG_BEAT) || note.length == longest;
+        let chord = chords.get(note.start / TICKS_IN_A_BAR);
         if let Some(chord) = chord.filter(|_| strong) {
             note.step = nearest_tone(note.step, &chord.tones_in_key());
         }
@@ -146,7 +146,7 @@ pub fn nearest_tone(step: i64, tones: &[i64]) -> i64 {
 pub(crate) fn move_one_aside(notes: &mut [TuneNote], generator: &mut MersenneTwister) {
     let last = notes.len().saturating_sub(1);
     let weak: Vec<usize> = (0..last)
-        .filter(|place| !notes[*place].start.is_multiple_of(EIGHTHS_IN_A_STRONG_BEAT))
+        .filter(|place| !notes[*place].start.is_multiple_of(TICKS_IN_A_STRONG_BEAT))
         .collect();
     if weak.is_empty() {
         return;

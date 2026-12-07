@@ -20,7 +20,7 @@ use llamatron_music_theory::tune::TuneNote;
 use crate::draws::{Draws, Source};
 use crate::main_idea::rhythm::{Row, RHYTHM_FAMILIES};
 use crate::main_idea::shape::{pitches, SHAPE_FAMILIES};
-use crate::subgenre::EIGHTHS_IN_A_BAR;
+use crate::subgenre::TICKS_IN_A_BAR;
 
 /// How many times each rhythm row is tried in each shape, each with its own drawn start and surprise.
 const TRIES_A_SHAPE: usize = 2;
@@ -128,7 +128,7 @@ fn score_of(notes: &[TuneNote], chords: &[Numeral]) -> f64 {
         .map(|each| (each.measure)(notes) * each.weight)
         .sum();
     let tones = longest_note(notes)
-        .and_then(|longest| chords.get(longest.start / EIGHTHS_IN_A_BAR))
+        .and_then(|longest| chords.get(longest.start / TICKS_IN_A_BAR))
         .map(|chord| chord.tones_in_key())
         .unwrap_or_default();
     let on_chord = long_note_on_chord(notes, &tones) * LONG_NOTE_ON_CHORD_WEIGHT;

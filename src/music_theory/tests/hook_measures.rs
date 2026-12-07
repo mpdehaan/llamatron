@@ -10,7 +10,7 @@ use llamatron_music_theory::hook_measures::{
     single_peak_on_stress, stresses_agree,
 };
 use llamatron_music_theory::numeral::I;
-use llamatron_music_theory::tune::{step_of, TuneNote};
+use llamatron_music_theory::tune::{eighths, step_of, TuneNote};
 
 const OCTAVE: i64 = 4;
 const FULL: f64 = 1.0;
@@ -38,8 +38,8 @@ fn notes_of(figure: Figure) -> Vec<TuneNote> {
     figure
         .iter()
         .map(|(start, length, degree)| TuneNote {
-            start: *start,
-            length: *length,
+            start: eighths(*start),
+            length: eighths(*length),
             step: step_of(*degree, OCTAVE),
         })
         .collect()

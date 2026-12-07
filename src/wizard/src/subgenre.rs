@@ -6,6 +6,7 @@
 //! inside it; two styles that differ are two subgenres (WIZ-63.12).
 
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
+use llamatron_music_theory::tune::eighths;
 
 use crate::band::PlayerStyle;
 use crate::drums::DrumStyle;
@@ -18,6 +19,8 @@ use crate::shares::Shares;
 pub const LOOP_BARS: usize = 4;
 /// The eighth notes of a bar in four, the grid of a drum bar and of every one-bar way of playing.
 pub const EIGHTHS_IN_A_BAR: usize = 8;
+/// The ticks of a bar in four, the grid a tune's notes are counted on.
+pub const TICKS_IN_A_BAR: usize = eighths(EIGHTHS_IN_A_BAR);
 
 /// A loop of chords, a chord to a bar.
 pub type ChordLoop = &'static [Numeral];

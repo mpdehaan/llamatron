@@ -2,32 +2,33 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What every way of writing a chorus shares: where its lines start, the chord tones under a note, notes moved along
-//! the chorus or the scale, strong notes settled on their chords, and a line's ending made open or closed.
+//! the chorus or the scale, strong notes settled on their chords, and a line's ending made open, half or closed.
 
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_music_theory::tune::{degree_of, step_of, TuneNote};
+use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
 
 use crate::main_idea::shape::nearest_tone;
-use crate::subgenre::EIGHTHS_IN_A_BAR;
+use crate::subgenre::TICKS_IN_A_BAR;
 
-/// The bars of a line, the lines of a chorus, and a line's eighths.
+/// The bars of a line, the lines of a chorus, and a line's ticks.
 pub const LINE_BARS: usize = 2;
 pub const LINES: usize = 4;
-pub const LINE_EIGHTHS: usize = LINE_BARS * EIGHTHS_IN_A_BAR;
+pub const LINE_TICKS: usize = LINE_BARS * TICKS_IN_A_BAR;
 /// The octave the tune's home note sits in: the singer's middle.
 pub const TUNE_OCTAVE: i64 = 4;
-/// The eighths of the half bar whose start is a strong beat.
-pub const STRONG_BEAT_EIGHTHS: usize = 4;
-/// The degrees a closed line ends on, and those an open one may.
+/// The ticks of the half bar whose start is a strong beat.
+pub const STRONG_BEAT_TICKS: usize = eighths(4);
+/// The degrees a closed line ends on, those a half-closed one may (at rest, not home), and those an open one may.
 const CLOSED: [i64; 1] = [1];
+const HALF: [i64; 2] = [3, 5];
 const OPEN: [i64; 2] = [2, 5];
 /// How far either way a line's end looks for its degree, in scale steps.
 const ENDING_REACH: i64 = 3;
 
-/// The tones in the key of the chord under a time, in eighths from the chorus's start.
-pub fn tones_at(chords: &[Numeral], eighth: usize) -> Vec<i64> {
+/// The tones in the key of the chord under a time, in ticks from the chorus's start.
+pub fn tones_at(chords: &[Numeral], tick: usize) -> Vec<i64> {
     chords
-        .get(eighth / EIGHTHS_IN_A_BAR)
+        .get(tick / TICKS_IN_A_BAR)
         .or(chords.last())
         .map(|chord| chord.tones_in_key())
         .unwrap_or_default()
@@ -44,12 +45,12 @@ pub fn home_step(degree: i64) -> i64 {
     step_of(degree, TUNE_OCTAVE)
 }
 
-/// Whether a time, in eighths, falls on beat 1 or 3.
-pub fn is_strong(eighth: usize) -> bool {
-    eighth.is_multiple_of(STRONG_BEAT_EIGHTHS)
+/// Whether a time, in ticks, falls on beat 1 or 3.
+pub fn is_strong(tick: usize) -> bool {
+    tick.is_multiple_of(STRONG_BEAT_TICKS)
 }
 
-/// Notes moved later by some eighths and up or down by some scale steps.
+/// Notes moved later by some ticks and up or down by some scale steps.
 pub fn moved(notes: &[TuneNote], eighths: usize, steps: i64) -> Vec<TuneNote> {
     notes
         .iter()
@@ -71,18 +72,24 @@ pub fn settle_strong(notes: &mut [TuneNote], chords: &[Numeral]) {
 /// How a line ends: on the home note, closed, or on a second or a fifth, asking to go on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ending {
+    /// On degree 2 or 5: a question that must go on.
     Open,
+    /// On degree 3 or 5: at rest, but not home.
+    Half,
+    /// On the home note: the end, on a chorus's last line only.
     Closed,
 }
 
-/// The endings of a chorus's lines as a period has them: open, closed, open, closed.
+/// The endings of a chorus's lines as a period has them: open, half, open, closed, the first close weaker than the
+/// last (Caplin, *Classical Form*), so that the chorus does not end at its fourth bar.
 pub const PERIOD_ENDINGS: [Ending; LINES] =
-    [Ending::Open, Ending::Closed, Ending::Open, Ending::Closed];
+    [Ending::Open, Ending::Half, Ending::Open, Ending::Closed];
 
 /// A line's last note moved to the nearest note of its ending.
 pub fn end(notes: &mut [TuneNote], ending: Ending) {
     match ending {
         Ending::Open => open(notes),
+        Ending::Half => end_on(notes, &HALF),
         Ending::Closed => close(notes),
     }
 }
@@ -112,7 +119,7 @@ pub fn chorus_of(lines: &[Vec<TuneNote>; LINES]) -> Vec<TuneNote> {
     lines
         .iter()
         .enumerate()
-        .flat_map(|(place, line)| moved(&fitted(line), place * LINE_EIGHTHS, 0))
+        .flat_map(|(place, line)| moved(&fitted(line), place * LINE_TICKS, 0))
         .collect()
 }
 
@@ -121,7 +128,7 @@ pub fn chorus_of(lines: &[Vec<TuneNote>; LINES]) -> Vec<TuneNote> {
 fn fitted(line: &[TuneNote]) -> Vec<TuneNote> {
     let mut notes: Vec<TuneNote> = line
         .iter()
-        .filter(|note| note.start < LINE_EIGHTHS)
+        .filter(|note| note.start < LINE_TICKS)
         .copied()
         .collect();
     notes.sort_by_key(|note| note.start);
@@ -130,7 +137,7 @@ fn fitted(line: &[TuneNote]) -> Vec<TuneNote> {
         .iter()
         .skip(1)
         .map(|note| note.start)
-        .chain([LINE_EIGHTHS])
+        .chain([LINE_TICKS])
         .collect();
     for (note, end) in notes.iter_mut().zip(ends) {
         note.length = note.length.min(end - note.start).max(1);

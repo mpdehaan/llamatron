@@ -9,11 +9,9 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_music_theory::tune::TuneNote;
+use llamatron_music_theory::tune::{eighths, TuneNote};
 
-use crate::chorus_methods::lines::{
-    chorus_of, end, home_step, settle_strong, Ending, LINE_EIGHTHS,
-};
+use crate::chorus_methods::lines::{chorus_of, end, home_step, settle_strong, Ending, LINE_TICKS};
 
 /// Imagined titles' syllables, each stressed or not, the last stress the main word.
 const TITLES: [&[bool]; 5] = [
@@ -47,7 +45,7 @@ pub fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNo
     notes
 }
 
-/// Each syllable's start and length in eighths: a stress at its place, pushed or not, the unstressed syllables the
+/// Each syllable's start and length in ticks, worked out in eighths: a stress at its place, pushed or not, the unstressed syllables the
 /// eighths just before the stress they lead to, and the main word held to the line's end.
 fn rhythm_of(title: &[bool], generator: &mut MersenneTwister) -> Vec<(usize, usize)> {
     let stresses = title.iter().filter(|stressed| **stressed).count();
@@ -71,12 +69,13 @@ fn rhythm_of(title: &[bool], generator: &mut MersenneTwister) -> Vec<(usize, usi
         stress += 1;
         pickups = 0;
     }
-    lengths_of(&starts)
+    let ticks: Vec<usize> = starts.iter().map(|start| eighths(*start)).collect();
+    lengths_of(&ticks)
 }
 
 /// Each start with its length: until the next start, and the last to the line's end.
 fn lengths_of(starts: &[usize]) -> Vec<(usize, usize)> {
-    let ends = starts.iter().skip(1).copied().chain([LINE_EIGHTHS]);
+    let ends = starts.iter().skip(1).copied().chain([LINE_TICKS]);
     starts
         .iter()
         .zip(ends)

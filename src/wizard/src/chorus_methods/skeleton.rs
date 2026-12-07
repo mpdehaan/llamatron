@@ -12,8 +12,8 @@ use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::lines::{
-    chorus_of, end, home_step, line_chords, tones_at, LINES, LINE_EIGHTHS, PERIOD_ENDINGS,
-    STRONG_BEAT_EIGHTHS,
+    chorus_of, end, home_step, line_chords, tones_at, LINES, LINE_TICKS, PERIOD_ENDINGS,
+    STRONG_BEAT_TICKS,
 };
 use crate::main_idea::shape::nearest_tone;
 
@@ -22,9 +22,9 @@ const STARTING_DEGREES: [i64; 3] = [5, 3, 8];
 /// How much higher the third line's skeleton starts, in scale steps.
 const LIFT: i64 = 2;
 /// The structural notes of a line, one on each strong beat.
-const STRUCTURAL_NOTES: usize = LINE_EIGHTHS / STRONG_BEAT_EIGHTHS;
-/// A decorating note falls halfway between two structural notes, in eighths.
-const HALFWAY: usize = STRONG_BEAT_EIGHTHS / 2;
+const STRUCTURAL_NOTES: usize = LINE_TICKS / STRONG_BEAT_TICKS;
+/// A decorating note falls halfway between two structural notes, in ticks.
+const HALFWAY: usize = STRONG_BEAT_TICKS / 2;
 
 /// What stands between two structural notes.
 #[derive(Clone, Copy)]
@@ -56,7 +56,7 @@ fn line(from: i64, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<T
         .map(|place| {
             nearest_tone(
                 from - place as i64,
-                &tones_at(chords, place * STRONG_BEAT_EIGHTHS),
+                &tones_at(chords, place * STRONG_BEAT_TICKS),
             )
         })
         .collect();
@@ -65,7 +65,7 @@ fn line(from: i64, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<T
         let next = skeleton.get(place + 1).copied();
         let decoration = next.map(|_| *generator.choice(&DECORATIONS));
         notes.extend(decorated(
-            place * STRONG_BEAT_EIGHTHS,
+            place * STRONG_BEAT_TICKS,
             *step,
             next,
             decoration,
@@ -83,7 +83,7 @@ fn decorated(
 ) -> Vec<TuneNote> {
     let held = TuneNote {
         start: at,
-        length: STRONG_BEAT_EIGHTHS,
+        length: STRONG_BEAT_TICKS,
         step,
     };
     let (Some(next), Some(decoration)) = (next, decoration) else {

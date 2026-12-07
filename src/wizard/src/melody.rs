@@ -8,13 +8,13 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_music_theory::tune::{step_of, TuneNote};
+use llamatron_music_theory::tune::{eighths, step_of, TuneNote};
 
 use crate::chart::Part;
 use crate::draws::{Draws, Source};
 use crate::main_idea::shape::nearest_tone;
 use crate::main_idea::MainIdea;
-use crate::subgenre::EIGHTHS_IN_A_BAR;
+use crate::subgenre::TICKS_IN_A_BAR;
 
 /// The bars of a line of the tune, and the lines a statement of the hook and its answer take together.
 const LINE_BARS: usize = 2;
@@ -26,7 +26,7 @@ const HOME_DEGREE: i64 = 1;
 const ANSWER_BELOW: i64 = -1;
 /// How far under the hook's peak the verse's highest note stays, in scale steps: a third or more.
 const VERSE_UNDER_PEAK: i64 = 2;
-/// The verse's line: even eighths rising to two quarters, then a shorter bar that leaves a beat's breath.
+/// The verse's line, in eighths: even eighths rising to two quarters, then a shorter bar that leaves a beat's breath.
 const VERSE_LINE: [(usize, usize); 10] = [
     (0, 1),
     (1, 1),
@@ -41,8 +41,8 @@ const VERSE_LINE: [(usize, usize); 10] = [
 ];
 /// The verse's moves from note to note, drawn: mostly a step or no move.
 const VERSE_MOVES: [i64; 5] = [-1, 0, 0, 1, -1];
-/// The eighths of the half bar whose start is a strong beat.
-const EIGHTHS_IN_A_STRONG_BEAT: usize = 4;
+/// The ticks of the half bar whose start is a strong beat.
+const TICKS_IN_A_STRONG_BEAT: usize = eighths(4);
 
 /// What every section's tune is written from: the main idea, and the song's draws.
 pub struct TuneContext<'c> {
@@ -170,13 +170,13 @@ fn verse_line(
     ceiling: i64,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let offset = line * LINE_BARS * EIGHTHS_IN_A_BAR;
+    let offset = line * LINE_BARS * TICKS_IN_A_BAR;
     let mut notes = Vec::new();
     for (start, length) in VERSE_LINE {
         *step = (*step + *generator.choice(&VERSE_MOVES)).min(ceiling);
         notes.push(TuneNote {
-            start: offset + start,
-            length,
+            start: offset + eighths(start),
+            length: eighths(length),
             step: *step,
         });
     }
@@ -190,14 +190,14 @@ fn held_home(idea: &MainIdea) -> Vec<TuneNote> {
     let step = nearest_tone(last, &[HOME_DEGREE]);
     vec![TuneNote {
         start: 0,
-        length: EIGHTHS_IN_A_BAR,
+        length: TICKS_IN_A_BAR,
         step,
     }]
 }
 
 /// Notes moved to a line of the section and a number of scale steps up or down.
 fn moved(notes: &[TuneNote], line: usize, steps: i64) -> Vec<TuneNote> {
-    let offset = line * LINE_BARS * EIGHTHS_IN_A_BAR;
+    let offset = line * LINE_BARS * TICKS_IN_A_BAR;
     notes
         .iter()
         .map(|note| TuneNote {
@@ -212,9 +212,9 @@ fn moved(notes: &[TuneNote], line: usize, steps: i64) -> Vec<TuneNote> {
 fn settle(notes: &mut [TuneNote], chords: &[Numeral]) {
     for note in notes
         .iter_mut()
-        .filter(|note| note.start.is_multiple_of(EIGHTHS_IN_A_STRONG_BEAT))
+        .filter(|note| note.start.is_multiple_of(TICKS_IN_A_STRONG_BEAT))
     {
-        if let Some(chord) = chords.get(note.start / EIGHTHS_IN_A_BAR) {
+        if let Some(chord) = chords.get(note.start / TICKS_IN_A_BAR) {
             note.step = nearest_tone(note.step, &chord.tones_in_key());
         }
     }

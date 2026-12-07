@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A tune's notes: where each starts and how long it lasts, in eighth notes from the line's start, and its pitch as a
-//! step of the key's scale, counted from the key's first degree in octave 0, so that steps subtract to give
-//! the size of a move in scale steps.
+//! A tune's notes: where each starts and how long it lasts, in ticks from the line's start, and its pitch as a step of
+//! the key's scale, counted from the key's first degree in octave 0, so that steps subtract to give the size of a move
+//! in scale steps. A tick is a sixth of an eighth note, so that sixteenths, triplet eighths and triplet sixteenths all
+//! fall on whole ticks: a funk chant among the sixteenths and a slow blues line in twelve-eight are written as played.
 
 use crate::numeral::DEGREES_IN_A_SCALE;
 
@@ -26,7 +27,7 @@ impl TuneNote {
         self.step.div_euclid(DEGREES_IN_A_SCALE)
     }
 
-    /// The eighth just after the note ends.
+    /// The tick just after the note ends.
     pub fn end(self) -> usize {
         self.start + self.length
     }
@@ -49,6 +50,17 @@ pub fn midi_of(step: i64, tonic_above_c: i64, shape: &[i64]) -> i64 {
     let place = (degree_of(step) - 1) as usize;
     let above = shape.get(place).copied().unwrap_or(0);
     octave * HALF_STEPS_IN_AN_OCTAVE + tonic_above_c + above
+}
+
+/// The ticks in an eighth note, a sixteenth, a triplet eighth (three in a beat) and a triplet sixteenth.
+pub const TICKS_IN_AN_EIGHTH: usize = 6;
+pub const TICKS_IN_A_SIXTEENTH: usize = 3;
+pub const TICKS_IN_A_TRIPLET_EIGHTH: usize = 4;
+pub const TICKS_IN_A_TRIPLET_SIXTEENTH: usize = 2;
+
+/// A count of eighth notes in ticks.
+pub const fn eighths(count: usize) -> usize {
+    count * TICKS_IN_AN_EIGHTH
 }
 
 /// The half steps in an octave.

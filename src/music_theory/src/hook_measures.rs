@@ -8,7 +8,7 @@
 
 use llamatron_names::units::PAIR;
 
-use crate::tune::TuneNote;
+use crate::tune::{eighths, TuneNote};
 
 /// A leap is a move past a fourth: more than three scale steps.
 const LEAP_STEPS: i64 = 3;
@@ -22,9 +22,9 @@ const MOST_TURNS_PLAIN: usize = 1;
 const MOST_TURNS_FOR_HALF: usize = 2;
 /// The figure is split in thirds to find its last third.
 const THIRDS: usize = 3;
-/// The eighths of a beat, and of the half bar whose start is a strong beat.
-const EIGHTHS_IN_A_BEAT: usize = 2;
-const EIGHTHS_IN_A_STRONG_BEAT: usize = 4;
+/// The ticks of a beat, and of the half bar whose start is a strong beat.
+const TICKS_IN_A_BEAT: usize = eighths(2);
+const TICKS_IN_A_STRONG_BEAT: usize = eighths(4);
 /// The widest and narrowest compact span, in scale steps: a third to a sixth.
 const NARROWEST_SPAN: i64 = 2;
 const WIDEST_SPAN: i64 = 5;
@@ -80,7 +80,7 @@ pub fn single_peak_on_stress(notes: &[TuneNote]) -> f64 {
     };
     let peaks: Vec<&TuneNote> = notes.iter().filter(|note| note.step == highest).collect();
     match peaks.as_slice() {
-        [peak] if peak.start.is_multiple_of(EIGHTHS_IN_A_BEAT) => FULL,
+        [peak] if peak.start.is_multiple_of(TICKS_IN_A_BEAT) => FULL,
         [_] => HALF,
         _ => NONE,
     }
@@ -126,7 +126,7 @@ pub fn compact_range(notes: &[TuneNote]) -> f64 {
 pub fn stresses_agree(notes: &[TuneNote]) -> f64 {
     let (strong, weak): (Vec<&TuneNote>, Vec<&TuneNote>) = notes
         .iter()
-        .partition(|note| note.start.is_multiple_of(EIGHTHS_IN_A_STRONG_BEAT));
+        .partition(|note| note.start.is_multiple_of(TICKS_IN_A_STRONG_BEAT));
     if strong.is_empty() {
         return NONE;
     }

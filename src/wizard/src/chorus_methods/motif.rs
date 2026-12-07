@@ -7,12 +7,12 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_music_theory::tune::TuneNote;
+use llamatron_music_theory::tune::{eighths, TuneNote};
 
 use crate::chorus_methods::lines::{
-    chorus_of, close, home_step, moved, open, settle_strong, LINE_EIGHTHS,
+    chorus_of, close, home_step, moved, open, settle_strong, LINE_TICKS,
 };
-use crate::subgenre::EIGHTHS_IN_A_BAR;
+use crate::subgenre::TICKS_IN_A_BAR;
 
 /// A cell: each note's start and length in eighths within a bar, and the move in scale steps into each note after
 /// the first.
@@ -70,7 +70,7 @@ pub fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNo
     notes
 }
 
-/// A cell said from a step, in a bar starting at an eighth.
+/// A cell said from a step, in a bar starting at a tick.
 fn said(cell: &Cell, from: i64, bar_start: usize) -> Vec<TuneNote> {
     let mut step = from;
     let mut notes = Vec::new();
@@ -79,8 +79,8 @@ fn said(cell: &Cell, from: i64, bar_start: usize) -> Vec<TuneNote> {
             step += cell.moves[place - 1];
         }
         notes.push(TuneNote {
-            start: bar_start + start,
-            length: *length,
+            start: bar_start + eighths(*start),
+            length: eighths(*length),
             step,
         });
     }
@@ -91,9 +91,9 @@ fn said(cell: &Cell, from: i64, bar_start: usize) -> Vec<TuneNote> {
 fn hook_of(cell: &Cell, first: i64, generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let mut hook = said(cell, first, 0);
     let again = first + *generator.choice(&SECOND_STATEMENT_MOVES);
-    hook.extend(said(cell, again, EIGHTHS_IN_A_BAR));
+    hook.extend(said(cell, again, TICKS_IN_A_BAR));
     if let Some(last) = hook.last_mut() {
-        last.length = LINE_EIGHTHS - last.start;
+        last.length = LINE_TICKS - last.start;
     }
     hook
 }
@@ -103,7 +103,7 @@ fn fragment_of(cell: &Cell, first: i64) -> Vec<TuneNote> {
     let span = cell
         .rhythm
         .get(1)
-        .map_or(EIGHTHS_IN_A_BAR, |(start, length)| start + length);
+        .map_or(TICKS_IN_A_BAR, |(start, length)| eighths(start + length));
     let mut notes = Vec::new();
     for statement in 0..FRAGMENT_STATEMENTS {
         let climb = first + FRAGMENT_CLIMB * statement as i64;
@@ -113,6 +113,6 @@ fn fragment_of(cell: &Cell, first: i64) -> Vec<TuneNote> {
                 .take(HEAD_NOTES),
         );
     }
-    notes.retain(|note| note.start < LINE_EIGHTHS);
+    notes.retain(|note| note.start < LINE_TICKS);
     notes
 }
