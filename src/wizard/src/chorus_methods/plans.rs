@@ -11,6 +11,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
 
+use crate::chorus_methods::chord_lock::{long_notes_off_chords, ChordLock};
 use crate::chorus_methods::lines::{chorus_of, end, home_step, line_chords, Ending, LINES};
 use crate::chorus_methods::operations::{LineSource, Operation};
 use crate::chorus_methods::writer::{rhythm_of, NewNotes, Writer};
@@ -60,6 +61,17 @@ pub enum Role {
 }
 
 impl Role {
+    /// Whether the line may be the hook unchanged: the hook, or made from it by an operation that may leave it exact.
+    fn may_say_the_hook(self) -> bool {
+        match self {
+            Role::Hook => true,
+            Role::FromHook(operations) => {
+                operations.contains(&Operation::Exact) || operations.contains(&Operation::StayPut)
+            }
+            _ => false,
+        }
+    }
+
     /// The operations that make this line from the line it is made from, where it is not that line itself.
     fn operations(self) -> Option<&'static [Operation]> {
         match self {
@@ -235,6 +247,26 @@ impl LinePlan {
         }
     }
 
+    /// The lines that may say the hook unchanged: the hook's own, and those made from it by an operation that may leave
+    /// it exact.
+    fn lines_saying_the_hook(self) -> Vec<usize> {
+        self.lines()
+            .iter()
+            .enumerate()
+            .filter(|(_, planned)| planned.role.may_say_the_hook())
+            .map(|(place, _)| place)
+            .collect()
+    }
+
+    /// Whether the plan's lines lock onto their chords, as a chorus's do, or float over them, as a verse's do.
+    pub fn chord_lock(self) -> ChordLock {
+        if LINE_PLANS.contains(&self) {
+            ChordLock::Locked
+        } else {
+            ChordLock::Floating
+        }
+    }
+
     /// The line the hook is first heard in: where its chords are the ones the hook is written over.
     pub fn hook_line(self) -> usize {
         self.lines()
@@ -249,6 +281,23 @@ pub struct ChorusRequest<'a> {
     pub chords: &'a [Numeral],
     pub writer: &'a dyn Writer,
     pub plan: LinePlan,
+}
+
+impl ChorusRequest<'_> {
+    /// How badly a hook's long notes miss their chords: a miss over the hook's own line's chords counts as one over
+    /// every line, and a miss over each other line its plan may say it unchanged in counts once.
+    fn hook_misses(&self, hook: &[TuneNote]) -> usize {
+        let own = self.plan.hook_line();
+        let at_home = long_notes_off_chords(hook, line_chords(self.chords, own)) * LINES;
+        let elsewhere: usize = self
+            .plan
+            .lines_saying_the_hook()
+            .into_iter()
+            .filter(|place| *place != own)
+            .map(|place| long_notes_off_chords(hook, line_chords(self.chords, place)))
+            .sum();
+        at_home + elsewhere
+    }
 }
 
 /// The lines a chorus is built from as they are written: the hook, and the answer, the higher line and the building
@@ -290,10 +339,12 @@ pub fn written_chorus(
 
 /// The hook a writer writes for a plan, over the chords of the line the plan puts it on, ending open.
 pub fn written_hook(request: &ChorusRequest<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
-    let hook_line = request.plan.hook_line();
-    let mut hook = request
-        .writer
-        .hook(line_chords(request.chords, hook_line), generator);
+    let chords = line_chords(request.chords, request.plan.hook_line());
+    let lock = request.plan.chord_lock();
+    let misses = |hook: &[TuneNote]| request.hook_misses(hook);
+    let mut hook = lock.drawn(misses, generator, |drawing| {
+        request.writer.hook(chords, drawing)
+    });
     end(&mut hook, Ending::Open);
     hook
 }
@@ -332,15 +383,38 @@ impl WrittenLines<'_> {
         let chords = line_chords(self.request.chords, place);
         let base = self.base_of(planned.role, chords, generator);
         let mut notes = match planned.role.operations() {
-            Some(operations) => {
-                let operation = *generator.choice(operations);
-                self.operations[place] = Some(operation);
-                operation.line(&self.source(&base, chords), generator)
-            }
+            Some(operations) => self.made_by(operations, (place, &base), generator),
             None => base,
         };
         end(&mut notes, planned.ending);
         notes
+    }
+
+    /// A line made from another by one of its role's operations, drawn; where the plan locks onto the chords and the
+    /// drawn operation leaves a long note off its chord, the role's first other operation that does not, in their
+    /// order, else the drawn one. The operation used is kept for the line's place.
+    fn made_by(
+        &mut self,
+        operations: &[Operation],
+        (place, base): (usize, &[TuneNote]),
+        generator: &mut MersenneTwister,
+    ) -> Vec<TuneNote> {
+        let chords = line_chords(self.request.chords, place);
+        let drawn = *generator.choice(operations);
+        let first = (drawn, drawn.line(&self.source(base, chords), generator));
+        let floats = self.request.plan.chord_lock() == ChordLock::Floating;
+        let (used, line) = if floats || long_notes_off_chords(&first.1, chords) == 0 {
+            first
+        } else {
+            operations
+                .iter()
+                .filter(|other| **other != drawn)
+                .map(|other| (*other, other.line(&self.source(base, chords), generator)))
+                .find(|(_, line)| long_notes_off_chords(line, chords) == 0)
+                .unwrap_or(first)
+        };
+        self.operations[place] = Some(used);
+        line
     }
 
     /// The line a role's line is made from: the hook, the answer, the higher line, the building line, the chant, or a
@@ -374,7 +448,15 @@ impl WrittenLines<'_> {
 
     fn answer(&mut self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
         if self.answer.is_none() {
-            self.answer = Some(self.request.writer.answer(&self.hook, chords, generator));
+            let lock = self.request.plan.chord_lock();
+            let writer = self.request.writer;
+            let hook = &self.hook;
+            let answer = lock.drawn(
+                |line: &[TuneNote]| long_notes_off_chords(line, chords),
+                generator,
+                |drawing| writer.answer(hook, chords, drawing),
+            );
+            self.answer = Some(answer);
         }
         self.answer.clone().unwrap_or_default()
     }
@@ -388,14 +470,29 @@ impl WrittenLines<'_> {
                 from,
                 chords,
             };
-            self.higher = Some(self.request.writer.notes_on(&line, generator));
+            let lock = self.request.plan.chord_lock();
+            let writer = self.request.writer;
+            let higher = lock.drawn(
+                |line: &[TuneNote]| long_notes_off_chords(line, chords),
+                generator,
+                |drawing| writer.notes_on(&line, drawing),
+            );
+            self.higher = Some(higher);
         }
         self.higher.clone().unwrap_or_default()
     }
 
     fn build(&mut self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
         if self.build.is_none() {
-            self.build = Some(self.request.writer.answer(&self.hook, chords, generator));
+            let lock = self.request.plan.chord_lock();
+            let writer = self.request.writer;
+            let hook = &self.hook;
+            let build = lock.drawn(
+                |line: &[TuneNote]| long_notes_off_chords(line, chords),
+                generator,
+                |drawing| writer.answer(hook, chords, drawing),
+            );
+            self.build = Some(build);
         }
         self.build.clone().unwrap_or_default()
     }
@@ -409,10 +506,25 @@ impl WrittenLines<'_> {
             from,
             chords,
         };
-        let mut notes = self.request.writer.notes_on(&line, generator);
-        laid_close(&mut notes, generator.choice(&CLOSES));
-        notes
+        let writer = self.request.writer;
+        let lock = self.request.plan.chord_lock();
+        lock.drawn(
+            |line: &[TuneNote]| long_notes_off_chords(line, chords),
+            generator,
+            |drawing| closing_line(writer, &line, drawing),
+        )
     }
+}
+
+/// New notes on a line's rhythm, their last ones replaced by a stock close, drawn.
+fn closing_line(
+    writer: &dyn Writer,
+    line: &NewNotes<'_>,
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
+    let mut notes = writer.notes_on(line, generator);
+    laid_close(&mut notes, generator.choice(&CLOSES));
+    notes
 }
 
 /// The hook's first bar said twice: a one-bar cell over and over.
