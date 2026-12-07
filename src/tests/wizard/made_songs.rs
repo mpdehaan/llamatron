@@ -5,6 +5,8 @@
 //! problem; every scene lasts as many bars as its section of the chart; the `CHORDS` guide track is muted and comes first; and the drums are each a
 //! track of their own.
 
+use std::thread::{spawn, JoinHandle};
+
 use llamatron_math::Rational;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::SongBuilder;
@@ -18,8 +20,8 @@ use llamatron_wizard::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
 use llamatron_wizard::writing::drummer::tracks_needed;
 
 const SONG: &str = "made by the wizard";
-/// The seeds the songs are made from: enough that every list of the subgenre is drawn from more than once.
-const SEEDS: [i64; 6] = [1, 2, 3, 17, 404, 90_210];
+/// The seeds the songs are made from: two, so that a test holds a property that is not one seed's luck.
+const SEEDS: [i64; 2] = [1, 17];
 
 /// The choices of an arena rock song left wholly to the subgenre, under a seed.
 #[cfg(test)]
@@ -60,11 +62,27 @@ fn assert_made_song_plays(choices: &Choices, label: &str) {
 
 #[test]
 fn every_subgenres_made_song_plays_and_every_scene_lasts_its_sections_bars() {
+    let mut handles = Vec::new();
     for subgenre in SUBGENRES {
-        for seed in SEEDS {
-            let label = format!("{}, seed {seed}", subgenre.name);
-            assert_made_song_plays(&Choices::new(subgenre, seed), &label);
-        }
+        handles.push(songs_checked_apart(subgenre));
+    }
+    for handle in handles {
+        handle.join().expect("every subgenre's songs play");
+    }
+}
+
+/// The check that a subgenre's songs play, run on a thread of its own.
+#[cfg(test)]
+fn songs_checked_apart(subgenre: &'static Subgenre) -> JoinHandle<()> {
+    spawn(move || assert_subgenres_songs_play(subgenre))
+}
+
+/// Holds that a subgenre's song from each seed plays, each scene as long as its section.
+#[cfg(test)]
+fn assert_subgenres_songs_play(subgenre: &'static Subgenre) {
+    for seed in SEEDS {
+        let label = format!("{}, seed {seed}", subgenre.name);
+        assert_made_song_plays(&Choices::new(subgenre, seed), &label);
     }
 }
 

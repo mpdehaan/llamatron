@@ -74,7 +74,27 @@ if [ -n "$changed" ]; then
     beside licenses cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
     beside unused_dependencies cargo machete src development
     beside clippy cargo clippy --manifest-path src/Cargo.toml --workspace --release --all-targets --quiet -- -D warnings
-    beside tests cargo test --manifest-path src/Cargo.toml --workspace --quiet
+    # The tests a change can affect, by the folders it changed: every crate's for a change under src/, whose crates
+    # the tests' own crate uses all together; the tests' crate for the examples, which it plays; a development tool's
+    # own alone; none for scripts and documents. The push runs every test whatever changed.
+    test_scope=''
+    for path in $changed; do
+        case "$path" in
+            src/*|development/compare/*) test_scope='--workspace' ;;
+            examples/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-tests" ;;
+            development/song_analyzer/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-song-analyzer" ;;
+            development/wizard_preview/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-wizard-preview" ;;
+            development/chains/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-chains" ;;
+            development/checks/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-checks" ;;
+        esac
+    done
+    if [ -n "$test_scope" ]; then
+        # shellcheck disable=SC2086 # the scope is a list of cargo's own arguments
+        beside tests cargo test --manifest-path src/Cargo.toml $test_scope --quiet
+    else
+        echo 0 > "$results/tests.code"
+        : > "$results/tests"
+    fi
     # The tests' own crate is left out of the build: it holds no part of the program but llamatron under another name.
     beside build cargo build --manifest-path src/Cargo.toml --workspace --exclude llamatron-tests --profile commit-check --quiet
     settle rustfmt licenses unused_dependencies clippy tests build
