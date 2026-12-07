@@ -24,3 +24,40 @@ pub type Form = &'static [FormSection];
 pub const fn section(part: Part, bars: usize) -> FormSection {
     FormSection { part, bars }
 }
+
+/// The verses a song of one section has at the least: the A A B A of a verse with a refrain.
+const REFRAIN_FORM_VERSES: usize = 3;
+
+/// A form made a verse with a refrain (WIZ-59.52): its choruses and pre-choruses left out, since the verse carries the
+/// refrain; at least three verses, the first said again after itself where there are fewer; and a bridge before the
+/// last verse where it has none, as long as that verse.
+pub fn refrain_form(form: &[FormSection]) -> Vec<FormSection> {
+    let mut kept: Vec<FormSection> = form
+        .iter()
+        .copied()
+        .filter(|each| each.part != Part::Chorus && each.part != Part::PreChorus)
+        .collect();
+    let Some(first_verse) = kept.iter().position(|each| each.part == Part::Verse) else {
+        return kept;
+    };
+    while verse_count(&kept) < REFRAIN_FORM_VERSES {
+        kept.insert(first_verse + 1, kept[first_verse]);
+    }
+    if !kept.iter().any(|each| each.part == Part::Bridge) {
+        add_bridge(&mut kept);
+    }
+    kept
+}
+
+fn verse_count(form: &[FormSection]) -> usize {
+    form.iter().filter(|each| each.part == Part::Verse).count()
+}
+
+/// A bridge before the form's last verse, as long as that verse.
+fn add_bridge(form: &mut Vec<FormSection>) {
+    let Some(last_verse) = form.iter().rposition(|each| each.part == Part::Verse) else {
+        return;
+    };
+    let bars = form[last_verse].bars;
+    form.insert(last_verse, section(Part::Bridge, bars));
+}

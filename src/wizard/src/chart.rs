@@ -13,10 +13,12 @@ use llamatron_names::file_format::SectionKind;
 use llamatron_names::units::PAIR;
 
 use crate::band_choices::{BandMember, PlayerChoice};
-use crate::chorus_tune::{written_chorus_tune, Arrival, ChorusFrame, ChorusTune, CHORUS_TUNE_BARS};
+use crate::chorus_tune::{
+    main_tune_part, written_chorus_tune, Arrival, ChorusFrame, ChorusTune, CHORUS_TUNE_BARS,
+};
 use crate::draws::{Draws, Source};
 use crate::energy::{Arc, EnergyPlan};
-use crate::form::FormSection;
+use crate::form::{refrain_form, FormSection};
 use crate::harmony::{chords_of, Loops};
 use crate::key_choice::{place_peak, PeakSearch, Placement};
 use crate::main_idea::{choose_main_idea, MainIdea};
@@ -260,8 +262,8 @@ impl Chart {
         let draws = Draws::new(choices.seed);
         let harmony = harmony_of(choices, &draws);
         let loops = loops_of(harmony, &draws);
-        let form = form_of(choices, &draws);
         let kind = *choices.subgenre.kinds.draw(&mut draws.from(Source::Kind));
+        let form = form_of(choices, kind, &draws);
         let song = SongForm {
             choices,
             form: &form,
@@ -321,12 +323,17 @@ fn nearest_family(scale: ScaleType) -> KeyScale {
 }
 
 /// A person's own form, else one of the subgenre's drawn by its share.
-fn form_of(choices: &Choices, draws: &Draws) -> Vec<OwnSection> {
+fn form_of(choices: &Choices, kind: SongKind, draws: &Draws) -> Vec<OwnSection> {
     if let Some(own) = &choices.form {
         return own.clone();
     }
     let drawn = choices.subgenre.forms.draw(&mut draws.from(Source::Form));
-    drawn.iter().copied().map(OwnSection::of).collect()
+    let sections = if kind.has_refrain() {
+        refrain_form(drawn)
+    } else {
+        drawn.to_vec()
+    };
+    sections.into_iter().map(OwnSection::of).collect()
 }
 
 /// Each section's Energy: a person's where chosen, else the arc's.
@@ -447,7 +454,7 @@ fn song_chorus_tune(
     loops: &Loops,
     draws: &Draws,
 ) -> Option<ChorusTune> {
-    let chords = chords_of(Part::Chorus, CHORUS_TUNE_BARS, None, loops);
+    let chords = chords_of(main_tune_part(kind)?, CHORUS_TUNE_BARS, None, loops);
     let frame = ChorusFrame {
         subgenre: song.choices.subgenre,
         kind,

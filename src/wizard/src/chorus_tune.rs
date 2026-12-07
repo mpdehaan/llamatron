@@ -1,18 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The song's one chorus tune (WIZ-59.42 to WIZ-59.46): written once, eight bars of four lines, by the subgenre's
-//! chorus writer to a plan drawn from the subgenre's plans, the arriving plans alone when a pre-chorus leads into the
-//! chorus. Each chorus section lays the tune over its own length: eight bars as written, sixteen as the eight twice
-//! with the first time's last line ending half, four as its first two lines with the second closing. A song whose
-//! kind has no chorus of its own has none.
+//! The song's one main tune, the section that carries its hook (WIZ-59.42 to WIZ-59.46, WIZ-59.52): written once,
+//! eight bars of four lines, by the subgenre's chorus writer. In a song with a chorus it is the chorus, to a plan
+//! drawn from the subgenre's chorus plans, the arriving plans alone when a pre-chorus leads into the chorus; in a
+//! verse with a refrain it is the verse, ending on its refrain, to a plan drawn from the subgenre's refrain plans.
+//! Each section of its part lays the tune over its own length: eight bars as written, sixteen as the eight twice with
+//! the first time's last line ending half, four as its first two lines with the second closing. A song of another
+//! kind has none.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
 
+use crate::chart::Part;
 use crate::chorus_methods::lines::{end, Ending, LINES, LINE_BARS, LINE_TICKS};
-use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LinePlan, Role};
+use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LinePlan};
 use crate::draws::{Draws, Source};
 use crate::song_kind::SongKind;
 use crate::subgenre::Subgenre;
@@ -31,16 +34,18 @@ pub enum Arrival {
     FromTheVerse,
 }
 
-/// The song's chorus tune: its plan, its eight bars of notes, and its hook line placed from the line's start.
+/// The song's main tune: the part it is laid over, its plan, its eight bars of notes, and its hook line placed from
+/// the line's start.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChorusTune {
+    pub part: Part,
     pub plan: LinePlan,
     pub notes: Vec<TuneNote>,
     pub hook: Vec<TuneNote>,
 }
 
-/// What the chorus tune is written from: the subgenre, the song's kind, the chorus's chords over its eight bars, and
-/// how the chorus is reached.
+/// What the main tune is written from: the subgenre, the song's kind, the chords of its part over its eight bars,
+/// and how the chorus is reached.
 pub struct ChorusFrame<'a> {
     pub subgenre: &'static Subgenre,
     pub kind: SongKind,
@@ -48,27 +53,37 @@ pub struct ChorusFrame<'a> {
     pub arrival: Arrival,
 }
 
-/// The song's chorus tune, where its kind has a chorus of its own.
-pub fn written_chorus_tune(frame: &ChorusFrame<'_>, draws: &Draws) -> Option<ChorusTune> {
-    if !frame.kind.has_chorus() {
-        return None;
+/// The part a song's main tune is laid over: the chorus where it has one, the verse where it has a refrain.
+pub fn main_tune_part(kind: SongKind) -> Option<Part> {
+    if kind.has_chorus() {
+        return Some(Part::Chorus);
     }
+    kind.has_refrain().then_some(Part::Verse)
+}
+
+/// The song's main tune, where its kind has a chorus or a refrain.
+pub fn written_chorus_tune(frame: &ChorusFrame<'_>, draws: &Draws) -> Option<ChorusTune> {
+    let part = main_tune_part(frame.kind)?;
     let mut generator = draws.from(Source::ChorusTune);
     let writer = frame.subgenre.chorus_writer.writer(&mut generator);
-    let plan = plan_of(frame, &mut generator);
+    let plan = if part == Part::Verse {
+        *frame.subgenre.refrain_plans.draw(&mut generator)
+    } else {
+        plan_of(frame, &mut generator)
+    };
     let request = ChorusRequest {
         chords: frame.chords,
         writer: writer.as_ref(),
         plan,
     };
     let notes = written_chorus(&request, &mut generator);
-    let hook_line = plan
-        .lines()
-        .iter()
-        .position(|planned| planned.role == Role::Hook)
-        .unwrap_or(0);
-    let hook = line_of(&notes, hook_line);
-    Some(ChorusTune { plan, notes, hook })
+    let hook = line_of(&notes, plan.hook_line());
+    Some(ChorusTune {
+        part,
+        plan,
+        notes,
+        hook,
+    })
 }
 
 /// The chorus's plan: drawn from the subgenre's, the arriving ones alone after a pre-chorus, and hook every line where
