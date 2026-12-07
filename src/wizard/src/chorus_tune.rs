@@ -15,9 +15,11 @@ use llamatron_music_theory::tune::TuneNote;
 
 use crate::chart::Part;
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_BARS, LINE_TICKS};
-use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LinePlan};
+use crate::chorus_methods::plans::{written_chorus_on, written_hook, ChorusRequest, LinePlan};
 use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarRequest, TWELVE_BARS};
 use crate::chorus_methods::writer::Writer;
+use crate::chorus_methods::ChorusWriter;
+use crate::composition::{Composition, TuneNode};
 use crate::draws::{Draws, Source};
 use crate::riff::Riff;
 use crate::song_kind::SongKind;
@@ -51,10 +53,11 @@ pub struct ChorusTune {
     pub answers: Vec<TuneNote>,
 }
 
-/// What the main tune is written from: the subgenre, the song's kind and scale, the chords of its part over its eight
-/// bars, and how the chorus is reached.
+/// What the main tune is written from: the subgenre and the Composition tab's choices, the song's kind and scale, the
+/// chords of its part over its eight bars, and how the chorus is reached.
 pub struct ChorusFrame<'a> {
     pub subgenre: &'static Subgenre,
+    pub composition: &'a Composition,
     pub kind: SongKind,
     pub scale: KeyScale,
     pub chords: &'a [Numeral],
@@ -81,13 +84,13 @@ pub fn main_tune_bars(kind: SongKind) -> usize {
 }
 
 /// The song's main tune, where its kind has a chorus or a refrain.
+/// The hook is drawn in the main idea's take, or written by hand; the other lines in the take of the main tune's own
+/// node (the chorus, or the verse that carries a refrain), or written by hand.
 pub fn written_chorus_tune(frame: &ChorusFrame<'_>, draws: &Draws) -> Option<ChorusTune> {
     let part = main_tune_part(frame.kind)?;
-    let mut generator = draws.from(Source::ChorusTune);
-    let writer = frame
-        .subgenre
-        .chorus_writer
-        .writer(frame.scale, &mut generator);
+    let composition = frame.composition;
+    let mut generator = draws.from_take(Source::ChorusTune, composition.take(TuneNode::MainIdea));
+    let writer = writer_choice(frame.subgenre, composition).writer(frame.scale, &mut generator);
     if frame.kind == SongKind::TwelveBar {
         return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
     }
@@ -97,8 +100,31 @@ pub fn written_chorus_tune(frame: &ChorusFrame<'_>, draws: &Draws) -> Option<Cho
         writer: writer.as_ref(),
         plan,
     };
-    let notes = written_chorus(&request, &mut generator);
+    let hook = match composition.by_hand(TuneNode::MainIdea) {
+        Some(notes) => notes.to_vec(),
+        None => written_hook(&request, &mut generator),
+    };
+    let node = own_node(part);
+    let mut lines = draws.from_take(Source::ChorusLines, composition.take(node));
+    let notes = match composition.by_hand(node) {
+        Some(notes) => notes.to_vec(),
+        None => written_chorus_on(&request, hook, &mut lines),
+    };
     Some(ChorusTune::of(part, plan, notes))
+}
+
+/// The writer a song's tunes are written by: the person's choice, else the subgenre's.
+pub fn writer_choice(subgenre: &Subgenre, composition: &Composition) -> ChorusWriter {
+    composition.chorus_writer.unwrap_or(subgenre.chorus_writer)
+}
+
+/// The Composition tab's node a main tune of a part is: the chorus, or the verse that carries a refrain.
+fn own_node(part: Part) -> TuneNode {
+    if part == Part::Verse {
+        TuneNode::Verse
+    } else {
+        TuneNode::Chorus
+    }
 }
 
 impl ChorusTune {
@@ -144,6 +170,13 @@ fn twelve_bar_main_tune(
 /// The main tune's plan: a verse's drawn from the subgenre's refrain plans; a chorus's from its chorus plans, the
 /// arriving ones alone after a pre-chorus, and hook every line where the subgenre offers none of those.
 fn plan_of(frame: &ChorusFrame<'_>, part: Part, generator: &mut MersenneTwister) -> LinePlan {
+    let chosen = match part {
+        Part::Verse => frame.composition.verse_plan,
+        _ => frame.composition.chorus_plan,
+    };
+    if let Some(plan) = chosen {
+        return plan;
+    }
     if part == Part::Verse {
         return *frame.subgenre.refrain_plans.draw(generator);
     }

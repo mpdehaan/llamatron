@@ -310,6 +310,17 @@ fn echoed(answer: &[TuneNote], hook: &[TuneNote]) -> Vec<TuneNote> {
 }
 
 impl VerseTune {
+    /// The tune with the notes a person wrote by hand in place of the wizard's, where there are any.
+    pub fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> VerseTune {
+        match by_hand {
+            Some(notes) => VerseTune {
+                notes: notes.to_vec(),
+                ..self
+            },
+            None => self,
+        }
+    }
+
     /// The verse laid over a verse section of some bars: eight as written, sixteen as the eight twice, four as its
     /// first two lines; None where the length is not one the verse is laid over.
     pub fn over_bars(&self, bars: usize) -> Option<Vec<TuneNote>> {

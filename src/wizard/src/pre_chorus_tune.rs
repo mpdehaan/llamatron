@@ -891,6 +891,17 @@ fn with_hole(notes: &mut Vec<TuneNote>, ending: PreChorusEnding) {
 }
 
 impl PreChorusTune {
+    /// The tune with the notes a person wrote by hand in place of the wizard's, where there are any.
+    pub fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> PreChorusTune {
+        match by_hand {
+            Some(notes) => PreChorusTune {
+                notes: notes.to_vec(),
+                ..self
+            },
+            None => self,
+        }
+    }
+
     /// The pre-chorus laid over a section of some bars: four as written; eight as two halves, the first a third lower
     /// and ending open short of the hand-off; fewer than four as the last bars; any bars past four or eight left silent,
     /// the last chord held under the hole.
