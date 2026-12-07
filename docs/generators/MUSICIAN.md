@@ -7,9 +7,11 @@ them.
 
 ## Applying the Generator
 
-Make one Musician for each track, and add each to a chain on that track's
-clips. Set Section on each scene, so that the Musician knows a verse from a
-chorus.
+Turn on the Musician tab of each track, on the track page. It plays every
+clip of the track, after the Accompaniment and before Timing, so it hears and
+softens every note an Accompaniment figure strikes. A clip's own Musician tab
+replaces the track's for that clip. Set Section on each scene, so that the
+Musician knows a verse from a chorus.
 
 Open `examples/learning/24_musician.yml` to hear a band before and after.
 

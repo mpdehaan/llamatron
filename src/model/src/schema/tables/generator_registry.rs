@@ -42,7 +42,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
     GeneratorEntry {
         name: generator_names::MUSICIAN,
         section: generator_names::MUSICIANS,
-        built_in_place: None,
+        built_in_place: Some(40),
     },
     GeneratorEntry {
         name: generator_names::PHRASING,

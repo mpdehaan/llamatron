@@ -5,7 +5,7 @@
 
 use llamatron_names::file_format::{
     ClipSlotSetting, DrawSetting, FileLayout, InstrumentKind, SceneSetting, Section, SongSetting,
-    TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
+    TrackSetting, DRAW_NAMES, GENERATOR_ENABLED, VISUALIZER_NAMES,
 };
 use llamatron_names::pairs::lookup;
 use llamatron_names::{file_format, fill, problem_keys, spec, test_names};
@@ -137,6 +137,11 @@ pub fn sensible_visualizer(value: Option<Data>) -> Option<Data> {
             .as_str()
             .is_some_and(|name| VISUALIZER_NAMES.contains(&name))
     })
+}
+
+/// Whether a built-in generator's settings switch it on.
+pub fn is_switched_on(settings: &Data) -> bool {
+    settings.get(GENERATOR_ENABLED).is_some_and(Data::is_true)
 }
 
 /// A file's built-in generators with each kind's unknown settings passed over, as reading the set's list does.
@@ -946,6 +951,37 @@ impl ClipSlot {
             .iter()
             .map(Data::as_written)
             .collect()
+    }
+
+    /// The built-in generators the clip plays through on its track, in the order their tabs run, each its kind and
+    /// its settings: of each kind the clip's own where it is switched on, otherwise the track's where that is.
+    pub fn built_ins_played<'s>(&'s self, track: &'s Track) -> Vec<(&'static str, &'s Data)> {
+        let mut kinds: Vec<_> = GENERATOR_REGISTRY
+            .iter()
+            .filter(|entry| entry.built_in_place.is_some())
+            .collect();
+        kinds.sort_by_key(|entry| entry.built_in_place);
+        kinds
+            .into_iter()
+            .filter_map(|entry| self.built_in_played(track, entry.name))
+            .collect()
+    }
+
+    /// The clip's own built-in generator of a kind where it is switched on, otherwise its track's where that is.
+    fn built_in_played<'s>(
+        &'s self,
+        track: &'s Track,
+        kind: &'static str,
+    ) -> Option<(&'static str, &'s Data)> {
+        [
+            self.stored_value(ClipSlotSetting::BUILT_IN),
+            track.stored_value(TrackSetting::BUILT_IN),
+        ]
+        .into_iter()
+        .flatten()
+        .filter_map(|built_ins| built_ins.get(kind))
+        .find(|settings| is_switched_on(settings))
+        .map(|settings| (kind, settings))
     }
 
     /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.

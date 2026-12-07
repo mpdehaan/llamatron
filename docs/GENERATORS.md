@@ -11,7 +11,7 @@ There are three ways to use one:
 
 | Where | When to use it |
 | --- | --- |
-| The Chords, Arp, Accompaniment, Timing and Phrasing tabs of a clip or a track | For one clip or one track |
+| The Chords, Arp, Accompaniment, Musician, Timing and Phrasing tabs of a clip or a track | For one clip or one track |
 | The Generators field of a clip, a scene or a track | To use the same generator in several places. Changing it changes all of them. |
 | A [Chain](generators/CHAIN.md) | To use several generators together in several places |
 
