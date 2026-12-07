@@ -44,6 +44,7 @@ use crate::last_chorus::KeyChange;
 use crate::pre_chorus_styles::FUNK_AND_SOUL;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Share, Shares};
+use crate::solo::SoloStyle;
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::swing::Swing;
@@ -382,6 +383,7 @@ pub static FUNK_PRESETS: Subgenre = Subgenre {
     grid: Grid::Sixteenths,
     key_change: KeyChange::Never,
     swing: Swing::Sixteenths(54),
+    solo: SoloStyle::Soul,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle {
         job: Job::Bass,

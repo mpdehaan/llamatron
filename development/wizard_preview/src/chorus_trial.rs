@@ -12,7 +12,7 @@ use std::path::Path;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_music_theory::numeral::Numeral;
+use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::characters::NEWLINE;
 use llamatron_names::file_format::TrackSetting;
@@ -25,9 +25,11 @@ use llamatron_wizard::chart::{Chart, Choices, Part, Section};
 use llamatron_wizard::chorus_methods::METHODS;
 use llamatron_wizard::draws::{Draws, Source};
 use llamatron_wizard::genres::SUBGENRES;
+use llamatron_wizard::grid::Grid;
 use llamatron_wizard::main_idea::choose_main_idea;
-use llamatron_wizard::melody::{tune_of, TuneContext};
+use llamatron_wizard::melody::{tune_of, SectionPlan, TuneContext};
 use llamatron_wizard::returns::VerseReturns;
+use llamatron_wizard::solo::{SoloSetting, SoloStyle};
 use llamatron_wizard::subgenre::Subgenre;
 use llamatron_wizard::writing::write_song;
 
@@ -126,14 +128,21 @@ fn trials(chords: &[Numeral]) -> Vec<Trial> {
 fn control_trial(seed: i64, chords: &[Numeral]) -> Trial {
     let draws = Draws::new(seed);
     let main_idea = choose_main_idea(&chords[..HOOK_BARS], &draws);
-    let returns = VerseReturns::default();
+    let plan = SectionPlan {
+        returns: VerseReturns::default(),
+        solo: SoloSetting {
+            style: SoloStyle::Rock,
+            grid: Grid::Eighths,
+            scale: KeyScale::Major,
+        },
+    };
     let context = TuneContext {
         main_idea: &main_idea,
         draws: &draws,
         chorus: None,
         verse: None,
         pre_chorus: None,
-        returns: &returns,
+        plan: &plan,
     };
     let first_chorus = 1;
     Trial {

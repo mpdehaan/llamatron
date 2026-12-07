@@ -43,6 +43,7 @@ use crate::grid::Grid;
 use crate::last_chorus::KeyChange;
 use crate::pre_chorus_styles::FUNK_AND_SOUL;
 use crate::shares::{share, Share, Shares};
+use crate::solo::SoloStyle;
 use crate::song_kind::SongKind;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
 use crate::swing::Swing;
@@ -352,6 +353,7 @@ pub static SIXTIES_SOUL_PRESETS: Subgenre = Subgenre {
     grid: Grid::Eighths,
     key_change: KeyChange::Never,
     swing: Swing::Straight,
+    solo: SoloStyle::Soul,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: Shares::new(&FORMS),

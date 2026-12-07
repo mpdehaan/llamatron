@@ -6,7 +6,8 @@
 //! riding hand on the tom groove and the kick on every beat, after the drums are out for its first half in a song whose
 //! pre-choruses drop; a bridge plays half-time, the backbeat on the third beat alone, on the hats or the ride, or on
 //! triplets the half-time shuffle; an intro of four bars or more adds a piece every two bars, the tom groove, then the
-//! kick, then the rest; and every other section lifts the end of each four-bar phrase but its last, the closed hat
+//! kick, then the rest; a solo follows its stages, the riding cymbal on the beats alone under the statement and on the
+//! ride from the climb; and every other section lifts the end of each four-bar phrase but its last, the closed hat
 //! opening on the phrase's last eighth.
 
 use crate::band::State;
@@ -19,6 +20,9 @@ use crate::writing::figure::{Figure, Sound, Stroke};
 
 /// The bars of a drummer's figure, the second adding its pieces.
 const BARS_IN_A_FIGURE: usize = 2;
+/// A solo's statement is its first quarter, and its climb starts halfway (the solo's stages).
+const SOLO_STATEMENT_SHARE: usize = 4;
+const SOLO_CLIMB_FROM: usize = 2;
 /// The bars of a phrase, at whose end a section lifts.
 const PHRASE_BARS: usize = 4;
 /// The bars each layer of an intro lasts, and the fewest bars of an intro that adds its pieces in layers.
@@ -53,6 +57,7 @@ pub(crate) enum DrumShape {
     DropThenBuild,
     HalfTime,
     LayeredIntro,
+    SoloStages,
 }
 
 impl DrumShape {
@@ -64,6 +69,7 @@ impl DrumShape {
             }
             Part::PreChorus => DrumShape::Build,
             Part::Bridge => DrumShape::HalfTime,
+            Part::Solo => DrumShape::SoloStages,
             Part::Intro if section.bars() >= LAYERED_INTRO_BARS => DrumShape::LayeredIntro,
             _ => DrumShape::Plain,
         }
@@ -89,6 +95,9 @@ impl DrumShape {
             DrumShape::DropThenBuild => plain.building(),
             DrumShape::HalfTime => plain.half_time(),
             DrumShape::LayeredIntro => plain.layered(index / LAYER_BARS),
+            DrumShape::SoloStages if index < bars / SOLO_STATEMENT_SHARE => plain.on_the_beats(),
+            DrumShape::SoloStages if index >= bars / SOLO_CLIMB_FROM => plain.on_the_ride(),
+            DrumShape::SoloStages => plain.clone(),
             DrumShape::Plain if ends_a_phrase(index, bars) => plain.lifted(),
             DrumShape::Plain => plain.clone(),
         }
@@ -287,6 +296,23 @@ impl SectionBar {
             steps[self.grid.step_of_eighth(*opening)] = Some(first);
         }
         steps
+    }
+
+    /// The bar lighter under a solo's statement: its riding cymbal on the beats alone.
+    fn on_the_beats(&self) -> SectionBar {
+        let mut lighter = self.clone();
+        let beat = self.grid.steps_in_a_beat();
+        for (place, touch) in lighter.cymbal.1.iter_mut().enumerate() {
+            *touch = touch.filter(|_| place.is_multiple_of(beat));
+        }
+        lighter
+    }
+
+    /// The bar under a solo's climb: the riding hand on the ride.
+    fn on_the_ride(&self) -> SectionBar {
+        let mut ridden = self.clone();
+        ridden.cymbal.0 = Drum::Ride;
+        ridden
     }
 
     /// The bar lifting a phrase's end: a closed hat opening on the last eighth, the closed stroke there given up.
