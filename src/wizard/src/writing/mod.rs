@@ -155,6 +155,14 @@ impl SongWriter<'_> {
         self.builder
             .set_track_value(MSG_WIZARD_CHORDS_TRACK, TrackSetting::MUTE, muted);
         self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.tune_sound)?;
+        let transpose = self.chart.subgenre.tune_transpose;
+        if transpose != 0 {
+            self.builder.set_track_value(
+                MSG_WIZARD_TUNE_TRACK,
+                TrackSetting::TRANSPOSE,
+                Some(Data::whole(transpose)),
+            );
+        }
         for member in &self.chart.band {
             self.add_normal_track(member.style.track, &instrument_of(member))?;
         }

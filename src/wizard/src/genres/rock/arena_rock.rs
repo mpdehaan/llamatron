@@ -35,6 +35,8 @@ use crate::touch::{L, N, P, S};
 /// The General MIDI sounds of the band, counted from 1.
 const DISTORTION_GUITAR: i64 = 31;
 const OVERDRIVEN_GUITAR: i64 = 30;
+/// The tune an octave above the rhythm guitars, which play in its register, in scale steps.
+const TUNE_OCTAVE_UP: i64 = 7;
 const ROCK_ORGAN: i64 = 19;
 const VOICE_OOHS: i64 = 54;
 const PICKED_BASS: i64 = 35;
@@ -503,4 +505,5 @@ pub static ARENA_ROCK_PRESETS: Subgenre = Subgenre {
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: OVERDRIVEN_GUITAR,
+    tune_transpose: TUNE_OCTAVE_UP,
 };

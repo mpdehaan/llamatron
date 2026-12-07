@@ -34,7 +34,8 @@ use crate::touch::{L, N, P, S};
 const DISTORTION_GUITAR: i64 = 31;
 const OVERDRIVEN_GUITAR: i64 = 30;
 const FINGERED_BASS: i64 = 34;
-const VOICE: i64 = 54;
+/// The clean electric guitar that plays the tune, since llamatron has no singers (SW22).
+const TUNE_GUITAR: i64 = 28;
 /// The octaves each player's ways are written in, from the retired template's roles.
 const GUITAR_OCTAVE: i64 = 3;
 const LEAD_OCTAVE: i64 = 5;
@@ -270,5 +271,6 @@ pub static HARD_ROCK_PRESETS: Subgenre = Subgenre {
     arcs: Shares::new(&ARCS),
     drums: DRUMS,
     players: &PLAYERS,
-    tune_sound: VOICE,
+    tune_sound: TUNE_GUITAR,
+    tune_transpose: 0,
 };

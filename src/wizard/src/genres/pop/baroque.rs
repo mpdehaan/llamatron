@@ -45,7 +45,8 @@ const STRINGS: i64 = 49;
 const OBOE: i64 = 69;
 const VOICES: i64 = 53;
 const FINGERED_BASS: i64 = 34;
-const VOICE: i64 = 54;
+/// The clean electric guitar that plays the tune, since llamatron has no singers (SW22).
+const TUNE_GUITAR: i64 = 28;
 /// The octaves each player's ways are written in.
 const HARPSICHORD_OCTAVE: i64 = 4;
 const STRINGS_OCTAVE: i64 = 4;
@@ -323,5 +324,6 @@ pub static BAROQUE_PRESETS: Subgenre = Subgenre {
     arcs: Shares::new(&ARCS),
     drums: DRUMS,
     players: &PLAYERS,
-    tune_sound: VOICE,
+    tune_sound: TUNE_GUITAR,
+    tune_transpose: 0,
 };

@@ -4,7 +4,8 @@
 //! Every subgenre the wizard registers has presets it can draw from: every list holds entries with weights above zero,
 //! its variety is worth at least one choice, its tempos run slowest to fastest, each player and the drummer enter
 //! their states in order within the Energy's range, every loop is a whole number of four-bar phrases, its major loops
-//! never mix the flat side with iii, every form has a chorus, and every drum state keeps time with accents.
+//! never mix the flat side with iii, every form has a chorus, every drum state keeps time with accents, and no tune
+//! plays on a voice sound.
 
 use llamatron_music_theory::numeral::{mixes_sides, KeyScale};
 use llamatron_wizard::chart::Part;
@@ -16,6 +17,19 @@ use llamatron_wizard::touch::{Beats, Touch};
 
 /// Two strokes, the fewest that can differ in loudness.
 const PAIR: usize = 2;
+/// The General MIDI choir and voice sounds, counted from 1: choir aahs, voice oohs and synth voice (SW22).
+const VOICE_SOUNDS: [i64; 3] = [53, 54, 55];
+
+#[test]
+fn no_subgenres_tune_plays_on_a_choir_or_voice_sound() {
+    for subgenre in SUBGENRES {
+        assert!(
+            !VOICE_SOUNDS.contains(&subgenre.tune_sound),
+            "{}",
+            subgenre.name
+        );
+    }
+}
 
 /// Whether a list can be drawn from: it holds entries, each weighed above zero, worth at least one choice.
 #[cfg(test)]
