@@ -92,6 +92,27 @@ impl Section {
     }
 }
 
+/// How the drums start a song's pre-choruses: building from the first bar, or out for the first half and then
+/// building, as about 15% of songs with a pre-chorus do (Geary 2024, WIZ-26.25).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PreChorusDrums {
+    Build,
+    DropThenBuild,
+}
+
+/// The chance that a song's pre-choruses start with the drums out.
+const DRUM_DROP_CHANCE: f64 = 0.15;
+
+impl PreChorusDrums {
+    fn drawn(draws: &Draws) -> PreChorusDrums {
+        if draws.from(Source::DrumDrop).random() < DRUM_DROP_CHANCE {
+            PreChorusDrums::DropThenBuild
+        } else {
+            PreChorusDrums::Build
+        }
+    }
+}
+
 /// A section of a person's own form: its kind and bars, and its Energy and its players where a person chose them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OwnSection {
@@ -269,6 +290,8 @@ pub struct Chart {
     pub sections: Vec<Section>,
     /// The band as the song plays it, in the subgenre's order.
     pub band: Vec<BandMember>,
+    /// How the drums start the song's pre-choruses.
+    pub pre_chorus_drums: PreChorusDrums,
 }
 
 impl Chart {
@@ -293,11 +316,10 @@ impl Chart {
             pre_chorus: tunes.pre_chorus.clone(),
             frame: frame_of(choices, harmony.scale, placement.key, &draws),
             placed_by: placement.steps(),
-            main_idea: MainIdea {
-                notes: moved(&written.notes, placement.steps()),
-            },
+            main_idea: placed_main_idea(&written, placement.steps()),
             sections: song_sections(&song, &loops, &context, placement),
             band: band_of(choices),
+            pre_chorus_drums: PreChorusDrums::drawn(&draws),
         }
     }
 
@@ -485,6 +507,13 @@ fn moved(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
             ..*note
         })
         .collect()
+}
+
+/// The main idea as written, moved by the steps that place its peak.
+fn placed_main_idea(written: &MainIdea, steps: i64) -> MainIdea {
+    MainIdea {
+        notes: moved(&written.notes, steps),
+    }
 }
 
 /// The song's sections: the form's, each with its chords, tune and Energy, the tunes placed for the main idea's peak.

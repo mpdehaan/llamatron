@@ -50,6 +50,7 @@ impl Stroke {
 }
 
 /// A player's steps, each a stroke or a rest, and the length of each step in whole notes.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Figure {
     pub steps: Vec<Option<Stroke>>,
     pub step_size: Rational,
@@ -89,24 +90,15 @@ impl Figure {
         }
     }
 
-    /// This figure, a bar, played through a section of some bars: its first bar replaced where an opening is given,
-    /// its last where a fill is.
-    pub fn as_section(
-        &self,
-        bars: usize,
-        opening: Option<&Figure>,
-        fill: Option<&Figure>,
-    ) -> Figure {
-        let mut steps: Vec<Option<Stroke>> = Vec::new();
-        for bar in 0..bars {
-            let last = fill.filter(|_| bar + 1 == bars);
-            let first = opening.filter(|_| bar == 0);
-            let played = last.or(first).unwrap_or(self);
-            steps.extend(played.steps.iter().copied());
-        }
+    /// Bars played one after another, as one figure.
+    pub fn joined(bars: &[Figure]) -> Figure {
+        let steps = bars
+            .iter()
+            .flat_map(|bar| bar.steps.iter().copied())
+            .collect();
         Figure {
             steps,
-            step_size: self.step_size,
+            step_size: Rational::new(1, EIGHTHS_IN_A_BAR as i128),
         }
     }
 
