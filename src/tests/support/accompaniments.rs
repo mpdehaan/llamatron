@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Songs whose clip plays through Accompaniments, built through the model's own operations as the tracker's pages
-//! build them: in keys/band mode over the chords another track plays or over the chords the clip writes itself, and
-//! in any chain of Accompaniments over the clip's own chords.
+//! build them: in keys/band mode over the chords another track plays or over the chords the clip writes itself, in
+//! any chain of Accompaniments over the clip's own chords, and built into the clip ahead of the track's Musician.
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
@@ -18,7 +18,7 @@ use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_names::file_format::{AccompanimentSetting, Quality, Row, SongSetting};
 use llamatron_names::generator_names::{
-    ACCOMPANIMENT, ACCOMPANIMENTS, CHORDS_FROM, KEYS_BAND, STRUM,
+    ACCOMPANIMENT, ACCOMPANIMENTS, CHORDS_FROM, KEYS_BAND, MUSICIAN, STRUM,
 };
 use llamatron_names::{spec, test_names};
 
@@ -82,6 +82,44 @@ pub fn accompanied_c_then_f(
     written: Written,
     octave: i64,
 ) -> Setlist {
+    let mut song = song_of_two_tracks(written, octave);
+    let mut chain = Chain::default();
+    for step in steps {
+        song.add_generator(ACCOMPANIMENTS, step.name, step.settings)
+            .expect("the Accompaniment");
+        chain.add_step(ACCOMPANIMENT, step.name);
+    }
+    song.add_chain(PLAYER_TRACK, chain).expect("the chain");
+    let scene = song.add_scene(test_names::ONE, None).expect("the scene");
+    let chords = NewClip::playing(CHORDS_TRACK, 1);
+    song.put_clip(scene, CHORDS_TRACK, &chords)
+        .expect("the chords clip");
+    let played = NewClip::playing(PLAYER_TRACK, 1).through(&[PLAYER_TRACK]);
+    song.put_clip(scene, PLAYER_TRACK, &played)
+        .expect("the player's clip");
+    song.finish().expect("the song reads")
+}
+
+/// A song in C major whose player's clip writes a bar of C and a bar of F in an octave and plays them through an
+/// Accompaniment built into the clip, then the Musician on the player's track's Musician tab.
+pub fn played_by_musician_c_then_f(
+    accompaniment: &GeneratorSettings,
+    musician: &GeneratorSettings,
+    octave: i64,
+) -> Setlist {
+    let mut song = song_of_two_tracks(Written::OwnChords, octave);
+    song.set_track_built_in(PLAYER_TRACK, MUSICIAN, musician);
+    let scene = song.add_scene(test_names::ONE, None).expect("the scene");
+    let built_ins = [(ACCOMPANIMENT, accompaniment)];
+    let played = NewClip::playing(PLAYER_TRACK, 1).with_built_ins(&built_ins);
+    song.put_clip(scene, PLAYER_TRACK, &played)
+        .expect("the player's clip");
+    song.finish().expect("the song reads")
+}
+
+/// A song in C major with a chords track playing a bar of C and then a bar of F, and the player's track and its
+/// pattern as the clip writes it, in an octave.
+fn song_of_two_tracks(written: Written, octave: i64) -> SongBuilder {
     let empty = Setlist::empty().expect("an empty set");
     let mut song = SongBuilder::start(&empty, spec::SONG, DEFAULT_TEMPO).expect("a song");
     let scale = NamedScale::of(NoteName::C, Quality::MAJOR).expect("C major");
@@ -104,29 +142,7 @@ pub fn accompanied_c_then_f(
         Written::OwnChords => chords_pattern(octave),
     };
     song.add_pattern(PLAYER_TRACK, part).expect("the part");
-    let mut chain = Chain::default();
-    for step in steps {
-        song.add_generator(ACCOMPANIMENTS, step.name, step.settings)
-            .expect("the Accompaniment");
-        chain.add_step(ACCOMPANIMENT, step.name);
-    }
-    song.add_chain(PLAYER_TRACK, chain).expect("the chain");
-    let scene = song.add_scene(test_names::ONE, None).expect("the scene");
-    let chords = NewClip {
-        pattern: CHORDS_TRACK,
-        repeat: 1,
-        chains: &[],
-    };
-    song.put_clip(scene, CHORDS_TRACK, &chords)
-        .expect("the chords clip");
-    let played = NewClip {
-        pattern: PLAYER_TRACK,
-        repeat: 1,
-        chains: &[PLAYER_TRACK],
-    };
-    song.put_clip(scene, PLAYER_TRACK, &played)
-        .expect("the player's clip");
-    song.finish().expect("the song reads")
+    song
 }
 
 /// A triad on each of the chord degrees in an octave, a bar each.

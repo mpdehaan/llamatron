@@ -132,10 +132,12 @@ impl Part {
             return vec![Sound::held(self.sound.clone(), self.place)];
         }
         if self.strikes > 1 {
-            let struck = lasting(
-                &self.sound,
-                self.heard / Rational::whole(self.strikes as i128),
-            );
+            let strikes = Rational::whole(self.strikes as i128);
+            let struck = lasting(&self.sound, self.heard / strikes);
+            if self.heard > self.place {
+                let each = Sound::held(struck, self.place / strikes);
+                return vec![each; self.strikes as usize];
+            }
             let mut sounds = vec![struck; self.strikes as usize];
             if self.heard < self.place {
                 sounds.push(Sound::Rest(self.place - self.heard));

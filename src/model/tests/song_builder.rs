@@ -89,19 +89,11 @@ fn made_song() -> Setlist {
         let index = builder
             .add_scene(scene, Some(section))
             .expect("the scene is added");
-        let riff_clip = NewClip {
-            pattern: RIFF,
-            repeat: times,
-            chains: &[BASS_PLAYER],
-        };
+        let riff_clip = NewClip::playing(RIFF, times).through(&[BASS_PLAYER]);
         builder
             .put_clip(index, BASS, &riff_clip)
             .expect("the clip is put");
-        let beat_clip = NewClip {
-            pattern: BEAT,
-            repeat: times,
-            chains: &[],
-        };
+        let beat_clip = NewClip::playing(BEAT, times);
         builder
             .put_clip(index, KICK, &beat_clip)
             .expect("the clip is put");
