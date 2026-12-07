@@ -13,6 +13,7 @@ mod composition_listening;
 mod composition_names;
 mod composition_panels;
 mod composition_tab;
+mod drummer_fields;
 mod form_tab;
 mod genre_tab;
 mod marked_choice;

@@ -4,7 +4,8 @@
 //! The grid a subgenre's band and drums play on (WIZ-26.19): eighths, sixteenths, or eighth triplets, three to a beat,
 //! for a shuffle or a twelve-eight. A bar written in eighths is placed on the grid: on sixteenths each eighth falls on
 //! every other step; on triplets a beat's first eighth falls on its first triplet and its "and" on its third, so that
-//! a pair of eighths plays long and short, as a shuffle swings.
+//! a pair of eighths plays long and short, as a shuffle swings. A bar written on another grid is placed by time, a
+//! stroke between this grid's steps left out.
 
 use llamatron_math::Rational;
 use llamatron_music_theory::tune::TICKS_IN_AN_EIGHTH;
@@ -19,6 +20,9 @@ pub enum Grid {
     Sixteenths,
     Triplets,
 }
+
+/// Every grid, in the order a person picks among them.
+pub const GRIDS: [Grid; 3] = [Grid::Eighths, Grid::Sixteenths, Grid::Triplets];
 
 /// The steps a beat holds on each grid.
 const EIGHTHS_IN_A_BEAT: usize = 2;
@@ -92,8 +96,28 @@ impl Grid {
         if eighths.len() == self.steps_in_a_bar() {
             return eighths.to_vec();
         }
+        if eighths.len() != EIGHTHS_IN_A_BAR {
+            return self.placed_by_time(eighths);
+        }
         (0..self.steps_in_a_bar())
             .map(|step| self.eighth_on_step(step).and_then(|eighth| eighths[eighth]))
+            .collect()
+    }
+
+    /// A bar written on another grid placed on this one by time, each step taking the stroke written at its own time,
+    /// a stroke that falls between this grid's steps left out, a step that falls between the written ones silent.
+    fn placed_by_time(self, written: &[Option<Touch>]) -> Vec<Option<Touch>> {
+        let steps = self.steps_in_a_bar();
+        (0..steps)
+            .map(|step| {
+                let time = step * written.len();
+                let on_a_written_step = time.is_multiple_of(steps);
+                written
+                    .get(time / steps)
+                    .copied()
+                    .flatten()
+                    .filter(|_| on_a_written_step)
+            })
             .collect()
     }
 

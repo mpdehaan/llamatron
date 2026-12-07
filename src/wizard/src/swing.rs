@@ -17,6 +17,20 @@ pub enum Swing {
     Eighths(i64),
 }
 
+/// The swings a person picks among: straight, then each pair of eighths and of sixteenths at the amounts the drumming
+/// styles give.
+pub const SWINGS: [Swing; 9] = [
+    Swing::Straight,
+    Swing::Eighths(54),
+    Swing::Eighths(56),
+    Swing::Eighths(58),
+    Swing::Eighths(66),
+    Swing::Sixteenths(54),
+    Swing::Sixteenths(56),
+    Swing::Sixteenths(58),
+    Swing::Sixteenths(62),
+];
+
 /// The percentage of a pair a straight second note starts at, and how far a groove's cell moves per point of swing:
 /// the second cell of the pair moves by twice the swing over straight, as a share of its cell.
 const STRAIGHT: i64 = 50;

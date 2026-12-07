@@ -118,6 +118,21 @@ pub enum FillStyle {
     BeatOfSilence,
 }
 
+/// Every feel, and every fill style, in the order a person picks among them.
+pub const FEELS: [DrumFeel; 4] = [
+    DrumFeel::OnTheBeat,
+    DrumFeel::LaidBack,
+    DrumFeel::Pushed,
+    DrumFeel::SnareBehind,
+];
+pub const FILL_STYLES: [FillStyle; 5] = [
+    FillStyle::DownTheKit,
+    FillStyle::OneBeatOfSnare,
+    FillStyle::KickKeepsGoing,
+    FillStyle::TambourineKeepsGoing,
+    FillStyle::BeatOfSilence,
+];
+
 /// Where a drummer sits against the beat (WIZ-26.20).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DrumFeel {

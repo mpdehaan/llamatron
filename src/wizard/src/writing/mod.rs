@@ -167,7 +167,7 @@ impl SongWriter<'_> {
     /// The song's groove where its subgenre swings: a factory groove where one has the swing's name, else a groove of
     /// the set made for it.
     fn add_swing(&mut self) -> Result<(), String> {
-        let swing = self.chart.subgenre.swing;
+        let swing = self.chart.frame.drummer.swing;
         let Some((template, percent)) = swing.named() else {
             return Ok(());
         };
@@ -277,7 +277,7 @@ impl SongWriter<'_> {
         let accompaniments = match member.style.accompaniment {
             Accompaniment::AsWritten => return,
             Accompaniment::Guitar(guitar) => {
-                guitar_accompaniments(guitar, self.chart.subgenre.grid)
+                guitar_accompaniments(guitar, self.chart.frame.drummer.grid)
             }
             Accompaniment::KeysBand(keys_band) => keys_band_accompaniments(keys_band),
         };
@@ -329,7 +329,7 @@ impl SongWriter<'_> {
 
     /// A drum track's Timing, on its Timing tab, where its drummer's feel moves it against the beat.
     fn add_drum_feel(&mut self, track: DrumTrack) {
-        let feel = self.chart.subgenre.drums.feel;
+        let feel = self.chart.frame.drummer.feel;
         let lean = drum_lean(feel, track, self.chart.frame.tempo);
         let Some(timing) = lean.and_then(timing_for) else {
             return;
@@ -398,7 +398,7 @@ impl SongWriter<'_> {
         MemberPart {
             member: &self.chart.band[place],
             riff: self.riff_in(place, section),
-            grid: self.chart.subgenre.grid,
+            grid: self.chart.frame.drummer.grid,
             line: self.own_line_of(place, section),
         }
     }
@@ -482,7 +482,7 @@ impl SongWriter<'_> {
         let shape = DrumShape::of(section, self.chart.pre_chorus_drums);
         let drums = &self.chart.subgenre.drums;
         let state = drums.state_at(section.energy);
-        let grid = self.chart.subgenre.grid;
+        let grid = self.chart.frame.drummer.grid;
         let section_bars = shape.bars_of(&StateBars::of(drums, state, grid), section.bars());
         let ending = SectionEnds {
             fill: fill_after(self.chart, place, spot.index),
@@ -525,7 +525,7 @@ impl SongWriter<'_> {
 
     /// The last chord's hit: the crash, the snare and the kick together, once (WIZ-26.22).
     fn put_last_hit(&mut self, spot: &SceneSpot<'_>) -> Result<(), String> {
-        let grid = self.chart.subgenre.grid;
+        let grid = self.chart.frame.drummer.grid;
         self.put_own_figure(spot, DrumTrack::Crash, &crash(grid))?;
         if self.drum_tracks.contains(&DrumTrack::Snare) {
             self.put_own_figure(spot, DrumTrack::Snare, &last_snare(grid))?;
@@ -841,7 +841,7 @@ fn loudness_between(before: &Section, after: &Section) -> Loudness {
 
 /// The fill a section ends in, where its join asks for one, the two fills taking turns by the scene's place.
 fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
-    let style = chart.subgenre.drums.fills;
+    let style = chart.frame.drummer.fills;
     let join = join_after(chart, place)?;
     let size = style.sized(join.fill_size()?);
     let fill = if join.is_a_turnaround() {
@@ -852,7 +852,7 @@ fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
     Some(PlayedFill {
         fill,
         size,
-        grid: chart.subgenre.grid,
+        grid: chart.frame.drummer.grid,
         style,
     })
 }

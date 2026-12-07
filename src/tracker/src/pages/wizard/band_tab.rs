@@ -16,6 +16,7 @@ use llamatron_wizard::chart::Chart;
 use llamatron_wizard::drums::DrumTrack;
 use llamatron_wizard::writing::drummer::tracks_needed;
 
+use super::drummer_fields::drummer_fields;
 use super::marked_choice::MarkedChoice;
 use super::names::{from, job_name, listed, type_name};
 use super::state::TreeTab;
@@ -232,7 +233,7 @@ fn player_panel(state: &SharedState, chart: &Chart, player: usize) -> Option<Tab
 }
 
 /// What the drums' panel sums up: the tracks the kit is split into.
-fn drums_panel(chart: &Chart) -> TabColumn {
+fn drums_panel(state: &SharedState, chart: &Chart) -> TabColumn {
     let tracks: Vec<String> = tracks_needed(&chart.subgenre.drums)
         .iter()
         .map(|track| track.track_name().to_string())
@@ -245,7 +246,7 @@ fn drums_panel(chart: &Chart) -> TabColumn {
         ],
     );
     let heading = labels::MSG_WIZARD_DRUMS_NODE.to_uppercase();
-    TabColumn::panel(&heading, Vec::new()).with_remarks(vec![summary])
+    TabColumn::panel(&heading, drummer_fields(state, chart)).with_remarks(vec![summary])
 }
 
 /// What a drum track's panel says: whether it holds the kit's sound or plays through the track that does.
@@ -272,7 +273,7 @@ pub(super) fn band_tab(app: &App, view: &BandView<'_>) -> Tab {
     let chosen = rows.chosen(entries.len());
     let panel = match nodes.get(chosen) {
         Some(BandNode::Player(player)) => player_panel(view.state, view.chart, *player),
-        Some(BandNode::Drums) => Some(drums_panel(view.chart)),
+        Some(BandNode::Drums) => Some(drums_panel(view.state, view.chart)),
         Some(BandNode::DrumTrack(track)) => Some(drum_track_panel(*track)),
         Some(BandNode::Band) | None => Some(band_panel(view.chart)),
     };
