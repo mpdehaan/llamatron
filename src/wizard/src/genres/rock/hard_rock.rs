@@ -157,40 +157,41 @@ static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 65.0), share(Arc::BigS
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, N, P, N, L, N, P, N],
+            cymbal_beats: &[L, N, P, N, L, N, P, N],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, L, N, N, N, L],
+            kick: &[L, N, N, L, N, N, N, L],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::OpenHat,
-            cymbal_beats: [L, N, P, N, L, N, P, N],
+            cymbal_beats: &[L, N, P, N, L, N, P, N],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, L, N, N, N, L],
+            kick: &[L, N, N, L, N, N, N, L],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::OpenHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, L, L, N, N, L],
+            kick: &[L, N, N, L, L, N, N, L],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
     ],
     enters: [1, 4, 7, 9],
     feel: DrumFeel::LaidBack,
+    second_bar: &[],
 };
 
 /// The guitarist over held power chords: one chord rung, then the template's chord struck and pushed, then

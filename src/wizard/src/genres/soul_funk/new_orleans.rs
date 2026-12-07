@@ -128,48 +128,52 @@ static FORMS: [Share<Form>; 2] = [share(&WITH_A_SOLO, 60.0), share(&CHORUSES_IN_
 static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 55.0), share(Arc::Level, 45.0)];
 
 /// The cowbell on every beat, the first and third leaned on, which the template plays from the first section.
-const COWBELL: (Drum, Beats) = (Drum::Cowbell, [L, N, S, N, P, N, S, N]);
+const COWBELL: (Drum, Beats) = (Drum::Cowbell, &[L, N, S, N, P, N, S, N]);
 
 /// The drummer: the snare on two and four with the cowbell, then the template's second-line snare, then the hats in
-/// quarters over it, then the ride, the kick on one and three throughout (the drumming research, corrected: the second
-/// line's kick on one and three, its heavy fourth beat every other bar waiting for a figure of two bars).
+/// quarters over it, then the ride, the kick on one and three throughout and, every other bar, the heavy fourth beat
+/// on the kick and the snare together (the drumming research's second line, a figure of two bars).
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [N, N, N, N, N, N, N, N],
+            cymbal_beats: &[N, N, N, N, N, N, N, N],
             others: &[COWBELL],
         },
         DrumBar {
-            kick: [L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [L, S, S, L, S, L, P, S],
+            backbeat_beats: &[L, S, S, L, S, L, P, S],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [N, N, N, N, N, N, N, N],
+            cymbal_beats: &[N, N, N, N, N, N, N, N],
             others: &[COWBELL],
         },
         DrumBar {
-            kick: [L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [L, S, S, L, S, L, P, S],
+            backbeat_beats: &[L, S, S, L, S, L, P, S],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, N, P, N, L, N, P, N],
+            cymbal_beats: &[L, N, P, N, L, N, P, N],
             others: &[COWBELL],
         },
         DrumBar {
-            kick: [L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [L, S, S, L, S, L, P, S],
+            backbeat_beats: &[L, S, S, L, S, L, P, S],
             cymbal: Drum::Ride,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[COWBELL],
         },
     ],
     enters: [1, 4, 7, 9],
     feel: DrumFeel::LaidBack,
+    second_bar: &[
+        (Drum::Kick, &[N, N, N, N, N, N, L, N]),
+        (Drum::Snare, &[N, N, N, N, N, N, L, N]),
+    ],
 };
 
 /// The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up on the

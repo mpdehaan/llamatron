@@ -58,7 +58,7 @@ use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
 use crate::writing::phrasing::tune_phrasing;
 use crate::writing::players::{hits_figure, last_chord, line_figure, way_figure};
-use crate::writing::section_drums::DrumShape;
+use crate::writing::section_drums::{DrumShape, StateBars};
 use crate::writing::timing::{drum_lean, timing_for};
 use crate::writing::tune::tune_pattern;
 
@@ -409,7 +409,7 @@ impl SongWriter<'_> {
         let drums = &self.chart.subgenre.drums;
         let state = drums.state_at(section.energy);
         let grid = self.chart.subgenre.grid;
-        let section_bars = shape.bars_of(drums.bar_in(state), grid, section.bars());
+        let section_bars = shape.bars_of(&StateBars::of(drums, state, grid), section.bars());
         let ending = SectionEnds {
             fill: fill_after(self.chart, place, spot.index),
             crashes: crashes(self.chart, place, shape),

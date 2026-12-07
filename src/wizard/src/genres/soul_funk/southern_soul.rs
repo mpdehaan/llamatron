@@ -165,40 +165,41 @@ static ARCS: [Share<Arc>; 2] = [
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, N, P, N, N, N],
+            kick: &[L, N, N, N, P, N, N, N],
             backbeat: Drum::SideStick,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, N, P, N, L, N, P, N],
+            cymbal_beats: &[L, N, P, N, L, N, P, N],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, N, P, N, N, N],
+            kick: &[L, N, N, N, P, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, P, L, P, N, N],
+            kick: &[L, N, N, P, L, P, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, P, L, P, N, N],
+            kick: &[L, N, N, P, L, P, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::OpenHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
     ],
     enters: [1, 4, 7, 9],
     feel: DrumFeel::LaidBack,
+    second_bar: &[],
 };
 
 /// The guitarist: one chord rung, then the template's chops on two and four, then chops with a pickup, then

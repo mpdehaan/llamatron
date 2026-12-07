@@ -115,40 +115,41 @@ static ARCS: [Share<Arc>; 2] = [share(Arc::LoudChoruses, 60.0), share(Arc::Level
 const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
-            kick: [L, N, N, N, L, N, N, N],
+            kick: &[L, N, N, N, L, N, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, N, P, N, L, N, P, N],
+            cymbal_beats: &[L, N, P, N, L, N, P, N],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, N, N, L, L, N, N],
+            kick: &[L, N, N, N, L, L, N, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, N, L, N, N, N, L, N],
+            backbeat_beats: &[N, N, L, N, N, N, L, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, S, P, S, L, S, P, S],
+            cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, L, N, L, N, L, N],
+            kick: &[L, N, L, N, L, N, L, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, L, N, L, N, L, N, L],
+            backbeat_beats: &[N, L, N, L, N, L, N, L],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [L, P, L, P, L, P, L, P],
+            cymbal_beats: &[L, P, L, P, L, P, L, P],
             others: &[],
         },
         DrumBar {
-            kick: [L, N, L, N, L, N, L, N],
+            kick: &[L, N, L, N, L, N, L, N],
             backbeat: Drum::Snare,
-            backbeat_beats: [N, L, N, L, N, L, N, L],
+            backbeat_beats: &[N, L, N, L, N, L, N, L],
             cymbal: Drum::OpenHat,
-            cymbal_beats: [L, P, L, P, L, P, L, P],
+            cymbal_beats: &[L, P, L, P, L, P, L, P],
             others: &[],
         },
     ],
     enters: [1, 5, 7, 9],
     feel: DrumFeel::Pushed,
+    second_bar: &[],
 };
 
 /// The guitarist: one chord rung, then palm-muted eighths, then open downstrokes on power chords, then open

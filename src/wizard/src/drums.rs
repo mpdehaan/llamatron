@@ -83,13 +83,13 @@ pub struct DrumBar {
 
 impl DrumBar {
     /// Every piece the bar strikes, each with its eighths.
-    pub fn pieces(&self) -> Vec<(Drum, &Beats)> {
+    pub fn pieces(&self) -> Vec<(Drum, Beats)> {
         let mut pieces = vec![
-            (Drum::Kick, &self.kick),
-            (self.backbeat, &self.backbeat_beats),
-            (self.cymbal, &self.cymbal_beats),
+            (Drum::Kick, self.kick),
+            (self.backbeat, self.backbeat_beats),
+            (self.cymbal, self.cymbal_beats),
         ];
-        pieces.extend(self.others.iter().map(|(drum, beats)| (*drum, beats)));
+        pieces.extend(self.others.iter().copied());
         pieces
     }
 }
@@ -100,6 +100,8 @@ pub struct DrumStyle {
     /// The Energy, 1 to 10, at which the drummer enters each state.
     pub enters: [i64; STATE_COUNT],
     pub feel: DrumFeel,
+    /// Pieces the drummer adds to every second bar of a section, for a figure two bars long.
+    pub second_bar: &'static [(Drum, Beats)],
 }
 
 /// Where a drummer sits against the beat (WIZ-26.20).
