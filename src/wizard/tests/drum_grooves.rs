@@ -4,13 +4,13 @@
 //! The drum grooves the drumming research corrected (WIZ-26.18), held where a style's identity rests on them: punk's
 //! strong and full states play the two-beat, the kick on every beat and the snare on every and; the shuffles' kick
 //! never drives every eighth; New Orleans's kick falls on one and three; and sixties soul's medium state keeps the
-//! plain backbeat on two and four.
+//! plain backbeat on two and four; and disco's open hat plays on every offbeat in every state.
 
 use llamatron_names::genre_names::{
-    BLUES, FUNK_GENRE, NEW_ORLEANS, PUNK, ROCK, SHUFFLE, SIXTIES_SOUL, TEXAS_SHUFFLE,
+    BLUES, DISCO, FUNK_GENRE, NEW_ORLEANS, PUNK, ROCK, SHUFFLE, SIXTIES_SOUL, TEXAS_SHUFFLE,
 };
 use llamatron_wizard::band::State;
-use llamatron_wizard::drums::DrumStyle;
+use llamatron_wizard::drums::{Drum, DrumStyle};
 use llamatron_wizard::genres::presets_of;
 use llamatron_wizard::subgenre::EIGHTHS_IN_A_BAR;
 use llamatron_wizard::touch::Beats;
@@ -71,4 +71,15 @@ fn sixties_souls_medium_state_keeps_the_plain_backbeat() {
     let drums = drums_of(FUNK_GENRE, SIXTIES_SOUL).expect(WRITES_THE_STYLE);
     let bar = &drums.bars[State::Medium.index()];
     assert_eq!(struck(&bar.backbeat_beats), TWO_AND_FOUR.to_vec());
+}
+
+#[test]
+fn discos_open_hat_plays_on_every_offbeat_in_every_state() {
+    let on_the_ands: Vec<usize> = (1..EIGHTHS_IN_A_BAR).step_by(EIGHTHS_IN_A_BEAT).collect();
+    for bar in &drums_of(FUNK_GENRE, DISCO).expect(WRITES_THE_STYLE).bars {
+        let pieces = bar.pieces();
+        let open_hat = pieces.iter().find(|(drum, _)| *drum == Drum::OpenHat);
+        let struck_ands = open_hat.map(|(_, beats)| struck(beats));
+        assert_eq!(struck_ands, Some(on_the_ands.clone()));
+    }
 }
