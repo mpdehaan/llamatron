@@ -10,6 +10,7 @@ use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
+use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{Row, SectionKind};
 use llamatron_names::generator_names::MUSICIAN;
@@ -24,7 +25,6 @@ use llamatron_wizard::writing::fills::ENTRIES;
 use llamatron_wizard::writing::section_drums::DRUM_SHAPES;
 
 use super::names::arc_name;
-use crate::document::settings::named_in;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, ChoiceDialog as ChoiceKeys, ConfirmDialog as ConfirmKeys,
     Page as PageKeys, PatternEditor as EditorKeys, WizardPage as Keys,
@@ -591,7 +591,7 @@ fn the_set_cannot_be_saved_while_the_wizards_notes_are_open() {
 fn pre_chorus_edited_by_hand() -> Tracker {
     let mut tracker = pre_chorus_notes_open();
     press(&mut tracker, &EditorKeys::TO_EDITOR);
-    let degree = named_in(labels::MSG_ROW_LABELS, Row::DEGREE);
+    let degree = row_label(Row::DEGREE).to_string();
     go_down_to_line(&mut tracker, &degree);
     let typed = "7";
     tracker.press(typed);

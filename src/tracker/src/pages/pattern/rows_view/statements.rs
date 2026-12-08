@@ -5,16 +5,16 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
+use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_names::file_format::{
     DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, RESULT_COMPARISONS, VALUE_NAMES,
 };
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{errors, labels, marks, messages, named};
+use llamatron_strings::{errors, marks, messages, named};
 
 use super::edits::{RowEdit, RowQuestion};
 use super::keys::RowCell;
 use super::{data_text, Rows};
-use crate::document::settings::named_in;
 use crate::pages::pattern::statements::{new_statement, with_operator, with_part};
 
 fn part_choices(part: &str) -> Option<Vec<Option<Data>>> {
@@ -186,7 +186,7 @@ impl<'a> Rows<'a> {
             .as_ref()
             .and_then(|statement| statement.get(part))
             .cloned();
-        let label = named_in(labels::MSG_ROW_LABELS, place.row);
+        let label = row_label(place.row).to_string();
         let choices = part_choices(part);
         let title = if choices.is_some() {
             label

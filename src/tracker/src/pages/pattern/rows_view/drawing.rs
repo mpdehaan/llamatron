@@ -7,6 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
+use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_names::file_format::{
     RegisterUse, Row, Section, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
@@ -126,7 +127,7 @@ impl<'a> Rows<'a> {
                 let label = if self.is_drum() {
                     marks::MSG_DRUM_LETTER_ROW.to_string()
                 } else {
-                    named_in(labels::MSG_ROW_LABELS, name)
+                    row_label(name).to_string()
                 };
                 if !self.has_gauge() {
                     return vec![label];
@@ -158,12 +159,12 @@ impl<'a> Rows<'a> {
                 vec![self.slot_names.get(slot).cloned().unwrap_or_default()]
             }
             RowName::Row(name) if CC_ROWS.contains(name) => vec![self.cc_label(name)],
-            RowName::Row(name) => vec![named_in(labels::MSG_ROW_LABELS, name)],
+            RowName::Row(name) => vec![row_label(name).to_string()],
         }
     }
 
     fn cc_label(&self, name: &str) -> String {
-        let label = named_in(labels::MSG_ROW_LABELS, name);
+        let label = row_label(name).to_string();
         let lane = CC_ROWS.iter().position(|row| *row == name).unwrap_or(0);
         let mut plays: Vec<(String, String)> = Vec::new();
         for (song, _, _, track) in clip_slots_naming(self.setlist, Section::PATTERNS, &self.name) {

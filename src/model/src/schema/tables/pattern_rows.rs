@@ -4,6 +4,7 @@
 //! The rows a pattern has: how each keeps and writes its steps, and what the pattern editor says of each.
 
 use llamatron_names::{file_format, midi};
+use llamatron_strings::labels;
 
 use crate::schema::tables::settings::Plain;
 use crate::schema::tables::{defaults, limits};
@@ -22,6 +23,8 @@ pub enum RowKind {
 #[derive(Debug, PartialEq)]
 pub struct RowDescription {
     pub name: &'static str,
+    /// The row's label on the pattern editor's pages.
+    pub label: &'static str,
     pub kind: RowKind,
     /// Whether a rest still holds the row's value, which erasing a step's note leaves.
     pub held_by_rest: bool,
@@ -40,9 +43,10 @@ pub struct RowDescription {
 impl RowDescription {
     /// A row as most are: kept as it is written, part of a step's note, meaning the same on drums, any value, nothing chosen from, a blank step holding nothing and sounding as the row before
     /// it does, in drum patterns too, reading no Draw. A row's description names only what differs.
-    pub const fn plain(name: &'static str) -> RowDescription {
+    pub const fn plain(name: &'static str, label: &'static str) -> RowDescription {
         RowDescription {
             name,
+            label,
             kind: RowKind::Plain,
             held_by_rest: false,
             lowest: None,
@@ -61,30 +65,39 @@ impl RowDescription {
 pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
         lowest: Some(limits::MIN_DEGREE),
-        ..RowDescription::plain(file_format::Row::DEGREE)
+        ..RowDescription::plain(
+            file_format::Row::DEGREE,
+            labels::MSG_DEGREE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         most: Some(limits::MAX_GATE),
-        ..RowDescription::plain(file_format::Row::GATE)
+        ..RowDescription::plain(file_format::Row::GATE, labels::MSG_GATE_PATTERN_ROW_LABEL)
     },
     RowDescription {
         choices: &[
             Plain::Text(file_format::GateModifier::DOTTED),
             Plain::Text(file_format::GateModifier::TRIPLET),
         ],
-        ..RowDescription::plain(file_format::Row::DOT)
+        ..RowDescription::plain(file_format::Row::DOT, labels::MSG_DOT_PATTERN_ROW_LABEL)
     },
     RowDescription {
         choices: &[
             Plain::Text(file_format::Accidental::SHARP),
             Plain::Text(file_format::Accidental::FLAT),
         ],
-        ..RowDescription::plain(file_format::Row::ACCIDENTAL)
+        ..RowDescription::plain(
+            file_format::Row::ACCIDENTAL,
+            labels::MSG_ACCIDENTAL_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         lowest: Some(limits::MIN_OCTAVE),
         highest: Some(limits::MAX_OCTAVE),
-        ..RowDescription::plain(file_format::Row::OCTAVE)
+        ..RowDescription::plain(
+            file_format::Row::OCTAVE,
+            labels::MSG_OCTAVE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -131,12 +144,15 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::ChordSymbol::MAJOR_SIXTH),
         ],
         in_drum_patterns: false,
-        ..RowDescription::plain(file_format::Row::CHORD)
+        ..RowDescription::plain(file_format::Row::CHORD, labels::MSG_CHORD_PATTERN_ROW_LABEL)
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(3)],
         in_drum_patterns: false,
-        ..RowDescription::plain(file_format::Row::INVERSION)
+        ..RowDescription::plain(
+            file_format::Row::INVERSION,
+            labels::MSG_INVERSION_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -146,7 +162,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::Doubling::TOP_DOWN),
         ],
         in_drum_patterns: false,
-        ..RowDescription::plain(file_format::Row::DOUBLE)
+        ..RowDescription::plain(
+            file_format::Row::DOUBLE,
+            labels::MSG_DOUBLE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -157,7 +176,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::Omission::NO_ROOT_FIFTH),
         ],
         in_drum_patterns: false,
-        ..RowDescription::plain(file_format::Row::OMIT)
+        ..RowDescription::plain(file_format::Row::OMIT, labels::MSG_OMIT_PATTERN_ROW_LABEL)
     },
     RowDescription {
         choices: &[
@@ -181,13 +200,16 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::BassNote::SHARP_SEVENTH),
         ],
         in_drum_patterns: false,
-        ..RowDescription::plain(file_format::Row::BASS)
+        ..RowDescription::plain(file_format::Row::BASS, labels::MSG_BASS_PATTERN_ROW_LABEL)
     },
     RowDescription {
         blank: Plain::Flag(false),
         in_drum_patterns: false,
         kind: RowKind::Toggle,
-        ..RowDescription::plain(file_format::Row::BASS_OCTAVE)
+        ..RowDescription::plain(
+            file_format::Row::BASS_OCTAVE,
+            labels::MSG_BASS_OCTAVE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -209,7 +231,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::Tension::FLAT_THIRTEENTH),
             Plain::Text(file_format::Tension::THIRTEENTH),
         ]),
-        ..RowDescription::plain(file_format::Row::TENSION)
+        ..RowDescription::plain(
+            file_format::Row::TENSION,
+            labels::MSG_TENSION_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -265,53 +290,71 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::ScaleKind::YO),
         ],
         in_drum_patterns: false,
-        ..RowDescription::plain(file_format::Row::CHORD_SCALE)
+        ..RowDescription::plain(
+            file_format::Row::CHORD_SCALE,
+            labels::MSG_CHORD_SCALE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         lowest: Some(midi::MIN_VELOCITY),
         highest: Some(midi::MAX_VELOCITY),
         default: Some(Plain::Whole(defaults::DEFAULT_VELOCITY)),
-        ..RowDescription::plain(file_format::Row::VELOCITY)
+        ..RowDescription::plain(
+            file_format::Row::VELOCITY,
+            labels::MSG_VELOCITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         kind: RowKind::Toggle,
-        ..RowDescription::plain(file_format::Row::ACCENT)
+        ..RowDescription::plain(
+            file_format::Row::ACCENT,
+            labels::MSG_ACCENT_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         lowest: Some(limits::MIN_PROBABILITY),
         highest: Some(limits::MAX_PROBABILITY),
         default: Some(Plain::Whole(limits::MAX_PROBABILITY)),
-        ..RowDescription::plain(file_format::Row::PROBABILITY)
+        ..RowDescription::plain(
+            file_format::Row::PROBABILITY,
+            labels::MSG_PROBABILITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         kind: RowKind::Toggle,
-        ..RowDescription::plain(file_format::Row::GLIDE)
+        ..RowDescription::plain(file_format::Row::GLIDE, labels::MSG_GLIDE_PATTERN_ROW_LABEL)
     },
     RowDescription {
         blank: Plain::Flag(false),
         kind: RowKind::Toggle,
-        ..RowDescription::plain(file_format::Row::TIE)
+        ..RowDescription::plain(file_format::Row::TIE, labels::MSG_TIE_PATTERN_ROW_LABEL)
     },
     RowDescription {
         lowest: Some(1),
         highest: Some(limits::MAX_RATCHET),
         default: Some(Plain::Whole(defaults::DEFAULT_RATCHET)),
         quiet: true,
-        ..RowDescription::plain(file_format::Row::RATCHET)
+        ..RowDescription::plain(
+            file_format::Row::RATCHET,
+            labels::MSG_RATCHET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         lowest: Some(-limits::MAX_RATCHET_OFFSET),
         highest: Some(limits::MAX_RATCHET_OFFSET),
         default: Some(Plain::Whole(0)),
         quiet: true,
-        ..RowDescription::plain(file_format::Row::RATCHET_OFFSET)
+        ..RowDescription::plain(
+            file_format::Row::RATCHET_OFFSET,
+            labels::MSG_RATCHET_OFFSET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         kind: RowKind::Toggle,
-        ..RowDescription::plain(file_format::Row::GRAB)
+        ..RowDescription::plain(file_format::Row::GRAB, labels::MSG_GRAB_PATTERN_ROW_LABEL)
     },
     RowDescription {
         choices: &[
@@ -338,41 +381,44 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Whole(8),
             Plain::Whole(9),
         ]),
-        ..RowDescription::plain(file_format::Row::KEYSWITCH)
+        ..RowDescription::plain(
+            file_format::Row::KEYSWITCH,
+            labels::MSG_KEYSWITCH_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         lowest: Some(0),
         highest: Some(midi::MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::CC1)
+        ..RowDescription::plain(file_format::Row::CC1, labels::MSG_CC1_PATTERN_ROW_LABEL)
     },
     RowDescription {
         lowest: Some(0),
         highest: Some(midi::MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::CC2)
+        ..RowDescription::plain(file_format::Row::CC2, labels::MSG_CC2_PATTERN_ROW_LABEL)
     },
     RowDescription {
         lowest: Some(0),
         highest: Some(midi::MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::CC3)
+        ..RowDescription::plain(file_format::Row::CC3, labels::MSG_CC3_PATTERN_ROW_LABEL)
     },
     RowDescription {
         lowest: Some(0),
         highest: Some(midi::MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::CC4)
+        ..RowDescription::plain(file_format::Row::CC4, labels::MSG_CC4_PATTERN_ROW_LABEL)
     },
     RowDescription {
         blank: Plain::Flag(false),
         kind: RowKind::Toggle,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::SLIDE)
+        ..RowDescription::plain(file_format::Row::SLIDE, labels::MSG_SLIDE_PATTERN_ROW_LABEL)
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
@@ -380,7 +426,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::AD_NOTE)
+        ..RowDescription::plain(
+            file_format::Row::AD_NOTE,
+            labels::MSG_AD_NOTE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
@@ -388,7 +437,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::BD_NOTE)
+        ..RowDescription::plain(
+            file_format::Row::BD_NOTE,
+            labels::MSG_BD_NOTE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
@@ -396,7 +448,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::CD_NOTE)
+        ..RowDescription::plain(
+            file_format::Row::CD_NOTE,
+            labels::MSG_CD_NOTE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
@@ -404,7 +459,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::DD_NOTE)
+        ..RowDescription::plain(
+            file_format::Row::DD_NOTE,
+            labels::MSG_DD_NOTE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
@@ -412,7 +470,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::ED_NOTE)
+        ..RowDescription::plain(
+            file_format::Row::ED_NOTE,
+            labels::MSG_ED_NOTE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
@@ -420,7 +481,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::FD_NOTE)
+        ..RowDescription::plain(
+            file_format::Row::FD_NOTE,
+            labels::MSG_FD_NOTE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
@@ -428,7 +492,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::GD_NOTE)
+        ..RowDescription::plain(
+            file_format::Row::GD_NOTE,
+            labels::MSG_GD_NOTE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
@@ -436,119 +503,170 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::HD_NOTE)
+        ..RowDescription::plain(
+            file_format::Row::HD_NOTE,
+            labels::MSG_HD_NOTE_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
         blank: Plain::Whole(0),
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::AD_VELOCITY)
+        ..RowDescription::plain(
+            file_format::Row::AD_VELOCITY,
+            labels::MSG_AD_VELOCITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
         blank: Plain::Whole(0),
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::BD_VELOCITY)
+        ..RowDescription::plain(
+            file_format::Row::BD_VELOCITY,
+            labels::MSG_BD_VELOCITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
         blank: Plain::Whole(0),
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::CD_VELOCITY)
+        ..RowDescription::plain(
+            file_format::Row::CD_VELOCITY,
+            labels::MSG_CD_VELOCITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
         blank: Plain::Whole(0),
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::DD_VELOCITY)
+        ..RowDescription::plain(
+            file_format::Row::DD_VELOCITY,
+            labels::MSG_DD_VELOCITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
         blank: Plain::Whole(0),
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::ED_VELOCITY)
+        ..RowDescription::plain(
+            file_format::Row::ED_VELOCITY,
+            labels::MSG_ED_VELOCITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
         blank: Plain::Whole(0),
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::FD_VELOCITY)
+        ..RowDescription::plain(
+            file_format::Row::FD_VELOCITY,
+            labels::MSG_FD_VELOCITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
         blank: Plain::Whole(0),
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::GD_VELOCITY)
+        ..RowDescription::plain(
+            file_format::Row::GD_VELOCITY,
+            labels::MSG_GD_VELOCITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(-1)],
         blank: Plain::Whole(0),
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::HD_VELOCITY)
+        ..RowDescription::plain(
+            file_format::Row::HD_VELOCITY,
+            labels::MSG_HD_VELOCITY_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         reads_draws: true,
         kind: RowKind::Toggle,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::AD_RESET)
+        ..RowDescription::plain(
+            file_format::Row::AD_RESET,
+            labels::MSG_AD_RESET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         reads_draws: true,
         kind: RowKind::Toggle,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::BD_RESET)
+        ..RowDescription::plain(
+            file_format::Row::BD_RESET,
+            labels::MSG_BD_RESET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         reads_draws: true,
         kind: RowKind::Toggle,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::CD_RESET)
+        ..RowDescription::plain(
+            file_format::Row::CD_RESET,
+            labels::MSG_CD_RESET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         reads_draws: true,
         kind: RowKind::Toggle,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::DD_RESET)
+        ..RowDescription::plain(
+            file_format::Row::DD_RESET,
+            labels::MSG_DD_RESET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         reads_draws: true,
         kind: RowKind::Toggle,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::ED_RESET)
+        ..RowDescription::plain(
+            file_format::Row::ED_RESET,
+            labels::MSG_ED_RESET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         reads_draws: true,
         kind: RowKind::Toggle,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::FD_RESET)
+        ..RowDescription::plain(
+            file_format::Row::FD_RESET,
+            labels::MSG_FD_RESET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         reads_draws: true,
         kind: RowKind::Toggle,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::GD_RESET)
+        ..RowDescription::plain(
+            file_format::Row::GD_RESET,
+            labels::MSG_GD_RESET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         blank: Plain::Flag(false),
         reads_draws: true,
         kind: RowKind::Toggle,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::HD_RESET)
+        ..RowDescription::plain(
+            file_format::Row::HD_RESET,
+            labels::MSG_HD_RESET_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -563,7 +681,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ],
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::STOP_C1)
+        ..RowDescription::plain(
+            file_format::Row::STOP_C1,
+            labels::MSG_STOP_C1_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -583,12 +704,18 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ],
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::STOP_C2)
+        ..RowDescription::plain(
+            file_format::Row::STOP_C2,
+            labels::MSG_STOP_C2_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::STOP_C3)
+        ..RowDescription::plain(
+            file_format::Row::STOP_C3,
+            labels::MSG_STOP_C3_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -601,12 +728,18 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ],
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::STOP_C4)
+        ..RowDescription::plain(
+            file_format::Row::STOP_C4,
+            labels::MSG_STOP_C4_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::STOP_C5)
+        ..RowDescription::plain(
+            file_format::Row::STOP_C5,
+            labels::MSG_STOP_C5_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -621,7 +754,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ],
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::RESTART_C1)
+        ..RowDescription::plain(
+            file_format::Row::RESTART_C1,
+            labels::MSG_RESTART_C1_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -641,12 +777,18 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ],
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::RESTART_C2)
+        ..RowDescription::plain(
+            file_format::Row::RESTART_C2,
+            labels::MSG_RESTART_C2_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::RESTART_C3)
+        ..RowDescription::plain(
+            file_format::Row::RESTART_C3,
+            labels::MSG_RESTART_C3_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -659,12 +801,18 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ],
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::RESTART_C4)
+        ..RowDescription::plain(
+            file_format::Row::RESTART_C4,
+            labels::MSG_RESTART_C4_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::RESTART_C5)
+        ..RowDescription::plain(
+            file_format::Row::RESTART_C5,
+            labels::MSG_RESTART_C5_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -679,7 +827,10 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ],
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::MUTE_C1)
+        ..RowDescription::plain(
+            file_format::Row::MUTE_C1,
+            labels::MSG_MUTE_C1_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -699,12 +850,18 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ],
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::MUTE_C2)
+        ..RowDescription::plain(
+            file_format::Row::MUTE_C2,
+            labels::MSG_MUTE_C2_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::MUTE_C3)
+        ..RowDescription::plain(
+            file_format::Row::MUTE_C3,
+            labels::MSG_MUTE_C3_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         choices: &[
@@ -717,16 +874,27 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         ],
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::MUTE_C4)
+        ..RowDescription::plain(
+            file_format::Row::MUTE_C4,
+            labels::MSG_MUTE_C4_PATTERN_ROW_LABEL,
+        )
     },
     RowDescription {
         reads_draws: true,
         held_by_rest: true,
-        ..RowDescription::plain(file_format::Row::MUTE_C5)
+        ..RowDescription::plain(
+            file_format::Row::MUTE_C5,
+            labels::MSG_MUTE_C5_PATTERN_ROW_LABEL,
+        )
     },
 ];
 
 /// A row's description, by the row's name.
 pub fn described(row: &str) -> Option<&'static RowDescription> {
     ROW_DESCRIPTIONS.iter().find(|found| found.name == row)
+}
+
+/// A row's label on the pattern editor's pages, or its name for a row no description has.
+pub fn row_label(row: &str) -> &str {
+    described(row).map_or(row, |description| description.label)
 }

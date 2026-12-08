@@ -4,11 +4,6 @@
 //! The keys the strings crate's tables of labels are looked up by.
 
 pub const BARS: &str = "bars";
-pub const C1: &str = "c1";
-pub const C2: &str = "c2";
-pub const C3: &str = "c3";
-pub const C4: &str = "c4";
-pub const C5: &str = "c5";
 pub const DRAW: &str = "draw";
 pub const FILLS: &str = "fills";
 pub const FLAT: &str = "flat";
