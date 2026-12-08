@@ -70,11 +70,6 @@ impl Mixer {
         }
     }
 
-    pub fn reset(&mut self) {
-        self.sides = [AmpState::default(); STEREO];
-        self.effects.reset();
-    }
-
     pub fn seed(&mut self, number: u64) {
         self.effects.seed(number);
     }

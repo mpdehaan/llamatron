@@ -4,7 +4,6 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
-pub const ERR_NO_NOTES: &str = "a chord needs at least one note";
 pub const ERR_NEEDS_FORCE: &str = "{path} holds values that cannot be used, pass --force to export with each one changed as listed above";
 pub const ERR_INVALID_NAME: &str = "a name must be text, got {name!r}";
 pub const ERR_INVALID_SECTION: &str = "a section must start at 0 or later and end after it starts, got {start} to {end}";

@@ -402,10 +402,6 @@ impl Tracker {
         }
         Drawn { lines, map }
     }
-
-    pub fn everywhere(&self) -> Vec<KeyItem> {
-        self.everywhere_keys()
-    }
 }
 
 fn typed_character(key: &str) -> Option<char> {

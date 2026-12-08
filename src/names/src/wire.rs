@@ -35,7 +35,6 @@ pub const MUTED: &str = "muted";
 pub const NOTES: &str = "notes";
 pub const OPEN: &str = "open";
 pub const P99_CALLBACK_MS: &str = "p99_callback_ms";
-pub const PANIC: &str = "panic";
 pub const PEAK: &str = "peak";
 pub const PLAY: &str = "play";
 pub const PORT: &str = "port";

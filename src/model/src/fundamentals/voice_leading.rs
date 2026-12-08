@@ -22,11 +22,6 @@ pub fn distance_to_nearest(pitch: i64, others: &[i64]) -> i64 {
     others.iter().map(|other| (pitch - other).abs()).min().unwrap_or(0)
 }
 
-/// A chord's pitches, lowest first, in an inversion: so many of its lowest notes an octave up, never all of them.
-pub fn inverted(pitches: &[i64], inversion: usize) -> Vec<i64> {
-    lowest_moved_up(pitches, inversion.min(pitches.len().saturating_sub(1)))
-}
-
 /// Every inversion of a chord's pitches given lowest first.
 pub fn inversions(pitches: &[i64]) -> Vec<Vec<i64>> {
     (0..pitches.len()).map(|moved| lowest_moved_up(pitches, moved)).collect()

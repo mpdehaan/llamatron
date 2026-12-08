@@ -108,13 +108,6 @@ impl Subgenre {
             .find(|harmony| harmony.scale == scale)
     }
 
-    /// The scales the style's songs may be in, the commonest first.
-    pub fn scales(&self) -> Vec<KeyScale> {
-        let mut shares: Vec<_> = self.harmony.entries().iter().collect();
-        shares.sort_by(|one, other| other.weight.total_cmp(&one.weight));
-        shares.iter().map(|share| share.value.scale).collect()
-    }
-
     /// The commonest arc of the style.
     pub fn usual_arc(&self) -> Arc {
         self.arcs

@@ -12,7 +12,6 @@ impl SoundSetting {
     pub const ENGINE: &'static str = "engine";
     pub const VOICES: &'static str = "voices";
     pub const LEGATO: &'static str = "legato";
-    pub const GLIDE: &'static str = "glide";
     pub const OSCILLATORS: &'static str = "oscillators";
     pub const FILTER: &'static str = "filter";
     pub const LFOS: &'static str = "lfos";
@@ -23,18 +22,14 @@ impl SoundSetting {
 pub struct SoundPart;
 
 impl SoundPart {
-    pub const OSCILLATORS: &'static str = "oscillators";
     pub const ENV1: &'static str = "env1";
     pub const ENV2: &'static str = "env2";
     pub const ENV3: &'static str = "env3";
-    pub const FILTER: &'static str = "filter";
 }
 
 pub struct PartSetting;
 
 impl PartSetting {
-    pub const TYPE: &'static str = "type";
-    pub const OSCILLATORS: &'static str = "oscillators";
     pub const WAVE: &'static str = "wave";
     pub const PULSE_WIDTH: &'static str = "pulse_width";
     pub const INTERVAL: &'static str = "interval";
@@ -61,7 +56,6 @@ impl PartSetting {
     pub const CUTOFF: &'static str = "cutoff";
     pub const RESONANCE: &'static str = "resonance";
     pub const MODE: &'static str = "mode";
-    pub const DRIVE: &'static str = "drive";
     pub const GATE_MODE: &'static str = "gate_mode";
     pub const OPEN: &'static str = "open";
     pub const SIGNAL: &'static str = "signal";
@@ -136,57 +130,37 @@ pub struct MatrixSetting;
 impl MatrixSetting {
     pub const SOURCE: &'static str = "source";
     pub const VIA: &'static str = "via";
-    pub const DESTINATION: &'static str = "destination";
-    pub const AMOUNT: &'static str = "amount";
 }
 
 pub struct MatrixSource;
 
 impl MatrixSource {
     pub const NONE: &'static str = "none";
-    pub const ENV2: &'static str = "env2";
-    pub const ENV3: &'static str = "env3";
     pub const LFO1: &'static str = "lfo1";
     pub const LFO2: &'static str = "lfo2";
     pub const LFO3: &'static str = "lfo3";
     pub const LFO4: &'static str = "lfo4";
-    pub const VELOCITY: &'static str = "velocity";
-    pub const KEY: &'static str = "key";
 }
 
 pub struct MatrixDestination;
 
 impl MatrixDestination {
-    pub const NONE: &'static str = "none";
     pub const PITCH: &'static str = "pitch";
-    pub const PULSE_WIDTH: &'static str = "pulse_width";
     pub const DETUNE: &'static str = "detune";
-    pub const CUTOFF: &'static str = "cutoff";
-    pub const RESONANCE: &'static str = "resonance";
     pub const AMP: &'static str = "amp";
 }
 
 pub struct OscillatorSetting;
 
-impl OscillatorSetting {
-    pub const DETUNE: &'static str = "detune";
-}
+impl OscillatorSetting {}
 
 pub struct EffectSetting;
 
-impl EffectSetting {
-    pub const EFFECT: &'static str = "effect";
-    pub const RATE: &'static str = "rate";
-    pub const AMOUNT: &'static str = "amount";
-}
+impl EffectSetting {}
 
 pub struct SoundEngine;
 
 impl SoundEngine {
-    pub const BASIC: &'static str = "basic";
-    pub const ASHEVILLE: &'static str = "asheville";
-    pub const SID: &'static str = "sid";
-    pub const POCKET: &'static str = "pocket";
     pub const OH3: &'static str = "oh3";
 }
 
@@ -233,7 +207,6 @@ impl WaveShape {}
 pub struct Noise;
 
 impl Noise {
-    pub const LONG: &'static str = "long";
     pub const SHORT: &'static str = "short";
 }
 
@@ -241,8 +214,6 @@ pub struct LfoSetting;
 
 impl LfoSetting {
     pub const ON: &'static str = "on";
-    pub const SHAPE: &'static str = "shape";
-    pub const RATE: &'static str = "rate";
     pub const RESTART: &'static str = "restart";
 }
 
@@ -253,7 +224,6 @@ impl LfoShape {}
 pub struct FilterType;
 
 impl FilterType {
-    pub const NONE: &'static str = "none";
     pub const DIODE: &'static str = "diode";
     pub const LOW_PASS_GATE: &'static str = "low_pass_gate";
 }

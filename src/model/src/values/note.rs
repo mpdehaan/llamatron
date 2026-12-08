@@ -61,10 +61,6 @@ impl Rest {
     pub fn new(length: Number) -> Result<Rest, ValueError> {
         Ok(Rest { length: checked_length(length)? })
     }
-
-    pub fn length(&self) -> Number {
-        self.length
-    }
 }
 
 /// A spelled pitch with a length, a velocity and a glide.
@@ -163,14 +159,6 @@ impl Note {
 
     pub fn length(&self) -> Option<Number> {
         self.length
-    }
-
-    pub fn velocity(&self) -> Option<i64> {
-        self.velocity
-    }
-
-    pub fn glide(&self) -> bool {
-        self.glide
     }
 
     pub fn midi_number(&self) -> i64 {

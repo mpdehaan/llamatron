@@ -80,15 +80,6 @@ pub struct Playing {
 }
 
 impl Playing {
-    /// The event's bytes: two for a program change, three for the rest.
-    pub fn data(&self) -> Vec<u8> {
-        let status = (self.kind | self.channel) as u8;
-        if self.kind == PROGRAM_CHANGE {
-            return vec![status, self.number as u8];
-        }
-        vec![status, self.number as u8, self.value as u8]
-    }
-
     /// What the timeline is ordered by: time, with note offs and program changes first at an instant.
     fn sort_key(&self) -> (Rational, u8) {
         let first = self.kind == NOTE_OFF || self.kind == PROGRAM_CHANGE;

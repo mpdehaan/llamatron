@@ -56,7 +56,6 @@ pub static INSTRUMENT_ROLES: &[&str] = &["normal", "percussion"];
 pub struct KeyswitchSetting;
 
 impl KeyswitchSetting {
-    pub const NAME: &'static str = "name";
     pub const NOTE: &'static str = "note";
 }
 

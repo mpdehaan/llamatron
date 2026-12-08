@@ -308,10 +308,6 @@ impl Document {
         keys.extend(names(&clean).into_iter().filter(|key| !names(&now).contains(key)));
         keys.into_iter().filter(|key| now.get(key) != clean.get(key)).collect()
     }
-
-    pub fn changed(&mut self) {
-        self.dirty = true;
-    }
 }
 
 /// Saving always updates the version, so it is left out when sets are compared.

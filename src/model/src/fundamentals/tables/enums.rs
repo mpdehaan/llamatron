@@ -6,7 +6,7 @@
 
 use llamatron_strings::labels;
 
-use crate::fundamentals::tables::{chord_shapes, scale_shapes};
+use crate::fundamentals::tables::scale_shapes;
 
 /// A scale type by one name a file may use for it: the name it is known by, its semitones above the root, and a
 /// shorter name a page shows it by where its words are too long.
@@ -120,41 +120,4 @@ pub static SCALE_TYPES: &[ScaleTypeEntry] = &[
     ScaleTypeEntry::new("TODI", "TODI", scale_shapes::TODI),
     ScaleTypeEntry::new("MARWA", "MARWA", scale_shapes::MARWA),
     ScaleTypeEntry::new("PURVI", "PURVI", scale_shapes::PURVI),
-];
-pub static CHORD_TYPES: &[(&str, &str, &[i64])] = &[
-    ("POWER", "POWER", chord_shapes::POWER),
-    ("OCTAVE", "OCTAVE", chord_shapes::OCTAVE),
-    ("MINOR_THIRD", "MINOR_THIRD", chord_shapes::MINOR_THIRD),
-    ("MAJOR_THIRD", "MAJOR_THIRD", chord_shapes::MAJOR_THIRD),
-    ("FOURTH", "FOURTH", chord_shapes::FOURTH),
-    ("MINOR_SIXTH", "MINOR_SIXTH", chord_shapes::MINOR_SIXTH),
-    ("MAJOR_SIXTH", "MAJOR_SIXTH", chord_shapes::MAJOR_SIXTH),
-    ("MAJOR", "MAJOR", chord_shapes::MAJOR),
-    ("MINOR", "MINOR", chord_shapes::MINOR),
-    ("DIMINISHED", "DIMINISHED", chord_shapes::DIMINISHED),
-    ("AUGMENTED", "AUGMENTED", chord_shapes::AUGMENTED),
-    ("SUS2", "SUS2", chord_shapes::SUS2),
-    ("SUS4", "SUS4", chord_shapes::SUS4),
-    ("MAJOR6", "MAJOR6", chord_shapes::MAJOR6),
-    ("MINOR6", "MINOR6", chord_shapes::MINOR6),
-    ("DOMINANT7", "DOMINANT7", chord_shapes::DOMINANT7),
-    ("MAJOR7", "MAJOR7", chord_shapes::MAJOR7),
-    ("MINOR7", "MINOR7", chord_shapes::MINOR7),
-    ("MINOR_MAJOR7", "MINOR_MAJOR7", chord_shapes::MINOR_MAJOR7),
-    ("DIMINISHED7", "DIMINISHED7", chord_shapes::DIMINISHED7),
-    ("HALF_DIMINISHED7", "HALF_DIMINISHED7", chord_shapes::HALF_DIMINISHED7),
-    ("AUGMENTED7", "AUGMENTED7", chord_shapes::AUGMENTED7),
-    ("AUGMENTED_MAJOR7", "AUGMENTED_MAJOR7", chord_shapes::AUGMENTED_MAJOR7),
-    ("DOMINANT7_SUS4", "DOMINANT7_SUS4", chord_shapes::DOMINANT7_SUS4),
-    ("ADD9", "ADD9", chord_shapes::ADD9),
-    ("MINOR_ADD9", "MINOR_ADD9", chord_shapes::MINOR_ADD9),
-    ("DOMINANT9", "DOMINANT9", chord_shapes::DOMINANT9),
-    ("MAJOR9", "MAJOR9", chord_shapes::MAJOR9),
-    ("MINOR9", "MINOR9", chord_shapes::MINOR9),
-    ("DOMINANT11", "DOMINANT11", chord_shapes::DOMINANT11),
-    ("MAJOR11", "MAJOR11", chord_shapes::MAJOR11),
-    ("MINOR11", "MINOR11", chord_shapes::MINOR11),
-    ("DOMINANT13", "DOMINANT13", chord_shapes::DOMINANT13),
-    ("MAJOR13", "MAJOR13", chord_shapes::MAJOR13),
-    ("MINOR13", "MINOR13", chord_shapes::MINOR13),
 ];

@@ -14,10 +14,6 @@ impl Refusal {
         Refusal { message }
     }
 
-    pub fn message(&self) -> &str {
-        &self.message
-    }
-
     /// The refusal's text, taken out of it.
     pub fn into_message(self) -> String {
         self.message

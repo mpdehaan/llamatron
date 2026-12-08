@@ -40,7 +40,6 @@ impl KeyName {
     pub const Q: &'static str = "Q";
     pub const R: &'static str = "R";
     pub const S: &'static str = "S";
-    pub const T: &'static str = "T";
     pub const V: &'static str = "V";
     pub const W: &'static str = "W";
     pub const X: &'static str = "X";
@@ -51,7 +50,6 @@ impl KeyName {
     pub const RIGHT_BRACKET: &'static str = "]";
     pub const ARROWS: &'static str = "←↑↓→";
     pub const UP_DOWN: &'static str = "↑↓";
-    pub const UP: &'static str = "↑";
     pub const LEFT_RIGHT: &'static str = "←→";
     pub const TO_THE_RIGHT: &'static str = "→";
     pub const TO_THE_LEFT: &'static str = "←";
@@ -268,4 +266,3 @@ pub const MSG_READY_BARS_WHAT: &str = "ready-made";
 pub const MSG_PICK_PROGRESSION_WHAT: &str = "pick progression";
 pub const MSG_ANOTHER_TAKE_WHAT: &str = "another take";
 pub const MSG_APPLY_WHAT: &str = "apply";
-pub const MSG_WRITE_RIFF_WHAT: &str = "write riff";

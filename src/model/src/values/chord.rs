@@ -4,11 +4,7 @@
 //! Chords and the chord types llamatron names: a chord is notes sounded together, equal to
 //! another of the same pitches and lengths in any order; a chord type is a shape, its notes above the root in half steps.
 
-use llamatron_strings::errors;
-
-use crate::fundamentals::tables::enums::CHORD_TYPES;
 use crate::values::note::Note;
-use crate::ValueError;
 
 /// A chord type by the name of the member it is, an alias such as a second name for one shape read as that member.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -17,30 +13,7 @@ pub struct ChordType {
     shape: &'static [i64],
 }
 
-impl ChordType {
-    /// The chord type a member's name names, as Python's ChordType[name] finds it, aliases leading to their member.
-    pub fn named(name: &str) -> Option<ChordType> {
-        let (_, member, shape) = CHORD_TYPES.iter().find(|(known, _, _)| *known == name)?;
-        Some(ChordType { name: member, shape })
-    }
-
-    /// Every chord type, in the order Python lists its members, aliases left out.
-    pub fn all() -> Vec<ChordType> {
-        CHORD_TYPES
-            .iter()
-            .filter(|(name, member, _)| name == member)
-            .map(|(_, member, shape)| ChordType { name: member, shape })
-            .collect()
-    }
-
-    pub fn name(&self) -> &'static str {
-        self.name
-    }
-
-    pub fn shape(&self) -> &'static [i64] {
-        self.shape
-    }
-}
+impl ChordType {}
 
 #[derive(Clone, Debug)]
 pub struct Chord {
@@ -48,18 +21,6 @@ pub struct Chord {
 }
 
 impl Chord {
-    pub fn new(notes: Vec<Note>) -> Result<Chord, ValueError> {
-        if notes.is_empty() {
-            return Err(ValueError(errors::ERR_NO_NOTES.to_string()));
-        }
-        Ok(Chord { notes })
-    }
-
-    /// The notes, in the order the chord was built in.
-    pub fn notes(&self) -> &[Note] {
-        &self.notes
-    }
-
     fn sorted_pitches_and_lengths(&self) -> Vec<(i64, bool, llamatron_math::Rational)> {
         let mut ordered: Vec<(i64, bool, llamatron_math::Rational)> = self
             .notes
