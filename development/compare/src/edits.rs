@@ -135,10 +135,8 @@ pub(super) fn section_edits(
 /// The edits of a song's first scene: a scene added and copied after it, the scene removed, and its first clip removed.
 pub(super) fn scene_edits(
     setlist: &llamatron_model::objects::setlist::Setlist,
-    data: &Data,
     song: &str,
 ) -> Vec<Data> {
-    use llamatron_model::objects::edits::{added_scene, copied_scene, removed_clip, removed_scene};
     let mut results = Vec::new();
     let scenes = setlist
         .song(song)
@@ -150,26 +148,36 @@ pub(super) fn scene_edits(
         edit_names::ADD_SCENE,
         song,
         edit_names::ADDED,
-        added_scene(data, song, 0, edit_names::ADDED),
+        changed_copy(setlist, |copy| {
+            change_song(copy, song, |held| held.add_scene(0, edit_names::ADDED));
+        }),
     ));
     results.push(edit_of(
         edit_names::COPY_SCENE,
         song,
         edit_names::ADDED,
-        copied_scene(data, song, 0, edit_names::ADDED),
+        changed_copy(setlist, |copy| {
+            change_song(copy, song, |held| held.copy_scene(0, edit_names::ADDED));
+        }),
     ));
     results.push(edit_of(
         edit_names::REMOVE_SCENE,
         song,
         "",
-        removed_scene(data, song, 0),
+        changed_copy(setlist, |copy| {
+            change_song(copy, song, |held| held.remove_scene(0));
+        }),
     ));
     if let Some((track, _)) = scene.clip_slots().first() {
         results.push(edit_of(
             edit_names::REMOVE_CLIP,
             song,
             track,
-            removed_clip(data, song, 0, track),
+            changed_copy(setlist, |copy| {
+                change_song(copy, song, |held| {
+                    held.take_clip(0, track);
+                });
+            }),
         ));
     }
     results
@@ -245,7 +253,7 @@ pub(super) fn song_edits(
         "",
         fractured(data, song).0,
     ));
-    results.extend(scene_edits(setlist, data, song));
+    results.extend(scene_edits(setlist, song));
     results
 }
 

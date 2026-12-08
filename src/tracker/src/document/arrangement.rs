@@ -25,7 +25,12 @@ impl Document {
 
     pub fn add_scene(&mut self, index: usize, name: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        self.edit_data(|data| edits::added_scene(data, &song, index, name))
+        self.change_set(|setlist| {
+            if let Some(held) = setlist.song_mut(&song) {
+                held.add_scene(index, name);
+            }
+        });
+        Ok(())
     }
 
     pub fn copy_scene(&mut self, index: usize) -> Result<(), String> {
@@ -43,12 +48,22 @@ impl Document {
             .and_then(Scene::name)
             .unwrap_or(names::MSG_SCENE_WITHOUT_A_NAME.to_string());
         let new = copy_name(&name, &taken);
-        self.edit_data(|data| edits::copied_scene(data, &song, index, &new))
+        self.change_set(|setlist| {
+            if let Some(held) = setlist.song_mut(&song) {
+                held.copy_scene(index, &new);
+            }
+        });
+        Ok(())
     }
 
     pub fn remove_scene(&mut self, index: usize) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        self.edit_data(|data| edits::removed_scene(data, &song, index))
+        self.change_set(|setlist| {
+            if let Some(held) = setlist.song_mut(&song) {
+                held.remove_scene(index);
+            }
+        });
+        Ok(())
     }
 
     pub fn add_track(&mut self, track: &edits::NewTrack<'_>) -> Result<(), String> {
@@ -86,7 +101,12 @@ impl Document {
 
     pub fn remove_clip(&mut self, index: usize, track: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        self.edit_data(|data| edits::removed_clip(data, &song, index, track))
+        self.change_set(|setlist| {
+            if let Some(held) = setlist.song_mut(&song) {
+                held.take_clip(index, track);
+            }
+        });
+        Ok(())
     }
 
     pub(super) fn clip_data(&self, index: usize, track: &str) -> Option<Data> {

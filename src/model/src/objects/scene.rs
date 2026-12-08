@@ -103,6 +103,16 @@ impl Scene {
             .and_then(Data::as_text)
     }
 
+    /// A new scene of no clips, under a name.
+    pub(crate) fn named(name: &str) -> Scene {
+        let mut settings = Holder::empty(SCENE);
+        settings.put(SceneSetting::NAME, Some(Data::text(name)));
+        Scene {
+            settings,
+            clip_slots: Some(Vec::new()),
+        }
+    }
+
     pub fn name(&self) -> Option<String> {
         self.stored_value(SceneSetting::NAME)
             .and_then(Data::as_text)
