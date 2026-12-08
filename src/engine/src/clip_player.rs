@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::GeneratorSettings;
@@ -27,7 +28,7 @@ use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar};
 use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
 use crate::generators::arp::Arp;
-use crate::generators::chords::{ChordsSettings, Continuation};
+use crate::generators::chords::{ChordsPlan, Continuation};
 use crate::generators::musician::{Musician, Surroundings};
 use crate::generators::phrasing::Phrasing;
 use crate::generators::timing::TimingGenerator;
@@ -259,11 +260,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let bar = self.realizer.time_signature().bar_length();
         let generator = match step.kind {
             GeneratorKind::Chords => {
-                let settings = ChordsSettings::of(step.settings.written_data())?;
+                let settings = ChordsPlan::of(&step.settings);
                 let restart = settings.restart();
                 let continuation = self.realizer.continuation(self.clip_at(), key, restart)?;
-                let followed = match settings.mode().as_str() {
-                    generator_names::FOLLOW_PROGRESSION => self.realizer.chords_followed(
+                let followed = match step.settings.mode() {
+                    Some(ChordsMode::FollowProgression) => self.realizer.chords_followed(
                         self.scene,
                         self.track_name,
                         settings.chords_from().as_deref(),
