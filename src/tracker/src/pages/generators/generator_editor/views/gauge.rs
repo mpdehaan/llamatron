@@ -9,7 +9,7 @@ use llamatron_model::objects::generators::field::GeneratorField;
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::tables::generator_views::GaugeView;
+use crate::tables::generator_views::{label_of, GaugeView};
 use crate::widgets::controls::horizontal_gauge::{gauge_origin, GaugeLayout, TextGauge};
 
 impl View for GaugeView {
@@ -32,7 +32,7 @@ impl View for GaugeView {
             layout: GaugeLayout::Bare(steps.max(0) as usize),
         };
         let field = Field::number(NumberField {
-            label: self.label,
+            label: label_of(self.setting),
             number: Some(number),
             lowest: Some(self.lowest),
             highest: Some(self.highest),

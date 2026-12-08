@@ -30,12 +30,16 @@ use self::phrasing::PHRASING;
 use self::shapes::SHAPES;
 use self::timing::TIMING;
 
+/// A generator field's label on its page, as the field gives it.
+pub fn label_of(field: GeneratorField) -> &'static str {
+    field.label().unwrap_or_default()
+}
+
 /// A choice of a setting's values: its setting and label, its choices, its default, and the names its choices show
 /// by, where the view names them.
 #[derive(Debug)]
 pub struct ChoiceView {
     pub setting: GeneratorField,
-    pub label: &'static str,
     pub choices: &'static [Plain],
     pub default: Plain,
     pub names: Option<&'static [(Plain, &'static str)]>,
@@ -45,7 +49,6 @@ pub struct ChoiceView {
 #[derive(Debug)]
 pub struct NumberView {
     pub setting: GeneratorField,
-    pub label: &'static str,
     pub default: Option<Plain>,
     pub shown: Option<&'static str>,
     pub zero_shown: Option<&'static str>,
@@ -55,7 +58,6 @@ pub struct NumberView {
 #[derive(Debug)]
 pub struct ToggleView {
     pub setting: GeneratorField,
-    pub label: &'static str,
     pub default: bool,
     pub by_mode: Option<&'static [(Plain, bool)]>,
 }
@@ -65,7 +67,6 @@ pub struct ToggleView {
 #[derive(Debug)]
 pub struct InheritedChoiceView {
     pub setting: GeneratorField,
-    pub label: &'static str,
     pub choices: &'static [Plain],
     pub inherited_choice: &'static str,
     pub inherited_shown: &'static str,
@@ -76,7 +77,6 @@ pub struct InheritedChoiceView {
 #[derive(Debug)]
 pub struct GaugeView {
     pub setting: GeneratorField,
-    pub label: &'static str,
     pub lowest: i64,
     pub highest: i64,
     pub default: i64,
@@ -86,7 +86,6 @@ pub struct GaugeView {
 #[derive(Debug)]
 pub struct OctaveView {
     pub setting: GeneratorField,
-    pub label: &'static str,
     pub default: i64,
 }
 
@@ -94,7 +93,6 @@ pub struct OctaveView {
 #[derive(Debug)]
 pub struct TrackView {
     pub setting: GeneratorField,
-    pub label: &'static str,
 }
 
 /// A chord progression, edited in its own editor.
@@ -142,7 +140,6 @@ pub struct SectionsView {
 #[derive(Debug)]
 pub struct TimeView {
     pub setting: GeneratorField,
-    pub label: &'static str,
     pub first: Option<&'static str>,
 }
 

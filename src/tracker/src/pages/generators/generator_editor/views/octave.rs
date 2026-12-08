@@ -11,14 +11,14 @@ use crate::fields::field::{Edit, Field, NumberField};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::octave_edit::OctaveLimit;
-use crate::tables::generator_views::OctaveView;
+use crate::tables::generator_views::{label_of, OctaveView};
 
 impl OctaveView {
     fn end(&self, kind: &'static str) -> OctaveLimit {
         OctaveLimit {
             kind,
             setting: self.setting,
-            label: self.label,
+            label: label_of(self.setting),
             default: self.default,
         }
     }
@@ -39,7 +39,7 @@ impl View for OctaveView {
         let shown = |octave| shown_octave(setlist, octave);
         let default = shown(end.default);
         let field = Field::number(NumberField {
-            label: end.label,
+            label: label_of(end.setting),
             number: Some(shown(octave)),
             lowest: Some(shown(lowest)),
             highest: Some(shown(highest)),

@@ -10,7 +10,7 @@ use crate::fields::field::{Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::tables::generator_views::ToggleView;
+use crate::tables::generator_views::{label_of, ToggleView};
 
 impl ToggleView {
     fn default_in_mode(&self, mode: Option<&str>) -> bool {
@@ -32,7 +32,7 @@ impl View for ToggleView {
         let unwritten = self.default_in_mode(mode.as_deref());
         let written = builder.own_value(self.setting);
         let on = written.map_or(unwritten, |value| value.is_true());
-        vec![Field::toggle(self.label, on)]
+        vec![Field::toggle(label_of(self.setting), on)]
     }
 
     fn stored(&self, edit: &Edit, mode: Option<&str>) -> Option<SettingWrite> {

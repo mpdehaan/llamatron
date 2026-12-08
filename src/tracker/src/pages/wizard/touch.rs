@@ -19,14 +19,13 @@ use super::names::from;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
-use crate::tables::generator_views::{view_of, SettingView};
+use crate::tables::generator_views::{label_of, view_of, SettingView};
 use crate::widgets::controls::from_above::Above;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
-/// One touch setting as the Musician's page shows it: its setting and label, and its choices or its range.
+/// One touch setting as the Musician's page shows it: its setting, and its choices or its range.
 struct TouchView {
     setting: GeneratorField,
-    label: &'static str,
     values: TouchValues,
 }
 
@@ -66,7 +65,6 @@ fn touch_view(view: &'static SettingView) -> Option<TouchView> {
         SettingView::Choice(choice) if choice.setting != GeneratorField::Player => {
             Some(TouchView {
                 setting: choice.setting,
-                label: choice.label,
                 values: TouchValues::Choices(ChoiceValues {
                     choices: choice.choices,
                     default: plain_data(&choice.default).as_written(),
@@ -75,7 +73,6 @@ fn touch_view(view: &'static SettingView) -> Option<TouchView> {
         }
         SettingView::InheritedChoice(choice) => Some(TouchView {
             setting: choice.setting,
-            label: choice.label,
             values: TouchValues::Choices(ChoiceValues {
                 choices: choice.choices,
                 default: choice.inherited_choice.to_string(),
@@ -83,7 +80,6 @@ fn touch_view(view: &'static SettingView) -> Option<TouchView> {
         }),
         SettingView::Gauge(gauge) => Some(TouchView {
             setting: gauge.setting,
-            label: gauge.label,
             values: TouchValues::Gauge(GaugeValues {
                 lowest: gauge.lowest,
                 highest: gauge.highest,
@@ -180,7 +176,7 @@ impl PlayerTouch<'_> {
             .collect();
         let field = match typed {
             Some(typed) => MarkedChoice {
-                label: view.label,
+                label: label_of(view.setting),
                 above: Above::Type,
                 given: shown_value(typed),
                 given_name: shown_value(typed),
@@ -192,7 +188,7 @@ impl PlayerTouch<'_> {
                 let current = chosen.unwrap_or_else(|| values.default.clone());
                 let choices = named.into_iter().map(|(value, _)| value).collect();
                 Field::choice(ChoiceField {
-                    label: view.label,
+                    label: label_of(view.setting),
                     choices,
                     current: &current,
                     ..ChoiceField::default()
@@ -227,7 +223,7 @@ impl PlayerTouch<'_> {
         });
         let (state, player, setting) = (self.state.clone(), self.player, view.setting);
         Field::number(NumberField {
-            label: view.label,
+            label: label_of(view.setting),
             number: Some(number),
             lowest: Some(values.lowest),
             highest: Some(values.highest),
