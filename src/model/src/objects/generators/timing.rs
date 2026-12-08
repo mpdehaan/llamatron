@@ -11,7 +11,7 @@ use llamatron_names::file_format::Row;
 use llamatron_names::{generator_names, name_templates};
 
 use crate::file::data::Data;
-use crate::objects::named::GeneratorSettings;
+use crate::objects::generators::GeneratorSettings;
 use crate::schema::validation::{number, time_length, TimeLength};
 
 /// The share of a whole note a lit Glide step glides over where the Timing names none, as a divisor.

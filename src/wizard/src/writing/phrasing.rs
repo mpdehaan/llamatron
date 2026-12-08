@@ -7,7 +7,7 @@
 use llamatron_model::objects::generators::phrasing::{
     Breath, NoteJoin, PhrasingSettings, RiseAndFall,
 };
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_names::generator_names::PHRASING;
 
 /// The bars of one line of the tune.

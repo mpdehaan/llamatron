@@ -6,7 +6,8 @@
 use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
-use llamatron_model::objects::named::{Chain, GeneratorSettings, Groove, NamedScale};
+use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::named::{Chain, Groove, NamedScale};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;

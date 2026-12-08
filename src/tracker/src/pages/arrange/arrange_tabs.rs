@@ -4,7 +4,7 @@
 //! The tabs that the scene, clip and track pages share.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::scene::SceneField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;

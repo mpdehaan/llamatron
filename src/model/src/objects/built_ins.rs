@@ -7,7 +7,7 @@
 use llamatron_names::pairs::put;
 
 use crate::file::data::Data;
-use crate::objects::named::{generator_setting_table, GeneratorSettings};
+use crate::objects::generators::{generator_setting_table, GeneratorSettings};
 
 /// One kind's settings in a holder's built-in generators; None where the holder builds in no such kind.
 pub(crate) fn built_in_of(built_ins: Option<&Data>, kind: &str) -> Option<GeneratorSettings> {

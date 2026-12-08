@@ -14,7 +14,7 @@ use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{Omission, Row, Stroke};

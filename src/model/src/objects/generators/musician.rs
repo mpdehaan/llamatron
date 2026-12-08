@@ -12,7 +12,7 @@ use llamatron_names::pairs::{lookup, put};
 use llamatron_names::{generator_names, spec};
 
 use crate::file::data::Data;
-use crate::objects::named::GeneratorSettings;
+use crate::objects::generators::GeneratorSettings;
 
 /// A Musician's settings, through its generator's settings.
 pub trait MusicianSettings {

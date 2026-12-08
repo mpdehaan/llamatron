@@ -5,7 +5,7 @@
 //! by a share of a step, as the player's type says, or for each drum track as its drummer's feel says.
 
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_names::generator_names::TIMING;
 
 use crate::band::PlayerType;

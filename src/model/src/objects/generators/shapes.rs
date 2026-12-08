@@ -10,7 +10,7 @@ use llamatron_names::file_format::{RampPart, ShapePart};
 use llamatron_names::generator_names;
 
 use crate::file::data::Data;
-use crate::objects::named::GeneratorSettings;
+use crate::objects::generators::GeneratorSettings;
 use crate::schema::validation::{time_length, TimeLength};
 
 /// The name of one part of a shape, its shape's word and the part's joined by an underscore.

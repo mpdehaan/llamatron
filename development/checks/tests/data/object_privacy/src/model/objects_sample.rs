@@ -25,7 +25,7 @@ impl Scene {
 }
 
 impl GeneratorSettings {
-    pub fn stored_value(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> { // flagged
         self.data.get(name)
     }
 }

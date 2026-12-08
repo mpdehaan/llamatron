@@ -47,10 +47,9 @@ fn a_read_or_write_by_name_outside_the_model_is_reported() {
     assert_eq!(reported, marked);
 }
 
-/// Inside the model, the check reports each public door of an object already moved, and passes a private door and a
-/// door of an object not yet moved.
+/// Inside the model, the check reports each public door of every object, and passes a private door.
 #[test]
-fn a_public_door_of_a_moved_object_is_reported() {
+fn a_public_door_in_the_model_is_reported() {
     let (marked, reported) = marked_and_reported(MODEL_SAMPLE);
     assert_eq!(reported, marked);
 }

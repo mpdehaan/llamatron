@@ -12,7 +12,7 @@ use std::collections::HashMap;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::objects::generators::drift::{drift_at_defaults, DriftPath, DriftSettings};
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 use llamatron_names::{file_format, name_templates};
 

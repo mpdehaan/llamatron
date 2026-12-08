@@ -11,8 +11,9 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::clip::ClipSlot;
+use crate::objects::generators::GeneratorSettings;
 use crate::objects::instrument::Instrument;
-use crate::objects::named::{Chain, GeneratorSettings, Groove, NamedScale};
+use crate::objects::named::{Chain, Groove, NamedScale};
 use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::Pattern;
 use crate::objects::scene::Scene;

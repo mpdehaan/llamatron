@@ -21,13 +21,12 @@ use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::fracturing::Fracturing;
+use crate::objects::generators::{generator_setting_table, GeneratorSettings};
 use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::instrument::Instrument;
 use crate::objects::instrument_keys::HoldingTrack;
 use crate::objects::instrument_previews::preview_scale_instrument;
-use crate::objects::named::{
-    generator_setting_table, Chain, GeneratorSettings, Groove, NamedScale,
-};
+use crate::objects::named::{Chain, Groove, NamedScale};
 use crate::objects::named_list::{copy_named, move_named, sort_named};
 use crate::objects::pattern::Pattern;
 use crate::objects::rename::{rename_named, step_kind, Rename};

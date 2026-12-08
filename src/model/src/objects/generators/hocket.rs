@@ -7,7 +7,7 @@ use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::MatrixSetting;
 
 use crate::file::data::Data;
-use crate::objects::named::GeneratorSettings;
+use crate::objects::generators::GeneratorSettings;
 
 /// A Hocket's settings, through its generator's settings.
 pub trait HocketSettings {

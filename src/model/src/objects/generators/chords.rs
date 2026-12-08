@@ -10,7 +10,7 @@ use llamatron_names::file_format::{PartSetting, Row, Section, TrackSetting, ONE_
 use llamatron_names::generator_names;
 
 use crate::file::data::Data;
-use crate::objects::named::{
+use crate::objects::generators::{
     GeneratorSettings, DEFAULT_VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE,
 };
 use crate::schema::validation::{time_length, TimeLength};

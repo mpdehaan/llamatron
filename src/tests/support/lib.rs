@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::test_names::SETS_FOLDER;
 

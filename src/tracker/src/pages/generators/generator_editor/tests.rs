@@ -9,7 +9,7 @@ use llamatron_model::objects::generators::accompaniment::{
 use llamatron_model::objects::generators::drift::DriftSettings;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_names::file_format::{AccompanimentStyle, SECTION_KINDS};
 use llamatron_names::{file_format, generator_names, keys, test_names};
 use llamatron_strings::generator_texts::{accompaniment, chords};

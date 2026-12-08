@@ -5,8 +5,9 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
-use llamatron_model::objects::named::{GeneratorSettings, ScaleField};
+use llamatron_model::objects::named::ScaleField;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::{Song, SongField};

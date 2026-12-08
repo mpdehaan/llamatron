@@ -11,7 +11,7 @@ pub mod keys_band;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 
 /// How an Accompaniment plays a clip, from its Mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
