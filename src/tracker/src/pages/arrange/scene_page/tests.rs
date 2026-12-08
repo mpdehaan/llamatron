@@ -4,6 +4,7 @@
 //! Tests the scene page.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_names::{label_keys, test_names};
 use llamatron_strings::shown::percent;
 use llamatron_strings::{legends, marks};
@@ -177,4 +178,23 @@ fn the_velocity_tab_stores_its_level_in_the_scene() {
     assert_eq!(scene_velocity(&tracker), Some(stepped));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(scene_velocity(&tracker), None);
+}
+
+#[test]
+fn bksp_on_repeat_brings_back_the_default_and_its_legend_says_which() {
+    let mut tracker = Scenario::TWO_SCENES.open();
+    tracker
+        .app
+        .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
+    tracker.process_requests();
+    go_to(&mut tracker, &[labels::MSG_REPEAT_LABEL]);
+    press(&mut tracker, &ValueKeys::MORE);
+    let repeat = |tracker: &Tracker| tracker.app.document.song().scenes()[0].own_repeat();
+    assert_eq!(repeat(&tracker), Some(DEFAULT_REPEAT + 1));
+    let default = DEFAULT_REPEAT.to_string();
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, &default));
+    press(&mut tracker, &ValueKeys::CLEAR);
+    assert_eq!(repeat(&tracker), None);
+    let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_REPEAT_LABEL);
+    assert_eq!(shown, Some(default));
 }
