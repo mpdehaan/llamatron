@@ -10,7 +10,7 @@ use std::thread::{spawn, JoinHandle};
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song_builder::SongBuilder;
+use llamatron_names::file_format::Section;
 use llamatron_names::generator_names::TIMING;
 use llamatron_names::genre_names::{ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL};
 use llamatron_strings::song_wizard::{
@@ -106,7 +106,7 @@ fn a_made_song_puts_its_muted_guide_first_and_its_drums_apart() {
 fn two_made_songs_in_one_set_save_and_open_again() {
     let empty = Setlist::empty().expect("an empty set");
     let first = make_song(&empty, &arena_rock_choices(SEEDS[0]), SONG).expect("the first song");
-    let name = SongBuilder::free_song_name(&first, SONG);
+    let name = first.free_name(Section::SONGS, SONG);
     let both = make_song(&first, &arena_rock_choices(SEEDS[1]), &name).expect("the second song");
     let text = Document::new(both, None).file_text();
     let opened = Setlist::read_text(&text).unwrap_or_else(|problem| panic!("{}", problem.message));

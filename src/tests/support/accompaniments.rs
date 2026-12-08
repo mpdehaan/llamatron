@@ -7,6 +7,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
@@ -14,13 +15,12 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, NamedScale};
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::NewTrack;
-use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
+use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::song::{NewTrack, Song};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_names::file_format::{Quality, Row};
+use llamatron_names::file_format::{Quality, Row, Section};
 use llamatron_names::generator_names::{ACCOMPANIMENT, ACCOMPANIMENTS, MUSICIAN};
 use llamatron_names::{spec, test_names};
 
@@ -30,6 +30,8 @@ pub const PLAYER_TRACK: &str = test_names::KEYS;
 /// The degrees of the two bars' chords, I and IV, and the notes of each chord.
 const CHORD_DEGREES: [i64; 2] = [1, 4];
 const TRIAD_NOTES: i64 = 3;
+/// The place of the scenario's one scene.
+const FIRST_SCENE: usize = 0;
 
 /// What the player's clip writes: one note held for both bars under another track's chords, or the chords
 /// themselves.
@@ -92,22 +94,25 @@ pub fn accompanied_c_then_f(
     written: Written,
     octave: i64,
 ) -> Setlist {
-    let mut song = song_of_two_tracks(written, octave);
+    let mut set = song_of_two_tracks(written, octave);
     let mut chain = Chain::default();
     for step in steps {
-        song.add_generator(ACCOMPANIMENTS, step.name, step.settings)
+        set.add_item(ACCOMPANIMENTS, step.name, Item::Generator(step.settings))
             .expect("the Accompaniment");
         chain.add_step(ACCOMPANIMENT, step.name);
     }
-    song.add_chain(PLAYER_TRACK, chain).expect("the chain");
-    let scene = song.add_scene(test_names::ONE, None).expect("the scene");
-    let chords = NewClip::playing(CHORDS_TRACK, 1);
-    song.put_clip(scene, CHORDS_TRACK, &chords)
-        .expect("the chords clip");
-    let played = NewClip::playing(PLAYER_TRACK, 1).through(&[PLAYER_TRACK]);
-    song.put_clip(scene, PLAYER_TRACK, &played)
-        .expect("the player's clip");
-    song.finish().expect("the song reads")
+    set.add_item(Section::CHAINS, PLAYER_TRACK, Item::Chain(chain))
+        .expect("the chain");
+    let song = the_song(&mut set);
+    song.add_scene(FIRST_SCENE, test_names::ONE);
+    song.replace_or_add_clip(FIRST_SCENE, CHORDS_TRACK, played_once(CHORDS_TRACK));
+    let mut played = played_once(PLAYER_TRACK);
+    played
+        .set_chains(Some(vec![PLAYER_TRACK.to_string()]))
+        .expect("the player's chain");
+    song.replace_or_add_clip(FIRST_SCENE, PLAYER_TRACK, played);
+    set.check_references().expect("the song reads");
+    set
 }
 
 /// A song in C major whose player's clip writes a bar of C and a bar of F in an octave and plays them through an
@@ -117,27 +122,32 @@ pub fn played_by_musician_c_then_f(
     musician: &GeneratorSettings,
     octave: i64,
 ) -> Setlist {
-    let mut song = song_of_two_tracks(Written::OwnChords, octave);
-    song.set_track_built_in(PLAYER_TRACK, MUSICIAN, musician);
-    let scene = song.add_scene(test_names::ONE, None).expect("the scene");
-    let built_ins = [(ACCOMPANIMENT, accompaniment)];
-    let played = NewClip::playing(PLAYER_TRACK, 1).with_built_ins(&built_ins);
-    song.put_clip(scene, PLAYER_TRACK, &played)
-        .expect("the player's clip");
-    song.finish().expect("the song reads")
+    let mut set = song_of_two_tracks(Written::OwnChords, octave);
+    let song = the_song(&mut set);
+    song.track_mut(PLAYER_TRACK)
+        .expect("the player's track")
+        .set_built_in(MUSICIAN, Some(&switched_on(musician)))
+        .expect("the player's Musician");
+    song.add_scene(FIRST_SCENE, test_names::ONE);
+    let mut played = played_once(PLAYER_TRACK);
+    played
+        .set_built_in(ACCOMPANIMENT, Some(&switched_on(accompaniment)))
+        .expect("the clip's Accompaniment");
+    song.replace_or_add_clip(FIRST_SCENE, PLAYER_TRACK, played);
+    set.check_references().expect("the song reads");
+    set
 }
 
 /// A song in C major with a chords track playing a bar of C and then a bar of F, and the player's track and its
 /// pattern as the clip writes it, in an octave.
-fn song_of_two_tracks(written: Written, octave: i64) -> SongBuilder {
-    let empty = Setlist::empty().expect("an empty set");
-    let mut song = SongBuilder::start(&empty, spec::SONG, DEFAULT_TEMPO).expect("a song");
+fn song_of_two_tracks(written: Written, octave: i64) -> Setlist {
+    let mut set = Setlist::empty().expect("an empty set");
+    set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
     let scale = NamedScale::of(NoteName::C, Quality::MAJOR).expect("C major");
-    song.add_scale(test_names::C_MAJOR, scale)
+    set.add_item(Section::SCALES, test_names::C_MAJOR, Item::Scale(scale))
         .expect("the scale");
-    song.song_mut()
-        .expect("the song being added")
-        .set_scale(Some(test_names::C_MAJOR.to_string()))
+    let song = the_song(&mut set);
+    song.set_scale(Some(test_names::C_MAJOR.to_string()))
         .expect("the scale just added");
     for track in [CHORDS_TRACK, PLAYER_TRACK] {
         let new_track = NewTrack {
@@ -145,17 +155,37 @@ fn song_of_two_tracks(written: Written, octave: i64) -> SongBuilder {
             place: None,
             kind: TrackKind::Normal,
         };
-        song.add_track(&new_track, &Instrument::general_midi(None))
-            .expect("the track");
+        song.add_track(&new_track, Instrument::general_midi(None));
     }
-    song.add_pattern(CHORDS_TRACK, chords_pattern(octave))
+    let chords = Item::Pattern(chords_pattern(octave));
+    set.add_item(Section::PATTERNS, CHORDS_TRACK, chords)
         .expect("the chords");
     let part = match written {
         Written::HeldRootUnderChordsTrack => held_root(octave),
         Written::OwnChords => chords_pattern(octave),
     };
-    song.add_pattern(PLAYER_TRACK, part).expect("the part");
-    song
+    set.add_item(Section::PATTERNS, PLAYER_TRACK, Item::Pattern(part))
+        .expect("the part");
+    set
+}
+
+/// The scenario's song.
+fn the_song(set: &mut Setlist) -> &mut Song {
+    set.song_mut(spec::SONG).expect("the scenario's song")
+}
+
+/// A clip playing a pattern once.
+fn played_once(pattern: &str) -> ClipSlot {
+    let mut clip = ClipSlot::playing(pattern);
+    clip.set_repeat(Some(1)).expect("played once");
+    clip
+}
+
+/// A built-in generator's settings switched on, as a track or a clip holds them.
+fn switched_on(settings: &GeneratorSettings) -> GeneratorSettings {
+    let mut on = settings.clone();
+    on.set_switched_on(Some(true)).expect("switched on");
+    on
 }
 
 /// A triad on each of the chord degrees in an octave, a bar each.

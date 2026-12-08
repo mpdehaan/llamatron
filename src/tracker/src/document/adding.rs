@@ -49,7 +49,25 @@ impl Document {
             };
             Item::Generator(settings)
         };
-        self.change_set(|setlist| setlist.add_item(section, name, item));
+        self.add_item(section, name, item)
+    }
+
+    /// Adds an item to a section of the set, as one step of its history; refused where an item of the section has
+    /// the name.
+    pub fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
+        self.add_items(section, vec![(name.to_string(), item)])
+    }
+
+    /// Adds items to a section of the set, all as one step of its history; refused, adding none, where an item of
+    /// the section has one of the names.
+    pub fn add_items(&mut self, section: &str, items: Vec<(String, Item)>) -> Result<(), String> {
+        let mut changed = self.setlist().clone();
+        for (name, item) in items {
+            changed
+                .add_item(section, &name, item)
+                .map_err(Refusal::into_message)?;
+        }
+        self.change_set(|setlist| *setlist = changed);
         Ok(())
     }
 
@@ -72,9 +90,7 @@ impl Document {
             kind: TrackKind::Normal,
         };
         song.add_track(&track, instrument);
-        self.change_set(|setlist| {
-            setlist.add_item(Section::SONGS, name, Item::Song(Box::new(song)));
-        });
+        self.add_item(Section::SONGS, name, Item::Song(Box::new(song)))?;
         self.select_song(name);
         Ok(())
     }
@@ -89,14 +105,12 @@ impl Document {
     pub fn add_scale(&mut self, name: &str) -> Result<(), String> {
         let scale =
             NamedScale::of(NEW_SCALE_ROOT, Quality::MAJOR).map_err(|problem| problem.message)?;
-        self.change_set(|setlist| setlist.add_item(Section::SCALES, name, Item::Scale(scale)));
-        Ok(())
+        self.add_item(Section::SCALES, name, Item::Scale(scale))
     }
 
     pub fn add_groove(&mut self, name: &str) -> Result<(), String> {
         let groove = Groove::straight(NEW_GROOVE_CELLS);
-        self.change_set(|setlist| setlist.add_item(Section::GROOVES, name, Item::Groove(groove)));
-        Ok(())
+        self.add_item(Section::GROOVES, name, Item::Groove(groove))
     }
 }
 

@@ -149,9 +149,10 @@ impl Listing for GroovesPage {
 fn add_groove(app: &mut App) -> String {
     let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
     let groove = Groove::straight(NEW_GROOVE_CELL_COUNT);
-    app.document.change_set(|setlist| {
-        setlist.add_item(Section::GROOVES, &name, Item::Groove(groove));
-    });
+    // The name is made free among the grooves, so the set takes it.
+    let _ = app
+        .document
+        .add_item(Section::GROOVES, &name, Item::Groove(groove));
     open_groove(app, &name);
     name
 }

@@ -98,9 +98,7 @@ impl Document {
         ) {
             let cell_length = Rational::new(length.0, length.1);
             let groove = Groove::of_cells(cells, &cell_length.to_string());
-            self.change_set(|setlist| {
-                setlist.add_item(Section::GROOVES, &new, Item::Groove(groove));
-            });
+            self.add_item(Section::GROOVES, &new, Item::Groove(groove))?;
         } else {
             self.change_set(|setlist| setlist.copy_item(section, name, &new));
         }

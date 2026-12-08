@@ -22,7 +22,6 @@ pub mod rename;
 pub mod scene;
 pub mod setlist;
 pub mod song;
-pub mod song_builder;
 pub mod step_checks;
 pub mod track;
 pub mod track_kind;

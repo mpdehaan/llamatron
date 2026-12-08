@@ -270,8 +270,8 @@ tracker, and every sounding note is let go.
 The song wizard writes a whole song from a few choices and a subgenre's
 presets. The wizard crate first writes the chart, one plan of the song: its
 tempo and key, its form, and each section's chords. It then writes the chart
-into a set as an ordinary song through the model's song builder, the same
-operations the tracker's pages use. The song gets a muted CHORDS track that
+into a set as an ordinary song through the set's and the song's own
+methods, the same operations the tracker's pages use. The song gets a muted CHORDS track that
 every chord player reads through a Musician, the band's tracks, and a scene
 for each section. The music theory crate holds the rules of music the
 wizard reads, such as chords as Roman numerals, and knows nothing of the
