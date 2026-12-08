@@ -7,6 +7,7 @@
 use crate::above::Above;
 use crate::allowed::Allowed;
 use crate::control::Control;
+use crate::format::Format;
 use crate::shown::Shown;
 use crate::value::Value;
 
@@ -16,6 +17,8 @@ pub struct Row<O, C> {
     pub value: Value<O>,
     pub allowed: Allowed<O, C>,
     pub control: Control,
+    /// How a page shows the value where it is a whole number.
+    pub format: Format,
     pub shown: Shown<O>,
     /// Where the value comes from when the object leaves the setting out; None where it then plays its default.
     pub above: Option<Above<O, C>>,

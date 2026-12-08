@@ -28,6 +28,7 @@ mod tests {
     use crate::allowed::Allowed;
     use crate::column::Column;
     use crate::control::Control;
+    use crate::format::Format;
     use crate::refusal::Refusal;
     use crate::shown::Shown;
     use crate::value::Value;
@@ -75,6 +76,7 @@ mod tests {
                 value: Value::of(Panel::own_count, Panel::set_count, Panel::count),
                 allowed: Allowed::Text,
                 control: Control::Stepped,
+                format: Format::plain(),
                 shown: Shown::When(Panel::is_on),
                 above: None,
             }
@@ -86,6 +88,7 @@ mod tests {
                 value: Value::of(Panel::own_on, Panel::set_on, Panel::is_on),
                 allowed: Allowed::YesOrNo,
                 control: Control::Toggle,
+                format: Format::plain(),
                 shown: Shown::Always,
                 above: None,
             }

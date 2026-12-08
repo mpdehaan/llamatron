@@ -6,6 +6,7 @@
 
 use llamatron_description::above::Source;
 use llamatron_description::allowed::Choice;
+use llamatron_description::format::Format;
 use llamatron_description::plain::Plain;
 use llamatron_description::row::Row;
 
@@ -22,6 +23,8 @@ pub struct RowFacts {
     pub range: Option<(i64, i64)>,
     /// Where the value comes from when the object leaves the setting out, and the value there.
     pub above: Option<(Above, Plain)>,
+    /// How the field shows the value where it is a whole number.
+    pub format: Format,
 }
 
 impl RowFacts {
@@ -49,6 +52,7 @@ impl RowFacts {
                 .above
                 .as_ref()
                 .map(|above| (above_of(above.source), above.value_for(object, context))),
+            format: row.format,
         }
     }
 

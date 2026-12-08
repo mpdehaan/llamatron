@@ -13,6 +13,7 @@ pub mod gauges;
 pub(crate) mod handlers;
 pub mod layout;
 pub mod name_list;
+pub(crate) mod number_format;
 pub mod pickers;
 pub(crate) mod plain_data;
 pub mod question;

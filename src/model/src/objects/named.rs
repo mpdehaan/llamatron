@@ -5,6 +5,7 @@
 
 use llamatron_description::allowed::{Allowed, Choice};
 use llamatron_description::control::Control;
+use llamatron_description::format::Format;
 use llamatron_description::refusal::Refusal;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
@@ -139,6 +140,11 @@ impl ScaleField {
         }
     }
 
+    /// How a page shows the field's value where it is a whole number.
+    fn format(self) -> Format {
+        Format::plain()
+    }
+
     /// The field's row on the scale's page: its root among the note names, or its type among the scale types. A scale
     /// stands on its own, so its rows need nothing around it.
     pub fn row(self) -> Row<NamedScale, ()> {
@@ -151,6 +157,7 @@ impl ScaleField {
             value: self.value(),
             allowed,
             control: Control::Chosen,
+            format: self.format(),
             shown: Shown::Always,
             above: None,
         }

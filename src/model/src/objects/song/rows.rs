@@ -6,6 +6,7 @@
 
 use llamatron_description::allowed::{Allowed, Choice};
 use llamatron_description::control::Control;
+use llamatron_description::format::Format;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
 use llamatron_names::file_format::{
@@ -29,6 +30,11 @@ pub struct SongSurroundings<'a> {
 }
 
 impl SongField {
+    /// How a page shows the field's value where it is a whole number.
+    fn format(self) -> Format {
+        Format::plain()
+    }
+
     /// The field's row on the song's page.
     pub fn row<'a>(self) -> Row<Song, SongSurroundings<'a>> {
         let (label, allowed, control) = match self {
@@ -88,6 +94,7 @@ impl SongField {
             value: self.value(),
             allowed,
             control,
+            format: self.format(),
             shown: Shown::Always,
             above: None,
         }

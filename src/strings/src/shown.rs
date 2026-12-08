@@ -15,6 +15,14 @@ pub fn percent(percent: i64) -> String {
     named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
 }
 
+/// A whole number with its sign, a plus above zero: "+3".
+pub fn signed(number: i64) -> String {
+    named(
+        marks::MSG_SIGNED_NUMBER_SHOWN,
+        &[(fill::NUMBER, number.into())],
+    )
+}
+
 /// A whole number of hertz: "440 Hz".
 pub fn hertz(hertz: i64) -> String {
     named(synths::MSG_HERTZ_SHOWN, &[(fill::NUMBER, hertz.into())])
