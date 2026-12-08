@@ -4,8 +4,6 @@
 //! The scene's description as its page shows it: each setting's row, with its label, its value, the values it allows
 //! and where its value comes from when the scene leaves it out, worked out where the scene stands.
 
-use std::ops::RangeInclusive;
-
 use llamatron_description::above::{Above, Source};
 use llamatron_description::allowed::{Allowed, Choice};
 use llamatron_description::control::Control;
@@ -39,7 +37,7 @@ impl SceneField {
             ),
             SceneField::Repeat => (
                 labels::MSG_REPEAT_LABEL,
-                Allowed::Range(repeats),
+                described_range(SceneField::Repeat.described()),
                 Control::Stepped,
             ),
             SceneField::LaunchTogether => (
@@ -78,10 +76,6 @@ impl SceneField {
 
 fn sections(_scene: &Scene, _around: &SceneSurroundings<'_>) -> Vec<Choice> {
     described_choices(SceneField::Section.described(), Names::AsWritten)
-}
-
-fn repeats(_scene: &Scene, _around: &SceneSurroundings<'_>) -> RangeInclusive<i64> {
-    described_range(SceneField::Repeat.described())
 }
 
 fn scales(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<Choice> {

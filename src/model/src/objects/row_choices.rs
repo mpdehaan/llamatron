@@ -4,9 +4,7 @@
 //! The choices and ranges an object's rows offer, made from its schema's description of a setting or from names the
 //! set holds, each choice shown by its name.
 
-use std::ops::RangeInclusive;
-
-use llamatron_description::allowed::Choice;
+use llamatron_description::allowed::{Allowed, Choice};
 use llamatron_description::plain::Plain;
 use llamatron_names::pairs::lookup;
 use llamatron_strings::spoken::as_words;
@@ -62,11 +60,11 @@ pub(crate) fn described_choices(described: &Described, names: Names) -> Vec<Choi
 }
 
 /// The whole numbers a setting's description allows, every whole number where it sets no bound.
-pub(crate) fn described_range(described: &Described) -> RangeInclusive<i64> {
+pub(crate) fn described_range<O, C>(described: &Described) -> Allowed<O, C> {
     match described {
         Described::WholeNumber {
             lowest, highest, ..
-        } => lowest.unwrap_or(i64::MIN)..=highest.unwrap_or(i64::MAX),
-        _ => i64::MIN..=i64::MAX,
+        } => Allowed::Between(lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX)),
+        _ => Allowed::Between(i64::MIN, i64::MAX),
     }
 }

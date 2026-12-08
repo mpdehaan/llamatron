@@ -21,6 +21,8 @@ pub enum Allowed<O, C> {
     Text,
     YesOrNo,
     Range(fn(&O, &C) -> RangeInclusive<i64>),
+    /// The whole numbers from one bound to another, the same wherever the object stands.
+    Between(i64, i64),
     OneOf(fn(&O, &C) -> Vec<Choice>),
 }
 
@@ -29,6 +31,7 @@ impl<O, C> Allowed<O, C> {
     pub fn range(&self, object: &O, context: &C) -> Option<RangeInclusive<i64>> {
         match self {
             Allowed::Range(range) => Some(range(object, context)),
+            Allowed::Between(lowest, highest) => Some(*lowest..=*highest),
             _ => None,
         }
     }

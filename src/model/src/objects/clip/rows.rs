@@ -4,8 +4,6 @@
 //! The clip's description as its page shows it: each setting's row, with its label, its value, the values it allows
 //! and where its value comes from when the clip leaves it out, worked out where the clip stands.
 
-use std::ops::RangeInclusive;
-
 use llamatron_description::above::{Above, Source};
 use llamatron_description::allowed::{Allowed, Choice};
 use llamatron_description::control::Control;
@@ -47,7 +45,7 @@ impl ClipField {
             ),
             ClipField::Repeat => (
                 labels::MSG_REPEAT_LABEL,
-                Allowed::Range(repeats),
+                described_range(ClipField::Repeat.described()),
                 Control::Stepped,
             ),
             ClipField::Loop => (labels::MSG_LOOP_LABEL, Allowed::YesOrNo, Control::Toggle),
@@ -121,10 +119,6 @@ fn follow_actions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choic
         ClipField::FollowAction.described(),
         Names::Table(labels::MSG_FOLLOW_ACTION_NAMES),
     )
-}
-
-fn repeats(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> RangeInclusive<i64> {
-    described_range(ClipField::Repeat.described())
 }
 
 /// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's
