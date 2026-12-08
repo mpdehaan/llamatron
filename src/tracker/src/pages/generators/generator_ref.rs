@@ -180,15 +180,13 @@ impl GeneratorRef {
                     return;
                 };
                 let held = holder.built_in(song, kind);
-                let Some(before) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
+                let Some(mut changed) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
                     return;
                 };
-                let mut changed = before.clone();
                 if change(&mut changed).is_err() {
                     return;
                 }
-                let written = changed.with_changes_last(&before);
-                holder.write_built_in_in(edited, kind, Some(&written));
+                holder.write_built_in_in(edited, kind, Some(&changed));
             }
         }
     }

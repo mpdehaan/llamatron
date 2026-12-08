@@ -163,23 +163,6 @@ impl GeneratorSettings {
         self.data.get(GENERATOR_ENABLED).map(Data::is_true)
     }
 
-    /// The settings with each setting that differs from an earlier copy's moved to the end, in the order they are
-    /// written, as a page's edit of a holder's built-in generator writes them.
-    pub fn with_changes_last(&self, before: &GeneratorSettings) -> GeneratorSettings {
-        let pairs = self.data.as_map().unwrap_or(&[]);
-        let is_unchanged = |(name, value): &&(Data, Data)| {
-            let name = name.as_str().unwrap_or_default();
-            before.data.get(name) == Some(value)
-        };
-        let unchanged = pairs.iter().filter(is_unchanged);
-        let changed = pairs.iter().filter(|pair| !is_unchanged(pair));
-        let reordered = unchanged.chain(changed).cloned().collect();
-        GeneratorSettings {
-            table: self.table,
-            data: Data::Map(reordered),
-        }
-    }
-
     /// When the generator starts its run over, as written; None where it says nothing.
     pub fn own_restart_word(&self) -> Option<String> {
         self.written_text(GENERATOR_RESTART)
