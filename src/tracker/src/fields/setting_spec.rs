@@ -108,6 +108,12 @@ impl<T: SettingsTarget> SettingSpec<T> {
         }
     }
 
+    /// The spec of a setting its object's row describes: only how its page draws it, the row giving its label, its
+    /// choices, its default and its value from above.
+    pub const fn hints(setting: T::Key) -> SettingSpec<T> {
+        SettingSpec::new(setting, "")
+    }
+
     /// None removes the setting.
     pub fn store(&self, app: &mut App, target: &T, value: Option<Data>) {
         match self.store_with {

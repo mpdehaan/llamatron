@@ -76,6 +76,7 @@ mod tests {
                 allowed: Allowed::Text,
                 control: Control::Stepped,
                 shown: Shown::When(Panel::is_on),
+                above: None,
             }
         }
 
@@ -86,6 +87,7 @@ mod tests {
                 allowed: Allowed::YesOrNo,
                 control: Control::Toggle,
                 shown: Shown::Always,
+                above: None,
             }
         }
     }

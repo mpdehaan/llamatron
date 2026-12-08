@@ -6,21 +6,17 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
-use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::file_format::{Direction, Section};
+use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
 use crate::dialogs::MessageDialog;
 use crate::fields::field::{EndBehavior, Explanation};
-use crate::fields::setting_spec::{ChoiceLabels, Inherited, ResetOption, SettingSpec};
+use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{ClipRef, SettingsTarget};
 use crate::page_core::app::App;
-use crate::widgets::controls::from_above::Above;
 
 const TO_NONE: ResetOption = ResetOption {
     legend: marks::MSG_NONE_SHOWN,
@@ -32,29 +28,17 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
     SettingSpec {
         title: Some(messages::MSG_RENAME_CLIP_PROMPT),
         max_length: MAX_CLIP_NAME_LENGTH as usize,
-        inherited: Some(Inherited {
-            source: Above::Pattern,
-            value: first_pattern,
-        }),
         reset: Some(ResetOption {
             legend: legends::MSG_FROM_PATTERN_WHAT,
             option: "",
             description: "",
         }),
-        ..SettingSpec::new(ClipField::Name, labels::MSG_NAME_LABEL)
+        ..SettingSpec::hints(ClipField::Name)
     },
-    SettingSpec {
-        choice_labels: ChoiceLabels::Table(labels::MSG_PATTERN_ORDER_NAMES),
-        ..SettingSpec::new(ClipField::PatternOrder, labels::MSG_PATTERN_ORDER_LABEL)
-    },
+    SettingSpec::hints(ClipField::PatternOrder),
     SettingSpec {
         title: Some(messages::MSG_PLAY_DIRECTION_TITLE),
-        choice_labels: ChoiceLabels::Words,
         descriptions: Some(labels::MSG_DIRECTION_NAMES),
-        inherited: Some(Inherited {
-            source: Above::Pattern,
-            value: pattern_direction,
-        }),
         absent_text: Some(several_directions_text),
         reset: Some(ResetOption {
             legend: legends::MSG_FROM_PATTERN_WHAT,
@@ -62,59 +46,41 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             description: legends::MSG_PATTERN_DIRECTION_WHAT,
         }),
         at_ends: EndBehavior::Wrap,
-        ..SettingSpec::new(ClipField::Direction, labels::MSG_DIRECTION_LABEL)
+        ..SettingSpec::hints(ClipField::Direction)
     },
     SettingSpec {
-        omitted_default: Some(Plain::Whole(DEFAULT_REPEAT)),
         store_with: Some(store_repeat),
-        ..SettingSpec::new(ClipField::Repeat, labels::MSG_REPEAT_LABEL)
+        ..SettingSpec::hints(ClipField::Repeat)
     },
-    SettingSpec {
-        omitted_default: Some(Plain::Flag(false)),
-        ..SettingSpec::new(ClipField::Loop, labels::MSG_LOOP_LABEL)
-    },
+    SettingSpec::hints(ClipField::Loop),
     SettingSpec {
         reset: Some(TO_NONE),
-        choices: Some(morph_targets),
         no_choices_explanation: Some(Explanation {
             title: errors::ERR_NO_OTHER_PATTERNS_TITLE,
             line: errors::ERR_ADD_ANOTHER_PATTERN,
         }),
         store_with: Some(store_morph),
-        ..SettingSpec::new(ClipField::MorphTo, labels::MSG_MORPH_TO_LABEL)
+        ..SettingSpec::hints(ClipField::MorphTo)
     },
-    SettingSpec::new(ClipField::MorphStyle, labels::MSG_MORPH_DIRECTION_LABEL),
-    SettingSpec {
-        choice_labels: ChoiceLabels::Table(labels::MSG_FOLLOW_ACTION_NAMES),
-        inherited: Some(Inherited {
-            source: Above::Set,
-            value: default_follow_action,
-        }),
-        ..SettingSpec::new(ClipField::FollowAction, labels::MSG_FOLLOW_ACTION_LABEL)
-    },
+    SettingSpec::hints(ClipField::MorphStyle),
+    SettingSpec::hints(ClipField::FollowAction),
     SettingSpec {
         title: Some(messages::MSG_CLIP_SCALE_TITLE),
-        inherited: Some(Inherited {
-            source: Above::Scene,
-            value: scale_above,
-        }),
         reset: Some(ResetOption {
             legend: legends::MSG_FROM_SCENE_WHAT,
             option: labels::MSG_SCENE_OPTION,
             description: "",
         }),
-        choices: Some(scales),
-        ..SettingSpec::new(ClipField::Scale, labels::MSG_SCALE_LABEL)
+        ..SettingSpec::hints(ClipField::Scale)
     },
     SettingSpec {
         reset: Some(TO_NONE),
-        choices: Some(other_tracks),
         no_choices_explanation: Some(Explanation {
             title: errors::ERR_NO_OTHER_TRACKS_TITLE,
             line: errors::ERR_ADD_ANOTHER_TRACK,
         }),
         store_with: Some(store_grab_track),
-        ..SettingSpec::new(ClipField::GrabTrack, labels::MSG_GRAB_TRACK_LABEL)
+        ..SettingSpec::hints(ClipField::GrabTrack)
     },
 ];
 
@@ -130,42 +96,9 @@ fn first_pattern(app: &App, clip: &ClipRef) -> String {
         .unwrap_or_default()
 }
 
-fn pattern_direction(app: &App, clip: &ClipRef) -> String {
-    let setlist = app.document.setlist();
-    let pattern = setlist.pattern(&first_pattern(app, clip));
-    let direction = pattern.and_then(|pattern| pattern.direction());
-    direction.unwrap_or_else(|| Direction::FORWARD.to_string())
-}
-
 fn several_directions_text(app: &App, clip: &ClipRef) -> Option<String> {
     let several = pattern_names(app, clip).len() > 1;
     several.then(|| marks::MSG_EACH_PATTERN_DIRECTION_SHOWN.to_string())
-}
-
-fn default_follow_action(app: &App, _clip: &ClipRef) -> String {
-    app.document.setlist().default_follow_action()
-}
-
-fn scale_above(app: &App, clip: &ClipRef) -> String {
-    let scene = clip.scene_ref().scene_in(app.document.song());
-    let scene_scale = scene.and_then(Scene::scale_name);
-    let scale = scene_scale.or_else(|| app.document.song().scale_name());
-    scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string())
-}
-
-fn scales(app: &App, _clip: &ClipRef) -> Vec<String> {
-    let scales = app.document.setlist().items(Section::SCALES);
-    scales.iter().map(|(name, _)| name.clone()).collect()
-}
-
-fn other_tracks(app: &App, clip: &ClipRef) -> Vec<String> {
-    let mut others = Vec::new();
-    for name in app.document.song().track_names() {
-        if name != clip.track {
-            others.push(name.to_string());
-        }
-    }
-    others
 }
 
 pub fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
@@ -180,13 +113,6 @@ pub fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
         }
     }
     names
-}
-
-fn morph_targets(app: &App, clip: &ClipRef) -> Vec<String> {
-    let own = pattern_names(app, clip);
-    let mut others = patterns_of_same_kind(app, clip);
-    others.retain(|name| !own.contains(name));
-    others
 }
 
 fn store_repeat(app: &mut App, clip: &ClipRef, repeat: Option<Data>) {

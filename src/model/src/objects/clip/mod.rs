@@ -6,6 +6,8 @@
 //! check and refuses a bad value with its text (rules OB2, OB3). Only this file knows the file's names for its
 //! settings (OB8).
 
+pub mod rows;
+
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;

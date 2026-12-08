@@ -33,6 +33,11 @@ impl<O, C> Allowed<O, C> {
         }
     }
 
+    /// Whether the setting is one of a list of choices, which may be empty where it stands.
+    pub fn is_one_of(&self) -> bool {
+        matches!(self, Allowed::OneOf(_))
+    }
+
     /// The choices offered, in their order, where the setting is one of a list.
     pub fn choices(&self, object: &O, context: &C) -> Vec<Choice> {
         match self {
