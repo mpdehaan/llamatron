@@ -5,7 +5,6 @@
 
 use llamatron_backend::parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::InstrumentSetting;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{labels, messages, named, synths};
 
@@ -15,7 +14,6 @@ use super::wiring::Write;
 use super::InstrumentEditor;
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::document::settings::named_in;
-use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
 use crate::widgets::panels::dialog::TitleKind;
@@ -125,7 +123,7 @@ impl InstrumentEditor {
         };
         let changed = target.reset(&Sound::of(instrument));
         if changed.is_some() {
-            self.target().write(app, InstrumentSetting::SOUND, changed);
+            self.target().write_sound(app, changed);
         }
     }
 }

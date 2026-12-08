@@ -6,6 +6,7 @@
 use std::rc::Rc;
 
 use llamatron_backend::parts::Setting;
+use llamatron_model::objects::instrument::InstrumentField;
 
 use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;
@@ -26,7 +27,7 @@ pub(in crate::pages::set) struct ItemEntry {
 /// What a field writes. The number of an item counts from 1, and the index of a ListEntry from 0.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::pages::set) enum Write {
-    Setting(&'static str),
+    Setting(InstrumentField),
     Engine,
     GmSound,
     Sound(&'static str),

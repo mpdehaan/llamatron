@@ -15,7 +15,7 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{InstrumentSetting, Row, ScaleKind, Section, SectionKind};
+use llamatron_names::file_format::{Row, ScaleKind, Section, SectionKind};
 use llamatron_names::generator_names;
 
 const SONG: &str = "a made song";
@@ -112,15 +112,9 @@ fn the_made_song_holds_its_tracks_in_order_with_their_instruments() {
     let song = set.song(SONG).expect("the song");
     assert_eq!(song.track_names(), vec![BASS, KICK, SNARE]);
     let snare = song.track(SNARE).expect("the snare track").own_instrument();
-    assert_eq!(
-        snare.stored_value(InstrumentSetting::TRACK),
-        Some(&Data::text(KICK))
-    );
+    assert_eq!(snare.track(), Some(KICK.to_string()));
     let bass = song.track(BASS).expect("the bass track").own_instrument();
-    assert_eq!(
-        bass.stored_value(InstrumentSetting::GM_SOUND),
-        Some(&Data::whole(BASS_SOUND))
-    );
+    assert_eq!(bass.gm_sound(), Some(BASS_SOUND));
 }
 
 #[test]

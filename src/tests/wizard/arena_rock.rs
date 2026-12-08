@@ -15,9 +15,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::{
-    AccompanimentSetting, InstrumentSetting, Omission, Row, Stroke,
-};
+use llamatron_names::file_format::{AccompanimentSetting, Omission, Row, Stroke};
 use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, TIMING};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::spec;
@@ -278,7 +276,7 @@ fn the_organ_plays_through_the_rotating_speaker() {
         .expect("the organ's track");
     let effects = organ
         .own_instrument()
-        .stored_value(InstrumentSetting::SOUND)
+        .sound()
         .and_then(|sound| sound.get(spec::EFFECTS))
         .and_then(|effects| effects.as_list())
         .unwrap_or(&[]);

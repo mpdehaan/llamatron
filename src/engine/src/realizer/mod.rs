@@ -303,11 +303,7 @@ impl<'a> SongRealizer<'a> {
         for name in &tracks {
             let track = self.track(name)?;
             let instrument = self.song.instrument_of(track);
-            let gm_sound = instrument
-                .and_then(|instrument| {
-                    instrument.stored_value(file_format::InstrumentSetting::GM_SOUND)
-                })
-                .and_then(Data::as_i64);
+            let gm_sound = instrument.and_then(Instrument::gm_sound);
             let pan = instrument.and_then(|instrument| instrument.pan_control());
             columns.push(GridColumn {
                 name: name.clone(),

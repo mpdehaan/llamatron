@@ -9,7 +9,6 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::edits;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::InstrumentSetting;
 use llamatron_names::scenario::LEAD;
 use llamatron_names::spec;
 use llamatron_tests::set_text;
@@ -33,8 +32,8 @@ fn sound_of(setlist: &Setlist, track: &str) -> Option<i128> {
     setlist
         .song(spec::SONG)?
         .track_instrument(track)?
-        .stored_value(InstrumentSetting::GM_SOUND)?
-        .as_whole()
+        .gm_sound()
+        .map(i128::from)
 }
 
 /// The track whose instrument a track plays through, or None where it holds a sound of its own.

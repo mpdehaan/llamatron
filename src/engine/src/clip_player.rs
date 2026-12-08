@@ -14,7 +14,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format::{GeneratorKind, Restart, Shape, TrackSetting, CC_ROWS};
+use llamatron_names::file_format::{GeneratorKind, Restart, Shape, CC_ROWS};
 use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
@@ -519,12 +519,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         bar: Rational,
     ) -> Rendered<Option<PlacedVelocity>> {
         let track = self.realizer.track(self.track_name)?;
-        let percent = |value: Option<&Data>| value.and_then(Data::as_whole).map(Rational::whole);
-        let instrument = self
-            .instrument()?
-            .and_then(|instrument| instrument.stored_value(TrackSetting::VELOCITY));
+        let percent = |value: i64| Rational::whole(i128::from(value));
+        let instrument = self.instrument()?.and_then(Instrument::velocity);
         let outer = [
-            percent(instrument),
+            instrument.map(percent),
             track
                 .velocity_percent()
                 .map(|velocity| Rational::whole(i128::from(velocity))),

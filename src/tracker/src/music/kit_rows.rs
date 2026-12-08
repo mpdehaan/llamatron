@@ -5,8 +5,7 @@
 
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_names::file_format::{
-    InstrumentKind, InstrumentSetting, KitVoiceSetting, HIGHEST_GM_DRUM, LOWEST_GM_DRUM,
-    MECHADRUM_SOUNDS,
+    InstrumentKind, KitVoiceSetting, HIGHEST_GM_DRUM, LOWEST_GM_DRUM, MECHADRUM_SOUNDS,
 };
 use llamatron_names::spec;
 use llamatron_strings::importing::MSG_DRUM_NAMES;
@@ -40,7 +39,7 @@ fn gm_rows() -> Vec<KitRow> {
 
 /// The name a person gave one of a kit's voices, counted from 0.
 fn given_name(instrument: Option<&Instrument>, voice: usize) -> Option<String> {
-    let sound = instrument?.stored_value(InstrumentSetting::SOUND)?;
+    let sound = instrument?.sound()?;
     let voices = sound.get(spec::OSCILLATORS)?.get(spec::KIT_VOICES)?;
     let name = voices.as_list()?.get(voice)?.get(KitVoiceSetting::NAME)?;
     name.as_str().map(str::to_string)

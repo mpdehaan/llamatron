@@ -231,10 +231,7 @@ impl PatternPreview {
             return None;
         }
         let name = instrument_label(name);
-        let kind = held
-            .stored_value(InstrumentSetting::KIND)
-            .and_then(Data::as_str)
-            .unwrap_or(InstrumentKind::MIDI);
+        let kind = held.kind();
         let Some(device) = device_of(held).filter(|_| kind == InstrumentKind::MIDI) else {
             return Some(named(
                 errors::ERR_INSTRUMENT_PLAYS_NOTHING,
@@ -764,9 +761,8 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
     }
     if device == FLUIDSYNTH_DEVICE {
         let sound = held
-            .and_then(|held| held.stored_value(InstrumentSetting::GM_SOUND))
-            .and_then(Data::as_whole)
-            .map(|sound| sound as i64 - MIN_GM_SOUND);
+            .and_then(Instrument::gm_sound)
+            .map(|sound| sound - MIN_GM_SOUND);
         // The preview's channel is shared by every preview, so the pan in effect is always sent, the middle included.
         let pan = held.map(Instrument::pan_control_in_effect);
         return Route {
@@ -774,11 +770,7 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
             ..fluid_route(PREVIEW_CHANNEL, sound)
         };
     }
-    device_route(
-        device,
-        held.and_then(|held| held.stored_value(InstrumentSetting::CHANNEL))
-            .and_then(Data::as_whole),
-    )
+    device_route(device, held.and_then(Instrument::channel).map(i128::from))
 }
 
 /// The route a sound is tried through: FluidSynth's drum kit, or a General MIDI sound on the preview's channel.

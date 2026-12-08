@@ -3,11 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Settings tab.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
-use llamatron_names::file_format::InstrumentSetting;
 use llamatron_names::fill;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
@@ -54,10 +52,7 @@ fn accent_field(instrument: &Instrument) -> Field {
 }
 
 fn velocity_field(instrument: &Instrument) -> Field {
-    let percent = instrument
-        .stored_value(InstrumentSetting::VELOCITY)
-        .and_then(Data::as_i64)
-        .unwrap_or(UNCHANGED_PERCENT);
+    let percent = instrument.velocity().unwrap_or(UNCHANGED_PERCENT);
     let scaled = BoundedNumber {
         number: percent,
         lowest: MIN_VELOCITY_PERCENT,
@@ -79,9 +74,9 @@ impl InstrumentEditor {
     ) -> Tab {
         let mut settings = Vec::new();
         if instrument.other_track().is_none() {
-            let default_velocity = Write::Setting(InstrumentSetting::DEFAULT_VELOCITY);
-            let accent = Write::Setting(InstrumentSetting::ACCENT);
-            let velocity = Write::Setting(InstrumentSetting::VELOCITY);
+            let default_velocity = Write::Setting(InstrumentField::DefaultVelocity);
+            let accent = Write::Setting(InstrumentField::Accent);
+            let velocity = Write::Setting(InstrumentField::Velocity);
             settings.extend([
                 wiring.connected(default_velocity, default_velocity_field(instrument)),
                 wiring.connected(accent, accent_field(instrument)),

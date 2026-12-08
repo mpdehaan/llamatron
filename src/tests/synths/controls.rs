@@ -156,7 +156,9 @@ fn trials() -> Vec<(String, Data, Data)> {
 /// The instrument with its sound replaced.
 fn with_sound(instrument: &Instrument, sound: Data) -> Instrument {
     let mut changed = instrument.clone();
-    changed.set_written(file_format::InstrumentSetting::SOUND, Some(sound));
+    changed
+        .set_sound(Some(sound))
+        .expect("a sound the synth plays");
     changed
 }
 
