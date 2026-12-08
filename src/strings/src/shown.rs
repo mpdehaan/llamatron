@@ -6,9 +6,12 @@
 
 use llamatron_names::fill;
 
-use crate::fill::named;
+use crate::fill::{named, Value};
 use crate::spoken::as_words;
 use crate::texts::{labels, marks, messages, synths};
+
+/// The hertz in a kilohertz, past which a frequency step is shown in kilohertz.
+const HERTZ_A_KILOHERTZ: i64 = 1000;
 
 /// A percentage, such as a velocity's or a share's: "80%".
 pub fn percent(percent: i64) -> String {
@@ -23,6 +26,27 @@ pub fn signed(number: i64) -> String {
 /// A whole number of hertz: "440 Hz".
 pub fn hertz(hertz: i64) -> String {
     named(synths::MSG_HERTZ_SHOWN, &[(fill::NUMBER, hertz.into())])
+}
+
+/// A frequency step as its picker shows it: Off for 0, hertz under a kilohertz, else kilohertz, such as "6.5 kHz".
+pub fn frequency(step: i64) -> String {
+    if step == 0 {
+        return synths::MSG_STEP_OFF.to_string();
+    }
+    if step < HERTZ_A_KILOHERTZ {
+        return hertz(step);
+    }
+    let kilohertz = if step % HERTZ_A_KILOHERTZ == 0 {
+        Value::Whole(step / HERTZ_A_KILOHERTZ)
+    } else {
+        Value::Float(step as f64 / HERTZ_A_KILOHERTZ as f64)
+    };
+    named(synths::MSG_STEP_KILOHERTZ_SHOWN, &[(fill::NUMBER, kilohertz)])
+}
+
+/// A filter's slope as its picker shows it, in decibels an octave: "12 dB".
+pub fn slope(decibels: i64) -> String {
+    named(synths::MSG_DECIBELS_SHOWN, &[(fill::NUMBER, decibels.into())])
 }
 
 /// The mark of how many times a clip or a scene repeats: "×4".

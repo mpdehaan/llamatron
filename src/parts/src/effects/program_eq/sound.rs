@@ -18,7 +18,7 @@ use crate::dsp::{DECIBEL_BASE, HIGHEST_SHARE};
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
 use crate::effects::sides::Side;
-use crate::values::{number, word};
+use crate::values::number;
 
 /// The pots' full resistances, in ohms: the high boost's divider, the high cut's divider, the low boost's and the low
 /// cut's variable resistors; and the bandwidth's fixed and variable parts.
@@ -150,7 +150,7 @@ impl ProgramEq {
             set[each.knob.index()] = number(spec, each.key, each.start).clamp(0.0, 1.0);
         }
         for each in &EQ_FREQUENCIES {
-            let hertz = each.steps.hertz_of(word(spec, each.key, each.steps.start));
+            let hertz = each.steps.hertz_of(number(spec, each.key, each.steps.start as f64) as i64);
             set[each.knob.index()] = hertz.map_or(0.0, |hertz| each.steps.place_of(hertz));
         }
         let mut eq = ProgramEq {

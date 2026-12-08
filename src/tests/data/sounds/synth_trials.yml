@@ -411,7 +411,7 @@ trials:
   after:
     engine: basic
     effects:
-    - {effect: shelf_eq, shelf_low_gain: 24, shelf_low_slope: 12db}
+    - {effect: shelf_eq, shelf_low_gain: 24, shelf_low_slope: 12}
 - name: effect shelf eq low freq
   before:
     engine: basic
@@ -420,7 +420,7 @@ trials:
   after:
     engine: basic
     effects:
-    - {effect: shelf_eq, shelf_low_gain: 24, shelf_low_freq: 300hz}
+    - {effect: shelf_eq, shelf_low_gain: 24, shelf_low_freq: 300}
 - name: effect program eq low boost and atten
   before:
     engine: basic
@@ -438,7 +438,7 @@ trials:
   after:
     engine: basic
     effects:
-    - {effect: program_eq, eq_high_boost: 100, eq_high_freq: 4khz}
+    - {effect: program_eq, eq_high_boost: 100, eq_high_freq: 4000}
 - name: effect program eq high atten
   before:
     engine: basic
@@ -447,7 +447,7 @@ trials:
   after:
     engine: basic
     effects:
-    - {effect: program_eq, eq_high_atten: 100, eq_shelf: 5khz}
+    - {effect: program_eq, eq_high_atten: 100, eq_shelf: 5000}
 - name: effect cut filter low cut
   before:
     engine: basic
@@ -456,7 +456,7 @@ trials:
   after:
     engine: basic
     effects:
-    - {effect: cut_filter, cut_low_freq: 120hz}
+    - {effect: cut_filter, cut_low_freq: 120}
 - name: effect cut filter high cut
   before:
     engine: basic
@@ -465,7 +465,7 @@ trials:
   after:
     engine: basic
     effects:
-    - {effect: cut_filter, cut_high_freq: 10khz, cut_high_slope: 24db}
+    - {effect: cut_filter, cut_high_freq: 10000, cut_high_slope: 24}
 - name: effect tilt eq
   before:
     engine: basic
@@ -474,7 +474,7 @@ trials:
   after:
     engine: basic
     effects:
-    - {effect: tilt_eq, tilt: 12, pivot: 250hz}
+    - {effect: tilt_eq, tilt: 12, pivot: 250}
 - name: effect multitap
   before: {engine: asheville}
   after:

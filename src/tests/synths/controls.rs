@@ -266,7 +266,11 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
             vec![Data::Whole(-(steps as i128)), Data::whole(steps)]
         }
         Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
-        Control::SampleRate { rates } => rates.iter().map(|rate| Data::whole(*rate)).collect(),
+        Control::SampleRate { rates: numbers }
+        | Control::Frequency { hertz: numbers }
+        | Control::Slope { decibels: numbers } => {
+            numbers.iter().map(|number| Data::whole(*number)).collect()
+        }
         Control::Division { divisions, .. } => {
             divisions.iter().map(|(name, _)| Data::text(name)).collect()
         }

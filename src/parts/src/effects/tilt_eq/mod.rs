@@ -11,11 +11,9 @@ mod tests;
 pub mod texts;
 
 use llamatron_names::spec;
-use llamatron_strings::synths;
 
 pub use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::names::frequency_words as words;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 /// How far Tilt tips either end, in decibels, and how many of its steps make a decibel.
@@ -23,12 +21,8 @@ const MOST_DECIBELS: i64 = 6;
 const STEPS_A_DECIBEL: i64 = 2;
 
 /// The Pivot's steps, 1 kHz by default.
-const PIVOT_STEPS: FrequencySteps = FrequencySteps {
-    words: &[words::HZ_250, words::HZ_500, words::KHZ_1, words::KHZ_2],
-    shown: &[synths::MSG_250_HZ, synths::MSG_500_HZ, synths::MSG_1_KHZ, synths::MSG_2_KHZ],
-    hertz: &[250.0, 500.0, 1_000.0, 2_000.0],
-    start: words::KHZ_1,
-};
+const PIVOT_STEPS: FrequencySteps =
+    FrequencySteps { hertz: &[250, 500, 1_000, 2_000], start: 1_000 };
 
 pub static TILT: Setting = Setting {
     shown: Some(texts::MSG_TILT_SHOWN),
@@ -45,7 +39,7 @@ pub static PIVOT: Setting = Setting {
         names::PIVOT,
         texts::MSG_PIVOT_LABEL,
         PIVOT_STEPS.control(),
-        Preset::Text(PIVOT_STEPS.start),
+        Preset::Whole(PIVOT_STEPS.start),
     )
 };
 

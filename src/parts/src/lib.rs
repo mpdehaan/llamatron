@@ -14,7 +14,6 @@ use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 pub mod drums;
 pub mod dsp;
 pub mod effects;
-pub(crate) mod names;
 pub mod registry;
 pub mod synth;
 pub mod values;
@@ -79,6 +78,10 @@ pub enum Control {
     Named { choices: &'static [&'static str], shown: &'static [(&'static str, &'static str)] },
     /// One of a list of sample rates, the first of which leaves the rate as it is.
     SampleRate { rates: &'static [i64] },
+    /// One of a list of frequencies in hertz, shown in hertz or kilohertz; 0, first where it is offered, is Off.
+    Frequency { hertz: &'static [i64] },
+    /// One of a list of filter slopes, in decibels an octave.
+    Slope { decibels: &'static [i64] },
     /// One of the parts its kind registers, the empty one first, then each by its name.
     Part,
     /// A time in milliseconds between its ends, stepped coarser as it grows.

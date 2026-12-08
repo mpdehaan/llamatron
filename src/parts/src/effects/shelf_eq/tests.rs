@@ -11,7 +11,6 @@ use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBELS_A_POWER_DECADE, DECIBEL_BASE};
 use crate::effects::knobs::{Knob, KNOB_COUNT};
-use crate::names::frequency_words as words;
 
 /// Where the default shelves turn over, in hertz.
 const LOW_TURNOVER_HERTZ: f64 = 100.0;
@@ -100,7 +99,8 @@ fn the_firm_slope_is_steeper_than_the_gentle() {
     let lift = 12.0;
     let (octave_under, far_under) = (50.0, 20.0);
     let gentle = [(names::LOW_GAIN, steps_of(lift))];
-    let firm = [(names::LOW_GAIN, steps_of(lift)), (names::LOW_SLOPE, Value::from(words::DB_12))];
+    let firm_slope = 12;
+    let firm = [(names::LOW_GAIN, steps_of(lift)), (names::LOW_SLOPE, Value::from(firm_slope))];
     assert!(level_through(&firm, octave_under) > level_through(&gentle, octave_under));
     let nearly = 1.5;
     assert!((level_through(&firm, far_under) - lift).abs() < nearly);
@@ -114,7 +114,7 @@ fn the_shelf_frequency_steps_and_sweeps() {
     let heard = 200.0;
     let (from, to) = (100.0, 300.0);
     let at_100 = [(names::LOW_GAIN, steps_of(lift))];
-    let at_300 = [(names::LOW_GAIN, steps_of(lift)), (names::LOW_FREQ, Value::from(words::HZ_300))];
+    let at_300 = [(names::LOW_GAIN, steps_of(lift)), (names::LOW_FREQ, Value::from(to as i64))];
     let stepped = level_through(&at_300, heard);
     assert!(stepped > level_through(&at_100, heard));
     let mut moved = [0.0; KNOB_COUNT];
@@ -130,7 +130,8 @@ fn the_shelf_frequency_steps_and_sweeps() {
 fn a_changed_slope_glides() {
     let (hertz, level, lift) = (40.0, 0.25, 12.0);
     let gentle = [(names::LOW_GAIN, steps_of(lift))];
-    let firm = [(names::LOW_GAIN, steps_of(lift)), (names::LOW_SLOPE, Value::from(words::DB_12))];
+    let firm_slope = 12;
+    let firm = [(names::LOW_GAIN, steps_of(lift)), (names::LOW_SLOPE, Value::from(firm_slope))];
     let mut old = shelf_eq(&gentle);
     let mut last = 0.0;
     for place in 0..HALF_SECOND {

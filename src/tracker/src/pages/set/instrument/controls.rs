@@ -8,7 +8,7 @@ use llamatron_model::schema::tables::limits::MAX_SID_RATE;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_parts::synth::speeds as lfo_speed;
 use llamatron_parts::{Control, Preset, Setting, Unit, Zone};
-use llamatron_strings::synths;
+use llamatron_strings::{shown, synths};
 
 use super::values::{
     arpeggio_field, chosen, flag, names_in, rate_text, text, HERTZ_STRIDES, PERCENT_STRIDES,
@@ -81,6 +81,8 @@ impl InstrumentEditor {
             Control::Named { .. }
             | Control::Division { .. }
             | Control::SampleRate { .. }
+            | Control::Frequency { .. }
+            | Control::Slope { .. }
             | Control::Part => Self::choice_field(place, wiring),
             Control::Rate { .. } => {
                 let percent = value.as_i64().unwrap_or(0);
@@ -328,13 +330,13 @@ impl InstrumentEditor {
                 )
             }
             Control::SampleRate { rates } => {
-                let written: Vec<String> = rates.iter().map(|rate| rate.to_string()).collect();
-                let names: Vec<String> = rates.iter().map(|rate| rate_text(*rate)).collect();
-                let choices: Vec<&str> = written.iter().map(String::as_str).collect();
-                wiring.connected(
-                    write,
-                    chosen(label, &choices, &names, &value.as_i64().unwrap_or(0).to_string()),
-                )
+                wiring.connected(write, numbered_choice(label, rates, rate_text, value))
+            }
+            Control::Frequency { hertz } => {
+                wiring.connected(write, numbered_choice(label, hertz, shown::frequency, value))
+            }
+            Control::Slope { decibels } => {
+                wiring.connected(write, numbered_choice(label, decibels, shown::slope, value))
             }
             Control::Named { choices, shown } => {
                 let current = text(value);
@@ -348,6 +350,14 @@ impl InstrumentEditor {
             _ => wiring.connected(write, chosen(label, &[], &[], &text(value))),
         }
     }
+}
+
+/// A choice among numbers, each written as its number and shown through a format, the stored number chosen.
+fn numbered_choice(label: &str, numbers: &[i64], show: fn(i64) -> String, value: &Data) -> Field {
+    let written: Vec<String> = numbers.iter().map(i64::to_string).collect();
+    let names: Vec<String> = numbers.iter().map(|number| show(*number)).collect();
+    let choices: Vec<&str> = written.iter().map(String::as_str).collect();
+    chosen(label, &choices, &names, &value.as_i64().unwrap_or(0).to_string())
 }
 
 /// A number in its unit, or the word shown for zero if there is one.

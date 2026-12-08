@@ -11,7 +11,6 @@ use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::DECIBELS_A_POWER_DECADE;
 use crate::effects::knobs::{Knob, KNOB_COUNT};
-use crate::names::frequency_words as words;
 
 /// A quiet level, under where the color bends the sound, and a knob turned all the way.
 const QUIET: f64 = 0.01;
@@ -77,7 +76,7 @@ fn the_program_eq_at_rest_is_flat() {
 /// lows away; both together lift the deep lows and dip just above them, the bump and dip the circuit is known for.
 #[test]
 fn the_low_boost_and_cut_at_one_step_make_a_bump_and_a_dip() {
-    let step = words::HZ_60;
+    let step = 60;
     let deep = 30.0;
     let above = 300.0;
     let middle = 4_000.0;
@@ -102,7 +101,7 @@ fn the_low_boost_and_cut_at_one_step_make_a_bump_and_a_dip() {
 /// its step to an octave under it, the broad peak falls less than the sharp one.
 #[test]
 fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
-    let steps = [(words::KHZ_4, 4_000.0), (words::KHZ_16, 16_000.0)];
+    let steps = [(4000, 4_000.0), (16000, 16_000.0)];
     let off_peak = [0.7, 1.4];
     for (step, hertz) in steps {
         let pairs = [
@@ -116,7 +115,7 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
             assert!(peak > beside, "{step}: {peak} dB on the step, {beside} dB at {share} of it");
         }
     }
-    let (step, hertz, octave_under) = (words::KHZ_8, 8_000.0, 4_000.0);
+    let (step, hertz, octave_under) = (8000, 8_000.0, 4_000.0);
     let fall = |bandwidth: f64| {
         let pairs = [
             (names::HIGH_FREQ, step.into()),
@@ -135,7 +134,7 @@ fn the_mod_matrix_sweeps_a_frequency_between_its_steps() {
     let (step, between) = (8_000.0, 9_000.0);
     let (below, above) = (step, 10_000.0);
     let pairs = [
-        (names::HIGH_FREQ, words::KHZ_8.into()),
+        (names::HIGH_FREQ, (step as i64).into()),
         (names::HIGH_BOOST, FULL.into()),
         (names::BANDWIDTH, 0.0.into()),
     ];
@@ -152,7 +151,8 @@ fn the_mod_matrix_sweeps_a_frequency_between_its_steps() {
 /// The high cut takes away the top over its shelf's step and leaves the middle.
 #[test]
 fn the_high_cut_takes_away_the_top_over_its_shelf() {
-    let pairs = [(names::SHELF, words::KHZ_5.into()), (names::HIGH_ATTEN, FULL.into())];
+    let shelf = 5_000;
+    let pairs = [(names::SHELF, shelf.into()), (names::HIGH_ATTEN, FULL.into())];
     let (least_cut, unmoved) = (-6.0, 0.5);
     let (top, low) = (15_000.0, 200.0);
     assert!(level_through(&pairs, top) < least_cut);
