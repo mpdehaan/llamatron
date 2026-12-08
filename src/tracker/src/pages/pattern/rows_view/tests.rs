@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the rows view.
 
-use llamatron_names::{spec, test_names};
+use llamatron_names::{file_format, spec, test_names};
 use llamatron_strings::marks;
 
 use super::*;

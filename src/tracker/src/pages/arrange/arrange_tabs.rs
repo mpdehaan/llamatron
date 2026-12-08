@@ -13,7 +13,7 @@ use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
 };
 use llamatron_names::file_format::{
-    DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
+    DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
 };
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, messages, named, shown};
@@ -197,13 +197,9 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
         .iter()
         .copied()
         .filter(|name| {
-            song.draws().iter().any(|(found, draw)| {
-                found == name
-                    && draw
-                        .stored_value(DrawSetting::SLOTS)
-                        .and_then(Data::as_list)
-                        .is_some_and(|slots| slots.iter().any(|slot| !slot.is_null()))
-            })
+            song.draws()
+                .iter()
+                .any(|(found, draw)| found == name && draw.has_filled_slot())
         })
         .collect()
 }

@@ -20,7 +20,7 @@ use llamatron_names::file_format::{
     LfoSetting, Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
     DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
 };
-use llamatron_names::{file_format, generator_names, page_names};
+use llamatron_names::{generator_names, page_names};
 use llamatron_strings::reprs;
 
 pub use self::drawing::GridView;
@@ -190,13 +190,10 @@ impl<'a> Rows<'a> {
             let filled: Vec<&str> = DRAW_NAMES
                 .iter()
                 .filter(|draw| {
-                    self.song.draws().iter().any(|(name, held)| {
-                        name == *draw
-                            && held
-                                .stored_value(file_format::DrawSetting::SLOTS)
-                                .and_then(Data::as_list)
-                                .is_some_and(|slots| slots.iter().any(|slot| !slot.is_null()))
-                    })
+                    self.song
+                        .draws()
+                        .iter()
+                        .any(|(name, held)| name == *draw && held.has_filled_slot())
                 })
                 .copied()
                 .collect();

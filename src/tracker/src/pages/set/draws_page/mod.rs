@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Draws page, which edits the song's draws.
 
-use llamatron_model::file::data::Data;
+use llamatron_description::refusal::Refusal;
+use llamatron_model::objects::song::Draw;
 use llamatron_model::schema::tables::limits::{
     MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE,
 };
-use llamatron_names::file_format::{DrawSetting, DRAW_DIRECTIONS, DRAW_NAMES};
+use llamatron_names::file_format::{DRAW_DIRECTIONS, DRAW_NAMES};
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
@@ -24,7 +25,7 @@ const DEFAULT_SLOT_COUNT: usize = 8;
 
 pub struct DrawsPage;
 
-type DrawChange = Box<dyn FnOnce(&mut Vec<(Data, Data)>)>;
+type DrawChange = Box<dyn FnOnce(&mut Draw) -> Result<(), Refusal>>;
 
 struct DrawFields<'a> {
     draw: &'a str,
@@ -71,7 +72,7 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
     })
     .with_clear(legends::What::CLEAR)
     .on_change(move |app, change| change_slot(app, &changed, slot, change))
-    .on_clear(move |app| write_slot(app, &cleared, slot, Data::Null))
+    .on_clear(move |app| write_slot(app, &cleared, slot, None))
 }
 
 fn change_draw(app: &mut App, draw: &str, change: DrawChange) {
@@ -87,62 +88,41 @@ fn change_draw(app: &mut App, draw: &str, change: DrawChange) {
     }
 }
 
-fn set_pair(pairs: &mut Vec<(Data, Data)>, setting: &str, value: Option<Data>) {
-    pairs.retain(|(found, _)| found.as_str() != Some(setting));
-    if let Some(value) = value {
-        pairs.push((Data::text(setting), value));
-    }
+/// A draw's slots, or the starting count of empty slots where it holds none.
+fn slots_of(draw: &Draw) -> Vec<Option<i64>> {
+    draw.slots()
+        .unwrap_or_else(|| vec![None; DEFAULT_SLOT_COUNT])
 }
 
-fn slots_of(pairs: &[(Data, Data)]) -> Vec<Data> {
-    pairs
-        .iter()
-        .find(|(found, _)| found.as_str() == Some(DrawSetting::SLOTS))
-        .and_then(|(_, slots)| slots.as_list().map(<[Data]>::to_vec))
-        .unwrap_or_else(|| vec![Data::Null; DEFAULT_SLOT_COUNT])
+fn resize_slots(draw: &mut Draw, count: usize) -> Result<(), Refusal> {
+    let mut slots = slots_of(draw);
+    slots.resize(count, None);
+    draw.set_slots(Some(slots))
 }
 
-fn resize_slots(pairs: &mut Vec<(Data, Data)>, count: usize) {
-    let mut slots = slots_of(pairs);
-    slots.resize(count, Data::Null);
-    set_pair(pairs, DrawSetting::SLOTS, Some(Data::List(slots)));
-}
-
-fn set_slot(pairs: &mut Vec<(Data, Data)>, slot: usize, value: Data) {
-    let mut slots = slots_of(pairs);
+fn set_slot(draw: &mut Draw, slot: usize, value: Option<i64>) -> Result<(), Refusal> {
+    let mut slots = slots_of(draw);
     if let Some(found) = slots.get_mut(slot) {
         *found = value;
     }
-    set_pair(pairs, DrawSetting::SLOTS, Some(Data::List(slots)));
+    draw.set_slots(Some(slots))
 }
 
-fn write_setting(app: &mut App, draw: &str, setting: &'static str, value: Option<Data>) {
-    change_draw(
-        app,
-        draw,
-        Box::new(move |pairs| set_pair(pairs, setting, value)),
-    );
-}
-
-fn write_slot(app: &mut App, draw: &str, slot: usize, value: Data) {
-    change_draw(
-        app,
-        draw,
-        Box::new(move |pairs| set_slot(pairs, slot, value)),
-    );
+fn write_slot(app: &mut App, draw: &str, slot: usize, value: Option<i64>) {
+    change_draw(app, draw, Box::new(move |held| set_slot(held, slot, value)));
 }
 
 fn change_direction(app: &mut App, draw: &str, change: &Edit) {
     if let Edit::Choice(chosen) = change {
-        let value = (chosen != DRAW_DIRECTIONS[0]).then(|| Data::text(chosen));
-        write_setting(app, draw, DrawSetting::DIRECTION, value);
+        let value = (chosen != DRAW_DIRECTIONS[0]).then(|| chosen.clone());
+        change_draw(app, draw, Box::new(move |held| held.set_direction(value)));
     }
 }
 
 fn change_slot_count(app: &mut App, draw: &str, change: &Edit) {
     if let Edit::Number(count) = change {
         let count = *count as usize;
-        change_draw(app, draw, Box::new(move |pairs| resize_slots(pairs, count)));
+        change_draw(app, draw, Box::new(move |held| resize_slots(held, count)));
     }
 }
 
@@ -153,10 +133,10 @@ enum Bound {
 }
 
 impl Bound {
-    fn setting(self) -> &'static str {
+    fn store(self, draw: &mut Draw, value: Option<i64>) -> Result<(), Refusal> {
         match self {
-            Bound::Lowest => DrawSetting::VALUE_MIN,
-            Bound::Highest => DrawSetting::VALUE_MAX,
+            Bound::Lowest => draw.set_lowest(value),
+            Bound::Highest => draw.set_highest(value),
         }
     }
 
@@ -170,14 +150,14 @@ impl Bound {
 
 fn change_bound(app: &mut App, draw: &str, bound: Bound, change: &Edit) {
     if let Edit::Number(number) = change {
-        let value = (*number != bound.default_value()).then_some(Data::whole(*number));
-        write_setting(app, draw, bound.setting(), value);
+        let value = (*number != bound.default_value()).then_some(*number);
+        change_draw(app, draw, Box::new(move |held| bound.store(held, value)));
     }
 }
 
 fn change_slot(app: &mut App, draw: &str, slot: usize, change: &Edit) {
     if let Edit::Number(number) = change {
-        write_slot(app, draw, slot, Data::whole(*number));
+        write_slot(app, draw, slot, Some(*number));
     }
 }
 
@@ -196,30 +176,23 @@ fn draw_display(app: &App, name: &str) -> DrawDisplay {
         .iter()
         .find(|(found, _)| found == name)
         .map(|(_, draw)| draw);
-    let written = |setting: &str| {
-        draw.and_then(|draw| draw.stored_value(setting))
-            .filter(|value| !value.is_null())
-    };
-    let slots = match written(DrawSetting::SLOTS).and_then(Data::as_list) {
-        Some(slots) => slots.iter().map(Data::as_i64).collect(),
-        None => vec![None; DEFAULT_SLOT_COUNT],
+    let Some(draw) = draw else {
+        return DrawDisplay {
+            direction: DRAW_DIRECTIONS[0].to_string(),
+            slots: vec![None; DEFAULT_SLOT_COUNT],
+            lowest: MIN_DRAW_VALUE,
+            highest: MAX_DRAW_VALUE,
+            redraws: false,
+        };
     };
     DrawDisplay {
-        direction: written(DrawSetting::DIRECTION)
-            .and_then(Data::as_str)
-            .unwrap_or(DRAW_DIRECTIONS[0])
-            .to_string(),
-        slots,
-        lowest: written(DrawSetting::VALUE_MIN)
-            .and_then(Data::as_i64)
-            .unwrap_or(MIN_DRAW_VALUE),
-        highest: written(DrawSetting::VALUE_MAX)
-            .and_then(Data::as_i64)
-            .unwrap_or(MAX_DRAW_VALUE),
-        redraws: matches!(
-            written(DrawSetting::CONDITIONS_REDRAW),
-            Some(Data::Bool(true))
-        ),
+        direction: draw
+            .direction()
+            .unwrap_or_else(|| DRAW_DIRECTIONS[0].to_string()),
+        slots: slots_of(draw),
+        lowest: draw.lowest(),
+        highest: draw.highest(),
+        redraws: draw.redraws_in_conditions(),
     }
 }
 
@@ -265,14 +238,18 @@ fn bound_field(fields: &DrawFields<'_>, bound: Bound, value: i64) -> Field {
     })
     .with_clear(&bound.default_value().to_string())
     .on_change(move |app, change| change_bound(app, &changed, bound, change))
-    .on_clear(move |app| write_setting(app, &cleared, bound.setting(), None))
+    .on_clear(move |app| change_draw(app, &cleared, Box::new(move |held| bound.store(held, None))))
 }
 
-fn redraw_field(fields: &DrawFields<'_>, redraws: bool) -> Field {
+fn redraw_field(fields: &DrawFields<'_>, shown: &DrawDisplay) -> Field {
     let draw = fields.draw.to_string();
-    let turned = (!redraws).then_some(Data::Bool(true));
-    Field::toggle(labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL, redraws).on_press(move |app| {
-        write_setting(app, &draw, DrawSetting::CONDITIONS_REDRAW, turned.clone());
+    let turned = Some(!shown.redraws).filter(|turned_on| *turned_on);
+    Field::toggle(labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL, shown.redraws).on_press(move |app| {
+        change_draw(
+            app,
+            &draw,
+            Box::new(move |held| held.set_redraws_in_conditions(turned)),
+        );
     })
 }
 
@@ -296,7 +273,7 @@ impl DrawsPage {
             slot_count_field(&fields, shown.slots.len()),
             bound_field(&fields, Bound::Lowest, shown.lowest),
             bound_field(&fields, Bound::Highest, shown.highest),
-            redraw_field(&fields, shown.redraws),
+            redraw_field(&fields, &shown),
             strip,
         ]
     }
