@@ -4,8 +4,8 @@
 //! A section's Drums field on the song wizard's Form tab (233 A): how the drums shape the section, the subgenre's for
 //! its kind until a person picks another, Bksp giving it back.
 
-use llamatron_wizard::chart::Chart;
-use llamatron_wizard::writing::section_drums::{DrumShape, DRUM_SHAPES};
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::writing::section_drums::{DrumShape, DRUM_SHAPES};
 
 use super::marked_choice::MarkedChoice;
 use super::SharedState;

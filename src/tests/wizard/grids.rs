@@ -14,13 +14,13 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::genre_names::{
     ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, NEW_ORLEANS, ROCK, ROCK_AND_ROLL, SHUFFLE,
 };
+use llamatron_song_writing::chart::Choices;
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::make_song;
+use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_TUNE_TRACK,
 };
-use llamatron_wizard::chart::Choices;
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::make_song;
-use llamatron_wizard::subgenre::Subgenre;
 
 const SONG: &str = "made by the wizard";
 const SEED: i64 = 3;

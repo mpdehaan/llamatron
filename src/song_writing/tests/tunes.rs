@@ -10,12 +10,12 @@ use llamatron_music_theory::hook_measures::longest_note;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::pairs::lookup;
-use llamatron_wizard::chart::{Chart, Choices, Part, Section};
-use llamatron_wizard::chorus_methods::lines::LINE_TICKS;
-use llamatron_wizard::chorus_methods::operations::Operation;
-use llamatron_wizard::chorus_methods::plans::{LinePlan, Role};
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
+use llamatron_song_writing::chart::{Chart, Choices, Part, Section};
+use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
+use llamatron_song_writing::chorus_methods::operations::Operation;
+use llamatron_song_writing::chorus_methods::plans::{LinePlan, Role};
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 const SEEDS: [i64; 8] = [1, 2, 3, 5, 8, 13, 21, 34];
 /// The scale steps under the main idea's peak that the verse stays at least: a third.

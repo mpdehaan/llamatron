@@ -17,12 +17,12 @@ use llamatron_names::genre_names::{
     SIXTIES_SOUL, SLOW_BLUES, SOUL_BALLAD, SOUL_POP, TEXAS_SHUFFLE,
 };
 use llamatron_names::units::PAIR;
-use llamatron_wizard::band::State;
-use llamatron_wizard::drums::{Drum, DrumBar, DrumStyle};
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::grid::Grid;
-use llamatron_wizard::subgenre::EIGHTHS_IN_A_BAR;
-use llamatron_wizard::touch::Beats;
+use llamatron_song_writing::band::State;
+use llamatron_song_writing::drums::{Drum, DrumBar, DrumStyle};
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::grid::Grid;
+use llamatron_song_writing::subgenre::EIGHTHS_IN_A_BAR;
+use llamatron_song_writing::touch::Beats;
 
 /// The eighths of a bar on a beat, and those between, as a beat's two halves.
 const EIGHTHS_IN_A_BEAT: usize = 2;

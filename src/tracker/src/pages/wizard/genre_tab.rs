@@ -8,9 +8,9 @@ use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::numeral::KeyScale;
+use llamatron_song_writing::chart::Frame;
+use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_strings::legends;
-use llamatron_wizard::chart::Frame;
-use llamatron_wizard::genres::{presets_of, SUBGENRES};
 
 use super::marked_choice::MarkedChoice;
 use super::names::from;

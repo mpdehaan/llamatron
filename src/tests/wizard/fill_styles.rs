@@ -10,13 +10,13 @@
 use llamatron_names::genre_names::{
     ARENA_ROCK, BLUES, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, ROCK, ROCK_BALLAD, SHUFFLE,
 };
+use llamatron_song_writing::chart::Part;
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_KICK_TRACK, MSG_WIZARD_SNARE_TRACK, MSG_WIZARD_TAMBOURINE_TRACK,
     MSG_WIZARD_TOMS_TRACK,
 };
-use llamatron_wizard::chart::Part;
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
 
 use crate::song_drums::{beats_of, steps_in_a_bar, struck_in_last_bar, MadeSong};
 

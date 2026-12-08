@@ -4,12 +4,12 @@
 //! The names the song wizard's Composition tab shows for the wizard's writers, line plans, threads, the roles and
 //! endings of a plan's lines, the operations that make a line from another, and the pre-chorus's plans.
 
-use llamatron_wizard::chorus_methods::lines::Ending;
-use llamatron_wizard::chorus_methods::operations::Operation;
-use llamatron_wizard::chorus_methods::plans::{LinePlan, Role};
-use llamatron_wizard::chorus_methods::ChorusWriter;
-use llamatron_wizard::pre_chorus_tune::PreChorusPlan;
-use llamatron_wizard::verse_tune::Thread;
+use llamatron_song_writing::chorus_methods::lines::Ending;
+use llamatron_song_writing::chorus_methods::operations::Operation;
+use llamatron_song_writing::chorus_methods::plans::{LinePlan, Role};
+use llamatron_song_writing::chorus_methods::ChorusWriter;
+use llamatron_song_writing::pre_chorus_tune::PreChorusPlan;
+use llamatron_song_writing::verse_tune::Thread;
 
 use crate::prelude::*;
 

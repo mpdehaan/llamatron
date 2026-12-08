@@ -9,16 +9,18 @@
 use std::rc::Rc;
 
 use llamatron_music_theory::tune::TuneNote;
+use llamatron_song_writing::chart::{Chart, Part, Section, PARTS};
+use llamatron_song_writing::chorus_methods::lines::{LINES, STRONG_BEAT_TICKS};
+use llamatron_song_writing::chorus_methods::operations::Operation;
+use llamatron_song_writing::chorus_methods::plans::{
+    LinePlan, LINE_PLANS, REFRAIN_PLANS, VERSE_PLANS,
+};
+use llamatron_song_writing::chorus_methods::ChorusWriter;
+use llamatron_song_writing::chorus_tune::{ChorusTune, CHORUS_TUNE_BARS};
+use llamatron_song_writing::composition::{Composition, TuneNode};
+use llamatron_song_writing::pre_chorus_tune::{PreChorusPlan, PRE_CHORUS_PLANS};
+use llamatron_song_writing::verse_tune::Thread;
 use llamatron_strings::{legends, messages};
-use llamatron_wizard::chart::{Chart, Part, Section, PARTS};
-use llamatron_wizard::chorus_methods::lines::{LINES, STRONG_BEAT_TICKS};
-use llamatron_wizard::chorus_methods::operations::Operation;
-use llamatron_wizard::chorus_methods::plans::{LinePlan, LINE_PLANS, REFRAIN_PLANS, VERSE_PLANS};
-use llamatron_wizard::chorus_methods::ChorusWriter;
-use llamatron_wizard::chorus_tune::{ChorusTune, CHORUS_TUNE_BARS};
-use llamatron_wizard::composition::{Composition, TuneNode};
-use llamatron_wizard::pre_chorus_tune::{PreChorusPlan, PRE_CHORUS_PLANS};
-use llamatron_wizard::verse_tune::Thread;
 
 use super::composition_editing::{change_rewriting, edit_notes_button, CompositionChange};
 use super::composition_names::{

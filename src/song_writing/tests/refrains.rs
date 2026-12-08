@@ -7,12 +7,12 @@
 
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::genre_names::{BAROQUE, POP};
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::chorus_methods::lines::LINE_TICKS;
-use llamatron_wizard::chorus_methods::operations::Operation;
-use llamatron_wizard::chorus_methods::plans::{LinePlan, Role};
-use llamatron_wizard::form::{refrain_form, section, FormSection};
-use llamatron_wizard::genres::presets_of;
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
+use llamatron_song_writing::chorus_methods::operations::Operation;
+use llamatron_song_writing::chorus_methods::plans::{LinePlan, Role};
+use llamatron_song_writing::form::{refrain_form, section, FormSection};
+use llamatron_song_writing::genres::presets_of;
 
 const SEEDS: [i64; 4] = [1, 2, 3, 5];
 const HOME_DEGREE: i64 = 1;

@@ -159,7 +159,7 @@ flowchart TD
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
-| wizard | `src/wizard/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `chorus_methods`, `chorus_tune`, `composition`, `contrast`, `draws`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `key_choice`, `last_chorus`, `main_idea`, `melody`, `own_chords`, `pre_chorus_styles`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `song_tunes`, `subgenre`, `swing`, `touch`, `verse_tune`, `writing` |
+| wizard | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `chorus_methods`, `chorus_tune`, `composition`, `contrast`, `draws`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `key_choice`, `last_chorus`, `main_idea`, `melody`, `own_chords`, `pre_chorus_styles`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `song_tunes`, `subgenre`, `swing`, `touch`, `verse_tune`, `writing` |
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
 | compare | `development/compare/` | llamatron-compare: what llamatron makes of a set, printed for development/scripts/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shots`, `steps`, `tour`, `workspace` |
 <!-- end of the generated diagram -->
@@ -241,7 +241,8 @@ tracker, and every sounding note is let go.
 ### The Song Wizard
 
 The song wizard writes a whole song from a few choices and a subgenre's
-presets. The wizard crate first writes the chart, one plan of the song: its
+presets. The song writing crate (`src/song_writing/`) does the writing, and
+the wizard page drives it. It first writes the chart, one plan of the song: its
 tempo and key, its form, and each section's chords. It then writes the chart
 into a set as an ordinary song through the set's and the song's own
 methods, the same operations the tracker's pages use. The song gets a muted CHORDS track that

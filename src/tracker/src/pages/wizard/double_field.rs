@@ -5,8 +5,8 @@
 //! an octave below or above, or plays its own part, the octave its instrument fits until a person picks another, Bksp
 //! giving it back.
 
-use llamatron_wizard::chart::Chart;
-use llamatron_wizard::last_chorus::{LeadDouble, LEAD_DOUBLES};
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::last_chorus::{LeadDouble, LEAD_DOUBLES};
 
 use super::marked_choice::MarkedChoice;
 use super::SharedState;

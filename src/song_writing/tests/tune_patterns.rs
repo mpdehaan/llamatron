@@ -9,9 +9,9 @@ use llamatron_music_theory::numeral::I;
 use llamatron_music_theory::tune::{
     eighths, TuneNote, TICKS_IN_AN_EIGHTH, TICKS_IN_A_SIXTEENTH, TICKS_IN_A_TRIPLET_EIGHTH,
 };
-use llamatron_wizard::chart::{Fade, Part, Section};
-use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
-use llamatron_wizard::writing::tune::tune_pattern;
+use llamatron_song_writing::chart::{Fade, Part, Section};
+use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
+use llamatron_song_writing::writing::tune::tune_pattern;
 
 const STEP: i64 = 30;
 const QUARTER: usize = eighths(2);

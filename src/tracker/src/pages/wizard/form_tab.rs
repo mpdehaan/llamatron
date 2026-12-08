@@ -6,10 +6,12 @@
 //! section's holds its kind, bars, chords, Energy and who plays in it.
 
 use llamatron_math::Rational;
+use llamatron_song_writing::chart::{Chart, OwnSection, Part, PARTS};
+use llamatron_song_writing::energy::{
+    ARCS, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST, MOST_ENERGY,
+};
+use llamatron_song_writing::form::{FEWEST_BARS, MOST_BARS};
 use llamatron_strings::legends;
-use llamatron_wizard::chart::{Chart, OwnSection, Part, PARTS};
-use llamatron_wizard::energy::{ARCS, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST, MOST_ENERGY};
-use llamatron_wizard::form::{FEWEST_BARS, MOST_BARS};
 
 use super::chords_row::chords_field;
 use super::entry_field::{entry_field, fade_field};

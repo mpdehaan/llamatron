@@ -7,8 +7,8 @@
 
 use llamatron_music_theory::numeral::{Numeral, FLAT_VII, VI};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::genres::presets_of;
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::genres::presets_of;
 
 const SEEDS: std::ops::Range<i64> = 1..5;
 /// The bar a test chooses a chord for.

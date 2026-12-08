@@ -19,7 +19,7 @@ llamatron-description = { path = "../description" }
 llamatron-engine = { path = "../engine" }
 llamatron-importers = { path = "../importers" }
 llamatron-backend = { path = "../backend" }
-llamatron-wizard = { path = "../wizard" }
+llamatron-song-writing = { path = "../song_writing" }
 llamatron-music-theory = { path = "../music_theory" }
 rmpv = "1"
 llamatron-exporters = { path = "../exporters" }

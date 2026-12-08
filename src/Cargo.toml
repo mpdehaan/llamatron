@@ -6,7 +6,7 @@
 # the crates its manifest names, so the compiler keeps the layering tests/rules/test_layers.py keeps for the Python.
 [workspace]
 resolver = "2"
-members = ["names", "description", "../development/checks", "parts", "backend", "math", "strings", "model", "music_theory", "wizard", "engine", "exporters", "importers", "tracker", "../development/compare", "tests"]
+members = ["names", "description", "../development/checks", "parts", "backend", "math", "strings", "model", "music_theory", "song_writing", "engine", "exporters", "importers", "tracker", "../development/compare", "tests"]
 
 [profile.release]
 opt-level = 3
@@ -32,7 +32,7 @@ opt-level = 3
 
 # The wizard's tests make and play whole songs, which the unoptimized build runs many times slower, so the crates
 # that make and render a song are compiled optimized in the quick build too.
-[profile.dev.package.llamatron-wizard]
+[profile.dev.package.llamatron-song-writing]
 opt-level = 3
 
 [profile.dev.package.llamatron-engine]

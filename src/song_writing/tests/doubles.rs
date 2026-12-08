@@ -6,9 +6,9 @@
 
 use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::midi_of;
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::genres::SUBGENRES;
-use llamatron_wizard::last_chorus::{fitting_double, Pitches};
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::genres::SUBGENRES;
+use llamatron_song_writing::last_chorus::{fitting_double, Pitches};
 
 const SEEDS: std::ops::Range<i64> = 1..5;
 /// The General MIDI programs of a tenor saxophone, an overdriven guitar and a flute, and the highest notes the double

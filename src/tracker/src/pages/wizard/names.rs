@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names the song wizard's page shows for the wizard's arcs, kinds of player, jobs and sections.
 
-use llamatron_wizard::band::{Job, PlayerType};
-use llamatron_wizard::chart::{Part, Section};
-use llamatron_wizard::energy::Arc;
+use llamatron_song_writing::band::{Job, PlayerType};
+use llamatron_song_writing::chart::{Part, Section};
+use llamatron_song_writing::energy::Arc;
 
 use crate::prelude::*;
 use crate::widgets::controls::from_above::{Above, FromAbove};

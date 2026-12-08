@@ -11,16 +11,16 @@ use std::rc::Rc;
 
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::tune::TuneNote;
+use llamatron_song_writing::chart::{Chart, Part};
+use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
+use llamatron_song_writing::chorus_tune::CHORUS_TUNE_BARS;
+use llamatron_song_writing::composition::{Composition, TuneNode};
+use llamatron_song_writing::make_song;
+use llamatron_song_writing::pre_chorus_tune::PRE_CHORUS_BARS;
+use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
+use llamatron_song_writing::writing::tune::tune_of_pattern;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 use llamatron_strings::{errors, legends, messages};
-use llamatron_wizard::chart::{Chart, Part};
-use llamatron_wizard::chorus_methods::lines::LINE_TICKS;
-use llamatron_wizard::chorus_tune::CHORUS_TUNE_BARS;
-use llamatron_wizard::composition::{Composition, TuneNode};
-use llamatron_wizard::make_song;
-use llamatron_wizard::pre_chorus_tune::PRE_CHORUS_BARS;
-use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
-use llamatron_wizard::writing::tune::tune_of_pattern;
 
 use super::state::ChartOf;
 use super::SharedState;

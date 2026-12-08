@@ -9,14 +9,14 @@
 use std::collections::BTreeSet;
 
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_wizard::chart::{Chart, Choices};
-use llamatron_wizard::chorus_methods::plans::LinePlan;
-use llamatron_wizard::chorus_methods::twelve_bar::TwelveBarForm;
-use llamatron_wizard::chorus_methods::ChorusWriter;
-use llamatron_wizard::contrast::ContrastStrengths;
-use llamatron_wizard::genres::SUBGENRES;
-use llamatron_wizard::song_kind::SongKind;
-use llamatron_wizard::subgenre::Subgenre;
+use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::chorus_methods::twelve_bar::TwelveBarForm;
+use llamatron_song_writing::chorus_methods::ChorusWriter;
+use llamatron_song_writing::contrast::ContrastStrengths;
+use llamatron_song_writing::genres::SUBGENRES;
+use llamatron_song_writing::song_kind::SongKind;
+use llamatron_song_writing::subgenre::Subgenre;
 
 const SEEDS: std::ops::Range<i64> = 1..17;
 /// The measures are rounded to tenths, so that two runs of different tunes are told apart and noise is not.

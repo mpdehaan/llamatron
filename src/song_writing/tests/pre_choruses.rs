@@ -12,16 +12,16 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
 use llamatron_names::genre_names::{ARENA_ROCK, NEW_WAVE, ROCK, ROCK_BALLAD};
 use llamatron_names::units::PAIR;
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::chorus_methods::lines::STRONG_BEAT_TICKS;
-use llamatron_wizard::chorus_methods::plans::LinePlan;
-use llamatron_wizard::chorus_methods::stock::StockWriter;
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::pre_chorus_tune::{
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chorus_methods::lines::STRONG_BEAT_TICKS;
+use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::chorus_methods::stock::StockWriter;
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::pre_chorus_tune::{
     written_pre_chorus_tune, CellSource, PreChorusChoices, PreChorusEnding, PreChorusFrame,
     PreChorusPlan, PRE_CHORUS_BARS, PRE_CHORUS_PLANS,
 };
-use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
+use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 const SEEDS: [i64; 8] = [1, 2, 3, 5, 8, 13, 21, 34];
 const HALF_DEGREES: [i64; 2] = [3, 5];

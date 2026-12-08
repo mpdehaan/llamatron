@@ -13,15 +13,15 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::Section;
 use llamatron_names::generator_names::TIMING;
 use llamatron_names::genre_names::{ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL};
+use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::genres::{presets_of, SUBGENRES};
+use llamatron_song_writing::make_song;
+use llamatron_song_writing::subgenre::Subgenre;
+use llamatron_song_writing::writing::drummer::tracks_needed;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_KICK_TRACK, MSG_WIZARD_SNARE_TRACK,
 };
 use llamatron_tracker::document::Document;
-use llamatron_wizard::chart::{Chart, Choices};
-use llamatron_wizard::genres::{presets_of, SUBGENRES};
-use llamatron_wizard::make_song;
-use llamatron_wizard::subgenre::Subgenre;
-use llamatron_wizard::writing::drummer::tracks_needed;
 
 const SONG: &str = "made by the wizard";
 /// The seeds the songs are made from: two, so that a test holds a property that is not one seed's luck.

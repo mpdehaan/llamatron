@@ -8,8 +8,8 @@ use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::numeral::{Numeral, I, IV, V, VI};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::units::PAIR;
-use llamatron_wizard::chorus_methods::lines::{LINES, LINE_TICKS};
-use llamatron_wizard::chorus_methods::Method;
+use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS};
+use llamatron_song_writing::chorus_methods::Method;
 
 const SEEDS: [i128; 2] = [1, 17];
 /// A chorus's chords, a bar each: two loops of I, V, vi and IV.

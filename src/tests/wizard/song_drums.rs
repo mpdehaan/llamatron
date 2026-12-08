@@ -15,14 +15,14 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::Row;
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
+use llamatron_song_writing::chart::{Chart, Choices, Part, PreChorusDrums, Section};
+use llamatron_song_writing::genres::{presets_of, SUBGENRES};
+use llamatron_song_writing::make_song;
+use llamatron_song_writing::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CRASH_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_KICK_TRACK, MSG_WIZARD_RIDE_TRACK,
     MSG_WIZARD_SNARE_TRACK, MSG_WIZARD_TOMS_TRACK,
 };
-use llamatron_wizard::chart::{Chart, Choices, Part, PreChorusDrums, Section};
-use llamatron_wizard::genres::{presets_of, SUBGENRES};
-use llamatron_wizard::make_song;
-use llamatron_wizard::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
 
 const SONG: &str = "made by the wizard";
 const SEEDS: std::ops::Range<i64> = 1..9;

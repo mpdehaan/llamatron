@@ -9,14 +9,14 @@
 
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
-use llamatron_wizard::chart::{Chart, Choices};
-use llamatron_wizard::chorus_methods::plans::LinePlan;
-use llamatron_wizard::chorus_methods::ChorusWriter;
-use llamatron_wizard::composition::{Composition, TuneNode};
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::pre_chorus_tune::PreChorusPlan;
-use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
-use llamatron_wizard::verse_tune::Thread;
+use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::chorus_methods::ChorusWriter;
+use llamatron_song_writing::composition::{Composition, TuneNode};
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::pre_chorus_tune::PreChorusPlan;
+use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
+use llamatron_song_writing::verse_tune::Thread;
 
 const SEED: i64 = 3;
 const HAND_STEP: i64 = 26;

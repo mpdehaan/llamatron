@@ -5,9 +5,9 @@
 //! adds the song to the set as one undo step and shows it on Arrange.
 
 use llamatron_model::values::scale::ScaleType;
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::make_song;
 use llamatron_strings::{legends, messages};
-use llamatron_wizard::chart::Chart;
-use llamatron_wizard::make_song;
 
 use super::SharedState;
 use crate::fields::field::Field;

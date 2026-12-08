@@ -8,9 +8,9 @@
 
 use llamatron_music_theory::numeral::{Numeral, FLAT_VII, I, IV, V, VI};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::harmony::{chorus_fit, pre_chorus_fit, verse_fit};
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::harmony::{chorus_fit, pre_chorus_fit, verse_fit};
 
 const SEEDS: std::ops::Range<i64> = 1..61;
 const STAYING: [Numeral; 4] = [I, FLAT_VII, IV, I];
