@@ -9,9 +9,11 @@ use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{ChipDirection, Direction, StrumDirection};
 use llamatron_names::generator_names;
+use llamatron_strings::generator_texts::arp;
 
 use crate::file::data::Data;
 use crate::objects::generators::GeneratorSettings;
+use crate::objects::named_choice::NamedChoice;
 use crate::schema::validation::{time_length, TimeLength};
 
 /// One step's offset as the file writes it: its number, or nothing for a step left where it is.
@@ -70,13 +72,6 @@ impl OctaveJump {
             _ => OctaveJump::AfterChord,
         }
     }
-
-    fn word(self) -> &'static str {
-        match self {
-            OctaveJump::AfterChord => generator_names::AFTER_CHORD,
-            OctaveJump::AfterEachNote => generator_names::AFTER_EACH_NOTE,
-        }
-    }
 }
 
 /// The ArpOrder as a page shows and edits it: its word in the file, and only a word one of its values has.
@@ -114,6 +109,26 @@ impl AsPlain for OctaveJump {
         [OctaveJump::AfterChord, OctaveJump::AfterEachNote]
             .into_iter()
             .find(|value| value.word() == word)
+    }
+}
+
+impl NamedChoice for OctaveJump {
+    fn every() -> &'static [OctaveJump] {
+        &[OctaveJump::AfterChord, OctaveJump::AfterEachNote]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            OctaveJump::AfterChord => generator_names::AFTER_CHORD,
+            OctaveJump::AfterEachNote => generator_names::AFTER_EACH_NOTE,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            OctaveJump::AfterChord => arp::MSG_AFTER_CHORD_NAME,
+            OctaveJump::AfterEachNote => arp::MSG_AFTER_EACH_NOTE_NAME,
+        }
     }
 }
 

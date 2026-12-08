@@ -7,12 +7,15 @@
 use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{
-    AccompanimentSetting, Approach, ChordColor, SingleNotes, Stroke, StrumDirection, Tuning,
+    AccompanimentSetting, AccompanimentStyle, Approach, ChordColor, SingleNotes, Stroke,
+    StrumDirection, Tuning,
 };
-use llamatron_names::generator_names;
+use llamatron_names::{file_format, generator_names};
+use llamatron_strings::generator_texts::accompaniment;
 
 use crate::file::data::Data;
 use crate::objects::generators::GeneratorSettings;
+use crate::objects::named_choice::NamedChoice;
 use crate::schema::validation::{time_length, InvalidValue, TimeLength};
 
 /// A guitar's strings, and how many the Accompaniment plays where it names none.
@@ -46,16 +49,6 @@ pub enum AccompanimentMode {
     KeysBand,
 }
 
-impl AccompanimentMode {
-    pub(crate) fn word(self) -> &'static str {
-        match self {
-            AccompanimentMode::Guitar => generator_names::GUITAR,
-            AccompanimentMode::Strum => generator_names::STRUM,
-            AccompanimentMode::KeysBand => generator_names::KEYS_BAND,
-        }
-    }
-}
-
 /// The AccompanimentMode as a page shows and edits it: its word in the file, and only a word one of its values has.
 impl AsPlain for AccompanimentMode {
     fn to_plain(&self) -> Plain {
@@ -73,6 +66,284 @@ impl AsPlain for AccompanimentMode {
         ]
         .into_iter()
         .find(|value| value.word() == word)
+    }
+}
+
+/// The order a strum runs across the strings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StrumOrder {
+    ByTheBeat,
+    Down,
+    Up,
+    DownUp,
+}
+
+impl NamedChoice for StrumOrder {
+    fn every() -> &'static [StrumOrder] {
+        &[
+            StrumOrder::ByTheBeat,
+            StrumOrder::Down,
+            StrumOrder::Up,
+            StrumOrder::DownUp,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            StrumOrder::ByTheBeat => StrumDirection::BY_THE_BEAT,
+            StrumOrder::Down => file_format::ChipDirection::DOWN,
+            StrumOrder::Up => file_format::ChipDirection::UP,
+            StrumOrder::DownUp => StrumDirection::DOWN_UP,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            StrumOrder::ByTheBeat => accompaniment::MSG_BY_THE_BEAT_NAME,
+            StrumOrder::Down => file_format::ChipDirection::DOWN,
+            StrumOrder::Up => file_format::ChipDirection::UP,
+            StrumOrder::DownUp => accompaniment::MSG_DOWN_UP_NAME,
+        }
+    }
+}
+
+/// The tuning a guitar's open strings are in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GuitarTuning {
+    Standard,
+    DropD,
+    OpenG,
+    OpenD,
+    Dadgad,
+}
+
+impl NamedChoice for GuitarTuning {
+    fn every() -> &'static [GuitarTuning] {
+        &[
+            GuitarTuning::Standard,
+            GuitarTuning::DropD,
+            GuitarTuning::OpenG,
+            GuitarTuning::OpenD,
+            GuitarTuning::Dadgad,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            GuitarTuning::Standard => Tuning::STANDARD,
+            GuitarTuning::DropD => Tuning::DROP_D,
+            GuitarTuning::OpenG => Tuning::OPEN_G,
+            GuitarTuning::OpenD => Tuning::OPEN_D,
+            GuitarTuning::Dadgad => Tuning::DADGAD,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            GuitarTuning::Standard => Tuning::STANDARD,
+            GuitarTuning::DropD => accompaniment::MSG_DROP_D_NAME,
+            GuitarTuning::OpenG => accompaniment::MSG_OPEN_G_NAME,
+            GuitarTuning::OpenD => accompaniment::MSG_OPEN_D_NAME,
+            GuitarTuning::Dadgad => accompaniment::MSG_DADGAD_NAME,
+        }
+    }
+}
+
+/// What a guitar plays for a single note written alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SingleNoteHandling {
+    Leave,
+    PowerChord,
+    ScaleChord,
+    Octave,
+    ThirdAbove,
+    DoubleStop,
+}
+
+impl NamedChoice for SingleNoteHandling {
+    fn every() -> &'static [SingleNoteHandling] {
+        &[
+            SingleNoteHandling::Leave,
+            SingleNoteHandling::PowerChord,
+            SingleNoteHandling::ScaleChord,
+            SingleNoteHandling::Octave,
+            SingleNoteHandling::ThirdAbove,
+            SingleNoteHandling::DoubleStop,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            SingleNoteHandling::Leave => SingleNotes::LEAVE,
+            SingleNoteHandling::PowerChord => SingleNotes::POWER_CHORD,
+            SingleNoteHandling::ScaleChord => SingleNotes::SCALE_CHORD,
+            SingleNoteHandling::Octave => file_format::Row::OCTAVE,
+            SingleNoteHandling::ThirdAbove => SingleNotes::THIRD_ABOVE,
+            SingleNoteHandling::DoubleStop => SingleNotes::DOUBLE_STOP,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            SingleNoteHandling::Leave => SingleNotes::LEAVE,
+            SingleNoteHandling::PowerChord => accompaniment::MSG_POWER_CHORD_NAME,
+            SingleNoteHandling::ScaleChord => accompaniment::MSG_SCALE_CHORD_NAME,
+            SingleNoteHandling::Octave => file_format::Row::OCTAVE,
+            SingleNoteHandling::ThirdAbove => accompaniment::MSG_THIRD_ABOVE_NAME,
+            SingleNoteHandling::DoubleStop => accompaniment::MSG_DOUBLE_STOP_NAME,
+        }
+    }
+}
+
+/// The color a guitar gives each chord.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChordColoring {
+    AsWritten,
+    Add9,
+    Sus2,
+    Sus4,
+    NoThird,
+}
+
+impl NamedChoice for ChordColoring {
+    fn every() -> &'static [ChordColoring] {
+        &[
+            ChordColoring::AsWritten,
+            ChordColoring::Add9,
+            ChordColoring::Sus2,
+            ChordColoring::Sus4,
+            ChordColoring::NoThird,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            ChordColoring::AsWritten => ChordColor::AS_WRITTEN,
+            ChordColoring::Add9 => ChordColor::ADD_9,
+            ChordColoring::Sus2 => ChordColor::SUS_2,
+            ChordColoring::Sus4 => ChordColor::SUS_4,
+            ChordColoring::NoThird => ChordColor::NO_THIRD,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            ChordColoring::AsWritten => accompaniment::MSG_AS_WRITTEN_NAME,
+            ChordColoring::Add9 => accompaniment::MSG_ADD_9_NAME,
+            ChordColoring::Sus2 => accompaniment::MSG_SUS_2_NAME,
+            ChordColoring::Sus4 => accompaniment::MSG_SUS_4_NAME,
+            ChordColoring::NoThird => accompaniment::MSG_NO_THIRD_NAME,
+        }
+    }
+}
+
+/// How a guitar approaches each chord.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ApproachNote {
+    Off,
+    FromBelow,
+    FromAbove,
+}
+
+impl NamedChoice for ApproachNote {
+    fn every() -> &'static [ApproachNote] {
+        &[
+            ApproachNote::Off,
+            ApproachNote::FromBelow,
+            ApproachNote::FromAbove,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            ApproachNote::Off => file_format::InstrumentKind::OFF,
+            ApproachNote::FromBelow => Approach::FROM_BELOW,
+            ApproachNote::FromAbove => Approach::FROM_ABOVE,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            ApproachNote::Off => file_format::InstrumentKind::OFF,
+            ApproachNote::FromBelow => accompaniment::MSG_FROM_BELOW_NAME,
+            ApproachNote::FromAbove => accompaniment::MSG_FROM_ABOVE_NAME,
+        }
+    }
+}
+
+impl NamedChoice for AccompanimentMode {
+    fn every() -> &'static [AccompanimentMode] {
+        &[
+            AccompanimentMode::Guitar,
+            AccompanimentMode::Strum,
+            AccompanimentMode::KeysBand,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            AccompanimentMode::Guitar => generator_names::GUITAR,
+            AccompanimentMode::Strum => generator_names::STRUM,
+            AccompanimentMode::KeysBand => generator_names::KEYS_BAND,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            AccompanimentMode::Guitar => accompaniment::MSG_GUITAR,
+            AccompanimentMode::Strum => accompaniment::MSG_STRUM,
+            AccompanimentMode::KeysBand => accompaniment::MSG_KEYS_BAND,
+        }
+    }
+}
+
+impl NamedChoice for AccompanimentStyle {
+    fn every() -> &'static [AccompanimentStyle] {
+        &[
+            AccompanimentStyle::AlbertiBass,
+            AccompanimentStyle::ArpeggioDown,
+            AccompanimentStyle::ArpeggioUp,
+            AccompanimentStyle::ArpeggioUpAndDown,
+            AccompanimentStyle::QuarterNoteChords,
+            AccompanimentStyle::ShortBeatChords,
+            AccompanimentStyle::BoomChick,
+            AccompanimentStyle::HammeredEighths,
+            AccompanimentStyle::OctaveBass,
+            AccompanimentStyle::OomPah,
+            AccompanimentStyle::Ostinato,
+            AccompanimentStyle::PumpingEighths,
+            AccompanimentStyle::RockingBrokenChord,
+            AccompanimentStyle::ShellVoicing,
+            AccompanimentStyle::Stride,
+            AccompanimentStyle::TwoFeel,
+            AccompanimentStyle::WalkingBass,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        AccompanimentStyle::word(self)
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            AccompanimentStyle::AlbertiBass => accompaniment::MSG_ALBERTI_BASS,
+            AccompanimentStyle::ArpeggioDown => accompaniment::MSG_ARPEGGIO_DOWN,
+            AccompanimentStyle::ArpeggioUp => accompaniment::MSG_ARPEGGIO_UP,
+            AccompanimentStyle::ArpeggioUpAndDown => accompaniment::MSG_ARPEGGIO_UP_AND_DOWN,
+            AccompanimentStyle::QuarterNoteChords => accompaniment::MSG_QUARTER_NOTE_CHORDS,
+            AccompanimentStyle::ShortBeatChords => accompaniment::MSG_SHORT_BEAT_CHORDS,
+            AccompanimentStyle::BoomChick => accompaniment::MSG_BOOM_CHICK,
+            AccompanimentStyle::HammeredEighths => accompaniment::MSG_HAMMERED_EIGHTHS,
+            AccompanimentStyle::OctaveBass => accompaniment::MSG_OCTAVE_BASS,
+            AccompanimentStyle::OomPah => accompaniment::MSG_OOM_PAH,
+            AccompanimentStyle::Ostinato => accompaniment::MSG_OSTINATO,
+            AccompanimentStyle::PumpingEighths => accompaniment::MSG_PUMPING_EIGHTHS,
+            AccompanimentStyle::RockingBrokenChord => accompaniment::MSG_ROCKING_BROKEN_CHORD,
+            AccompanimentStyle::ShellVoicing => accompaniment::MSG_SHELL_VOICING,
+            AccompanimentStyle::Stride => accompaniment::MSG_STRIDE,
+            AccompanimentStyle::TwoFeel => accompaniment::MSG_TWO_FEEL,
+            AccompanimentStyle::WalkingBass => accompaniment::MSG_WALKING_BASS,
+        }
     }
 }
 
