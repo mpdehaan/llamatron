@@ -25,6 +25,7 @@ use crate::chord_source::{nearest, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::accompaniment::Technique;
+use crate::generators::chords::resolve_degree;
 use crate::generators::parts::{lasting, parts_of, Part};
 use crate::sound::{triad_above, NoteSound, Sound};
 use crate::units::{
@@ -67,6 +68,23 @@ type ChordToHold = (Vec<i64>, i64, Vec<i64>, i64);
 
 /// A way of holding a chord, a fret or none for each string, with how poor it is.
 type ScoredHold = ((i64, Vec<i64>), Vec<Option<i64>>);
+
+/// One note or chord as it sounds: what is played, from when to when.
+#[derive(Clone, Copy)]
+struct Sounding<'s> {
+    played: &'s Sound,
+    start: Rational,
+    end: Rational,
+}
+
+/// A stroke of the bar that falls while a chord sounds: when it falls, its kind, whether it is accented, and the
+/// strings it strikes.
+struct StruckCell<'b> {
+    time: Rational,
+    stroke: &'b str,
+    accent: bool,
+    strings: Vec<NoteSound>,
+}
 
 thread_local! {
     /// The best way to hold each chord, by the strings, the position, the chord's pitch classes and its root, since every
@@ -210,24 +228,7 @@ impl Guitar {
     }
 
     fn shaped(&self, sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
-        let sound = match sound {
-            Sound::Degree { length, number, octave, scale_notes, half_steps } => match scale {
-                None => return Ok(sound.clone()),
-                Some(scale) => Sound::Note(
-                    crate::sound::scale_sound(
-                        scale,
-                        *number,
-                        *scale_notes,
-                        octave * HALF_STEPS_PER_OCTAVE + half_steps,
-                        *length,
-                        None,
-                        false,
-                    )
-                    .map_err(|problem| RenderError::Refused(problem.0))?,
-                ),
-            },
-            other => other.clone(),
-        };
+        let sound = resolve_degree(sound, scale)?;
         if !self.shape {
             return Ok(sound);
         }
@@ -356,12 +357,13 @@ impl Guitar {
             match played {
                 Sound::Note(_) | Sound::Chord { .. } => {
                     let end = time + self.sounding_length(sound, played, length);
-                    let mut strokes = self.strokes_on(played, time, end, place)?;
+                    let sounding = Sounding { played, start: time, end };
+                    let mut strokes = self.strokes_on(sounding, place)?;
                     let pitches = pitches_of(played);
                     if self.approach != Approach::OFF
                         && before.as_ref().is_some_and(|before| *before != pitches)
                     {
-                        strokes = self.approached(played, strokes, time, end)?;
+                        strokes = self.approached(sounding, strokes)?;
                     }
                     before = Some(pitches);
                     events.extend(strokes);
@@ -375,13 +377,8 @@ impl Guitar {
     }
 
     /// A new chord's strokes with the chord first played a fret away for a moment, whatever was struck then struck after.
-    fn approached(
-        &self,
-        played: &Sound,
-        strokes: Vec<Timed>,
-        start: Rational,
-        end: Rational,
-    ) -> Rendered<Vec<Timed>> {
+    fn approached(&self, sounding: Sounding<'_>, strokes: Vec<Timed>) -> Rendered<Vec<Timed>> {
+        let Sounding { played, start, end } = sounding;
         let moment =
             Rational::new(1, APPROACH_DIVISOR).min((end - start) / Rational::whole(HALVES));
         let lands = start + moment;
@@ -428,33 +425,34 @@ impl Guitar {
     }
 
     /// The events of the strokes that fall while one note or chord sounds, from start to end.
-    fn strokes_on(
-        &self,
-        played: &Sound,
-        start: Rational,
-        end: Rational,
-        place: usize,
-    ) -> Rendered<Vec<Timed>> {
+    fn strokes_on(&self, sounding: Sounding<'_>, place: usize) -> Rendered<Vec<Timed>> {
+        let Sounding { played, start, end } = sounding;
         let mut strings = crate::positions::notes_of(played);
         strings.sort_by_key(|note| note.midi);
-        let mut struck: Vec<(Rational, &str, bool, Vec<NoteSound>)> = Vec::new();
+        let mut struck: Vec<StruckCell<'_>> = Vec::new();
         for (time, cell) in self.cells(start, end) {
             let stroke = self.bar[cell].as_str();
             if stroke != Stroke::NOTHING {
-                struck.push((time, stroke, self.accents[cell], self.strings_of(stroke, &strings)?));
+                let strings = self.strings_of(stroke, &strings)?;
+                struck.push(StruckCell { time, stroke, accent: self.accents[cell], strings });
             }
         }
         let any_accent = self.accents.iter().any(|accent| *accent);
         let mut events = Vec::new();
-        for (index, (time, stroke, accent, chosen)) in struck.iter().enumerate() {
-            let following = struck.get(index + 1).map(|(time, ..)| *time).unwrap_or(end);
+        for (index, cell) in struck.iter().enumerate() {
+            let StruckCell { time, stroke, accent, strings: chosen } = cell;
+            let following = struck.get(index + 1).map_or(end, |next| next.time);
             let delays = self.delays(
                 chosen.len(),
                 following - *time,
                 (place * self.bar.len() + index) as i128,
             );
             for (string, (note, delay)) in chosen.iter().zip(delays).enumerate() {
-                let mut stops = self.stops(note, index, &struck, end, following);
+                let mut stops = if self.let_ring {
+                    rung_until(note, &struck[index + 1..], end)
+                } else {
+                    following
+                };
                 if let Some(share) = short_stroke(stroke) {
                     stops = stops.min(*time + self.cell * share);
                 }
@@ -463,8 +461,8 @@ impl Guitar {
                     continue;
                 }
                 let accented = any_accent.then_some(*accent);
-                let share =
-                    stroke_share(stroke, accented, self.fade, string as i64, chosen.len() as i64);
+                let share = stroke_share(stroke, accented)
+                    * fade_share(self.fade, string as i64, chosen.len() as i64);
                 events.push((
                     begins,
                     Event::Struck(softened(
@@ -574,26 +572,13 @@ impl Guitar {
             })
             .collect()
     }
+}
 
-    /// When a struck string stops: with Let ring, when a later stroke strikes its pitch or the chord ends; else at the next.
-    fn stops(
-        &self,
-        note: &NoteSound,
-        index: usize,
-        struck: &[(Rational, &str, bool, Vec<NoteSound>)],
-        end: Rational,
-        following: Rational,
-    ) -> Rational {
-        if !self.let_ring {
-            return following;
-        }
-        for (time, _, _, chosen) in &struck[index + 1..] {
-            if chosen.iter().any(|other| other.midi == note.midi) {
-                return *time;
-            }
-        }
-        end
-    }
+/// When a string left to ring stops: when a later stroke strikes its pitch, or when the chord ends.
+fn rung_until(note: &NoteSound, later: &[StruckCell<'_>], end: Rational) -> Rational {
+    let restruck =
+        later.iter().find(|cell| cell.strings.iter().any(|other| other.midi == note.midi));
+    restruck.map_or(end, |cell| cell.time)
 }
 
 fn pitches_of(played: &Sound) -> Vec<i64> {
@@ -613,15 +598,9 @@ fn softened(note: NoteSound, share: Rational) -> NoteSound {
     NoteSound { velocity: Some(softer), ..note }
 }
 
-/// The share of its velocity a note of a stroke keeps: a mute and an unaccented muted bass quieter, an unaccented stroke
-/// quieter in a bar with accents, and each string after the first faded by a further share of fade.
-fn stroke_share(
-    stroke: &str,
-    accented: Option<bool>,
-    fade: i64,
-    string: i64,
-    count: i64,
-) -> Rational {
+/// The share of its velocity a note of a stroke keeps for the stroke's kind: a mute and an unaccented muted bass
+/// quieter, and an unaccented stroke quieter in a bar with accents.
+fn stroke_share(stroke: &str, accented: Option<bool>) -> Rational {
     let mut share = Rational::whole(1);
     if stroke == Stroke::MUTE {
         share = share * Rational::new(1, MUTE_SHARE_DIVISOR);
@@ -634,12 +613,16 @@ fn stroke_share(
     } else if accented == Some(false) && stroke != Stroke::SQUEAL {
         share = share * Rational::new(kept, of);
     }
-    if fade != 0 && count > 1 {
-        share = share
-            * (Rational::whole(1)
-                - Rational::new((fade * string) as i128, PERCENT * (count as i128 - 1)));
-    }
     share
+}
+
+/// The share of its velocity one string of a stroke keeps, each string after the first faded by a further share of
+/// fade, in percent, across the stroke's count of strings.
+fn fade_share(fade: i64, string: i64, count: i64) -> Rational {
+    if fade == 0 || count <= 1 {
+        return Rational::whole(1);
+    }
+    Rational::whole(1) - Rational::new((fade * string) as i128, PERCENT * (count as i128 - 1))
 }
 
 /// The pitches of the best way to hold a chord, the lowest string first, or none where no string can play any of it.

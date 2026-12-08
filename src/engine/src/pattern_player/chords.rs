@@ -20,7 +20,7 @@ use crate::pattern_player::step_values::{
     scale_type_written, BassAbove, BorrowedScale, StepValues,
 };
 use crate::pattern_player::PatternPlayer;
-use crate::sound::{scale_sound, NoteSound, Sound};
+use crate::sound::{NoteSound, ScaleNote, Sound};
 use crate::tables::DoubledNotes;
 
 /// Where a step's notes sit in its scale: the octave, and the scale notes the step is moved by.
@@ -222,18 +222,11 @@ impl<'a> PatternPlayer<'a> {
         let scale =
             self.scale_at(&asked, effects)?.map_err(|problem| RenderError::Refused(problem.0))?;
         let first = notes[0];
-        let glide = false;
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
-        let bass = scale_sound(
-            &scale,
-            degree + steps,
-            shift,
-            half_steps,
-            first.length,
-            first.velocity,
-            glide,
-        )
-        .map_err(|problem| RenderError::Refused(problem.0))?;
+        let bass = ScaleNote::new(degree + steps, shift, half_steps, first.length)
+            .with_velocity(first.velocity)
+            .sound_in(&scale)
+            .map_err(|problem| RenderError::Refused(problem.0))?;
         let lowest = notes.iter().map(|note| note.midi).min().unwrap_or(bass.midi);
         let Some(bass) = bass.half_step(
             (lowest - 1 - bass.midi).div_euclid(HALF_STEPS_PER_OCTAVE) * HALF_STEPS_PER_OCTAVE,

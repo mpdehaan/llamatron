@@ -15,7 +15,7 @@ use llamatron_strings::texts::visualizers;
 use self::roll::body_width;
 use crate::keybindings::ArrangePage as ArrangeKeys;
 use crate::keys::stepping::{stepped_place, Direction, Step};
-use crate::music::scene_notes::{scene_notes, SceneNote, SceneNotes};
+use crate::music::scene_notes::{scene_notes, SceneNote, SceneNotes, SceneNotesRequest};
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
@@ -288,9 +288,13 @@ impl SceneView {
         if let Some(found) = &self.cached.borrow()[place] {
             return found.clone();
         }
-        let song = app.document.current_song_name();
-        let found = scene_notes(app.document.setlist(), song, self.index, self.written, None)
-            .map(std::rc::Rc::new);
+        let request = SceneNotesRequest {
+            song_name: app.document.current_song_name(),
+            index: self.index,
+            written: self.written,
+            seed: None,
+        };
+        let found = scene_notes(app.document.setlist(), request).map(std::rc::Rc::new);
         self.cached.borrow_mut()[place] = Some(found.clone());
         found
     }

@@ -23,7 +23,7 @@ use std::f64::consts::TAU;
 
 use llamatron_names::visualizer_names;
 
-use super::color::{note_color, Limiter};
+use super::color::{note_color, Brightness, Limiter};
 use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Disc, NumberGrid};
 use super::picture::{Color, Painter, Picture, CHANNELS};
 use super::warp::rotozoomed;
@@ -92,11 +92,13 @@ const PULSE_SHARPNESS: i32 = 6;
 const ENERGY_SWELL: f64 = 0.03;
 /// The limiter: the mean brightness held under, the ceiling no channel passes, how fast the mean may rise and fall, out of
 /// 255 a second, and the most it may lift a dim picture.
-const MEAN_LEVEL: f64 = 70.0;
-const CEILING: i32 = 225;
-const MEAN_RISE_PER_SECOND: f64 = 50.0;
-const MEAN_FALL_PER_SECOND: f64 = 40.0;
-const MOST_GAIN: f64 = 1.5;
+const BRIGHTNESS: Brightness = Brightness {
+    mean_level: 70.0,
+    ceiling: 225,
+    rise_per_second: 50.0,
+    fall_per_second: 40.0,
+    most_gain: 1.5,
+};
 
 /// One track's blob: its energy, rising as its notes play and fading after, what that energy moves toward, and the color
 /// its last note painted.
@@ -128,13 +130,7 @@ impl LavaLamp {
             color: Picture::filled(0, 0, [0; CHANNELS]),
             blobs: BTreeMap::new(),
             motion: 0.0,
-            limiter: Limiter::new(
-                MEAN_LEVEL,
-                CEILING,
-                MEAN_RISE_PER_SECOND,
-                MEAN_FALL_PER_SECOND,
-                MOST_GAIN,
-            ),
+            limiter: Limiter::new(BRIGHTNESS),
         }
     }
 
@@ -212,7 +208,7 @@ impl LavaLamp {
             })
             .collect();
         for ((row, column), amount) in glows {
-            add_color_disc(&mut self.color, row, column, radius, amount);
+            add_color_disc(&mut self.color, Disc { row, column, radius }, amount);
         }
     }
 

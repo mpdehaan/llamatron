@@ -86,32 +86,6 @@ fn disc_kernel(radius: usize) -> Vec<Vec<i32>> {
         .collect()
 }
 
-/// The places a disc of a radius at a place covers inside a grid, each with its weight.
-fn disc_places(
-    rows: usize,
-    columns: usize,
-    row: i64,
-    column: i64,
-    radius: usize,
-) -> Vec<(usize, i32)> {
-    let kernel = disc_kernel(radius);
-    let mut places = Vec::new();
-    for (down, weights) in kernel.iter().enumerate() {
-        let at_row = row - radius as i64 + down as i64;
-        if at_row < 0 || at_row >= rows as i64 {
-            continue;
-        }
-        for (across, weight) in weights.iter().enumerate() {
-            let at_column = column - radius as i64 + across as i64;
-            if at_column < 0 || at_column >= columns as i64 {
-                continue;
-            }
-            places.push((at_row as usize * columns + at_column as usize, *weight));
-        }
-    }
-    places
-}
-
 /// A disc on a grid: the row and column of its middle, and its radius in cells.
 #[derive(Clone, Copy)]
 pub struct Disc {
@@ -120,17 +94,38 @@ pub struct Disc {
     pub radius: usize,
 }
 
+impl Disc {
+    /// The places the disc covers inside a grid of rows and columns, each with its weight.
+    fn places_in(&self, rows: usize, columns: usize) -> Vec<(usize, i32)> {
+        let kernel = disc_kernel(self.radius);
+        let mut places = Vec::new();
+        for (down, weights) in kernel.iter().enumerate() {
+            let at_row = self.row - self.radius as i64 + down as i64;
+            if at_row < 0 || at_row >= rows as i64 {
+                continue;
+            }
+            for (across, weight) in weights.iter().enumerate() {
+                let at_column = self.column - self.radius as i64 + across as i64;
+                if at_column < 0 || at_column >= columns as i64 {
+                    continue;
+                }
+                places.push((at_row as usize * columns + at_column as usize, *weight));
+            }
+        }
+        places
+    }
+}
+
 /// Add a soft disc into a grid, its middle adding amount, clipped at the grid's edges.
 pub fn add_disc(grid: &mut NumberGrid, disc: Disc, amount: i32) {
-    for (place, weight) in disc_places(grid.rows, grid.columns, disc.row, disc.column, disc.radius)
-    {
+    for (place, weight) in disc.places_in(grid.rows, grid.columns) {
         grid.cells[place] += (weight * amount) >> WEIGHT_SHIFT;
     }
 }
 
 /// Add a soft disc of a color into a picture used as a field of color, its middle adding the color's amounts.
-pub fn add_color_disc(picture: &mut Picture, row: i64, column: i64, radius: usize, amount: Color) {
-    for (place, weight) in disc_places(picture.rows, picture.columns, row, column, radius) {
+pub fn add_color_disc(picture: &mut Picture, disc: Disc, amount: Color) {
+    for (place, weight) in disc.places_in(picture.rows, picture.columns) {
         for channel in 0..CHANNELS {
             picture.cells[place][channel] += (weight * amount[channel]) >> WEIGHT_SHIFT;
         }

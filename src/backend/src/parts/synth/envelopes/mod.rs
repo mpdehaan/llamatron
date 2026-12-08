@@ -30,7 +30,6 @@ use llamatron_names::spec;
 use llamatron_strings::marks;
 use rmpv::Value;
 
-use crate::dsp::MAX_VELOCITY;
 use crate::parts::synth::photocell::Cell;
 use crate::parts::{Control, Part, Preset, Setting};
 use crate::protocol::values::{number, word};
@@ -111,20 +110,8 @@ pub enum EnvelopePart {
     },
     /// A photoresistor cell, the vactrol's.
     Photocell(Cell),
-    AcidGate {
-        accent: f64,
-        threshold: f64,
-        sweep: f64,
-        accent_decay: f64,
-        amp_decay: f64,
-        soft_attack: f64,
-        resonance: f64,
-    },
-    ChipSteps {
-        start_level: f64,
-        pace: f64,
-        up: bool,
-    },
+    AcidGate(acid_gate::AcidGate),
+    ChipSteps(chip_steps::ChipSteps),
     ChipFall(chip_fall::ChipFall),
     /// No envelope: a level of nothing throughout, so that Env2 sweeps no filter and Env3 bends no pitch. Env1, the
     /// loudness, never holds it.
@@ -271,7 +258,7 @@ fn spec_number(spec: &Value, key: &str) -> Option<f64> {
 impl EnvelopePart {
     /// Whether the envelope's accent adds a sweep of its own to the filter through Env 2, as the acid gate's does.
     pub fn accents(&self) -> bool {
-        matches!(self, EnvelopePart::AcidGate { .. })
+        matches!(self, EnvelopePart::AcidGate(_))
     }
 
     /// Whether the note's velocity is how hard the envelope is struck, rather than a level applied after it.
@@ -287,23 +274,10 @@ impl EnvelopePart {
         velocity: f64,
         seconds: f64,
     ) -> (EnvelopeState, f64, Option<f64>) {
-        let mut state = EnvelopeState::default();
         match self {
             EnvelopePart::Photocell(cell) => (cell.start(memory, velocity, seconds), 0.0, None),
-            EnvelopePart::AcidGate {
-                accent, threshold, sweep, accent_decay, resonance, ..
-            } => {
-                let accented = (velocity * MAX_VELOCITY).round() >= *threshold;
-                memory.charge *= (-(seconds - memory.charged_at) / CHARGE_SECONDS).exp();
-                memory.charged_at = seconds;
-                state.accented = accented;
-                if !accented {
-                    return (state, 0.0, None);
-                }
-                memory.charge = (memory.charge + CHARGE_STEP * sweep * resonance).min(1.0);
-                (state, ACCENT_DEEPER * accent + memory.charge * ENV_MOD_SHARE, Some(*accent_decay))
-            }
-            _ => (state, 0.0, None),
+            EnvelopePart::AcidGate(gate) => gate.start(memory, velocity, seconds),
+            _ => (EnvelopeState::default(), 0.0, None),
         }
     }
 
@@ -323,12 +297,8 @@ impl EnvelopePart {
                 sid_adsr::sid_level(held, *release_step, state, note)
             }
             EnvelopePart::Photocell(cell) => cell.level(state, note),
-            EnvelopePart::AcidGate { accent, accent_decay, amp_decay, soft_attack, .. } => {
-                acid_gate::acid_level(state, note, *accent, *accent_decay, *amp_decay, *soft_attack)
-            }
-            EnvelopePart::ChipSteps { start_level, pace, up } => {
-                chip_steps::chip_level(state, note, *start_level, *pace, *up)
-            }
+            EnvelopePart::AcidGate(gate) => gate.level(state, note),
+            EnvelopePart::ChipSteps(steps) => steps.level(state, note),
             EnvelopePart::ChipFall(fall) => fall.level(state, note),
             EnvelopePart::Off => 0.0,
         }

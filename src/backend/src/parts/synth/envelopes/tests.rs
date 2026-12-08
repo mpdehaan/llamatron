@@ -21,7 +21,7 @@ fn an_envelope_set_off_holds_at_nothing() {
 use rmpv::Value;
 
 use super::*;
-use crate::dsp::{HALF, MILLISECONDS_A_SECOND};
+use crate::dsp::{HALF, MAX_VELOCITY, MILLISECONDS_A_SECOND};
 
 const CHIP_TOP_LEVEL: f64 = 15.0;
 

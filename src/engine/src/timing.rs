@@ -15,7 +15,7 @@ use llamatron_strings::errors;
 
 use crate::clip::{FinishedClip, Glides};
 use crate::error::{refused, RenderError, Rendered};
-use crate::sound::{scale_sound, NoteSound, Sound};
+use crate::sound::{NoteSound, ScaleNote, Sound};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
 
 /// A down-up strum turns every second chord.
@@ -302,9 +302,8 @@ pub fn degree_note(sound: &Sound, scale: Option<&Scale>) -> Rendered<Option<Note
         return Err(refused(errors::ERR_DEGREE_NUMBER_NEEDS_SCALE, &[(fill::NUMBER, &number)]));
     };
     let moved = octave * HALF_STEPS_PER_OCTAVE + half_steps;
-    let velocity = None;
-    let glide = false;
-    let note = scale_sound(scale, *number, *scale_notes, moved, *length, velocity, glide)
+    let note = ScaleNote::new(*number, *scale_notes, moved, *length)
+        .sound_in(scale)
         .map_err(|problem| RenderError::Refused(problem.0))?;
     Ok(Some(note))
 }

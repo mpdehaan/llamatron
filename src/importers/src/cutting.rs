@@ -267,16 +267,21 @@ pub struct Cutter<'v> {
     clips: std::cell::RefCell<HashMap<(usize, i64, i64), VoiceClip>>,
 }
 
+/// A song as the cutter is given it: its voices, its bar lines, key changes and tempo changes, and the step size it is
+/// read at, the step sizes its clips may take, and the longest a pattern may be.
+pub struct UncutSong<'v> {
+    pub voices: &'v [Voice],
+    pub step_size: Rational,
+    pub clip_step_sizes: &'v [Rational],
+    pub bars: Vec<Rational>,
+    pub keys: Vec<Change<MusicalKey>>,
+    pub tempos: Vec<Change<i64>>,
+    pub longest: Longest,
+}
+
 impl<'v> Cutter<'v> {
-    pub fn new(
-        voices: &'v [Voice],
-        step_size: Rational,
-        clip_step_sizes: &[Rational],
-        bars: Vec<Rational>,
-        keys: Vec<Change<MusicalKey>>,
-        tempos: Vec<Change<i64>>,
-        longest: Longest,
-    ) -> Cutter<'v> {
+    pub fn new(song: UncutSong<'v>) -> Cutter<'v> {
+        let UncutSong { voices, step_size, clip_step_sizes, bars, keys, tempos, longest } = song;
         let mut sizes: Vec<Rational> =
             clip_step_sizes.iter().copied().filter(|size| (*size / step_size).is_whole()).collect();
         if sizes.is_empty() {
@@ -429,12 +434,8 @@ impl<'v> Cutter<'v> {
         let span = SceneSpan { start: first, end: last, step_size: size };
         let found = scene_steps(&self.voices[voice], span, key);
         let (pattern, repeats) = repeated_pattern(&found.steps, &found.gated, &found.lanes);
-        let moved = controls_between_steps(&self.voices[voice], first, last, size, &pattern.1);
-        let error = if moved != 0 {
-            control_error(&self.voices[voice], first, last, size, &found)
-        } else {
-            0
-        };
+        let moved = controls_between_steps(&self.voices[voice], span, &pattern.1);
+        let error = if moved != 0 { control_error(&self.voices[voice], span, &found) } else { 0 };
         VoiceClip { size, found, pattern, repeats, controls_moved: moved, error }
     }
 

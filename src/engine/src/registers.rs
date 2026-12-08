@@ -43,6 +43,21 @@ pub struct Change {
     pub resets: Vec<usize>,
 }
 
+/// What one step does to the song's draws, before its statements read the values: the draws it resets, then those it
+/// takes.
+#[derive(Clone, Debug, Default)]
+pub struct StepDraws {
+    pub resets: Vec<usize>,
+    pub drawn: Vec<usize>,
+}
+
+impl StepDraws {
+    /// Whether the step neither resets nor takes a draw.
+    pub fn is_empty(&self) -> bool {
+        self.resets.is_empty() && self.drawn.is_empty()
+    }
+}
+
 /// A draw as the set holds it: its direction and its slots.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Draw {
@@ -109,42 +124,37 @@ impl DrawPlay {
         if filled.is_empty() {
             return 0;
         }
-        let place = filled[self.next_of(name, filled.len(), &draw.direction, chooser)];
+        let place = filled[self.next_of(name, filled.len(), chooser)];
         self.last[name] = Some(place);
         draw.slots[place].unwrap_or(0)
     }
 
-    fn next_of(
-        &mut self,
-        name: usize,
-        count: usize,
-        direction: &str,
-        chooser: &mut MersenneTwister,
-    ) -> usize {
+    /// The place among a draw's filled slots, of a count, that it takes next, by its direction.
+    fn next_of(&mut self, name: usize, count: usize, chooser: &mut MersenneTwister) -> usize {
+        let DrawPlay { draws, rounds, taken, places, .. } = self;
+        let direction = draws[name].direction.as_str();
         if direction == file_format::DrawDirection::ANY
             || direction == file_format::Direction::RANDOM
         {
             return chooser.randrange_to(count as i128) as usize;
         }
         if direction == file_format::DrawDirection::SERIAL {
-            let mut left = self.rounds[name]
-                .take()
-                .filter(|left| !left.is_empty())
-                .unwrap_or((0..count).collect());
-            let taken = left.remove(chooser.randrange_to(left.len() as i128) as usize);
-            self.rounds[name] = Some(left);
-            return taken;
+            let mut left =
+                rounds[name].take().filter(|left| !left.is_empty()).unwrap_or((0..count).collect());
+            let next = left.remove(chooser.randrange_to(left.len() as i128) as usize);
+            rounds[name] = Some(left);
+            return next;
         }
         if let Some(order) = walk_order(count, direction) {
-            let taken = self.taken[name].unwrap_or(0);
-            self.taken[name] = Some(taken + 1);
-            return order[taken % order.len()];
+            let done = taken[name].unwrap_or(0);
+            taken[name] = Some(done + 1);
+            return order[done % order.len()];
         }
-        let place = match self.places[name] {
+        let place = match places[name] {
             None => 0,
             Some(place) => (place + chosen_move(direction, chooser)).rem_euclid(count as i64),
         };
-        self.places[name] = Some(place);
+        places[name] = Some(place);
         place as usize
     }
 
@@ -338,28 +348,22 @@ impl Registers {
     }
 
     /// Note the draws a step resets and then takes at a time in the scene, just before its statements read the values.
-    pub fn before_statements(
-        &self,
-        time: Rational,
-        drawn: &[usize],
-        resets: &[usize],
-        first: bool,
-    ) {
+    pub fn before_statements(&self, time: Rational, step: &StepDraws, first: bool) {
         let Some(changes) = self.changes() else {
             return;
         };
         changes.borrow_mut().push(Change {
             time,
             place: self.place() - draws_place(first),
-            draws: drawn.to_vec(),
-            resets: resets.to_vec(),
+            draws: step.drawn.clone(),
+            resets: step.resets.clone(),
         });
         if let Registers::Solo { draws, values, chooser, .. } = self {
             if let Some(draws) = draws.borrow_mut().as_mut() {
-                for name in resets {
+                for name in &step.resets {
                     draws.reset(*name);
                 }
-                for name in drawn {
+                for name in &step.drawn {
                     values.borrow_mut()[*name] = draws.draw(*name, &mut chooser.borrow_mut());
                 }
             }

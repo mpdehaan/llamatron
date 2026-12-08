@@ -138,15 +138,22 @@ fn tracks_reading_draws(setlist: &Setlist, song: &Song, index: usize) -> Vec<Str
         .collect()
 }
 
-/// With `written`, the notes come from the patterns alone. Otherwise they are as played. Random
-/// parts differ on each call unless there is a seed.
+/// Which scene's notes are asked for: the song, the scene's index, whether the notes come from the patterns alone or
+/// are as played, and the seed of the random parts, which differ on each call without one.
+#[derive(Clone, Copy)]
+pub struct SceneNotesRequest<'a> {
+    pub song_name: &'a str,
+    pub index: usize,
+    pub written: bool,
+    pub seed: Option<i64>,
+}
+
+/// The notes of a scene of a set, as a request asks for them.
 pub fn scene_notes(
     setlist: &Setlist,
-    song_name: &str,
-    index: usize,
-    written: bool,
-    seed: Option<i64>,
+    request: SceneNotesRequest<'_>,
 ) -> Result<SceneNotes, String> {
+    let SceneNotesRequest { song_name, index, written, seed } = request;
     let unprocessed_set;
     let rendered_set = if written {
         unprocessed_set = Setlist::from_data(&remove_processing(&setlist.to_data()))

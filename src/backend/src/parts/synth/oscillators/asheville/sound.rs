@@ -27,7 +27,7 @@ use crate::dsp::{
     signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, TENTHS_A_CENT, TWICE,
     UNIFORM_VARIANCE_DIVISOR,
 };
-use crate::parts::synth::oscillators::{frequency_of, Moves, OscillatorState};
+use crate::parts::synth::oscillators::{frequency_of, OscillatorState, SampledNote};
 use crate::parts::synth::speeds as lfo_speed;
 use crate::protocol::values::{number, truth, word};
 
@@ -377,7 +377,9 @@ impl Asheville {
     /// How far an oscillator wanders from its tuning at a moment, in cents: Drift's spread, its two slow wanderings on
     /// the instrument's own clock, so that they run on across notes, and its fast jitter; Cold Start's settling and Worn's
     /// mistuning and slip.
-    fn wander(&self, place: usize, pitch: f64, clock: f64, began: f64, jitter: f64) -> f64 {
+    fn wander(&self, place: usize, note: SampledNote, state: &OscillatorState) -> f64 {
+        let (pitch, began, jitter) = (note.pitch, state.began, state.jitter[place]);
+        let clock = began + note.seconds;
         let slow = |which: usize| {
             let rate = DRIFT_RATES[which] * (1.0 + DRIFT_RATE_SPREAD[which] * place as f64);
             (TAU * (rate * clock + self.wander_phases[place][which])).sin()
@@ -405,16 +407,8 @@ impl Asheville {
     /// voice's drift read from when the note began and the voice's own random number, both kept in its state. Each
     /// oscillator's value is kept in the state's sides, from -1 to 1, for the Mod Matrix's Osc 1 to Osc 3 sources.
     #[inline]
-    pub fn sample(
-        &self,
-        state: &mut OscillatorState,
-        pitch: f64,
-        seconds: f64,
-        moves: Moves,
-        rate: f64,
-    ) -> f64 {
-        let began = state.began;
-        let clock = began + seconds;
+    pub fn sample(&self, state: &mut OscillatorState, note: SampledNote) -> f64 {
+        let SampledNote { pitch, moves, rate, .. } = note;
         // The jitter: white noise low-passed near JITTER_HERTZ, scaled so that its spread is one; a uniform draw's
         // spread is 1/sqrt(3), and a one-pole of coefficient p keeps sqrt(p/2) of it.
         let pull = (TAU * JITTER_HERTZ / rate).min(1.0);
@@ -427,7 +421,7 @@ impl Asheville {
         let mut mix = 0.0;
         // Every oscillator runs, sounding or not, so that each can be read by the Mod Matrix.
         for (place, oscillator) in self.oscillators.iter().enumerate() {
-            let wandered = self.wander(place, pitch, clock, began, state.jitter[place]);
+            let wandered = self.wander(place, note, state);
             let tune = if self.snap { snapped(oscillator.cents) } else { oscillator.cents };
             let tuned = pitch
                 + oscillator.range
@@ -515,13 +509,8 @@ mod tests {
         let mut state = OscillatorState::default();
         let mut sides = Vec::new();
         for place in 0..SECOND {
-            let out = asheville.sample(
-                &mut state,
-                crate::dsp::MIDDLE_C,
-                place as f64 / RATE,
-                Moves::default(),
-                RATE,
-            );
+            let note = SampledNote::unmoved(crate::dsp::MIDDLE_C).at(place as f64 / RATE);
+            let out = asheville.sample(&mut state, note);
             assert_eq!(out, 0.0, "nothing heard");
             sides.push(state.sides[OSC3]);
         }
@@ -537,10 +526,7 @@ mod tests {
                 asheville
                     .sample(
                         &mut state,
-                        crate::dsp::MIDDLE_C,
-                        place as f64 / RATE,
-                        Moves::default(),
-                        RATE,
+                        SampledNote::unmoved(crate::dsp::MIDDLE_C).at(place as f64 / RATE),
                     )
                     .abs()
             })
@@ -562,10 +548,7 @@ mod tests {
                 asheville
                     .sample(
                         &mut state,
-                        crate::dsp::MIDDLE_C,
-                        place as f64 / RATE,
-                        Moves::default(),
-                        RATE,
+                        SampledNote::unmoved(crate::dsp::MIDDLE_C).at(place as f64 / RATE),
                     )
                     .abs()
             })
@@ -591,13 +574,8 @@ mod tests {
             let mut state = OscillatorState::default();
             (0..HALF_SECOND)
                 .map(|place| {
-                    asheville.sample(
-                        &mut state,
-                        pitch,
-                        place as f64 / RATE,
-                        Moves::default(),
-                        RATE,
-                    );
+                    asheville
+                        .sample(&mut state, SampledNote::unmoved(pitch).at(place as f64 / RATE));
                     state.sides[OSC3]
                 })
                 .collect::<Vec<_>>()

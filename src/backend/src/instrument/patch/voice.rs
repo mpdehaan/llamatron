@@ -103,12 +103,13 @@ impl Voice {
     /// What a gate reads of this voice's note at a sample: how far into the note, its pitch and level, and the cutoff
     /// moved in octaves.
     #[inline]
-    pub(super) fn gate_note(&self, sample: i64, octaves: f64) -> GateNote {
+    pub(super) fn gate_note(&self, sample: i64, octaves: f64, light: f64) -> GateNote {
         GateNote {
             place: (sample - self.start) as f64,
             pitch: self.gliding_pitch,
             level: self.level,
             octaves,
+            light,
         }
     }
 

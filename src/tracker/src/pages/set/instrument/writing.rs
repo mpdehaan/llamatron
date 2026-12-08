@@ -21,7 +21,7 @@ use super::InstrumentEditor;
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
-use crate::playback::instrument_sound::{ListItemEntry, Sound};
+use crate::playback::instrument_sound::{ListItem, ListItemEntry, PartEntry, Sound};
 use crate::prelude::*;
 use crate::tables::sounds::{described, KIT_ENGINE};
 
@@ -107,20 +107,19 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
         Write::Part(part, name) => Some(sound.with_part_value(part, name, sound_value(value))),
         Write::ListItem(part, number, name) => {
             let list = part_list(sound, part)?;
-            Some(sound.with_list_item(&list, number, name, sound_value(value)))
+            Some(sound.with_list_item(ListItem { list: &list, number }, name, sound_value(value)))
         }
         Write::ListItemEntry(entry) => {
             let list = part_list(sound, entry.part)?;
             let entry = ListItemEntry {
-                list: &list,
-                number: entry.number,
+                item: ListItem { list: &list, number: entry.number },
                 setting: entry.setting,
                 place: entry.index,
             };
             Some(sound.with_list_item_entry(&entry, sound_value(value)))
         }
         Write::ListEntry(part, key, place) => {
-            Some(sound.with_list_entry(part, key, place, sound_value(value)))
+            Some(sound.with_list_entry(PartEntry { part, key, place }, sound_value(value)))
         }
         Write::Item(spec::EFFECTS, number, name)
             if starting_point(sound, number, name, value.as_ref()).is_some() =>
@@ -135,7 +134,7 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
                 }
                 (_, value) => value,
             };
-            Some(sound.with_item(list, number, name, sound_value(value)))
+            Some(sound.with_item_values(list, number, &[(name, sound_value(value))]))
         }
         Write::Setting(_) | Write::Engine | Write::GmSound => None,
     }
@@ -167,7 +166,7 @@ impl InstrumentEditor {
         if let Some(read) = find_cc_change(write, edit, &sound) {
             let control = read.control.clamp(0, MAX_CC_NUMBER);
             let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
-            let changed = sound.with_item(spec::MATRIX, read.number, read.name, value);
+            let changed = sound.with_item_values(spec::MATRIX, read.number, &[(read.name, value)]);
             self.target().write_sound(app, Some(changed));
             return;
         }

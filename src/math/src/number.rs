@@ -25,6 +25,30 @@ const TWO: f64 = 2.0;
 const SMALLEST_PLAIN: f64 = 1e-4;
 const LARGEST_PLAIN: f64 = 1e16;
 
+/// One of +, - and *, as each kind of number does it.
+#[derive(Clone, Copy)]
+struct Arithmetic {
+    whole: fn(i128, i128) -> i128,
+    exact: fn(Rational, Rational) -> Rational,
+    float: fn(f64, f64) -> f64,
+}
+
+const ADDITION: Arithmetic = Arithmetic {
+    whole: |first, second| first + second,
+    exact: |first, second| first + second,
+    float: |first, second| first + second,
+};
+const SUBTRACTION: Arithmetic = Arithmetic {
+    whole: |first, second| first - second,
+    exact: |first, second| first - second,
+    float: |first, second| first - second,
+};
+const MULTIPLICATION: Arithmetic = Arithmetic {
+    whole: |first, second| first * second,
+    exact: |first, second| first * second,
+    float: |first, second| first * second,
+};
+
 /// A number as a file or a setting holds one, kept in the kind it was written in, so that arithmetic on it mixes kinds
 /// as Python's does: a whole number, an exact fraction, or a float.
 #[derive(Clone, Copy, Debug)]
@@ -102,19 +126,16 @@ impl Number {
         Number::Exact(rational)
     }
 
-    fn mixed(
-        self,
-        other: Number,
-        whole: fn(i128, i128) -> i128,
-        exact: fn(Rational, Rational) -> Rational,
-        float: fn(f64, f64) -> f64,
-    ) -> Number {
+    /// The number an operation gives with another, in the kind Python's rules give.
+    fn mixed(self, other: Number, operation: Arithmetic) -> Number {
         match (self, other) {
-            (Number::Whole(first), Number::Whole(second)) => Number::Whole(whole(first, second)),
-            (Number::Float(_), _) | (_, Number::Float(_)) => {
-                Number::Float(float(self.to_float(), other.to_float()))
+            (Number::Whole(first), Number::Whole(second)) => {
+                Number::Whole((operation.whole)(first, second))
             }
-            _ => Number::exact(exact(self.to_rational(), other.to_rational())),
+            (Number::Float(_), _) | (_, Number::Float(_)) => {
+                Number::Float((operation.float)(self.to_float(), other.to_float()))
+            }
+            _ => Number::exact((operation.exact)(self.to_rational(), other.to_rational())),
         }
     }
 }
@@ -146,36 +167,21 @@ impl From<Rational> for Number {
 impl Add for Number {
     type Output = Number;
     fn add(self, other: Number) -> Number {
-        self.mixed(
-            other,
-            |first, second| first + second,
-            |first, second| first + second,
-            |first, second| first + second,
-        )
+        self.mixed(other, ADDITION)
     }
 }
 
 impl Sub for Number {
     type Output = Number;
     fn sub(self, other: Number) -> Number {
-        self.mixed(
-            other,
-            |first, second| first - second,
-            |first, second| first - second,
-            |first, second| first - second,
-        )
+        self.mixed(other, SUBTRACTION)
     }
 }
 
 impl Mul for Number {
     type Output = Number;
     fn mul(self, other: Number) -> Number {
-        self.mixed(
-            other,
-            |first, second| first * second,
-            |first, second| first * second,
-            |first, second| first * second,
-        )
+        self.mixed(other, MULTIPLICATION)
     }
 }
 

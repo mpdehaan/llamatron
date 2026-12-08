@@ -13,7 +13,7 @@ use llamatron_names::fill;
 
 use crate::cutting::{
     auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, Cut, Cutter,
-    Longest,
+    Longest, UncutSong,
 };
 use crate::keys::{key_of_notes, key_of_signature, MusicalKey};
 use crate::reading::{read_midi, Change, MidiContents, MidiPart, PartNote};
@@ -178,15 +178,15 @@ impl MidiImport {
         };
         let longest =
             Longest { steps: choices.longest_pattern, bars: None, bar: bars[1] - bars[0] };
-        let cutter = Cutter::new(
-            &voices,
-            grid,
-            &clip_step_sizes,
-            bars.clone(),
+        let cutter = Cutter::new(UncutSong {
+            voices: &voices,
+            step_size: grid,
+            clip_step_sizes: &clip_step_sizes,
+            bars: bars.clone(),
             keys,
-            contents.tempos.clone(),
+            tempos: contents.tempos.clone(),
             longest,
-        );
+        });
         let cut = cutter.best_cut();
         let writer = SongWriter {
             setlist,

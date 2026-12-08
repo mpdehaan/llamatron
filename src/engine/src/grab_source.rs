@@ -9,7 +9,7 @@ use llamatron_model::values::scale::Scale;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::sound::Sound;
+use crate::sound::{struck_sounds, Sound};
 use crate::timing::degree_note;
 
 pub struct GrabSource {
@@ -19,11 +19,10 @@ pub struct GrabSource {
 impl GrabSource {
     pub fn of(clip: &Clip) -> Rendered<GrabSource> {
         let end = clip.total_length()?;
+        let sounds = clip.resolved_sounds()?;
         let mut onsets = Vec::new();
-        let mut start = Rational::ZERO;
-        for sound in clip.resolved_sounds()? {
-            place_root(&sound, start, end, clip.scale.as_ref(), &mut onsets)?;
-            start = start + sound.place();
+        for (time, sound) in struck_sounds(&sounds, end) {
+            onsets.push((time, root(sound, clip.scale.as_ref())?));
         }
         onsets.sort_by_key(|(time, _)| *time);
         Ok(GrabSource { onsets })
@@ -33,33 +32,6 @@ impl GrabSource {
     pub fn note_at(&self, time: Rational) -> Option<i64> {
         let started = self.onsets.partition_point(|(start, _)| *start <= time);
         (started > 0).then(|| self.onsets[started - 1].1)
-    }
-}
-
-fn place_root(
-    sound: &Sound,
-    start: Rational,
-    end: Rational,
-    scale: Option<&Scale>,
-    onsets: &mut Vec<(Rational, i64)>,
-) -> Rendered<()> {
-    match sound {
-        Sound::Held { sound, .. } => place_root(sound, start, end, scale, onsets),
-        Sound::Phrase { parts, .. } => {
-            let mut start = start;
-            for part in parts {
-                place_root(part, start, end, scale, onsets)?;
-                start = start + part.place();
-            }
-            Ok(())
-        }
-        Sound::Rest(_) => Ok(()),
-        other => {
-            if start < end && !onsets.iter().any(|(time, _)| *time == start) {
-                onsets.push((start, root(other, scale)?));
-            }
-            Ok(())
-        }
     }
 }
 

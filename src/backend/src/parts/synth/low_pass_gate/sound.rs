@@ -68,14 +68,22 @@ pub enum GateTrigger {
     Envelope(usize),
 }
 
-/// What the gate reads of its note at one sample: how many samples into the note, its pitch and level, and the cutoff
-/// moved in octaves.
+/// How hard a note starts on the gate, from 0 to 1, and when, in seconds on the voice clock.
+#[derive(Clone, Copy)]
+pub struct GateStart {
+    pub velocity: f64,
+    pub seconds: f64,
+}
+
+/// What the gate reads of its note at one sample: how many samples into the note, its pitch and level, the cutoff
+/// moved in octaves, and the gate's light from 0 to about 1.
 #[derive(Clone, Copy)]
 pub struct GateNote {
     pub place: f64,
     pub pitch: f64,
     pub level: f64,
     pub octaves: f64,
+    pub light: f64,
 }
 
 /// What one voice's gate keeps: its filter's stages and coefficient, its cell, and the light an envelope has lit it to.
@@ -165,15 +173,9 @@ impl GatePart {
     }
 
     /// Start a note on the gate: its cell struck from what the instrument's gate remembers, its filter left as it was.
-    pub fn start(
-        &self,
-        state: &mut GateState,
-        memory: &mut EnvelopeMemory,
-        velocity: f64,
-        seconds: f64,
-    ) {
+    pub fn start(&self, state: &mut GateState, memory: &mut EnvelopeMemory, start: GateStart) {
         if self.trigger == GateTrigger::Cell {
-            state.cell = self.cell.start(memory, velocity, seconds);
+            state.cell = self.cell.start(memory, start.velocity, start.seconds);
         }
         state.light = 0.0;
     }
@@ -210,9 +212,10 @@ impl GatePart {
         }
     }
 
-    /// One sample through the gate: the sound coming in, the light from 0 to about 1, and the note.
+    /// One sample of the sound coming in through the gate, at its note.
     #[inline]
-    pub fn process(&self, state: &mut GateState, input: f64, light: f64, note: GateNote) -> f64 {
+    pub fn process(&self, state: &mut GateState, input: f64, note: GateNote) -> f64 {
+        let light = note.light;
         let mut source = if self.feeds_oscillator { input } else { 0.0 };
         if self.feeds_ping && note.place >= 0.0 && note.place < self.ping_samples {
             source += PING_LEVEL * note.level;
@@ -285,7 +288,7 @@ mod tests {
         let struck =
             gate(&[(spec::TRIGGER, spec::TRIGGER.into()), (spec::GATE_MODE, spec::VCA.into())]);
         let (mut state, mut memory) = (GateState::default(), EnvelopeMemory::default());
-        struck.start(&mut state, &mut memory, 1.0, 0.0);
+        struck.start(&mut state, &mut memory, GateStart { velocity: 1.0, seconds: 0.0 });
         let mut loudest: f64 = 0.0;
         // A slow cell's hyperbolic fall takes several seconds to go fully dark.
         let seconds = 12.0;
@@ -326,10 +329,10 @@ mod tests {
         let vca = gate(&[(spec::GATE_MODE, spec::VCA.into())]);
         let mut state = GateState::default();
         let (place, middle_c, near) = (1_000.0, 60.0, 1e-3);
-        let note = GateNote { place, pitch: middle_c, level: 1.0, octaves: 0.0 };
         let (dim, bright, signal) = (0.2, 1.0, 0.5);
-        let quiet = vca.process(&mut state, signal, dim, note);
-        let loud = vca.process(&mut state, signal, bright, note);
+        let note = GateNote { place, pitch: middle_c, level: 1.0, octaves: 0.0, light: dim };
+        let quiet = vca.process(&mut state, signal, note);
+        let loud = vca.process(&mut state, signal, GateNote { light: bright, ..note });
         assert!((loud - signal).abs() < near, "{loud}");
         assert!(quiet > 0.0 && quiet < loud);
     }
@@ -352,10 +355,10 @@ mod tests {
                             pitch: middle_c,
                             level: 1.0,
                             octaves: sweep_octaves * sine(sweep_hertz, 1.0, place),
+                            light: OPENED + OPENED * sine(light_hertz, 1.0, place),
                         };
-                        let light = OPENED + OPENED * sine(light_hertz, 1.0, place);
                         let input = saw(note_hertz, level, place);
-                        filtering.process(&mut state, input, light, note)
+                        filtering.process(&mut state, input, note)
                     })
                     .collect::<Vec<f64>>()
             };

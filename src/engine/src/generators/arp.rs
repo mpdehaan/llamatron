@@ -24,6 +24,12 @@ use crate::sound::{along_scale, NoteSound, Sound};
 /// The fewest notes a turn plays, its ends once each and a note between.
 const FEWEST_TURNED: usize = 3;
 
+/// One pass of arpeggiating a clip: its random draws, and the scale its notes move along.
+struct ArpPass<'s> {
+    random: MersenneTwister,
+    scale: Option<&'s Scale>,
+}
+
 pub struct Arp {
     step: Rational,
     order: ArpOrder,
@@ -67,26 +73,26 @@ impl Arp {
     }
 
     pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
-        let mut random = match (self.seed, &self.start_state) {
+        let random = match (self.seed, &self.start_state) {
             (Some(_), Some(state)) => state.clone(),
             (Some(seed), None) => MersenneTwister::new(Seed::Whole(seed)),
             (None, _) => MersenneTwister::unseeded(),
         };
         let original = clip.resolved_sounds()?;
-        let scale = clip.scale.as_ref();
-        let mut positions = self.arpeggiate(&original, &mut random, scale)?;
+        let mut pass = ArpPass { random, scale: clip.scale.as_ref() };
+        let mut positions = self.arpeggiate(&original, &mut pass)?;
         if let Some(wanted) = clip.length {
             let mut total =
                 positions.iter().fold(Rational::ZERO, |total, position| total + position.place());
             while !positions.is_empty() && total < wanted {
-                let more = self.arpeggiate(&original, &mut random, scale)?;
+                let more = self.arpeggiate(&original, &mut pass)?;
                 total = more.iter().fold(total, |total, position| total + position.place());
                 positions.extend(more);
             }
             positions = fit_to_length(&positions, wanted);
         }
         if self.seed.is_some() {
-            *self.end_state.borrow_mut() = Some(random);
+            *self.end_state.borrow_mut() = Some(pass.random);
         }
         Ok(Clip { sounds: positions, time_signature: None, looping: true, ..clip.clone() })
     }
@@ -100,34 +106,27 @@ impl Arp {
         self.offsets.is_some() || self.octave_range > 1
     }
 
-    fn arpeggiate(
-        &self,
-        positions: &[Sound],
-        random: &mut MersenneTwister,
-        scale: Option<&Scale>,
-    ) -> Rendered<Vec<Sound>> {
+    fn arpeggiate(&self, positions: &[Sound], pass: &mut ArpPass<'_>) -> Rendered<Vec<Sound>> {
         let mut result = Vec::new();
         for position in positions {
             match position {
                 Sound::Held { length, sound } => result.push(Sound::phrase(
-                    self.arpeggiate(std::slice::from_ref(sound), random, scale)?,
+                    self.arpeggiate(std::slice::from_ref(sound), pass)?,
                     *length,
                 )),
                 Sound::Phrase { length, parts } => {
-                    result.push(Sound::phrase(self.arpeggiate(parts, random, scale)?, *length));
+                    result.push(Sound::phrase(self.arpeggiate(parts, pass)?, *length));
                 }
                 Sound::Chord { notes, length } => result.extend(self.arpeggiate_chord(
                     &lowest_to_highest(notes),
                     length.unwrap_or(Rational::ZERO),
-                    random,
-                    scale,
+                    pass,
                 )?),
                 Sound::Note(note) if self.plays_single_notes() => {
                     result.extend(self.arpeggiate_chord(
                         std::slice::from_ref(note),
                         note.length.unwrap_or(Rational::ZERO),
-                        random,
-                        scale,
+                        pass,
                     )?);
                 }
                 other => result.push(other.clone()),
@@ -140,8 +139,7 @@ impl Arp {
         &self,
         chord: &[NoteSound],
         length: Rational,
-        random: &mut MersenneTwister,
-        scale: Option<&Scale>,
+        pass: &mut ArpPass<'_>,
     ) -> Rendered<Vec<Sound>> {
         let notes = self.climb(chord)?;
         let pattern = self.pattern(&notes);
@@ -161,9 +159,9 @@ impl Arp {
                 Some(offset) => {
                     let note = match &pattern {
                         Some(pattern) => pattern[index % pattern.len()],
-                        None => *random.choice(&notes),
+                        None => *pass.random.choice(&notes),
                     };
-                    let moved = along_scale(note, offset, scale)
+                    let moved = along_scale(note, offset, pass.scale)
                         .map_err(|problem| RenderError::Refused(problem.0))?;
                     result.push(Sound::Note(NoteSound { length: Some(length), ..moved }));
                     index += 1;

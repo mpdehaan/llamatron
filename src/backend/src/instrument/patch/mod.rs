@@ -43,6 +43,7 @@ use crate::parts::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
 use crate::parts::synth::filters::{FilterMoves, ENVELOPE_OCTAVES};
+use crate::parts::synth::low_pass_gate::GateStart;
 use crate::parts::synth::matrix::{KnobRoute, Moved, Sources};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
@@ -218,12 +219,8 @@ impl Patch {
         }
         for (place, gate) in modular.gates.iter().enumerate() {
             if let Some(gate) = gate {
-                gate.start(
-                    &mut voice.gates[place],
-                    &mut modular.gate_memory[place],
-                    voice.level,
-                    seconds,
-                );
+                let start = GateStart { velocity: voice.level, seconds };
+                gate.start(&mut voice.gates[place], &mut modular.gate_memory[place], start);
             }
         }
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch);
@@ -520,10 +517,10 @@ impl Patch {
                 }
             }
             if let Some(gate) = &modular.gates[FILTER_GATE] {
-                let gate_note = voice.gate_note(sample, moved.cutoff);
                 let light =
                     gate.light(&mut voice.gates[FILTER_GATE], note, &lit_of(&sources.envelopes));
-                wave = gate.process(&mut voice.gates[FILTER_GATE], wave, light, gate_note);
+                let gate_note = voice.gate_note(sample, moved.cutoff, light);
+                wave = gate.process(&mut voice.gates[FILTER_GATE], wave, gate_note);
             } else if modular.filter.is_some() {
                 let env2 = sources.envelopes[ENV2_PLACE];
                 let unfiltered =
@@ -546,10 +543,10 @@ impl Patch {
             };
             let out = match &modular.gates[AMP_GATE] {
                 Some(gate) => {
-                    let gate_note = voice.gate_note(sample, moved.cutoff);
                     let light =
                         gate.light(&mut voice.gates[AMP_GATE], note, &lit_of(&sources.envelopes));
-                    let gated = gate.process(&mut voice.gates[AMP_GATE], wave, light, gate_note);
+                    let gate_note = voice.gate_note(sample, moved.cutoff, light);
+                    let gated = gate.process(&mut voice.gates[AMP_GATE], wave, gate_note);
                     if modular.env1_to_amp {
                         let opening = Opening { level: env1_opening, moved: moved_amp };
                         modular.amp.process(&mut voice.amp, gated, opening)
@@ -873,12 +870,11 @@ struct RightSide<'m> {
 
 /// The right channel through a filter, a gate and an amp like the left's, with memories of their own.
 fn right_stage(modular: &Modular, voice: &mut Voice, side: &RightSide<'_>) -> f64 {
-    let gate_note = voice.gate_note(side.sample, side.moved.cutoff);
     let mut wave = side.wave;
     if let Some(gate) = &modular.gates[FILTER_GATE] {
-        let state = &mut voice.right_gates[FILTER_GATE];
-        let light = gate.light(state, side.note, &side.lit);
-        wave = gate.process(state, wave, light, gate_note);
+        let light = gate.light(&mut voice.right_gates[FILTER_GATE], side.note, &side.lit);
+        let gate_note = voice.gate_note(side.sample, side.moved.cutoff, light);
+        wave = gate.process(&mut voice.right_gates[FILTER_GATE], wave, gate_note);
     } else if let (Some(filter), true) = (&modular.filter, modular.own_filter) {
         let octaves = side.moved.cutoff + cutoff_octaves(modular, voice, side.env2);
         let moves = FilterMoves { octaves, resonance: side.moved.resonance };
@@ -887,9 +883,9 @@ fn right_stage(modular: &Modular, voice: &mut Voice, side: &RightSide<'_>) -> f6
     let Some(gate) = &modular.gates[AMP_GATE] else {
         return modular.voice_amp(&mut voice.right_amp, wave, side.opening);
     };
-    let state = &mut voice.right_gates[AMP_GATE];
-    let light = gate.light(state, side.note, &side.lit);
-    let gated = gate.process(state, wave, light, gate_note);
+    let light = gate.light(&mut voice.right_gates[AMP_GATE], side.note, &side.lit);
+    let gate_note = voice.gate_note(side.sample, side.moved.cutoff, light);
+    let gated = gate.process(&mut voice.right_gates[AMP_GATE], wave, gate_note);
     if modular.env1_to_amp {
         modular.amp.process(&mut voice.right_amp, gated, side.opening)
     } else {

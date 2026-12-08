@@ -154,13 +154,10 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
     if let StepCheck::Gate = check {
         return written_length(value, Rational::whole(MAX_GATE as i128)).map(|_| ());
     }
-    let description = described(row);
-    let lowest = description.and_then(|description| description.lowest).unwrap_or(0);
-    let highest = description.and_then(|description| description.highest).unwrap_or(0);
     if let StepCheck::Octave = check {
-        return octave(value, (lowest, highest));
+        return octave(value, row_bounds(row));
     }
-    match problem_of(check, row, value, drum, (lowest, highest)) {
+    match problem_of(check, row, value, drum) {
         Some(problem) => Err(InvalidValue::new(named(
             errors::ERR_BAD_STEP_VALUE,
             &[
@@ -191,15 +188,16 @@ fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), InvalidValu
     Err(InvalidValue::new(message))
 }
 
-/// What is wrong with a step's value for its row, as the refusal says it, or None where nothing is; the bounds are the
-/// row's lowest and highest number.
-fn problem_of(
-    check: StepCheck,
-    row: &str,
-    value: &Data,
-    drum: bool,
-    (lowest, highest): (i64, i64),
-) -> Option<String> {
+/// A row's lowest and highest number, as its description gives them.
+fn row_bounds(row: &str) -> (i64, i64) {
+    let description = described(row);
+    let lowest = description.and_then(|description| description.lowest).unwrap_or(0);
+    let highest = description.and_then(|description| description.highest).unwrap_or(0);
+    (lowest, highest)
+}
+
+/// What is wrong with a step's value for its row, as the refusal says it, or None where nothing is.
+fn problem_of(check: StepCheck, row: &str, value: &Data, drum: bool) -> Option<String> {
     match check {
         StepCheck::Degree if drum => {
             unless(is_note_letter(value), errors::ERR_NOT_NOTE_LETTER.to_string())
@@ -209,6 +207,7 @@ fn problem_of(
             unless(degree, named(errors::ERR_NOT_DEGREE, &[(fill::LOWEST, MIN_DEGREE.into())]))
         }
         StepCheck::Number => {
+            let (lowest, highest) = row_bounds(row);
             let within = value
                 .as_whole()
                 .is_some_and(|number| (lowest as i128..=highest as i128).contains(&number));

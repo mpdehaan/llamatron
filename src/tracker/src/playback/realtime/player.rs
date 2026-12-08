@@ -22,7 +22,7 @@ use llamatron_math::Rational;
 use llamatron_names::file_format::{FollowAction, LiveResponsiveness};
 
 use crate::playback::realtime::clip_notes::{self, NoteKey};
-use crate::playback::realtime::score::Score;
+use crate::playback::realtime::score::{Replay, Score};
 use crate::playback::realtime::timeline::{
     ClipTag, Playing, CONTROL_CHANGE, NOTE_OFF, PLAY_STARTED, PLAY_STOPPED,
 };
@@ -469,7 +469,8 @@ impl Player {
                 at - self.score.seconds_at(new_scene, whole)
             };
             let tag = self.plays[place].tag.clone();
-            let events = self.score.events_from(new_scene, &new_track, start, &tag, at.max(start));
+            let replay = Replay { start, tag: &tag, after: at.max(start) };
+            let events = self.score.events_from(new_scene, &new_track, replay);
             let scene_seconds = self.score.scene_seconds(new_scene);
             let loops = self.score.loops(new_scene, &new_track);
             let play = &mut self.plays[place];

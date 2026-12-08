@@ -16,10 +16,10 @@ use llamatron_names::{file_format, generator_names};
 use crate::chord_source::ChordSource;
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::generators::chords::follow;
+use crate::generators::chords::{follow, resolve_degree};
 use crate::generators::parts::{parts_of, Part};
 use crate::generators::GeneratorPlace;
-use crate::sound::{scale_sound, Sound};
+use crate::sound::Sound;
 use crate::tune_source::TuneSource;
 use crate::units::HALVES;
 
@@ -213,24 +213,7 @@ impl Musician {
         }
         let mut settled = Vec::new();
         for sound in clip.resolved_sounds()? {
-            settled.push(match (&sound, clip.scale.as_ref()) {
-                (
-                    Sound::Degree { length, number, octave, scale_notes, half_steps },
-                    Some(scale),
-                ) => Sound::Note(
-                    scale_sound(
-                        scale,
-                        *number,
-                        *scale_notes,
-                        octave * HALF_STEPS_PER_OCTAVE + half_steps,
-                        *length,
-                        None,
-                        false,
-                    )
-                    .map_err(|problem| crate::error::RenderError::Refused(problem.0))?,
-                ),
-                _ => sound,
-            });
+            settled.push(resolve_degree(&sound, clip.scale.as_ref())?);
         }
         let mut parts = parts_of(&settled);
         // Each stage plays the parts that are notes as it reaches them, so that a note an earlier stage silenced is a rest to it.

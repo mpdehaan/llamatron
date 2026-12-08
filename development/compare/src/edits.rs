@@ -300,7 +300,7 @@ pub(super) const SCENE_VIEW_SEED: i64 = 7;
 /// Every scene of the first song as Scene View shows it written: its notes, its length, the chord on each beat and the
 /// values it plays with.
 pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data> {
-    use llamatron_tracker::music::scene_notes::{effective_values, scene_notes};
+    use llamatron_tracker::music::scene_notes::{effective_values, scene_notes, SceneNotesRequest};
     let mut results = Vec::new();
     let Some((song_name, _)) = setlist.items(file_format::Section::SONGS).first().cloned() else {
         return results;
@@ -313,8 +313,13 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
             continue;
         };
         let values = effective_data(&effective);
-        let written = true;
-        let shown = match scene_notes(setlist, &song_name, index, written, Some(SCENE_VIEW_SEED)) {
+        let request = SceneNotesRequest {
+            song_name: &song_name,
+            index,
+            written: true,
+            seed: Some(SCENE_VIEW_SEED),
+        };
+        let shown = match scene_notes(setlist, request) {
             Err(_) => Data::List(vec![Data::text(problem_keys::REFUSED), values]),
             Ok(notes) => Data::List(vec![
                 Data::List(note_rows_data(&notes)),

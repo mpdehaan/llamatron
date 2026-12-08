@@ -19,7 +19,7 @@ use crate::fields::field::{Chosen, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge, BoundedNumber};
 use crate::fields::tab_box::TabColumn;
 use crate::music::keyswitches::note_text;
-use crate::playback::instrument_sound::{condition_holds, PartList, Sound};
+use crate::playback::instrument_sound::{condition_holds, ListItem, PartList, Sound};
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
@@ -54,7 +54,8 @@ pub(super) fn voice_name(sound: &Sound, number: usize) -> String {
         return String::new();
     };
     let list = part_list(sound, spec::OSCILLATORS);
-    let given = list.and_then(|list| sound.list_item_name(&list, number, layout.name_key));
+    let given = list
+        .and_then(|list| sound.list_item_name(ListItem { list: &list, number }, layout.name_key));
     let starting = layout.names.get(number - 1).copied();
     given.unwrap_or_else(|| starting.unwrap_or_default().to_string())
 }
@@ -71,7 +72,7 @@ impl ChosenVoice<'_> {
     }
 
     fn value(&self, setting: &Setting) -> Data {
-        self.sound.list_item(&self.list, self.number, setting)
+        self.sound.list_item(ListItem { list: &self.list, number: self.number }, setting)
     }
 
     fn holds(&self, condition: &Condition) -> bool {

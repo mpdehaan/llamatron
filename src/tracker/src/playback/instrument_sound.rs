@@ -236,19 +236,6 @@ impl Sound {
         type_default(&kind, name).map_or(Data::Null, Preset::to_data)
     }
 
-    /// One setting of an item of one of the sound's lists, the LFOs, the effects or the matrix, by its number from 1.
-    pub fn item(&self, list: &str, number: usize, name: &str, defaults: Preset) -> Data {
-        let items = self.value(list);
-        let item = items
-            .as_list()
-            .and_then(|items| items.get(number - 1))
-            .cloned()
-            .unwrap_or(Data::Map(Vec::new()));
-        item.get(name)
-            .cloned()
-            .unwrap_or_else(|| defaults.get(name).map_or(Data::Null, Preset::to_data))
-    }
-
     /// One setting of an effect, by its number from 1: its own, else what its effect starts on where that differs from
     /// every effect's, else every effect's default.
     pub fn effect_setting(&self, number: usize, name: &str) -> Data {
@@ -430,7 +417,8 @@ impl Sound {
 
     /// The sound with one setting of an item of a part's list changed, by its number from 1: each item made to hold
     /// a place before it holds the list's first setting at its default, as an item turned off does.
-    pub fn with_list_item(&self, list: &PartList, number: usize, name: &str, value: Data) -> Data {
+    pub fn with_list_item(&self, item: ListItem<'_>, name: &str, value: Data) -> Data {
+        let ListItem { list, number } = item;
         let mut items = self
             .part_value(list.part, list.key)
             .as_list()
@@ -443,27 +431,27 @@ impl Sound {
         self.with_part_value(list.part, list.key, Data::List(items))
     }
 
-    /// The sound with one number of a setting of an item changed, such as a voice's Decay, by the item's number from 1
-    /// and the number's place from 0.
+    /// The sound with one number of a setting of an item changed, such as a voice's Decay.
     pub fn with_list_item_entry(&self, entry: &ListItemEntry<'_>, value: Data) -> Data {
-        let ListItemEntry { list, number, setting, place } = *entry;
-        let written = self.list_item(list, number, setting);
+        let ListItemEntry { item, setting, place } = *entry;
+        let written = self.list_item(item, setting);
         let mut entries = written.as_list().map_or(Vec::new(), <[Data]>::to_vec);
         if let Some(changed) = entries.get_mut(place) {
             *changed = value;
         }
-        self.with_list_item(list, number, setting.key, Data::List(entries))
+        self.with_list_item(item, setting.key, Data::List(entries))
     }
 
-    /// The name of an item of a part's list, by its number from 1, if a person gave it one.
-    pub fn list_item_name(&self, list: &PartList, number: usize, key: &str) -> Option<String> {
-        let items = self.part_value(list.part, list.key);
-        let item = items.as_list()?.get(number - 1)?;
-        item.get(key)?.as_text()
+    /// The name of an item of a part's list, if a person gave it one.
+    pub fn list_item_name(&self, item: ListItem<'_>, key: &str) -> Option<String> {
+        let items = self.part_value(item.list.part, item.list.key);
+        let found = items.as_list()?.get(item.number - 1)?;
+        found.get(key)?.as_text()
     }
 
-    /// One setting of an item of a part's list, by its number from 1: its own, else the setting's default.
-    pub fn list_item(&self, list: &PartList, number: usize, setting: &Setting) -> Data {
+    /// One setting of an item of a part's list: its own, else the setting's default.
+    pub fn list_item(&self, item: ListItem<'_>, setting: &Setting) -> Data {
+        let ListItem { list, number } = item;
         let items = self.part_value(list.part, list.key);
         let item = items.as_list().and_then(|items| items.get(number - 1));
         item.and_then(|item| item.get(setting.key))
@@ -471,8 +459,8 @@ impl Sound {
             .unwrap_or_else(|| setting.default.to_data())
     }
 
-    /// The sound with one setting of an item of one of its lists changed, the items before it made empty.
-    /// The sound with several settings of an item of one of its lists changed at once, as one edit.
+    /// The sound with settings of an item of one of its lists changed at once, as one edit, the items before it made
+    /// empty.
     pub fn with_item_values(&self, list: &str, number: usize, values: &[(&str, Data)]) -> Data {
         let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
         while items.len() < number {
@@ -484,17 +472,9 @@ impl Sound {
         self.with_value(list, Data::List(items))
     }
 
-    pub fn with_item(&self, list: &str, number: usize, name: &str, value: Data) -> Data {
-        let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
-        while items.len() < number {
-            items.push(Data::Map(Vec::new()));
-        }
-        put(&mut items[number - 1], name, value);
-        self.with_value(list, Data::List(items))
-    }
-
-    /// The sound with one entry of a part's list of numbers changed, by its place from 0; nothing past its end.
-    pub fn with_list_entry(&self, part: &str, key: &str, place: usize, value: Data) -> Data {
+    /// The sound with one entry of a part's list of numbers changed; nothing past its end.
+    pub fn with_list_entry(&self, entry: PartEntry<'_>, value: Data) -> Data {
+        let PartEntry { part, key, place } = entry;
         let mut entries =
             self.part_value(part, key).as_list().map(<[Data]>::to_vec).unwrap_or_default();
         if place < entries.len() {
@@ -504,12 +484,26 @@ impl Sound {
     }
 }
 
-/// One number of a setting of an item of a list: the item's number from 1, and the number's place from 0.
+/// One item of a part's list, by its number from 1.
 #[derive(Clone, Copy)]
-pub struct ListItemEntry<'a> {
+pub struct ListItem<'a> {
     pub list: &'a PartList,
     pub number: usize,
+}
+
+/// One number of a setting of an item of a list, by the number's place from 0.
+#[derive(Clone, Copy)]
+pub struct ListItemEntry<'a> {
+    pub item: ListItem<'a>,
     pub setting: &'static Setting,
+    pub place: usize,
+}
+
+/// One entry of a part's list of numbers, by its place from 0.
+#[derive(Clone, Copy)]
+pub struct PartEntry<'a> {
+    pub part: &'a str,
+    pub key: &'a str,
     pub place: usize,
 }
 

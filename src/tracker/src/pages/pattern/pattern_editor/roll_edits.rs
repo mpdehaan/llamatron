@@ -13,7 +13,7 @@ use llamatron_strings::{errors, messages};
 use super::roll::Roll;
 use super::PatternEditor;
 use crate::dialogs::chord::{ChordChoice, QUALITY_LIST};
-use crate::dialogs::keyswitch::KeyswitchDialog;
+use crate::dialogs::keyswitch::{KeyswitchChoice, KeyswitchDialog};
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::music::keyswitches::{instrument_keyswitches, keyswitch_instrument, note_text};
@@ -365,7 +365,8 @@ impl PatternEditor {
                 pattern.set_value(Row::KEYSWITCH, step, written).map_err(|problem| problem.message)
             });
         });
-        app.show_dialog(Box::new(KeyswitchDialog::new(&title, &said, names, notes, picked, then)));
+        let choice = KeyswitchChoice { title, instrument_text: said, names, notes, picked };
+        app.show_dialog(Box::new(KeyswitchDialog::new(choice, then)));
     }
 
     fn draw_note_at_cursor(&self, app: &mut App, target: &RollEditTarget) {

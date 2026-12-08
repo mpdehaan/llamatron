@@ -97,22 +97,23 @@ impl Energy {
 /// track hits at once, what is shown brightens by at most its rise a second, by a gain of at most its most.
 pub struct Limiter {
     shown: Option<f64>,
-    mean_level: f64,
-    ceiling: i32,
-    rise_per_second: f64,
-    fall_per_second: f64,
-    most_gain: f64,
+    brightness: Brightness,
+}
+
+/// How bright a picture may be shown and how fast that may change: the most its mean brightness may be, the most any
+/// channel may be, how far the mean may rise and fall a second, and the most it may be brightened.
+#[derive(Clone, Copy)]
+pub struct Brightness {
+    pub mean_level: f64,
+    pub ceiling: i32,
+    pub rise_per_second: f64,
+    pub fall_per_second: f64,
+    pub most_gain: f64,
 }
 
 impl Limiter {
-    pub fn new(
-        mean_level: f64,
-        ceiling: i32,
-        rise_per_second: f64,
-        fall_per_second: f64,
-        most_gain: f64,
-    ) -> Limiter {
-        Limiter { shown: None, mean_level, ceiling, rise_per_second, fall_per_second, most_gain }
+    pub fn new(brightness: Brightness) -> Limiter {
+        Limiter { shown: None, brightness }
     }
 
     /// A picture whose mean brightness is held under the level and within the rise and fall allowed over the seconds since
@@ -121,16 +122,16 @@ impl Limiter {
         let channels = (picture.cells.len() * CHANNELS).max(1) as f64;
         let mean =
             picture.cells.iter().flatten().map(|channel| *channel as f64).sum::<f64>() / channels;
-        let mut wanted = mean.min(self.mean_level);
+        let Brightness { mean_level, ceiling, rise_per_second, fall_per_second, most_gain } =
+            self.brightness;
+        let mut wanted = mean.min(mean_level);
         if let Some(shown) = self.shown {
-            wanted = wanted.clamp(
-                shown - self.fall_per_second * seconds,
-                shown + self.rise_per_second * seconds,
-            );
+            wanted =
+                wanted.clamp(shown - fall_per_second * seconds, shown + rise_per_second * seconds);
         }
-        let gain = if mean > 0.0 { (wanted / mean).min(self.most_gain) } else { 1.0 };
+        let gain = if mean > 0.0 { (wanted / mean).min(most_gain) } else { 1.0 };
         for cell in &mut picture.cells {
-            *cell = cell.map(|channel| ((channel as f64 * gain) as i32).clamp(0, self.ceiling));
+            *cell = cell.map(|channel| ((channel as f64 * gain) as i32).clamp(0, ceiling));
         }
         self.shown = Some(mean * gain);
         picture
@@ -146,7 +147,13 @@ mod tests {
     #[test]
     fn the_limiter_never_lets_a_picture_flash() {
         let (mean_level, ceiling, rise, fall, most_gain) = (70.0, 225, 50.0, 40.0, 1.5);
-        let mut limiter = Limiter::new(mean_level, ceiling, rise, fall, most_gain);
+        let mut limiter = Limiter::new(Brightness {
+            mean_level,
+            ceiling,
+            rise_per_second: rise,
+            fall_per_second: fall,
+            most_gain,
+        });
         let frame_seconds = 0.05;
         let (size, dark_level, white) = (4, 10, [CHANNEL_TOP; CHANNELS]);
         let dark = Picture::filled(size, size, [dark_level; CHANNELS]);

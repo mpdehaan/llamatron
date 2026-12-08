@@ -7,8 +7,8 @@
 use llamatron_names::spec;
 
 use crate::parts::synth::oscillators::{
-    blep, frequency_of, number, numbers, read, tables, truth, word, wrapped, Moves, OscillatorPart,
-    OscillatorState, SidWave, Value, FRAMES_PER_SECOND, MOST_STEP, NARROWEST,
+    blep, frequency_of, number, numbers, read, tables, truth, word, wrapped, OscillatorPart,
+    OscillatorState, SampledNote, SidWave, Value, FRAMES_PER_SECOND, MOST_STEP, NARROWEST,
     SID_NOISE_STEPS_PER_CYCLE, TABLE_SIZE, WIDEST,
 };
 
@@ -43,14 +43,8 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
 }
 
 impl OscillatorPart {
-    pub(crate) fn sid_sample(
-        &self,
-        state: &mut OscillatorState,
-        pitch: f64,
-        seconds: f64,
-        moves: Moves,
-        rate: f64,
-    ) -> f64 {
+    pub(crate) fn sid_sample(&self, state: &mut OscillatorState, note: SampledNote) -> f64 {
+        let SampledNote { pitch, seconds, moves, rate } = note;
         let OscillatorPart::Sid {
             wave,
             chip_saw,
@@ -74,14 +68,13 @@ impl OscillatorPart {
         if *sync {
             // A synced wave repeats at its master's period, so the master runs at the note, and the wave heard, reset
             // by it, runs at the note plus the Interval, as the chip's synced oscillator is tuned above its master.
-            let synced = sid_synced(
-                *wave,
-                state,
-                frequency_of(base + interval + moves.interval),
-                frequency,
+            let heard = SyncedWave {
+                wave: *wave,
                 width,
-                rate,
-            );
+                frequency: frequency_of(base + interval + moves.interval),
+                master: frequency,
+            };
+            let synced = sid_synced(state, heard, rate);
             // With Ring on as well, the chip rings the synced wave by its master: the sign flips in the master's
             // second half, whose phase the sync keeps.
             if *ring && state.second_phase >= HALF_CYCLE {
@@ -129,14 +122,18 @@ impl OscillatorPart {
 /// BLEP, a share in this sample and a share in the next, so that a swept sync lead does not alias.
 // After the hard sync of Plaits' VariableShapeOscillator (plaits/dsp/oscillator/variable_shape_oscillator.h) and
 // stmlib's ThisBlepSample and NextBlepSample (stmlib/dsp/polyblep.h), Emilie Gillet, MIT; the implementation is our own.
-pub(crate) fn sid_synced(
-    wave: SidWave,
-    state: &mut OscillatorState,
-    frequency: f64,
-    master: f64,
-    width: f64,
-    rate: f64,
-) -> f64 {
+/// A SID wave hard-synced to the chip's second oscillator: its kind and pulse width, the frequency it runs at, and its
+/// master's, each in cycles a second.
+#[derive(Clone, Copy)]
+pub(crate) struct SyncedWave {
+    pub(crate) wave: SidWave,
+    pub(crate) width: f64,
+    pub(crate) frequency: f64,
+    pub(crate) master: f64,
+}
+
+pub(crate) fn sid_synced(state: &mut OscillatorState, synced: SyncedWave, rate: f64) -> f64 {
+    let SyncedWave { wave, width, frequency, master } = synced;
     let naive = |place: f64| match wave {
         SidWave::Triangle => blep::naive_triangle(place),
         SidWave::Pulse => {
