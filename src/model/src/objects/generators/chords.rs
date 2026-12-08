@@ -47,8 +47,6 @@ pub trait ChordsSettings {
     fn mode_word(&self) -> String;
     /// The Mode; None where its word names no mode.
     fn mode(&self) -> Option<ChordsMode>;
-    /// The track whose chords a Follow progression follows; None where it names none.
-    fn chords_from(&self) -> Option<String>;
     /// Whether it voices each chord nearest the one before; None where it leaves it out.
     fn voice_leading(&self) -> Option<bool>;
     /// The progression's chords, by degree; the first degree alone where it names none.
@@ -100,10 +98,6 @@ impl ChordsSettings for GeneratorSettings {
 
     fn mode(&self) -> Option<ChordsMode> {
         ChordsMode::of_word(&self.mode_word())
-    }
-
-    fn chords_from(&self) -> Option<String> {
-        self.written_text(generator_names::CHORDS_FROM)
     }
 
     fn voice_leading(&self) -> Option<bool> {

@@ -23,6 +23,7 @@ pub mod tune;
 
 use llamatron_description::refusal::Refusal;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{GeneratorSettings, NamedScale};
 use llamatron_model::objects::pattern::Pattern;
@@ -35,8 +36,7 @@ use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::file_format::Section as SetSection;
 use llamatron_names::generator_names::{
-    ACCOMPANIMENT, BACKING_ORGAN, CHORDS_FROM, DRUMMER, LEAD_ORGAN, LOOSENESS, MUSICIAN, PHRASING,
-    TIMING, TUNE_FROM,
+    ACCOMPANIMENT, BACKING_ORGAN, DRUMMER, LEAD_ORGAN, MUSICIAN, PHRASING, TIMING,
 };
 use llamatron_names::spec::{DRIVE_EFFECT, ROTARY};
 use llamatron_names::{fill, spec};
@@ -277,13 +277,19 @@ impl SongWriter<'_> {
         let Some(mut musician) = GeneratorSettings::of_kind(MUSICIAN) else {
             return;
         };
-        musician.set_written(spec::INSTRUMENT, Some(Data::text(member.style.musician)));
-        musician.set_written(TUNE_FROM, Some(Data::text(MSG_WIZARD_TUNE_TRACK)));
+        let player = Some(member.style.musician.to_string());
+        let tune = Some(MSG_WIZARD_TUNE_TRACK.to_string());
+        if musician.set_player_name(player).is_err() || musician.set_tune_from(tune).is_err() {
+            return;
+        }
         for (setting, value) in &member.touch {
             musician.set_written(setting, Some(value.clone()));
         }
         let mut following = musician.clone();
-        following.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
+        let chords = Some(MSG_WIZARD_CHORDS_TRACK.to_string());
+        if following.set_chords_from(chords).is_err() {
+            return;
+        }
         let on_track = match member.style.accompaniment {
             Accompaniment::KeysBand(_) | Accompaniment::Guitar(_) => &musician,
             Accompaniment::AsWritten => &following,
@@ -340,9 +346,14 @@ impl SongWriter<'_> {
         let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
             return;
         };
-        drummer.set_written(spec::INSTRUMENT, Some(Data::text(DRUMMER)));
-        drummer.set_written(TUNE_FROM, Some(Data::text(MSG_WIZARD_TUNE_TRACK)));
-        drummer.set_written(LOOSENESS, Some(Data::whole(DRUMMER_LOOSENESS)));
+        let set_up = [
+            drummer.set_player_name(Some(DRUMMER.to_string())),
+            drummer.set_tune_from(Some(MSG_WIZARD_TUNE_TRACK.to_string())),
+            drummer.set_looseness(Some(DRUMMER_LOOSENESS)),
+        ];
+        if set_up.iter().any(Result::is_err) {
+            return;
+        }
         for track in self.drum_tracks.clone() {
             self.builder
                 .set_track_built_in(track.track_name(), MUSICIAN, &drummer);
@@ -620,7 +631,8 @@ impl SongWriter<'_> {
 fn reading_the_guide(
     (state, mut accompaniment): (State, GeneratorSettings),
 ) -> (State, GeneratorSettings) {
-    accompaniment.set_written(CHORDS_FROM, Some(Data::text(MSG_WIZARD_CHORDS_TRACK)));
+    // The guide track's name is text, which Chords from takes.
+    let _ = accompaniment.set_chords_from(Some(MSG_WIZARD_CHORDS_TRACK.to_string()));
     (state, accompaniment)
 }
 
