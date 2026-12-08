@@ -19,7 +19,6 @@ pub const MSG_REPEAT_MARK: &str = "×{repeat}";
 pub const MSG_CLIP_WITH_MARKS: &str = "{name} {marks}";
 pub const MSG_DETAILS_MORPH: &str = "morph: {pattern}";
 pub const MSG_DETAILS_DIRECTION: &str = "direction: {direction}";
-pub static MSG_DETAILS_DIRECTION_NAMES: &[(&str, &str)] = &[(file_format::Direction::REVERSE_A, "reverse a"), (file_format::Direction::REVERSE_B, "reverse b"), (file_format::Direction::ALTERNATE, file_format::Direction::ALTERNATE), (file_format::Direction::PENDULUM, file_format::Direction::PENDULUM), (file_format::Direction::RANDOM, file_format::Direction::RANDOM), (file_format::Direction::BROWNIAN, file_format::Direction::BROWNIAN), (file_format::Direction::EITHERWAY, file_format::Direction::EITHERWAY)];
 pub const MSG_DETAILS_MARKS_SEPARATOR: &str = " ";
 pub const MSG_DETAILS_CHAIN: &str = "chain: {name}";
 pub const MSG_DETAILS_ADD_CHAIN: &str = "+";

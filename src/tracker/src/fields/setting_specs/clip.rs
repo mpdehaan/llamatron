@@ -4,6 +4,7 @@
 //! Specs for the settings of a clip.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -38,7 +39,7 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
     SettingSpec::hints(ClipField::PatternOrder),
     SettingSpec {
         title: Some(messages::MSG_PLAY_DIRECTION_TITLE),
-        descriptions: Some(labels::MSG_DIRECTION_NAMES),
+        descriptions: Some(StepDirection::description_of),
         absent_text: Some(several_directions_text),
         reset: Some(ResetOption {
             legend: legends::MSG_FROM_PATTERN_WHAT,

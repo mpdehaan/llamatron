@@ -12,6 +12,10 @@ use llamatron_names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use llamatron_strings::labels;
 
 use super::{SetField, Setlist};
+use crate::objects::choices::follow_action::FollowAction;
+use crate::objects::choices::octave_labels::OctaveLabels;
+use crate::objects::choices::visualizer::Visualizer;
+use crate::objects::named_choice::shown_name_of;
 use crate::objects::row_choices::{choice_of, described_choices, described_range, Names};
 
 impl SetField {
@@ -77,7 +81,7 @@ impl SetField {
 fn visualizers(_set: &Setlist, _around: &()) -> Vec<Choice> {
     VISUALIZER_NAMES
         .iter()
-        .map(|name| choice_of(name, Names::Table(labels::MSG_VISUALIZER_MODE_NAMES)))
+        .map(|name| choice_of(name, Names::Named(shown_name_of::<Visualizer>)))
         .collect()
 }
 
@@ -89,11 +93,11 @@ fn step_sizes(_set: &Setlist, _around: &()) -> Vec<Choice> {
 }
 
 fn octave_labels(_set: &Setlist, _around: &()) -> Vec<Choice> {
-    let names = Names::Table(labels::MSG_OCTAVE_LABEL_NAMES);
+    let names = Names::Named(shown_name_of::<OctaveLabels>);
     described_choices(SetField::OctaveLabels.described(), names)
 }
 
 fn follow_actions(_set: &Setlist, _around: &()) -> Vec<Choice> {
-    let names = Names::Table(labels::MSG_FOLLOW_ACTION_NAMES);
+    let names = Names::Named(shown_name_of::<FollowAction>);
     described_choices(SetField::DefaultFollowAction.described(), names)
 }

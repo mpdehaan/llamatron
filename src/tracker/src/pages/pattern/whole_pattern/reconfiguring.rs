@@ -5,13 +5,14 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::file_format::{Section, DIRECTIONS};
 use llamatron_names::{fill, page_names};
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{errors, labels, legends, marks, messages, named};
+use llamatron_strings::{errors, legends, marks, messages, named};
 
 use super::{ask_text, change_pattern, confirm, PatternTarget};
 use crate::dialogs::{typed_length, ChoiceDialog, Pick};
@@ -236,10 +237,7 @@ fn direction_choices() -> Vec<String> {
     let rows: Vec<(String, &str)> = DIRECTIONS
         .iter()
         .map(|name| {
-            let said = labels::MSG_DIRECTION_NAMES
-                .iter()
-                .find(|(each, _)| each == name)
-                .map_or("", |(_, said)| *said);
+            let said = StepDirection::description_of(name).unwrap_or_default();
             (as_words(name), said)
         })
         .collect();

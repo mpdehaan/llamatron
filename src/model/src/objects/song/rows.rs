@@ -14,6 +14,9 @@ use llamatron_names::file_format::{
 use llamatron_strings::labels;
 
 use super::{Song, SongField};
+use crate::objects::choices::live_responsiveness::LiveResponsiveness;
+use crate::objects::choices::visualizer::Visualizer;
+use crate::objects::named_choice::shown_name_of;
 use crate::objects::row_choices::{choice_of, plain_choices, Names};
 use crate::objects::setlist::Setlist;
 use crate::schema::tables::genres::{GENRES, SUBGENRES};
@@ -141,7 +144,7 @@ fn subgenres(song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
 fn responses(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
     listed(
         LIVE_RESPONSIVENESSES,
-        Names::Table(labels::MSG_LIVE_RESPONSIVENESS_NAMES),
+        Names::Named(shown_name_of::<LiveResponsiveness>),
     )
 }
 
@@ -151,8 +154,5 @@ fn tracks(song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
 }
 
 fn visualizers(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
-    listed(
-        VISUALIZER_NAMES,
-        Names::Table(labels::MSG_VISUALIZER_MODE_NAMES),
-    )
+    listed(VISUALIZER_NAMES, Names::Named(shown_name_of::<Visualizer>))
 }

@@ -23,3 +23,8 @@ pub trait NamedChoice: Copy + 'static {
             .find(|value| value.word() == word)
     }
 }
+
+/// The name a word of a closed set shows by; None for a word no value has.
+pub fn shown_name_of<T: NamedChoice>(word: &str) -> Option<&'static str> {
+    T::named(word).map(T::shown_name)
+}

@@ -4,6 +4,7 @@
 //! The objects a set file stores.
 
 pub mod built_ins;
+pub mod choices;
 pub mod clip;
 pub mod fluidsynth_tracks;
 pub mod fracturing;

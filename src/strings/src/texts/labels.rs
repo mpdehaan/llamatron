@@ -10,21 +10,50 @@ pub static DRAW_RESET_ROWS: &[(&str, &str)] = &[("AD", file_format::Row::AD_RESE
 pub static DRAW_VELOCITY_ROWS: &[(&str, &str)] = &[("AD", file_format::Row::AD_VELOCITY), ("BD", file_format::Row::BD_VELOCITY), ("CD", file_format::Row::CD_VELOCITY), ("DD", file_format::Row::DD_VELOCITY), ("ED", file_format::Row::ED_VELOCITY), ("FD", file_format::Row::FD_VELOCITY), ("GD", file_format::Row::GD_VELOCITY), ("HD", file_format::Row::HD_VELOCITY)];
 pub static STATEMENT_ROWS: &[(&str, &[&str])] = &[(file_format::StepStatement::STOP, &[file_format::Row::STOP_C1, file_format::Row::STOP_C2, file_format::Row::STOP_C3, file_format::Row::STOP_C4, file_format::Row::STOP_C5]), (file_format::LfoSetting::RESTART, &[file_format::Row::RESTART_C1, file_format::Row::RESTART_C2, file_format::Row::RESTART_C3, file_format::Row::RESTART_C4, file_format::Row::RESTART_C5]), (file_format::TrackSetting::MUTE, &[file_format::Row::MUTE_C1, file_format::Row::MUTE_C2, file_format::Row::MUTE_C3, file_format::Row::MUTE_C4, file_format::Row::MUTE_C5])];
 /// Each visualizer mode by its name in a file, with its name on screen.
-pub static MSG_VISUALIZER_MODE_NAMES: &[(&str, &str)] = &[
-    (visualizer_names::LAVA_LAMP, "Lava lamp"),
-    (visualizer_names::PIANO_ROLL, "Piano roll"),
-    (visualizer_names::SPECTRUM, "Spectrum"),
-    (visualizer_names::LLAMAS, "Llamas"),
-    (visualizer_names::HYPERCUBE, "Hypercube"),
-    (visualizer_names::PIPES, "Pipes"),
-    (visualizer_names::PLASMA, "Plasma"),
-    (visualizer_names::MAZE, "Maze"),
-    (visualizer_names::MYSTIFY, "Mystify"),
-    (visualizer_names::LASER_LLAMA, "Laser Llama"),
-    (visualizer_names::MANDELBROT, "Mandelbrot"),
-    (visualizer_names::DIGITAL_RAIN, "Digital rain"),
-    (visualizer_names::CYCLE, "Cycle"),
-];
+pub const MSG_WITH_SCENE_ACTION: &str = "With Scene";
+pub const MSG_NEXT_ACTION: &str = "Next";
+pub const MSG_OFF_ACTION: &str = "Off";
+pub const MSG_NEXT_BAR_RESPONSE: &str = "next bar";
+pub const MSG_CLIP_RESTART_RESPONSE: &str = "clip restart";
+pub const MSG_ASAP_RESPONSE: &str = "ASAP";
+pub const MSG_LIVE_OCTAVES: &str = "Live (middle C is C3)";
+pub const MSG_LLAMATRON_OCTAVES: &str = "llamatron (middle C is C5)";
+pub const MSG_FORWARD_ORDER: &str = "forward";
+pub const MSG_REVERSE_A_ORDER: &str = "reverse a";
+pub const MSG_REVERSE_B_ORDER: &str = "reverse b";
+pub const MSG_ALTERNATE_ORDER: &str = "alternate";
+pub const MSG_PENDULUM_ORDER: &str = "pendulum";
+pub const MSG_RANDOM_ORDER: &str = "random";
+pub const MSG_FIRST_THEN_RANDOM_ORDER: &str = "first, then random";
+pub const MSG_FORWARD_DIRECTION: &str = "forward";
+pub const MSG_FORWARD_DIRECTION_SAID: &str = "first step to last";
+pub const MSG_REVERSE_A_DIRECTION: &str = "reverse a";
+pub const MSG_REVERSE_A_DIRECTION_SAID: &str = "step 1, then backward from the last";
+pub const MSG_REVERSE_B_DIRECTION: &str = "reverse b";
+pub const MSG_REVERSE_B_DIRECTION_SAID: &str = "last step to first";
+pub const MSG_ALTERNATE_DIRECTION: &str = "alternate";
+pub const MSG_ALTERNATE_DIRECTION_SAID: &str = "forward, then reverse";
+pub const MSG_PENDULUM_DIRECTION: &str = "pendulum";
+pub const MSG_PENDULUM_DIRECTION_SAID: &str = "forward and back without repeating the ends";
+pub const MSG_RANDOM_DIRECTION: &str = "random";
+pub const MSG_RANDOM_DIRECTION_SAID: &str = "any step";
+pub const MSG_BROWNIAN_DIRECTION: &str = "brownian";
+pub const MSG_BROWNIAN_DIRECTION_SAID: &str = "on 50%, back 25%, stay 25%";
+pub const MSG_EITHERWAY_DIRECTION: &str = "eitherway";
+pub const MSG_EITHERWAY_DIRECTION_SAID: &str = "on or back, 50% each";
+pub const MSG_LAVA_LAMP_VISUALIZER: &str = "Lava lamp";
+pub const MSG_PIANO_ROLL_VISUALIZER: &str = "Piano roll";
+pub const MSG_SPECTRUM_VISUALIZER: &str = "Spectrum";
+pub const MSG_LLAMAS_VISUALIZER: &str = "Llamas";
+pub const MSG_HYPERCUBE_VISUALIZER: &str = "Hypercube";
+pub const MSG_PIPES_VISUALIZER: &str = "Pipes";
+pub const MSG_PLASMA_VISUALIZER: &str = "Plasma";
+pub const MSG_MAZE_VISUALIZER: &str = "Maze";
+pub const MSG_MYSTIFY_VISUALIZER: &str = "Mystify";
+pub const MSG_LASER_LLAMA_VISUALIZER: &str = "Laser Llama";
+pub const MSG_MANDELBROT_VISUALIZER: &str = "Mandelbrot";
+pub const MSG_DIGITAL_RAIN_VISUALIZER: &str = "Digital rain";
+pub const MSG_CYCLE_VISUALIZER: &str = "Cycle";
 pub static MSG_QUIT_BUTTONS: &[&str] = &["Quit without saving", "Save, then Quit", "CANCEL"];
 pub const MSG_OK_BUTTON: &str = "OK";
 pub static MSG_OK_CANCEL_BUTTONS: &[&str] = &["OK", "CANCEL"];
@@ -47,7 +76,6 @@ pub const MSG_PATTERNS_LABEL: &str = "Patterns";
 pub const MSG_PATTERN_ORDER_LABEL: &str = "Pattern order";
 pub const MSG_ADD_PATTERN_TITLE: &str = "Add Pattern";
 pub static MSG_ADD_PATTERN_CHOICES: &[&str] = &["Choose an existing pattern", "New pattern"];
-pub static MSG_PATTERN_ORDER_NAMES: &[(&str, &str)] = &[(file_format::Direction::FORWARD, file_format::Direction::FORWARD), (file_format::Direction::REVERSE_A, "reverse a"), (file_format::Direction::REVERSE_B, "reverse b"), (file_format::Direction::ALTERNATE, file_format::Direction::ALTERNATE), (file_format::Direction::PENDULUM, file_format::Direction::PENDULUM), (file_format::Direction::RANDOM, file_format::Direction::RANDOM), (file_format::PatternOrder::FIRST_THEN_RANDOM, "first, then random")];
 pub const MSG_LOOP_LABEL: &str = "Loop";
 pub const MSG_DIRECTION_LABEL: &str = "Step direction";
 pub const MSG_MORPH_TO_LABEL: &str = "Morph to";
@@ -57,7 +85,6 @@ pub const MSG_LISTEN_LABEL: &str = "Listen";
 pub const MSG_STOP_LISTENING_LABEL: &str = "Stop";
 pub const MSG_FOLLOW_ACTION_LABEL: &str = "Follow action";
 pub const MSG_DEFAULT_FOLLOW_ACTION_LABEL: &str = "Follow action";
-pub static MSG_FOLLOW_ACTION_NAMES: &[(&str, &str)] = &[(file_format::FollowAction::WITH_SCENE, "With Scene"), (file_format::FollowAction::NEXT, "Next"), (file_format::InstrumentKind::OFF, "Off")];
 pub const MSG_LAUNCH_TOGETHER_LABEL: &str = "Launch together";
 pub const MSG_SCENE_SECTION_LABEL: &str = "Section";
 pub const MSG_NO_FILE_CRUMB: &str = "(unsaved)";
@@ -126,7 +153,6 @@ impl Crumb {
     pub const EXPORT: &'static str = "EXPORT";
 }
 
-pub static MSG_DIRECTION_NAMES: &[(&str, &str)] = &[(file_format::Direction::FORWARD, "first step to last"), (file_format::Direction::REVERSE_A, "step 1, then backward from the last"), (file_format::Direction::REVERSE_B, "last step to first"), (file_format::Direction::ALTERNATE, "forward, then reverse"), (file_format::Direction::PENDULUM, "forward and back without repeating the ends"), (file_format::Direction::RANDOM, "any step"), (file_format::Direction::BROWNIAN, "on 50%, back 25%, stay 25%"), (file_format::Direction::EITHERWAY, "on or back, 50% each")];
 pub struct Column;
 
 impl Column {
@@ -176,7 +202,6 @@ pub const MSG_SUBGENRE_LABEL: &str = "Subgenre";
 pub const MSG_LIVE_RESPONSIVENESS_LABEL: &str = "Live response";
 pub const MSG_PREVIEW_INSTRUMENT_LABEL: &str = "Default Preview Instrument";
 pub const MSG_PREVIEW_INSTRUMENT_UNSET: &str = "(Basic)";
-pub static MSG_LIVE_RESPONSIVENESS_NAMES: &[(&str, &str)] = &[(file_format::LiveResponsiveness::NEXT_BAR, "next bar"), (file_format::LiveResponsiveness::CLIP_RESTART, "clip restart"), (file_format::LiveResponsiveness::ASAP, "ASAP")];
 pub const MSG_TITLE_LABEL: &str = "Title";
 pub const MSG_AUTHOR_LABEL: &str = "Author";
 pub const MSG_STEP_SIZE_LABEL: &str = "Step size";
@@ -428,7 +453,6 @@ pub const MSG_GENERAL_HEADING: &str = "General";
 pub const MSG_DEFAULTS_HEADING: &str = "Defaults";
 pub const MSG_HIDE_VISUALIZERS_LABEL: &str = "Hide Visualizers";
 pub const MSG_PROTECTED_LABEL: &str = "Protected";
-pub static MSG_OCTAVE_LABEL_NAMES: &[(&str, &str)] = &[(file_format::OctaveLabels::LIVE, "Live (middle C is C3)"), (file_format::OctaveLabels::LLAMATRON, "llamatron (middle C is C5)")];
 pub const MSG_DESCRIPTION_LABEL: &str = "Description";
 pub const MSG_NOTES_LABEL: &str = "Notes";
 pub static MSG_EXPORT_CATEGORIES: &[&str] = &["Ableton Live set", "MIDI …", "WAV", "PDF …"];
@@ -574,7 +598,7 @@ pub static MSG_MATRIX_SOURCE_NAMES: &[(&str, &str)] = &[(file_format::MatrixSour
 pub static MSG_MATRIX_DESTINATION_NAMES: &[(&str, &str)] = &[(file_format::MatrixSource::NONE, "(none)"), (file_format::MatrixDestination::PITCH, "Osc / Pitch"), (file_format::PartSetting::PULSE_WIDTH, "Osc / Pulse Width"), (file_format::MatrixDestination::DETUNE, "Osc / Detune"), (spec::FINE, "Osc / Fine"), (file_format::PartSetting::INTERVAL, "Osc / Interval"), (spec::LEVEL, "Osc / Level"), (spec::OSC1_PITCH, "Osc 1 / Pitch"), (spec::OSC1_PULSE_WIDTH, "Osc 1 / Pulse Width"), (spec::OSC1_DETUNE, "Osc 1 / Detune"), (spec::OSC1_FINE, "Osc 1 / Fine"), (spec::OSC1_MIX, "Osc 1 / Mix"), (spec::OSC2_PITCH, "Osc 2 / Pitch"), (spec::OSC2_PULSE_WIDTH, "Osc 2 / Pulse Width"), (spec::OSC2_DETUNE, "Osc 2 / Detune"), (spec::OSC2_FINE, "Osc 2 / Fine"), (spec::OSC2_MIX, "Osc 2 / Mix"), (spec::OSC3_PITCH, "Osc 3 / Pitch"), (spec::OSC3_PULSE_WIDTH, "Osc 3 / Pulse Width"), (spec::OSC3_DETUNE, "Osc 3 / Detune"), (spec::OSC3_FINE, "Osc 3 / Fine"), (spec::OSC3_MIX, "Osc 3 / Mix"), (spec::TONE, "Osc / Tone"), (spec::DRIVEN_BY, "Osc / Driven by"), (spec::FOLD_OVER, "Osc / Fold-over"), (spec::BLUR, "Osc / Blur"), (spec::SHRED, "Osc / Shred"), (spec::LOW_PASS, "Osc / Low pass"), (spec::ENVELOPE, "Osc / Envelope"), (spec::ENV_MOD, "Osc / Env Mod"), (spec::OCTAVE_UP, "Osc / Octave up"), (spec::OCTAVE_DOWN, "Osc / Octave down"), (spec::SUB, "Osc / Sub"), (spec::DRIVE, "Osc / Drive"), (spec::HARMONICS, "Osc / Harmonics"), (spec::SPREAD, "Osc / Spread"), (spec::MORPH, "Osc / Morph"), (spec::FOLD, "Osc / Fold"), (spec::ATTACK, "Osc / Attack"), (spec::HOLD, "Osc / Hold"), (spec::DECAY, "Osc / Decay"), (spec::CURVE, "Osc / Curve"), (spec::BEND, "Osc / Bend"), (spec::BEND_TIME, "Osc / Bend time"), (spec::GRAIN, "Osc / Grain"), (file_format::PartSetting::CUTOFF, "Filter / Cutoff"), (file_format::PartSetting::RESONANCE, "Filter / Resonance"), (file_format::MatrixDestination::AMP, "Amp / Level"), (spec::LFO1_RATE, "Mod 1 / Rate"), (spec::LFO2_RATE, "Mod 2 / Rate"), (spec::LFO3_RATE, "Mod 3 / Rate"), (spec::LFO4_RATE, "Mod 4 / Rate"), (spec::LFO1_SLOW, "Mod 1 / A"), (spec::LFO1_SLOWER, "Mod 1 / B"), (spec::LFO2_SLOW, "Mod 2 / A"), (spec::LFO2_SLOWER, "Mod 2 / B"), (spec::LFO3_SLOW, "Mod 3 / A"), (spec::LFO3_SLOWER, "Mod 3 / B"), (spec::LFO4_SLOW, "Mod 4 / A"), (spec::LFO4_SLOWER, "Mod 4 / B"), (spec::FX1_SPEED, "FX 1 / Speed"), (spec::FX2_SPEED, "FX 2 / Speed"), (spec::FX3_SPEED, "FX 3 / Speed"), (spec::FX4_SPEED, "FX 4 / Speed"), (spec::FX1_LOW_BOOST, "FX 1 / Low Boost"), (spec::FX1_LOW_ATTEN, "FX 1 / Low Atten"), (spec::FX1_HIGH_BOOST, "FX 1 / High Boost"), (spec::FX1_BANDWIDTH, "FX 1 / Bandwidth"), (spec::FX1_HIGH_ATTEN, "FX 1 / High Atten"), (spec::FX2_LOW_BOOST, "FX 2 / Low Boost"), (spec::FX2_LOW_ATTEN, "FX 2 / Low Atten"), (spec::FX2_HIGH_BOOST, "FX 2 / High Boost"), (spec::FX2_BANDWIDTH, "FX 2 / Bandwidth"), (spec::FX2_HIGH_ATTEN, "FX 2 / High Atten"), (spec::FX3_LOW_BOOST, "FX 3 / Low Boost"), (spec::FX3_LOW_ATTEN, "FX 3 / Low Atten"), (spec::FX3_HIGH_BOOST, "FX 3 / High Boost"), (spec::FX3_BANDWIDTH, "FX 3 / Bandwidth"), (spec::FX3_HIGH_ATTEN, "FX 3 / High Atten"), (spec::FX4_LOW_BOOST, "FX 4 / Low Boost"), (spec::FX4_LOW_ATTEN, "FX 4 / Low Atten"), (spec::FX4_HIGH_BOOST, "FX 4 / High Boost"), (spec::FX4_BANDWIDTH, "FX 4 / Bandwidth"), (spec::FX4_HIGH_ATTEN, "FX 4 / High Atten"), (spec::FX1_LOW_FREQ, "FX 1 / Low Freq"), (spec::FX1_HIGH_FREQ, "FX 1 / High Freq"), (spec::FX1_SHELF, "FX 1 / Shelf"), (spec::FX1_LOW_GAIN, "FX 1 / Low Gain"), (spec::FX1_HIGH_GAIN, "FX 1 / High Gain"), (spec::FX1_TILT, "FX 1 / Tilt"), (spec::FX1_PIVOT, "FX 1 / Pivot"), (spec::FX2_LOW_FREQ, "FX 2 / Low Freq"), (spec::FX2_HIGH_FREQ, "FX 2 / High Freq"), (spec::FX2_SHELF, "FX 2 / Shelf"), (spec::FX2_LOW_GAIN, "FX 2 / Low Gain"), (spec::FX2_HIGH_GAIN, "FX 2 / High Gain"), (spec::FX2_TILT, "FX 2 / Tilt"), (spec::FX2_PIVOT, "FX 2 / Pivot"), (spec::FX3_LOW_FREQ, "FX 3 / Low Freq"), (spec::FX3_HIGH_FREQ, "FX 3 / High Freq"), (spec::FX3_SHELF, "FX 3 / Shelf"), (spec::FX3_LOW_GAIN, "FX 3 / Low Gain"), (spec::FX3_HIGH_GAIN, "FX 3 / High Gain"), (spec::FX3_TILT, "FX 3 / Tilt"), (spec::FX3_PIVOT, "FX 3 / Pivot"), (spec::FX4_LOW_FREQ, "FX 4 / Low Freq"), (spec::FX4_HIGH_FREQ, "FX 4 / High Freq"), (spec::FX4_SHELF, "FX 4 / Shelf"), (spec::FX4_LOW_GAIN, "FX 4 / Low Gain"), (spec::FX4_HIGH_GAIN, "FX 4 / High Gain"), (spec::FX4_TILT, "FX 4 / Tilt"), (spec::FX4_PIVOT, "FX 4 / Pivot")];
 /// The labels of Asheville's oscillator columns, beneath each column's heading.
 use llamatron_names::{
-    edit_names, file_format, generator_names, label_keys, page_names, spec, visualizer_names,
+    edit_names, file_format, generator_names, label_keys, page_names, spec,
 };
 pub static MSG_LFO_SHOWN_LABELS: &[(&str, &str)] = &[("LFO {number} on", "On"), ("LFO {number} type", "Type"), ("LFO {number} slow", "A"), ("LFO {number} slower", "B"), ("LFO {number} slow speed", "Slow speed"), ("LFO {number} slower speed", "Slower speed"), ("LFO {number} slowest speed", "Slowest speed"), ("LFO {number} sync", "Sync"), ("LFO {number} fade in", "Fade in"), ("LFO {number} division", "Rate"), ("LFO {number} shape", "Shape"), ("LFO {number} speed", "Speed"), ("LFO {number} rate", "Rate"), ("LFO {number} ratio", "Rate"), ("LFO {number} key", "Key"), ("LFO {number} restart", "Restart")];
 pub static MSG_SID_WAVE_NAMES: &[(&str, &str)] = &[(file_format::Waveform::TRIANGLE, "Triangle"), (file_format::AcidWave::SAW, "Saw"), (file_format::Waveform::PULSE, "Pulse"), (file_format::PartSetting::NOISE, "Noise")];

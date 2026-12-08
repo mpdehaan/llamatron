@@ -13,7 +13,7 @@ use llamatron_model::schema::validation::plain_data;
 use llamatron_strings::{labels, marks};
 
 use crate::dialogs::rename::{ask_new_name, ask_rename, SongRename};
-use crate::document::settings::{named_in, sorted_names};
+use crate::document::settings::sorted_names;
 use crate::fields::field::{self, ChoiceField, Edit, NumberField, Steps};
 use crate::fields::field_page::Node;
 use crate::fields::handlers::{OnEdit, OnEvent};
@@ -340,7 +340,11 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         options.extend(choices.iter().map(|each| self.shown_name(each)));
         if let Some(descriptions) = spec.descriptions {
             let mut text = vec![reset.description.to_string()];
-            text.extend(choices.iter().map(|each| named_in(descriptions, each)));
+            text.extend(
+                choices
+                    .iter()
+                    .map(|each| descriptions(each).unwrap_or(each).to_string()),
+            );
             let rows: Vec<(String, String)> = options.into_iter().zip(text).collect();
             options = align_descriptions(&rows);
         }
