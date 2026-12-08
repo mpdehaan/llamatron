@@ -77,7 +77,7 @@ impl Scene {
 
     pub fn to_data(&self) -> Data {
         let mut pairs = self.settings.written_without(&self.names_at_default());
-        if let Some(clip_slots) = &self.clip_slots {
+        if let Some(clip_slots) = self.clip_slots.as_ref().filter(|slots| !slots.is_empty()) {
             pairs.push((
                 Data::text(OBJECT_SCENE_TRACKS),
                 Data::Map(

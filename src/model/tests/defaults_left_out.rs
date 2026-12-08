@@ -2,16 +2,22 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An object saves only what differs from what it plays with nothing written: a setting at its fixed default is left
-//! out, and a setting whose value comes from above when it is left out stays written at any value.
+//! out, a setting whose value comes from above when it is left out stays written at any value, and an empty list is left
+//! out.
 
+use llamatron_model::file::layout::OBJECT_SCENE_TRACKS;
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_names::file_format::{ClipSlotSetting, TrackSetting};
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_names::file_format::{ClipSlotSetting, Section, TrackSetting};
 use llamatron_names::test_names;
 
 const PATTERN: &str = test_names::HOOK;
 const PLAYED_ONCE: i64 = 1;
 const PLAYED_TWICE: i64 = 2;
 const FULL_VELOCITY: i64 = 100;
+const SONG: &str = test_names::DAWN;
+const TEMPO: i64 = 90;
+const FIRST: usize = 0;
 
 #[test]
 fn a_clips_repeat_at_its_default_is_left_out_and_any_other_is_written() {
@@ -29,4 +35,31 @@ fn a_clips_velocity_from_above_stays_written_at_any_value() {
     clip.set_velocity_percent(Some(FULL_VELOCITY))
         .expect("full velocity");
     assert!(clip.to_data().get(TrackSetting::VELOCITY).is_some());
+}
+
+#[test]
+fn an_empty_song_writes_no_empty_lists_and_still_takes_its_first_scene() {
+    let mut set = Setlist::empty().expect("an empty set");
+    set.add_song(SONG, TEMPO).expect("the song");
+    let saved = set.to_data();
+    let song = saved
+        .get(Section::SONGS)
+        .and_then(|songs| songs.get(SONG))
+        .expect("the saved song");
+    assert!(song.get(Section::TRACKS).is_none());
+    assert!(song.get(Section::SCENES).is_none());
+    let mut read = Setlist::from_data(&saved).expect("the set reads back");
+    let held = read.song_mut(SONG).expect("the song read back");
+    held.add_scene(FIRST, test_names::ONE);
+    assert_eq!(held.scenes().len(), 1);
+}
+
+#[test]
+fn a_scene_with_no_clips_writes_no_clip_list() {
+    let mut set = Setlist::empty().expect("an empty set");
+    set.add_song(SONG, TEMPO).expect("the song");
+    let song = set.song_mut(SONG).expect("the song");
+    song.add_scene(FIRST, test_names::ONE);
+    let scene = song.scenes()[FIRST].to_data();
+    assert!(scene.get(OBJECT_SCENE_TRACKS).is_none());
 }
