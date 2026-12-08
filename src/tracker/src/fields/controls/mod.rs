@@ -87,10 +87,6 @@ pub(crate) trait Control: Debug {
         false
     }
 
-    fn space_toggles(&self) -> bool {
-        false
-    }
-
     fn is_open_by_default(&self) -> bool {
         false
     }

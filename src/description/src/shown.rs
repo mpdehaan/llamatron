@@ -25,7 +25,8 @@ impl<O> Locked<O> {
 }
 
 impl<O> Shown<O> {
-    pub fn is_shown(&self, object: &O) -> bool {
+    #[cfg(test)]
+    pub(crate) fn is_shown(&self, object: &O) -> bool {
         match self {
             Shown::Always => true,
             Shown::When(shows) => shows(object),

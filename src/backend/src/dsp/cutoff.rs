@@ -72,7 +72,7 @@ pub fn prewarped(share: f64) -> f64 {
 /// Some work done with this thread's curves the library's tangent and general power, so that a test can hear how far
 /// the quick curves move a sound.
 #[cfg(test)]
-pub fn exactly<T>(work: impl FnOnce() -> T) -> T {
+pub(crate) fn exactly<T>(work: impl FnOnce() -> T) -> T {
     EXACT.with(|exact| exact.set(true));
     let done = work();
     EXACT.with(|exact| exact.set(false));

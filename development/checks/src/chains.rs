@@ -42,12 +42,6 @@ impl Chain {
         let closure = asking.closure.as_deref()?;
         Some(format!("{}({closure})", asking.name))
     }
-
-    /// How many of the chain's steps take a closure, which are the steps that do work.
-    pub fn working_step_count(&self) -> usize {
-        let takes_closure = |step: &&Step| step.closure.is_some();
-        self.steps.iter().filter(takes_closure).count()
-    }
 }
 
 /// What a file's chains are, and the lines of each `let` that holds a half-finished chain.

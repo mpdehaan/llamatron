@@ -227,6 +227,7 @@ impl Widget for KeyGrid {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::area_of;
 
     fn button(name: &str, span: usize, chosen: bool) -> KeyButton {
         KeyButton {
@@ -272,7 +273,7 @@ mod tests {
         assert!(lines.iter().all(|line| line.cell_len() <= size.width));
         let buttons = 4;
         assert_eq!(map.spots().len(), buttons);
-        let wide = map.area_of(0).expect("the wide button is reported");
+        let wide = area_of(&map, 0).expect("the wide button is reported");
         assert_eq!(wide.size.width, size.width);
         let double_corner = Frame::new(Weight::Double).edge(Edge::Top, 0);
         let corner = double_corner.chars().next();

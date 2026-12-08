@@ -17,9 +17,9 @@ use crate::keybindings::{
     PromptDialog as PromptKeys, ValueField as ValueKeys,
 };
 use crate::main::tracker::Tracker;
-use crate::page_core::app::{LARGE_HEIGHT, LARGE_WIDTH};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to, go_to, press, turn_to_tab, Screen};
+use crate::testing::{LARGE_HEIGHT, LARGE_WIDTH};
 
 fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
     for _ in old.chars() {

@@ -57,10 +57,6 @@ impl Control for SectionHeading {
         true
     }
 
-    fn space_toggles(&self) -> bool {
-        true
-    }
-
     fn is_open_by_default(&self) -> bool {
         self.starts_open == StartsOpen::Yes
     }

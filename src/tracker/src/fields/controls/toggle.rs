@@ -47,10 +47,6 @@ impl Control for Toggle {
         Box::new(*self)
     }
 
-    fn space_toggles(&self) -> bool {
-        true
-    }
-
     fn enter(&self) -> Option<Enter> {
         Enter::with_legend(legends::What::TOGGLE)
     }

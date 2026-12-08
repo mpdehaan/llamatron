@@ -20,9 +20,11 @@ pub mod svf;
 pub mod tape_transport;
 
 #[cfg(test)]
-pub mod spectrum;
 #[cfg(test)]
-pub mod testing;
+pub(crate) mod spectrum;
+#[cfg(test)]
+#[cfg(test)]
+pub(crate) mod testing;
 
 use std::f64::consts::TAU;
 

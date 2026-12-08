@@ -17,13 +17,13 @@ const HARMONIC_WIDTH: usize = 2;
 
 /// The stray energy of a second of a steady tone against its harmonics' energy, in decibels: the last `rate` samples
 /// read with one bin a hertz, so that a whole-hertz fundamental's harmonics fall exactly on bins.
-pub fn stray_decibels(samples: &[f32], rate: usize, fundamental: usize) -> f64 {
+pub(crate) fn stray_decibels(samples: &[f32], rate: usize, fundamental: usize) -> f64 {
     stray_decibels_under(samples, rate, fundamental, rate / 2)
 }
 
 /// The stray energy under a frequency, as `stray_decibels` measures it, against all the harmonics' energy: what is
 /// heard of the aliasing, leaving out what falls in the top octave's last few kilohertz.
-pub fn stray_decibels_under(
+pub(crate) fn stray_decibels_under(
     samples: &[f32],
     rate: usize,
     fundamental: usize,
@@ -51,7 +51,12 @@ pub fn stray_decibels_under(
 
 /// The level of one harmonic of a second of a steady tone against the fundamental's, in decibels, read as
 /// `stray_decibels` reads the spectrum.
-pub fn harmonic_decibels(samples: &[f32], rate: usize, fundamental: usize, harmonic: usize) -> f64 {
+pub(crate) fn harmonic_decibels(
+    samples: &[f32],
+    rate: usize,
+    fundamental: usize,
+    harmonic: usize,
+) -> f64 {
     let second = &samples[samples.len() - rate..];
     let mut bins: Vec<Complex<f64>> = second
         .iter()

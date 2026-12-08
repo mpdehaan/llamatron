@@ -14,7 +14,8 @@ pub struct Column<O, C> {
 
 impl<O, C> Column<O, C> {
     /// A column with no heading and one group of rows.
-    pub fn of_rows(rows: Vec<Row<O, C>>) -> Column<O, C> {
+    #[cfg(test)]
+    pub(crate) fn of_rows(rows: Vec<Row<O, C>>) -> Column<O, C> {
         Column {
             heading: None,
             groups: vec![rows],

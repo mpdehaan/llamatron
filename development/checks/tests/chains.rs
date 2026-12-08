@@ -12,7 +12,6 @@ const SAMPLE_READS: &str = "the sample reads";
 /// What the sample's chains start from.
 const TABLE: &str = "TENSIONS";
 const FIELD: &str = "PEDALS";
-const LIST: &str = "WHISTLES";
 /// The questions the sample asks of its table and of its field.
 const TABLE_QUESTION: &str = "find(| (_ , _) | * _ == _)";
 const FIELD_QUESTION: &str = "any(| _ | _ . _ == _)";
@@ -45,14 +44,6 @@ fn a_search_of_a_table_reached_by_a_path_is_named_for_the_table() {
     let found = sample_chains().expect(SAMPLE_READS);
     let question = question_of(&found, FIELD);
     assert_eq!(question.as_deref(), Some(FIELD_QUESTION));
-}
-
-#[test]
-fn only_the_steps_given_a_closure_count_as_working_steps() {
-    let found = sample_chains().expect(SAMPLE_READS);
-    let from_list = found.chains.iter().find(|chain| chain.start == LIST);
-    let working = from_list.map(Chain::working_step_count);
-    assert_eq!(working, Some(1));
 }
 
 #[test]
