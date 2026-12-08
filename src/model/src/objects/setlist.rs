@@ -600,7 +600,7 @@ impl Setlist {
     pub fn to_data(&self) -> Data {
         let mut pairs = self.settings.written_without(&self.names_at_default());
         for section in &self.sections {
-            if let Some(items) = &section.items {
+            if let Some(items) = section.items.as_ref().filter(|items| !items.is_empty()) {
                 pairs.push((
                     Data::text(section.section),
                     Data::Map(

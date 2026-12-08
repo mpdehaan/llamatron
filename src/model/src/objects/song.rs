@@ -415,12 +415,10 @@ impl Song {
         tracks.insert(at, (track.name.to_string(), made));
     }
 
-    /// Puts a new scene of no clips at a place among the scenes, under a name; a song whose file holds no list of scenes
-    /// is left as it is.
+    /// Puts a new scene of no clips at a place among the scenes, under a name.
     pub fn add_scene(&mut self, index: usize, name: &str) {
-        if let Some(scenes) = self.scenes.as_mut() {
-            scenes.insert(index.min(scenes.len()), Scene::named(name));
-        }
+        let scenes = self.scenes.get_or_insert_with(Vec::new);
+        scenes.insert(index.min(scenes.len()), Scene::named(name));
     }
 
     /// Puts a copy of a scene, its clips with it, right after it under a new name.
@@ -627,7 +625,7 @@ impl Song {
 
     pub fn to_data(&self) -> Data {
         let mut pairs = self.settings.written_without(&self.names_at_default());
-        if let Some(draws) = &self.draws {
+        if let Some(draws) = self.draws.as_ref().filter(|draws| !draws.is_empty()) {
             pairs.push((
                 Data::text(Section::DRAWS),
                 Data::Map(
@@ -638,7 +636,7 @@ impl Song {
                 ),
             ));
         }
-        if let Some(tracks) = &self.tracks {
+        if let Some(tracks) = self.tracks.as_ref().filter(|tracks| !tracks.is_empty()) {
             pairs.push((
                 Data::text(Section::TRACKS),
                 Data::Map(
@@ -649,7 +647,7 @@ impl Song {
                 ),
             ));
         }
-        if let Some(scenes) = &self.scenes {
+        if let Some(scenes) = self.scenes.as_ref().filter(|scenes| !scenes.is_empty()) {
             pairs.push((
                 Data::text(Section::SCENES),
                 Data::List(scenes.iter().map(Scene::to_data).collect()),
