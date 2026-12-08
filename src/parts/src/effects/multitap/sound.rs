@@ -12,7 +12,7 @@
 
 use std::f64::consts::PI;
 
-use llamatron_names::{fill, name_templates, spec};
+use llamatron_names::{fill, spec};
 use llamatron_strings::named;
 use rmpv::Value;
 
@@ -149,7 +149,7 @@ fn feedback_tap(spec: &Value) -> usize {
 fn read_tap(tap: &mut Tap, spec: &Value, place: usize, synced: bool) {
     let key = |name: &str| {
         named(
-            name_templates::TAP_SETTING,
+            crate::names::name_templates::TAP_SETTING,
             &[(fill::NUMBER, (place + 1).into()), (fill::NAME, name.into())],
         )
     };

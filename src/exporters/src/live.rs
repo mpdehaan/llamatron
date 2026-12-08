@@ -15,7 +15,7 @@ use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::file::names::yaml_words;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::{characters, fill, name_templates};
+use llamatron_names::{characters, fill};
 use llamatron_strings::{errors, named};
 
 use crate::midi::file_row_starts;
@@ -464,7 +464,7 @@ fn first_free_id(tracks: &[Element]) -> i64 {
 fn name_track(track: &mut Element, column: &GridColumn, number: usize) -> Rendered<()> {
     let shown = if column.name.is_empty() {
         named(
-            name_templates::LIVE_UNNAMED_TRACK,
+            crate::names::name_templates::LIVE_UNNAMED_TRACK,
             &[(fill::NUMBER, (number + 1).to_string().into())],
         )
     } else {
@@ -564,7 +564,7 @@ fn set_loop(element: &mut Element, clip: &FinishedClip, clip_beats: &str) -> Ren
     ];
     for (setting, value) in loop_settings {
         let path = named(
-            name_templates::LIVE_LOOP_SETTING,
+            crate::names::name_templates::LIVE_LOOP_SETTING,
             &[(fill::SETTING, setting.to_string().into())],
         );
         set_value(element, &path, value)?;

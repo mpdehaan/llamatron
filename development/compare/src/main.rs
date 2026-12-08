@@ -16,6 +16,7 @@ mod headroom;
 mod import;
 mod key_walk;
 mod layout_checks;
+mod names;
 mod players;
 mod renders;
 mod screen_names;

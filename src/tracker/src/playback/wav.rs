@@ -24,7 +24,7 @@ use llamatron_names::midi::{
 use llamatron_names::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
-use llamatron_names::{command_names, file_format, name_templates, page_names, wire};
+use llamatron_names::{command_names, file_format, page_names, wire};
 use llamatron_parts::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use llamatron_strings::errors;
 
@@ -250,7 +250,7 @@ impl Scratch {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |since| since.as_nanos());
         let folder = std::env::temp_dir().join(named(
-            name_templates::WAV_SCRATCH_FOLDER,
+            crate::names::name_templates::WAV_SCRATCH_FOLDER,
             &[
                 (fill::PROCESS, (std::process::id()).to_string().into()),
                 (fill::STAMP, (stamp).to_string().into()),

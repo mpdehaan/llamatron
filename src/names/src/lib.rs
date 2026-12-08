@@ -18,7 +18,6 @@ pub mod keys;
 pub mod label_keys;
 pub mod midi;
 pub mod morph_styles;
-pub mod name_templates;
 pub mod page_names;
 pub mod pairs;
 pub mod problem_keys;

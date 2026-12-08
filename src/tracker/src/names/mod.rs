@@ -4,4 +4,5 @@
 //! The names this crate's modules share, each group in a file of its own.
 
 pub mod environment;
+pub mod name_templates;
 pub mod svg;

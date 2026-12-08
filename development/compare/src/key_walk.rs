@@ -5,7 +5,7 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
-use llamatron_names::{characters, fill, keys, name_templates, style_names};
+use llamatron_names::{characters, fill, keys, style_names};
 use llamatron_strings::{cli, named};
 use llamatron_tracker::document::Document;
 use llamatron_tracker::keybindings::ListCursor as SearchKeys;
@@ -188,7 +188,7 @@ pub(super) fn inert_bindings(explored: &[Explored]) -> Vec<String> {
             if does_nothing(&screens, &place.keys, keys) {
                 let path = place.keys.join(characters::SPACE.to_string().as_str());
                 found.push(named(
-                    name_templates::TOUR_INERT_BINDING,
+                    crate::names::name_templates::TOUR_INERT_BINDING,
                     &[
                         (fill::PAGE, place.page.as_str().into()),
                         (fill::KEYS, path.as_str().into()),
@@ -316,7 +316,7 @@ impl Walker<'_> {
     /// The places one worker reaches, by the keys of each, in a copy of the set of its own.
     fn reach_all(&self, worker: usize, paths: &[Vec<String>]) -> Vec<(Vec<String>, Reached)> {
         let folder = named(
-            name_templates::TOUR_WALKER_FOLDER,
+            crate::names::name_templates::TOUR_WALKER_FOLDER,
             &[(fill::NUMBER, worker.to_string().into())],
         );
         let copy = self.folder.join(folder).join(self.name);
@@ -525,7 +525,7 @@ fn page_bindings(tracker: &Tracker) -> Vec<(String, Vec<String>)> {
             continue;
         }
         let shown = named(
-            name_templates::TOUR_BINDING,
+            crate::names::name_templates::TOUR_BINDING,
             &[
                 (fill::KEY, item.label.as_str().into()),
                 (fill::WHAT, item.what.as_str().into()),

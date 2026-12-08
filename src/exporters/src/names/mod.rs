@@ -5,4 +5,5 @@
 
 pub mod export_kinds;
 pub(crate) mod live_xml;
+pub mod name_templates;
 pub(crate) mod xml_entities;

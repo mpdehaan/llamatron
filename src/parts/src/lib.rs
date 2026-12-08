@@ -14,6 +14,7 @@ use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 pub mod drums;
 pub mod dsp;
 pub mod effects;
+pub(crate) mod names;
 pub mod registry;
 pub mod synth;
 pub mod values;
