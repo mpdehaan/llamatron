@@ -197,6 +197,12 @@ impl SettingsTarget for TheSet {
     fn exists(&self, _document: &Document) -> bool {
         true
     }
+
+    fn row_facts(&self, document: &Document, setting: SetField) -> Option<RowFacts> {
+        let row = setting.row()?;
+        let set = document.setlist();
+        Some(RowFacts::of(&row, set, &(), &set.with_settings_only()))
+    }
 }
 
 impl SettingsTarget for ScaleRef {
@@ -378,7 +384,12 @@ impl SettingsTarget for SceneRef {
             set: document.setlist(),
             song,
         };
-        Some(RowFacts::of(&row, scene, &around))
+        Some(RowFacts::of(
+            &row,
+            scene,
+            &around,
+            &scene.with_settings_only(),
+        ))
     }
 }
 
@@ -431,7 +442,7 @@ impl SettingsTarget for ClipRef {
             scene: self.scene,
             track: &self.track,
         };
-        Some(RowFacts::of(&row, clip, &around))
+        Some(RowFacts::of(&row, clip, &around, clip))
     }
 }
 

@@ -23,8 +23,14 @@ pub struct RowFacts {
 }
 
 impl RowFacts {
-    /// The facts of an object's row, the object standing where its context says.
-    pub fn of<O: Clone + 'static, C>(row: &Row<O, C>, object: &O, context: &C) -> RowFacts {
+    /// The facts of an object's row, the object standing where its context says, its default worked out on a copy of
+    /// its own settings alone.
+    pub fn of<O: Clone + 'static, C>(
+        row: &Row<O, C>,
+        object: &O,
+        context: &C,
+        settings_only: &O,
+    ) -> RowFacts {
         let choices = row
             .allowed
             .is_one_of()
@@ -32,7 +38,7 @@ impl RowFacts {
         RowFacts {
             label: row.label,
             choices,
-            default: played_left_out(row, object),
+            default: played_left_out(row, settings_only),
             above: row
                 .above
                 .as_ref()

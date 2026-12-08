@@ -861,13 +861,19 @@ impl SceneField {
 }
 
 impl Scene {
+    /// A copy holding only the scene's own settings, none of what it holds under it, for working out what
+    /// its settings play: no setting's default depends on what it holds.
+    pub fn with_settings_only(&self) -> Scene {
+        Scene {
+            settings: self.settings.clone(),
+            clip_slots: None,
+        }
+    }
+
     /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
     /// its settings alone, whose defaults its children do not change.
     fn names_at_default(&self) -> Vec<&'static str> {
-        let settings_only = Scene {
-            settings: self.settings.clone(),
-            clip_slots: None,
-        };
+        let settings_only = self.with_settings_only();
         EVERY_FIELD
             .iter()
             .filter(|field| field.value().is_at_default(&settings_only))
