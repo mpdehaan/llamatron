@@ -11,13 +11,12 @@
 use std::collections::HashMap;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::file::data::Data;
-use llamatron_model::schema::validation::{time_length, TimeLength};
-use llamatron_names::{file_format, generator_names, name_templates};
+use llamatron_model::objects::generators::drift::{drift_at_defaults, DriftPath, DriftSettings};
+use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::schema::validation::TimeLength;
+use llamatron_names::{file_format, name_templates};
 
-/// The steps a drift takes from A to B where it names none; a pendulum's swing there and back, two lengths; and a
-/// chance's hundred percent.
-const DEFAULT_STEPS_TO_B: i128 = 16;
+/// A pendulum's swing there and back, two lengths; and a chance's hundred percent.
 const THERE_AND_BACK: i128 = 2;
 const CHANCE_PERCENT: f64 = 100.0;
 /// The two ways a brownian drift steps at a trigger.
@@ -66,43 +65,17 @@ struct Overrides {
     b: Option<String>,
 }
 
-/// How a drift moves between A and B from trigger to trigger.
-enum DriftPath {
-    Forward,
-    Loop,
-    Pendulum,
-    Brownian,
-}
-
-impl DriftPath {
-    /// The path a drift's Direction names; any word that is none of the others is brownian.
-    fn named(direction: &str) -> DriftPath {
-        match direction {
-            file_format::Direction::FORWARD => DriftPath::Forward,
-            file_format::DriftDirection::LOOP => DriftPath::Loop,
-            file_format::Direction::PENDULUM => DriftPath::Pendulum,
-            _ => DriftPath::Brownian,
-        }
-    }
-}
-
 /// A drift's settings as a set writes them, or none for a drift the set does not hold.
 #[derive(Clone, Copy)]
 struct DriftWritten<'d> {
-    settings: Option<&'d Data>,
+    settings: &'d GeneratorSettings,
     bar: Rational,
 }
 
 impl DriftWritten<'_> {
-    fn written(&self, setting: &str) -> Option<&Data> {
-        let value = self.settings?.get(setting)?;
-        (!value.is_null()).then_some(value)
-    }
-
     /// How long one of the drift's triggers lasts, a bar where it says nothing.
     fn every(&self) -> Rational {
-        let every = self.written(generator_names::EVERY);
-        match every.and_then(|every| time_length(every).ok()) {
+        match self.settings.every() {
             Some(TimeLength::Bars(count)) => self.bar * Rational::whole(count as i128),
             Some(TimeLength::Length(length)) => length,
             None => self.bar,
@@ -110,42 +83,23 @@ impl DriftWritten<'_> {
     }
 
     fn steps_to_b(&self) -> i128 {
-        let steps = self.written(generator_names::STEPS_TO_B);
-        let steps = steps.and_then(Data::as_whole);
-        steps
-            .filter(|steps| *steps != 0)
-            .unwrap_or(DEFAULT_STEPS_TO_B)
+        self.settings.steps_to_b()
     }
 
     fn path(&self) -> DriftPath {
-        match self.written(file_format::ClipSlotSetting::DIRECTION) {
-            Some(direction) => DriftPath::named(&direction.as_written()),
-            None => DriftPath::Forward,
-        }
-    }
-
-    fn version(&self, letter: &str, value: &str) -> Option<&Data> {
-        self.written(&format!("{letter}_{value}"))
+        self.settings.path()
     }
 
     /// A drifting number's two versions, nothing where one is not written.
     fn versions(&self, value: &str) -> Versions {
-        let a = self.version(file_format::DriftVersion::A, value);
-        let b = self.version(file_format::DriftVersion::B, value);
-        Versions {
-            a: a.and_then(Data::as_whole).unwrap_or(0),
-            b: b.and_then(Data::as_whole).unwrap_or(0),
-        }
+        let (a, b) = self.settings.version_numbers(value);
+        Versions { a, b }
     }
 
     /// A scale's or a root's two versions.
     fn overrides(&self, value: &str) -> Overrides {
-        let a = self.version(file_format::DriftVersion::A, value);
-        let b = self.version(file_format::DriftVersion::B, value);
-        Overrides {
-            a: a.map(Data::as_written),
-            b: b.map(Data::as_written),
-        }
+        let (a, b) = self.settings.version_texts(value);
+        Overrides { a, b }
     }
 }
 
@@ -285,17 +239,24 @@ fn overridden(
 pub struct DriftPlay {
     seed: Option<i64>,
     bar: Rational,
-    settings: HashMap<String, Data>,
+    settings: HashMap<String, GeneratorSettings>,
+    /// The drift a clip hears that the set does not hold: every setting at its default.
+    at_defaults: GeneratorSettings,
     /// The drifts heard so far, each read from its settings the first time a clip hears it.
     drifts: HashMap<String, Drift>,
 }
 
 impl DriftPlay {
-    pub fn new(seed: Option<i64>, bar: Rational, settings: HashMap<String, Data>) -> DriftPlay {
+    pub fn new(
+        seed: Option<i64>,
+        bar: Rational,
+        settings: HashMap<String, GeneratorSettings>,
+    ) -> DriftPlay {
         DriftPlay {
             seed,
             bar,
             settings,
+            at_defaults: drift_at_defaults(),
             drifts: HashMap::new(),
         }
     }
@@ -303,7 +264,7 @@ impl DriftPlay {
     /// A drift's settings as the set writes them, or none for a drift the set does not hold.
     fn written(&self, name: &str) -> DriftWritten<'_> {
         DriftWritten {
-            settings: self.settings.get(name),
+            settings: self.settings.get(name).unwrap_or(&self.at_defaults),
             bar: self.bar,
         }
     }

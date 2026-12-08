@@ -21,6 +21,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::hocket::HocketSettings;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
@@ -147,12 +148,12 @@ pub struct ClipAt<'s, 'a> {
 }
 
 /// Every drift of a set, by its name, with its settings.
-fn drift_settings(setlist: &Setlist) -> HashMap<String, Data> {
+fn drift_settings(setlist: &Setlist) -> HashMap<String, GeneratorSettings> {
     setlist
         .items(generator_names::DRIFTS)
         .iter()
         .filter_map(|(name, item)| match item {
-            Item::Generator(settings) => Some((name.clone(), settings.to_data())),
+            Item::Generator(settings) => Some((name.clone(), settings.clone())),
             _ => None,
         })
         .collect()
