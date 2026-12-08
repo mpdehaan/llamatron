@@ -47,9 +47,6 @@ path = "src/unused_items.rs"
 name = "check-object-privacy"
 path = "src/object_privacy.rs"
 
-[[bin]]
-name = "audit-chains"
-path = "src/audit_chains.rs"
 
 [dependencies]
 llamatron-names = { path = "../../src/names" }

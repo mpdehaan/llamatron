@@ -14,9 +14,6 @@ use syn::{Expr, ExprMethodCall, Local, Member};
 use crate::rename_only::NAME_MARK;
 use crate::rust_names::{self, KEYWORDS};
 
-/// What joins a chain's step names where they are shown.
-const STEP_JOINER: &str = " . ";
-
 /// One step of a chain: the method called, and the shape of the closure it is given, where it is given one.
 pub struct Step {
     /// The method's name.
@@ -36,12 +33,6 @@ pub struct Chain {
 }
 
 impl Chain {
-    /// The chain's step names in order, joined.
-    pub fn step_names(&self) -> String {
-        let names: Vec<&str> = self.steps.iter().map(|step| step.name.as_str()).collect();
-        names.join(STEP_JOINER)
-    }
-
     /// The question the chain asks: its first step that searches or tests, with its closure's shape.
     pub fn question(&self) -> Option<String> {
         let asking = self

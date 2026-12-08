@@ -92,25 +92,7 @@ flowchart TD
     importers["importers"]
     wizard["wizard"]
     tracker["tracker"]
-    chains["chains"]
     compare["compare"]
-    song_analyzer["song-analyzer"]
-    wizard_preview["wizard-preview"]
-    wizard_preview --> math
-    wizard_preview --> model
-    wizard_preview --> names
-    wizard_preview --> strings
-    wizard_preview --> tracker
-    wizard_preview --> wizard
-    song_analyzer --> engine
-    song_analyzer --> exporters
-    song_analyzer --> importers
-    song_analyzer --> math
-    song_analyzer --> model
-    song_analyzer --> names
-    song_analyzer --> strings
-    song_analyzer --> tracker
-    song_analyzer --> wizard
     compare --> backend
     compare --> engine
     compare --> exporters
@@ -120,12 +102,6 @@ flowchart TD
     compare --> names
     compare --> strings
     compare --> tracker
-    chains --> importers
-    chains --> math
-    chains --> model
-    chains --> names
-    chains --> strings
-    chains --> tracker
     tracker --> backend
     tracker --> description
     tracker --> engine
@@ -178,17 +154,14 @@ flowchart TD
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next. | `change_pull`, `hook_measures`, `numeral`, `tune` |
 | strings | `src/strings/` | Every text llamatron shows or raises, in `texts/`, a module for each way a text is used, and `fill`, which fills a text's blanks by name. | `fill`, `generator_texts`, `shown`, `spoken`, `texts` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `daemon`, `drums`, `dsp`, `engine`, `fluid`, `instrument`, `mixers`, `parts`, `protocol`, `registry`, `sender` |
-| description | `src/description/` | How an object describes what can be edited of it, for any front end to draw: its tabs, each a list of bands stacked top to bottom, each band a list of columns side by side, each column an optional heading and groups of rows with a gap between groups. | `allowed`, `band`, `column`, `control`, `plain`, `refusal`, `row`, `shown`, `tab`, `value` |
+| description | `src/description/` | How an object describes what can be edited of it, for any front end to draw: its tabs, each a list of bands stacked top to bottom, each band a list of columns side by side, each column an optional heading and groups of rows with a gap between groups. | `above`, `allowed`, `band`, `column`, `control`, `format`, `plain`, `refusal`, `row`, `shown`, `tab`, `value` |
 | model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `file`, `fundamentals`, `objects`, `schema`, `values` |
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
 | wizard | `src/wizard/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `chorus_methods`, `chorus_tune`, `composition`, `contrast`, `draws`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `key_choice`, `last_chorus`, `main_idea`, `melody`, `own_chords`, `pre_chorus_styles`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `song_tunes`, `subgenre`, `swing`, `touch`, `verse_tune`, `writing` |
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
-| chains | `development/chains/` | llamatron-chains: the Markov chains of one or more scores, Humdrum **kern or MIDI, printed as JSON. | `chains`, `dump`, `figures`, `kern`, `midi`, `motion`, `names`, `texts` |
 | compare | `development/compare/` | llamatron-compare: what llamatron makes of a set, printed for development/scripts/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shots`, `steps`, `tour`, `workspace` |
-| song-analyzer | `development/song_analyzer/` | Measures songs as they are heard, section by section, and prints a report of each (WIZ-60.34). | `grid`, `heard`, `measures`, `names`, `pitch`, `report`, `roles` |
-| wizard-preview | `development/wizard_preview/` | Writes a set of songs the song wizard makes, one for each of a few seeds, each subgenre's to a set of its own in `output/previews/song_wizard_design/`, so that they can be opened and heard before the wizard's page exists. | `chorus_trial`, `names` |
 <!-- end of the generated diagram -->
 
 ### The Set
@@ -277,8 +250,7 @@ for each section. The music theory crate holds the rules of music the
 wizard reads, such as chords as Roman numerals, and knows nothing of the
 wizard. The tracker's song wizard page (`src/tracker/src/pages/wizard/`)
 keeps a person's choices until Apply, shows the chart written from them, and
-adds the song to the set as one undo step; `make wizard-preview` writes made
-songs into a set for listening.
+adds the song to the set as one undo step.
 
 ### The Interface
 

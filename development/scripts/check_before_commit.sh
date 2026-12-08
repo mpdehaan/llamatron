@@ -95,9 +95,6 @@ if [ -n "$changed" ]; then
         case "$path" in
             src/*|development/compare/*) test_scope='--workspace' ;;
             examples/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-tests" ;;
-            development/song_analyzer/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-song-analyzer" ;;
-            development/wizard_preview/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-wizard-preview" ;;
-            development/chains/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-chains" ;;
             development/checks/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-checks" ;;
         esac
     done

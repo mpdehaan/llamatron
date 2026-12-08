@@ -75,7 +75,6 @@ src/target/release/check-touched-functions [FILE ...]          # each function t
 src/target/release/check-shared-keys [FILE]                    # each binding of the key table, or of the file, that repeats another class's keys, legend name and word; the commit check runs it
 src/target/release/check-unused-items [FILE ...]               # each public constant, static, function, type or trait of the Rust, or of the files named, that no code names, macros and format strings counted; the commit check runs it
 src/target/release/check-object-privacy [FILE ...]             # each public door of a model object that reads or writes a setting by its name, and each use of such a door outside the model, outside the objects and files it lists as not yet moved, from each file's syntax tree; the commit check runs it
-make audit-chains                                              # every chain of iterator steps in the Rust, counted by the question it asks, by what it starts from and by its steps, with each let holding a half-finished chain; an audit that reports and refuses nothing
 .venv/bin/python development/scripts/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
 .venv/bin/python development/scripts/check_shell_command.py   # B4 and B8 before every shell command Claude runs, from .claude/settings.json's hook (with --stop, B8 as Claude stops): refuses a test or clippy run while the built program is older than the code, and a build, check, format, fix or commit chained with another command, a write into the repository from the shell, and an inline script that writes files
                                                  #   the change can affect and the Python tests;
@@ -90,34 +89,7 @@ make audit-chains                                              # every chain of 
                                                  #   development/comparisons/screens/ and committed, which --baseline retakes after a change the
                                                  #   user agreed and each run shrinks as stops come to match; the answers are one file of checksums,
                                                  #   a set's steps under its name, with each set's rendered notes whole beside it; --print FILE prints the step's answer for one file
-make answer-change STEP=player SET=examples/learning/08_tie.yml   # development/scripts/show_answer_change.sh: how the working tree's answer for a step on a set differs from the last commit's, line by line,
-                                                 #   for an answer stored as a checksum: builds the last commit's llamatron in /tmp/claude/llamatron/answer_change
 make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
-make chains SCORE=output/corpus/joplin/kern/entertainer.krn   # development/chains (llamatron-chains): the Markov chains of one or more
-                                                 #   Humdrum **kern or MIDI scores, their counts added, printed as JSON, windows inline:
-                                                 #   each melody note a figure (chord numeral, degree, length, step), seven families of
-                                                 #   its aspects, widths 3 to 10; --figures prints the figures a bar a line instead, for
-                                                 #   checking a reading (.claude/notes/music_theory/SONG_ANALYSIS.md)
-make melodic-motion                              # development/chains, --motion: every listed collection of output/corpus/ read once
-                                                 #   (the fugues left out), each movement's melody the top staff's highest note, bars
-                                                 #   of block or broken chords left out; three tables of how the melodies move (moves
-                                                 #   by size, what follows a step and a leap, phrase endings and resolutions), each
-                                                 #   collection's opening themes apart from the rest, by composer, period and in all;
-                                                 #   nothing of one score kept
-make wizard-preview SEEDS="5 6 7"                # development/wizard_preview (llamatron-wizard-preview): a set of songs the song wizard
-                                                 #   makes, one for each seed (1 to 4 where none is named), each subgenre's set written to
-                                                 #   output/previews/song_wizard_design/, for listening before the wizard's page exists
-make chorus-trial SUBGENRE=funk                  # development/wizard_preview: one song of a subgenre (sunshine where none is named) whose
-                                                 #   scenes are each an eight-bar chorus over the same chords, by one of the competing
-                                                 #   ways of writing it on one of three seeds or by the wizard's own writer, over the
-                                                 #   drums, the bass and the guide's held chords, shuffled; written to
-                                                 #   output/previews/song_wizard_design/chorus_trial.yml, its key to
-                                                 #   /tmp/claude/llamatron/demos/chorus_trial_key.txt (WIZ-60.27)
-make analyze SET=examples/by_genre/blues/intersection_pact.yml PARTS=1   # development/scripts/analyze_songs.sh, running
-                                                 #   development/song_analyzer (llamatron-song-analyzer): each song measured as heard,
-                                                 #   section by section (mud, crowding, chords, the hook, distances between sections,
-                                                 #   who plays where), each table with its legend; every wizard subgenre's songs when no
-                                                 #   set is named (WIZ-60.34)
 make loc                                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 make shots                                       # development/scripts/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each

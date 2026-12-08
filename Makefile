@@ -14,7 +14,7 @@ STEPS := load layout migrate save edits pattern_edits render timeline player mid
 # The sets whose walk between them reaches every kind of page, for the key map.
 WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml,src/tests/data/pages/kits.yml
 
-.PHONY: help setup check-tools build run test test-release check audit-chains melodic-motion answer-change compare compare-all compare-tool shots site docs \
+.PHONY: help setup check-tools build run test test-release check compare compare-all compare-tool shots site docs \
 	serve-docs keymap diagrams diagram-commit sweep loc clean on-main bump bump-now push-main publish push
 
 help:  ## list the targets
@@ -41,14 +41,8 @@ test-release:  ## every crate's tests, in the release build the push holds
 check:  ## the commit check: lints, tests and the comparisons of the exports
 	development/scripts/check_before_commit.sh
 
-audit-chains:  ## list the program's iterator chains by what each asks, to find the functions they want (S6)
-	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-checks --bin audit-chains
-
 compare: compare-tool  ## one comparison with the frozen answers, STEP= such as render
 	.venv/bin/python development/scripts/compare_llamatron.py $(STEP)
-
-answer-change:  ## how an answer differs from the last commit's, line by line, STEP= and SET= such as examples/learning/08_tie.yml
-	sh development/scripts/show_answer_change.sh $(STEP) $(SET)
 
 compare-%: compare-tool
 	.venv/bin/python development/scripts/compare_llamatron.py $* > /dev/null
@@ -57,21 +51,6 @@ compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push ru
 
 compare-tool:  ## build the comparer the screenshots and the key map are taken with
 	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-compare
-
-chains:  ## print the Markov chains of one or more scores as JSON, SCORE= such as output/corpus/joplin/kern/entertainer.krn
-	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-chains -- $(SCORE)
-
-melodic-motion:  ## print how the corpus's melodies step, leap, turn back and end, by composer, period and in all
-	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-chains -- --motion output/corpus
-
-wizard-preview:  ## write songs the song wizard makes to output/previews/song_wizard_design/, SEEDS= such as 5 6 7
-	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-wizard-preview -- $(SEEDS)
-
-chorus-trial:  ## write the chorus trial, one song whose scenes are each a chorus by one way of writing it, to output/previews/song_wizard_design/, SUBGENRE= such as funk
-	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-wizard-preview -- choruses $(SUBGENRE)
-
-analyze:  ## measure songs section by section: SET= a set, every wizard subgenre's songs when none; PARTS=1 adds each section's parts
-	development/scripts/analyze_songs.sh $(if $(PARTS),--parts) $(SET)
 
 shots: compare-tool  ## retake the screenshots, print what changed in each, and commit those that changed
 	development/scripts/retake_screenshots.sh
