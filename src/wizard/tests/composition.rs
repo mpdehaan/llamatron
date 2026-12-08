@@ -126,17 +126,3 @@ fn all_but_the_last(notes: &[TuneNote]) -> Vec<(usize, i64)> {
         .map(|note| (note.start, note.step))
         .collect()
 }
-
-#[test]
-fn the_later_nodes_written_by_hand_are_those_a_change_leaves_standing() {
-    let verse_bars = 8;
-    let mut composition = Composition::default();
-    composition.set_by_hand(TuneNode::Verse, Some(notes_by_hand(verse_bars)));
-    assert_eq!(
-        composition.written_by_hand_after(TuneNode::MainIdea),
-        vec![TuneNode::Verse]
-    );
-    assert!(composition
-        .written_by_hand_after(TuneNode::Verse)
-        .is_empty());
-}

@@ -9,7 +9,7 @@ use llamatron_music_theory::numeral::{Numeral, I, IV, V, VI};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::units::PAIR;
 use llamatron_wizard::chorus_methods::lines::{LINES, LINE_TICKS};
-use llamatron_wizard::chorus_methods::{Method, METHODS};
+use llamatron_wizard::chorus_methods::Method;
 
 const SEEDS: [i128; 2] = [1, 17];
 /// A chorus's chords, a bar each: two loops of I, V, vi and IV.
@@ -42,6 +42,15 @@ fn leap_turning(three: &[TuneNote]) -> Option<bool> {
     let in_one_line = before.start / LINE_TICKS == after.start / LINE_TICKS;
     (in_one_line && first.abs() >= leap).then_some(second != 0 && second.signum() != first.signum())
 }
+
+/// Every way of writing a chorus.
+const METHODS: [Method; 5] = [
+    Method::MotifAndOperations,
+    Method::SkeletonThenDecoration,
+    Method::ListenerExpectation,
+    Method::StockFigures,
+    Method::WordsFirst,
+];
 
 #[test]
 fn a_chorus_drawn_from_expectation_turns_back_after_most_leaps_but_not_all() {

@@ -26,9 +26,6 @@ use crate::song_kind::SongKind;
 use crate::swing::Swing;
 use crate::verse_tune::Thread;
 
-/// The bars of a phrase: every chord loop is a whole number of phrases, four bars in most styles and twelve in the
-/// blues.
-pub const LOOP_BARS: usize = 4;
 /// The eighth notes of a bar in four, the grid of a drum bar and of every one-bar way of playing.
 pub const EIGHTHS_IN_A_BAR: usize = 8;
 /// The ticks of a bar in four, the grid a tune's notes are counted on.

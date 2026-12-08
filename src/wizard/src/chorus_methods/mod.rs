@@ -44,14 +44,6 @@ pub enum Method {
     WordsFirst,
 }
 
-pub const METHODS: [Method; 5] = [
-    Method::MotifAndOperations,
-    Method::SkeletonThenDecoration,
-    Method::ListenerExpectation,
-    Method::StockFigures,
-    Method::WordsFirst,
-];
-
 impl Method {
     /// The chorus's tune over its chords, a bar each, its free choices drawn from the generator.
     pub fn chorus(self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {

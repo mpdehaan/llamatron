@@ -76,15 +76,4 @@ impl<T> Shares<T> {
         let place = drawn.first().copied().unwrap_or(0);
         Some(&allowed[place].value)
     }
-
-    /// How many equally likely choices the list is worth.
-    pub fn effective_number(&self) -> f64 {
-        let total: f64 = self.entries.iter().map(|share| share.weight).sum();
-        let squares: f64 = self
-            .entries
-            .iter()
-            .map(|share| (share.weight / total) * (share.weight / total))
-            .sum();
-        1.0 / squares
-    }
 }
