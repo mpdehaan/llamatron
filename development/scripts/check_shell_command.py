@@ -49,7 +49,7 @@ ALONE = (
     re.compile(r"\bcheck_before_commit\.sh\b"),
     re.compile(r"\bcommit\.sh\b"),
     re.compile(r"\bcargo (build|fmt|fix|clippy)\b"),
-    re.compile(r"\bmake (build|check|push)\b"),
+    re.compile(r"\bmake (-f Makefile\.dev )?(build|check|push)\b"),
     re.compile(r"\bgit commit\b"),
 )
 # What may stand beside one of them: moving to the folder it runs in, and saying how it ended or reading what it wrote.

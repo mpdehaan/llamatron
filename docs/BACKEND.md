@@ -153,10 +153,10 @@ through the same voices and safety guard into a file.
 
 `.claude/rules/RUST.md` has the rules the code follows. In short:
 
-- `make check` formats the code, lints it with every warning an error, and
+- `make -f Makefile.dev check` formats the code, lints it with every warning an error, and
   runs the tests.
 - Nothing in the audio thread may allocate, lock or block.
 - `unsafe` is used only where the engine calls the operating system or
   FluidSynth's library. Each use has a comment that says why it is sound.
 - Each module's tests are at its end, in `mod tests`. Run them with
-  `make test`.
+  `make -f Makefile.dev test`.

@@ -6,18 +6,18 @@ How llamatron is checked: what to run, and how each check works. The
 ## Running the Checks
 
 ```
-make check                                                     # everything a change can affect, before a commit
-make test                                                      # the Rust's own tests
-make compare STEP=render                                       # one comparison step
+make -f Makefile.dev check                                                     # everything a change can affect, before a commit
+make -f Makefile.dev test                                                      # the Rust's own tests
+make -f Makefile.dev compare STEP=render                                       # one comparison step
 src/target/release/llamatron-compare explore SET               # a walk of the program on a set
 ```
 
-`make check` first runs the checks that take seconds, then rustfmt and
+`make -f Makefile.dev check` first runs the checks that take seconds, then rustfmt and
 clippy, every test and a build of its own side by side, then the comparisons
 of the exports the changed crates can affect, side by side on that build. Its
 build is as optimized as the release but quick to rebuild; `make build` always
-makes the full release, and `make push` tests it. It prints each step's time,
-slowest first, and its exit code says whether everything passed. `make push`
+makes the full release, and `make -f Makefile.dev push` tests it. It prints each step's time,
+slowest first, and its exit code says whether everything passed. `make -f Makefile.dev push`
 runs every check, whatever changed, before any push, with the screens'
 comparison, the crash sweep, the screenshots and the architecture diagram.
 
@@ -50,7 +50,7 @@ sounds, so that no part or page decides by another part's name.
 
 llamatron replaced a Python program, and it is still held to that program's
 last answers, frozen before the Python retired, in
-`development/py_legacy/frozen_test_data/`. `make compare STEP=...` puts
+`development/py_legacy/frozen_test_data/`. `make -f Makefile.dev compare STEP=...` puts
 every example set and test set through one step and compares what llamatron
 makes with what the Python made of the same file:
 
@@ -95,9 +95,9 @@ reach it, so no place sees what another did, and the places a step deeper are
 reached side by side. On four sets it reaches about 26,000 places on 43 pages
 in about 20 seconds.
 
-The push runs it as the crash sweep (`make sweep`): a key that panics anywhere
+The push runs it as the crash sweep (`make -f Makefile.dev sweep`): a key that panics anywhere
 fails the push, with the keys that reach it. The same walk writes
-`.claude/reference/KEYMAP.md` (`make keymap`).
+`.claude/reference/KEYMAP.md` (`make -f Makefile.dev keymap`).
 
 ## Screenshots
 

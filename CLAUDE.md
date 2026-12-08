@@ -52,7 +52,7 @@ The rules broken most. Each is given in full at its id.
 | 4 | A reply that asks MUST have its header from `date`, numbered questions, and the open list last. | `A1`, `A4`, `A8` |
 | 5 | Claude MUST commit code, examples or tools only after the check exits 0, in a step of its own, through `development/scripts/commit.sh`, with each file named. | `T1`, `B3` |
 | 6 | Claude MUST run `sh build.sh` after every change that reaches the program, and MUST NOT read anything from an older build. | `B8`, `B9` |
-| 7 | Claude MUST push only when asked, and only through `make push`. | `B5` |
+| 7 | Claude MUST push only when asked, and only through `make -f Makefile.dev push`. | `B5` |
 | 8 | Claude MUST NOT put a status or a plan of work in a tracked file. | `M4` |
 | 9 | Every shown text MUST be a template constant, and every value with a meaning MUST be named. | `S15`, `S13` |
 | 10 | Claude MUST rewrite an example set only with the user's yes, and MUST first fix a demo that does not open, play or export. | `F4`, `T9` |
@@ -87,7 +87,7 @@ needs it:
 | An expert agent | `.claude/features/EXPERTS.md`, first |
 | Anything musical | the subject's file in `.claude/notes/music_theory/` (`F2`) |
 | A built-in synth | its chapter in `.claude/notes/synthesis/` (`SY1`) |
-| A page's keys | its section of `.claude/reference/KEYMAP.md`, written by `make keymap`, rerun after changing a key |
+| A page's keys | its section of `.claude/reference/KEYMAP.md`, written by `make -f Makefile.dev keymap`, rerun after changing a key |
 | A script, a tool, the version | `.claude/reference/COMMANDS.md` |
 | A word the user uses | `.claude/reference/GLOSSARY.md` |
 | How the checks work, where a test goes | `development/developer_docs/TESTING.md` |
@@ -106,18 +106,19 @@ exists.
 | Id | Rule | |
 | --- | --- | --- |
 | C1 | Scripts listed | `.claude/reference/COMMANDS.md` MUST list every script. A change that adds or changes a script MUST update that file and `docs/USER_SCRIPTS.md` in the same change. |
-| C2 | Where scripts live | A script for users MUST live in `user_scripts/`, and a script for development in `development/scripts/` (the "support folder"). The top folder MUST hold only `llamatron.sh`, `setup.sh` (the dependencies, then the build), `build.sh` and `Makefile`. Every script MUST run from the top folder, wherever it is started. |
-| C3 | The Makefile | The Makefile MUST hold the developer's everyday commands, and each target MUST be short. A task made of other tasks MUST list them as its prerequisites. The documents, the rules and Claude's own work MUST use the Makefile's targets. |
+| C2 | Where scripts live | A script for users MUST live in `user_scripts/`, and a script for development in `development/scripts/` (the "support folder"). The top folder MUST hold only `llamatron.sh`, `setup.sh` (the dependencies, then the build), `build.sh`, `Makefile` and `Makefile.dev`. Every script MUST run from the top folder, wherever it is started. |
+| C3 | The makefiles | `Makefile` MUST hold the commands a person who plays llamatron runs: setting up, building and opening it, recording a set, and the documentation website. `Makefile.dev` MUST hold the commands of development, which Claude and the development tools run, and MUST take in `Makefile`. Each target MUST be short, and a task made of other tasks MUST list them as its prerequisites. The documents, the rules and Claude's own work MUST use the makefiles' targets, a development target as `make -f Makefile.dev TARGET`. |
 
 ```
-make                                          # every everyday task, with what it does
+make                                          # the targets of playing llamatron, with what each does
+make -f Makefile.dev                          # every target, development's included
 sh setup.sh                                   # once: make, the tools' environment, then the build
 make build                                    # build llamatron; run it before asking the user to test
 ./llamatron.sh examples/learning/08_tie.yml   # the tracker, on a set
-make check                                    # before committing code; read its real exit code
+make -f Makefile.dev check                    # before committing code; read its real exit code
 development/scripts/commit.sh FILE... <<'MESSAGE'  # the only way to commit
-make compare STEP=render                      # llamatron held to the retired Python's frozen answers
-make keymap                                   # rewrite .claude/reference/KEYMAP.md after changing a key
+make -f Makefile.dev compare STEP=render      # llamatron held to the retired Python's frozen answers
+make -f Makefile.dev keymap                   # rewrite .claude/reference/KEYMAP.md after changing a key
 make docs                                     # the screenshots and the website, retaken only before a push
-make push                                     # the only way to push, only when asked
+make -f Makefile.dev push                     # the only way to push, only when asked
 ```

@@ -15,7 +15,8 @@ holds the retired Python program and its frozen answers, read-only, and none of 
 
 ```
 sh setup.sh                    # once: make offered through Homebrew where missing, .venv for the tools from development/python/requirements.txt, then sh build.sh
-make                           # the Makefile's targets, each a short wrapper of a script, with what it does
+make                           # the Makefile's targets, those of playing llamatron, each with what it does
+make -f Makefile.dev           # every target, Makefile.dev's development targets with the Makefile's
 sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build,
                                #   with the development tools (llamatron-compare and the checks), which refuse to run when older than the code;
                                #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
@@ -89,22 +90,23 @@ src/target/release/check-object-privacy [FILE ...]             # each public doo
                                                  #   development/comparisons/screens/ and committed, which --baseline retakes after a change the
                                                  #   user agreed and each run shrinks as stops come to match; the answers are one file of checksums,
                                                  #   a set's steps under its name, with each set's rendered notes whole beside it; --print FILE prints the step's answer for one file
-make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
-make loc                                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
+make -f Makefile.dev keymap                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make -f Makefile.dev compare-tool
+make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
-make shots                                       # development/scripts/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each
+make -f Makefile.dev shots                       # development/scripts/retake_screenshots.sh after make -f Makefile.dev compare-tool: the screenshots retaken as SVG, each
                                                  #   changed one's lines printed before and after, the changed ones committed; the shots and their
                                                  #   keys are shots() in development/compare/src/main.rs, the synths' set development/comparisons/sets/synths.yml
 development/scripts/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
                                                  #   staged by development/scripts/stage_docs_site.py, Node.js offered and VitePress kept in .cache/docs_site/
-make docs                                        # make shots, then make site
-development/scripts/publish_docs.sh                   # make publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
-make push                                        # the one way to push: on main, the version raised where the Rust changed, the architecture
-                                                 #   diagram committed where it changed, the release tests, every comparison (make compare-all),
-                                                 #   the crash sweep (make sweep), make docs, main pushed, then make publish
-make sweep                                       # the crash sweep: every key every page offers, at each kind of place, on the sets the key map walks
-make diagram-commit                              # make diagrams, committing the diagram where the code changed it; the push runs it
-.venv/bin/python development/scripts/make_diagrams.py [--check]   # make diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
+make docs                                        # make -f Makefile.dev shots, then make site
+make record SET=examples/learning/08_tie.yml     # user_scripts/record.sh: a video of llamatron playing a set, OPTIONS= as docs/RECORDING.md says
+development/scripts/publish_docs.sh                   # make -f Makefile.dev publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
+make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, the architecture
+                                                 #   diagram committed where it changed, the release tests, every comparison (make -f Makefile.dev compare-all),
+                                                 #   the crash sweep (make -f Makefile.dev sweep), make docs, main pushed, then make -f Makefile.dev publish
+make -f Makefile.dev sweep                       # the crash sweep: every key every page offers, at each kind of place, on the sets the key map walks
+make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams, committing the diagram where the code changed it; the push runs it
+.venv/bin/python development/scripts/make_diagrams.py [--check]   # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 development/scripts/clean.sh                          # the tools' caches in .cache/, the examples' exports and the stray Python package folders in src/ removed, never output/
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 ```
@@ -116,8 +118,8 @@ llamatron-compare explore SET,SET                # every key of every page press
                                                  #   at 80x24 and 160x50 it reports each kind of layout problem (a line
                                                  #   past the screen, a box joint not met within its layer);
                                                  #   EXPLORE_SCREEN=KEYS prints that place's screen and layer
-llamatron-compare keymap                         # what make keymap writes
-llamatron-compare screenshots [FOLDER]           # what make shots writes
+llamatron-compare keymap                         # what make -f Makefile.dev keymap writes
+llamatron-compare screenshots [FOLDER]           # what make -f Makefile.dev shots writes
 llamatron-compare headroom                       # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
                                                  #   every engine, filter, LFO shape, the Snail, the Mod Matrix and every effect alone,
                                                  #   then the worst combination, then every type of oscillators at its own Voices
@@ -140,8 +142,8 @@ the recorder sets it for a take of the set's own sound.
 
 `src/tracker/src/version.rs` holds `PROGRAM_VERSION` (1.1 and a build number, such as `1.1.1`), shown by About and
 written into every set file. Versions are compared number by number, never as decimals. The build number is raised once per
-push by `make push` (its `make bump`, `development/scripts/bump_version.py --before-push`) when Rust under `src/` changed; by hand
-only with `make bump-now`, never a hand edit. The first two numbers are the user's. `BUILD_DATE` and `BUILD_TIME` are
+push by `make -f Makefile.dev push` (its `make -f Makefile.dev bump`, `development/scripts/bump_version.py --before-push`) when Rust under `src/` changed; by hand
+only with `make -f Makefile.dev bump-now`, never a hand edit. The first two numbers are the user's. `BUILD_DATE` and `BUILD_TIME` are
 written with each bump. While no older file needs opening, a layout change needs no migration:
 every shipped set and test set is moved to the new layout in the same change, and `src/model/src/file/migrations.rs`
 keeps its mechanism with its first migration only, for the day a release needs one. Examples keep the `version` they
