@@ -5,7 +5,6 @@
 
 use llamatron_backend::parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::InstrumentSetting;
 use llamatron_names::scenario::LEAD;
 use llamatron_names::{keys, spec};
 use llamatron_strings::{labels, synths};
@@ -46,7 +45,7 @@ fn changed(tracker: &Tracker, sound: Data) -> Sound {
     let song = tracker.app.document.song();
     let track = song.track(LEAD).expect("the track");
     let mut instrument = track.own_instrument().clone();
-    instrument.set_written(InstrumentSetting::SOUND, Some(sound));
+    instrument.set_sound(Some(sound)).expect("a sound");
     Sound::of(&instrument)
 }
 

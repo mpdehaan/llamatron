@@ -3,12 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds an instrument's kind, its role and the engine that plays it.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{
-    InstrumentKind, InstrumentRole, InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentRole, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::{page_names, spec};
 
@@ -59,20 +58,13 @@ impl InstrumentEditor {
     }
 
     pub(super) fn kind(instrument: &Instrument) -> String {
-        instrument
-            .stored_value(InstrumentSetting::KIND)
-            .and_then(Data::as_str)
-            .unwrap_or(InstrumentKind::MIDI)
-            .to_string()
+        instrument.kind().to_string()
     }
 
     /// Whether the instrument plays drums or notes: as it says, or else as its track does.
     pub(super) fn role(&self, app: &App, instrument: &Instrument) -> String {
-        if let Some(role) = instrument
-            .stored_value(InstrumentSetting::ROLE)
-            .and_then(Data::as_str)
-        {
-            return role.to_string();
+        if let Some(role) = instrument.role() {
+            return role;
         }
         let track = app.document.song().track(self.label());
         let role = if track.is_some_and(Track::is_drum) {
@@ -97,9 +89,8 @@ impl InstrumentEditor {
     }
 
     pub(super) fn engine_of(instrument: &Instrument) -> &'static str {
-        let device = instrument
-            .stored_value(InstrumentSetting::DEVICE)
-            .and_then(Data::as_str);
+        let device = instrument.device();
+        let device = device.as_deref();
         match Self::kind(instrument).as_str() {
             spec::OFF => spec::OFF,
             InstrumentKind::OTHER_TRACK => InstrumentKind::OTHER_TRACK,

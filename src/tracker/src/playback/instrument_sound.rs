@@ -11,7 +11,7 @@ use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
-use llamatron_names::file_format::{InstrumentSetting, MixerSetting};
+use llamatron_names::file_format::MixerSetting;
 use llamatron_names::pairs::lookup;
 use llamatron_names::spec;
 
@@ -80,18 +80,14 @@ pub struct Sound {
 
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
-        let role = instrument.stored_value(InstrumentSetting::ROLE);
-        let is_percussion = role.and_then(Data::as_str) == Some(spec::PERCUSSION);
+        let is_percussion = instrument.role().as_deref() == Some(spec::PERCUSSION);
         Sound {
             kind: if is_percussion {
                 TrackKind::Drum
             } else {
                 TrackKind::Normal
             },
-            written: instrument
-                .stored_value(InstrumentSetting::SOUND)
-                .filter(|sound| !sound.is_null())
-                .cloned(),
+            written: instrument.sound().filter(|sound| !sound.is_null()).cloned(),
             mixer: instrument.mixer(),
             pan: instrument.pan(),
         }

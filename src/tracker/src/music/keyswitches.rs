@@ -48,10 +48,7 @@ pub fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<Keyswi
     let Some(held) = app.document.setlist().instrument(name) else {
         return empty;
     };
-    let Some(slots) = held
-        .stored_value(file_format::InstrumentSetting::KEYSWITCHES)
-        .and_then(Data::as_list)
-    else {
+    let Some(slots) = held.keyswitches().and_then(Data::as_list) else {
         return empty;
     };
     let mut keyswitches: Vec<Keyswitch> = slots

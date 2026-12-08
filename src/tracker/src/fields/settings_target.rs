@@ -5,12 +5,13 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
+use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::{Song, SongField};
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::settings::{Described, Setting, INSTRUMENT, NAMED_SCALE};
+use llamatron_model::schema::tables::settings::{Described, Setting, NAMED_SCALE};
 use llamatron_names::file_format::Section;
 
 use crate::document::history::Renames;
@@ -228,25 +229,45 @@ impl SettingsTarget for ScaleRef {
     }
 }
 
-impl SettingsTarget for InstrumentRef {
-    type Key = &'static str;
+impl InstrumentRef {
+    /// Changes the instrument in one step that undo takes back whole, through its own setters.
+    pub fn change(&self, app: &mut App, change: impl FnOnce(&mut Instrument)) {
+        app.document.change_set(|setlist| {
+            if let Some(instrument) = setlist.instrument_mut(&self.name) {
+                change(instrument);
+            }
+        });
+    }
 
-    fn described(&self, setting: &'static str) -> Option<&'static Described> {
-        described_in(INSTRUMENT, setting)
+    /// Stores the instrument's built-in sound whole, as the sound's fields change it.
+    pub fn write_sound(&self, app: &mut App, sound: Option<Data>) {
+        self.change(app, |instrument| {
+            // The sound is changed by its fields, which offer only what it holds.
+            let _ = instrument.set_sound(sound);
+        });
+    }
+}
+
+impl SettingsTarget for InstrumentRef {
+    type Key = InstrumentField;
+
+    fn described(&self, setting: InstrumentField) -> Option<&'static Described> {
+        Some(setting.described())
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<InstrumentRef>] {
         &[]
     }
 
-    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
+    fn stored_value(&self, document: &Document, setting: InstrumentField) -> Option<Data> {
         let instrument = document.setlist().instrument(&self.name)?;
-        instrument.stored_value(setting).cloned()
+        data_of(setting.value().own(instrument))
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: InstrumentField, value: Option<Data>) {
         if let Some(instrument) = edited.setlist.instrument_mut(&self.name) {
-            instrument.set_written(setting, value);
+            // A page's controls offer only values the setting holds, so the instrument's check passes them.
+            let _ = setting.value().store(instrument, &plain_of(value.as_ref()));
         }
     }
 

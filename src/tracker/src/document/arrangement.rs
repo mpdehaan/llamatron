@@ -7,7 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::copy_name;
 use llamatron_model::objects::scene::Scene;
-use llamatron_names::file_format::{InstrumentKind, InstrumentSetting};
+use llamatron_names::file_format::InstrumentKind;
 use llamatron_strings::names;
 
 use crate::document::new_instrument::new_instrument;
@@ -63,12 +63,12 @@ impl Document {
             return false;
         }
         let song = self.current_song_name().to_string();
-        let off = Data::text(InstrumentKind::OFF);
         self.change_set(|setlist| {
             let held = setlist.song_mut(&song);
             let instrument = held.and_then(|song| song.own_instrument_mut(track));
             if let Some(instrument) = instrument {
-                instrument.set_written(InstrumentSetting::KIND, Some(off));
+                // Off is one of the kinds an instrument takes.
+                let _ = instrument.set_kind(Some(InstrumentKind::OFF.to_string()));
             }
         });
         true

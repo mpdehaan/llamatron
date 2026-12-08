@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The questions that ask for an instrument's General MIDI sound, device and arpeggio.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::schema::tables::limits::MAX_ARPEGGIO_STEPS;
-use llamatron_names::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
+use llamatron_names::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{marks, messages, named, synths};
 
@@ -21,7 +20,7 @@ use crate::playback::realtime::backend::device_port_names;
 pub(super) fn has_question(write: Write) -> bool {
     matches!(
         write,
-        Write::GmSound | Write::Setting(InstrumentSetting::DEVICE) | Write::Part(_, spec::ARPEGGIO)
+        Write::GmSound | Write::Setting(InstrumentField::Device) | Write::Part(_, spec::ARPEGGIO)
     )
 }
 
@@ -34,11 +33,8 @@ pub(super) fn question_for(instrument: Option<&Instrument>, write: Write) -> Que
 }
 
 fn gm_sound_question(instrument: Option<&Instrument>) -> Question {
-    let written =
-        instrument.and_then(|instrument| instrument.stored_value(InstrumentSetting::GM_SOUND));
-    let current = written
-        .and_then(Data::as_whole)
-        .map_or(0, |whole| whole as usize);
+    let written = instrument.and_then(Instrument::gm_sound);
+    let current = written.map_or(0, |whole| whole as usize);
     let top = vec![(marks::MSG_NONE_SHOWN.to_string(), 0)];
     Question::Sound {
         title: messages::MSG_GM_SOUND_TITLE.to_string(),
@@ -73,9 +69,8 @@ fn arpeggio_steps(sound: &Sound, part: &'static str) -> Vec<String> {
 }
 
 fn device_question(instrument: Option<&Instrument>) -> Question {
-    let written =
-        instrument.and_then(|instrument| instrument.stored_value(InstrumentSetting::DEVICE));
-    let device = written.and_then(Data::as_str);
+    let written = instrument.and_then(Instrument::device);
+    let device = written.as_deref();
     let devices = sorted_names(&device_ports(device));
     name_or_above_question(
         messages::MSG_DEVICE_TITLE,

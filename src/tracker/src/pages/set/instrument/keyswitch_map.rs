@@ -9,7 +9,6 @@ use llamatron_strings::{messages, named};
 
 use super::InstrumentEditor;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
-use crate::fields::settings_target::SettingsTarget;
 use crate::music::keyswitches::{instrument_keyswitches, Keyswitch};
 use crate::page_core::app::App;
 
@@ -43,7 +42,10 @@ impl InstrumentEditor {
         );
         let target = self.target();
         let then = Box::new(move |app: &mut App, slots: Vec<Keyswitch>| {
-            target.write(app, spec::KEYSWITCHES, slots_to_store(&slots));
+            target.change(app, |instrument| {
+                // The map's slots hold notes the keyswitches take.
+                let _ = instrument.set_keyswitches(slots_to_store(&slots));
+            });
         });
         app.show_dialog(Box::new(KeyswitchMapDialog::new(&title, keyswitches, then)));
     }

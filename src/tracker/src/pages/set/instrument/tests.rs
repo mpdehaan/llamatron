@@ -17,6 +17,7 @@ use llamatron_backend::parts::{Condition, Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_model::schema::tables::limits::{MATRIX_SLOTS, MAX_VOICES};
@@ -573,11 +574,7 @@ fn choosing_an_engine_sets_kind_and_device() {
     );
     let held = instrument_of(&app);
     assert_eq!(InstrumentEditor::engine_of(&held), InstrumentKind::MIDI);
-    assert_eq!(
-        held.stored_value(InstrumentSetting::DEVICE)
-            .and_then(Data::as_str),
-        None
-    );
+    assert_eq!(held.device(), None);
 }
 
 #[test]
@@ -586,8 +583,7 @@ fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_no
         app.document
             .setlist()
             .instrument(&fish_key())
-            .and_then(|instrument| instrument.stored_value(InstrumentSetting::GM_SOUND))
-            .and_then(Data::as_i64)
+            .and_then(Instrument::gm_sound)
     };
     let fluidsynth = Edit::Choice(page_names::FLUIDSYNTH.to_string());
     let editor = InstrumentEditor { name: fish_key() };

@@ -4,6 +4,8 @@
 //! An instrument of a set: its settings as the file holds them, its preview pattern, and what its settings come to
 //! for whoever plays it, its pan, its keyswitches and what it plays through.
 
+use llamatron_description::refusal::Refusal;
+use llamatron_description::value::Value;
 use llamatron_names::file_format::{
     InstrumentKind, InstrumentSetting, KeyswitchSetting, KitVoiceSetting, FLUIDSYNTH_DEVICE,
     MECHADRUM_SOUNDS,
@@ -19,7 +21,7 @@ use crate::objects::named::NamedScale;
 use crate::objects::pattern::Pattern;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{FIRST_SUBMIXER, MAX_PAN};
-use crate::schema::tables::settings::INSTRUMENT;
+use crate::schema::tables::settings::{Described, INSTRUMENT, TEXT_DESCRIBED};
 use crate::schema::validation::InvalidValue;
 
 /// An instrument's settings, and its preview pattern, or none.
@@ -122,13 +124,22 @@ impl Instrument {
         }
     }
 
-    pub fn stored_value(&self, name: &str) -> Option<&Data> {
+    fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
-    /// Write one of its settings as a file holds it, or take it out with None.
-    pub fn set_written(&mut self, name: &str, value: Option<Data>) {
-        self.settings.put(name, value);
+    fn text(&self, name: &str) -> Option<String> {
+        self.stored_value(name).and_then(Data::as_text)
+    }
+
+    fn whole(&self, name: &str) -> Option<i64> {
+        self.stored_value(name).and_then(Data::as_i64)
+    }
+
+    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
+        self.settings
+            .put_checked(name, value)
+            .map_err(Refusal::from)
     }
 
     pub fn preview(&self) -> Option<&Pattern> {
@@ -171,6 +182,143 @@ impl Instrument {
             pairs.push((key, scale.to_data()));
         }
         Data::Map(pairs)
+    }
+}
+
+/// The instrument's settings, each a getter of what it holds and a setter that runs the setting's own check.
+impl Instrument {
+    /// The MIDI device the instrument names, whatever it plays through; None where it names none.
+    pub fn device(&self) -> Option<String> {
+        self.text(InstrumentSetting::DEVICE)
+    }
+
+    pub fn set_device(&mut self, device: Option<String>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::DEVICE, Data::optional_text(device))
+    }
+
+    pub fn channel(&self) -> Option<i64> {
+        self.whole(InstrumentSetting::CHANNEL)
+    }
+
+    pub fn set_channel(&mut self, channel: Option<i64>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::CHANNEL, Data::optional_whole(channel))
+    }
+
+    /// The General MIDI sound, by its number from 1; None where it chooses none.
+    pub fn gm_sound(&self) -> Option<i64> {
+        self.whole(InstrumentSetting::GM_SOUND)
+    }
+
+    pub fn set_gm_sound(&mut self, sound: Option<i64>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::GM_SOUND, Data::optional_whole(sound))
+    }
+
+    pub fn own_pan(&self) -> Option<i64> {
+        self.whole(InstrumentSetting::PAN)
+    }
+
+    pub fn set_pan(&mut self, pan: Option<i64>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::PAN, Data::optional_whole(pan))
+    }
+
+    pub fn own_mixer(&self) -> Option<i64> {
+        self.whole(InstrumentSetting::MIXER)
+    }
+
+    pub fn set_mixer(&mut self, mixer: Option<i64>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::MIXER, Data::optional_whole(mixer))
+    }
+
+    /// A MIDI instrument's own Glide; None where it is left out.
+    pub fn own_glides(&self) -> Option<bool> {
+        match self.stored_value(InstrumentSetting::GLIDES)? {
+            Data::Bool(flag) => Some(*flag),
+            _ => None,
+        }
+    }
+
+    pub fn set_glides(&mut self, glides: Option<bool>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::GLIDES, glides.map(Data::Bool))
+    }
+
+    /// The keyswitch slots, handed over whole until a slot is an object of its own.
+    pub fn keyswitches(&self) -> Option<&Data> {
+        self.stored_value(InstrumentSetting::KEYSWITCHES)
+    }
+
+    pub fn set_keyswitches(&mut self, slots: Option<Data>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::KEYSWITCHES, slots)
+    }
+
+    pub fn own_keyswitch_lead(&self) -> Option<i64> {
+        self.whole(InstrumentSetting::KEYSWITCH_LEAD)
+    }
+
+    pub fn set_keyswitch_lead(&mut self, lead: Option<i64>) -> Result<(), Refusal> {
+        self.put(
+            InstrumentSetting::KEYSWITCH_LEAD,
+            Data::optional_whole(lead),
+        )
+    }
+
+    pub fn set_default_velocity(&mut self, velocity: Option<i64>) -> Result<(), Refusal> {
+        self.put(
+            InstrumentSetting::DEFAULT_VELOCITY,
+            Data::optional_whole(velocity),
+        )
+    }
+
+    pub fn own_accent(&self) -> Option<i64> {
+        self.whole(InstrumentSetting::ACCENT)
+    }
+
+    pub fn set_accent(&mut self, accent: Option<i64>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::ACCENT, Data::optional_whole(accent))
+    }
+
+    /// The instrument's loudness, a percentage; None where it is left out.
+    pub fn velocity(&self) -> Option<i64> {
+        self.whole(InstrumentSetting::VELOCITY)
+    }
+
+    pub fn set_velocity(&mut self, velocity: Option<i64>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::VELOCITY, Data::optional_whole(velocity))
+    }
+
+    pub fn set_kind(&mut self, kind: Option<String>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::KIND, Data::optional_text(kind))
+    }
+
+    /// The track the instrument names to play through, whatever it plays through; None where it names none.
+    pub fn track(&self) -> Option<String> {
+        self.text(InstrumentSetting::TRACK)
+    }
+
+    pub fn set_track(&mut self, track: Option<String>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::TRACK, Data::optional_text(track))
+    }
+
+    /// How many milliseconds early the instrument's notes are sent; None where it is left out.
+    pub fn latency(&self) -> Option<i64> {
+        self.whole(InstrumentSetting::LATENCY)
+    }
+
+    pub fn set_latency(&mut self, latency: Option<i64>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::LATENCY, Data::optional_whole(latency))
+    }
+
+    /// The built-in synth's sound, handed over whole until its parts are objects of their own.
+    pub fn sound(&self) -> Option<&Data> {
+        self.stored_value(InstrumentSetting::SOUND)
+    }
+
+    pub fn set_sound(&mut self, sound: Option<Data>) -> Result<(), Refusal> {
+        self.put(InstrumentSetting::SOUND, sound)
+    }
+
+    /// What the instrument plays in a band, such as percussion; None where it is left out.
+    pub fn role(&self) -> Option<String> {
+        self.text(InstrumentSetting::ROLE)
     }
 }
 
@@ -344,5 +492,85 @@ mod tests {
         let unset = piano(None);
         assert_eq!(unset.pan_control(), None);
         assert_eq!(unset.pan(), defaults::DEFAULT_PAN);
+    }
+}
+
+/// A typed key for each of the instrument's settings that its page writes one at a time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InstrumentField {
+    Accent,
+    Channel,
+    DefaultVelocity,
+    Device,
+    Glides,
+    GmSound,
+    KeyswitchLead,
+    Latency,
+    Mixer,
+    Pan,
+    Track,
+    Velocity,
+}
+
+impl InstrumentField {
+    /// The setting's value through the instrument's own getters and setter.
+    pub fn value(self) -> Value<Instrument> {
+        match self {
+            InstrumentField::Accent => Value::of(
+                Instrument::own_accent,
+                Instrument::set_accent,
+                Instrument::accent,
+            ),
+            InstrumentField::Channel => Value::held(Instrument::channel, Instrument::set_channel),
+            InstrumentField::DefaultVelocity => Value::held(
+                Instrument::default_velocity,
+                Instrument::set_default_velocity,
+            ),
+            InstrumentField::Device => Value::held(Instrument::device, Instrument::set_device),
+            InstrumentField::Glides => Value::held(Instrument::own_glides, Instrument::set_glides),
+            InstrumentField::GmSound => Value::held(Instrument::gm_sound, Instrument::set_gm_sound),
+            InstrumentField::KeyswitchLead => Value::of(
+                Instrument::own_keyswitch_lead,
+                Instrument::set_keyswitch_lead,
+                Instrument::keyswitch_lead,
+            ),
+            InstrumentField::Latency => Value::held(Instrument::latency, Instrument::set_latency),
+            InstrumentField::Mixer => Value::of(
+                Instrument::own_mixer,
+                Instrument::set_mixer,
+                Instrument::mixer,
+            ),
+            InstrumentField::Pan => {
+                Value::of(Instrument::own_pan, Instrument::set_pan, Instrument::pan)
+            }
+            InstrumentField::Track => Value::held(Instrument::track, Instrument::set_track),
+            InstrumentField::Velocity => {
+                Value::held(Instrument::velocity, Instrument::set_velocity)
+            }
+        }
+    }
+
+    /// What the schema says of the setting: its kind, its limits and its choices.
+    pub fn described(self) -> &'static Described {
+        let name = self.file_name();
+        let found = INSTRUMENT.iter().find(|setting| setting.name == name);
+        found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
+    }
+
+    fn file_name(self) -> &'static str {
+        match self {
+            InstrumentField::Accent => InstrumentSetting::ACCENT,
+            InstrumentField::Channel => InstrumentSetting::CHANNEL,
+            InstrumentField::DefaultVelocity => InstrumentSetting::DEFAULT_VELOCITY,
+            InstrumentField::Device => InstrumentSetting::DEVICE,
+            InstrumentField::Glides => InstrumentSetting::GLIDES,
+            InstrumentField::GmSound => InstrumentSetting::GM_SOUND,
+            InstrumentField::KeyswitchLead => InstrumentSetting::KEYSWITCH_LEAD,
+            InstrumentField::Latency => InstrumentSetting::LATENCY,
+            InstrumentField::Mixer => InstrumentSetting::MIXER,
+            InstrumentField::Pan => InstrumentSetting::PAN,
+            InstrumentField::Track => InstrumentSetting::TRACK,
+            InstrumentField::Velocity => InstrumentSetting::VELOCITY,
+        }
     }
 }

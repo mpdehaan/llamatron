@@ -20,7 +20,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MIN_GM_SOUND};
-use llamatron_names::file_format::{InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE};
+use llamatron_names::file_format::{TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{
     BUILT_IN_PORT_PREFIX, DRUM_CHANNEL, FLUIDSYNTH_PORT_PREFIX, MELODIC_CHANNELS, MIN_CHANNEL,
 };
@@ -711,10 +711,7 @@ pub fn device_of(instrument: &Instrument) -> Option<String> {
 }
 
 pub fn is_built_in(instrument: &Instrument) -> bool {
-    instrument
-        .stored_value(InstrumentSetting::KIND)
-        .and_then(Data::as_str)
-        == Some(TrackSetting::BUILT_IN)
+    instrument.kind() == TrackSetting::BUILT_IN
 }
 
 /// Whether a track plays through an instrument that has a device or is built in.
@@ -779,8 +776,7 @@ pub fn routes(document: &Document) -> Vec<(String, Route)> {
     let mut routes = Vec::new();
     for (track, held) in &midi {
         let early = held
-            .stored_value(InstrumentSetting::LATENCY)
-            .and_then(Data::as_whole)
+            .latency()
             .map_or(0.0, |latency| latency as f64 / MILLISECONDS_A_SECOND);
         let device = device_of(held).unwrap_or_default();
         if device != FLUIDSYNTH_DEVICE {
@@ -822,11 +818,7 @@ pub fn fluid_channels(song: &Song, routes: &[(String, Route)]) -> FluidChannels 
 
 /// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.
 fn device_route(held: &Instrument, device: String, early: f64) -> Route {
-    let channel = held
-        .stored_value(InstrumentSetting::CHANNEL)
-        .and_then(Data::as_i64)
-        .unwrap_or(1)
-        - MIN_CHANNEL;
+    let channel = held.channel().unwrap_or(1) - MIN_CHANNEL;
     Route {
         port: device,
         channel,
@@ -841,9 +833,7 @@ fn device_route(held: &Instrument, device: String, early: f64) -> Route {
 /// The route a track takes through FluidSynth: the channel given it, its instrument's sound as the program unless it is
 /// a drum track, and its pan.
 fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> Route {
-    let sound = held
-        .stored_value(InstrumentSetting::GM_SOUND)
-        .and_then(Data::as_i64);
+    let sound = held.gm_sound();
     let program = if drum {
         None
     } else {
@@ -905,11 +895,7 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
         if device == FLUIDSYNTH_DEVICE || !connected.contains(&device) {
             continue;
         }
-        let channel = instrument
-            .stored_value(InstrumentSetting::CHANNEL)
-            .and_then(Data::as_i64)
-            .unwrap_or(1)
-            - MIN_CHANNEL;
+        let channel = instrument.channel().unwrap_or(1) - MIN_CHANNEL;
         if !pairs.contains(&(device.clone(), channel)) {
             pairs.push((device, channel));
         }
