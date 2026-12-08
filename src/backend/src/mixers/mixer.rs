@@ -70,11 +70,6 @@ impl Mixer {
         }
     }
 
-    /// Whether its effects still sound after their input ends.
-    pub(super) fn tail_samples(&self) -> usize {
-        self.effects.tail_samples()
-    }
-
     pub fn reset(&mut self) {
         self.sides = [AmpState::default(); STEREO];
         self.effects.reset();

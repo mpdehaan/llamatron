@@ -32,14 +32,6 @@ pub fn inversions(pitches: &[i64]) -> Vec<Vec<i64>> {
     (0..pitches.len()).map(|moved| lowest_moved_up(pitches, moved)).collect()
 }
 
-/// A chord's pitches in an inversion, moved so many octaves.
-pub fn voiced(pitches: &[i64], inversion: usize, shift: i64) -> Vec<i64> {
-    inverted(pitches, inversion)
-        .into_iter()
-        .map(|pitch| pitch + shift * HALF_STEPS_PER_OCTAVE)
-        .collect()
-}
-
 fn lowest_moved_up(pitches: &[i64], moved: usize) -> Vec<i64> {
     pitches
         .iter()

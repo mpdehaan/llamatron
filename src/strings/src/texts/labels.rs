@@ -6,9 +6,6 @@
 
 
 pub static DRAW_NOTE_ROWS: &[(&str, &str)] = &[("AD", file_format::Row::AD_NOTE), ("BD", file_format::Row::BD_NOTE), ("CD", file_format::Row::CD_NOTE), ("DD", file_format::Row::DD_NOTE), ("ED", file_format::Row::ED_NOTE), ("FD", file_format::Row::FD_NOTE), ("GD", file_format::Row::GD_NOTE), ("HD", file_format::Row::HD_NOTE)];
-pub static DRAW_RESET_ROWS: &[(&str, &str)] = &[("AD", file_format::Row::AD_RESET), ("BD", file_format::Row::BD_RESET), ("CD", file_format::Row::CD_RESET), ("DD", file_format::Row::DD_RESET), ("ED", file_format::Row::ED_RESET), ("FD", file_format::Row::FD_RESET), ("GD", file_format::Row::GD_RESET), ("HD", file_format::Row::HD_RESET)];
-pub static DRAW_VELOCITY_ROWS: &[(&str, &str)] = &[("AD", file_format::Row::AD_VELOCITY), ("BD", file_format::Row::BD_VELOCITY), ("CD", file_format::Row::CD_VELOCITY), ("DD", file_format::Row::DD_VELOCITY), ("ED", file_format::Row::ED_VELOCITY), ("FD", file_format::Row::FD_VELOCITY), ("GD", file_format::Row::GD_VELOCITY), ("HD", file_format::Row::HD_VELOCITY)];
-pub static STATEMENT_ROWS: &[(&str, &[&str])] = &[(file_format::StepStatement::STOP, &[file_format::Row::STOP_C1, file_format::Row::STOP_C2, file_format::Row::STOP_C3, file_format::Row::STOP_C4, file_format::Row::STOP_C5]), (file_format::LfoSetting::RESTART, &[file_format::Row::RESTART_C1, file_format::Row::RESTART_C2, file_format::Row::RESTART_C3, file_format::Row::RESTART_C4, file_format::Row::RESTART_C5]), (file_format::TrackSetting::MUTE, &[file_format::Row::MUTE_C1, file_format::Row::MUTE_C2, file_format::Row::MUTE_C3, file_format::Row::MUTE_C4, file_format::Row::MUTE_C5])];
 /// Each visualizer mode by its name in a file, with its name on screen.
 pub const MSG_WITH_SCENE_ACTION: &str = "With Scene";
 pub const MSG_NEXT_ACTION: &str = "Next";
@@ -138,7 +135,6 @@ impl Crumb {
     pub const PATTERNS: &'static str = "PATTERNS";
     pub const GENERATORS: &'static str = "GENERATORS";
     pub const CHORDS: &'static str = "CHORDS";
-    pub const VOICE_LEADING: &'static str = "VOICE LEADING";
     pub const STEPS: &'static str = "STEPS";
     pub const STROKES: &'static str = "STROKES";
     pub const OFFSETS: &'static str = "OFFSETS";
@@ -171,21 +167,11 @@ impl Column {
     pub const TEMPO: &'static str = "TEMPO";
     pub const SCENES: &'static str = "SCENES";
     pub const NOTES: &'static str = "NOTES";
-    pub const STEP: &'static str = "STEP";
-    pub const ORDER: &'static str = "ORDER";
-    pub const CHAIN: &'static str = "CHAIN";
-    pub const EVERY: &'static str = "EVERY";
-    pub const RANGE: &'static str = "RANGE";
     pub const SOURCE: &'static str = "SOURCE";
-    pub const SPREAD: &'static str = "SPREAD";
-    pub const RHYTHM: &'static str = "RHYTHM";
     pub const CHORDS: &'static str = "CHORDS";
-    pub const DIRECTION: &'static str = "DIRECTION";
     pub const CELLS: &'static str = "CELLS";
     pub const CELL: &'static str = "CELL";
     pub const FROM: &'static str = "FROM";
-    pub const DEVICE: &'static str = "DEVICE";
-    pub const CHANNEL: &'static str = "CH";
     pub const SELECT_PATTERN: &'static str = "SELECT PATTERN";
     pub const SELECT_SONG: &'static str = "SELECT SONG";
     pub const SELECT_SCALE: &'static str = "SELECT SCALE";

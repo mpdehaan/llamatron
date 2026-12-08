@@ -102,24 +102,6 @@ impl Number {
         }
     }
 
-    /// The largest whole number not above it.
-    pub fn floor(&self) -> i128 {
-        match self {
-            Number::Whole(whole) => *whole,
-            Number::Exact(rational) => rational.floor(),
-            Number::Float(float) => float.floor() as i128,
-        }
-    }
-
-    /// Its size without its sign, in the kind it is held in.
-    pub fn abs(&self) -> Number {
-        match self {
-            Number::Whole(whole) => Number::Whole(whole.abs()),
-            Number::Exact(rational) => Number::Exact(rational.abs()),
-            Number::Float(float) => Number::Float(float.abs()),
-        }
-    }
-
     /// A rational result kept as a whole number where Python's Fraction arithmetic would have given a Fraction: exact stays
     /// exact, even when whole, so that 1/2 + 1/2 is Rational 1, written `1`, as Python writes Fraction(1).
     fn exact(rational: Rational) -> Number {

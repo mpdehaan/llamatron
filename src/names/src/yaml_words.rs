@@ -15,7 +15,6 @@ pub const USED: &str = "used";
 pub const YAML_OFF: &str = "off";
 pub const YAML_ON: &str = "on";
 pub const YES: &str = "yes";
-pub const INDENT: &str = "  ";
 /// What JSON writes between a list's items and between a mapping's key and its value, with Python's default spacing.
 pub const ITEM_SEPARATOR: &str = ", ";
 pub const KEY_SEPARATOR: &str = ": ";

@@ -41,9 +41,6 @@ pub mod QuitDialog {
 
 pub mod CorrectionsDialog {
     pub use crate::keys::bindings::ConfirmDialog::{ANSWER, NO, SELECT};
-    use crate::keys::bindings::KeyClass;
-    pub static CLASS: KeyClass =
-        KeyClass { name: "CorrectionsDialog", keys: &[&NO, &SELECT, &ANSWER], help_only: &[] };
 }
 
 pub mod ImportedDialog {
@@ -89,14 +86,9 @@ pub mod NewRiffDialog {
     pub use crate::keys::bindings::Picker::MOVE as SELECT;
     pub use crate::keys::bindings::Shared::{LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE, PRESS};
     pub use crate::keys::bindings::ValueField::TOGGLE;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
+    use crate::keys::bindings::{keys, legends, Binding, KeyName};
     pub static WRITE: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_WRITE_RIFF_WHAT);
-    pub static CLASS: KeyClass = KeyClass {
-        name: "NewRiffDialog",
-        keys: &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &WRITE, &PRESS],
-        help_only: &[],
-    };
 }
 
 pub mod PromptDialog {
@@ -122,19 +114,12 @@ pub mod ChoiceDialog {
 
 pub mod PdfExportPage {
     pub use crate::keys::bindings::Page::BACK;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
+    use crate::keys::bindings::{keys, Binding, KeyName, What};
     pub static CHOOSE: Binding =
         Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, What::CHOOSE);
     pub use crate::keys::bindings::GridPicker::MOVE;
-    pub use crate::keys::bindings::ValueField::{LESS, MORE};
-    pub static NEXT_PART: Binding =
-        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_NEXT_PART_WHAT);
     pub use crate::keys::bindings::Picker::CHOOSE as PICK;
-    pub static CLASS: KeyClass = KeyClass {
-        name: "PdfExportPage",
-        keys: &[&BACK, &MOVE, &CHOOSE, &LESS, &MORE, &PICK, &NEXT_PART],
-        help_only: &[],
-    };
+    pub use crate::keys::bindings::ValueField::{LESS, MORE};
 }
 
 pub mod ExportDialog {
@@ -299,14 +284,6 @@ pub mod RowDialog {
     pub use crate::keys::bindings::PickMany::DONE;
     pub use crate::keys::bindings::Shared::{
         INSERT_CELL, LESS_OR_DOWN as LESS, MORE_OR_UP as MORE, REMOVE_CELL,
-    };
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static USUAL: Binding =
-        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_USUAL_ROW_WHAT);
-    pub static CLASS: KeyClass = KeyClass {
-        name: "RowDialog",
-        keys: &[&CANCEL, &MOVE, &LESS, &MORE, &INSERT_CELL, &REMOVE_CELL, &USUAL, &DONE],
-        help_only: &[],
     };
 }
 

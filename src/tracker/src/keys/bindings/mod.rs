@@ -106,21 +106,16 @@ pub mod Page {
 }
 
 pub mod ListCursor {
-    use super::{keys, Binding, KeyClass, KeyName, What};
+    use super::{keys, Binding, KeyName, What};
     pub static CANCEL: Binding = Binding::one(keys::ESCAPE, KeyName::ESCAPE, What::CANCEL);
     pub use super::Picker::{COMPLETE, ERASE, MOVE};
     pub static KEEP: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::KEEP);
     pub static START: Binding = Binding::one(keys::SLASH, KeyName::SLASH, What::SEARCH);
     pub use super::Picker::SEARCH as TYPE;
-    pub static CLASS: KeyClass = KeyClass {
-        name: "ListCursor",
-        keys: &[&CANCEL, &MOVE, &TYPE, &ERASE, &COMPLETE, &KEEP, &START],
-        help_only: &[],
-    };
 }
 
 pub mod TabBar {
-    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    use super::{keys, legends, Binding, KeyName, Keys, What};
     pub static ALONG_TABS: Binding = Binding {
         keys: Keys::Steps {
             back: &[keys::LEFT, keys::LEFT_BRACKET, keys::MINUS],
@@ -134,12 +129,10 @@ pub mod TabBar {
         name: KeyName::PAGE_UP_DOWN,
         what: legends::MSG_NEXT_TAB_WHAT,
     };
-    pub static CLASS: KeyClass =
-        KeyClass { name: "TabBar", keys: &[&ALONG_TABS, &TAB_PAGES], help_only: &[] };
 }
 
 pub mod ValueField {
-    use super::{keys, Binding, KeyClass, KeyName, What};
+    use super::{keys, Binding, KeyName, What};
     pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
     pub static ENTER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::EDIT);
     pub static LESS: Binding =
@@ -151,11 +144,6 @@ pub mod ValueField {
     );
     pub static TOGGLE: Binding =
         Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, What::TOGGLE);
-    pub static CLASS: KeyClass = KeyClass {
-        name: "ValueField",
-        keys: &[&LESS, &MORE, &TOGGLE, &ENTER, &CLEAR],
-        help_only: &[],
-    };
 }
 
 pub mod TreeView {
@@ -174,9 +162,8 @@ pub mod TreeView {
 }
 
 pub mod Dialog {
-    use super::{keys, Binding, KeyClass, KeyName, What};
+    use super::{keys, Binding, KeyName, What};
     pub static CANCEL: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CANCEL);
-    pub static CLASS: KeyClass = KeyClass { name: "Dialog", keys: &[&CANCEL], help_only: &[] };
 }
 
 pub mod ButtonRow {

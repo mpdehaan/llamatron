@@ -26,16 +26,11 @@ pub struct LoudnessMatch {
     share: f64,
     before: Ear,
     after: Ear,
-    starting_gain: f64,
     most_gain: f64,
     gain: f64,
     /// How far the gain moves toward the wanted one each sample, in decibels' terms, or all the way.
     gain_share: Option<f64>,
 }
-
-/// How long a steady match takes to move its gain, and how fast it hears the powers it compares.
-const STEADY_GAIN_SECONDS: f64 = 1.2;
-const STEADY_HEARING_SECONDS: f64 = 0.2;
 
 impl LoudnessMatch {
     /// A match that starts at a gain and never goes past another. Its gain follows the ratio of the two powers, which
@@ -45,27 +40,10 @@ impl LoudnessMatch {
             share: 1.0 - (-1.0 / (FOLLOWING_SECONDS * rate)).exp(),
             before: Ear::new(rate),
             after: Ear::new(rate),
-            starting_gain,
             most_gain,
             gain: starting_gain,
             gain_share: None,
         }
-    }
-
-    /// A match whose gain itself moves slowly, in decibels, so that a part's own compression of a loud passage is heard
-    /// and only the level it settles at is made up.
-    pub fn steady(rate: f64, starting_gain: f64, most_gain: f64) -> LoudnessMatch {
-        LoudnessMatch {
-            share: 1.0 - (-1.0 / (STEADY_HEARING_SECONDS * rate)).exp(),
-            gain_share: Some(1.0 - (-1.0 / (STEADY_GAIN_SECONDS * rate)).exp()),
-            ..LoudnessMatch::new(rate, starting_gain, most_gain)
-        }
-    }
-
-    pub fn reset(&mut self) {
-        self.before.power = 0.0;
-        self.after.power = 0.0;
-        self.gain = self.starting_gain;
     }
 
     /// The part's output scaled to the input's loudness.

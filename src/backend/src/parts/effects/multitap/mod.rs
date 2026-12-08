@@ -47,7 +47,6 @@ pub const DELAY_DIVISIONS: [(&str, f64); 13] = [
     ("1/2d", 3.0),
     ("1/1", 4.0),
 ];
-pub const TAPS: i128 = 4;
 
 /// MultiTap's modes, a clean digital delay or a bucket-brigade device's darker echoes on one clock; how a changed time
 /// is reached; the taps it may feed back from, the last by default; and the shortest tap time in milliseconds.

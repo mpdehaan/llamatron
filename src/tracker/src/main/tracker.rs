@@ -130,10 +130,6 @@ impl Tracker {
         }
     }
 
-    pub fn stack_names(&self) -> Vec<String> {
-        self.pages.stack_names()
-    }
-
     pub fn available_keys(&self) -> Vec<KeyItem> {
         self.top().page_key_table(&self.app)
     }

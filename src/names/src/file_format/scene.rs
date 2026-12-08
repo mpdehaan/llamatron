@@ -54,7 +54,6 @@ pub static RAMP_PARTS: &[&str] = &["start", "end", "over"];
 pub struct VelocitySetting;
 
 impl VelocitySetting {
-    pub const LEVEL: &'static str = "velocity";
     pub const IN_START: &'static str = "velocity_in_start";
     pub const IN_END: &'static str = "velocity_in_end";
     pub const IN_OVER: &'static str = "velocity_in_over";

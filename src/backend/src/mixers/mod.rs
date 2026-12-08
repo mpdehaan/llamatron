@@ -120,22 +120,6 @@ impl Mixers {
         right.copy_from_slice(&master.right[..frames]);
     }
 
-    /// The longest any mixer's effects keep sounding after their input ends, in samples.
-    pub fn tail_samples(&self) -> usize {
-        let mixers = self.every().map(Mixer::tail_samples).max().unwrap_or(0);
-        let fluid = self.fluid_effects.iter().map(EffectChain::tail_samples).max().unwrap_or(0);
-        mixers.max(fluid)
-    }
-
-    pub fn reset(&mut self) {
-        for mixer in self.every_mut() {
-            mixer.reset();
-        }
-        for chain in &mut self.fluid_effects {
-            chain.reset();
-        }
-    }
-
     pub fn set_tempo(&mut self, tempo: f64) {
         for mixer in self.every_mut() {
             mixer.set_tempo(tempo);
@@ -153,10 +137,6 @@ impl Mixers {
         for (channel, chain) in self.fluid_effects.iter_mut().enumerate() {
             chain.seed(FLUID_SEEDS + channel as u64);
         }
-    }
-
-    fn every(&self) -> impl Iterator<Item = &Mixer> {
-        self.submixers.iter().chain(std::iter::once(&self.master))
     }
 
     fn every_mut(&mut self) -> impl Iterator<Item = &mut Mixer> {

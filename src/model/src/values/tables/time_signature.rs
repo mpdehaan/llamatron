@@ -10,4 +10,3 @@ pub static UNITS: &[i64] = &[1, 2, 4, 8, 16, 32];
 pub const UNITS_LISTED: &str = "1, 2, 4, 8, 16, 32";
 pub const COMPOUND_GROUP: i64 = 3;
 pub const SMALLEST_COMPOUND: i64 = 6;
-pub const WHOLE: i64 = 1;

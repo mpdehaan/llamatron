@@ -8,7 +8,7 @@ use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::named::{Chain, Groove, NamedScale};
+use llamatron_model::objects::named::{Chain, NamedScale};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::{NewTrack, Song};
 use llamatron_model::objects::track_kind::TrackKind;
@@ -22,7 +22,6 @@ use crate::document::new_instrument::new_instrument;
 use crate::document::Document;
 use crate::prelude::*;
 
-const NEW_GROOVE_CELLS: usize = 16;
 const NEW_SCALE_ROOT: &str = "C";
 const FIRST_NUMBER: i64 = 1;
 
@@ -96,11 +95,6 @@ impl Document {
         let scale =
             NamedScale::of(NEW_SCALE_ROOT, Quality::MAJOR).map_err(|problem| problem.message)?;
         self.add_item(Section::SCALES, name, Item::Scale(scale))
-    }
-
-    pub fn add_groove(&mut self, name: &str) -> Result<(), String> {
-        let groove = Groove::straight(NEW_GROOVE_CELLS);
-        self.add_item(Section::GROOVES, name, Item::Groove(groove))
     }
 }
 
