@@ -1,0 +1,508 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The sound of Reverb 2 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.7): early reflections, and a network of delays
+//! that mix into each other, at a rate of its own.
+
+use std::f64::consts::TAU;
+
+use rmpv::Value;
+
+use super::names;
+use super::programs::{
+    Program, Tap, DENSE_PLATE, DIFFUSERS, EARLY_TAPS, LINES, PLATE, ROOM, STEREO_ROOM,
+};
+use crate::dsp::delay_line::DelayLine;
+use crate::dsp::resample::{Resampler, Sides};
+use crate::dsp::{flushed, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, MILLISECONDS_A_SECOND};
+use crate::values::{number, word};
+
+const INNER_RATE: f64 = 40_000.0;
+const BAND_HERTZ: f64 = 16_000.0;
+const BAND_QUALITY: f64 = 0.707;
+const TENTHS: f64 = 10.0;
+/// A reverb time is how long a sound takes to fall 60 dB.
+const DECAY_EXPONENT: f64 = -3.0;
+const BASE: f64 = 10.0;
+/// How many steps of a factor double or halve a decay.
+const FACTOR_STEPS: f64 = 4.0;
+/// The network's words.
+const WORD_TOP: f64 = 32_768.0;
+const HEADROOM: f64 = 0.25;
+/// What the mixing matrix of eight lines is scaled by.
+const MIXING: f64 = 0.353_553_390_593_273_8;
+const LONGEST_PRE_DELAY: f64 = 1.0;
+const MOST_POSITION_HALL: f64 = 13.0;
+const MOST_POSITION_ROOM: f64 = 6.0;
+const PLATE_DIFFUSION: f64 = 0.7;
+const ROOM_DIFFUSION: f64 = 0.65;
+const ROOM_LOW_FACTOR: f64 = -1.0;
+const ROOM_HIGH_FACTOR: f64 = -4.0;
+const PLATE_LOW_FACTOR: f64 = -1.5;
+const PLATE_HIGH_FACTOR: f64 = -2.5;
+const ROOM_LOW_HERTZ: f64 = 200.0;
+const ROOM_HIGH_HERTZ: f64 = 5_000.0;
+const PLATE_HIGH_HERTZ: f64 = 6_500.0;
+/// How much of the early reflections and of the tail are heard at the front and the back.
+const EARLY_FADE: f64 = 0.85;
+const LATE_FRONT: f64 = 0.2;
+const DIFFUSIONS: [(&str, f64); 3] = [(names::LOW, 0.3), (names::MEDIUM, 0.5), (names::HIGH, 0.68)];
+/// The signs the lines are heard with on the left and the right.
+const LEFT_SIGNS: [f64; LINES] = [1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0];
+const RIGHT_SIGNS: [f64; LINES] = [1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0];
+
+pub struct Reverb2 {
+    resampler: Resampler,
+    tank: Tank,
+    decay_seconds: f64,
+    rate: f64,
+}
+
+/// What a program's settings come to.
+struct Tuning {
+    program: &'static Program,
+    decay: f64,
+    pre_delay: f64,
+    diffusion: f64,
+    early: f64,
+    late: f64,
+    low: Band,
+    high: Band,
+    input: TankInput,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TankInput {
+    Mono,
+    Stereo,
+}
+
+/// Where a band starts, and how its decay differs from the middle's.
+#[derive(Clone, Copy)]
+struct Band {
+    hertz: f64,
+    factor: f64,
+}
+
+/// The reverb at its own rate.
+struct Tank {
+    tuning: Tuning,
+    band_left: Biquad,
+    band_right: Biquad,
+    pre_left: DelayLine,
+    pre_right: DelayLine,
+    pre_delay: usize,
+    diffuse_left: [AllPass; DIFFUSERS],
+    diffuse_right: [AllPass; DIFFUSERS],
+    lines: [Line; LINES],
+    /// What its program's wet sound is turned by, as a gain.
+    heard: f64,
+}
+
+struct AllPass {
+    line: DelayLine,
+    length: usize,
+}
+
+/// One delay of the network, with how much of each band comes round.
+struct Line {
+    delay: DelayLine,
+    length: usize,
+    diffuser: Option<AllPass>,
+    low_share: f64,
+    high_share: f64,
+    low_gain: f64,
+    middle_gain: f64,
+    high_gain: f64,
+    low: f64,
+    under_high: f64,
+}
+
+impl Tuning {
+    fn compiled(spec: &Value) -> Tuning {
+        let of = |key: &str| number(spec, key, 0.0);
+        let position = |key: &str, most: f64| ((of(key) - 1.0) / most).clamp(0.0, 1.0);
+        let placed = |back: f64| (1.0 - EARLY_FADE * back, LATE_FRONT + (1.0 - LATE_FRONT) * back);
+        let in_room = |key: &str| of(key) / MILLISECONDS_A_SECOND;
+        match word(spec, names::PROGRAM, names::STEREO_ROOM) {
+            names::ROOM => {
+                let (early, late) = placed(position(names::POSITION, MOST_POSITION_ROOM));
+                Tuning {
+                    program: &ROOM,
+                    decay: of(names::DECAY) / TENTHS,
+                    pre_delay: in_room(names::PRE_DELAY),
+                    diffusion: ROOM_DIFFUSION,
+                    early,
+                    late,
+                    low: Band { hertz: ROOM_LOW_HERTZ, factor: ROOM_LOW_FACTOR },
+                    high: Band { hertz: ROOM_HIGH_HERTZ, factor: ROOM_HIGH_FACTOR },
+                    input: TankInput::Mono,
+                }
+            }
+            names::PLATE => plate(&PLATE, of(names::DECAY), in_room(names::PRE_DELAY)),
+            names::DENSE_PLATE => {
+                plate(&DENSE_PLATE, of(names::DENSE_DECAY), in_room(names::PRE_DELAY))
+            }
+            _ => {
+                let (early, late) = placed(position(names::HALL_POSITION, MOST_POSITION_HALL));
+                Tuning {
+                    program: &STEREO_ROOM,
+                    decay: of(names::HALL_DECAY) / TENTHS,
+                    pre_delay: in_room(names::HALL_PRE_DELAY),
+                    diffusion: diffusion_of(word(spec, names::DIFFUSION, names::HIGH)),
+                    early,
+                    late,
+                    low: Band { hertz: of(names::LOW_ROLLOFF), factor: of(names::LOW_FACTOR) },
+                    high: Band { hertz: of(names::HIGH_ROLLOFF), factor: of(names::HIGH_FACTOR) },
+                    input: TankInput::Stereo,
+                }
+            }
+        }
+    }
+}
+
+fn plate(program: &'static Program, decay_tenths: f64, pre_delay: f64) -> Tuning {
+    Tuning {
+        program,
+        decay: decay_tenths / TENTHS,
+        pre_delay,
+        diffusion: PLATE_DIFFUSION,
+        early: 0.0,
+        late: 1.0,
+        low: Band { hertz: ROOM_LOW_HERTZ, factor: PLATE_LOW_FACTOR },
+        high: Band { hertz: PLATE_HIGH_HERTZ, factor: PLATE_HIGH_FACTOR },
+        input: TankInput::Mono,
+    }
+}
+
+fn diffusion_of(name: &str) -> f64 {
+    DIFFUSIONS
+        .iter()
+        .find(|(known, _)| *known == name)
+        .map_or(ROOM_DIFFUSION, |(_, diffusion)| *diffusion)
+}
+
+impl Reverb2 {
+    pub fn compiled(spec: &Value, rate: f64) -> Reverb2 {
+        let tuning = Tuning::compiled(spec);
+        let decay_seconds = longest_decay(&tuning) + tuning.pre_delay;
+        Reverb2 {
+            resampler: Resampler::new(INNER_RATE, rate),
+            tank: Tank::new(tuning),
+            decay_seconds,
+            rate,
+        }
+    }
+
+    pub fn tail_samples(&self) -> usize {
+        (self.decay_seconds * self.rate) as usize
+    }
+
+    pub fn reset(&mut self) {
+        self.resampler.reset();
+        self.tank.reset();
+    }
+
+    #[inline]
+    pub fn process(&mut self, input: Sides) -> Sides {
+        let tank = &mut self.tank;
+        self.resampler.process(input, |sides| tank.process(sides))
+    }
+}
+
+/// The decay of a band whose factor is given.
+fn factored(decay: f64, factor: f64) -> f64 {
+    decay * (factor / FACTOR_STEPS).exp2()
+}
+
+fn longest_decay(tuning: &Tuning) -> f64 {
+    let low = factored(tuning.decay, tuning.low.factor);
+    tuning.decay.max(low)
+}
+
+impl Tank {
+    fn new(tuning: Tuning) -> Tank {
+        let program = tuning.program;
+        let longest = (LONGEST_PRE_DELAY * INNER_RATE) as usize + longest_early(program);
+        let all_passes = |lengths: [usize; DIFFUSERS]| lengths.map(AllPass::new);
+        let lines = std::array::from_fn(|index| Line::new(&tuning, index));
+        Tank {
+            heard: DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE),
+            band_left: Biquad::low_pass(BAND_HERTZ, BAND_QUALITY, INNER_RATE),
+            band_right: Biquad::low_pass(BAND_HERTZ, BAND_QUALITY, INNER_RATE),
+            pre_left: DelayLine::new(longest),
+            pre_right: DelayLine::new(longest),
+            pre_delay: (tuning.pre_delay * INNER_RATE) as usize,
+            diffuse_left: all_passes(program.diffusers_left),
+            diffuse_right: all_passes(program.diffusers_right),
+            lines,
+            tuning,
+        }
+    }
+
+    fn reset(&mut self) {
+        self.band_left.reset();
+        self.band_right.reset();
+        self.pre_left.reset();
+        self.pre_right.reset();
+        let diffusers = self.diffuse_left.iter_mut().chain(self.diffuse_right.iter_mut());
+        for diffuser in diffusers {
+            diffuser.line.reset();
+        }
+        for line in self.lines.iter_mut() {
+            line.reset();
+        }
+    }
+
+    #[inline]
+    fn process(&mut self, input: Sides) -> Sides {
+        let taken = match self.tuning.input {
+            TankInput::Stereo => input,
+            TankInput::Mono => {
+                let middle = (input.left + input.right) / 2.0;
+                Sides { left: middle, right: middle }
+            }
+        };
+        self.pre_left.push(word_of(self.band_left.process(taken.left) * HEADROOM));
+        self.pre_right.push(word_of(self.band_right.process(taken.right) * HEADROOM));
+        let early = self.early();
+        let late = self.late();
+        let program = self.tuning.program;
+        let early_level = self.tuning.early * program.early_level * self.heard;
+        let late_level = self.tuning.late * program.late_level * self.heard;
+        Sides {
+            left: (early.left * early_level + late.left * late_level) / HEADROOM,
+            right: (early.right * early_level + late.right * late_level) / HEADROOM,
+        }
+    }
+
+    #[inline]
+    fn early(&self) -> Sides {
+        if self.tuning.early == 0.0 {
+            return Sides::default();
+        }
+        let program = self.tuning.program;
+        let left = self.tapped(&self.pre_left, &program.early_left);
+        let right = self.tapped(&self.pre_right, &program.early_right);
+        Sides {
+            left: left + right * program.early_crossing,
+            right: right + left * program.early_crossing,
+        }
+    }
+
+    #[inline]
+    fn tapped(&self, line: &DelayLine, taps: &[Tap; EARLY_TAPS]) -> f64 {
+        let mut sum = 0.0;
+        for tap in taps {
+            sum += line.at(self.pre_delay + tap.delay) * tap.level;
+        }
+        sum
+    }
+
+    #[inline]
+    fn late(&mut self) -> Sides {
+        let diffusion = self.tuning.diffusion;
+        let mut left = self.pre_left.at(self.pre_delay);
+        let mut right = self.pre_right.at(self.pre_delay);
+        for diffuser in self.diffuse_left.iter_mut() {
+            left = diffuser.process(left, diffusion);
+        }
+        for diffuser in self.diffuse_right.iter_mut() {
+            right = diffuser.process(right, diffusion);
+        }
+        let mut outs: [f64; LINES] = std::array::from_fn(|index| self.lines[index].output());
+        let mut heard = Sides::default();
+        for (index, out) in outs.iter().enumerate() {
+            heard.left += out * LEFT_SIGNS[index];
+            heard.right += out * RIGHT_SIGNS[index];
+        }
+        mix_hadamard(&mut outs);
+        let line_diffusion = self.tuning.program.line_diffusion;
+        for (index, line) in self.lines.iter_mut().enumerate() {
+            let fed = if index % SIDES == 0 { left } else { right };
+            line.push(outs[index] * MIXING + fed, line_diffusion);
+        }
+        heard
+    }
+}
+
+const SIDES: usize = 2;
+
+/// Mix the lines into each other, losing nothing.
+#[inline]
+fn mix_hadamard(values: &mut [f64; LINES]) {
+    let mut half = LINES / SIDES;
+    while half > 0 {
+        for index in 0..LINES {
+            if index & half == 0 {
+                let (first, second) = (values[index], values[index | half]);
+                values[index] = first + second;
+                values[index | half] = first - second;
+            }
+        }
+        half /= SIDES;
+    }
+}
+
+fn longest_early(program: &Program) -> usize {
+    let taps = program.early_left.iter().chain(&program.early_right);
+    taps.map(|tap| tap.delay).max().unwrap_or(0)
+}
+
+/// A sample as the network's words hold it.
+#[inline]
+fn word_of(sample: f64) -> f64 {
+    (sample * WORD_TOP).trunc().clamp(-WORD_TOP, WORD_TOP - 1.0) / WORD_TOP
+}
+
+impl AllPass {
+    fn new(length: usize) -> AllPass {
+        AllPass { line: DelayLine::new(length), length }
+    }
+
+    #[inline]
+    fn process(&mut self, input: f64, gain: f64) -> f64 {
+        let delayed = self.line.at(self.length - 1);
+        let stored = input - delayed * gain;
+        self.line.push(word_of(stored));
+        delayed + stored * gain
+    }
+}
+
+impl Line {
+    fn new(tuning: &Tuning, index: usize) -> Line {
+        let length = tuning.program.lines[index];
+        let diffuser = tuning.program.line_diffusers[index];
+        let seconds = (length + diffuser) as f64 / INNER_RATE;
+        let gain = |decay: f64| BASE.powf(DECAY_EXPONENT * seconds / decay);
+        let share = |hertz: f64| 1.0 - (-TAU * hertz / INNER_RATE).exp();
+        Line {
+            delay: DelayLine::new(length),
+            length,
+            diffuser: (diffuser > 0).then(|| AllPass::new(diffuser)),
+            low_share: share(tuning.low.hertz),
+            high_share: share(tuning.high.hertz),
+            low_gain: gain(factored(tuning.decay, tuning.low.factor)),
+            middle_gain: gain(tuning.decay),
+            high_gain: gain(factored(tuning.decay, tuning.high.factor)),
+            low: 0.0,
+            under_high: 0.0,
+        }
+    }
+
+    fn reset(&mut self) {
+        self.delay.reset();
+        self.low = 0.0;
+        self.under_high = 0.0;
+        if let Some(diffuser) = self.diffuser.as_mut() {
+            diffuser.line.reset();
+        }
+    }
+
+    /// What comes out of the line, each band fallen by its own decay.
+    #[inline]
+    fn output(&mut self) -> f64 {
+        let out = self.delay.at(self.length - 1);
+        self.low = flushed(self.low + (out - self.low) * self.low_share);
+        self.under_high = flushed(self.under_high + (out - self.under_high) * self.high_share);
+        let high = out - self.under_high;
+        let middle = self.under_high - self.low;
+        self.low * self.low_gain + middle * self.middle_gain + high * self.high_gain
+    }
+
+    #[inline]
+    fn push(&mut self, input: f64, diffusion: f64) {
+        let spread = match self.diffuser.as_mut() {
+            Some(diffuser) => diffuser.process(input, diffusion),
+            None => input,
+        };
+        self.delay.push(word_of(spread));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::effects::reverb2::REVERB2;
+    use crate::effects::{new_effect_spec, REVERB_NOTES_DECIBELS, REVERB_NOTES_NEAR};
+
+    /// A tone in the band whose decay is the one set.
+    const MIDDLE_HERTZ: f64 = 1_000.0;
+    const PROGRAMS: [&str; 4] = [names::STEREO_ROOM, names::ROOM, names::PLATE, names::DENSE_PLATE];
+
+    fn reverb(program: &str, decay: f64) -> Reverb2 {
+        let mut spec = vec![(Value::from(names::PROGRAM), Value::from(program))];
+        for key in [names::HALL_DECAY, names::DECAY, names::DENSE_DECAY] {
+            spec.push((key.into(), (decay * TENTHS).into()));
+        }
+        let (middle, low_hertz, high_hertz) = (7.0, 250.0, 5_000.0);
+        for (key, value) in [
+            (names::HALL_POSITION, middle),
+            (names::POSITION, middle),
+            (names::LOW_ROLLOFF, low_hertz),
+            (names::HIGH_ROLLOFF, high_hertz),
+            (names::HALL_PRE_DELAY, 1.0),
+        ] {
+            spec.push((key.into(), value.into()));
+        }
+        Reverb2::compiled(&Value::Map(spec), RATE)
+    }
+
+    /// What it plays after a click, on each side.
+    fn clicked(program: &str, decay: f64, seconds: usize) -> (Vec<f32>, Vec<f32>) {
+        let mut reverb = reverb(program, decay);
+        let (mut left, mut right) = (Vec::new(), Vec::new());
+        for place in 0..seconds * SECOND {
+            let sample =
+                if place < TENTH_SECOND / SIDES { sine(MIDDLE_HERTZ, 1.0, place) } else { 0.0 };
+            let sides = Sides { left: sample, right: sample };
+            let out = reverb.process(sides);
+            left.push(out.left as f32);
+            right.push(out.right as f32);
+        }
+        (left, right)
+    }
+
+    #[test]
+    fn every_program_falls_by_its_decay() {
+        let (decay, seconds) = (2.0, 3);
+        for program in PROGRAMS {
+            let (left, _) = clicked(program, decay, seconds);
+            let level = |from: usize| decibels(rms(&left[from..from + TENTH_SECOND]));
+            let fallen = level(SECOND / SIDES) - level(SECOND + SECOND / SIDES);
+            // Half of 60 dB in half the decay, more or less for what the highs lose.
+            let (least, most) = (20.0, 48.0);
+            assert!((least..most).contains(&fallen), "{program}: {fallen:.1} dB a second");
+        }
+    }
+
+    /// Every program, as a new Reverb 2 stands with it chosen, plays short plucked notes at the reverbs' one level, so
+    /// that a Mix means the same amount of reverb whichever program is chosen.
+    #[test]
+    fn every_program_plays_plucked_notes_at_the_reverbs_one_level() {
+        for program in PROGRAMS {
+            let spec = new_effect_spec(&REVERB2, names::PROGRAM, program);
+            let mut reverb = Reverb2::compiled(&spec, RATE);
+            let level = plucked_level(|sides| reverb.process(sides));
+            assert!(
+                (level - REVERB_NOTES_DECIBELS).abs() < REVERB_NOTES_NEAR,
+                "{program}: {level:.1} dB"
+            );
+        }
+    }
+
+    #[test]
+    fn every_program_is_stereo_and_dies_away() {
+        let (decay, seconds) = (0.5, 3);
+        for program in PROGRAMS {
+            let (left, right) = clicked(program, decay, seconds);
+            let apart: Vec<f32> = left.iter().zip(&right).map(|(a, b)| a - b).collect();
+            let share = 0.3;
+            assert!(rms(&apart) > rms(&left) * share, "{program}");
+            let last = &left[left.len() - TENTH_SECOND..];
+            let silent = 0.000_1;
+            assert!(rms(last) < silent, "{program}: {}", rms(last));
+        }
+    }
+}

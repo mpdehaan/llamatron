@@ -7,7 +7,8 @@
 
 use std::ops::{Index, IndexMut};
 
-use crate::drums::Hit;
+use llamatron_parts::drums::Hit;
+
 use crate::instrument::patch::voice::{Struck, Voice};
 
 /// The empty list, with no boxes, which is made without allocating.

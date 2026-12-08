@@ -6,11 +6,11 @@ use std::sync::Arc;
 
 use llamatron_names::spec;
 use llamatron_names::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
+use llamatron_parts::dsp::testing::{RATE, TENTH_SECOND};
+use llamatron_parts::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
 use rmpv::Value;
 
 use super::*;
-use crate::dsp::testing::{RATE, TENTH_SECOND};
-use crate::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
 
 /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;
 /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine
@@ -141,17 +141,17 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     ]);
     let milliseconds = 1000.0;
     let delay = Value::Map(vec![
-        (spec::EFFECT.into(), crate::parts::effects::multitap::names::NAME.into()),
+        (spec::EFFECT.into(), llamatron_parts::effects::multitap::names::NAME.into()),
         (spec::SYNC.into(), false.into()),
         (
-            crate::parts::effects::multitap::names::TAP1_MS.into(),
+            llamatron_parts::effects::multitap::names::TAP1_MS.into(),
             (echo_seconds * milliseconds).into(),
         ),
-        (crate::parts::effects::multitap::names::TAP1_LEVEL.into(), 1.0.into()),
-        (crate::parts::effects::multitap::names::TAP1_ON.into(), true.into()),
-        (crate::parts::effects::multitap::names::TAP2_ON.into(), false.into()),
-        (crate::parts::effects::multitap::names::TAP3_ON.into(), false.into()),
-        (crate::parts::effects::multitap::names::TAP4_ON.into(), false.into()),
+        (llamatron_parts::effects::multitap::names::TAP1_LEVEL.into(), 1.0.into()),
+        (llamatron_parts::effects::multitap::names::TAP1_ON.into(), true.into()),
+        (llamatron_parts::effects::multitap::names::TAP2_ON.into(), false.into()),
+        (llamatron_parts::effects::multitap::names::TAP3_ON.into(), false.into()),
+        (llamatron_parts::effects::multitap::names::TAP4_ON.into(), false.into()),
         (spec::FEEDBACK.into(), feedback.into()),
         (spec::MIX.into(), 1.0.into()),
     ]);
@@ -503,7 +503,7 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
 
 /// A spec of a type of part, each of its description's settings at its default as the backend reads it, a list's items
 /// as their own defaults.
-fn spec_of_defaults(part: &crate::parts::Part) -> Value {
+fn spec_of_defaults(part: &llamatron_parts::Part) -> Value {
     let mut pairs: Vec<(Value, Value)> = vec![(spec::TYPE.into(), part.name.into())];
     for setting in part.settings {
         if let Some(value) = preset_value(setting.default, setting.read.divisor()) {
@@ -514,8 +514,8 @@ fn spec_of_defaults(part: &crate::parts::Part) -> Value {
 }
 
 /// A default as the backend reads it, a number divided by its reading's divisor where it has one.
-fn preset_value(preset: crate::parts::Preset, divisor: Option<f64>) -> Option<Value> {
-    use crate::parts::Preset;
+fn preset_value(preset: llamatron_parts::Preset, divisor: Option<f64>) -> Option<Value> {
+    use llamatron_parts::Preset;
     Some(match (preset, divisor) {
         (Preset::Whole(whole), Some(divisor)) => (whole as f64 / divisor).into(),
         (Preset::Whole(whole), None) => whole.into(),
@@ -537,7 +537,7 @@ fn preset_value(preset: crate::parts::Preset, divisor: Option<f64>) -> Option<Va
 /// A one-voice patch of an oscillator type's defaults, through an ADSR and no filter, sliding into overlapping notes
 /// or striking each afresh.
 fn one_voice_of(oscillators: &Value, glides: bool) -> Box<Patch> {
-    let adsr = spec_of_defaults(&crate::parts::synth::envelopes::adsr::ADSR);
+    let adsr = spec_of_defaults(&llamatron_parts::synth::envelopes::adsr::ADSR);
     let spec = Value::Map(vec![
         (spec::OSCILLATORS.into(), oscillators.clone()),
         (spec::ENVELOPES.into(), Value::Array(vec![adsr.clone(), adsr.clone(), adsr])),
@@ -567,7 +567,7 @@ fn loudest_and_rises(engine: &mut Engine, first_chunk: usize, chunks: usize) -> 
 
 /// Every oscillator type playing voices, by its defaults, or at settings whose every cycle is alike.
 fn every_voiced_oscillator() -> Vec<(&'static str, Value)> {
-    use crate::parts::synth::oscillators;
+    use llamatron_parts::synth::oscillators;
     oscillators::REGISTRY
         .iter()
         .filter(|entry| entry.plays.has_voices())
@@ -575,7 +575,7 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Value)> {
         .collect()
 }
 
-fn steady_spec(part: &crate::parts::Part) -> Value {
+fn steady_spec(part: &llamatron_parts::Part) -> Value {
     let mut spec = spec_of_defaults(part);
     if let Value::Map(pairs) = &mut spec {
         for (key, value) in pairs.iter_mut() {
@@ -676,7 +676,7 @@ fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
 /// still.
 #[test]
 fn a_route_to_an_oscillators_level_moves_it_unrounded() {
-    use crate::parts::synth::oscillators::{asheville, basic};
+    use llamatron_parts::synth::oscillators::{asheville, basic};
     let oscillator_levels = [
         (spec_of_defaults(&asheville::ASHEVILLE), spec::OSC1_MIX),
         (spec_of_defaults(&basic::BASIC), spec::LEVEL),

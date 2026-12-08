@@ -4,10 +4,9 @@
 //! A drum instrument: its machine and knobs, its choke group, and the pitch its recipes are played at.
 
 use llamatron_names::spec;
+use llamatron_parts::drums::machines::machine;
+use llamatron_parts::values::{as_number, field, is_on, numbers, word};
 use rmpv::Value;
-
-use crate::drums::machines::machine;
-use crate::protocol::values::{as_number, field, is_on, numbers, word};
 
 const RECIPES_TUNED_AT: f64 = 60.0;
 

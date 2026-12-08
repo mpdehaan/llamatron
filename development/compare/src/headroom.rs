@@ -10,11 +10,8 @@
 
 use std::time::Instant;
 
-use llamatron_backend::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_backend::parts::effects::EFFECT_BLOCKS;
-use llamatron_backend::parts::synth::oscillators;
 use llamatron_engine::units;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
@@ -24,6 +21,9 @@ use llamatron_names::file_format::{
 };
 use llamatron_names::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_names::{generator_names, spec};
+use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
+use llamatron_parts::effects::EFFECT_BLOCKS;
+use llamatron_parts::synth::oscillators;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
@@ -180,7 +180,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
             },
         ));
     }
-    let filters = llamatron_backend::parts::synth::filters::REGISTRY
+    let filters = llamatron_parts::synth::filters::REGISTRY
         .iter()
         .map(|entry| entry.name);
     for kind in filters {
@@ -194,7 +194,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
             },
         ));
     }
-    let shapes = llamatron_backend::parts::synth::modulators::SHAPES
+    let shapes = llamatron_parts::synth::modulators::SHAPES
         .iter()
         .map(|shape| shape.name);
     for shape in shapes.chain([spec::SNAIL]) {
@@ -218,7 +218,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
             sound: settings(&routed),
         },
     ));
-    let effects = llamatron_backend::parts::effects::REGISTRY
+    let effects = llamatron_parts::effects::REGISTRY
         .iter()
         .map(|entry| entry.part.name);
     for effect in effects {
@@ -531,7 +531,7 @@ fn report_effect_costs(rate: f64) {
         }
     }
     let mut costs = Vec::new();
-    for entry in llamatron_backend::parts::effects::REGISTRY {
+    for entry in llamatron_parts::effects::REGISTRY {
         let mut pairs = plain_voice.clone();
         let block = settings(&[(spec::EFFECT, Data::text(entry.part.name))]);
         pairs.push((SoundSetting::EFFECTS, Data::List(vec![block])));
@@ -540,11 +540,7 @@ fn report_effect_costs(rate: f64) {
             Err(problem) => println!("  {}: {problem}", entry.part.name),
         }
     }
-    print_costs(
-        costs,
-        llamatron_backend::parts::effects::reverb1::names::NAME,
-        rate,
-    );
+    print_costs(costs, llamatron_parts::effects::reverb1::names::NAME, rate);
 }
 
 /// Print a table of costs, costliest first, each also as a multiple of a reference's, which holds far better from run

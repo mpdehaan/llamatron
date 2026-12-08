@@ -5,18 +5,18 @@
 //! held and released, and played again with each of its settings moved across its range, the two compared sample for
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
 
-use llamatron_backend::drums::{render_hit, DrumNote, REGISTRY};
-use llamatron_backend::dsp::MAX_VELOCITY;
 use llamatron_backend::instrument::patch::voice::{Struck, Voice};
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_backend::parts::effects::rotary;
-use llamatron_backend::parts::synth::oscillators::offers_glide;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::{file_format, part_values, spec, yaml_words};
+use llamatron_parts::drums::{render_hit, DrumNote, REGISTRY};
+use llamatron_parts::dsp::MAX_VELOCITY;
+use llamatron_parts::effects::rotary;
+use llamatron_parts::synth::oscillators::offers_glide;
 use llamatron_tests::sounds::{
     built_in, list, modded_only, setting_control, settings, type_settings, DRUMS_FROM,
 };
@@ -692,12 +692,12 @@ fn every_effect_at_full_mix_sounds() {
         played(&instrument(sound(&[asheville.clone(), (spec::EFFECTS, list(vec![block]))])))
     };
     let dry = played(&instrument(sound(std::slice::from_ref(&asheville))));
-    let delayed = through(llamatron_backend::parts::effects::multitap::names::NAME);
+    let delayed = through(llamatron_parts::effects::multitap::names::NAME);
     assert!(
         energy_after(&delayed, after_the_note) > energy_after(&dry, after_the_note),
         "MultiTap's echoes ring on after the note"
     );
-    for effect in llamatron_backend::parts::effects::REGISTRY.iter().map(|entry| entry.part.name) {
+    for effect in llamatron_parts::effects::REGISTRY.iter().map(|entry| entry.part.name) {
         let wet = through(effect);
         let audible_share = 0.01;
         assert!(
@@ -721,13 +721,13 @@ fn every_effect_bypassed_leaves_the_sound_as_it_was() {
         played(&instrument(sound(&[asheville.clone(), (spec::EFFECTS, list(vec![block]))])))
     };
     let dry = played(&instrument(sound(std::slice::from_ref(&asheville))));
-    for effect in llamatron_backend::parts::effects::REGISTRY.iter().map(|entry| entry.part.name) {
+    for effect in llamatron_parts::effects::REGISTRY.iter().map(|entry| entry.part.name) {
         assert!(
             !differs(&through(effect, switched_on()), &dry),
             "{effect} bypassed changes the sound"
         );
     }
-    let echoes = llamatron_backend::parts::effects::multitap::names::NAME;
+    let echoes = llamatron_parts::effects::multitap::names::NAME;
     assert!(differs(&through(echoes, switched_off()), &dry), "MultiTap not bypassed is heard");
 }
 
@@ -923,8 +923,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
 #[test]
 fn oscillators_in_tune_mix_rather_than_lock() {
     let notes = [PITCH; NOTES_PLAYED];
-    let (eight_foot, quiet_mix) =
-        (llamatron_backend::parts::synth::oscillators::names::FOOTAGE_8, 100);
+    let (eight_foot, quiet_mix) = (llamatron_parts::synth::oscillators::names::FOOTAGE_8, 100);
     let energy = |waves: &[(&str, Data)]| {
         let mut oscillators = vec![
             (spec::TYPE, text(spec::ASHEVILLE)),
@@ -995,7 +994,7 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
             (spec::OSC3_RANGE, spec::OSC3_WAVE, spec::OSC3_TUNE),
         ] {
             oscillators.extend([
-                (range, text(llamatron_backend::parts::synth::oscillators::names::FOOTAGE_8)),
+                (range, text(llamatron_parts::synth::oscillators::names::FOOTAGE_8)),
                 (wave, text(spec::SAW)),
                 (tune, whole(0)),
             ]);
@@ -1083,7 +1082,7 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
 /// seconds, longer than a note the other tests play.
 fn slow_path(instrument: &Instrument) -> Vec<f64> {
     let heard_seconds = 60.0;
-    let (frames, slow_y) = (llamatron_backend::engine::MOST_FRAMES, 1);
+    let (frames, slow_y) = (llamatron_parts::dsp::MOST_FRAMES, 1);
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
     let mut patch = Patch::compiled(&llamatron_tracker::playback::msgpack::value_of(&spec), RATE);
@@ -1099,7 +1098,7 @@ fn slow_path(instrument: &Instrument) -> Vec<f64> {
 /// a note's sources and of a CC move it.
 fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
     let heard_seconds = 5.0;
-    let (frames, slow_y, highest) = (llamatron_backend::engine::MOST_FRAMES, 1, 127.0);
+    let (frames, slow_y, highest) = (llamatron_parts::dsp::MOST_FRAMES, 1, 127.0);
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
     let mut patch = Patch::compiled(&llamatron_tracker::playback::msgpack::value_of(&spec), RATE);
@@ -1209,7 +1208,7 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
 /// Whether moving an envelope's Attack changes how a sound plays: whether the envelope reaches anything heard.
 fn envelope_heard(base: &Data, envelope: &str) -> bool {
     let slow_attack = 400;
-    let adsr = llamatron_backend::parts::synth::envelopes::adsr::ADSR.name;
+    let adsr = llamatron_parts::synth::envelopes::adsr::ADSR.name;
     let plain = instrument(base.clone());
     let typed_envelope = Sound::of(&plain).with_part_value(envelope, spec::TYPE, text(adsr));
     let typed = with_sound(&plain, typed_envelope);
@@ -1233,7 +1232,7 @@ fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> Data {
 /// 1 still opens the Amp after it.
 #[test]
 fn a_low_pass_gate_unhooks_the_envelopes_it_stands_for() {
-    use llamatron_backend::parts::synth::{amp, filters, low_pass_gate};
+    use llamatron_parts::synth::{amp, filters, low_pass_gate};
     let ladder = filters::ladder::LADDER.name;
     let clean = amp::clean::CLEAN.name;
     let in_amp = low_pass_gate::IN_AMP.name;
@@ -1256,7 +1255,7 @@ fn a_low_pass_gate_unhooks_the_envelopes_it_stands_for() {
 /// its release.
 #[test]
 fn to_amp_off_opens_the_amp_by_the_notes_gate_without_a_click() {
-    use llamatron_backend::parts::synth::{amp, filters};
+    use llamatron_parts::synth::{amp, filters};
     let gated = routed(
         filters::NO_FILTER,
         amp::clean::CLEAN.name,

@@ -174,14 +174,17 @@ fn git(arguments: &[&str]) -> String {
 }
 
 /// The folders and the file endings that hold only tests: a crate's `tests/` folder, the tests' own crate, the
-/// tracker's helpers of its tests, and a file of tests beside the code it tests.
+/// tracker's helpers of its tests, a file of tests beside the code it tests, and a file of helpers its tests share.
 const TEST_FOLDERS: [&str; 2] = ["/tests/", "/testing/"];
-const TEST_FILE_ENDING: &str = "tests.rs";
+const TEST_FILE_ENDINGS: [&str; 2] = ["tests.rs", "/testing.rs"];
 
 /// Whether a file holds only tests or what only tests use.
 pub fn is_test_file(path: &str) -> bool {
     let in_folder = TEST_FOLDERS.iter().any(|folder| path.contains(folder));
-    in_folder || path.ends_with(TEST_FILE_ENDING)
+    in_folder
+        || TEST_FILE_ENDINGS
+            .iter()
+            .any(|ending| path.ends_with(ending))
 }
 
 /// Whether an item is compiled only for the tests, a `#[cfg(test)]` module above all.

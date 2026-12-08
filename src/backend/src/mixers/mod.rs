@@ -7,12 +7,12 @@
 pub mod mixer;
 
 use llamatron_names::spec;
+use llamatron_parts::effects::chain::{ChainInput, EffectChain};
+use llamatron_parts::values::{as_number, field, list};
 use rmpv::Value;
 
 use self::mixer::Mixer;
 use crate::fluid::FLUID_CHANNELS;
-use crate::parts::effects::chain::{ChainInput, EffectChain};
-use crate::protocol::values::{as_number, field, list};
 
 /// How many submixers a song has, and how many effect blocks each mixer has.
 pub const SUBMIXERS: usize = 4;
@@ -172,8 +172,9 @@ fn add_into(from: &[f32], into: &mut [f32]) {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_parts::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
+
     use super::*;
-    use crate::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
 
     const NOTE: f64 = 220.0;
     const LEVEL: f64 = 0.5;
@@ -283,8 +284,8 @@ mod tests {
         let (shaped_channel, plain_channel) = (2, 5);
         let darkest = -12;
         let tilt = map(vec![
-            (spec::EFFECT, Value::from(crate::parts::effects::tilt_eq::names::NAME)),
-            (crate::parts::effects::tilt_eq::names::TILT, Value::from(darkest)),
+            (spec::EFFECT, Value::from(llamatron_parts::effects::tilt_eq::names::NAME)),
+            (llamatron_parts::effects::tilt_eq::names::TILT, Value::from(darkest)),
         ]);
         let mut by_channel = vec![Value::Array(Vec::new()); FLUID_CHANNELS];
         by_channel[shaped_channel] = Value::Array(vec![tilt]);

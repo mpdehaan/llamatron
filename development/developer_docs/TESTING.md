@@ -41,7 +41,7 @@ folder of its subject:
 No test is built into llamatron. The tests check what the compiler can't: that
 a filter stays bounded at full resonance, that a note begins on its exact
 sample, that a random number is drawn exactly as before, that a set file reads
-back as it was written. One reads the code itself: `src/backend/tests/no_part_names_another.rs`
+back as it was written. One reads the code itself: `src/parts/tests/no_part_names_another.rs`
 fails where a part of a voice or an effect is named outside its own folder
 and its kind's files, or anywhere in the tracker but its tables of ready-made
 sounds, so that no part or page decides by another part's name.

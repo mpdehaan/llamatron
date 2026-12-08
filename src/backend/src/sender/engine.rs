@@ -20,10 +20,11 @@ use std::collections::{BTreeSet, BinaryHeap, HashMap};
 use llamatron_names::midi::{ALL_NOTES_OFF, ALL_SOUND_OFF};
 pub use llamatron_names::midi::{CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE};
 use llamatron_names::wire::NO_VELOCITY;
+use llamatron_parts::dsp::HIGHEST_NOTE;
 
 use crate::audio::clock;
-use crate::dsp::HIGHEST_NOTE;
 use crate::sender::outputs::Output;
+
 const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];
 pub const HORIZON_SECONDS: f64 = 0.1;
 const GUARD_SECONDS: f64 = 0.001;

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Builds the fields of an effect block or a Modulators slot.
 
-use llamatron_backend::parts::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
 use llamatron_model::file::data::Data;
+use llamatron_parts::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
 
 use super::controls::ControlContext;
 use super::fields::RateDisplay;

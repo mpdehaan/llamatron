@@ -28,11 +28,6 @@ use crate::fluid::{Fluid, FluidBlock};
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 
-/// The most frames a chunk of audio holds, which every buffer that a chunk fills is made for.
-pub const MOST_FRAMES: usize = 8192;
-/// The tempo a song is taken to play at until it says, in quarter notes a minute.
-pub const FIRST_TEMPO: f64 = 120.0;
-
 /// How far after a note's start its last note's end may fall and still count as ending first, not overlapping.
 const OVERLAP_TOLERANCE_SECONDS: f64 = 0.003;
 /// What a tempo's two parts are counted in, as the engine reckons them.
@@ -94,7 +89,7 @@ impl Engine {
             events: BinaryHeap::with_capacity(MOST_EVENTS),
             fluid: None,
             midi: BinaryHeap::with_capacity(MOST_EVENTS),
-            fluid_block: FluidBlock::new(MOST_FRAMES),
+            fluid_block: FluidBlock::new(llamatron_parts::dsp::MOST_FRAMES),
             right_guard: OutputGuard::new(rate),
             order: 0,
             next_voice: 0,

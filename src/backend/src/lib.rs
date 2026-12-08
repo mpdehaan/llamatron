@@ -6,15 +6,11 @@
 
 pub mod audio;
 pub mod daemon;
-pub mod drums;
-pub mod dsp;
 pub mod engine;
 pub mod fluid;
 pub mod instrument;
 pub mod mixers;
-pub mod parts;
 pub mod protocol;
-pub mod registry;
 pub mod sender;
 
 /// In the tests, an allocator that counts every allocation made inside `assert_no_alloc`, so that a test can hold the

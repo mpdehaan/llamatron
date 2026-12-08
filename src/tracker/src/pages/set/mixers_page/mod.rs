@@ -8,9 +8,9 @@
 mod tests;
 
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
-use llamatron_backend::parts::synth::amp;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::spec;
+use llamatron_parts::synth::amp;
 use llamatron_strings::synths;
 
 use crate::fields::field::Field;

@@ -25,10 +25,22 @@ pub(crate) mod right;
 pub mod voice;
 pub mod voice_list;
 
-use crate::drums::Hit;
-use crate::dsp::{MAX_CC_VALUE, MIDDLE_C, SEMITONES_AN_OCTAVE};
+use llamatron_parts::drums::Hit;
+use llamatron_parts::dsp::{MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE};
+use llamatron_parts::effects::chain::EffectChain;
+use llamatron_parts::effects::knobs::UNMOVED;
+use llamatron_parts::synth::amp::{AmpState, Opening};
+use llamatron_parts::synth::envelopes::{
+    EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
+};
+use llamatron_parts::synth::filters::{FilterMoves, ENVELOPE_OCTAVES};
+use llamatron_parts::synth::low_pass_gate::GateStart;
+use llamatron_parts::synth::matrix::{KnobRoute, Moved, Sources};
+use llamatron_parts::synth::modulators::snail::WEIGHTED_COUNT;
+use llamatron_parts::synth::modulators::{self, LfoBank, LFO_COUNT};
+use llamatron_parts::synth::oscillators::{self, Moves, SampledNote, OWN_OSCILLATORS};
+
 use crate::engine::safety::is_runaway;
-use crate::engine::MOST_FRAMES;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::{Drums, Sides};
 use crate::instrument::patch::modular::Modular;
@@ -36,18 +48,6 @@ use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::mixers::Placing;
-use crate::parts::effects::chain::EffectChain;
-use crate::parts::effects::knobs::UNMOVED;
-use crate::parts::synth::amp::{AmpState, Opening};
-use crate::parts::synth::envelopes::{
-    EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
-};
-use crate::parts::synth::filters::{FilterMoves, ENVELOPE_OCTAVES};
-use crate::parts::synth::low_pass_gate::GateStart;
-use crate::parts::synth::matrix::{KnobRoute, Moved, Sources};
-use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
-use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
-use crate::parts::synth::oscillators::{self, Moves, SampledNote, OWN_OSCILLATORS};
 
 const MOST_AMP: f64 = 2.0;
 const CUT_FADE_SECONDS: f64 = 0.003;
@@ -624,7 +624,8 @@ impl Patch {
             return;
         }
         for knob in &self.knob_routes {
-            knobs[knob.block][knob.knob.index()] += self.lfos.moved_by(&knob.route, &self.controls);
+            knobs[knob.block()][knob.knob().index()] +=
+                self.lfos.moved_by(knob.route(), &self.controls);
         }
         self.effects.move_knobs(&knobs);
     }

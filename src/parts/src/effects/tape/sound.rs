@@ -1,0 +1,270 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The sound of Tape: its machine for each side, and the tape's movement.
+
+use rmpv::Value;
+
+use super::hiss::TAIL_SECONDS;
+use super::names;
+use super::side::{TapeSample, TapeSide};
+use crate::dsp::resample::Sides;
+use crate::dsp::tape_transport::{Movement, Sway, Transports, STUDIO_REEL};
+use crate::effects::sides::Side;
+use crate::values::{is_on, number};
+
+/// How long the movement's delay is heard after the sound.
+const MOVEMENT_TAIL_SECONDS: f64 = 0.15;
+
+pub struct Tape {
+    left: TapeSide,
+    right: TapeSide,
+    transports: Option<Transports>,
+    sides: TapeSides,
+    tail_seconds: f64,
+    rate: f64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TapeSides {
+    One,
+    Two,
+}
+
+/// What came out on both sides, and what went in as late as it.
+pub struct TapeStereo {
+    pub wet: Sides,
+    pub dry: Sides,
+}
+
+impl Tape {
+    pub fn compiled(spec: &Value, rate: f64) -> Tape {
+        let of = |key: &str| number(spec, key, 0.0);
+        let movement = Movement {
+            wow: of(names::WOW).clamp(0.0, 1.0),
+            flutter: of(names::FLUTTER).clamp(0.0, 1.0),
+            ..Movement::default()
+        };
+        let moves = movement.wow > 0.0 || movement.flutter > 0.0;
+        let hisses = of(names::HISS) > 0.0;
+        let sides = if is_on(spec, names::STEREO) { TapeSides::Two } else { TapeSides::One };
+        let mut left = TapeSide::compiled(spec, rate);
+        let mut right = TapeSide::compiled(spec, rate);
+        if sides == TapeSides::Two {
+            left.place_on(Side::Left);
+            right.place_on(Side::Right);
+        }
+        Tape {
+            left,
+            right,
+            transports: moves.then(|| Transports::new(&STUDIO_REEL, &movement, rate)),
+            sides,
+            tail_seconds: if hisses { TAIL_SECONDS } else { MOVEMENT_TAIL_SECONDS },
+            rate,
+        }
+    }
+
+    pub fn is_stereo(&self) -> bool {
+        self.sides == TapeSides::Two
+    }
+
+    pub fn tail_samples(&self) -> usize {
+        (self.tail_seconds * self.rate) as usize
+    }
+
+    /// Each track's noises are its own; the tape's wow and flutter are the one tape's, which both tracks share.
+    pub fn seed(&mut self, number: u64) {
+        self.left.seed(number);
+        self.right.seed(number);
+        if let Some(transports) = self.transports.as_mut() {
+            transports.seed(number, Sway::Alike);
+        }
+    }
+
+    /// Play one side of a stereo sound, as a tape whose Stereo is off does after a stereo effect: its one track's
+    /// parts and noises are that side's.
+    pub fn place_on(&mut self, side: Side) {
+        if self.sides == TapeSides::One {
+            self.left.place_on(side);
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.left.reset();
+        self.right.reset();
+        if let Some(transports) = self.transports.as_mut() {
+            transports.reset();
+        }
+    }
+
+    /// One side, as a mono sound plays.
+    #[inline]
+    pub fn process(&mut self, input: f64) -> TapeSample {
+        let mut sample = self.left.process(input);
+        if let Some(transports) = self.transports.as_mut() {
+            sample.wet = transports.process(sample.wet);
+        }
+        sample
+    }
+
+    #[inline]
+    pub fn process_sides(&mut self, input: Sides) -> TapeStereo {
+        let left = self.left.process(input.left);
+        let right = self.right.process(input.right);
+        let mut wet = Sides { left: left.wet, right: right.wet };
+        if let Some(transports) = self.transports.as_mut() {
+            wet = transports.process_sides(wet);
+        }
+        let dry = Sides { left: left.dry, right: right.dry };
+        TapeStereo { wet, dry }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::bump::Bump;
+    use super::super::side::{FAST, MIDDLE, SLOW};
+    use super::*;
+    use crate::dsp::spectrum::harmonic_decibels;
+    use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
+
+    const SPEEDS: [&str; 3] = [names::IPS_7, names::IPS_15, names::IPS_30];
+    const LEVELS: [f64; 3] = [0.05, 0.3, 0.8];
+    const HEARD_SECONDS: usize = 5;
+
+    fn tape(drive: f64, bump: f64, speed: &str) -> Tape {
+        let spec = Value::Map(vec![
+            (names::DRIVE.into(), drive.into()),
+            (names::BUMP.into(), bump.into()),
+            (names::SPEED.into(), speed.into()),
+        ]);
+        Tape::compiled(&spec, RATE)
+    }
+
+    /// The last second of a tone played for some seconds.
+    fn played(tape: &mut Tape, hertz: f64, level: f64) -> Vec<f32> {
+        let all: Vec<f32> = (0..HEARD_SECONDS * SECOND)
+            .map(|place| tape.process(sine(hertz, level, place)).wet as f32)
+            .collect();
+        all[(HEARD_SECONDS - 1) * SECOND..].to_vec()
+    }
+
+    fn change(tape: &mut Tape, hertz: f64, level: f64) -> f64 {
+        let full = std::f64::consts::FRAC_1_SQRT_2 * level;
+        decibels(rms(&played(tape, hertz, level)) / full)
+    }
+
+    #[test]
+    fn the_loudness_is_kept_at_every_drive_and_level() {
+        let (hertz, near, half) = (700.0, 1.2, 0.5);
+        for drive in [0.0, half, 1.0] {
+            for level in LEVELS {
+                let moved = change(&mut tape(drive, 0.0, names::IPS_15), hertz, level);
+                assert!(moved.abs() < near, "{drive} at {level}: {moved:.2} dB");
+            }
+        }
+    }
+
+    #[test]
+    fn the_start_is_rich_and_the_least_drive_is_clean() {
+        let (hertz, level, half) = (110.0, 0.3, 0.5);
+        let third = 3;
+        let heard = |drive: f64| {
+            let out = played(&mut tape(drive, 0.0, names::IPS_15), hertz, level);
+            harmonic_decibels(&out, SECOND, hertz as usize, third)
+        };
+        let (clean, least, most) = (-34.0, -28.0, -14.0);
+        assert!(heard(0.0) < clean, "{}", heard(0.0));
+        let rich = heard(half);
+        assert!((least..most).contains(&rich), "{rich}");
+    }
+
+    #[test]
+    fn the_bump_lifts_at_its_speed_and_dips_beside_it() {
+        let (quiet, whole) = (0.02, 1.0);
+        for (speed, machine) in SPEEDS.iter().zip([&SLOW, &MIDDLE, &FAST]) {
+            let response = |hertz: f64| {
+                let mut bump = Bump::new(machine.bump_hertz, whole, RATE);
+                let out: Vec<f32> = (0..SECOND)
+                    .map(|place| bump.process(sine(hertz, quiet, place)) as f32)
+                    .collect();
+                let full = std::f64::consts::FRAC_1_SQRT_2 * quiet;
+                decibels(rms(&out[SECOND / 2..]) / full)
+            };
+            let (least, below) = (3.0, -2.0);
+            let times_lower = 3.0;
+            let under = machine.bump_hertz / times_lower;
+            assert!(response(machine.bump_hertz) > least, "{speed}");
+            assert!(response(under) < below, "{speed}");
+        }
+    }
+
+    #[test]
+    fn each_side_has_noise_of_its_own_and_silence_has_none() {
+        let spec = Value::Map(vec![
+            (names::ASPERITY.into(), 1.0.into()),
+            (names::HISS.into(), 1.0.into()),
+            (names::STEREO.into(), true.into()),
+        ]);
+        let mut tape = Tape::compiled(&spec, RATE);
+        tape.seed(0);
+        assert!(tape.is_stereo());
+        let (mut apart, hertz, half): (f64, f64, f64) = (0.0, 300.0, 0.5);
+        for place in 0..SECOND {
+            let sample = sine(hertz, half, place);
+            let out = tape.process_sides(Sides { left: sample, right: sample });
+            apart = apart.max((out.wet.left - out.wet.right).abs());
+        }
+        let least = 0.001;
+        assert!(apart > least, "{apart}");
+        let silent = 1e-6;
+        let mut quiet = Tape::compiled(&spec, RATE);
+        quiet.seed(0);
+        let silence: Vec<f32> = (0..SECOND).map(|_| quiet.process(0.0).wet as f32).collect();
+        assert!(rms(&silence) < silent);
+    }
+
+    /// Its Stereo switch alone makes a tape stereo: hiss and asperity on a mono tape sit in the middle.
+    #[test]
+    fn a_tape_is_stereo_only_with_its_stereo_switch() {
+        let noisy = |stereo: bool| {
+            let spec = Value::Map(vec![
+                (names::ASPERITY.into(), 1.0.into()),
+                (names::HISS.into(), 1.0.into()),
+                (names::STEREO.into(), stereo.into()),
+            ]);
+            Tape::compiled(&spec, RATE).is_stereo()
+        };
+        assert!(!noisy(false));
+        assert!(noisy(true));
+    }
+
+    #[test]
+    fn a_slower_tape_is_darker() {
+        let (hertz, twelfth, quiet) = (1_000.0, 12, 0.01);
+        let top_of = |speed: &str| {
+            let mut tape = tape(0.0, 0.0, speed);
+            let out: Vec<f32> = (0..HEARD_SECONDS * SECOND)
+                .map(|place| {
+                    let low = sine(hertz, quiet, place);
+                    let high = sine(hertz * f64::from(twelfth), quiet, place);
+                    tape.process(low + high).wet as f32
+                })
+                .collect();
+            harmonic_decibels(&out, SECOND, hertz as usize, twelfth as usize)
+        };
+        let levels = SPEEDS.map(top_of);
+        assert!(levels.is_sorted(), "{levels:?}");
+    }
+
+    #[test]
+    fn silence_stays_silent_and_a_loud_sound_stays_bounded() {
+        let mut quiet = tape(1.0, 1.0, names::IPS_7);
+        let silent = 1e-6;
+        let silence: Vec<f32> = (0..SECOND).map(|_| quiet.process(0.0).wet as f32).collect();
+        assert!(rms(&silence[TENTH_SECOND..]) < silent);
+        let (hertz, most) = (60.0, 4.0);
+        let loud = played(&mut tape(1.0, 1.0, names::IPS_15), hertz, 1.0);
+        assert!(loud.iter().all(|sample| sample.abs() < most));
+    }
+}

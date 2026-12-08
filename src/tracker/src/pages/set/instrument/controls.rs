@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Builds the field of a synth setting, by the kind of control that the setting has.
 
-use llamatron_backend::parts::synth::speeds as lfo_speed;
-use llamatron_backend::parts::{Control, Preset, Setting, Unit, Zone};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_SID_RATE;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_parts::synth::speeds as lfo_speed;
+use llamatron_parts::{Control, Preset, Setting, Unit, Zone};
 use llamatron_strings::synths;
 
 use super::values::{

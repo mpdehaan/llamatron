@@ -8,15 +8,13 @@
 
 use std::collections::BTreeSet;
 
-use llamatron_backend::drums::machines::MACHINES;
-use llamatron_backend::parts::effects;
-use llamatron_backend::parts::effects::knobs::KNOB_DESTINATIONS;
-use llamatron_backend::parts::synth::{
-    amp, envelopes, filters, matrix, modulators as lfos, oscillators,
-};
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
 use llamatron_names::spec;
+use llamatron_parts::drums::machines::MACHINES;
+use llamatron_parts::effects;
+use llamatron_parts::effects::knobs::KNOB_DESTINATIONS;
+use llamatron_parts::synth::{amp, envelopes, filters, matrix, modulators as lfos, oscillators};
 use llamatron_tests::sounds::{built_in, list, setting_control, settings, DRUMS_FROM};
 use llamatron_tests::test_names;
 use llamatron_tracker::playback::instrument_sound::Sound;

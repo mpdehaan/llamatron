@@ -7,12 +7,12 @@ use std::f64::consts::{FRAC_PI_4, SQRT_2};
 
 use llamatron_names::file_format::KitVoiceSetting;
 use llamatron_names::spec;
+use llamatron_parts::dsp::PERCENT;
+use llamatron_parts::synth::oscillators::kit::{DEFAULT_LEVEL, MOST_PAN};
+use llamatron_parts::values::{list, number};
 use rmpv::Value;
 
-use crate::dsp::PERCENT;
 use crate::instrument::patch::drum::Drum;
-use crate::parts::synth::oscillators::kit::{DEFAULT_LEVEL, MOST_PAN};
-use crate::protocol::values::{list, number};
 
 /// The gains of a hit on the left and the right.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -4,10 +4,10 @@
 //! A list of effect blocks, as an instrument and each mixer hold them: one block's setting, its own or its effect's
 //! default, and the whole list as the backend compiles it.
 
-use llamatron_backend::dsp::PERCENT;
-use llamatron_backend::parts::{effects, Read};
 use llamatron_model::file::data::Data;
 use llamatron_names::spec;
+use llamatron_parts::dsp::PERCENT;
+use llamatron_parts::{effects, Read};
 
 use crate::playback::instrument_sound::PresetData;
 

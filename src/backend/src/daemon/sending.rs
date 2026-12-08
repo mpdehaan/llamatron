@@ -15,6 +15,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{mpsc, Arc, Mutex};
 
 use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
+use llamatron_parts::values::{as_number, field, is_on, list, word};
 use rmpv::Value;
 
 use crate::audio::player::{Command, Player};
@@ -24,7 +25,6 @@ use crate::daemon::{
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
-use crate::protocol::values::{as_number, field, list, truth, word};
 use crate::protocol::{self, message};
 use crate::sender::engine::{SenderEngine, NOTE_ON};
 use crate::sender::outputs::{Output, Shared};
@@ -73,8 +73,7 @@ struct Failed(&'static str, String);
 
 fn open(opened: &Value) -> Result<Opened, Failed> {
     let ports = ports_of(opened);
-    let recording_unless_asked = false;
-    let recording = truth(opened, wire::RECORDING, recording_unless_asked);
+    let recording = is_on(opened, wire::RECORDING);
     // The tracker chooses the driver, as before: timestamped where CoreMIDI is, immediate elsewhere.
     let scheduled = word(opened, wire::DRIVER, wire::TIMESTAMPED) != wire::IMMEDIATE;
     let wants_sound = !recording
@@ -83,7 +82,7 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
     let mut player = None;
     let (mut rate, mut delay) = (0.0, 0.0);
     if wants_sound {
-        let block = protocol::values::number(opened, wire::BLOCK, DEFAULT_BLOCK) as usize;
+        let block = llamatron_parts::values::number(opened, wire::BLOCK, DEFAULT_BLOCK) as usize;
         let device = field(opened, wire::DEVICE).and_then(Value::as_str);
         let started = Player::start(block, device)
             .map_err(|problem| Failed(problem.code(), problem.to_string()))?;
@@ -193,7 +192,7 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
     log::info!(
         "sending to {} ports, notes held back {:.2} ms",
         ports.len(),
-        opened.delay * crate::dsp::MILLISECONDS_A_SECOND
+        opened.delay * llamatron_parts::dsp::MILLISECONDS_A_SECOND
     );
     tell(answer, &message(wire::READY, vec![opened.rate.into(), opened.delay.into()]));
     let Opened { mut player, hits, engine, rate, delay } = opened;

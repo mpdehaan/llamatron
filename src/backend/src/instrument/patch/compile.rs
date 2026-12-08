@@ -4,11 +4,24 @@
 //! The step that compiles a patch from the sound the tracker sends, on the reader thread.
 
 use llamatron_names::spec;
+use llamatron_parts::dsp::stereo_chorus::StereoChorus;
+use llamatron_parts::dsp::{Random, MIDDLE_C, MOST_FRAMES, TENTHS_A_CENT};
+use llamatron_parts::effects::chain::{ChainInput, EffectChain};
+use llamatron_parts::effects::knobs::UNMOVED;
+use llamatron_parts::synth::amp::AmpState;
+use llamatron_parts::synth::envelopes::{
+    self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
+};
+use llamatron_parts::synth::filters::{FilterPart, FilterState};
+use llamatron_parts::synth::low_pass_gate::GatePart;
+use llamatron_parts::synth::matrix::{self, ModMatrix, Source};
+use llamatron_parts::synth::modulators::snail::WEIGHTED_COUNT;
+use llamatron_parts::synth::modulators::{LfoBank, LFO_COUNT};
+use llamatron_parts::synth::oscillators::OscillatorPart;
+use llamatron_parts::synth::{amp, oscillators};
+use llamatron_parts::values::{as_number, field, is_not_off, is_on, list, number};
 use rmpv::Value;
 
-use crate::dsp::stereo_chorus::StereoChorus;
-use crate::dsp::{Random, MIDDLE_C, TENTHS_A_CENT};
-use crate::engine::MOST_FRAMES;
 use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::Drums;
@@ -18,20 +31,6 @@ use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT};
 use crate::mixers::{submixer_of, Placing, CENTER};
-use crate::parts::effects::chain::{ChainInput, EffectChain};
-use crate::parts::effects::knobs::UNMOVED;
-use crate::parts::synth::amp::AmpState;
-use crate::parts::synth::envelopes::{
-    self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
-};
-use crate::parts::synth::filters::{FilterPart, FilterState};
-use crate::parts::synth::low_pass_gate::GatePart;
-use crate::parts::synth::matrix::{self, ModMatrix, Source};
-use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
-use crate::parts::synth::modulators::{LfoBank, LFO_COUNT};
-use crate::parts::synth::oscillators::OscillatorPart;
-use crate::parts::synth::{amp, oscillators};
-use crate::protocol::values::{as_number, field, is_not_off, is_on, list, number};
 
 /// The level an instrument plays at where its spec names none.
 const DEFAULT_VOLUME: f64 = 0.9;
@@ -183,7 +182,7 @@ impl Patch {
         let mut voices_read = sound.modular().snail_reads.clone();
         let knob_routes = matrix::knob_routes(list(spec, spec::MATRIX));
         for knob in &knob_routes {
-            voices_read.extend(knob.route.snail_outputs_read());
+            voices_read.extend(knob.route().snail_outputs_read());
         }
         let effects = EffectChain::compiled(list(spec, spec::EFFECTS), chain_input(&sound), rate);
         Patch {

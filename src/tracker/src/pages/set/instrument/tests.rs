@@ -3,17 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the instrument page.
 
-use llamatron_backend::parts::effects::multitap::names::{NAME, TAP2_ON};
-use llamatron_backend::parts::effects::multitap::texts::{
-    MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
-};
-use llamatron_backend::parts::effects::multitap::MULTITAP;
-use llamatron_backend::parts::effects::texts::MSG_EFFECT_MIX_LABEL;
-use llamatron_backend::parts::effects::{self, tilt_eq, REGISTRY};
-use llamatron_backend::parts::synth::filters::texts::MSG_CUTOFF;
-use llamatron_backend::parts::synth::matrix::texts::{MSG_DESTINATION, MSG_SOURCE};
-use llamatron_backend::parts::synth::{modulators, oscillators, speeds as lfo_speed};
-use llamatron_backend::parts::{Condition, Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
@@ -26,6 +15,17 @@ use llamatron_names::file_format::{
     Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::page_names;
+use llamatron_parts::effects::multitap::names::{NAME, TAP2_ON};
+use llamatron_parts::effects::multitap::texts::{
+    MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
+};
+use llamatron_parts::effects::multitap::MULTITAP;
+use llamatron_parts::effects::texts::MSG_EFFECT_MIX_LABEL;
+use llamatron_parts::effects::{self, tilt_eq, REGISTRY};
+use llamatron_parts::synth::filters::texts::MSG_CUTOFF;
+use llamatron_parts::synth::matrix::texts::{MSG_DESTINATION, MSG_SOURCE};
+use llamatron_parts::synth::{modulators, oscillators, speeds as lfo_speed};
+use llamatron_parts::{Condition, Layout, LayoutItem};
 
 use super::lfos::modulator_types;
 use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
@@ -715,8 +715,8 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
 
 #[test]
 fn the_matrix_pickers_name_each_slots_type() {
-    use llamatron_backend::parts::synth::envelopes::adsr::ADSR;
-    use llamatron_backend::parts::synth::modulators::snail::SNAIL;
+    use llamatron_parts::synth::envelopes::adsr::ADSR;
+    use llamatron_parts::synth::modulators::snail::SNAIL;
 
     let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
     let adsr = map(&[(spec::TYPE, Data::text(spec::ADSR))]);
@@ -778,7 +778,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
 
 #[test]
 fn the_mod_matrix_draws_its_lanes_as_a_table() {
-    use llamatron_backend::parts::synth::matrix::{slot, texts};
+    use llamatron_parts::synth::matrix::{slot, texts};
     let amount = 30;
     let lane = map(&[
         (spec::SOURCE, Data::text(spec::LFO1)),
@@ -847,7 +847,7 @@ fn is_connection_visible(app: &App, key: &'static str) -> bool {
 
 #[test]
 fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
-    use llamatron_backend::parts::synth::{amp, low_pass_gate};
+    use llamatron_parts::synth::{amp, low_pass_gate};
     let on = true;
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     let editor = InstrumentEditor { name: fish_key() };
@@ -897,7 +897,7 @@ fn connection_drawn(app: &App, key: &'static str) -> bool {
 
 #[test]
 fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
-    use llamatron_backend::parts::synth::{filters, low_pass_gate};
+    use llamatron_parts::synth::{filters, low_pass_gate};
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     let editor = InstrumentEditor { name: fish_key() };
     let to_filter = spec::DISCONNECT_FILTER;
@@ -937,7 +937,7 @@ fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
 
 #[test]
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
-    use llamatron_backend::parts::synth::envelopes::ar;
+    use llamatron_parts::synth::envelopes::ar;
     let ar_envelope = map(&[(spec::TYPE, Data::text(ar::AR.name))]);
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[(spec::ENV1, ar_envelope)])));
     let editor = InstrumentEditor { name: fish_key() };

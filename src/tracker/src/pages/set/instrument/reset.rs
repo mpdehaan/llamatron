@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Puts the part of a sound under the cursor back as its Type starts.
 
-use llamatron_backend::parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_model::file::data::Data;
 use llamatron_names::spec;
+use llamatron_parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_strings::{messages, synths};
 
 use super::kit::voice_name;

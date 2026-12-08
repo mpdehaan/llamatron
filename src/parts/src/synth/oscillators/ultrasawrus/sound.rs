@@ -1,0 +1,413 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The sound of Ultrasawrus: its stacks of saws, its sub and its saturation.
+
+use std::f64::consts::{PI, SQRT_2};
+
+use llamatron_names::spec;
+use rmpv::Value;
+
+use super::stack::{
+    classic_cents, even_cents, lanes, strayed_cents, LaneState, Lanes, StereoWidth, LANES,
+};
+use super::{CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
+use crate::dsp::blep::sine;
+use crate::dsp::flushed;
+use crate::dsp::oversample::Halfband;
+use crate::dsp::saturation::SmoothTanh;
+use crate::dsp::stereo_chorus::ChorusDepth;
+use crate::synth::oscillators::{
+    free_phase, frequency_of, type_move, Moves, OscillatorPart, OscillatorSample, OscillatorState,
+    MOST_STEP,
+};
+use crate::values::{is_on, number, word};
+use crate::Setting;
+
+const NINE_SAWS: usize = 9;
+const SIXTEEN_SAWS: usize = 16;
+const THIRTY_TWO_SAWS: usize = 32;
+const SIXTY_FOUR_SAWS: usize = 64;
+/// The detuning of the outermost saws at Spread 5, in cents.
+const NINE_CENTS: f64 = 20.0;
+const MANY_CENTS: f64 = 24.0;
+const UP_CENTS: f64 = 18.0;
+const DOWN_CENTS: f64 = 9.0;
+const OCTAVE_DOWN_REACH: f64 = 0.35;
+const HALF_REACH: f64 = 0.5;
+const SPREAD_MIDDLE: f64 = 0.5;
+
+const MAIN_GROUPS: usize = SIXTY_FOUR_SAWS / LANES;
+const OCTAVE_GROUPS: usize = SIXTEEN_SAWS / LANES;
+const UP_START: usize = MAIN_GROUPS;
+const DOWN_START: usize = UP_START + OCTAVE_GROUPS;
+const GROUPS: usize = DOWN_START + OCTAVE_GROUPS;
+
+/// Each layer's level at 10, against the main stack.
+const UP_LEVEL: f64 = 1.125;
+const DOWN_LEVEL: f64 = 1.25;
+const SUB_LEVEL: f64 = 1.47;
+const MOST_DRIVE: f64 = 4.0;
+const LEVEL: f64 = 0.8;
+/// How many times the sample rate the saws and their saturation run at, which is the halfband's own factor.
+const RATE_FACTOR: f64 = 2.0;
+
+pub struct Ultrasawrus {
+    saws: usize,
+    main: Vec<Lanes>,
+    up: Vec<Lanes>,
+    down: Vec<Lanes>,
+    spread: f64,
+    low_cut: LowCut,
+    octave_up: f64,
+    octave_down: f64,
+    sub: f64,
+    drive: f64,
+    stereo: Stereo,
+    chorus: Option<ChorusDepth>,
+    fast_rate: f64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LowCut {
+    On,
+    Off,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stereo {
+    Mono,
+    Stereo,
+}
+
+/// What the saws' shares of the note's frequency are worked out from.
+#[derive(Clone, Copy, PartialEq)]
+struct Detuning {
+    saws: usize,
+    scale: f64,
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct UltrasawrusState {
+    groups: [LaneState; GROUPS],
+    sub_phase: f64,
+    detuned_for: Option<Detuning>,
+    left: Side,
+    right: Side,
+}
+
+/// What one side remembers.
+#[derive(Clone, Copy, Default)]
+struct Side {
+    low: f64,
+    saturation: SmoothTanh,
+    halfband: Halfband,
+}
+
+/// The sum of a layer's saws.
+#[derive(Clone, Copy, Default)]
+struct Pair {
+    left: f64,
+    right: f64,
+}
+
+impl Pair {
+    #[inline]
+    fn plus(self, other: Pair, level: f64) -> Pair {
+        Pair { left: self.left + other.left * level, right: self.right + other.right * level }
+    }
+}
+
+/// The note's step a sample, and how loud each layer is, against the main stack.
+struct Layers {
+    step: f64,
+    up: f64,
+    down: f64,
+    sub: f64,
+}
+
+impl Layers {
+    /// What keeps the whole as loud as the main stack alone.
+    #[inline]
+    fn makeup(&self) -> f64 {
+        let power = 1.0 + self.up * self.up + self.down * self.down + self.sub * self.sub;
+        SQRT_2 / power.sqrt()
+    }
+}
+
+pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
+    let of = |setting: &Setting| number(spec, setting.key, setting.default_read().unwrap_or(0.0));
+    let (width, stereo) = match word(spec, WIDTH.key, spec::WIDE) {
+        spec::MONO => (0.0, Stereo::Mono),
+        spec::HALF => (HALF_REACH, Stereo::Stereo),
+        _ => (1.0, Stereo::Stereo),
+    };
+    let chorus = match word(spec, CHORUS.key, spec::OFF) {
+        spec::LIGHT => Some(ChorusDepth::Light),
+        spec::DEEP => Some(ChorusDepth::Deep),
+        _ => None,
+    };
+    let low_cut = if is_on(spec, LOW_CUT.key) { LowCut::On } else { LowCut::Off };
+    let cents = main_cents(word(spec, SAWS.key, spec::SIXTY_FOUR));
+    let set = if cents.len() < SIXTEEN_SAWS { cents.len() } else { LANES };
+    let up = strayed_cents(SIXTEEN_SAWS, UP_CENTS);
+    let down = strayed_cents(SIXTEEN_SAWS, DOWN_CENTS);
+    OscillatorPart::Ultrasawrus(Box::new(Ultrasawrus {
+        saws: cents.len(),
+        main: lanes(&cents, set, StereoWidth(width)),
+        up: lanes(&up, LANES, StereoWidth(width)),
+        down: lanes(&down, LANES, StereoWidth(width * OCTAVE_DOWN_REACH)),
+        spread: of(&SPREAD),
+        low_cut,
+        octave_up: of(&OCTAVE_UP),
+        octave_down: of(&OCTAVE_DOWN),
+        sub: of(&SUB),
+        drive: of(&DRIVE),
+        stereo,
+        chorus,
+        fast_rate: rate * RATE_FACTOR,
+    }))
+}
+
+fn main_cents(saws: &str) -> Vec<f64> {
+    match saws {
+        spec::SEVEN => classic_cents(),
+        spec::NINE => even_cents(NINE_SAWS, NINE_CENTS),
+        spec::SIXTEEN => strayed_cents(SIXTEEN_SAWS, MANY_CENTS),
+        spec::THIRTY_TWO => strayed_cents(THIRTY_TWO_SAWS, MANY_CENTS),
+        _ => strayed_cents(SIXTY_FOUR_SAWS, MANY_CENTS),
+    }
+}
+
+impl Ultrasawrus {
+    pub fn free_run(&self, state: &mut OscillatorState, random: f64) {
+        let state = &mut state.ultrasawrus;
+        for (group, lanes) in state.groups.iter_mut().enumerate() {
+            for (lane, phase) in lanes.phases.iter_mut().enumerate() {
+                *phase = free_phase(random, group * LANES + lane) as f32;
+            }
+        }
+        state.sub_phase = free_phase(random, GROUPS * LANES);
+    }
+
+    pub fn chorus(&self) -> Option<ChorusDepth> {
+        self.chorus
+    }
+
+    pub fn is_stereo(&self) -> bool {
+        self.stereo == Stereo::Stereo || self.chorus.is_some()
+    }
+
+    #[inline]
+    pub fn sample(
+        &self,
+        state: &mut OscillatorState,
+        pitch: f64,
+        moves: Moves,
+    ) -> OscillatorSample {
+        let state = &mut state.ultrasawrus;
+        let moved = |base: f64, index: usize| (base + moves.of_type[index]).clamp(0.0, 1.0);
+        let spread = moved(self.spread, type_move::SPREAD) / SPREAD_MIDDLE;
+        self.detune(state, spread * spread);
+        let step = (frequency_of(pitch + moves.pitch) / self.fast_rate).min(MOST_STEP);
+        let layers = Layers {
+            step,
+            up: moved(self.octave_up, type_move::OCTAVE_UP) * UP_LEVEL,
+            down: moved(self.octave_down, type_move::OCTAVE_DOWN) * DOWN_LEVEL,
+            sub: moved(self.sub, type_move::SUB) * SUB_LEVEL,
+        };
+        let drive = moved(self.drive, type_move::DRIVE) * MOST_DRIVE;
+        let first = self.fast_sample(state, &layers, drive);
+        let second = self.fast_sample(state, &layers, drive);
+        OscillatorSample::stereo(
+            state.left.halfband.down(first.left, second.left) * LEVEL,
+            state.right.halfband.down(first.right, second.right) * LEVEL,
+        )
+    }
+
+    /// One of the samples at `RATE_FACTOR` times the rate.
+    #[inline]
+    fn fast_sample(&self, state: &mut UltrasawrusState, layers: &Layers, drive: f64) -> Pair {
+        let main = self.main_saws(state, layers.step);
+        let whole = self.add_layers(state, main, layers);
+        let makeup = layers.makeup();
+        Pair {
+            left: state.left.driven(whole.left * makeup, drive),
+            right: state.right.driven(whole.right * makeup, drive),
+        }
+    }
+
+    #[inline]
+    fn detune(&self, state: &mut UltrasawrusState, scale: f64) {
+        let wanted = Detuning { saws: self.saws, scale };
+        if state.detuned_for == Some(wanted) {
+            return;
+        }
+        detune_stack(&mut state.groups[..UP_START], &self.main, scale);
+        detune_stack(&mut state.groups[UP_START..DOWN_START], &self.up, scale);
+        detune_stack(&mut state.groups[DOWN_START..], &self.down, scale);
+        state.detuned_for = Some(wanted);
+    }
+
+    #[inline]
+    fn main_saws(&self, state: &mut UltrasawrusState, step: f64) -> Pair {
+        let saws = sum(&mut state.groups[..UP_START], &self.main, step);
+        if self.low_cut == LowCut::Off {
+            return saws;
+        }
+        let coefficient = (PI * step).tan();
+        Pair {
+            left: state.left.cut(saws.left, coefficient),
+            right: state.right.cut(saws.right, coefficient),
+        }
+    }
+
+    #[inline]
+    fn add_layers(&self, state: &mut UltrasawrusState, main: Pair, layers: &Layers) -> Pair {
+        let step = layers.step;
+        let mut whole = main;
+        if layers.up > 0.0 {
+            let saws = sum(&mut state.groups[UP_START..DOWN_START], &self.up, step * 2.0);
+            whole = whole.plus(saws, layers.up);
+        }
+        if layers.down > 0.0 {
+            let saws = sum(&mut state.groups[DOWN_START..], &self.down, step / 2.0);
+            whole = whole.plus(saws, layers.down);
+        }
+        // Each saw's power is shared between the sides, and the sub's is too.
+        let sub = sub_wave(state, step / 2.0) / SQRT_2;
+        let sub_pair = Pair { left: sub, right: sub };
+        whole.plus(sub_pair, layers.sub)
+    }
+}
+
+impl Side {
+    /// A one-pole high-pass.
+    #[inline]
+    fn cut(&mut self, input: f64, coefficient: f64) -> f64 {
+        let change = (input - self.low) * coefficient / (1.0 + coefficient);
+        let low = self.low + change;
+        self.low = flushed(low + change);
+        input - low
+    }
+
+    #[inline]
+    fn driven(&mut self, input: f64, drive: f64) -> f64 {
+        if drive == 0.0 {
+            return input;
+        }
+        self.saturation.process(input * drive) * (1.0 + drive * drive).sqrt() / drive
+    }
+}
+
+fn detune_stack(groups: &mut [LaneState], stack: &[Lanes], scale: f64) {
+    for (state, lanes) in groups.iter_mut().zip(stack) {
+        state.detune(lanes, scale as f32);
+    }
+}
+
+#[inline]
+fn sum(groups: &mut [LaneState], stack: &[Lanes], step: f64) -> Pair {
+    let (mut left, mut right) = (0.0, 0.0);
+    for (state, lanes) in groups.iter_mut().zip(stack) {
+        let (group_left, group_right) = state.sample(lanes, step as f32, MOST_STEP as f32);
+        left += group_left;
+        right += group_right;
+    }
+    Pair { left: left as f64, right: right as f64 }
+}
+
+#[inline]
+fn sub_wave(state: &mut UltrasawrusState, step: f64) -> f64 {
+    let phase = state.sub_phase;
+    let next = phase + step;
+    state.sub_phase = next - next.floor();
+    sine(phase)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dsp::spectrum::stray_decibels_under;
+    use crate::dsp::testing::{decibels, rms, RATE, SECOND};
+    use crate::synth::oscillators::{self, SampledNote};
+
+    const MIDDLE_PITCH: f64 = 57.0;
+
+    struct Played {
+        left: Vec<f32>,
+        right: Vec<f32>,
+    }
+
+    fn played(pairs: &[(&str, Value)], pitch: f64) -> Played {
+        let mut spec = vec![(Value::from(spec::TYPE), spec::ULTRASAWRUS.into())];
+        for (key, value) in pairs {
+            spec.push(((*key).into(), value.clone()));
+        }
+        let part = oscillators::compiled(&Value::Map(spec), RATE);
+        let mut state = OscillatorState::default();
+        let (random, seconds) = (0.0, 0.0);
+        part.begin(&mut state, pitch);
+        part.free_run(&mut state, random, seconds);
+        let (mut left, mut right) = (Vec::new(), Vec::new());
+        for _ in 0..SECOND + SECOND {
+            let sampled = part.sample(&mut state, SampledNote::unmoved(pitch));
+            left.push(sampled.left as f32);
+            right.push(sampled.right as f32);
+        }
+        Played { left, right }
+    }
+
+    /// How far apart the two sides are, against how loud they are.
+    fn side_share(sound: &Played) -> f64 {
+        let sides = sound.left.iter().zip(&sound.right);
+        let apart: Vec<f32> = sides.map(|(left, right)| left - right).collect();
+        rms(&apart) / rms(&sound.left)
+    }
+
+    #[test]
+    fn width_spreads_the_saws_from_left_to_right() {
+        let at = |width: &str| {
+            let sound = played(&[(spec::STEREO_WIDTH, width.into())], MIDDLE_PITCH);
+            side_share(&sound)
+        };
+        let (most_mono, least_half) = (0.000_1, 0.2);
+        assert!(at(spec::MONO) < most_mono);
+        assert!(at(spec::HALF) > least_half);
+        assert!(at(spec::WIDE) > at(spec::HALF));
+    }
+
+    #[test]
+    fn a_high_driven_note_is_clean_below_the_top_octave() {
+        let (pitch, hertz, top_hertz) = (93.0, 1760, 12_000);
+        let sound = played(
+            &[
+                (spec::SAWS, spec::SEVEN.into()),
+                (spec::SPREAD, Value::from(0.0)),
+                (spec::STEREO_WIDTH, spec::MONO.into()),
+                (spec::DRIVE, Value::from(1.0)),
+            ],
+            pitch,
+        );
+        let stray = stray_decibels_under(&sound.left, SECOND, hertz, top_hertz);
+        let limit = -55.0;
+        assert!(stray < limit, "{stray:.1} dB");
+    }
+
+    #[test]
+    fn its_loudness_stays_level_however_many_saws_and_layers() {
+        let mut levels = Vec::new();
+        for choice in [spec::SEVEN, spec::NINE, spec::SIXTEEN, spec::SIXTY_FOUR] {
+            let sound = played(&[(spec::SAWS, choice.into())], MIDDLE_PITCH);
+            levels.push(decibels(rms(&sound.left)));
+        }
+        for layer in [spec::OCTAVE_UP, spec::OCTAVE_DOWN, spec::SUB] {
+            let sound = played(&[(layer, Value::from(1.0))], MIDDLE_PITCH);
+            levels.push(decibels(rms(&sound.left)));
+        }
+        let quietest = levels.iter().copied().fold(f64::MAX, f64::min);
+        let loudest = levels.iter().copied().fold(f64::MIN, f64::max);
+        let most_apart = 4.0;
+        assert!(loudest - quietest < most_apart, "{levels:?}");
+    }
+}

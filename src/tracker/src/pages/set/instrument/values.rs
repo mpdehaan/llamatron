@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
 
-use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_names::spec;
+use llamatron_parts::{Layout, LayoutItem};
 use llamatron_strings::{shown, synths};
 
 use crate::document::settings::named_in;
