@@ -7,7 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_SID_RATE;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_parts::synth::speeds as lfo_speed;
-use llamatron_parts::{Control, Preset, Setting, Unit, Zone};
+use llamatron_parts::{Control, Preset, Setting, StepFormat, Unit, Zone};
 use llamatron_strings::{shown, synths};
 
 use super::values::{
@@ -81,8 +81,7 @@ impl InstrumentEditor {
             Control::Named { .. }
             | Control::Division { .. }
             | Control::SampleRate { .. }
-            | Control::Frequency { .. }
-            | Control::Slope { .. }
+            | Control::Steps { .. }
             | Control::Part => Self::choice_field(place, wiring),
             Control::Rate { .. } => {
                 let percent = value.as_i64().unwrap_or(0);
@@ -332,11 +331,8 @@ impl InstrumentEditor {
             Control::SampleRate { rates } => {
                 wiring.connected(write, numbered_choice(label, rates, rate_text, value))
             }
-            Control::Frequency { hertz } => {
-                wiring.connected(write, numbered_choice(label, hertz, shown::frequency, value))
-            }
-            Control::Slope { decibels } => {
-                wiring.connected(write, numbered_choice(label, decibels, shown::slope, value))
+            Control::Steps { values, format } => {
+                wiring.connected(write, numbered_choice(label, values, step_text(format), value))
             }
             Control::Named { choices, shown } => {
                 let current = text(value);
@@ -349,6 +345,17 @@ impl InstrumentEditor {
             }
             _ => wiring.connected(write, chosen(label, &[], &[], &text(value))),
         }
+    }
+}
+
+/// How a choice among numbers shows each of them, by its format.
+fn step_text(format: StepFormat) -> fn(i64) -> String {
+    match format {
+        StepFormat::Frequency => shown::frequency,
+        StepFormat::Slope => shown::slope,
+        StepFormat::Footage => shown::footage,
+        StepFormat::SubOctaves => shown::sub_octaves,
+        StepFormat::Count => shown::count,
     }
 }
 

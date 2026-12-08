@@ -21,7 +21,6 @@ pub mod glitch_computer;
 pub mod glitch_drum;
 pub mod grain;
 pub mod kit;
-pub mod names;
 pub mod oh3;
 pub mod pocket;
 pub mod power_cart;

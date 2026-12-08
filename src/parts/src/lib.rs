@@ -78,10 +78,9 @@ pub enum Control {
     Named { choices: &'static [&'static str], shown: &'static [(&'static str, &'static str)] },
     /// One of a list of sample rates, the first of which leaves the rate as it is.
     SampleRate { rates: &'static [i64] },
-    /// One of a list of frequencies in hertz, shown in hertz or kilohertz; 0, first where it is offered, is Off.
-    Frequency { hertz: &'static [i64] },
-    /// One of a list of filter slopes, in decibels an octave.
-    Slope { decibels: &'static [i64] },
+    /// One of a list of numbers, stored as its number and shown through its format; 0, first where it is offered,
+    /// is shown by a word of its own, such as Off.
+    Steps { values: &'static [i64], format: StepFormat },
     /// One of the parts its kind registers, the empty one first, then each by its name.
     Part,
     /// A time in milliseconds between its ends, stepped coarser as it grows.
@@ -142,6 +141,17 @@ pub enum Unit {
     TenthCents,
     TenthSeconds,
     Hertz,
+}
+
+/// How a choice among numbers shows its numbers: a frequency in hertz or kilohertz, a slope in decibels an octave, an
+/// organ's footage, a sub's octaves under its oscillator, or a plain count. Each shows 0, where offered, by its word.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StepFormat {
+    Frequency,
+    Slope,
+    Footage,
+    SubOctaves,
+    Count,
 }
 
 /// What decides whether a layout's item shows, or which setting a cell holds.

@@ -12,7 +12,7 @@ pub mod texts;
 
 pub use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
-use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
+use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, StepFormat};
 
 /// The low cut's steps, Off first, starting on 20 Hz to take away rumble.
 const LOW_STEPS: FrequencySteps =
@@ -44,7 +44,7 @@ pub static LOW_SLOPE: Setting = Setting {
     ..Setting::new(
         names::LOW_SLOPE,
         texts::MSG_LOW_SLOPE_LABEL,
-        Control::Slope { decibels: &SLOPES },
+        Control::Steps { values: &SLOPES, format: StepFormat::Slope },
         Preset::Whole(LOW_SLOPE_START),
     )
 };
@@ -62,7 +62,7 @@ pub static HIGH_SLOPE: Setting = Setting {
     ..Setting::new(
         names::HIGH_SLOPE,
         texts::MSG_HIGH_SLOPE_LABEL,
-        Control::Slope { decibels: &SLOPES },
+        Control::Steps { values: &SLOPES, format: StepFormat::Slope },
         Preset::Whole(HIGH_SLOPE_START),
     )
 };

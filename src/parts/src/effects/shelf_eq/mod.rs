@@ -16,7 +16,7 @@ use llamatron_names::spec;
 
 pub use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
+use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, StepFormat};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.
 const MOST_DECIBELS: i64 = 15;
@@ -56,7 +56,7 @@ pub static LOW_SLOPE: Setting = Setting {
     ..Setting::new(
         names::LOW_SLOPE,
         texts::MSG_LOW_SLOPE_LABEL,
-        Control::Slope { decibels: &SLOPES },
+        Control::Steps { values: &SLOPES, format: StepFormat::Slope },
         Preset::Whole(SLOPE_START),
     )
 };
@@ -78,7 +78,7 @@ pub static HIGH_SLOPE: Setting = Setting {
     ..Setting::new(
         names::HIGH_SLOPE,
         texts::MSG_HIGH_SLOPE_LABEL,
-        Control::Slope { decibels: &SLOPES },
+        Control::Steps { values: &SLOPES, format: StepFormat::Slope },
         Preset::Whole(SLOPE_START),
     )
 };
