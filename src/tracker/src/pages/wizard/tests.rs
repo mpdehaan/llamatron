@@ -30,7 +30,6 @@ use crate::keybindings::{
     Page as PageKeys, PatternEditor as EditorKeys, WizardPage as Keys,
 };
 use crate::main::tracker::Tracker;
-use crate::music::scales::scale_label;
 use crate::screen::drawing::BoxCharacters as Boxes;
 use crate::screen::text::cell_width;
 use crate::tables::generator_views::{label_of, view_of, SettingView};
@@ -232,7 +231,7 @@ fn a_chosen_scale_is_the_one_the_apply_tab_names() {
     go_to(&mut tracker, &[label]);
     let seven_note_scales: Vec<String> = ScaleType::seven_note_types()
         .iter()
-        .map(|scale| scale_label(&scale.file_name()))
+        .map(|scale| ScaleType::shown_name_of(&scale.file_name()))
         .collect();
     press(&mut tracker, &Keys::MORE);
     let chosen = shown(&tracker, label);

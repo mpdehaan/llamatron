@@ -6,9 +6,10 @@
 
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, spec};
+use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, named};
 
-use crate::fundamentals::tables::enums::SCALE_TYPES;
+use crate::fundamentals::tables::enums::{ScaleTypeEntry, SCALE_TYPES};
 use crate::values::note::{Expression, Note, Spelling};
 use crate::values::tables::note::FIRST_DEGREE;
 use crate::ValueError;
@@ -23,19 +24,24 @@ pub struct ScaleType {
 impl ScaleType {
     /// The scale type a file's name names, lowercase as a file writes it (`harmonic_minor`), aliases leading to their member.
     pub fn named(name: &str) -> Option<ScaleType> {
-        let upper = name.to_ascii_uppercase();
-        let (_, member, shape) = SCALE_TYPES.iter().find(|(known, _, _)| *known == upper)?;
+        let entry = entry_named(name)?;
         Some(ScaleType {
-            name: member,
-            shape,
+            name: entry.member(),
+            shape: entry.shape(),
         })
+    }
+
+    /// The name a page shows a file's scale type word by: its shorter name where it has one, otherwise its words.
+    pub fn shown_name_of(name: &str) -> String {
+        let short = entry_named(name).and_then(ScaleTypeEntry::short);
+        short.map_or_else(|| as_words(name), str::to_string)
     }
 
     /// Every name a file may write a scale type as, aliases included, in Python's order.
     pub fn file_names() -> Vec<String> {
         SCALE_TYPES
             .iter()
-            .map(|(name, _, _)| name.to_ascii_lowercase())
+            .map(|entry| entry.name().to_ascii_lowercase())
             .collect()
     }
 
@@ -53,10 +59,10 @@ impl ScaleType {
     pub fn seven_note_types() -> Vec<ScaleType> {
         SCALE_TYPES
             .iter()
-            .filter(|(name, member, shape)| name == member && shape.len() == SEVEN_NOTES)
-            .map(|(_, member, shape)| ScaleType {
-                name: member,
-                shape,
+            .filter(|entry| entry.is_member() && entry.shape().len() == SEVEN_NOTES)
+            .map(|entry| ScaleType {
+                name: entry.member(),
+                shape: entry.shape(),
             })
             .collect()
     }
@@ -68,6 +74,12 @@ impl ScaleType {
 }
 
 /// The notes of a seven-note scale, the place of the third degree among them, and a minor third in half steps.
+/// The scale type a file's name names, by any name a file may use for it, aliases included.
+fn entry_named(name: &str) -> Option<&'static ScaleTypeEntry> {
+    let upper = name.to_ascii_uppercase();
+    SCALE_TYPES.iter().find(|entry| entry.name() == upper)
+}
+
 const SEVEN_NOTES: usize = 7;
 const THIRD_PLACE: usize = 2;
 const MINOR_THIRD_HALF_STEPS: i64 = 3;
