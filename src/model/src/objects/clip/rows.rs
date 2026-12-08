@@ -13,15 +13,13 @@ use llamatron_description::plain::Plain;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
 use llamatron_names::file_format::{Direction, Section};
-use llamatron_names::pairs::lookup;
-use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, messages};
 
 use super::{ClipField, ClipSlot};
+use crate::objects::row_choices::{described_choices, described_range, plain_choices, Names};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 use crate::objects::track_kind::TrackKind;
-use crate::schema::tables::settings::{self as tables, Described};
 
 /// Where a clip stands: its set, its song, its scene's place in the song and its track.
 pub struct ClipSurroundings<'a> {
@@ -29,26 +27,6 @@ pub struct ClipSurroundings<'a> {
     pub song: &'a Song,
     pub scene: usize,
     pub track: &'a str,
-}
-
-/// How a choice of the file's words shows on the page.
-#[derive(Clone, Copy)]
-enum Names {
-    AsWritten,
-    Words,
-    Table(&'static [(&'static str, &'static str)]),
-}
-
-impl Names {
-    fn shown(self, word: &str) -> String {
-        match self {
-            Names::AsWritten => word.to_string(),
-            Names::Words => as_words(word),
-            Names::Table(table) => {
-                lookup(table, &word).map_or(word.to_string(), |name| name.to_string())
-            }
-        }
-    }
 }
 
 impl ClipField {
@@ -121,65 +99,32 @@ impl ClipField {
         };
         Some(Above { source, value })
     }
-
-    /// The file's words the schema allows for the field, in the schema's order.
-    fn written_choices(self) -> Vec<&'static str> {
-        let Described::Choice { choices, .. } = self.described() else {
-            return Vec::new();
-        };
-        let words = choices.iter().filter_map(|choice| match choice {
-            tables::Plain::Text(word) => Some(*word),
-            _ => None,
-        });
-        words.collect()
-    }
-
-    /// The field's choices of the file's words, each shown by its name.
-    fn named_choices(self, names: Names) -> Vec<Choice> {
-        let words = self.written_choices();
-        words.iter().map(|word| choice_of(word, names)).collect()
-    }
-}
-
-/// One choice of a word, shown by its name.
-fn choice_of(word: &str, names: Names) -> Choice {
-    Choice {
-        value: Plain::Text(word.to_string()),
-        shown: names.shown(word),
-    }
-}
-
-/// Choices of names shown as they are written.
-fn plain_choices(names: &[String]) -> Vec<Choice> {
-    names
-        .iter()
-        .map(|name| choice_of(name, Names::AsWritten))
-        .collect()
 }
 
 fn pattern_orders(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
-    ClipField::PatternOrder.named_choices(Names::Table(labels::MSG_PATTERN_ORDER_NAMES))
+    described_choices(
+        ClipField::PatternOrder.described(),
+        Names::Table(labels::MSG_PATTERN_ORDER_NAMES),
+    )
 }
 
 fn directions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
-    ClipField::Direction.named_choices(Names::Words)
+    described_choices(ClipField::Direction.described(), Names::Words)
 }
 
 fn morph_styles(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
-    ClipField::MorphStyle.named_choices(Names::AsWritten)
+    described_choices(ClipField::MorphStyle.described(), Names::AsWritten)
 }
 
 fn follow_actions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
-    ClipField::FollowAction.named_choices(Names::Table(labels::MSG_FOLLOW_ACTION_NAMES))
+    described_choices(
+        ClipField::FollowAction.described(),
+        Names::Table(labels::MSG_FOLLOW_ACTION_NAMES),
+    )
 }
 
 fn repeats(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> RangeInclusive<i64> {
-    match ClipField::Repeat.described() {
-        Described::WholeNumber {
-            lowest, highest, ..
-        } => lowest.unwrap_or(i64::MIN)..=highest.unwrap_or(i64::MAX),
-        _ => i64::MIN..=i64::MAX,
-    }
+    described_range(ClipField::Repeat.described())
 }
 
 /// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's

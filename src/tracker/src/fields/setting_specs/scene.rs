@@ -9,11 +9,8 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
-use llamatron_model::schema::tables::settings::Plain;
 use llamatron_model::schema::validation::number;
-use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{labels, legends, marks, messages, named, names, shown};
@@ -21,7 +18,7 @@ use llamatron_strings::{labels, legends, marks, messages, named, names, shown};
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::pickers::{groove_answer, groove_question, AS_WRITTEN};
 use crate::fields::question::Question;
-use crate::fields::setting_spec::{Inherited, ResetOption, SettingSpec};
+use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{SceneRef, SettingsTarget};
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
@@ -31,36 +28,22 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
         title: Some(messages::MSG_RENAME_SCENE_PROMPT),
         taken_names: Some(other_scene_names),
         prompt_initial: Some(scene_name),
-        ..SettingSpec::new(SceneField::Name, labels::MSG_NAME_LABEL)
+        ..SettingSpec::hints(SceneField::Name)
     },
     SettingSpec {
         none_label: Some(marks::MSG_NONE_SHOWN),
-        ..SettingSpec::new(SceneField::Section, labels::MSG_SCENE_SECTION_LABEL)
+        ..SettingSpec::hints(SceneField::Section)
     },
-    SettingSpec {
-        omitted_default: Some(Plain::Whole(DEFAULT_REPEAT)),
-        ..SettingSpec::new(SceneField::Repeat, labels::MSG_REPEAT_LABEL)
-    },
-    SettingSpec {
-        omitted_default: Some(Plain::Flag(true)),
-        ..SettingSpec::new(
-            SceneField::LaunchTogether,
-            labels::MSG_LAUNCH_TOGETHER_LABEL,
-        )
-    },
+    SettingSpec::hints(SceneField::Repeat),
+    SettingSpec::hints(SceneField::LaunchTogether),
     SettingSpec {
         title: Some(messages::MSG_SCENE_SCALE_TITLE),
-        inherited: Some(Inherited {
-            source: Above::Song,
-            value: song_scale,
-        }),
         reset: Some(ResetOption {
             legend: legends::MSG_FROM_SONG_WHAT,
             option: labels::MSG_SONG_OPTION,
             description: "",
         }),
-        choices: Some(scales),
-        ..SettingSpec::new(SceneField::Scale, labels::MSG_SCALE_LABEL)
+        ..SettingSpec::hints(SceneField::Scale)
     },
     SettingSpec {
         build_with: Some(groove_field),
@@ -88,16 +71,6 @@ fn other_scene_names(app: &App, scene: &SceneRef) -> Vec<String> {
         }
     }
     names
-}
-
-fn song_scale(app: &App, _scene: &SceneRef) -> String {
-    let scale = app.document.song().scale_name();
-    scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string())
-}
-
-fn scales(app: &App, _scene: &SceneRef) -> Vec<String> {
-    let scales = app.document.setlist().items(Section::SCALES);
-    scales.iter().map(|(name, _)| name.clone()).collect()
 }
 
 fn groove_text(song: &Song, scene: &Scene) -> String {

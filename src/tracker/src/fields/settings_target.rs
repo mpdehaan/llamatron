@@ -9,6 +9,7 @@ use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::named::ScaleField;
+use llamatron_model::objects::scene::rows::SceneSurroundings;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::{Song, SongField};
@@ -367,6 +368,17 @@ impl SettingsTarget for SceneRef {
 
     fn shape_key(&self, shape: &str, part: &str) -> Option<SceneField> {
         SceneField::shape(shape, part)
+    }
+
+    fn row_facts(&self, document: &Document, setting: SceneField) -> Option<RowFacts> {
+        let row = setting.row()?;
+        let song = document.song();
+        let scene = self.scene_in(song)?;
+        let around = SceneSurroundings {
+            set: document.setlist(),
+            song,
+        };
+        Some(RowFacts::of(&row, scene, &around))
     }
 }
 
