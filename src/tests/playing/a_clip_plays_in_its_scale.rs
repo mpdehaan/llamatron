@@ -6,8 +6,8 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::sound::Sound;
-use llamatron_names::{label_keys, spec};
-use llamatron_tests::read_set;
+use llamatron_names::spec;
+use llamatron_tests::{read_set, test_names};
 
 /// The scenario: a pattern of the degrees one to eight, a step each, played in C Major.
 const SCENARIO: &str = "playing/a_pattern_in_two_scenes.yml";
@@ -30,7 +30,7 @@ fn every_step_of_a_clip_plays_in_the_clips_scale() {
     let realizer = SongRealizer::new(&setlist, song, Some(seed));
     let grid = realizer.render().expect("the scenario renders");
     let clip = grid.rows[0]
-        .clip_of(label_keys::LEAD)
+        .clip_of(test_names::LEAD)
         .expect("the first scene's clip");
     let played: Vec<i64> = clip.sounds.iter().filter_map(midi_of).collect();
     let root = played[0];

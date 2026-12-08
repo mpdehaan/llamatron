@@ -10,7 +10,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits;
 use llamatron_names::{file_format, fill, midi, spec};
 use llamatron_strings::{errors, named};
-use llamatron_tests::set_text;
+use llamatron_tests::{set_text, test_names};
 
 /// The step of tie_on_a_note.yml that both plays and ties, numbered from 1.
 const TIED_STEP: i64 = 2;
@@ -146,7 +146,7 @@ fn a_set_with_values_out_of_range_opens_corrected() {
     let text = refused("velocity_out_of_range.yml");
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let (setlist, corrections) = (read.setlist, read.corrections);
-    let pattern = setlist.pattern(spec::TUNE).expect("the pattern");
+    let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
     let loudest = llamatron_model::file::data::Data::whole(midi::MAX_VELOCITY);
     assert_eq!(
         pattern
@@ -181,7 +181,7 @@ fn an_on_or_off_row_left_empty_opens_corrected_with_its_steps_off() {
     let text = refused("glide_left_empty.yml");
     assert!(Setlist::read_text(&text).is_err());
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
-    let pattern = read.setlist.pattern(spec::TUNE).expect("the pattern");
+    let pattern = read.setlist.pattern(test_names::TUNE).expect("the pattern");
     let (on, off) = (
         llamatron_model::file::data::Data::Bool(true),
         llamatron_model::file::data::Data::Bool(false),

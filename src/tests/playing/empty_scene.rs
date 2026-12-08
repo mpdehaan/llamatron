@@ -12,8 +12,8 @@ use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, song_seconds, stems, timed_track, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
-use llamatron_names::{scenario, spec};
-use llamatron_tests::read_set;
+use llamatron_names::spec;
+use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::realtime::player::{Player, Sender};
 use llamatron_tracker::playback::realtime::score::Score;
@@ -54,7 +54,7 @@ fn lead_starts(bytes: &[u8]) -> Vec<Rational> {
     let lead = contents
         .parts
         .iter()
-        .find(|part| part.name == scenario::LEAD)
+        .find(|part| part.name == test_names::LEAD)
         .expect("the lead's part");
     lead.notes.iter().map(|note| note.start).collect()
 }
@@ -88,7 +88,7 @@ fn each_stem_gives_a_scene_with_no_clips_a_bar() {
 #[test]
 fn the_wav_export_times_a_scene_with_no_clips_as_a_bar() {
     let grid = tune_around_an_empty_scene();
-    let lead = timed_track(&grid, scenario::LEAD).expect("the track is timed");
+    let lead = timed_track(&grid, test_names::LEAD).expect("the track is timed");
     let scene_starts = lead.expect("the lead is a track").scene_starts;
     assert_eq!(scene_starts, [0.0, SECOND_TUNE_SECONDS]);
     assert_eq!(song_seconds(&grid), Ok(SONG_SECONDS));

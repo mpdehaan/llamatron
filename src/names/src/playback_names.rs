@@ -4,14 +4,12 @@
 //! Names the tracker's playback uses as values: its messages to the backend and the states of what plays.
 
 pub const ADD: &str = "add";
-pub const AWAY: &str = "away";
 pub const CLOSE: &str = "close";
 pub const DRIVER: &str = "driver";
 pub const DROPOUTS: &str = "dropouts";
 pub const FLUID: &str = "fluid";
 pub const FORGET: &str = "forget";
 pub const LIB: &str = "lib";
-pub const NOWHERE: &str = "nowhere";
 pub const PORTS: &str = "ports";
 pub const READY: &str = "ready";
 pub const RECORDING: &str = "recording";

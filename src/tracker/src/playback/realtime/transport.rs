@@ -978,10 +978,9 @@ fn program_changes(old: &[(String, Route)], new: &[(String, Route)], seconds: f6
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::scenario::LEAD;
-
     use super::*;
     use crate::testing::sets::read_set;
+    use crate::testing::test_names::LEAD;
 
     /// A track that uses another track's settings plays a synth of its own with them, so that neither track's notes cut
     /// the other's, as in the WAV export.

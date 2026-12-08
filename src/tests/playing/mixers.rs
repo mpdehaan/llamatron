@@ -10,8 +10,8 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::FIRST_SUBMIXER;
-use llamatron_names::{scenario, spec};
-use llamatron_tests::read_set;
+use llamatron_names::spec;
+use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::realtime::transport::{fluid_channels, routes};
 use llamatron_tracker::playback::sound_spec::{mixers_spec, FluidChannels};
@@ -21,8 +21,8 @@ use llamatron_tracker::playback::sound_spec::{mixers_spec, FluidChannels};
 const MIXERS_SET: &str = "playing/mixers_set.yml";
 /// The scenario's set of two FluidSynth tracks: the lead chose the third submixer, the bass none.
 const FLUIDSYNTH_SET: &str = "playing/fluidsynth_mixers.yml";
-const CHOSEN: &str = scenario::LEAD;
-const LEFT_ALONE: &str = scenario::BASS;
+const CHOSEN: &str = test_names::LEAD;
+const LEFT_ALONE: &str = test_names::BASS;
 
 fn number(value: Option<&Data>) -> f64 {
     value.and_then(Data::as_f64).unwrap_or(f64::NAN)

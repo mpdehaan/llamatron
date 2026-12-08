@@ -85,10 +85,10 @@ pub fn kit_rows(document: &Document, pattern: &str, opened_track: Option<&str>) 
 #[cfg(test)]
 mod tests {
     use llamatron_names::file_format::GmDrum;
-    use llamatron_names::test_names::BEAT;
 
     use super::*;
     use crate::testing::sets::read_set;
+    use crate::testing::test_names::BEAT;
 
     const SAMPLED_BEAT: &str = "sampled beat";
 

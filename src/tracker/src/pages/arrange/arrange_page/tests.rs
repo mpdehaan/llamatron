@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::track::Track;
-use llamatron_names::{label_keys, scenario, test_names, units};
+use llamatron_names::{label_keys, units};
 
 use super::*;
 use crate::document::Document;
@@ -17,7 +17,7 @@ use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
 };
-use crate::testing::step_key;
+use crate::testing::{step_key, test_names};
 
 const PLUS: &str = "+";
 
@@ -112,7 +112,7 @@ fn left_to_right(columns: &[usize]) -> bool {
 fn main_tracks_show_first_and_drums_after_the_double_line() {
     let tracker = widened(drums_first());
     let melodic_then_drums = [
-        label_keys::LEAD,
+        test_names::LEAD,
         file_format::Row::BASS,
         PLUS,
         file_format::DrumMachine::KICK,
@@ -124,12 +124,12 @@ fn main_tracks_show_first_and_drums_after_the_double_line() {
         file_order(&tracker),
         [
             file_format::DrumMachine::KICK,
-            label_keys::LEAD,
+            test_names::LEAD,
             file_format::Row::BASS
         ]
     );
     let tracker = arranged();
-    let pluses_last = [label_keys::LEAD, file_format::Row::BASS, PLUS];
+    let pluses_last = [test_names::LEAD, file_format::Row::BASS, PLUS];
     assert!(left_to_right(&columns(&tracker, &pluses_last)));
     assert_eq!(pluses_shown(&tracker), one_for_each_group);
     let tracker = drums_only();
@@ -140,14 +140,14 @@ fn main_tracks_show_first_and_drums_after_the_double_line() {
 #[test]
 fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_last() {
     let mut tracker = widened(arranged());
-    at(&mut tracker, label_keys::LEAD, label_keys::LEAD);
+    at(&mut tracker, test_names::LEAD, test_names::LEAD);
     press(&mut tracker, &Keys::INSERT_TRACK);
     let inserted = boxed(&tracker);
     let tracks_shown = 3;
     assert_eq!(
         ArrangePage::tracks(&tracker.app)[..tracks_shown],
         [
-            label_keys::LEAD.to_string(),
+            test_names::LEAD.to_string(),
             inserted.clone(),
             file_format::Row::BASS.to_string()
         ]
@@ -315,7 +315,7 @@ fn a_track_pastes_only_among_its_kind_after_the_cursor() {
     let mut tracker = drums_first();
     at(&mut tracker, kick, kick);
     press(&mut tracker, &Keys::CUT_TRACK);
-    at(&mut tracker, label_keys::LEAD, label_keys::LEAD);
+    at(&mut tracker, test_names::LEAD, test_names::LEAD);
     press(&mut tracker, &Keys::PASTE);
     assert_eq!(status(&tracker), messages::MSG_PASTE_TRACK_AMONG_ITS_KIND);
     assert!(
@@ -324,7 +324,7 @@ fn a_track_pastes_only_among_its_kind_after_the_cursor() {
     );
     assert_eq!(
         file_order(&tracker),
-        [kick, label_keys::LEAD, file_format::Row::BASS]
+        [kick, test_names::LEAD, file_format::Row::BASS]
     );
 }
 
@@ -378,7 +378,7 @@ fn a_clip_pastes_only_onto_its_patterns_kind() {
 fn jumping_to_a_clips_pattern_asks_which_if_it_has_several() {
     let hook = "hook";
     let mut tracker = Scenario::CLIP_OF_TWO_PATTERNS.on_arrange();
-    at(&mut tracker, test_names::ONE, label_keys::LEAD);
+    at(&mut tracker, test_names::ONE, test_names::LEAD);
     assert!(Screen::of(&tracker).has_key(&Keys::OPEN_PATTERN));
     press(&mut tracker, &Keys::OPEN_PATTERN);
     let title = Screen::of(&tracker).dialog_title();
@@ -392,18 +392,18 @@ fn jumping_to_a_clips_pattern_asks_which_if_it_has_several() {
     at(
         &mut tracker,
         file_format::SectionKind::VERSE,
-        label_keys::LEAD,
+        test_names::LEAD,
     );
     press(&mut tracker, &Keys::OPEN_PATTERN);
     tracker.process_requests();
     let screen = Screen::of(&tracker);
     assert_eq!(screen.dialog_title(), None);
-    assert!(screen.header().contains(llamatron_names::spec::TUNE));
+    assert!(screen.header().contains(test_names::TUNE));
 }
 
 #[test]
 fn only_patterns_of_the_tracks_kind_are_offered_for_an_empty_cell() {
-    let (tune, beat) = (llamatron_names::spec::TUNE, test_names::BEAT);
+    let (tune, beat) = (test_names::TUNE, test_names::BEAT);
     let offered = [
         (file_format::Row::BASS, tune, beat),
         (file_format::DrumMachine::KICK, beat, tune),
@@ -422,10 +422,7 @@ fn only_patterns_of_the_tracks_kind_are_offered_for_an_empty_cell() {
 fn adding_a_pattern_to_an_empty_cell_stays_on_arrange() {
     let (chorus, bass) = (file_format::SectionKind::CHORUS, file_format::Row::BASS);
     let in_chorus = 1;
-    for choice in [
-        llamatron_names::spec::TUNE,
-        messages::MSG_NEW_PATTERN_CHOICE,
-    ] {
+    for choice in [test_names::TUNE, messages::MSG_NEW_PATTERN_CHOICE] {
         let mut tracker = arranged();
         let depth = tracker.depth();
         at(&mut tracker, chorus, bass);
@@ -448,7 +445,7 @@ fn muting_anywhere_in_a_column_mutes_its_track() {
     assert_eq!(mark(&tracker, bass), marks::MSG_MUTED_MARK);
     assert!(
         ArrangePage::is_silenced(&tracker.app, bass)
-            && !ArrangePage::is_silenced(&tracker.app, label_keys::LEAD)
+            && !ArrangePage::is_silenced(&tracker.app, test_names::LEAD)
     );
     press(&mut tracker, &Keys::UNMUTE_TRACK);
     assert_eq!(mark(&tracker, bass), "");
@@ -458,7 +455,7 @@ fn muting_anywhere_in_a_column_mutes_its_track() {
 fn one_track_is_soloed_at_a_time() {
     let (verse, lead, bass) = (
         file_format::SectionKind::VERSE,
-        label_keys::LEAD,
+        test_names::LEAD,
         file_format::Row::BASS,
     );
     let mut tracker = arranged();
@@ -497,7 +494,7 @@ fn scenes_and_clips_are_cut_and_pasted() {
         file_format::SectionKind::VERSE,
         file_format::SectionKind::CHORUS,
     );
-    let (lead, bass) = (label_keys::LEAD, file_format::Row::BASS);
+    let (lead, bass) = (test_names::LEAD, file_format::Row::BASS);
     let mut tracker = arranged();
     at(&mut tracker, verse, verse);
     press(&mut tracker, &Keys::CUT_SCENE);
@@ -538,7 +535,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
     );
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     let clip = tracker.app.document.song().scenes()[0]
-        .clip_slot(label_keys::LEAD)
+        .clip_slot(test_names::LEAD)
         .expect("the clip")
         .clone();
     let chains = clip.own_chains().unwrap_or_default();
@@ -554,11 +551,11 @@ fn scene_views_sidebar_stops_at_its_last_line() {
     tracker.resize(width, height);
     tracker.process_requests();
     press(&mut tracker, &Keys::SCENE_VIEW);
-    let first_track_at_first = Screen::of(&tracker).lines_showing(label_keys::LEAD);
+    let first_track_at_first = Screen::of(&tracker).lines_showing(test_names::LEAD);
     let down = step_key(&Keys::INSET_SCROLL, Step::Forward);
     let up = step_key(&Keys::INSET_SCROLL, Step::Back);
     tracker.press(down);
-    let first_track_scrolled = Screen::of(&tracker).lines_showing(label_keys::LEAD);
+    let first_track_scrolled = Screen::of(&tracker).lines_showing(test_names::LEAD);
     assert_eq!(
         first_track_scrolled + 1,
         first_track_at_first,
@@ -569,9 +566,9 @@ fn scene_views_sidebar_stops_at_its_last_line() {
     for _ in 0..scrolls_past_the_end {
         tracker.press(down);
     }
-    let second_track_at_the_end = Screen::of(&tracker).lines_showing(scenario::BASS);
+    let second_track_at_the_end = Screen::of(&tracker).lines_showing(test_names::BASS);
     tracker.press(up);
-    let second_track_after = Screen::of(&tracker).lines_showing(scenario::BASS);
+    let second_track_after = Screen::of(&tracker).lines_showing(test_names::BASS);
     assert_eq!(
         second_track_after,
         second_track_at_the_end + 1,

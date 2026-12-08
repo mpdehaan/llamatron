@@ -441,6 +441,7 @@ mod tests {
     use llamatron_math::Rational;
 
     use super::*;
+    use crate::testing::test_names;
 
     #[test]
     fn the_sender_takes_every_message_on_no_ports_and_closes() {
@@ -449,14 +450,14 @@ mod tests {
         assert!(sender.is_running());
         let tag = ClipTag {
             scene: 0,
-            track: label_keys::LEAD.to_string(),
+            track: test_names::LEAD.to_string(),
             play: 1,
         };
         let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
         let event = Playing {
             whole: Rational::ZERO,
             seconds: soon,
-            port: playback_names::NOWHERE.to_string(),
+            port: test_names::NOWHERE.to_string(),
             channel: 0,
             kind: crate::playback::realtime::timeline::NOTE_ON,
             number: pitch,

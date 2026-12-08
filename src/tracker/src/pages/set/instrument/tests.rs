@@ -25,8 +25,7 @@ use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
     Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
-use llamatron_names::scenario::LEAD;
-use llamatron_names::{fill, page_names, test_names};
+use llamatron_names::{fill, page_names};
 use llamatron_strings::marks;
 
 use super::lfos::modulator_types;
@@ -48,7 +47,8 @@ use crate::screen::drawing::BoxCharacters;
 use crate::tables::sounds::{setting_control, Control, ENGINES_OF_ROLE, VOICE_PARTS};
 use crate::testing::screen_reader::{go_to, press, Screen};
 use crate::testing::sets::read_set;
-use crate::testing::{LARGE_HEIGHT, LARGE_WIDTH};
+use crate::testing::test_names::LEAD;
+use crate::testing::{test_names, LARGE_HEIGHT, LARGE_WIDTH};
 
 fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> EditOutcome {
     let field = field_writing(app, write).expect("the field");
@@ -86,7 +86,7 @@ fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
 
 fn built_in_fish(sound: Data) -> Data {
     map(&[
-        (FileLayout::NAME, Data::text(spec::FISH)),
+        (FileLayout::NAME, Data::text(test_names::FISH)),
         (
             InstrumentSetting::KIND,
             Data::text(InstrumentKind::BUILT_IN),
@@ -141,7 +141,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     let number_cell = Write::Item(spec::MATRIX, lane, spec::SOURCE_CC);
     let source_read = |app: &App| {
         let editor = InstrumentEditor { name: fish_key() };
-        let sound = Sound::of(editor.instrument(app).expect(spec::FISH));
+        let sound = Sound::of(editor.instrument(app).expect(test_names::FISH));
         text(&sound.matrix_setting(lane, spec::SOURCE))
     };
     let cell_shown =
@@ -287,7 +287,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
 fn fish_key() -> String {
     let held = HoldingTrack {
         song: spec::SONG,
-        track: spec::FISH,
+        track: test_names::FISH,
     };
     held.key()
 }
@@ -299,7 +299,7 @@ fn engine_app(instrument: Data) -> App {
         pairs.extend(more.iter().cloned());
         map(&pairs)
     };
-    let track = named_map(spec::FISH, &[(TrackSetting::INSTRUMENT, instrument)]);
+    let track = named_map(test_names::FISH, &[(TrackSetting::INSTRUMENT, instrument)]);
     let set = map(&[
         (
             Section::SCALES,
@@ -331,7 +331,7 @@ fn engine_app(instrument: Data) -> App {
 }
 
 fn fish(more: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![(FileLayout::NAME, Data::text(spec::FISH))];
+    let mut pairs = vec![(FileLayout::NAME, Data::text(test_names::FISH))];
     pairs.extend(more.iter().cloned());
     map(&pairs)
 }

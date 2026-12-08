@@ -6,19 +6,20 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_names::file_format::{DrumMachine, Row, SectionKind};
-use llamatron_names::test_names::BEAT;
-use llamatron_names::{keys, label_keys, test_names};
+use llamatron_names::keys;
 
 use super::*;
 use crate::keybindings::{ChoiceDialog, DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to_line, press, Screen};
+use crate::testing::test_names;
+use crate::testing::test_names::BEAT;
 
 #[test]
 fn a_pattern_under_a_scale_of_another_size_says_what_it_was_written_for() {
     let tracker =
-        Scenario::PENTATONIC_UNDER_MAJOR.on_clip_pattern(test_names::ONE, label_keys::LEAD);
+        Scenario::PENTATONIC_UNDER_MAJOR.on_clip_pattern(test_names::ONE, test_names::LEAD);
     let scale_length = 5;
     let written_for = named(
         labels::MSG_WRITTEN_FOR,
@@ -36,7 +37,7 @@ fn a_pattern_under_a_scale_of_another_size_says_what_it_was_written_for() {
 
 #[test]
 fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
-    let mut tracker = Scenario::ONE_CLIP.on_clip_pattern(test_names::ONE, label_keys::LEAD);
+    let mut tracker = Scenario::ONE_CLIP.on_clip_pattern(test_names::ONE, test_names::LEAD);
     let before = Screen::of(&tracker)
         .cursor_area()
         .expect("the cursor is reported");
@@ -66,7 +67,7 @@ fn space_and_enter_on_an_empty_drum_note_write_c_as_its_letter_does() {
 #[test]
 fn load_over_is_offered_in_both_views_of_a_pattern() {
     let other = "other";
-    let mut tracker = Scenario::REPEATING_CLIP.on_clip_pattern(test_names::ONE, label_keys::LEAD);
+    let mut tracker = Scenario::REPEATING_CLIP.on_clip_pattern(test_names::ONE, test_names::LEAD);
     let views = 2;
     for _ in 0..views {
         press(&mut tracker, &EditorKeys::LOAD_OVER);
@@ -78,26 +79,26 @@ fn load_over_is_offered_in_both_views_of_a_pattern() {
 
 #[test]
 fn n_renames_the_pattern_from_either_view() {
-    let mut tracker = Scenario::REPEATING_CLIP.on_clip_pattern(test_names::ONE, label_keys::LEAD);
+    let mut tracker = Scenario::REPEATING_CLIP.on_clip_pattern(test_names::ONE, test_names::LEAD);
     let views = 2;
     for _ in 0..views {
         press(&mut tracker, &EditorKeys::RENAME);
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
-        assert!(title.contains(spec::TUNE), "{title}");
+        assert!(title.contains(test_names::TUNE), "{title}");
         tracker.press(keys::ESCAPE);
         tracker.press(keys::TAB);
     }
 }
 
 fn first_velocity(tracker: &Tracker) -> Option<i64> {
-    let pattern = tracker.app.document.setlist().pattern(spec::TUNE)?;
+    let pattern = tracker.app.document.setlist().pattern(test_names::TUNE)?;
     pattern.row(Row::VELOCITY)?.first()?.as_i64()
 }
 
 #[test]
 fn a_number_typed_over_the_digit_a_cell_holds_is_an_undo_step_of_its_own() {
     let mut tracker =
-        Scenario::PENTATONIC_UNDER_MAJOR.on_clip_pattern(test_names::ONE, label_keys::LEAD);
+        Scenario::PENTATONIC_UNDER_MAJOR.on_clip_pattern(test_names::ONE, test_names::LEAD);
     let one = "1";
     let two = "2";
     let held = 1;

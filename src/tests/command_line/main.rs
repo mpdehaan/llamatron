@@ -6,8 +6,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use llamatron_names::{file_format, midi, scenario};
-use llamatron_tests::{from_top, set_path};
+use llamatron_names::{file_format, midi};
+use llamatron_tests::{from_top, set_path, test_names};
 
 /// The brace that opens a template's first field.
 const FIELD_OPENING: char = '{';
@@ -30,7 +30,7 @@ fn fresh_folder(name: &str) -> PathBuf {
 /// The --out folder is made where it doesn't exist, and --song finds its song without regard to case.
 #[test]
 fn an_export_makes_its_out_folder_and_finds_its_song_by_any_case() {
-    let folder = fresh_folder(scenario::OUT_AND_SONG).join(scenario::NOT_MADE_YET);
+    let folder = fresh_folder(test_names::OUT_AND_SONG).join(test_names::NOT_MADE_YET);
     let song_in_capitals = "SCALE";
     let run = Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
         .arg(scale_set())
@@ -73,8 +73,8 @@ fn ran(arguments: &[&str]) -> (bool, String) {
 fn launch_options_are_checked_before_anything_opens() {
     let set = scale_set();
     let set = set.to_str().expect("a path of text");
-    let (worked, said) = ran(&[set, "--visualizer", scenario::NO_SUCH_MODE]);
-    assert!(!worked && said.contains(scenario::LAVA_LAMP), "{said}");
+    let (worked, said) = ran(&[set, "--visualizer", test_names::NO_SUCH_MODE]);
+    assert!(!worked && said.contains(test_names::LAVA_LAMP), "{said}");
     let (worked, said) = ran(&[set, "--to", file_format::InstrumentKind::MIDI, "--autoplay"]);
     assert!(!worked && said.contains("--autoplay"), "{said}");
 }
@@ -88,10 +88,10 @@ fn panned_set() -> PathBuf {
 /// channel; a track whose instrument never set its Pan sends no CC 10.
 #[test]
 fn a_general_midi_export_sends_each_panned_instruments_pan() {
-    let folder = fresh_folder(scenario::PANNED_GM);
+    let folder = fresh_folder(test_names::PANNED_GM);
     let run = Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
         .arg(panned_set())
-        .args(["--to", scenario::GM, "--out"])
+        .args(["--to", test_names::GM, "--out"])
         .arg(&folder)
         .output()
         .expect("llamatron runs");
@@ -105,7 +105,7 @@ fn a_general_midi_export_sends_each_panned_instruments_pan() {
         .map(|entry| entry.expect("an entry").path())
         .find(|path| {
             path.extension()
-                .is_some_and(|extension| extension == scenario::MID)
+                .is_some_and(|extension| extension == test_names::MID)
         })
         .expect("a MIDI file");
     let bytes = std::fs::read(file).expect("the MIDI file reads back");
@@ -156,11 +156,11 @@ fn a_soloed_track_is_exported_alone() {
     };
     let (tempo_and_one, tempo_and_two) = (2, 3);
     assert_eq!(
-        tracks_in("exporting/soloed_fluidsynth.yml", scenario::SOLOED),
+        tracks_in("exporting/soloed_fluidsynth.yml", test_names::SOLOED),
         tempo_and_one
     );
     assert_eq!(
-        tracks_in("exporting/panned_fluidsynth.yml", scenario::UNSOLOED),
+        tracks_in("exporting/panned_fluidsynth.yml", test_names::UNSOLOED),
         tempo_and_two
     );
 }
@@ -184,7 +184,7 @@ fn exported(set: &Path, folder: &Path, options: &[&str]) -> std::process::Output
 /// the change it would make listed, until --force exports it with the change made; the set file is not changed.
 #[test]
 fn a_set_that_opens_changed_exports_only_with_force() {
-    let folder = fresh_folder(scenario::FORCE);
+    let folder = fresh_folder(test_names::FORCE);
     let sets = [
         "opening/velocity_too_loud.yml",
         "opening/generator_of_unknown_kind.yml",
@@ -212,13 +212,13 @@ fn a_set_that_opens_changed_exports_only_with_force() {
 /// naming it.
 #[test]
 fn template_builds_the_live_set_from_the_set_named() {
-    let folder = fresh_folder(scenario::TEMPLATE);
+    let folder = fresh_folder(test_names::TEMPLATE);
     let set = set_path("pages/clip_of_two_patterns.yml");
     let template = from_top("src/exporters/templates/live12.als");
     let export = |template: &Path| {
         Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
             .arg(&set)
-            .args(["--to", scenario::ABLETON, "--replace", "--out"])
+            .args(["--to", test_names::ABLETON, "--replace", "--out"])
             .arg(&folder)
             .arg("--template")
             .arg(template)

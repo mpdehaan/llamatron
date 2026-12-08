@@ -6,8 +6,6 @@
 
 #[cfg(test)]
 use llamatron_names::file_format;
-#[cfg(test)]
-use llamatron_names::test_names;
 use llamatron_names::{characters, fill};
 use llamatron_strings::{named, names};
 
@@ -135,6 +133,13 @@ pub fn name_order(name: &str) -> (String, i64, i64, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The made-up names these tests give what they make.
+    mod test_names {
+        pub(super) const A1: &str = "a1";
+        pub(super) const FOO: &str = "foo";
+        pub(super) const NAME1: &str = "name1";
+    }
 
     #[test]
     fn names_count_up_keeping_their_joiner() {

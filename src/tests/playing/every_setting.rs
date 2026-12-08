@@ -14,7 +14,8 @@ use llamatron_model::schema::tables::settings::{
 };
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
-use llamatron_names::{file_format, generator_names, label_keys, problem_keys, spec, test_names};
+use llamatron_names::{file_format, generator_names, problem_keys, spec};
+use llamatron_tests::test_names;
 
 /// What the small set names its things, and the seed it renders with.
 const SCALE: &str = "C Major";
@@ -141,7 +142,7 @@ fn a_major_scale() -> Data {
 fn the_pattern(written: &Written<'_>) -> Data {
     let degrees = Data::List(DEGREES.iter().map(|degree| Data::Whole(*degree)).collect());
     let pairs = vec![
-        (file_format::FileLayout::NAME, Data::text(spec::TUNE)),
+        (file_format::FileLayout::NAME, Data::text(test_names::TUNE)),
         (file_format::PatternSetting::STEPS, Data::Whole(STEPS)),
         (file_format::Row::DEGREE, degrees),
     ];
@@ -180,7 +181,7 @@ fn the_song(written: &Written<'_>) -> Data {
 fn the_track(written: &Written<'_>) -> Data {
     let instrument = written.in_part(Vec::new(), Place::Instrument);
     let pairs = vec![
-        (file_format::FileLayout::NAME, Data::text(label_keys::LEAD)),
+        (file_format::FileLayout::NAME, Data::text(test_names::LEAD)),
         (file_format::TrackSetting::INSTRUMENT, instrument),
     ];
     written.in_part(pairs, Place::Track)
@@ -201,10 +202,10 @@ fn the_scene(written: &Written<'_>) -> Data {
 /// The scene's clip, playing the pattern on the track, and running the generator where the setting is a generator's.
 fn the_clip(written: &Written<'_>) -> Data {
     let mut pairs = vec![
-        (file_format::FileLayout::TRACK, Data::text(label_keys::LEAD)),
+        (file_format::FileLayout::TRACK, Data::text(test_names::LEAD)),
         (
             file_format::ClipSlotSetting::PATTERN,
-            Data::text(spec::TUNE),
+            Data::text(test_names::TUNE),
         ),
     ];
     if let Place::Generator(_) = written.place {

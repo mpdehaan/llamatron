@@ -15,7 +15,7 @@ use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_names::file_format::{AccompanimentStyle, SECTION_KINDS};
-use llamatron_names::{file_format, generator_names, keys, test_names};
+use llamatron_names::{file_format, generator_names, keys};
 use llamatron_strings::generator_texts::{accompaniment, chords};
 use llamatron_strings::{labels, marks, shown};
 
@@ -31,6 +31,7 @@ use crate::tables::generator_views::chords::CHORDS;
 use crate::tables::generator_views::{SettingView, VIEWS};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
+use crate::testing::test_names;
 
 fn page_of(generator: &str) -> Tracker {
     let mut tracker = Scenario::GENERATORS_WITH_CELLS.on_generators();

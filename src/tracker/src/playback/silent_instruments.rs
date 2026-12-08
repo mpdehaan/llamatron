@@ -10,8 +10,6 @@
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_names::fill;
-#[cfg(test)]
-use llamatron_names::playback_names;
 use llamatron_strings::{errors, named};
 
 use crate::dialogs::MessageDialog;
@@ -74,6 +72,7 @@ pub fn warn_of_silent_instruments(app: &mut App) {
 mod tests {
     use super::*;
     use crate::testing::sets::read_set;
+    use crate::testing::test_names;
 
     #[test]
     fn only_instruments_that_cannot_sound_are_told() {
@@ -87,7 +86,7 @@ mod tests {
         let missing = named(
             errors::ERR_DEVICE_WILL_NOT_SOUND,
             &[
-                (fill::INSTRUMENT, playback_names::AWAY.into()),
+                (fill::INSTRUMENT, test_names::AWAY.into()),
                 (fill::DEVICE, "another computer's port".into()),
             ],
         );

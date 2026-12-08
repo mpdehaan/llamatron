@@ -6,7 +6,7 @@
 use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
-use llamatron_names::{generator_names, label_keys, scenario, spec, test_names};
+use llamatron_names::generator_names;
 use llamatron_strings::generator_texts::{arp, chords};
 use llamatron_strings::{errors, legends, marks};
 
@@ -20,22 +20,23 @@ use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     go_down_to, go_right_to, go_to, go_to_cell, press, turn_to_tab, Screen,
 };
+use crate::testing::test_names;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 fn clip_name(tracker: &Tracker) -> Option<String> {
     let song = tracker.app.document.song();
-    let clip = song.scenes()[0].clip_slot(label_keys::LEAD)?;
+    let clip = song.scenes()[0].clip_slot(test_names::LEAD)?;
     clip.name()
 }
 
 #[test]
 fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
-    let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, label_keys::LEAD);
+    let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, test_names::LEAD);
     let name = [labels::MSG_NAME_LABEL];
     go_to(&mut tracker, &name);
     press(&mut tracker, &FieldKeys::ENTER);
     let shown = FromAbove {
-        value: spec::TUNE,
+        value: test_names::TUNE,
         above: Above::Pattern,
     }
     .shown();
@@ -56,14 +57,14 @@ fn the_page_follows_its_clip_when_its_scenes_move_is_undone_and_redone() {
     let verse = file_format::SectionKind::VERSE;
     let chorus = file_format::SectionKind::CHORUS;
     let mut tracker = Scenario::TWO_BY_TWO.with_scene_pasted_below(verse, chorus);
-    go_to_cell(&mut tracker, verse, label_keys::LEAD);
+    go_to_cell(&mut tracker, verse, test_names::LEAD);
     press(&mut tracker, &ArrangeKeys::EDIT_CLIP);
     tracker.process_requests();
     let caption = named(
         labels::MSG_CLIP_CAPTION_NAME,
         &[
             (fill::SCENE, verse.into()),
-            (fill::TRACK, label_keys::LEAD.into()),
+            (fill::TRACK, test_names::LEAD.into()),
         ],
     );
     let header = Screen::of(&tracker).header();
@@ -98,14 +99,14 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_the_row_of_tabs() {
 
 #[test]
 fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
-    let mut tracker = Scenario::GRAB_FROM_THE_LEAD.on_clip(test_names::ONE, label_keys::LEAD);
+    let mut tracker = Scenario::GRAB_FROM_THE_LEAD.on_clip(test_names::ONE, test_names::LEAD);
     go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
     go_right_to(&mut tracker, labels::MSG_GRAB_TRACK_LABEL);
     press(&mut tracker, &FieldKeys::ENTER);
-    go_to(&mut tracker, &[scenario::BASS]);
+    go_to(&mut tracker, &[test_names::BASS]);
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     let screen = Screen::of(&tracker);
-    let circle = [scenario::LEAD, scenario::BASS].join(marks::MSG_CIRCLE_ARROW);
+    let circle = [test_names::LEAD, test_names::BASS].join(marks::MSG_CIRCLE_ARROW);
     let title = screen.dialog_title().unwrap_or_default();
     assert!(title.contains(errors::ERR_CIRCULAR_GRAB_TITLE), "{title}");
     assert!(
@@ -115,18 +116,18 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     );
     let song = tracker.app.document.song();
     let lead = song.scenes()[0]
-        .clip_slot(label_keys::LEAD)
+        .clip_slot(test_names::LEAD)
         .expect("the lead's clip");
     assert_eq!(lead.grab_track(), None);
 }
 
 fn clip_of_two_patterns() -> Tracker {
-    Scenario::CLIP_OF_TWO_PATTERNS.on_clip(test_names::ONE, label_keys::LEAD)
+    Scenario::CLIP_OF_TWO_PATTERNS.on_clip(test_names::ONE, test_names::LEAD)
 }
 
 fn clip_patterns(tracker: &Tracker) -> Vec<String> {
     tracker.app.document.song().scenes()[0]
-        .clip_slot(label_keys::LEAD)
+        .clip_slot(test_names::LEAD)
         .expect("the clip")
         .pattern_names()
 }
@@ -136,11 +137,11 @@ fn bksp_takes_a_pattern_out_and_keeps_the_last() {
     let mut tracker = clip_of_two_patterns();
     go_to(&mut tracker, &[test_names::HOOK]);
     press(&mut tracker, &FieldKeys::CLEAR);
-    assert_eq!(clip_patterns(&tracker), [spec::TUNE]);
-    let first_pattern = [labels::MSG_PATTERNS_LABEL, spec::TUNE];
+    assert_eq!(clip_patterns(&tracker), [test_names::TUNE]);
+    let first_pattern = [labels::MSG_PATTERNS_LABEL, test_names::TUNE];
     go_to(&mut tracker, &first_pattern);
     press(&mut tracker, &FieldKeys::CLEAR);
-    assert_eq!(clip_patterns(&tracker), [spec::TUNE]);
+    assert_eq!(clip_patterns(&tracker), [test_names::TUNE]);
     assert_eq!(
         Screen::of(&tracker).status(),
         errors::ERR_CLIP_NEEDS_A_PATTERN
@@ -150,21 +151,30 @@ fn bksp_takes_a_pattern_out_and_keeps_the_last() {
 #[test]
 fn move_carries_a_pattern_down_the_list_in_one_undo() {
     let mut tracker = clip_of_two_patterns();
-    go_to(&mut tracker, &[labels::MSG_PATTERNS_LABEL, spec::TUNE]);
+    go_to(
+        &mut tracker,
+        &[labels::MSG_PATTERNS_LABEL, test_names::TUNE],
+    );
     press(&mut tracker, &Keys::MOVE_PATTERN);
     tracker.press(llamatron_names::keys::DOWN);
     press(&mut tracker, &Keys::DROP);
-    assert_eq!(clip_patterns(&tracker), [test_names::HOOK, spec::TUNE]);
+    assert_eq!(
+        clip_patterns(&tracker),
+        [test_names::HOOK, test_names::TUNE]
+    );
     let cursor = Screen::of(&tracker)
         .cursor_row()
         .unwrap_or_default()
         .to_string();
     assert!(
-        cursor.contains(spec::TUNE),
+        cursor.contains(test_names::TUNE),
         "the cursor goes with the pattern"
     );
     press(&mut tracker, &Page::UNDO);
-    assert_eq!(clip_patterns(&tracker), [spec::TUNE, test_names::HOOK]);
+    assert_eq!(
+        clip_patterns(&tracker),
+        [test_names::TUNE, test_names::HOOK]
+    );
 }
 
 #[test]
@@ -185,7 +195,7 @@ fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
     assert_eq!(
         clip_patterns(&tracker),
         [
-            spec::TUNE,
+            test_names::TUNE,
             test_names::HOOK,
             file_format::SectionKind::BRIDGE
         ]
@@ -195,7 +205,7 @@ fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     press(&mut tracker, &PromptKeys::DONE);
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
-    assert!(added.starts_with(label_keys::LEAD), "{added}");
+    assert!(added.starts_with(test_names::LEAD), "{added}");
     assert!(tracker.app.document.setlist().pattern(&added).is_some());
 }
 
@@ -214,7 +224,7 @@ fn a_new_pattern_added_is_an_undo_step_of_its_own() {
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     press(&mut tracker, &PromptKeys::DONE);
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
-    assert!(added.starts_with(label_keys::LEAD), "{added}");
+    assert!(added.starts_with(test_names::LEAD), "{added}");
     press(&mut tracker, &Page::UNDO);
     assert_eq!(clip_patterns(&tracker), with_the_bridge);
     let setlist = tracker.app.document.setlist();
@@ -252,7 +262,7 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
     go_to(&mut tracker, &[labels::MSG_PATTERN_ORDER_LABEL]);
     press(&mut tracker, &FieldKeys::MORE);
     let order = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].clip_slot(label_keys::LEAD)?;
+        let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
         clip.pattern_order()
     };
     assert_eq!(order(&tracker).as_deref(), Some(PATTERN_ORDERS[1]));
@@ -264,7 +274,7 @@ fn direction_steps_round_its_short_cycle() {
     use llamatron_names::file_format::DIRECTIONS;
     let mut tracker = clip_of_two_patterns();
     let direction = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].clip_slot(label_keys::LEAD)?;
+        let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
         clip.direction()
     };
     let last = DIRECTIONS.last().map(|last| last.to_string());
@@ -290,7 +300,7 @@ fn grab_track_with_no_other_track_says_to_add_one() {
 const FOUR_REPEATS: &str = "4";
 
 fn repeating_clip() -> Tracker {
-    Scenario::REPEATING_CLIP.on_clip(test_names::ONE, label_keys::LEAD)
+    Scenario::REPEATING_CLIP.on_clip(test_names::ONE, test_names::LEAD)
 }
 
 fn choose_the_other_pattern_to_morph_to(tracker: &mut Tracker) {
@@ -301,7 +311,7 @@ fn choose_the_other_pattern_to_morph_to(tracker: &mut Tracker) {
         Screen::of(tracker).dialog_title().as_deref(),
         Some(morph_to)
     );
-    go_to(tracker, &[scenario::OTHER]);
+    go_to(tracker, &[test_names::OTHER]);
     press(tracker, &ChoiceDialog::CHOOSE);
 }
 
@@ -319,7 +329,7 @@ fn morph_to_chooses_a_pattern_and_its_direction_steps() {
     );
     choose_the_other_pattern_to_morph_to(&mut tracker);
     let shows = field_shows;
-    assert!(shows(&tracker, morph_to, scenario::OTHER));
+    assert!(shows(&tracker, morph_to, test_names::OTHER));
     go_to(&mut tracker, &[direction]);
     let [first, second, ..] = MORPH_STYLE_CHOICES else {
         panic!("the morph has directions to step through");
@@ -357,7 +367,7 @@ fn a_clip_stepped_down_to_one_repeat_loses_its_morph_until_one_undo() {
     assert!(!Screen::of(&tracker).shows(morph_to));
     press(&mut tracker, &Page::UNDO);
     go_to(&mut tracker, &[morph_to]);
-    assert!(field_shows(&tracker, morph_to, scenario::OTHER));
+    assert!(field_shows(&tracker, morph_to, test_names::OTHER));
 }
 
 #[test]
@@ -379,7 +389,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
         "{title}"
     );
     let first = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].clip_slot(label_keys::LEAD)?;
+        let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
         let offsets = clip.built_in(generator_names::ARP)?.offsets()?;
         offsets.first().copied().flatten()
     };
@@ -457,7 +467,7 @@ fn pgdn_turns_past_an_empty_tab() {
 
 #[test]
 fn the_legend_reads_enter_on_the_name_as_rename() {
-    let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, label_keys::LEAD);
+    let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, test_names::LEAD);
     go_to(&mut tracker, &[labels::MSG_NAME_LABEL]);
     let screen = Screen::of(&tracker);
     assert!(

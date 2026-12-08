@@ -6,6 +6,7 @@
 pub(crate) mod scenarios;
 pub(crate) mod screen_reader;
 pub(crate) mod sets;
+pub(crate) mod test_names;
 
 use crate::keys::bindings::{Binding, Keys};
 use crate::keys::shown::first_key;

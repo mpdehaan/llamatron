@@ -7,10 +7,12 @@ use std::path::{Path, PathBuf};
 
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::test_names::SETS_FOLDER;
+
+use crate::test_names::SETS_FOLDER;
 
 pub mod accompaniments;
 pub mod sounds;
+pub mod test_names;
 
 /// The built-in generators a track's clip in a scene of a song plays through, in the order they run, each its kind
 /// and its settings; none where the song, the clip or the track is missing.

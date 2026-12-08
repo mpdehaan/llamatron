@@ -846,10 +846,10 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use llamatron_model::objects::instrument_previews::preview_key;
-    use llamatron_names::scenario::LEAD;
 
     use super::*;
     use crate::testing::sets::read_set;
+    use crate::testing::test_names::LEAD;
 
     /// Listening plays what is listened to: an instrument's preview copy and a pattern's each hold its clip in their one
     /// scene.

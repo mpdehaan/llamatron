@@ -16,8 +16,9 @@ use llamatron_backend::parts::synth::{
 };
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
-use llamatron_names::{scenario, spec};
+use llamatron_names::spec;
 use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
+use llamatron_tests::test_names;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::playback::sound_spec::synth_spec;
 use llamatron_tracker::tables::sounds::{offered_types, setting_control, Control, VOICE_PARTS};
@@ -32,7 +33,7 @@ const ENVELOPE_SLOTS: usize = 3;
 
 /// A spec's part's type, as the backend reads it.
 fn written_type(spec: &Data, part: &str) -> String {
-    let found = if let Some(slot) = part.strip_prefix(scenario::ENV) {
+    let found = if let Some(slot) = part.strip_prefix(test_names::ENV) {
         let place: usize = slot.parse::<usize>().expect("an envelope slot's number") - 1;
         spec.get(spec::ENVELOPES)
             .and_then(Data::as_list)
@@ -58,7 +59,7 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
             .collect(),
         spec::FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
         spec::AMP => amp::REGISTRY.iter().map(|entry| entry.name).collect(),
-        envelope if envelope.starts_with(scenario::ENV) => {
+        envelope if envelope.starts_with(test_names::ENV) => {
             envelopes::REGISTRY.iter().map(|entry| entry.name).collect()
         }
         other => panic!("the part {other} has no registry these tests know of"),
@@ -69,7 +70,7 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
 fn sound_with(part: &str, kind: &str) -> Data {
     let typed = |name: &str| settings(&[(spec::TYPE, Data::text(name))]);
     let engine = (spec::ENGINE, Data::text(spec::BASIC));
-    if let Some(slot) = part.strip_prefix(scenario::ENV) {
+    if let Some(slot) = part.strip_prefix(test_names::ENV) {
         let place: usize = slot.parse::<usize>().expect("an envelope slot's number") - 1;
         let slots = (0..ENVELOPE_SLOTS)
             .map(|number| typed(if number == place { kind } else { spec::ADSR }))
@@ -81,7 +82,7 @@ fn sound_with(part: &str, kind: &str) -> Data {
 
 /// Which registry a part's types are held in: the three envelope slots share one.
 fn registry_of(part: &str) -> &str {
-    if part.starts_with(scenario::ENV) {
+    if part.starts_with(test_names::ENV) {
         spec::ENVELOPES
     } else {
         part
