@@ -111,7 +111,7 @@ fn assert_plays_style(set: &Setlist, scene: usize, member: &BandMember, style: A
         expected.push(TIMING);
     }
     assert_eq!(kinds, expected, "{label}");
-    let accompaniment = generators[0].1;
+    let accompaniment = generators[0].1.written_data();
     let mode = written_value(accompaniment, AccompanimentSetting::MODE);
     assert_eq!(mode.as_deref(), Some(KEYS_BAND), "{label}");
     let written = written_value(accompaniment, AccompanimentSetting::STYLE);

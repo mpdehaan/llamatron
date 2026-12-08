@@ -7,6 +7,7 @@
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{GeneratorKind, Restart, GENERATOR_ENABLED, GENERATOR_RESTART};
 use llamatron_names::fill;
@@ -37,13 +38,13 @@ pub(crate) type EndState = Option<GeneratorState>;
 pub struct ChainStep {
     pub kind: GeneratorKind,
     pub name: String,
-    pub settings: Data,
+    pub settings: GeneratorSettings,
 }
 
 impl ChainStep {
     /// When the step's generator starts its run over, as its settings say, or None where they say nothing.
     pub fn restart(&self) -> Option<Restart> {
-        restart_of(&self.settings)
+        restart_of(self.settings.written_data())
     }
 }
 
@@ -55,7 +56,7 @@ pub(crate) fn restart_of(settings: &Data) -> Option<Restart> {
 
 /// A chain step: a generator's kind, by the word a set writes it as, its name and its settings; a word that names no
 /// kind is refused.
-fn chain_step(kind: &str, name: &str, settings: Data) -> Rendered<ChainStep> {
+fn chain_step(kind: &str, name: &str, settings: GeneratorSettings) -> Rendered<ChainStep> {
     let Some(kind) = GeneratorKind::named(kind) else {
         return Err(refused(
             errors::ERR_NO_SUCH_GENERATOR_OF_KIND,
@@ -92,11 +93,7 @@ impl<'a> SongRealizer<'a> {
         let on_track = self.track(track)?;
         let mut steps = Vec::new();
         for (kind, settings) in clip_slot.built_ins_played(on_track) {
-            steps.push(chain_step(
-                kind,
-                names::MSG_BUILT_IN_NAME,
-                settings.clone(),
-            )?);
+            steps.push(chain_step(kind, names::MSG_BUILT_IN_NAME, settings)?);
         }
         let mut names = clip_slot.own_chains().unwrap_or_default();
         names.extend(scene.scene.chains());
@@ -134,7 +131,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// A named generator's settings, or None where it is switched off.
-    fn generator_settings(&self, kind: &str, name: &str) -> Rendered<Option<Data>> {
+    fn generator_settings(&self, kind: &str, name: &str) -> Rendered<Option<GeneratorSettings>> {
         let section = GENERATOR_REGISTRY
             .iter()
             .find(|entry| entry.name == kind)
@@ -146,11 +143,10 @@ impl<'a> SongRealizer<'a> {
                 &[(fill::KIND, &kind), (fill::NAME, &name)],
             ));
         };
-        let data = settings.to_data();
-        if data.get(GENERATOR_ENABLED) == Some(&Data::Bool(false)) {
+        if settings.written_data().get(GENERATOR_ENABLED) == Some(&Data::Bool(false)) {
             return Ok(None);
         }
-        Ok(Some(data))
+        Ok(Some(settings.clone()))
     }
 
     /// Where a generator carries on from in a track's clip: how far into its run the clip starts, and the state the same

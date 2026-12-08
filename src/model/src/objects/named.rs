@@ -410,6 +410,14 @@ impl GeneratorSettings {
         Ok(GeneratorSettings { table, data })
     }
 
+    /// A generator's settings from data its holder has read and checked already, such as a built-in generator's.
+    pub(crate) fn of_checked(table: &'static [Setting], data: &Data) -> GeneratorSettings {
+        GeneratorSettings {
+            table,
+            data: data.clone(),
+        }
+    }
+
     pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.data.get(name)
     }
@@ -429,6 +437,27 @@ impl GeneratorSettings {
     }
 
     /// Set one setting, or leave it out with None, at its place where it is written and at the end where it is not.
+    /// A setting's value as text, where the generator writes one.
+    pub(crate) fn written_text(&self, name: &str) -> Option<String> {
+        self.data
+            .get(name)
+            .filter(|value| !value.is_null())
+            .map(Data::as_written)
+    }
+
+    /// Stores a setting's value after the setting's own check, at its place where the generator writes it and at the
+    /// end where it does not, or takes it out with None.
+    pub(crate) fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
+        if let (Some(value), Some(setting)) = (
+            &value,
+            self.table.iter().find(|setting| setting.name == name),
+        ) {
+            check(setting, value, None)?;
+        }
+        self.set_written(name, value);
+        Ok(())
+    }
+
     pub fn set_written(&mut self, name: &str, value: Option<Data>) {
         match value {
             Some(value) => self.data.set(name, value),

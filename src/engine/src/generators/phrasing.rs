@@ -6,9 +6,11 @@
 //! is left out, no pitch changes and nothing is drawn by chance.
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::phrasing::{
+    Breath, NoteJoin, PhrasingSettings, RiseAndFall,
+};
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_names::units::PAIR;
-use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
@@ -16,8 +18,7 @@ use crate::error::{RenderError, Rendered};
 use crate::generators::parts::{parts_of, Part};
 use crate::units::HALVES;
 
-/// How many bars a line lasts where the settings name none, and a deep breath's length, a quarter of a whole note.
-const DEFAULT_LINE_BARS: i128 = 2;
+/// A deep breath's length, a quarter of a whole note.
 const DEEP_BREATH_DIVISOR: i128 = 4;
 /// A quick breath, an eighth note; how much louder a line's main note stands, a lot and a little, in velocity; a note
 /// short enough to be halved when choppy, a quarter, and the eighth a longer one gives up; the thirty-second left
@@ -37,33 +38,22 @@ pub struct Phrasing {
     bar: Rational,
     breath: Rational,
     depth: i128,
-    join: String,
+    join: NoteJoin,
 }
 
 impl Phrasing {
-    pub fn of(settings: &Data, bar: Rational) -> Rendered<Phrasing> {
-        let written = |name: &str, default: &str| {
-            settings
-                .get(name)
-                .filter(|value| !value.is_null())
-                .map(Data::as_written)
-                .unwrap_or(default.to_string())
+    pub fn of(settings: &GeneratorSettings, bar: Rational) -> Rendered<Phrasing> {
+        let line_bars = i128::from(settings.line_bars());
+        let breath = match settings.breath() {
+            Breath::NoBreath => Rational::ZERO,
+            Breath::Deep => Rational::new(1, DEEP_BREATH_DIVISOR),
+            Breath::Quick => Rational::new(1, QUICK_BREATH_DIVISOR),
         };
-        let line_bars = settings
-            .get(generator_names::LINE_BARS)
-            .and_then(Data::as_whole)
-            .unwrap_or(DEFAULT_LINE_BARS);
-        let breath = match written(generator_names::BREATH, generator_names::QUICK).as_str() {
-            generator_names::NONE => Rational::ZERO,
-            generator_names::DEEP => Rational::new(1, DEEP_BREATH_DIVISOR),
-            _ => Rational::new(1, QUICK_BREATH_DIVISOR),
+        let depth = match settings.rise_and_fall() {
+            RiseAndFall::Flat => 0,
+            RiseAndFall::ALot => DEEP_RISE,
+            RiseAndFall::ALittle => GENTLE_RISE,
         };
-        let depth =
-            match written(generator_names::RISE_AND_FALL, generator_names::A_LITTLE).as_str() {
-                generator_names::NONE => 0,
-                generator_names::A_LOT => DEEP_RISE,
-                _ => GENTLE_RISE,
-            };
         if line_bars <= 0 {
             return Err(RenderError::Refused(
                 errors::ERR_PHRASING_LINES_TOO_SHORT.to_string(),
@@ -74,10 +64,7 @@ impl Phrasing {
             bar,
             breath,
             depth,
-            join: written(
-                file_format::SetlistSetting::NOTES,
-                generator_names::AS_WRITTEN,
-            ),
+            join: settings.note_join(),
         })
     }
 
@@ -110,7 +97,7 @@ impl Phrasing {
 
     /// A line's notes choppy or flowing: all but its last when flowing, which the breath follows.
     fn join_notes(&self, parts: &mut [Part], line: &[usize]) {
-        if self.join == generator_names::CHOPPY {
+        if self.join == NoteJoin::Choppy {
             for place in line {
                 let heard = parts[*place].heard;
                 parts[*place].heard = if heard <= Rational::new(1, SHORT_NOTE_DIVISOR) {
@@ -119,7 +106,7 @@ impl Phrasing {
                     heard - Rational::new(1, CHOPPED_DIVISOR)
                 };
             }
-        } else if self.join == generator_names::FLOWING {
+        } else if self.join == NoteJoin::Flowing {
             for pair in line.windows(PAIR) {
                 let (part, after) = (&parts[pair[0]], &parts[pair[1]]);
                 let reach = after.start - part.start;
