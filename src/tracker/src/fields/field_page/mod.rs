@@ -12,8 +12,6 @@ mod visible_fields;
 
 use std::rc::Rc;
 
-use llamatron_names::name_templates;
-
 pub use self::form::{on_any_row, Form, FormKeyEntry, FormKeyPress, Sides};
 pub use self::nodes::Node;
 use self::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
@@ -98,12 +96,12 @@ impl<F: Form> FieldPage<F> {
         let tab = visible.tab_box().filter(|_| place.is_in_tab());
         let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(visible.chosen)) else {
             return named(
-                name_templates::PLACE_KIND,
+                crate::names::name_templates::PLACE_KIND,
                 &[(fill::KIND, kind.into()), (fill::NAME, field.as_str().into())],
             );
         };
         named(
-            name_templates::PLACE_IN_TAB,
+            crate::names::name_templates::PLACE_IN_TAB,
             &[
                 (fill::KIND, kind.into()),
                 (fill::TAB, tab.label.as_str().into()),

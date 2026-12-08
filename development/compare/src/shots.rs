@@ -8,8 +8,7 @@ use std::process::ExitCode;
 use llamatron_exporters::names::export_kinds;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::{
-    characters, command_names, file_format, fill, generator_names, keys, name_templates,
-    problem_keys, spec,
+    characters, command_names, file_format, fill, generator_names, keys, problem_keys, spec,
 };
 use llamatron_strings::named;
 use llamatron_tracker::names::svg::SCREENSHOT_TITLE;
@@ -151,7 +150,7 @@ pub(super) fn turn_to_tab(
 /// its tab, since two tabs may hold fields of one name.
 fn is_tabs_field(place: &str, field: &str) -> bool {
     let after_any_tab = named(
-        name_templates::PLACE_IN_TAB,
+        llamatron_tracker::names::name_templates::PLACE_IN_TAB,
         &[
             (fill::KIND, "".into()),
             (fill::TAB, "".into()),

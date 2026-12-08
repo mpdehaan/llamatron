@@ -14,6 +14,7 @@ pub mod grab_source;
 pub mod groove;
 pub mod keyswitch;
 pub mod morph;
+pub(crate) mod names;
 pub mod order;
 pub mod pattern_player;
 pub mod positions;

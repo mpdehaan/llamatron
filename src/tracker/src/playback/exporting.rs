@@ -12,7 +12,6 @@ use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
 use llamatron_exporters::names::export_kinds;
 use llamatron_names::file_format::{InstrumentKind, Row};
-use llamatron_names::name_templates;
 use llamatron_strings::{errors, messages, names};
 
 use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
@@ -189,7 +188,10 @@ pub fn export_song(
         export_kinds::ABLETON => {
             let xml = live_set(&grid, template.unwrap_or(DEFAULT_TEMPLATE)).map_err(refused)?;
             vec![(
-                named(name_templates::LIVE_SET_FILE, &[(fill::NAME, (name).to_string().into())]),
+                named(
+                    llamatron_exporters::names::name_templates::LIVE_SET_FILE,
+                    &[(fill::NAME, (name).to_string().into())],
+                ),
                 zipped(&xml).map_err(|error| error.to_string())?,
             )]
         }
@@ -206,7 +208,7 @@ pub fn export_song(
                 document,
                 &grid,
                 &directory.join(named(
-                    name_templates::WAV_FILE,
+                    crate::names::name_templates::WAV_FILE,
                     &[(fill::NAME, (name).to_string().into())],
                 )),
             )?;
@@ -223,22 +225,30 @@ pub fn export_song(
 /// Where a kind of export goes, as people are shown it: the file, or the files' pattern for the kinds that write several.
 fn shown_path(kind: &str, directory: &Path, name: &str) -> PathBuf {
     let file = match kind {
-        export_kinds::ABLETON => {
-            named(name_templates::LIVE_SET_FILE, &[(fill::NAME, (name).to_string().into())])
-        }
-        export_kinds::STEMS => {
-            named(name_templates::MIDI_STEM_FILES, &[(fill::NAME, (name).to_string().into())])
-        }
-        export_kinds::CLIPTREE => {
-            named(name_templates::MIDI_CLIP_FILES, &[(fill::NAME, (name).to_string().into())])
-        }
-        export_kinds::GM => {
-            named(name_templates::MIDI_GM_FILE, &[(fill::NAME, (name).to_string().into())])
-        }
-        export_kinds::WAV => {
-            named(name_templates::WAV_FILE, &[(fill::NAME, (name).to_string().into())])
-        }
-        _ => named(name_templates::MIDI_SONG_FILE, &[(fill::NAME, (name).to_string().into())]),
+        export_kinds::ABLETON => named(
+            llamatron_exporters::names::name_templates::LIVE_SET_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        export_kinds::STEMS => named(
+            llamatron_exporters::names::name_templates::MIDI_STEM_FILES,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        export_kinds::CLIPTREE => named(
+            llamatron_exporters::names::name_templates::MIDI_CLIP_FILES,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        export_kinds::GM => named(
+            llamatron_exporters::names::name_templates::MIDI_GM_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        export_kinds::WAV => named(
+            crate::names::name_templates::WAV_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        _ => named(
+            llamatron_exporters::names::name_templates::MIDI_SONG_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
     };
     normalized(&directory.join(file))
 }
@@ -274,11 +284,17 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
     };
     match kind {
         export_kinds::STEMS => numbered(
-            named(name_templates::MIDI_STEM_FILE_START, &[(fill::NAME, (name).to_string().into())]),
+            named(
+                llamatron_exporters::names::name_templates::MIDI_STEM_FILE_START,
+                &[(fill::NAME, (name).to_string().into())],
+            ),
             STEM_DIGITS,
         ),
         export_kinds::CLIPTREE => numbered(
-            named(name_templates::MIDI_CLIP_FILE_START, &[(fill::NAME, (name).to_string().into())]),
+            named(
+                llamatron_exporters::names::name_templates::MIDI_CLIP_FILE_START,
+                &[(fill::NAME, (name).to_string().into())],
+            ),
             1,
         ),
         _ => {

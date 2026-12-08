@@ -15,7 +15,7 @@ use crossterm::terminal::{
     LeaveAlternateScreen,
 };
 use crossterm::{cursor, queue};
-use llamatron_names::{characters, file_format, keys, name_templates, style_names};
+use llamatron_names::{characters, file_format, keys, style_names};
 use llamatron_strings::errors;
 
 use crate::dialogs::MessageDialog;
@@ -288,7 +288,7 @@ fn key_name(pressed: &KeyEvent, takes_text: bool) -> Option<String> {
     let shift = pressed.modifiers.contains(KeyModifiers::SHIFT);
     let name = match pressed.code {
         KeyCode::Char(character) if pressed.modifiers.contains(KeyModifiers::CONTROL) => named(
-            name_templates::CONTROL_KEY,
+            crate::names::name_templates::CONTROL_KEY,
             &[(fill::KEY, (character.to_ascii_lowercase()).to_string().into())],
         ),
         KeyCode::Char(characters::SPACE) => keys::SPACE.to_string(),

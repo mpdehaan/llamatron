@@ -35,7 +35,7 @@ use llamatron_names::file_format::{Direction, SCALE_CHORDS};
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{fill, name_templates, problem_keys};
+use llamatron_names::{fill, problem_keys};
 use llamatron_strings::{errors, named};
 
 use crate::clip::Control;
@@ -378,7 +378,7 @@ impl<'a> PatternPlayer<'a> {
         let pattern_steps = &pattern.steps;
         let direction = direction.unwrap_or(&pattern.direction);
         let steps = order.next_steps(
-            &name_templates::step_order_seed(pattern_name),
+            &crate::names::name_templates::step_order_seed(pattern_name),
             pattern_steps.values.len(),
             direction,
         );
@@ -402,16 +402,13 @@ impl<'a> PatternPlayer<'a> {
         let mut so_far = PassSoFar::new(rolls);
         // Where a step's statement cut the pass short, if one did, and whether it ended the clip or only started the
         // pattern over.
-        let mut cut_at: Option<usize> = None;
-        let mut done = false;
+        let mut cut: Option<(usize, StepEnd)> = None;
         for (slot, step) in steps.iter().enumerate() {
-            match self.play_step(&plan, &mut so_far, plan.step_now(slot, *step))? {
-                StepEnd::GoesOn => continue,
-                StepEnd::Restarts => {}
-                StepEnd::Stops => done = true,
+            let end = self.play_step(&plan, &mut so_far, plan.step_now(slot, *step))?;
+            if !matches!(end, StepEnd::GoesOn) {
+                cut = Some((slot, end));
+                break;
             }
-            cut_at = Some(slot);
-            break;
         }
         let played = Pass {
             sounds: in_sequence(&so_far.sounding, pass_length, step_length),
@@ -421,8 +418,11 @@ impl<'a> PatternPlayer<'a> {
             controls: so_far.controls,
             keyswitches: so_far.keyswitches,
         };
-        match cut_at {
-            Some(cut_at) => cut_short(played, step_length * Rational::whole(cut_at as i128), done),
+        match cut {
+            Some((slot, end)) => {
+                let stops = matches!(end, StepEnd::Stops);
+                cut_short(played, step_length * Rational::whole(slot as i128), stops)
+            }
             None => Ok(played),
         }
     }

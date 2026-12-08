@@ -14,7 +14,7 @@ use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::objects::generators::drift::{drift_at_defaults, DriftPath, DriftSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
-use llamatron_names::{file_format, name_templates};
+use llamatron_names::file_format;
 
 /// A pendulum's swing there and back, two lengths; and a chance's hundred percent.
 const THERE_AND_BACK: i128 = 2;
@@ -127,7 +127,7 @@ impl Drift {
     fn of(written: DriftWritten<'_>, name: &str, seed: Option<i64>) -> Drift {
         let chooser = match seed {
             Some(seed) => {
-                let text = name_templates::drift_seed(&seed.to_string(), name);
+                let text = crate::names::name_templates::drift_seed(&seed.to_string(), name);
                 MersenneTwister::new(Seed::Text(&text))
             }
             None => MersenneTwister::unseeded(),

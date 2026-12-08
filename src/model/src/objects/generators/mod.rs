@@ -13,6 +13,7 @@ pub mod field;
 pub mod field_choices;
 pub mod hocket;
 pub mod musician;
+pub(crate) mod names;
 pub mod phrasing;
 pub mod shapes;
 pub mod timing;

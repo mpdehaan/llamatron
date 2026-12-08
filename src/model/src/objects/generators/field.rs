@@ -9,7 +9,7 @@ use llamatron_names::file_format::{
     AccompanimentSetting, ClipSlotSetting, MatrixSetting, PartSetting, RampPart, Row,
     SetlistSetting, Shape, ShapePart, TrackSetting, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
-use llamatron_names::{generator_names, name_templates, spec};
+use llamatron_names::{generator_names, spec};
 use llamatron_strings::generator_texts::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
 };
@@ -539,8 +539,12 @@ impl GeneratorField {
         }
         if let Some(part) = self.timing_part() {
             return match self.is_timing_step() {
-                true => name_templates::timing_part_step(part.word()),
-                false => name_templates::timing_part_amount(part.word()),
+                true => {
+                    crate::objects::generators::names::name_templates::timing_part_step(part.word())
+                }
+                false => crate::objects::generators::names::name_templates::timing_part_amount(
+                    part.word(),
+                ),
             };
         }
         self.plain_file_name().to_string()
