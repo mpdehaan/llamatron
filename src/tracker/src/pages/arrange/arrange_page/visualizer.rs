@@ -6,7 +6,6 @@
 use llamatron_strings::messages;
 
 use super::{ArrangePage, CLIP_AREA_LEFT};
-use crate::document::settings::hidden_visualizers;
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
 use crate::screen::text::Text;
@@ -19,7 +18,11 @@ use crate::widgets::Widget;
 
 impl ArrangePage {
     pub(super) fn visible_modes(app: &App) -> Vec<&'static str> {
-        let hidden = hidden_visualizers(app.document.setlist());
+        let hidden = app
+            .document
+            .setlist()
+            .hidden_visualizers()
+            .unwrap_or_default();
         visualizers::ported_modes()
             .into_iter()
             .filter(|mode| !hidden.iter().any(|each| each == mode))
@@ -27,22 +30,21 @@ impl ArrangePage {
     }
 
     pub(super) fn first_mode(app: &App, shown: &[&'static str]) -> Option<&'static str> {
-        use llamatron_names::file_format::SetlistSetting;
         let song = app.document.song();
         let set = app.document.setlist();
-        let set_visualizer = || {
-            set.stored_value(SetlistSetting::VISUALIZER)
-                .and_then(|value| value.as_text())
-        };
         let chosen = song
             .visualizer()
-            .or_else(set_visualizer)
+            .or_else(|| set.visualizer())
             .and_then(|name| shown.iter().find(|mode| **mode == name).copied());
         chosen.or_else(|| shown.first().copied())
     }
 
     pub fn show_visualizer(&self, app: &App, mode: &str) {
-        let hidden = hidden_visualizers(app.document.setlist());
+        let hidden = app
+            .document
+            .setlist()
+            .hidden_visualizers()
+            .unwrap_or_default();
         *self.visualizer.borrow_mut() = Showing::of(mode, &hidden);
     }
 

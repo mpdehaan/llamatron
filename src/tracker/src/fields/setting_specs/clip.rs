@@ -8,10 +8,10 @@ use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
+use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::file_format::{Direction, Section, SetlistSetting};
+use llamatron_names::file_format::{Direction, Section};
 use llamatron_names::fill;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
@@ -143,10 +143,7 @@ fn several_directions_text(app: &App, clip: &ClipRef) -> Option<String> {
 }
 
 fn default_follow_action(app: &App, _clip: &ClipRef) -> String {
-    let setlist = app.document.setlist();
-    let value = setlist.stored_value(SetlistSetting::DEFAULT_FOLLOW_ACTION);
-    let action = value.and_then(Data::as_str);
-    action.unwrap_or(DEFAULT_FOLLOW_ACTION).to_string()
+    app.document.setlist().default_follow_action()
 }
 
 fn scale_above(app: &App, clip: &ClipRef) -> String {

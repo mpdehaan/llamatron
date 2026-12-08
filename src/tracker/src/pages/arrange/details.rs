@@ -15,9 +15,9 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
-use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
+use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{Section, SetlistSetting, TrackSetting, PLACED_SHAPES};
+use llamatron_names::file_format::{Section, TrackSetting, PLACED_SHAPES};
 use llamatron_names::fill;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::fill::shortest_float;
@@ -98,13 +98,6 @@ fn detail(text: String, kind: TextKind, target: Option<Target>) -> DetailLine {
 
 fn plain(text: String) -> DetailLine {
     detail(text, TextKind::Plain, None)
-}
-
-fn text(value: Option<&Data>) -> Option<String> {
-    value
-        .filter(|value| !value.is_null())
-        .and_then(Data::as_str)
-        .map(str::to_string)
 }
 
 /// A line for each chain named, then the line that adds one.
@@ -267,8 +260,7 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
         )));
     }
     if let Some(action) = clip.follow_action() {
-        let default = text(setlist.stored_value(SetlistSetting::DEFAULT_FOLLOW_ACTION))
-            .unwrap_or_else(|| DEFAULT_FOLLOW_ACTION.to_string());
+        let default = setlist.default_follow_action();
         if action != default {
             let shown = named_in(labels::MSG_FOLLOW_ACTION_NAMES, &action);
             lines.push(plain(named(

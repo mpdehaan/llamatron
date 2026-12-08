@@ -118,24 +118,16 @@ impl Document {
     }
 
     pub fn save_as(&mut self, path: &Path) -> Result<(), String> {
-        use llamatron_names::file_format::SetlistSetting;
-        if self.is_protected() && self.path.as_deref().is_some_and(|own| own != path) {
-            self.setlist.set_written(SetlistSetting::PROTECTED, None);
+        if self.setlist.is_protected() && self.path.as_deref().is_some_and(|own| own != path) {
+            // Taking the protection out is always allowed.
+            let _ = self.setlist.set_protected(None);
         }
         self.save(path)
     }
 
-    fn is_protected(&self) -> bool {
-        use llamatron_names::file_format::SetlistSetting;
-        matches!(
-            self.setlist.stored_value(SetlistSetting::PROTECTED),
-            Some(Data::Bool(true))
-        )
-    }
-
     pub fn file_is_protected(&self, path: Option<&Path>) -> bool {
         let path = path.or(self.path.as_deref());
-        self.is_protected()
+        self.setlist.is_protected()
             && path.is_some()
             && path == self.path.as_deref()
             && path.is_some_and(Path::exists)

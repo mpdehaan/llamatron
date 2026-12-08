@@ -15,7 +15,7 @@ use llamatron_strings::{labels, messages, named};
 
 use super::roll::Roll;
 use super::{PatternEditor, LINES_AFTER_GRID, REFERENCE_OCTAVE};
-use crate::document::settings::{named_in, octave_labels};
+use crate::document::settings::named_in;
 use crate::music::patterns::{self, scale_half_steps, scale_root, value};
 use crate::page_core::app::App;
 use crate::pages::pattern::pattern_editor::drawing::fraction;
@@ -131,7 +131,7 @@ impl PatternEditor {
             .unwrap_or("");
         let octave = value(roll.pattern, Row::OCTAVE, step).and_then(Data::as_i64);
         let setlist = app.document.setlist();
-        let offset = if octave_labels(setlist) == file_format::OctaveLabels::LIVE {
+        let offset = if setlist.octave_labels() == file_format::OctaveLabels::LIVE {
             LIVE_OCTAVE_OFFSET
         } else {
             0

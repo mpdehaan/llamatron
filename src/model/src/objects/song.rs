@@ -114,7 +114,7 @@ impl Context for Names<'_> {
 }
 
 /// A visualizer as stored: the value where it names a visualizer, else nothing.
-pub fn sensible_visualizer(value: Option<Data>) -> Option<Data> {
+pub(crate) fn sensible_visualizer(value: Option<Data>) -> Option<Data> {
     value.filter(|value| {
         value
             .as_str()
