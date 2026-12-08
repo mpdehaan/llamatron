@@ -431,26 +431,10 @@ const SHOTS: &[ShotEntry] = &[
         ])],
     ),
     // The instrument page with the cursor on Engine, the field that chooses a built-in synth, first on its tab.
-    synth(
-        screen_names::SYNTH_ENGINE_FIELD,
-        file_format::OscillatorType::BASIC,
-        ENGINE_FIELD,
-    ),
-    synth(
-        screen_names::SYNTH_BASIC,
-        file_format::OscillatorType::BASIC,
-        OSCILLATORS_FIELD,
-    ),
-    synth(
-        screen_names::SYNTH_SID,
-        file_format::OscillatorType::SID,
-        OSCILLATORS_FIELD,
-    ),
-    synth(
-        screen_names::SYNTH_POCKET,
-        file_format::OscillatorType::POCKET,
-        OSCILLATORS_FIELD,
-    ),
+    synth(screen_names::SYNTH_ENGINE_FIELD, spec::BASIC, ENGINE_FIELD),
+    synth(screen_names::SYNTH_BASIC, spec::BASIC, OSCILLATORS_FIELD),
+    synth(screen_names::SYNTH_SID, spec::SID, OSCILLATORS_FIELD),
+    synth(screen_names::SYNTH_POCKET, spec::POCKET, OSCILLATORS_FIELD),
     synth(
         screen_names::SYNTH_OH3,
         file_format::SoundEngine::OH3,
@@ -458,7 +442,7 @@ const SHOTS: &[ShotEntry] = &[
     ),
     synth(
         screen_names::SYNTH_ASHEVILLE,
-        file_format::OscillatorType::ASHEVILLE,
+        spec::ASHEVILLE,
         OSCILLATORS_FIELD,
     ),
     synth(

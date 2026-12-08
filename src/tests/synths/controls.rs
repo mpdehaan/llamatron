@@ -375,75 +375,44 @@ fn a_resonant_ladder() -> Data {
 /// sustain that holds into the release, a note soft enough not to accent, and the gate's Lowpass mode or its ping.
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
-        (file_format::OscillatorType::SID, file_format::PartSetting::INTERVAL) => {
-            &[(spec::RING_ON, yaml_words::TRUE)]
+        (spec::SID, file_format::PartSetting::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
+        (spec::POCKET, spec::WAVE_SHAPE) => &[(spec::CHIP_VOICE, spec::WAVE)],
+        (spec::POCKET, spec::NOISE) => &[(spec::CHIP_VOICE, spec::NOISE)],
+        (spec::POCKET, spec::SWEEP_STEP) | (spec::POCKET, spec::SWEEP_DIRECTION) => {
+            &[(spec::SWEEP_PACE, "3")]
         }
-        (file_format::OscillatorType::POCKET, file_format::PartSetting::WAVE_SHAPE) => {
-            &[(file_format::PartSetting::CHIP_VOICE, file_format::PartSetting::WAVE)]
-        }
-        (file_format::OscillatorType::POCKET, file_format::PartSetting::NOISE) => {
-            &[(file_format::PartSetting::CHIP_VOICE, file_format::PartSetting::NOISE)]
-        }
-        (file_format::OscillatorType::POCKET, file_format::PartSetting::SWEEP_STEP)
-        | (file_format::OscillatorType::POCKET, file_format::PartSetting::SWEEP_DIRECTION) => {
-            &[(file_format::PartSetting::SWEEP_PACE, "3")]
-        }
-        (spec::POWER_CART, file_format::PartSetting::NOISE) => {
-            &[(file_format::PartSetting::CHIP_VOICE, file_format::PartSetting::NOISE)]
-        }
-        (spec::POWER_CART, spec::SWEEP_STEP | spec::SWEEP_DIRECTION) => {
-            &[(file_format::PartSetting::SWEEP_PACE, "3")]
-        }
+        (spec::POWER_CART, spec::NOISE) => &[(spec::CHIP_VOICE, spec::NOISE)],
+        (spec::POWER_CART, spec::SWEEP_STEP | spec::SWEEP_DIRECTION) => &[(spec::SWEEP_PACE, "3")],
         (spec::POWER_CART, spec::CHANNEL) => {
             &[(spec::SWEEP_PACE, "3"), (spec::SWEEP_DIRECTION, file_format::ChipDirection::UP)]
         }
         (spec::CHIP_FALL, spec::LOOP) => &[(spec::LEVEL_PACE, "1")],
-        (file_format::EnvelopeType::CHIP_STEPS, file_format::PartSetting::LEVEL_DIRECTION) => &[
-            (file_format::PartSetting::START_LEVEL, "8"),
-            (file_format::PartSetting::LEVEL_PACE, "3"),
-        ],
-        (file_format::EnvelopeType::ADSR, file_format::PartSetting::ATTACK_CURVE)
-        | (file_format::EnvelopeType::AR, file_format::PartSetting::ATTACK_CURVE)
-        | (file_format::EnvelopeType::ASR, file_format::PartSetting::ATTACK_CURVE) => {
-            &[(file_format::PartSetting::ATTACK, "200")]
+        (spec::CHIP_STEPS, spec::LEVEL_DIRECTION) => {
+            &[(spec::START_LEVEL, "8"), (spec::LEVEL_PACE, "3")]
         }
-        (file_format::EnvelopeType::ADSR, file_format::PartSetting::RELEASE) => {
-            &[(file_format::PartSetting::SUSTAIN, "80")]
+        (spec::ADSR, spec::ATTACK_CURVE)
+        | (spec::AR, spec::ATTACK_CURVE)
+        | (spec::ASR, spec::ATTACK_CURVE) => &[(spec::ATTACK, "200")],
+        (spec::ADSR, spec::RELEASE) => &[(spec::SUSTAIN, "80")],
+        (spec::ACID_GATE, spec::SOFT_ATTACK) => {
+            &[(part_values::CIRCUIT, part_values::MODDED), (spec::ACCENT_THRESHOLD, "127")]
         }
-        (file_format::EnvelopeType::ACID_GATE, file_format::PartSetting::SOFT_ATTACK) => &[
-            (part_values::CIRCUIT, part_values::MODDED),
-            (file_format::PartSetting::ACCENT_THRESHOLD, "127"),
-        ],
-        (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::RESONANCE)
+        (spec::LOW_PASS_GATE, file_format::PartSetting::RESONANCE)
         | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::RESONANCE) => {
-            &[(file_format::PartSetting::GATE_MODE, file_format::GateMode::LOWPASS)]
+            &[(spec::GATE_MODE, spec::LOWPASS)]
         }
-        (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::PING_TIME)
-        | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::PING_TIME) => {
-            &[(file_format::PartSetting::SIGNAL, file_format::GateInput::PING)]
-        }
-        (file_format::EnvelopeType::ACID_GATE, part_values::CIRCUIT) => {
-            &[(file_format::PartSetting::AMP_DECAY, "300")]
-        }
-        (file_format::FilterType::DIODE, part_values::CIRCUIT) => &[(spec::FILTER_FM, "80")],
-        (file_format::OscillatorType::ASHEVILLE, spec::OSC1_SHAPE)
-        | (file_format::OscillatorType::ASHEVILLE, spec::OSC2_SHAPE)
-        | (file_format::OscillatorType::ASHEVILLE, spec::OSC3_SHAPE) => {
-            &[(spec::MODEL, spec::CONTINUOUS)]
-        }
-        (file_format::OscillatorType::ASHEVILLE, spec::FEEDBACK) => {
-            &[(spec::FEEDBACK_ON, yaml_words::TRUE)]
-        }
-        (file_format::OscillatorType::ASHEVILLE, spec::OSC1_RATE) => {
-            &[(spec::OSC1_SPEED, spec::MEDIUM)]
-        }
-        (file_format::OscillatorType::ASHEVILLE, spec::OSC2_RATE) => {
-            &[(spec::OSC2_SPEED, spec::MEDIUM)]
-        }
-        (file_format::OscillatorType::ASHEVILLE, spec::OSC3_RATE) => {
-            &[(spec::OSC3_SPEED, spec::MEDIUM)]
-        }
-        (file_format::OscillatorType::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "80")],
+        (spec::LOW_PASS_GATE, spec::PING_TIME)
+        | (part_values::LOW_PASS_GATE_AMP, spec::PING_TIME) => &[(spec::SIGNAL, spec::PING)],
+        (spec::ACID_GATE, part_values::CIRCUIT) => &[(spec::AMP_DECAY, "300")],
+        (spec::DIODE, part_values::CIRCUIT) => &[(spec::FILTER_FM, "80")],
+        (spec::ASHEVILLE, spec::OSC1_SHAPE)
+        | (spec::ASHEVILLE, spec::OSC2_SHAPE)
+        | (spec::ASHEVILLE, spec::OSC3_SHAPE) => &[(spec::MODEL, spec::CONTINUOUS)],
+        (spec::ASHEVILLE, spec::FEEDBACK) => &[(spec::FEEDBACK_ON, yaml_words::TRUE)],
+        (spec::ASHEVILLE, spec::OSC1_RATE) => &[(spec::OSC1_SPEED, spec::MEDIUM)],
+        (spec::ASHEVILLE, spec::OSC2_RATE) => &[(spec::OSC2_SPEED, spec::MEDIUM)],
+        (spec::ASHEVILLE, spec::OSC3_RATE) => &[(spec::OSC3_SPEED, spec::MEDIUM)],
+        (spec::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "80")],
         (kind, name) if modded_only(kind, name) => &[(part_values::CIRCUIT, part_values::MODDED)],
         _ => &[],
     }
@@ -454,10 +423,10 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
         (part_type, setting),
-        (file_format::OscillatorType::SID, file_format::PartSetting::ARPEGGIO)
-            | (file_format::EnvelopeType::VACTROL, file_format::PartSetting::MEMORY)
-            | (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::MEMORY)
-            | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::MEMORY)
+        (spec::SID, spec::ARPEGGIO)
+            | (spec::VACTROL, spec::MEMORY)
+            | (spec::LOW_PASS_GATE, spec::MEMORY)
+            | (part_values::LOW_PASS_GATE_AMP, spec::MEMORY)
             | (file_format::TrackSetting::DRUM, _)
     )
 }
@@ -1093,13 +1062,13 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
     let (engine, snail) = ("basic", "snail");
     let snail_slot = settings(&[
         (file_format::ScaleSetting::TYPE, Data::text(snail)),
-        (file_format::VactrolCell::SLOW, Data::Whole(weighting.into())),
+        (spec::SLOW, Data::Whole(weighting.into())),
         (spec::SLOW_SPEED, Data::Whole(seconds.into())),
     ]);
     let sound = settings(&[
         (file_format::SoundSetting::ENGINE, Data::text(engine)),
-        (file_format::SoundSetting::LFOS, Data::List(vec![snail_slot])),
-        (file_format::SoundSetting::MATRIX, Data::List(routes.to_vec())),
+        (spec::LFOS, Data::List(vec![snail_slot])),
+        (spec::MATRIX, Data::List(routes.to_vec())),
     ]);
     let instrument = settings(&[
         (file_format::FileLayout::NAME, Data::text(problem_keys::TRIED)),
@@ -1173,7 +1142,7 @@ fn every_source_moves_a_snails_weighting() {
 fn a_snail_moves_its_destinations_and_its_settings_move_it() {
     let (cutoff, full, center, leaning) = ("cutoff", 100, 0, 100);
     let silent = played(&snail_instrument(center, &[route(spec::LFO1_SLOW_X, cutoff, 0)]));
-    for circuit in [file_format::VactrolCell::SLOW, spec::SLOWER, test_names::SLOWEST] {
+    for circuit in [spec::SLOW, spec::SLOWER, test_names::SLOWEST] {
         for axis in [test_names::X, test_names::Y, test_names::Z] {
             let output = format!("lfo1_{circuit}_{axis}");
             let heard = played(&snail_instrument(center, &[route(&output, cutoff, full)]));
@@ -1202,14 +1171,11 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
     let asheville = |destination: &str, amount: i128| {
         let oscillator = |on: bool| settings(&[(file_format::LfoSetting::ON, Data::Bool(on))]);
         let sound = settings(&[
-            (file_format::SoundSetting::ENGINE, Data::text(file_format::OscillatorType::ASHEVILLE)),
+            (file_format::SoundSetting::ENGINE, Data::text(spec::ASHEVILLE)),
             (
                 file_format::SoundSetting::OSCILLATORS,
                 settings(&[
-                    (
-                        file_format::ScaleSetting::TYPE,
-                        Data::text(file_format::OscillatorType::ASHEVILLE),
-                    ),
+                    (file_format::ScaleSetting::TYPE, Data::text(spec::ASHEVILLE)),
                     (
                         file_format::SoundSetting::OSCILLATORS,
                         Data::List(vec![oscillator(true), oscillator(true)]),
@@ -1217,10 +1183,10 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
                 ]),
             ),
             (
-                file_format::SoundSetting::LFOS,
+                spec::LFOS,
                 Data::List(vec![settings(&[(file_format::LfoSetting::ON, Data::Bool(true))])]),
             ),
-            (file_format::SoundSetting::MATRIX, Data::List(vec![route(lfo, destination, amount)])),
+            (spec::MATRIX, Data::List(vec![route(lfo, destination, amount)])),
         ]);
         let instrument = settings(&[
             (file_format::FileLayout::NAME, Data::text(problem_keys::TRIED)),

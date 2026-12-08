@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::track::Track;
-use llamatron_names::{label_keys, units};
+use llamatron_names::{label_keys, spec, units};
 
 use super::*;
 use crate::document::Document;
@@ -167,7 +167,7 @@ fn a_new_tracks_instrument_starts_with_an_empty_mod_matrix() {
     let song = tracker.app.document.song();
     let instrument = song.track(&melodic).map(Track::own_instrument);
     let sound = Sound::of(instrument.expect("an instrument of its own"));
-    let routes = sound.value(llamatron_names::spec::MATRIX);
+    let routes = sound.value(spec::MATRIX);
     assert!(routes.as_list().is_none_or(<[Data]>::is_empty), "{routes:?}");
 }
 
@@ -188,7 +188,7 @@ fn a_new_track_holds_an_instrument_of_its_own() {
         instrument
             .get(InstrumentSetting::SOUND)
             .and_then(|sound| sound.get(file_format::SoundSetting::ENGINE)),
-        Some(&Data::text(file_format::OscillatorType::BASIC))
+        Some(&Data::text(spec::BASIC))
     );
     assert!(ArrangePage::real_time_on(&tracker.app));
     at_drum_plus(&mut tracker);

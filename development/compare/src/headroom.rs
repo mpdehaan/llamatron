@@ -199,10 +199,10 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
         .map(|shape| shape.name);
     for shape in shapes.chain([spec::SNAIL]) {
         let mut pairs = plain(spec::BASIC);
-        pairs.push((SoundSetting::LFOS, every_lfo(shape)));
-        pairs.push((SoundSetting::MATRIX, every_route()));
+        pairs.push((spec::LFOS, every_lfo(shape)));
+        pairs.push((spec::MATRIX, every_route()));
         trials.push((
-            SoundSetting::LFOS,
+            spec::LFOS,
             Trial {
                 name: shape.to_string(),
                 sound: settings(&pairs),
@@ -210,9 +210,9 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
         ));
     }
     let mut routed = plain(spec::BASIC);
-    routed.push((SoundSetting::MATRIX, every_route()));
+    routed.push((spec::MATRIX, every_route()));
     trials.push((
-        SoundSetting::MATRIX,
+        spec::MATRIX,
         Trial {
             name: spec::MATRIX.to_string(),
             sound: settings(&routed),
@@ -654,12 +654,12 @@ fn report_worst(costs: &[(&'static str, String, f64)], rate: f64) {
     };
     let engine = worst_of(SoundSetting::ENGINE, spec::BASIC);
     let filter_kind = worst_of(SoundSetting::FILTER, spec::NONE);
-    let shape = worst_of(SoundSetting::LFOS, spec::SNAIL);
+    let shape = worst_of(spec::LFOS, spec::SNAIL);
     let effect = worst_of(SoundSetting::EFFECTS, spec::NONE);
     let mut pairs = plain(&engine);
     pairs.push((SoundSetting::FILTER, filter(&filter_kind)));
-    pairs.push((SoundSetting::LFOS, every_lfo(&shape)));
-    pairs.push((SoundSetting::MATRIX, every_route()));
+    pairs.push((spec::LFOS, every_lfo(&shape)));
+    pairs.push((spec::MATRIX, every_route()));
     pairs.push((SoundSetting::EFFECTS, every_effect(&effect)));
     let name = format!("worst: {engine}+{filter_kind}+{shape}+{effect}");
     match measured(&settings(&pairs), rate) {
