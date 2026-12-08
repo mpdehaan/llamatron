@@ -233,6 +233,11 @@ impl SettingsTarget for ScaleRef {
     fn exists(&self, document: &Document) -> bool {
         document.setlist().named_scale(&self.name).is_some()
     }
+
+    fn row_facts(&self, document: &Document, setting: ScaleField) -> Option<RowFacts> {
+        let scale = document.setlist().named_scale(&self.name)?;
+        Some(RowFacts::of(&setting.row(), scale, &(), scale))
+    }
 }
 
 impl InstrumentRef {

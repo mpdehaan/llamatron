@@ -6,7 +6,6 @@
 use llamatron_model::objects::named::ScaleField;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
-use llamatron_strings::labels;
 use llamatron_strings::spoken::as_words;
 
 use crate::fields::field::{Field, Steps};
@@ -19,11 +18,11 @@ use crate::page_core::app::App;
 pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
     SettingSpec {
         build_with: Some(root_field),
-        ..SettingSpec::new(ScaleField::Root, labels::MSG_ROOT_LABEL)
+        ..SettingSpec::hints(ScaleField::Root)
     },
     SettingSpec {
         build_with: Some(kind_field),
-        ..SettingSpec::new(ScaleField::Kind, labels::MSG_KIND_LABEL)
+        ..SettingSpec::hints(ScaleField::Kind)
     },
 ];
 
@@ -47,7 +46,7 @@ fn root_field(app: &App, scale: &ScaleRef) -> Field {
     let (root, _) = root_and_kind(app, &scale.name);
     let scale_for_steps = scale.clone();
     let scale_for_question = scale.clone();
-    Field::stepped_picker(labels::MSG_ROOT_LABEL, &root)
+    Field::stepped_picker(ScaleField::Root.row().label, &root)
         .with_steps(move |app| root_steps(app, &scale_for_steps))
         .with_question(move |app| root_question(app, &scale_for_question))
 }
@@ -66,7 +65,7 @@ fn kind_field(app: &App, scale: &ScaleRef) -> Field {
     let (_, kind) = root_and_kind(app, &scale.name);
     let scale_for_steps = scale.clone();
     let scale_for_question = scale.clone();
-    Field::stepped_picker(labels::MSG_KIND_LABEL, &as_words(&kind))
+    Field::stepped_picker(ScaleField::Kind.row().label, &as_words(&kind))
         .with_steps(move |app| kind_steps(app, &scale_for_steps))
         .with_question(move |app| kind_question(app, &scale_for_question))
 }
