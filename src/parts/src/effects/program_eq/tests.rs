@@ -4,7 +4,6 @@
 //! The Program EQ's sound measured: flat at rest, the low boost and cut at one frequency, the high peak on its step and
 //! its width, the shelf, and knobs that glide when moved.
 
-use llamatron_names::frequency_words as words;
 use rmpv::Value;
 
 use super::steps::HIGH_STEPS;
@@ -12,6 +11,7 @@ use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::DECIBELS_A_POWER_DECADE;
 use crate::effects::knobs::{Knob, KNOB_COUNT};
+use crate::names::frequency_words as words;
 
 /// A quiet level, under where the color bends the sound, and a knob turned all the way.
 const QUIET: f64 = 0.01;

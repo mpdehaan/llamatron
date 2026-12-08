@@ -5,7 +5,7 @@
 
 mod sound;
 
-use llamatron_names::{part_values, spec};
+use llamatron_names::spec;
 use rmpv::Value;
 
 pub use self::sound::*;
@@ -14,6 +14,7 @@ use super::{
     KEY_TRACK, RESONANCE,
 };
 use crate::dsp::OCTAVE;
+use crate::synth::names::part_values;
 use crate::values::{number, word};
 use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
 

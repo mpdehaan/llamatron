@@ -15,6 +15,7 @@ pub mod fields;
 pub mod keys;
 pub mod main;
 pub mod music;
+pub mod names;
 pub mod page_core;
 pub mod pages;
 pub mod playback;

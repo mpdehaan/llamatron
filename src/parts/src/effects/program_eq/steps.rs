@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Program EQ's frequency steps, and the capacitor its low section's boost works through at each low frequency.
 
-use llamatron_names::frequency_words as words;
 use llamatron_strings::synths;
 
 use crate::effects::frequency_steps::FrequencySteps;
+use crate::names::frequency_words as words;
 
 /// The low steps, 60 Hz by default in the middle of them.
 pub(super) const LOW_STEPS: FrequencySteps = FrequencySteps {

@@ -8,8 +8,8 @@ use std::process::ExitCode;
 
 /// Where the set, the WAV file and the song stand among the arguments, after the program's own name.
 const SET_PLACE: usize = 1;
-use llamatron_names::environment;
 use llamatron_strings::{cli, named};
+use llamatron_tracker::names::environment;
 const OUT_PLACE: usize = 2;
 const SONG_PLACE: usize = 3;
 

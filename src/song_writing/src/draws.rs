@@ -5,7 +5,8 @@
 //! verse's chords, the kick's bar) leaves every other draw as it was (WIZ-56.7).
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_names::wizard_names::{SourceWord, SEED_JOIN};
+
+use crate::names::wizard_names::{SourceWord, SEED_JOIN};
 
 /// A source a song draws from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

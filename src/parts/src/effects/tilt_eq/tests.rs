@@ -4,13 +4,13 @@
 //! The Tilt EQ's sound measured: flat at rest, both ends tipped by the Tilt and the pivot left alone, the pivot moved
 //! by its steps and by the Mod Matrix, and a Tilt that glides.
 
-use llamatron_names::frequency_words as words;
 use rmpv::Value;
 
 use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::DECIBELS_A_POWER_DECADE;
 use crate::effects::knobs::{Knob, KNOB_COUNT};
+use crate::names::frequency_words as words;
 
 /// The Tilt as the set file writes it, in half decibels: +6 dB, the most.
 const MOST_LIFT: i64 = 12;

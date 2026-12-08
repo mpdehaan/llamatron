@@ -4,7 +4,6 @@
 //! The Shelf EQ's sound measured: at its defaults the tone control's shelves follow the circuit across the band, the
 //! firm slope is steeper, its frequencies step and sweep, and a changed slope glides.
 
-use llamatron_names::frequency_words as words;
 use rmpv::Value;
 
 use super::gentle::{circuit_power, End};
@@ -12,6 +11,7 @@ use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBELS_A_POWER_DECADE, DECIBEL_BASE};
 use crate::effects::knobs::{Knob, KNOB_COUNT};
+use crate::names::frequency_words as words;
 
 /// Where the default shelves turn over, in hertz.
 const LOW_TURNOVER_HERTZ: f64 = 100.0;

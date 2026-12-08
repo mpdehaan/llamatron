@@ -11,6 +11,7 @@ pub mod filters;
 pub mod low_pass_gate;
 pub mod matrix;
 pub mod modulators;
+pub mod names;
 pub mod oscillators;
 pub mod photocell;
 pub mod speeds;

@@ -10,11 +10,12 @@ mod sound;
 mod tests;
 pub mod texts;
 
-use llamatron_names::{frequency_words as words, spec};
+use llamatron_names::spec;
 use llamatron_strings::synths;
 
 pub use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
+use crate::names::frequency_words as words;
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
 
 /// The low cut's steps, Off first, starting on 20 Hz to take away rumble.

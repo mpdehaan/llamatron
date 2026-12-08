@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks which kind of file to export.
 
-use llamatron_names::export_kinds;
+use llamatron_exporters::names::export_kinds;
 
 use super::{ChoiceDialog, Pick};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};

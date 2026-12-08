@@ -19,8 +19,10 @@ use llamatron_names::midi::{
     ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
 };
 use llamatron_names::wire::control;
-use llamatron_names::{characters, export_kinds, file_format, fill, midi, name_templates};
+use llamatron_names::{characters, file_format, fill, midi, name_templates};
 use llamatron_strings::named;
+
+use crate::names::export_kinds;
 
 const TICKS_PER_BEAT: i128 = 480;
 const BEATS_PER_WHOLE_NOTE: i128 = 4;

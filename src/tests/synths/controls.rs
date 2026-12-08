@@ -12,10 +12,11 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::{file_format, part_values, spec, yaml_words};
+use llamatron_names::{file_format, spec, yaml_words};
 use llamatron_parts::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_parts::dsp::MAX_VELOCITY;
 use llamatron_parts::effects::rotary;
+use llamatron_parts::synth::names::part_values;
 use llamatron_parts::synth::oscillators::offers_glide;
 use llamatron_tests::sounds::{
     built_in, list, modded_only, setting_control, settings, type_settings, DRUMS_FROM,

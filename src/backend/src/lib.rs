@@ -10,6 +10,7 @@ pub mod engine;
 pub mod fluid;
 pub mod instrument;
 pub mod mixers;
+pub mod names;
 pub mod protocol;
 pub mod sender;
 
