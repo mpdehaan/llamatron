@@ -44,6 +44,10 @@ name = "check-unused-items"
 path = "src/unused_items.rs"
 
 [[bin]]
+name = "check-object-privacy"
+path = "src/object_privacy.rs"
+
+[[bin]]
 name = "audit-chains"
 path = "src/audit_chains.rs"
 
