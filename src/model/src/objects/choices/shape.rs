@@ -1,0 +1,100 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The shapes a Shapes generator draws, and the parts each is set by.
+
+use llamatron_names::file_format;
+use llamatron_strings::{labels, marks};
+
+use crate::objects::named_choice::NamedChoice;
+
+/// A shape a Shapes generator draws over a clip: how many notes play, how loud, how long.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shape {
+    Density,
+    Swell,
+    Articulate,
+}
+
+impl NamedChoice for Shape {
+    fn every() -> &'static [Shape] {
+        &[Shape::Density, Shape::Swell, Shape::Articulate]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            Shape::Density => file_format::Shape::DENSITY,
+            Shape::Swell => file_format::Shape::SWELL,
+            Shape::Articulate => file_format::Shape::ARTICULATE,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            Shape::Density => labels::MSG_DENSITY_SHAPE,
+            Shape::Swell => labels::MSG_SWELL_SHAPE,
+            Shape::Articulate => labels::MSG_ARTICULATE_SHAPE,
+        }
+    }
+}
+
+impl Shape {
+    /// The name the Arrange page's details give the shape by.
+    pub fn details_name(self) -> &'static str {
+        match self {
+            Shape::Density => marks::MSG_DENSITY_SHAPE_DETAIL,
+            Shape::Swell => marks::MSG_SWELL_SHAPE_DETAIL,
+            Shape::Articulate => marks::MSG_ARTICULATE_SHAPE_DETAIL,
+        }
+    }
+}
+
+/// A part of a shape: where it starts and ends, how long it takes and what it does after.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShapePart {
+    Start,
+    End,
+    Over,
+    Then,
+}
+
+impl NamedChoice for ShapePart {
+    fn every() -> &'static [ShapePart] {
+        &[
+            ShapePart::Start,
+            ShapePart::End,
+            ShapePart::Over,
+            ShapePart::Then,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            ShapePart::Start => file_format::RampPart::START,
+            ShapePart::End => file_format::RampPart::END,
+            ShapePart::Over => file_format::RampPart::OVER,
+            ShapePart::Then => file_format::ShapePart::THEN,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            ShapePart::Start => labels::MSG_START_SHAPE_PART,
+            ShapePart::End => labels::MSG_END_SHAPE_PART,
+            ShapePart::Over => labels::MSG_OVER_SHAPE_PART,
+            ShapePart::Then => labels::MSG_THEN_SHAPE_PART,
+        }
+    }
+}
+
+impl ShapePart {
+    /// The label of the part's field, a template filled with the shape's name.
+    pub fn field_label(self) -> &'static str {
+        match self {
+            ShapePart::Start => labels::MSG_START_SHAPE_FIELD,
+            ShapePart::End => labels::MSG_END_SHAPE_FIELD,
+            ShapePart::Over => labels::MSG_OVER_SHAPE_FIELD,
+            ShapePart::Then => labels::MSG_THEN_SHAPE_FIELD,
+        }
+    }
+}

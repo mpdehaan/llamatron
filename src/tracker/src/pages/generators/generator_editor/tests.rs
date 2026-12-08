@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests what the keys store on a generator's page.
 
+use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
@@ -10,6 +11,7 @@ use llamatron_model::objects::generators::drift::DriftSettings;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_names::file_format::{AccompanimentStyle, SECTION_KINDS};
 use llamatron_names::{file_format, generator_names, keys, test_names};
 use llamatron_strings::generator_texts::{accompaniment, chords};
@@ -38,8 +40,8 @@ fn page_of(generator: &str) -> Tracker {
 
 fn open_density() -> Tracker {
     let mut tracker = page_of(generator_names::SHAPES);
-    let density = named_in(labels::MSG_SHAPE_NAMES, file_format::Shape::DENSITY);
-    go_to(&mut tracker, &[&density]);
+    let density = Shape::Density.shown_name();
+    go_to(&mut tracker, &[density]);
     press(&mut tracker, &TreeKeys::OPEN);
     tracker
 }
@@ -64,8 +66,8 @@ fn cursor_row_shows(tracker: &Tracker, text: &str) -> bool {
 #[test]
 fn a_shapes_start_can_be_nothing_at_all() {
     let mut tracker = open_density();
-    let start = named_in(labels::MSG_SHAPE_PART_LABELS, file_format::RampPart::START);
-    go_to(&mut tracker, &[&start]);
+    let start = ShapePart::Start.shown_name();
+    go_to(&mut tracker, &[start]);
     press_until_visible(&mut tracker, first_key(&Keys::LESS), &shown::percent(1));
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, &shown::percent(0)));
@@ -80,8 +82,8 @@ fn a_shapes_start_can_be_nothing_at_all() {
 #[test]
 fn a_shape_over_its_whole_span_writes_no_length() {
     let mut tracker = open_density();
-    let over = named_in(labels::MSG_SHAPE_PART_LABELS, file_format::RampPart::OVER);
-    go_to(&mut tracker, &[&over]);
+    let over = ShapePart::Over.shown_name();
+    go_to(&mut tracker, &[over]);
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, labels::MSG_WHOLE_SPAN));
     let settings = settings_of(&tracker, generator_names::SHAPES, generator_names::SHAPES);

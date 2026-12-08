@@ -10,6 +10,7 @@ use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::choices::follow_action::FollowAction;
+use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
@@ -26,7 +27,6 @@ use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{marks, named, shown};
 
-use crate::document::settings::named_in;
 use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::shown_name;
 use crate::screen::drawing::fit;
@@ -170,11 +170,11 @@ fn shape_lines(shapes: &[(&str, ShapeParts)]) -> Vec<DetailLine> {
         if parts.start.is_none() && parts.end.is_none() {
             continue;
         }
-        let shape_name = named_in(marks::MSG_DETAILS_SHAPE_NAMES, shape);
+        let shape_name = Shape::named(shape).map_or(*shape, |known| known.details_name());
         lines.push(plain(named(
             marks::MSG_DETAILS_SHAPE,
             &[
-                (fill::SHAPE, shape_name.as_str().into()),
+                (fill::SHAPE, shape_name.into()),
                 (fill::START, whole_percent(parts.start).into()),
                 (fill::END, whole_percent(parts.end).into()),
             ],

@@ -4,7 +4,9 @@
 //! The tabs that the scene, clip and track pages share.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::named_choice::shown_name_or_word;
 use llamatron_model::objects::scene::SceneField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -17,7 +19,7 @@ use llamatron_names::file_format::{DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_W
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, messages, named, shown};
 
-use crate::document::settings::{named_in, sorted_names};
+use crate::document::settings::sorted_names;
 use crate::document::Document;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
@@ -107,9 +109,9 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         let is_set = RAMP_PARTS
             .iter()
             .any(|part| self.own(Some((way, part))).is_some());
-        let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
+        let heading = shown_name_or_word::<RampWay>(way);
         vec![
-            Field::heading(&heading, is_set),
+            Field::heading(heading, is_set),
             self.ramp_end_field(way, file_format::RampPart::START),
             self.ramp_end_field(way, file_format::RampPart::END),
             self.ramp_over_field(way),
@@ -144,7 +146,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             ..NumberField::default()
         })
         .with_clear(&cleared)
-        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part));
+        .with_label_override(shown_name_or_word::<RampPart>(part));
         self.stored(field, ramp)
     }
 
@@ -177,7 +179,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             ..NumberField::default()
         })
         .with_clear(cleared)
-        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part));
+        .with_label_override(shown_name_or_word::<RampPart>(part));
         self.stored(field, ramp)
     }
 }
