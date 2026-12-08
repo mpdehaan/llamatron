@@ -11,14 +11,13 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::clip::ClipSlot;
-use crate::objects::edits::{self, NewTrack};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::{Chain, GeneratorSettings, Groove, NamedScale};
 use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::Pattern;
 use crate::objects::scene::Scene;
 use crate::objects::setlist::{Item, Setlist};
-use crate::objects::song::Song;
+use crate::objects::song::{NewTrack, Song};
 use crate::objects::track::Track;
 
 /// A clip to put in a scene: the pattern it plays, how many times, and the chains it plays through, in order.
@@ -88,7 +87,9 @@ impl SongBuilder {
         if is_taken(song, &setlist.song_names()) {
             return Err(named_twice(song));
         }
-        let set = read(&edits::added_song(&setlist.to_data(), song, tempo))?;
+        let mut set = setlist.clone();
+        set.add_song(song, tempo);
+        set.check_references()?;
         Ok(SongBuilder {
             set,
             song: song.to_string(),
@@ -159,14 +160,10 @@ impl SongBuilder {
         track: &NewTrack<'_>,
         instrument: &Instrument,
     ) -> Result<(), String> {
-        let data = edits::added_track(
-            &self.set.to_data(),
-            &self.song,
-            track,
-            Some(&instrument.to_data()),
-        );
-        self.set = read(&data)?;
-        Ok(())
+        if let Some(song) = self.set.song_mut(&self.song) {
+            song.add_track(track, instrument.clone());
+        }
+        self.set.check_references()
     }
 
     /// Add a scene at the end of the song's scenes, marked as a kind of section where one is given; its place.

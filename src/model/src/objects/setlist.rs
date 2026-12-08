@@ -398,6 +398,12 @@ impl Setlist {
         }
     }
 
+    /// Adds a new song of no tracks and no scenes after the others, at a tempo.
+    pub fn add_song(&mut self, name: &str, tempo: i64) {
+        let song = Song::at_tempo(tempo);
+        self.add_item(Section::SONGS, name, Item::Song(Box::new(song)));
+    }
+
     /// Checks every setting that names another item, as reading the set does, after a change that may name one the set
     /// no longer holds; the refusal's text where one does.
     pub fn check_references(&self) -> Result<(), String> {

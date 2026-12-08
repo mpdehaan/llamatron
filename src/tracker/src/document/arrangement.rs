@@ -4,9 +4,10 @@
 //! Changes the scenes, tracks and clips of the current song.
 
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::edits;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::copy_name;
 use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::song::NewTrack;
 use llamatron_names::file_format::InstrumentKind;
 use llamatron_strings::names;
 
@@ -67,10 +68,17 @@ impl Document {
         Ok(())
     }
 
-    pub fn add_track(&mut self, track: &edits::NewTrack<'_>) -> Result<(), String> {
+    pub fn add_track(&mut self, track: &NewTrack<'_>) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        let instrument = new_instrument(track.kind);
-        self.edit_data(|data| edits::added_track(data, &song, track, Some(&instrument)))
+        let instrument = Instrument::from_data(&new_instrument(track.kind))
+            .map_err(|problem| problem.message)?;
+        let mut changed = self.setlist().clone();
+        if let Some(held) = changed.song_mut(&song) {
+            held.add_track(track, instrument);
+        }
+        changed.check_references()?;
+        self.change_set(|setlist| *setlist = changed);
+        Ok(())
     }
 
     /// Switch off the instrument of a track just copied, if FluidSynth has no channel for it. Returns whether it did.

@@ -309,6 +309,13 @@ impl Draw {
     }
 }
 
+/// A track to add to a song: its name, its place among the tracks in the file's order (the end where None), and its kind.
+pub struct NewTrack<'n> {
+    pub name: &'n str,
+    pub place: Option<usize>,
+    pub kind: TrackKind,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Song {
     settings: Holder,
@@ -384,6 +391,26 @@ impl Song {
             self.draws = None;
         }
         Ok(())
+    }
+
+    /// A new song of no tracks and no scenes, at a tempo.
+    pub fn at_tempo(tempo: i64) -> Song {
+        let mut settings = Holder::empty(SONG);
+        settings.put(SongSetting::TEMPO, Some(Data::whole(tempo)));
+        Song {
+            settings,
+            draws: None,
+            tracks: Some(Vec::new()),
+            scenes: Some(Vec::new()),
+        }
+    }
+
+    /// Adds a new track of no clips at its place, playing an instrument.
+    pub fn add_track(&mut self, track: &NewTrack<'_>, instrument: Instrument) {
+        let tracks = self.tracks.get_or_insert_with(Vec::new);
+        let at = track.place.unwrap_or(tracks.len()).min(tracks.len());
+        let made = Track::new(track.kind, instrument);
+        tracks.insert(at, (track.name.to_string(), made));
     }
 
     /// Puts a new scene of no clips at a place among the scenes, under a name; a song whose file holds no list of scenes

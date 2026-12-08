@@ -56,6 +56,20 @@ impl Track {
         })
     }
 
+    /// A new track of a kind, with no settings of its own but what marks its kind, playing an instrument.
+    pub fn new(kind: TrackKind, instrument: Instrument) -> Track {
+        let mut settings = Holder::empty(TRACK);
+        match kind {
+            TrackKind::Normal => {}
+            TrackKind::Drum => settings.put(TrackSetting::DRUM, Some(Data::Bool(true))),
+            TrackKind::Kit => settings.put(TrackSetting::KIT, Some(Data::Bool(true))),
+        }
+        Track {
+            settings,
+            instrument,
+        }
+    }
+
     /// The track's instrument, which may play through another track's.
     pub fn own_instrument(&self) -> &Instrument {
         &self.instrument

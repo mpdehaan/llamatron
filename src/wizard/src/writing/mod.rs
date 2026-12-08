@@ -23,12 +23,12 @@ pub mod tune;
 
 use llamatron_description::refusal::Refusal;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::edits::NewTrack;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{GeneratorSettings, NamedScale};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
