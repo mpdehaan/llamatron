@@ -8,8 +8,10 @@
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, PAIR};
-use llamatron_names::{file_format, generator_names, spec};
+use llamatron_names::{file_format, generator_names};
 
 use crate::chord_source::ChordSource;
 use crate::clip::Clip;
@@ -200,49 +202,35 @@ pub fn plays_pitches(settings: &Data) -> bool {
 }
 
 impl Musician {
-    pub fn of(settings: &Data, place: &GeneratorPlace, surroundings: Surroundings) -> Musician {
+    pub fn of(
+        settings: &GeneratorSettings,
+        place: &GeneratorPlace,
+        surroundings: Surroundings,
+    ) -> Musician {
         let GeneratorPlace { bar, beat, seed } = *place;
-        let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
-        let text = |name: &str, default: &str| {
-            written(name)
-                .map(Data::as_written)
-                .unwrap_or(default.to_string())
-        };
-        let whole = |name: &str| written(name).and_then(Data::as_i64).unwrap_or(0);
-        let player = instrument(&text(
-            file_format::TrackSetting::INSTRUMENT,
-            generator_names::RHYTHM_GUITARIST,
-        ));
-        let own = surroundings
-            .section
-            .as_ref()
-            .and_then(|section| {
-                written(generator_names::BY_SECTION)
-                    .and_then(|by_section| by_section.get(section))
-                    .cloned()
-            })
-            .unwrap_or(Data::Map(Vec::new()));
-        let plays = own.get(generator_names::PLAYS) != Some(&Data::Bool(false));
-        let form = own
-            .get(generator_names::PLAYED)
-            .filter(|form| !form.is_null())
-            .map(Data::as_written)
-            .unwrap_or(generator_names::WHOLE.to_string());
+        let player = instrument(&settings.player_name());
+        let section = surroundings.section.as_deref();
+        let plays = section.is_none_or(|section| settings.plays_in_section(section));
+        let form = section.map_or_else(
+            || generator_names::WHOLE.to_string(),
+            |section| settings.played_in_section(section),
+        );
         Musician {
-            gives_way: text(generator_names::GIVES_WAY, player.gives_way),
-            notes: text(file_format::SetlistSetting::NOTES, player.notes),
+            gives_way: settings
+                .own_gives_way()
+                .unwrap_or_else(|| player.gives_way.to_string()),
+            notes: settings
+                .own_notes()
+                .unwrap_or_else(|| player.notes.to_string()),
             instrument: player,
             bar,
             beat,
             surroundings,
-            activity: text(generator_names::ACTIVITY, generator_names::AS_WRITTEN),
-            loudness: whole(generator_names::LOUDNESS),
-            looseness: whole(generator_names::LOOSENESS),
-            accents: text(
-                file_format::AccompanimentSetting::ACCENTS,
-                generator_names::NONE,
-            ),
-            range: text(spec::RANGE, generator_names::AS_WRITTEN),
+            activity: settings.activity(),
+            loudness: settings.loudness(),
+            looseness: settings.looseness(),
+            accents: settings.accents(),
+            range: settings.range(),
             plays,
             form,
             seed,

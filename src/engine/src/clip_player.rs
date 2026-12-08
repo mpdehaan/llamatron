@@ -8,17 +8,17 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
+use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
+use llamatron_names::file_format;
 use llamatron_names::file_format::{GeneratorKind, Restart, Shape, CC_ROWS};
-use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
 use crate::chord_source::ChordSource;
@@ -367,12 +367,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if self.realizer.plays_drums(self.scene, self.track_name) {
             return Ok(None);
         }
-        let chords_from = step
-            .settings
-            .written_data()
-            .get(generator_names::CHORDS_FROM)
-            .filter(|name| !name.is_null())
-            .map(Data::as_written);
+        let chords_from = step.settings.chords_from();
         self.realizer
             .chords_followed(self.scene, self.track_name, chords_from.as_deref())
     }
@@ -380,18 +375,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// A Musician step's generator: its section, the chords it follows unless it plays drums, the tune it hears, and its
     /// seed along the clip's chains.
     fn musician_of(&self, step: &ChainStep, index: usize, bar: Rational) -> Rendered<Generator> {
-        let chords_from = step
-            .settings
-            .written_data()
-            .get(generator_names::CHORDS_FROM)
-            .filter(|name| !name.is_null())
-            .map(Data::as_written);
-        let tune_from = step
-            .settings
-            .written_data()
-            .get(generator_names::TUNE_FROM)
-            .filter(|name| !name.is_null())
-            .map(Data::as_written);
+        let chords_from = step.settings.chords_from();
+        let tune_from = step.settings.tune_from();
         let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
             true => None,
             false => self.realizer.chords_followed(
@@ -416,7 +401,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             seed,
         };
         Ok(Generator::Musician(Box::new(Musician::of(
-            step.settings.written_data(),
+            &step.settings,
             &place,
             surroundings,
         ))))

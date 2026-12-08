@@ -444,6 +444,16 @@ impl GeneratorSettings {
         Restart::named(&self.written_text(GENERATOR_RESTART)?)
     }
 
+    /// The track whose chords a Chords, an Accompaniment or a Musician follows; None where it names none.
+    pub fn chords_from(&self) -> Option<String> {
+        self.written_text(generator_names::CHORDS_FROM)
+    }
+
+    /// Stores the track whose chords the generator follows, or none.
+    pub fn set_chords_from(&mut self, track: Option<String>) -> Result<(), Refusal> {
+        self.put(generator_names::CHORDS_FROM, Data::optional_text(track))
+    }
+
     /// Whether the generator is switched off: written off, where every generator is on unless it says so.
     pub fn is_switched_off(&self) -> bool {
         self.data.get(GENERATOR_ENABLED) == Some(&Data::Bool(false))
