@@ -5,7 +5,6 @@
 //! the built-in synths' in synths.rs.
 
 
-pub static DRAW_NOTE_ROWS: &[(&str, &str)] = &[("AD", file_format::Row::AD_NOTE), ("BD", file_format::Row::BD_NOTE), ("CD", file_format::Row::CD_NOTE), ("DD", file_format::Row::DD_NOTE), ("ED", file_format::Row::ED_NOTE), ("FD", file_format::Row::FD_NOTE), ("GD", file_format::Row::GD_NOTE), ("HD", file_format::Row::HD_NOTE)];
 /// Each visualizer mode by its name in a file, with its name on screen.
 pub const MSG_WITH_SCENE_ACTION: &str = "With Scene";
 pub const MSG_NEXT_ACTION: &str = "Next";
@@ -115,11 +114,7 @@ impl PageName {
     pub const OPEN: &'static str = "Open";
     pub const EXPORT: &'static str = "Export";
     pub const IMPORT: &'static str = "Load MIDI";
-    pub const UNDO: &'static str = "Undo";
-    pub const REDO: &'static str = "Redo";
     pub const QUIT: &'static str = "Quit";
-    pub const HELP: &'static str = "Help";
-    pub const ABOUT: &'static str = "About";
 }
 
 pub struct Crumb;
@@ -143,7 +138,6 @@ impl Crumb {
     pub const MIXERS: &'static str = "MIXERS";
     pub const DRAWS: &'static str = "DRAWS";
     pub const ARRANGE: &'static str = "ARRANGE";
-    pub const EXPORT: &'static str = "EXPORT";
 }
 
 pub struct Column;
@@ -167,8 +161,6 @@ impl Column {
     pub const TEMPO: &'static str = "TEMPO";
     pub const SCENES: &'static str = "SCENES";
     pub const NOTES: &'static str = "NOTES";
-    pub const SOURCE: &'static str = "SOURCE";
-    pub const CHORDS: &'static str = "CHORDS";
     pub const CELLS: &'static str = "CELLS";
     pub const CELL: &'static str = "CELL";
     pub const FROM: &'static str = "FROM";

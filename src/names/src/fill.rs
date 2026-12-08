@@ -42,7 +42,6 @@ pub const DROPOUTS: &str = "dropouts";
 pub const DRUM: &str = "drum";
 pub const END: &str = "end";
 pub const ENDING: &str = "ending";
-pub const ENGINE: &str = "engine";
 pub const ERROR: &str = "error";
 pub const FILE: &str = "file";
 pub const FIRST: &str = "first";

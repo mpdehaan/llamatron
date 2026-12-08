@@ -121,8 +121,4 @@ impl<T: SettingsTarget> SettingSpec<T> {
             None => target.write(app, self.setting, value),
         }
     }
-
-    pub fn title(&self) -> &'static str {
-        self.title.unwrap_or(self.label)
-    }
 }

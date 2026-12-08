@@ -29,7 +29,6 @@ impl SceneSetting {
     pub const ARTICULATE_END: &'static str = "articulate_end";
     pub const ARTICULATE_OVER: &'static str = "articulate_over";
     pub const ARTICULATE_THEN: &'static str = "articulate_then";
-    pub const TRACKS: &'static str = "tracks";
 }
 
 pub struct RampWay;

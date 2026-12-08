@@ -404,7 +404,6 @@ impl DriftValue {
     pub const PROBABILITY: &'static str = "probability";
     pub const DEGREE: &'static str = "degree";
     pub const DEGREE_RANDOM: &'static str = "degree_random";
-    pub const SCALE: &'static str = "scale";
     pub const SCALE_PROBABILITY: &'static str = "scale_probability";
     pub const ROOT_PROBABILITY: &'static str = "root_probability";
 }

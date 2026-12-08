@@ -88,10 +88,6 @@ impl PageStack {
         self.layers.truncate(place.saturating_sub(1));
     }
 
-    pub fn pages(&self) -> impl Iterator<Item = &dyn Page> {
-        std::iter::once(self.main.as_ref()).chain(self.layers.iter().filter_map(Layer::page))
-    }
-
     pub fn pages_mut(&mut self) -> impl Iterator<Item = &mut Box<dyn Page>> {
         std::iter::once(&mut self.main).chain(self.layers.iter_mut().filter_map(Layer::page_mut))
     }

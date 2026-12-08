@@ -253,10 +253,6 @@ impl LengthBar {
         FULL_BLOCK.to_string().repeat(self.width)
     }
 
-    pub fn draw(&self, amount: Option<f64>, total: Option<f64>) -> String {
-        self.draw_played(amount, total, None)
-    }
-
     pub fn draw_played(
         &self,
         amount: Option<f64>,

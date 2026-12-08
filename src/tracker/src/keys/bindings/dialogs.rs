@@ -86,9 +86,6 @@ pub mod NewRiffDialog {
     pub use crate::keys::bindings::Picker::MOVE as SELECT;
     pub use crate::keys::bindings::Shared::{LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE, PRESS};
     pub use crate::keys::bindings::ValueField::TOGGLE;
-    use crate::keys::bindings::{keys, legends, Binding, KeyName};
-    pub static WRITE: Binding =
-        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_WRITE_RIFF_WHAT);
 }
 
 pub mod PromptDialog {
@@ -113,11 +110,8 @@ pub mod ChoiceDialog {
 }
 
 pub mod PdfExportPage {
-    pub use crate::keys::bindings::Page::BACK;
-    use crate::keys::bindings::{keys, Binding, KeyName, What};
-    pub static CHOOSE: Binding =
-        Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, What::CHOOSE);
     pub use crate::keys::bindings::GridPicker::MOVE;
+    pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Picker::CHOOSE as PICK;
     pub use crate::keys::bindings::ValueField::{LESS, MORE};
 }

@@ -82,7 +82,6 @@ pub const SEARCH_TYPES: &[&str] = &[
 pub const SHIFT_TAB: &str = "shift+tab";
 pub const SLASH: &str = "/";
 pub const SPACE: &str = "space";
-pub const T: &str = "t";
 pub const TAB: &str = "tab";
 pub const UP: &str = "up";
 pub const V: &str = "v";

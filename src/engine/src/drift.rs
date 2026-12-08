@@ -262,14 +262,6 @@ impl DriftPlay {
         }
     }
 
-    /// How long one of a drift's triggers lasts.
-    pub fn every(&self, name: &str) -> Rational {
-        match self.drifts.get(name) {
-            Some(drift) => drift.every,
-            None => self.written(name).every(),
-        }
-    }
-
     /// A drift by its name, read from its settings the first time it is asked for.
     fn drift(&mut self, name: &str) -> Option<&mut Drift> {
         if !self.drifts.contains_key(name) {

@@ -356,7 +356,6 @@ pub const OTA_VCA: &str = "ota_vca";
 pub const OVERLAP: &str = "overlap";
 /// Where an instrument stands between the speakers, 0 left, 0.5 the middle, 1 right.
 pub const PAN: &str = "pan";
-pub const PERCENT: &str = "percent";
 pub const PERCUSSION: &str = "percussion";
 pub const PER_NOTE: &str = "per_note";
 pub const PING: &str = "ping";
