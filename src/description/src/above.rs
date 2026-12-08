@@ -10,6 +10,7 @@ use crate::plain::Plain;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     Pattern,
+    Instrument,
     Scene,
     Song,
     Set,

@@ -18,6 +18,8 @@ pub struct RowFacts {
     pub choices: Option<Vec<Choice>>,
     /// The value the object plays with the setting left out; None where it comes from above or plays nothing.
     pub default: Option<Plain>,
+    /// The lowest and highest whole number the setting takes; None for a setting that is not a number.
+    pub range: Option<(i64, i64)>,
     /// Where the value comes from when the object leaves the setting out, and the value there.
     pub above: Option<(Above, Plain)>,
 }
@@ -39,6 +41,10 @@ impl RowFacts {
             label: row.label,
             choices,
             default: played_left_out(row, settings_only),
+            range: row
+                .allowed
+                .range(object, context)
+                .map(|range| (*range.start(), *range.end())),
             above: row
                 .above
                 .as_ref()
@@ -78,6 +84,7 @@ fn played_left_out<O: Clone + 'static, C>(row: &Row<O, C>, object: &O) -> Option
 fn above_of(source: Source) -> Above {
     match source {
         Source::Pattern => Above::Pattern,
+        Source::Instrument => Above::Instrument,
         Source::Scene => Above::Scene,
         Source::Song => Above::Song,
         Source::Set => Above::Set,

@@ -10,13 +10,7 @@ use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
-use llamatron_model::schema::tables::limits::{
-    MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
-};
-use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::fill;
-use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::{errors, labels, legends, marks, messages, named, shown};
 
@@ -24,14 +18,11 @@ use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::pickers::{groove_answer, groove_question};
 use crate::fields::question::Question;
+use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, TrackRef};
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
-
-const MAX_TRACK_ACCENT: i64 = 127;
-
-const NO_TRANSPOSE: i64 = 0;
 
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec {
@@ -39,41 +30,36 @@ pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
         ..SettingSpec::new(TrackField::Drum, labels::MSG_KIND_LABEL)
     },
     SettingSpec {
-        omitted_default: Some(Plain::Flag(false)),
         store_with: Some(store_mute),
-        ..SettingSpec::new(TrackField::Mute, labels::MSG_MUTE_LABEL)
+        ..SettingSpec::hints(TrackField::Mute)
     },
     SettingSpec {
         build_with: Some(groove_field),
         ..SettingSpec::new(TrackField::Groove, labels::MSG_GROOVE_LABEL)
     },
     SettingSpec {
-        omitted_default: Some(Plain::Whole(NO_TRANSPOSE)),
         build_with: Some(transpose_field),
-        ..SettingSpec::new(TrackField::Transpose, labels::MSG_TRANSPOSE_LABEL)
+        ..SettingSpec::hints(TrackField::Transpose)
     },
     SettingSpec {
         build_with: Some(lowest_octave_field),
-        ..SettingSpec::new(TrackField::LowestOctave, labels::MSG_LOWEST_OCTAVE_LABEL)
+        ..SettingSpec::hints(TrackField::LowestOctave)
     },
     SettingSpec {
         build_with: Some(highest_octave_field),
-        ..SettingSpec::new(TrackField::HighestOctave, labels::MSG_HIGHEST_OCTAVE_LABEL)
+        ..SettingSpec::hints(TrackField::HighestOctave)
     },
     SettingSpec {
         build_with: Some(default_velocity_field),
-        ..SettingSpec::new(
-            TrackField::DefaultVelocity,
-            labels::MSG_DEFAULT_VELOCITY_LABEL,
-        )
+        ..SettingSpec::hints(TrackField::DefaultVelocity)
     },
     SettingSpec {
         build_with: Some(accent_field),
-        ..SettingSpec::new(TrackField::Accent, labels::MSG_ACCENT_LABEL)
+        ..SettingSpec::hints(TrackField::Accent)
     },
     SettingSpec {
         build_with: Some(velocity_field),
-        ..SettingSpec::new(TrackField::Velocity, labels::MSG_VELOCITY_PERCENT_LABEL)
+        ..SettingSpec::hints(TrackField::Velocity)
     },
 ];
 
@@ -167,25 +153,29 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
 }
 
 fn transpose_field(app: &App, track: &TrackRef) -> Field {
+    let Some(facts) = facts_of(app, track, TrackField::Transpose) else {
+        return Field::fixed("", "");
+    };
     let held = track.track_in(app.document.song());
     if held.is_some_and(Track::is_drum) {
-        return Field::fixed(labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN);
+        return Field::fixed(facts.label, marks::MSG_DRUM_TRACK_SHOWN);
     }
-    let number = held.and_then(Track::own_transpose).unwrap_or(NO_TRANSPOSE);
-    let shown = if number == NO_TRANSPOSE {
-        NO_TRANSPOSE.to_string()
+    let none = whole_of(facts.default.as_ref()).unwrap_or_default();
+    let number = held.and_then(Track::own_transpose).unwrap_or(none);
+    let shown = if number == none {
+        none.to_string()
     } else {
         format!("{number:+}")
     };
     let made = NumberField {
-        label: labels::MSG_TRANSPOSE_LABEL,
+        label: facts.label,
         number: Some(number),
-        lowest: Some(-MAX_TRANSPOSE),
-        highest: Some(MAX_TRANSPOSE),
+        lowest: facts.range.map(|(lowest, _)| lowest),
+        highest: facts.range.map(|(_, highest)| highest),
         shown: Some(shown),
         ..NumberField::default()
     };
-    Field::number(made).with_clear(&NO_TRANSPOSE.to_string())
+    Field::number(made).with_clear(&none.to_string())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -202,17 +192,11 @@ impl OctaveSide {
         }
     }
 
-    fn label(self) -> &'static str {
+    /// The octave the side takes where the track names none: the lowest or the highest of the octaves' range.
+    fn default(self, (lowest, highest): (i64, i64)) -> i64 {
         match self {
-            OctaveSide::Lowest => labels::MSG_LOWEST_OCTAVE_LABEL,
-            OctaveSide::Highest => labels::MSG_HIGHEST_OCTAVE_LABEL,
-        }
-    }
-
-    fn default(self) -> i64 {
-        match self {
-            OctaveSide::Lowest => MIN_OCTAVE,
-            OctaveSide::Highest => MAX_OCTAVE,
+            OctaveSide::Lowest => lowest,
+            OctaveSide::Highest => highest,
         }
     }
 
@@ -223,20 +207,21 @@ impl OctaveSide {
         }
     }
 
-    fn range(self, (lowest, highest): (i64, i64)) -> (i64, i64) {
+    /// The octaves the side may take, held on the far side by the other side's octave.
+    fn range(self, (lowest, highest): (i64, i64), bounds: (i64, i64)) -> (i64, i64) {
         match self {
-            OctaveSide::Lowest => (MIN_OCTAVE, highest),
-            OctaveSide::Highest => (lowest, MAX_OCTAVE),
+            OctaveSide::Lowest => (bounds.0, highest),
+            OctaveSide::Highest => (lowest, bounds.1),
         }
     }
 }
 
-fn octave_limits(track: Option<&Track>) -> (i64, i64) {
+fn octave_limits(track: Option<&Track>, bounds: (i64, i64)) -> (i64, i64) {
     let value = |side: OctaveSide| {
         let value = track.map(|track| side.setting().value().own(track));
         value
             .and_then(|value| i64::from_plain(&value))
-            .unwrap_or(side.default())
+            .unwrap_or(side.default(bounds))
     };
     (value(OctaveSide::Lowest), value(OctaveSide::Highest))
 }
@@ -245,19 +230,26 @@ fn change_octave(app: &mut App, track: &TrackRef, side: OctaveSide, change: &Edi
     let Edit::Number(shown) = change else {
         return;
     };
+    let Some(bounds) = facts_of(app, track, side.setting()).and_then(|facts| facts.range) else {
+        return;
+    };
     let octave = shown - shown_octave(app.document.setlist(), 0);
-    let value = (octave != side.default()).then_some(Data::whole(octave));
+    let value = (octave != side.default(bounds)).then_some(Data::whole(octave));
     track.write(app, side.setting(), value);
 }
 
 fn octave_field(app: &App, track: &TrackRef, side: OctaveSide) -> Field {
+    let Some(facts) = facts_of(app, track, side.setting()) else {
+        return Field::fixed("", "");
+    };
+    let bounds = facts.range.unwrap_or_default();
     let setlist = app.document.setlist();
-    let limits = octave_limits(track.track_in(app.document.song()));
+    let limits = octave_limits(track.track_in(app.document.song()), bounds);
     let shown = |octave| shown_octave(setlist, octave);
-    let (lowest, highest) = side.range(limits);
-    let default = shown(side.default());
+    let (lowest, highest) = side.range(limits, bounds);
+    let default = shown(side.default(bounds));
     let made = NumberField {
-        label: side.label(),
+        label: facts.label,
         number: Some(shown(side.of(limits))),
         lowest: Some(shown(lowest)),
         highest: Some(shown(highest)),
@@ -281,8 +273,11 @@ fn highest_octave_field(app: &App, track: &TrackRef) -> Field {
 
 fn default_velocity_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
-    let Some(held) = track.track_in(song) else {
-        return Field::fixed(labels::MSG_DEFAULT_VELOCITY_LABEL, "");
+    let (Some(held), Some(facts)) = (
+        track.track_in(song),
+        facts_of(app, track, TrackField::DefaultVelocity),
+    ) else {
+        return Field::fixed("", "");
     };
     let velocity = song.default_velocity_of(held);
     let velocity_shown = if held.default_velocity().is_some() {
@@ -297,10 +292,10 @@ fn default_velocity_field(app: &App, track: &TrackRef) -> Field {
     };
     let clear_text = legends::MSG_FROM_INSTRUMENT_WHAT.to_string();
     let made = NumberField {
-        label: labels::MSG_DEFAULT_VELOCITY_LABEL,
+        label: facts.label,
         number: Some(velocity),
-        lowest: Some(MIN_VELOCITY),
-        highest: Some(MAX_VELOCITY),
+        lowest: facts.range.map(|(lowest, _)| lowest),
+        highest: facts.range.map(|(_, highest)| highest),
         start: velocity,
         shown: velocity_shown,
         ..NumberField::default()
@@ -314,35 +309,55 @@ fn accent_text(accent: i64) -> String {
 
 fn accent_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
-    let Some(held) = track.track_in(song) else {
-        return Field::fixed(labels::MSG_ACCENT_LABEL, "");
+    let (Some(held), Some(facts)) = (
+        track.track_in(song),
+        facts_of(app, track, TrackField::Accent),
+    ) else {
+        return Field::fixed("", "");
     };
     let accent = song.accent_of(held);
     let made = NumberField {
-        label: labels::MSG_ACCENT_LABEL,
+        label: facts.label,
         number: Some(accent),
-        lowest: Some(0),
-        highest: Some(MAX_TRACK_ACCENT),
+        lowest: facts.range.map(|(lowest, _)| lowest),
+        highest: facts.range.map(|(_, highest)| highest),
         shown: Some(accent_text(accent)),
         ..NumberField::default()
     };
-    Field::number(made).with_clear(&accent_text(DEFAULT_TRACK_ACCENT))
+    let unaccented = whole_of(facts.default.as_ref()).unwrap_or_default();
+    Field::number(made).with_clear(&accent_text(unaccented))
 }
 
 fn velocity_field(app: &App, track: &TrackRef) -> Field {
+    let Some(facts) = facts_of(app, track, TrackField::Velocity) else {
+        return Field::fixed("", "");
+    };
     let value = track.stored_value(&app.document, TrackField::Velocity);
     let percent = value
         .as_ref()
         .and_then(Data::as_i64)
         .unwrap_or(UNCHANGED_PERCENT);
     let made = NumberField {
-        label: labels::MSG_VELOCITY_PERCENT_LABEL,
+        label: facts.label,
         number: Some(percent),
-        lowest: Some(MIN_VELOCITY_PERCENT),
-        highest: Some(MAX_VELOCITY_PERCENT),
+        lowest: facts.range.map(|(lowest, _)| lowest),
+        highest: facts.range.map(|(_, highest)| highest),
         start: UNCHANGED_PERCENT,
         shown: Some(shown::percent(percent)),
         ..NumberField::default()
     };
     Field::number(made).with_clear(&shown::percent(UNCHANGED_PERCENT))
+}
+
+/// What the track's own row says of a field where the track stands; None where the song holds no such track.
+fn facts_of(app: &App, track: &TrackRef, field: TrackField) -> Option<RowFacts> {
+    track.row_facts(&app.document, field)
+}
+
+/// A plain value's whole number; None for a value that is not one.
+fn whole_of(value: Option<&llamatron_description::plain::Plain>) -> Option<i64> {
+    match value? {
+        llamatron_description::plain::Plain::Whole(whole) => Some(*whole),
+        _ => None,
+    }
 }

@@ -13,6 +13,7 @@ use llamatron_model::objects::scene::rows::SceneSurroundings;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::{Song, SongField};
+use llamatron_model::objects::track::rows::TrackSurroundings;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::Described;
@@ -337,6 +338,14 @@ impl SettingsTarget for TrackRef {
 
     fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<TrackField> {
         TrackField::loudness(ramp)
+    }
+
+    fn row_facts(&self, document: &Document, setting: TrackField) -> Option<RowFacts> {
+        let row = setting.row()?;
+        let song = document.song();
+        let track = self.track_in(song)?;
+        let around = TrackSurroundings { song };
+        Some(RowFacts::of(&row, track, &around, track))
     }
 }
 
