@@ -194,7 +194,6 @@ pub const MSG_CHORD_OWN_SENTENCE: &str = "In {scale}, the clip's own, the chord 
 pub const MSG_NOTE_SENTENCE: &str = "In {scale}, the note on {degree} is {name}.";
 pub const MSG_CHORD_NOTES: &str = "Notes: {notes}";
 pub const MSG_DOUBLED_SENTENCE: &str = "Doubled: {doubled}.";
-pub static MSG_DOUBLINGS_SAID: &[(&str, &str)] = &[(file_format::Doubling::LOW_UP, "the lowest note again an octave up"), (file_format::Doubling::ALL_UP, "every note again an octave up"), (file_format::Doubling::ALL_DOWN, "every note again an octave down"), (file_format::Doubling::TOP_DOWN, "the top note again an octave down")];
 pub const MSG_CHORD_NO_SCALE_KNOWN: &str = "No scale is known here, so the chord has no name yet.";
 pub const MSG_CHORD_RESTING: &str = "{where}: in {scale}, the chord on {degree} is {name} ({notes})";
 pub const MSG_CHORD_RESTING_OWN: &str = "; in {scale} it is {name}";
@@ -269,3 +268,7 @@ pub const MSG_MOVING: &str = "moving {what}: the arrows carry it, ENTER drops it
 /// ESC letting go of what T cut, nothing moved.
 use llamatron_names::{file_format, label_keys, spec};
 pub const MSG_CUT_LET_GO: &str = "let go of what was cut";
+pub const MSG_LOW_UP_DOUBLING_SAID: &str = "the lowest note again an octave up";
+pub const MSG_ALL_UP_DOUBLING_SAID: &str = "every note again an octave up";
+pub const MSG_ALL_DOWN_DOUBLING_SAID: &str = "every note again an octave down";
+pub const MSG_TOP_DOWN_DOUBLING_SAID: &str = "the top note again an octave down";

@@ -7,6 +7,7 @@ mod keys;
 mod picking;
 mod shown;
 
+use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::generators::chords::ChordsSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::tables::limits::{
@@ -17,7 +18,7 @@ use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, messages, named};
 
 use self::keys::KEY_ENTRIES;
-use self::shown::{accidental_mark, scale_text, tensions_text};
+use self::shown::{scale_text, tensions_text};
 use crate::document::history::Renames;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::stepping::{arrow_step, stepped_place};

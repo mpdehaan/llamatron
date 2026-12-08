@@ -5,17 +5,18 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::step_dot::StepDot;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_names::file_format::{Row, LIVE_OCTAVE_OFFSET};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, messages, named};
+use llamatron_strings::{messages, named};
 
 use super::roll::Roll;
 use super::{PatternEditor, LINES_AFTER_GRID, REFERENCE_OCTAVE};
-use crate::document::settings::named_in;
 use crate::music::patterns::{self, scale_half_steps, scale_root, value};
 use crate::page_core::app::App;
 use crate::pages::pattern::pattern_editor::drawing::fraction;
@@ -96,14 +97,8 @@ impl PatternEditor {
             .unwrap_or(roll.step_size);
         let dot = value(roll.pattern, Row::DOT, step)
             .and_then(Data::as_str)
-            .map_or(String::new(), |dot| named_in(labels::MSG_DOT_NAMES, dot));
-        let dot = if labels::MSG_DOT_NAMES.iter().any(|(found, _)| {
-            Some(*found) == value(roll.pattern, Row::DOT, step).and_then(Data::as_str)
-        }) {
-            dot
-        } else {
-            String::new()
-        };
+            .and_then(StepDot::named)
+            .map_or("", StepDot::shown_name);
         let mut gate = format!("{}{dot}", fraction(gate_now));
         let tied_after = step + 1 < roll.pattern.step_count() as usize
             && matches!(

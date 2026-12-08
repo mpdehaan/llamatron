@@ -5,6 +5,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_names::file_format::Row;
 use llamatron_names::fill;
@@ -318,10 +319,7 @@ impl PatternEditor {
         qualities.extend(CHORD_SYMBOLS.iter().map(|symbol| Some(symbol.to_string())));
         let mut quality_names = vec![messages::MSG_QUALITY_SINGLE_NOTE.to_string()];
         quality_names.extend(CHORD_SYMBOLS.iter().map(|symbol| {
-            let said = labels::MSG_CHORD_NAMES
-                .iter()
-                .find(|(each, _)| each == symbol)
-                .map_or("", |(_, said)| *said);
+            let said = chord_said(symbol);
             named(
                 marks::MSG_CHORD_SYMBOL_NAMED,
                 &[(fill::SYMBOL, (*symbol).into()), (fill::NAME, said.into())],

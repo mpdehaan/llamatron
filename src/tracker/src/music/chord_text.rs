@@ -4,6 +4,10 @@
 //! Writes a chord's name and spells its notes.
 
 use llamatron_engine::tables::FIXED_CHORDS;
+use llamatron_model::objects::choices::accidental_sign::accidental_mark;
+use llamatron_model::objects::choices::note_doubling::NoteDoubling;
+use llamatron_model::objects::choices::written_chord::{chord_said, WrittenChord};
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
@@ -12,7 +16,7 @@ use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::{marks, messages, named};
 
 const FALLBACK_LETTER: char = 'C';
 
@@ -93,13 +97,7 @@ pub fn scale_text(scale: &ChordScale) -> String {
 }
 
 pub fn degree_text(degree: i64, accidental: Option<&str>) -> String {
-    let mark = accidental
-        .and_then(|accidental| {
-            marks::MSG_ACCIDENTAL_MARKS
-                .iter()
-                .find(|(found, _)| *found == accidental)
-        })
-        .map_or("", |(_, mark)| mark);
+    let mark = accidental_mark(accidental);
     format!("{mark}{degree}")
 }
 
@@ -257,9 +255,7 @@ pub fn chord_half_steps(
 }
 
 fn first_chord_name(symbol: &str) -> String {
-    let names = lookup(labels::MSG_CHORD_NAMES, &symbol)
-        .copied()
-        .unwrap_or("");
+    let names = chord_said(symbol);
     in_title_case(names.split(characters::LIST_SEPARATOR).next().unwrap_or(""))
 }
 
@@ -293,10 +289,7 @@ fn shown_tensions(added: &[(&str, i64)]) -> String {
 fn suffix_and_long_name(found_symbol: Option<&str>, root: &str) -> (String, String) {
     match found_symbol {
         Some(symbol) => {
-            let suffix = marks::MSG_CHORD_SUFFIXES
-                .iter()
-                .find(|(found, _)| *found == symbol)
-                .map_or("", |(_, suffix)| suffix);
+            let suffix = WrittenChord::named(symbol).map_or("", WrittenChord::suffix);
             (
                 suffix.to_string(),
                 format!("{root} {}", first_chord_name(symbol)),
@@ -365,9 +358,7 @@ impl ChordInWords {
             .doubling
             .iter()
             .map(|doubling| {
-                let doubling_text = lookup(messages::MSG_DOUBLINGS_SAID, &doubling)
-                    .copied()
-                    .unwrap_or("");
+                let doubling_text = NoteDoubling::named(doubling).map_or("", NoteDoubling::said);
                 named(
                     messages::MSG_DOUBLED_SENTENCE,
                     &[(fill::DOUBLED, doubling_text.into())],

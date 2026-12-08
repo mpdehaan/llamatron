@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the Chord dialog.
 
+use llamatron_model::objects::choices::note_doubling::NoteDoubling;
+use llamatron_model::objects::named_choice::shown_name_or_word;
 use llamatron_names::file_format::TENSIONS;
 use llamatron_names::fill;
 use llamatron_strings::spoken::as_words;
@@ -71,15 +73,11 @@ impl ChordDialog {
                 .map_or(marks::MSG_NONE_SHOWN.to_string(), |inversion| {
                     inversion.to_string()
                 }),
-            DOUBLE_LIST => self.doublings[index].as_deref().map_or(
-                marks::MSG_NONE_SHOWN.to_string(),
-                |doubling| {
-                    labels::MSG_DOUBLINGS
-                        .iter()
-                        .find(|(each, _)| *each == doubling)
-                        .map_or(doubling.to_string(), |(_, label)| label.to_string())
-                },
-            ),
+            DOUBLE_LIST => self.doublings[index]
+                .as_deref()
+                .map_or(marks::MSG_NONE_SHOWN.to_string(), |doubling| {
+                    shown_name_or_word::<NoteDoubling>(doubling).to_string()
+                }),
             TENSION_LIST => {
                 let tension = TENSIONS[index].0;
                 let mark = if self.picked.iter().any(|each| each == tension) {

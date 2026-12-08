@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picks a chord for a progression, and fills a progression from a named one.
 
+use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
+use llamatron_model::objects::choices::written_chord::chord_said;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::limits::MAX_PROGRESSION_INVERSION;
 use llamatron_names::file_format::PROGRESSION_CHORDS;
-use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
@@ -54,9 +56,7 @@ fn match_to_scale(shape: &[i64], numerals: &str) -> (Vec<i64>, Vec<Option<String
 }
 
 fn shown_numerals(numerals: &str) -> String {
-    let flat = lookup(marks::MSG_ACCIDENTAL_MARKS, &file_format::Accidental::FLAT)
-        .copied()
-        .unwrap_or(file_format::Accidental::FLAT);
+    let flat = AccidentalSign::Flat.shown_name();
     let shown: Vec<String> = numerals
         .split_whitespace()
         .map(
@@ -90,9 +90,7 @@ impl ChordsEditor {
         );
         let mut quality_names = vec![messages::MSG_QUALITY_FROM_SCALE.to_string()];
         quality_names.extend(PROGRESSION_CHORDS.iter().map(|symbol| {
-            let said = lookup(labels::MSG_CHORD_NAMES, symbol)
-                .copied()
-                .unwrap_or("");
+            let said = chord_said(symbol);
             named(
                 marks::MSG_CHORD_SYMBOL_NAMED,
                 &[(fill::SYMBOL, (*symbol).into()), (fill::NAME, said.into())],
