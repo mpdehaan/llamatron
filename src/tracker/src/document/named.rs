@@ -11,7 +11,7 @@ use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format;
-use llamatron_names::file_format::{PatternSetting, Section};
+use llamatron_names::file_format::Section;
 use llamatron_strings::errors;
 
 use crate::document::Document;
@@ -79,14 +79,14 @@ impl Document {
     pub fn rename_named(&mut self, section: &str, old: &str, new: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         if section == Section::TRACKS {
-            self.edit_data(|data| edits::renamed_track(data, &song, old, new))?;
-            let groups = pattern_groups(&self.setlist().to_data());
+            self.change_set(|setlist| setlist.rename_track(&song, old, new));
+            let groups = self.setlist().pattern_groups();
             if groups.iter().any(|group| group == old) && !groups.iter().any(|group| group == new) {
-                self.edit_data(|data| rename_group(data, old, new))?;
+                self.change_set(|setlist| setlist.rename_pattern_group(old, new));
             }
             return Ok(());
         }
-        self.edit_data(|data| edits::renamed_in_set(data, section, old, new))?;
+        self.change_set(|setlist| setlist.rename_item(section, old, new));
         if section == Section::SONGS && song == old {
             self.select_song(new);
         }
@@ -191,47 +191,6 @@ pub(super) fn with_item(data: &Data, section: &str, name: &str, item: Data) -> D
                 Data::text(section),
                 Data::Map(vec![(Data::text(name), item)]),
             )),
-        }
-    }
-    data
-}
-
-fn pattern_groups(data: &Data) -> Vec<String> {
-    data.get(Section::PATTERNS)
-        .and_then(Data::as_map)
-        .map_or(Vec::new(), |patterns| {
-            patterns
-                .iter()
-                .filter_map(|(_, pattern)| {
-                    pattern
-                        .get(PatternSetting::GROUP)
-                        .and_then(Data::as_str)
-                        .map(str::to_string)
-                })
-                .collect()
-        })
-}
-
-fn rename_group(data: &Data, old: &str, new: &str) -> Data {
-    let mut data = data.clone();
-    let Data::Map(pairs) = &mut data else {
-        return data;
-    };
-    let found = pairs
-        .iter_mut()
-        .find(|(key, _)| key.as_str() == Some(Section::PATTERNS));
-    let Some((_, Data::Map(patterns))) = found else {
-        return data;
-    };
-    let settings = patterns
-        .iter_mut()
-        .filter_map(|(_, pattern)| match pattern {
-            Data::Map(settings) => Some(settings),
-            _ => None,
-        });
-    for (key, value) in settings.flatten() {
-        if key.as_str() == Some(PatternSetting::GROUP) && value.as_str() == Some(old) {
-            *value = Data::text(new);
         }
     }
     data

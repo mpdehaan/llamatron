@@ -29,6 +29,7 @@ use crate::objects::named::{
 };
 use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::pattern::Pattern;
+use crate::objects::rename::{rename_named, Rename};
 use crate::objects::song::{sensible_visualizer, Song};
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults;
@@ -394,6 +395,95 @@ impl Setlist {
                 .get_or_insert_with(Vec::new)
                 .push((name.to_string(), item));
         }
+    }
+
+    /// Renames an item of one of the set's sections, keeping its place, and everything that names it follows: the
+    /// Generators page's order and every chain for a generator or a chain, and every song.
+    pub fn rename_item(&mut self, section: &str, old: &str, new: &str) {
+        let held = self
+            .sections
+            .iter_mut()
+            .find(|held| held.section == section);
+        if let Some(items) = held.and_then(|held| held.items.as_mut()) {
+            rename_named(items, old, new);
+        }
+        let rename = Rename { section, old, new };
+        if let Some(kind) = rename.step_kind() {
+            self.follow_in_steps(kind, &rename);
+        }
+        for item in self.items_mut(Section::SONGS) {
+            if let Item::Song(song) = item {
+                song.follow_rename(&rename);
+            }
+        }
+    }
+
+    /// Renames a track of a song, and every generator of the set that names it follows.
+    pub fn rename_track(&mut self, song: &str, old: &str, new: &str) {
+        if let Some(held) = self.song_mut(song) {
+            held.rename_track(old, new);
+        }
+        let rename = Rename {
+            section: Section::TRACKS,
+            old,
+            new,
+        };
+        for entry in GENERATOR_REGISTRY {
+            for item in self.items_mut(entry.section) {
+                if let Item::Generator(settings) = item {
+                    settings.follow_track_rename(entry.name, &rename);
+                }
+            }
+        }
+    }
+
+    /// The groups the patterns stand in, by name, as many times as patterns name them.
+    pub fn pattern_groups(&self) -> Vec<String> {
+        self.items(Section::PATTERNS)
+            .iter()
+            .filter_map(|(_, item)| match item {
+                Item::Pattern(pattern) => pattern.group(),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Moves every pattern of a group into the group under its new name.
+    pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
+        for item in self.items_mut(Section::PATTERNS) {
+            if let Item::Pattern(pattern) = item {
+                if pattern.group().as_deref() == Some(old) {
+                    pattern.set_group(Some(new));
+                }
+            }
+        }
+    }
+
+    /// Follows the rename of a generator or a chain, named by a kind, through the Generators page's order and every
+    /// chain's steps.
+    fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) {
+        if let Some(Data::List(order)) = self.settings.value_mut(SetlistSetting::GENERATOR_ORDER) {
+            for step in order.iter_mut() {
+                rename.follow_in_step(step, kind);
+            }
+        }
+        for item in self.items_mut(Section::CHAINS) {
+            if let Item::Chain(chain) = item {
+                chain.follow_rename(kind, rename);
+            }
+        }
+    }
+
+    /// A section's items, to change; none for a section the file left out.
+    fn items_mut(&mut self, section: &str) -> impl Iterator<Item = &mut Item> {
+        let held = self
+            .sections
+            .iter_mut()
+            .find(|held| held.section == section);
+        held.and_then(|held| held.items.as_mut())
+            .into_iter()
+            .flatten()
+            .map(|(_, item)| item)
     }
 
     /// Moves an item of a section up or down the section, as Move mode carries it; false where it would pass either end.

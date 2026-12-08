@@ -78,7 +78,7 @@ pub(super) fn section_edits(
     section: &str,
     taken: &[String],
 ) -> Vec<Data> {
-    use llamatron_model::objects::edits::{copied_in_set, removed_from_set, renamed_in_set};
+    use llamatron_model::objects::edits::{copied_in_set, removed_from_set};
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
     let held = names_in(data, section);
@@ -86,12 +86,11 @@ pub(super) fn section_edits(
         return Vec::new();
     };
     let new = copy_name(first, taken);
-    results.push(edit_of(
-        edit_names::RENAME,
-        section,
-        first,
-        renamed_in_set(data, section, first, &format!("{first}{RENAMED}")),
-    ));
+    results.push(edit_of(edit_names::RENAME, section, first, {
+        let mut renamed = setlist.clone();
+        renamed.rename_item(section, first, &format!("{first}{RENAMED}"));
+        renamed.to_data()
+    }));
     results.push(edit_of(
         fill::COPY,
         section,
@@ -165,7 +164,7 @@ pub(super) fn song_edits(
     data: &Data,
     song: &str,
 ) -> Vec<Data> {
-    use llamatron_model::objects::edits::{copied_track, fractured, removed_track, renamed_track};
+    use llamatron_model::objects::edits::{copied_track, fractured, removed_track};
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
     let Some(tracks) = data
@@ -186,12 +185,11 @@ pub(super) fn song_edits(
         return results;
     };
     let new = copy_name(first, &names);
-    results.push(edit_of(
-        edit_names::RENAME,
-        song,
-        first,
-        renamed_track(data, song, first, &format!("{first}{RENAMED}")),
-    ));
+    results.push(edit_of(edit_names::RENAME, song, first, {
+        let mut renamed = setlist.clone();
+        renamed.rename_track(song, first, &format!("{first}{RENAMED}"));
+        renamed.to_data()
+    }));
     results.push(edit_of(
         fill::COPY,
         song,
