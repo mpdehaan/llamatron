@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part};
+use llamatron_backend::parts::Part;
 pub use llamatron_backend::parts::{Control, Preset, Unit};
-use llamatron_names::{file_format, part_values, spec};
+use llamatron_names::{file_format, spec};
 
 /// Each engine's preset sound, by the engine's name.
 pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
@@ -452,34 +452,7 @@ pub fn described(kind: &str) -> Option<&'static Part> {
         .or_else(|| envelopes::envelope(kind))
 }
 
-/// A type's settings, in order.
-pub fn type_settings(kind: &str) -> Vec<&'static str> {
-    described(kind).map_or_else(Vec::new, |part| {
-        part.settings.iter().map(|setting| setting.key).collect()
-    })
-}
-
-/// How a type shows one of its settings.
-pub fn setting_control(kind: &str, name: &str) -> Option<Control> {
-    described(kind)?
-        .settings
-        .iter()
-        .find(|setting| setting.key == name)
-        .map(|setting| setting.control)
-}
-
 /// The default of one of a type's settings.
 pub fn type_default(kind: &str, name: &str) -> Option<Preset> {
     described(kind)?.default_of(name)
-}
-
-/// Whether a setting of a type shows only with the part's Circuit set to Modded.
-pub fn modded_only(kind: &str, name: &str) -> bool {
-    let Some(Layout::Items(items)) = described(kind).map(|part| part.layout) else {
-        return false;
-    };
-    items.iter().any(|item| {
-        matches!(item, LayoutItem::When(Condition::Is(key, value), setting)
-            if *key == part_values::CIRCUIT && *value == part_values::MODDED && setting.key == name)
-    })
 }

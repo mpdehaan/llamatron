@@ -71,5 +71,3 @@ pub(crate) const TUMBLE: &str = "tumble";
 pub(crate) const V: &str = "v";
 pub(crate) const Y: &str = "y";
 pub(crate) const Z: &str = "z";
-/// The word the headroom report gives a tried setting.
-pub(crate) const TRIED: &str = "tried";

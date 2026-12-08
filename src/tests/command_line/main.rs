@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use llamatron_names::{file_format, midi};
+use llamatron_names::{export_kinds, file_format, midi, visualizer_names};
 use llamatron_tests::{from_top, set_path, test_names};
 
 /// The brace that opens a template's first field.
@@ -74,7 +74,10 @@ fn launch_options_are_checked_before_anything_opens() {
     let set = scale_set();
     let set = set.to_str().expect("a path of text");
     let (worked, said) = ran(&[set, "--visualizer", test_names::NO_SUCH_MODE]);
-    assert!(!worked && said.contains(test_names::LAVA_LAMP), "{said}");
+    assert!(
+        !worked && said.contains(visualizer_names::LAVA_LAMP),
+        "{said}"
+    );
     let (worked, said) = ran(&[set, "--to", file_format::InstrumentKind::MIDI, "--autoplay"]);
     assert!(!worked && said.contains("--autoplay"), "{said}");
 }
@@ -91,7 +94,7 @@ fn a_general_midi_export_sends_each_panned_instruments_pan() {
     let folder = fresh_folder(test_names::PANNED_GM);
     let run = Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
         .arg(panned_set())
-        .args(["--to", test_names::GM, "--out"])
+        .args(["--to", export_kinds::GM, "--out"])
         .arg(&folder)
         .output()
         .expect("llamatron runs");
@@ -218,7 +221,7 @@ fn template_builds_the_live_set_from_the_set_named() {
     let export = |template: &Path| {
         Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
             .arg(&set)
-            .args(["--to", test_names::ABLETON, "--replace", "--out"])
+            .args(["--to", export_kinds::ABLETON, "--replace", "--out"])
             .arg(&folder)
             .arg("--template")
             .arg(template)

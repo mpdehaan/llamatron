@@ -16,13 +16,13 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::{file_format, spec};
-use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
+use llamatron_names::{file_format, part_values, problem_keys, spec, yaml_words};
+use llamatron_tests::sounds::{
+    built_in, list, modded_only, setting_control, settings, type_settings, DRUMS_FROM,
+};
 use llamatron_tests::{set_text, test_names};
 use llamatron_tracker::playback::instrument_sound::Sound;
-use llamatron_tracker::tables::sounds::{
-    modded_only, offered_types, setting_control, type_settings, Control, VOICE_PARTS,
-};
+use llamatron_tracker::tables::sounds::{offered_types, Control, VOICE_PARTS};
 
 /// The knobs a drum machine's voice has.
 const DRUM_KNOBS: usize = 5;
@@ -439,7 +439,7 @@ fn a_resonant_ladder() -> Data {
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
         (file_format::OscillatorType::SID, file_format::PartSetting::INTERVAL) => {
-            &[(spec::RING_ON, test_names::TRUE)]
+            &[(spec::RING_ON, yaml_words::TRUE)]
         }
         (file_format::OscillatorType::POCKET, file_format::PartSetting::WAVE_SHAPE) => &[(
             file_format::PartSetting::CHIP_VOICE,
@@ -478,30 +478,30 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
             &[(file_format::PartSetting::SUSTAIN, "80")]
         }
         (file_format::EnvelopeType::ACID_GATE, file_format::PartSetting::SOFT_ATTACK) => &[
-            (test_names::CIRCUIT, test_names::MODDED),
+            (part_values::CIRCUIT, part_values::MODDED),
             (file_format::PartSetting::ACCENT_THRESHOLD, "127"),
         ],
         (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::RESONANCE)
-        | (test_names::LOW_PASS_GATE_AMP, file_format::PartSetting::RESONANCE) => &[(
+        | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::RESONANCE) => &[(
             file_format::PartSetting::GATE_MODE,
             file_format::GateMode::LOWPASS,
         )],
         (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::PING_TIME)
-        | (test_names::LOW_PASS_GATE_AMP, file_format::PartSetting::PING_TIME) => &[(
+        | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::PING_TIME) => &[(
             file_format::PartSetting::SIGNAL,
             file_format::GateInput::PING,
         )],
-        (file_format::EnvelopeType::ACID_GATE, test_names::CIRCUIT) => {
+        (file_format::EnvelopeType::ACID_GATE, part_values::CIRCUIT) => {
             &[(file_format::PartSetting::AMP_DECAY, "300")]
         }
-        (file_format::FilterType::DIODE, test_names::CIRCUIT) => &[(spec::FILTER_FM, "80")],
+        (file_format::FilterType::DIODE, part_values::CIRCUIT) => &[(spec::FILTER_FM, "80")],
         (file_format::OscillatorType::ASHEVILLE, spec::OSC1_SHAPE)
         | (file_format::OscillatorType::ASHEVILLE, spec::OSC2_SHAPE)
         | (file_format::OscillatorType::ASHEVILLE, spec::OSC3_SHAPE) => {
             &[(spec::MODEL, spec::CONTINUOUS)]
         }
         (file_format::OscillatorType::ASHEVILLE, spec::FEEDBACK) => {
-            &[(spec::FEEDBACK_ON, test_names::TRUE)]
+            &[(spec::FEEDBACK_ON, yaml_words::TRUE)]
         }
         (file_format::OscillatorType::ASHEVILLE, spec::OSC1_RATE) => {
             &[(spec::OSC1_SPEED, spec::MEDIUM)]
@@ -513,7 +513,7 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
             &[(spec::OSC3_SPEED, spec::MEDIUM)]
         }
         (file_format::OscillatorType::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "80")],
-        (kind, name) if modded_only(kind, name) => &[(test_names::CIRCUIT, test_names::MODDED)],
+        (kind, name) if modded_only(kind, name) => &[(part_values::CIRCUIT, part_values::MODDED)],
         _ => &[],
     }
 }
@@ -533,7 +533,7 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
             file_format::FilterType::LOW_PASS_GATE,
             file_format::PartSetting::MEMORY
         ) | (
-            test_names::LOW_PASS_GATE_AMP,
+            part_values::LOW_PASS_GATE_AMP,
             file_format::PartSetting::MEMORY
         ) | (file_format::TrackSetting::DRUM, _)
     )
@@ -542,8 +542,8 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
 /// A value as the trial writes it: a switch, a whole number where it reads as one, else text.
 fn written(value: &str) -> Data {
     match value {
-        test_names::TRUE => Data::Bool(true),
-        test_names::FALSE => Data::Bool(false),
+        yaml_words::TRUE => Data::Bool(true),
+        yaml_words::FALSE => Data::Bool(false),
         _ => value
             .parse::<i128>()
             .map_or_else(|_| Data::text(value), Data::Whole),
@@ -700,7 +700,7 @@ fn unheard_memories() -> Vec<String> {
         ),
         (
             spec::AMP,
-            test_names::LOW_PASS_GATE_AMP,
+            part_values::LOW_PASS_GATE_AMP,
             "amp low_pass_gate_amp memory",
         ),
     ] {
@@ -815,7 +815,7 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
     let (last_mixer, hard_left) = (3, 0);
     let placed = |pairs: &[(&str, Data)]| {
         let mut instrument = settings(&[
-            (file_format::FileLayout::NAME, text(test_names::TRIED)),
+            (file_format::FileLayout::NAME, text(problem_keys::TRIED)),
             (
                 file_format::InstrumentSetting::KIND,
                 text(file_format::InstrumentKind::BUILT_IN),
@@ -1308,7 +1308,10 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
         ),
     ]);
     let instrument = settings(&[
-        (file_format::FileLayout::NAME, Data::text(test_names::TRIED)),
+        (
+            file_format::FileLayout::NAME,
+            Data::text(problem_keys::TRIED),
+        ),
         (
             file_format::FileLayout::KIND,
             Data::text(file_format::TrackSetting::BUILT_IN),
@@ -1451,7 +1454,10 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
             ),
         ]);
         let instrument = settings(&[
-            (file_format::FileLayout::NAME, Data::text(test_names::TRIED)),
+            (
+                file_format::FileLayout::NAME,
+                Data::text(problem_keys::TRIED),
+            ),
             (
                 file_format::FileLayout::KIND,
                 Data::text(file_format::TrackSetting::BUILT_IN),

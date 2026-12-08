@@ -23,11 +23,10 @@ use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, LfoSetting, SoundSetting,
 };
 use llamatron_names::wire::event::{NOTE_OFF, NOTE_ON};
-use llamatron_names::{generator_names, spec};
+use llamatron_names::{generator_names, problem_keys, spec};
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
-use crate::screen_names;
 use crate::screen_names::{EFFECTS_TABLE, OSCILLATORS_TABLE};
 
 /// The rates tried: CD audio's and the usual sound card's.
@@ -239,7 +238,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
 /// The instrument a sound is played by, as the Instrument page makes it, or why the sound is no instrument.
 fn sound_of(sound: &Data) -> Result<Sound, String> {
     let instrument = settings(&[
-        (FileLayout::NAME, Data::text(screen_names::TRIED)),
+        (FileLayout::NAME, Data::text(problem_keys::TRIED)),
         (
             InstrumentSetting::KIND,
             Data::text(InstrumentKind::BUILT_IN),

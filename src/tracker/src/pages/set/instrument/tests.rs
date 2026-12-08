@@ -44,7 +44,7 @@ use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
 use crate::playback::instrument_sound::PresetData;
 use crate::screen::drawing::BoxCharacters;
-use crate::tables::sounds::{setting_control, Control, ENGINES_OF_ROLE, VOICE_PARTS};
+use crate::tables::sounds::{described, Control, ENGINES_OF_ROLE, VOICE_PARTS};
 use crate::testing::screen_reader::{go_to, press, Screen};
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
@@ -773,7 +773,8 @@ fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
 
 #[test]
 fn the_drum_machines_are_listed_by_name() {
-    let Some(Control::Choice { names, .. }) = setting_control(spec::DRUM, spec::MACHINE) else {
+    let machine = described(spec::DRUM).and_then(|part| part.setting(spec::MACHINE));
+    let Some(Control::Choice { names, .. }) = machine.map(|setting| setting.control) else {
         panic!("Machine is a choice");
     };
     assert!(names.is_sorted(), "{names:?}");

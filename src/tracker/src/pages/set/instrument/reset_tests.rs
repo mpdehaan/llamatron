@@ -15,7 +15,7 @@ use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::playback::instrument_sound::{PresetData, Sound};
-use crate::tables::sounds::{offered_types, type_settings, SOUND_DEFAULTS};
+use crate::tables::sounds::{described, offered_types, SOUND_DEFAULTS};
 use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
@@ -103,7 +103,7 @@ fn a_part_reset_keeps_its_type_and_leaves_the_other_parts() {
     let cutoff = 333;
     let tracker = on_a_synth();
     for (kind, _) in offered_types(spec::FILTER) {
-        if !type_settings(kind).contains(&spec::CUTOFF) {
+        if !described(kind).is_some_and(|part| part.setting(spec::CUTOFF).is_some()) {
             continue;
         }
         let chosen = sound(&tracker).with_part_type(spec::FILTER, kind);
