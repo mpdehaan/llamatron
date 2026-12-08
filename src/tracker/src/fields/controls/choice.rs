@@ -81,6 +81,7 @@ impl Control for Choice {
         Some((!is_first).then(|| Data::text(chosen)))
     }
 
+    #[cfg(test)]
     fn choices(&self) -> Vec<String> {
         self.choices.clone()
     }

@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::settings::{
 };
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
-use llamatron_names::{file_format, generator_names, problem_keys, spec};
+use llamatron_names::{file_format, generator_names, spec};
 use llamatron_tests::test_names;
 
 /// What the small set names its things, and the seed it renders with.
@@ -134,7 +134,7 @@ fn the_pattern(written: &Written<'_>) -> Data {
 /// A generator of a kind, by its name.
 fn the_generator(kind: &'static str) -> Vec<(&'static str, Data)> {
     vec![
-        (file_format::FileLayout::NAME, Data::text(problem_keys::TRIED)),
+        (file_format::FileLayout::NAME, Data::text(test_names::TRIED)),
         (file_format::FileLayout::KIND, Data::text(kind)),
     ]
 }
@@ -177,7 +177,7 @@ fn the_clip(written: &Written<'_>) -> Data {
     ];
     if let Place::Generator(_) = written.place {
         let named =
-            Data::map_of(vec![(file_format::FileLayout::NAME, Data::text(problem_keys::TRIED))]);
+            Data::map_of(vec![(file_format::FileLayout::NAME, Data::text(test_names::TRIED))]);
         pairs.push((file_format::FileLayout::GENERATORS, Data::List(vec![named])));
     }
     written.in_part(pairs, Place::Clip)

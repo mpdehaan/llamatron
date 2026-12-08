@@ -5,6 +5,7 @@
 //! headroom report is asked for its tables with.
 
 /// The words that ask the headroom report for every effect's own cost, or every type of oscillators' cost.
+pub(crate) const CLIMB: &str = "climb";
 pub(crate) const EFFECTS_TABLE: &str = "effects";
 pub(crate) const OSCILLATORS_TABLE: &str = "oscillators";
 
@@ -66,6 +67,7 @@ pub(crate) const TEXT: &str = "text";
 pub(crate) const TIMING_EDITOR: &str = "timing_editor";
 pub(crate) const TRACK_EDITOR: &str = "track_editor";
 pub(crate) const TRADE: &str = "trade";
+pub(crate) const TRIED: &str = "tried";
 pub(crate) const TRILL_IN_THIRDS: &str = "trill_in_thirds";
 pub(crate) const TUMBLE: &str = "tumble";
 pub(crate) const V: &str = "v";

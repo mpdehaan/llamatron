@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::track::Track;
-use llamatron_names::{label_keys, spec, units};
+use llamatron_names::{spec, units};
 
 use super::*;
 use crate::document::Document;
@@ -461,7 +461,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
     press(&mut tracker, &Keys::ADD_CHAIN);
     let screen = Screen::of(&tracker);
     assert!(
-        screen.shows(label_keys::LIFT),
+        screen.shows(test_names::LIFT),
         "the picker lists the set's generator: {:#?}",
         screen.lines()
     );
@@ -471,7 +471,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
         .expect("the clip")
         .clone();
     let chains = clip.own_chains().unwrap_or_default();
-    assert_eq!(chains, [label_keys::LIFT]);
+    assert_eq!(chains, [test_names::LIFT]);
 }
 
 #[test]

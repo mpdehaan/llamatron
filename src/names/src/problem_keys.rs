@@ -13,6 +13,5 @@ pub const PROBLEM: &str = "problem";
 pub const REFUSED: &str = "refused";
 pub const ROW: &str = "row";
 pub const SCENE: &str = "scene";
-pub const TRIED: &str = "tried";
 pub const UNITS: &str = "units";
 pub const WHERE: &str = "where";

@@ -45,7 +45,6 @@ pub const B_VELOCITY: &str = "b_velocity";
 pub const CHOPPY: &str = "choppy";
 pub const CHORDS: &str = "chords";
 pub const CHORDS_FROM: &str = "chords_from";
-pub const CLIMB: &str = "climb";
 pub const DEEP: &str = "deep";
 pub const DOWN: &str = "down";
 pub const DOWNBEAT: &str = "downbeat";

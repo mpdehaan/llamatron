@@ -123,7 +123,8 @@ impl Field {
         self.control.enter() == Some(Enter::OpensPicker)
     }
 
-    pub fn choices(&self) -> Vec<String> {
+    #[cfg(test)]
+    pub(crate) fn choices(&self) -> Vec<String> {
         self.control.choices()
     }
 

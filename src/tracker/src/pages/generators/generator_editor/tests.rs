@@ -107,7 +107,7 @@ fn a_musician_sits_out_a_section_and_plays_it_another_way() {
 
 #[test]
 fn a_drifts_cells_step_and_empty() {
-    let mut tracker = page_of(generator_names::CLIMB);
+    let mut tracker = page_of(test_names::CLIMB);
     let velocity = DriftedValue::Velocity.shown_name();
     let first_version = file_format::DRIFT_VERSIONS[0];
     let value = file_format::TrackSetting::VELOCITY;
@@ -115,7 +115,7 @@ fn a_drifts_cells_step_and_empty() {
     press(&mut tracker, &Keys::MORE);
     let drift = spec::DRIFT;
     let written = |tracker: &Tracker| {
-        let settings = settings_of(tracker, generator_names::CLIMB, drift);
+        let settings = settings_of(tracker, test_names::CLIMB, drift);
         settings.own_version_number(first_version, value)
     };
     let one_up = 1;
@@ -294,7 +294,7 @@ fn an_accompaniments_mode_steps_through_guitar_keys_band_and_strum_by_name() {
     let screen = Screen::of(&tracker);
     let style_row = screen.row_with(accompaniment::MSG_STYLE_LABEL);
     assert!(style_row.is_some_and(|row| row.contains(accompaniment::MSG_SHORT_BEAT_CHORDS)));
-    assert!(screen.shows(accompaniment::MSG_CHORDS_FROM_LABEL));
+    assert!(screen.shows(chords::MSG_CHORDS_FROM_LABEL));
     assert!(!screen.shows(fretting));
     assert!(!screen.shows(strumming));
     assert_eq!(stored_mode(&tracker), Some(AccompanimentMode::KeysBand));

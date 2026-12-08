@@ -77,7 +77,8 @@ impl Voice {
     }
 
     /// The pitch as it glides to the note's, which key tracking follows.
-    pub fn gliding_pitch(&self) -> f64 {
+    #[cfg(test)]
+    pub(crate) fn gliding_pitch(&self) -> f64 {
         self.gliding_pitch
     }
 

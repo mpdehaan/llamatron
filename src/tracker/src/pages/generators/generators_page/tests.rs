@@ -24,7 +24,7 @@ fn the_page_lists_every_generator_by_name_with_its_kind() {
     let expected = [
         (test_names::ALPHA, labels::MSG_CHAIN_LABEL),
         ("Bounce", arpeggiator),
-        (generator_names::CLIMB, label_of(spec::DRIFT)),
+        (test_names::CLIMB, label_of(spec::DRIFT)),
         (test_names::ZIP, arpeggiator),
     ];
     let mut line_above = None;
