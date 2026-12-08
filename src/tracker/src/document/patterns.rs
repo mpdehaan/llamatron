@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds, copies, groups, replaces and splits patterns.
 
+use llamatron_description::refusal::Refusal;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::Pattern;
@@ -35,7 +36,9 @@ impl Document {
         let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)
             .map_err(|problem| problem.message)?;
         let mut changed = self.setlist().clone();
-        changed.add_item(Section::PATTERNS, name, Item::Pattern(pattern));
+        changed
+            .add_item(Section::PATTERNS, name, Item::Pattern(pattern))
+            .map_err(Refusal::into_message)?;
         changed.check_references()?;
         self.change_set(|setlist| *setlist = changed);
         Ok(())
@@ -132,19 +135,15 @@ impl Document {
             ));
         }
         let setlist = self.setlist();
-        let copies: Vec<(String, Pattern)> = names
+        let copies: Vec<(String, Item)> = names
             .iter()
             .filter_map(|(name, copied)| {
                 let mut copy = setlist.pattern(name)?.clone();
                 copy.set_group(Some(new));
-                Some((copied.clone(), copy))
+                Some((copied.clone(), Item::Pattern(copy)))
             })
             .collect();
-        self.change_set(|setlist| {
-            for (copied, copy) in copies {
-                setlist.add_item(Section::PATTERNS, &copied, Item::Pattern(copy));
-            }
-        });
+        self.add_items(Section::PATTERNS, copies)?;
         Ok(names.into_iter().map(|(_, copied)| copied).collect())
     }
 
@@ -220,13 +219,9 @@ impl Document {
             let mut copy = pattern.clone();
             let order: Vec<usize> = (*start..(*start + steps).min(count)).collect();
             copy.take_steps(&order).map_err(|problem| problem.message)?;
-            parts.push((part.clone(), copy));
+            parts.push((part.clone(), Item::Pattern(copy)));
         }
-        self.change_set(|setlist| {
-            for (part, copy) in parts {
-                setlist.add_item(Section::PATTERNS, &part, Item::Pattern(copy));
-            }
-        });
+        self.add_items(Section::PATTERNS, parts)?;
         Ok(part_names)
     }
 }

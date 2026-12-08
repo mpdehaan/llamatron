@@ -28,6 +28,7 @@ use crate::objects::instrument_keys::HoldingTrack;
 use crate::objects::instrument_previews::preview_scale_instrument;
 use crate::objects::named::{Chain, Groove, NamedScale};
 use crate::objects::named_list::{copy_named, move_named, sort_named};
+use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::Pattern;
 use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::song::{sensible_visualizer, Song};
@@ -384,8 +385,13 @@ impl Setlist {
             .map(|(_, item)| item)
     }
 
-    /// Add an item at the end of its section, which the set then holds even where its file left the section out.
-    pub fn add_item(&mut self, section: &str, name: &str, item: Item) {
+    /// Add an item at the end of its section, which the set then holds even where its file left the section out;
+    /// refused where an item of the section has the name.
+    pub fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), Refusal> {
+        if is_taken(name, &self.names_in(section)) {
+            let words = [(fill::NAME, name.into())];
+            return Err(Refusal::new(named(errors::ERR_NAMED_TWICE, &words)));
+        }
         if let Some(held) = self
             .sections
             .iter_mut()
@@ -395,12 +401,26 @@ impl Setlist {
                 .get_or_insert_with(Vec::new)
                 .push((name.to_string(), item));
         }
+        Ok(())
     }
 
-    /// Adds a new song of no tracks and no scenes after the others, at a tempo.
-    pub fn add_song(&mut self, name: &str, tempo: i64) {
+    /// A name free in a section of the set: the name wanted where no item has it, else counted up from it.
+    pub fn free_name(&self, section: &str, wanted: &str) -> String {
+        unique_name(wanted, &self.names_in(section))
+    }
+
+    /// The names of a section's items.
+    fn names_in(&self, section: &str) -> Vec<&str> {
+        self.items(section)
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect()
+    }
+
+    /// Adds a new song of no tracks and no scenes after the others, at a tempo; refused where a song has the name.
+    pub fn add_song(&mut self, name: &str, tempo: i64) -> Result<(), Refusal> {
         let song = Song::at_tempo(tempo);
-        self.add_item(Section::SONGS, name, Item::Song(Box::new(song)));
+        self.add_item(Section::SONGS, name, Item::Song(Box::new(song)))
     }
 
     /// Checks every setting that names another item, as reading the set does, after a change that may name one the set

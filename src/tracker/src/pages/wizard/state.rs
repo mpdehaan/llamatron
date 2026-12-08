@@ -9,9 +9,9 @@ use std::rc::Rc;
 use llamatron_description::plain::Plain;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song_builder::SongBuilder;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::Numeral;
+use llamatron_names::file_format::Section as SetSection;
 use llamatron_wizard::band::PlayerType;
 use llamatron_wizard::band_choices::PlayerChoice;
 use llamatron_wizard::chart::{Chart, Choices, DrummerChoice, OwnSection, Part};
@@ -222,7 +222,7 @@ impl WizardState {
     pub(super) fn song_name(&self, setlist: &Setlist) -> String {
         match &self.name {
             Some(name) => name.clone(),
-            None => SongBuilder::free_song_name(setlist, self.choices.subgenre().name),
+            None => setlist.free_name(SetSection::SONGS, self.choices.subgenre().name),
         }
     }
 
