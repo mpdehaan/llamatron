@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_names::file_format::{FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting};
-use llamatron_names::part_values;
+use llamatron_parts::synth::names::part_values;
 use llamatron_parts::{Condition, Control, Layout, LayoutItem};
 use llamatron_tracker::tables::sounds::described;
 

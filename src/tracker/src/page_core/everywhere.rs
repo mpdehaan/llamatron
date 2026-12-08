@@ -5,12 +5,13 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_names::{characters, environment, file_format};
+use llamatron_names::{characters, file_format};
 use llamatron_strings::{errors, messages};
 
 use crate::dialogs::{
     Answer, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitAnswer, QuitDialog,
 };
+use crate::names::environment;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 

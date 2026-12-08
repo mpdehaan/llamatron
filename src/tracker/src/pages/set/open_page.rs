@@ -7,13 +7,14 @@ use std::path::{Path, PathBuf};
 
 use llamatron_importers::import::MidiImport;
 use llamatron_model::file::corrections::Correction;
-use llamatron_names::{environment, page_names};
+use llamatron_names::page_names;
 use llamatron_strings::{errors, messages};
 
 use crate::dialogs::import::ImportDialog;
 use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
 use crate::document::{Document, OpenedSet};
 use crate::keybindings::{KeyClass, OpenPage as Keys};
+use crate::names::environment;
 use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{Duration, Identity, Named};
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row};

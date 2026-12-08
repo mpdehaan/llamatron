@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pictures the player can draw while a song plays.
 
-use llamatron_names::visualizer_names;
 use llamatron_strings::labels;
 
+use crate::objects::choices::names::visualizer_names;
 use crate::objects::named_choice::NamedChoice;
 
 /// A picture the player can draw while a song plays.

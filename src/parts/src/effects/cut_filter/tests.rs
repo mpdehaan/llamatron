@@ -4,12 +4,13 @@
 //! The Cut Filter's sound measured: a new one takes away only what lies outside hearing, each cut is 3 dB down at its
 //! step and falls at its slope, Off passes everything, and an edit glides.
 
-use llamatron_names::{frequency_words as words, spec};
+use llamatron_names::spec;
 use rmpv::Value;
 
 use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::DECIBELS_A_POWER_DECADE;
+use crate::names::frequency_words as words;
 
 fn cut_filter(pairs: &[(&str, Value)]) -> CutFilter {
     let spec =

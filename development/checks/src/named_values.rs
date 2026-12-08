@@ -77,8 +77,8 @@ const COUNTED: &str = "lines type a value in place";
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
-/// A crate's folder of the names its modules share, and an owner's own file of names (.claude/rules/RUST.md, S14).
-const NAMES_FOLDER: &str = "/src/names/";
+/// A folder of names, a crate's or an owner's, and an owner's own file of names (.claude/rules/RUST.md, S14).
+const NAMES_FOLDER: &str = "/names/";
 const NAMES_FILE: &str = "/names.rs";
 const DEFINING_PLACES: [&str; 13] = [
     "src/names/",
@@ -507,7 +507,8 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
 const PARTS_FOLDER: &str = "src/parts/src/";
 const PART_DEFINING_FILES: [&str; 2] = ["/names.rs", "/texts.rs"];
 
-/// Whether a file gives names beside what owns them: a crate's `names/` folder, or an owner's own `names.rs`.
+/// Whether a file gives names beside what owns them: a `names/` folder, a crate's or an owner's, or an owner's own
+/// `names.rs`.
 fn is_names_file(path: &str) -> bool {
     path.contains(NAMES_FOLDER) || path.ends_with(NAMES_FILE)
 }

@@ -4,12 +4,13 @@
 //! One mixer: the stereo sum of what plays into it, through its Character, its effects and its Volume.
 
 use llamatron_names::spec;
-use llamatron_names::wav::STEREO;
 use llamatron_parts::dsp::MOST_FRAMES;
 use llamatron_parts::effects::chain::{ChainInput, EffectChain};
 use llamatron_parts::synth::amp::{self, AmpPart, AmpState, Opening};
 use llamatron_parts::values::{field, list, number};
 use rmpv::Value;
+
+use crate::names::wav::STEREO;
 
 /// An Amp held fully open, which is what a mixer's Character is: the Amp's curve with no note to follow.
 const OPEN: Opening = Opening { level: 1.0, moved: 1.0 };

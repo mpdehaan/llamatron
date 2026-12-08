@@ -10,11 +10,12 @@ mod sound;
 mod tests;
 pub mod texts;
 
-use llamatron_names::{frequency_words as words, spec};
+use llamatron_names::spec;
 use llamatron_strings::synths;
 
 pub use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
+use crate::names::frequency_words as words;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 /// How far Tilt tips either end, in decibels, and how many of its steps make a decibel.

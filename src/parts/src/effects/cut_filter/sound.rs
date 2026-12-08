@@ -5,7 +5,6 @@
 //! for 24 dB, its frequency, its slope and whether it is on each gliding when an edit changes them, so that nothing
 //! clicks.
 
-use llamatron_names::frequency_words::DB_24;
 use rmpv::Value;
 
 use super::{names, HIGH_SLOPE_START, HIGH_STEPS, LOW_SLOPE_START, LOW_STEPS};
@@ -13,6 +12,7 @@ use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients, SvfOutputs};
 use crate::dsp::{BUTTERWORTH_FOUR_Q, BUTTERWORTH_Q};
 use crate::effects::frequency_steps::FrequencySteps;
+use crate::names::frequency_words::DB_24;
 use crate::values::word;
 
 /// Which part of the sound a side keeps: what lies over its corner, as a low cut does, or under it, as a high cut does.

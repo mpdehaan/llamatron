@@ -11,6 +11,7 @@ pub mod follow_action;
 pub mod guitar_stroke;
 pub mod instrument_engine;
 pub mod live_responsiveness;
+pub mod names;
 pub mod note_doubling;
 pub mod octave_labels;
 pub mod pattern_order;

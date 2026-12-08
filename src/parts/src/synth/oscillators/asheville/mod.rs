@@ -6,10 +6,11 @@
 
 mod sound;
 
-use llamatron_names::{part_values, spec};
+use llamatron_names::spec;
 
 pub use self::sound::*;
 use super::{names, texts};
+use crate::synth::names::part_values;
 use crate::{Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unit};
 
 pub static MODEL: Setting = Setting::new(

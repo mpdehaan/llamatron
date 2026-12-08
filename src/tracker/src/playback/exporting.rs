@@ -10,8 +10,9 @@ use std::path::{Path, PathBuf};
 use llamatron_engine::error::RenderError;
 use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
+use llamatron_exporters::names::export_kinds;
 use llamatron_names::file_format::{InstrumentKind, Row};
-use llamatron_names::{export_kinds, name_templates};
+use llamatron_names::name_templates;
 use llamatron_strings::{errors, messages, names};
 
 use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};

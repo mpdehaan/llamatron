@@ -19,7 +19,7 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_names::{part_values, spec};
+use llamatron_names::spec;
 use rmpv::Value;
 
 use crate::dsp::blep::{pulse, saw, triangle};
@@ -27,6 +27,7 @@ use crate::dsp::{
     signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, TENTHS_A_CENT, TWICE,
     UNIFORM_VARIANCE_DIVISOR,
 };
+use crate::synth::names::part_values;
 use crate::synth::oscillators::{frequency_of, OscillatorState, SampledNote};
 use crate::synth::speeds as lfo_speed;
 use crate::values::{is_not_off, is_on, number, word};

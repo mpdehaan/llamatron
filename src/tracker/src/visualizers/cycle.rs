@@ -10,7 +10,7 @@
 use std::sync::OnceLock;
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_names::visualizer_names;
+use llamatron_model::objects::choices::names::visualizer_names;
 
 use super::{made, FrameInput, Mode};
 use crate::document::settings::mode_name;

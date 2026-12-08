@@ -15,10 +15,11 @@
     reason = "the sampler library is loaded at run time and called through its C functions, each block saying why it is sound"
 )]
 
+mod names;
+
 use std::ffi::{c_char, c_double, c_int, c_void, CString};
 
 use libloading::Library;
-use llamatron_names::fluid_calls;
 use llamatron_names::midi::{CHANNEL_MASK, KIND_MASK};
 
 /// The end of a C string, which a value passed to FluidSynth may not hold.
@@ -44,7 +45,8 @@ const EFFECT_BUFFERS: usize = 4;
 use llamatron_names::midi::{
     CHANNEL_PRESSURE, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PITCH_BEND, PROGRAM_CHANGE,
 };
-use llamatron_names::wav::STEREO;
+
+use crate::names::wav::STEREO;
 
 /// Why FluidSynth could not be made ready.
 #[derive(Debug, thiserror::Error)]
@@ -117,21 +119,21 @@ fn call<T: Copy>(library: &Library, name: &'static str) -> Result<T, FluidProble
 
 fn calls_of(library: &Library) -> Result<Calls, FluidProblem> {
     Ok(Calls {
-        new_settings: call(library, fluid_calls::NEW_FLUID_SETTINGS)?,
-        set_number: call(library, fluid_calls::FLUID_SETTINGS_SETNUM)?,
-        set_whole: call(library, fluid_calls::FLUID_SETTINGS_SETINT)?,
-        new_synth: call(library, fluid_calls::NEW_FLUID_SYNTH)?,
-        load_soundfont: call(library, fluid_calls::FLUID_SYNTH_SFLOAD)?,
-        note_on: call(library, fluid_calls::FLUID_SYNTH_NOTEON)?,
-        note_off: call(library, fluid_calls::FLUID_SYNTH_NOTEOFF)?,
-        control_change: call(library, fluid_calls::FLUID_SYNTH_CC)?,
-        program_change: call(library, fluid_calls::FLUID_SYNTH_PROGRAM_CHANGE)?,
-        pitch_bend: call(library, fluid_calls::FLUID_SYNTH_PITCH_BEND)?,
-        channel_pressure: call(library, fluid_calls::FLUID_SYNTH_CHANNEL_PRESSURE)?,
-        all_sounds_off: call(library, fluid_calls::FLUID_SYNTH_ALL_SOUNDS_OFF)?,
-        process: call(library, fluid_calls::FLUID_SYNTH_PROCESS)?,
-        delete_synth: call(library, fluid_calls::DELETE_FLUID_SYNTH)?,
-        delete_settings: call(library, fluid_calls::DELETE_FLUID_SETTINGS)?,
+        new_settings: call(library, names::fluid_calls::NEW_FLUID_SETTINGS)?,
+        set_number: call(library, names::fluid_calls::FLUID_SETTINGS_SETNUM)?,
+        set_whole: call(library, names::fluid_calls::FLUID_SETTINGS_SETINT)?,
+        new_synth: call(library, names::fluid_calls::NEW_FLUID_SYNTH)?,
+        load_soundfont: call(library, names::fluid_calls::FLUID_SYNTH_SFLOAD)?,
+        note_on: call(library, names::fluid_calls::FLUID_SYNTH_NOTEON)?,
+        note_off: call(library, names::fluid_calls::FLUID_SYNTH_NOTEOFF)?,
+        control_change: call(library, names::fluid_calls::FLUID_SYNTH_CC)?,
+        program_change: call(library, names::fluid_calls::FLUID_SYNTH_PROGRAM_CHANGE)?,
+        pitch_bend: call(library, names::fluid_calls::FLUID_SYNTH_PITCH_BEND)?,
+        channel_pressure: call(library, names::fluid_calls::FLUID_SYNTH_CHANNEL_PRESSURE)?,
+        all_sounds_off: call(library, names::fluid_calls::FLUID_SYNTH_ALL_SOUNDS_OFF)?,
+        process: call(library, names::fluid_calls::FLUID_SYNTH_PROCESS)?,
+        delete_synth: call(library, names::fluid_calls::DELETE_FLUID_SYNTH)?,
+        delete_settings: call(library, names::fluid_calls::DELETE_FLUID_SETTINGS)?,
     })
 }
 

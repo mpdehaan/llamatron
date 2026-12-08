@@ -21,7 +21,7 @@
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
-use llamatron_names::visualizer_names;
+use llamatron_model::objects::choices::names::visualizer_names;
 
 use super::color::{note_color, Brightness, Limiter};
 use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Disc, NumberGrid};

@@ -6,7 +6,7 @@
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
 
-use llamatron_names::wav::{
+use crate::names::wav::{
     BITS_A_BYTE, DATA_CHUNK, FLOAT_FORMAT, FORMAT_CHUNK_SIZE, HEADER_AFTER_SIZE, RIFF_CHUNK,
     STEREO, WAVE_AND_FORMAT_CHUNK,
 };

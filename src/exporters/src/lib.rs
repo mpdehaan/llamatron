@@ -6,5 +6,5 @@
 
 pub mod live;
 pub mod midi;
-pub(crate) mod names;
+pub mod names;
 pub mod xml;

@@ -7,7 +7,7 @@
 use std::time::{Duration, Instant};
 
 #[cfg(test)]
-use llamatron_names::visualizer_names;
+use llamatron_model::objects::choices::names::visualizer_names;
 
 pub const SPLASH_SECONDS: f64 = 6.0;
 const LEAD_IN: Duration = Duration::from_secs(1);
