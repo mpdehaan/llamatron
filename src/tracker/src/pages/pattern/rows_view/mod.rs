@@ -52,7 +52,6 @@ const PINNED_ROWS: usize = 2;
 const STATUS_AND_RULE: usize = 2;
 const CELL_TEXT_WIDTH: usize = 5;
 const DIGIT_KEYS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-const DEFAULT_STEP_DIVISOR: i128 = 16;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum RowName {

@@ -721,17 +721,9 @@ impl Setlist {
         self.text(SetlistSetting::STEP_SIZE)
     }
 
-    /// The set's step size where the file writes it as a fraction's text; None where it leaves it out or writes a
-    /// whole number.
-    pub fn step_size_fraction(&self) -> Option<String> {
-        self.stored_value(SetlistSetting::STEP_SIZE)
-            .and_then(Data::as_str)
-            .map(str::to_string)
-    }
-
-    /// How long each step of a pattern is, as the File page shows it: the set's fraction, else the default.
+    /// How long each step of a pattern is, as the File page shows it: the set's own, else the default.
     pub fn step_size_name(&self) -> String {
-        self.step_size_fraction()
+        self.own_step_size()
             .unwrap_or_else(|| defaults::DEFAULT_STEP_SIZE.to_string())
     }
 

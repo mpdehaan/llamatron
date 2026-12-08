@@ -860,14 +860,6 @@ impl Pattern {
         self.text(PatternSetting::STEP_SIZE)
     }
 
-    /// The pattern's step size where it writes it as a fraction's text; None where it leaves it out or writes a whole
-    /// number.
-    pub fn step_size_fraction(&self) -> Option<String> {
-        self.stored_value(PatternSetting::STEP_SIZE)
-            .and_then(Data::as_str)
-            .map(str::to_string)
-    }
-
     pub fn set_step_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
         self.put(PatternSetting::STEP_SIZE, Data::optional_text(size))
     }
