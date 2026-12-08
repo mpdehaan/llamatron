@@ -4,14 +4,19 @@
 //! The closed sets of values that a set's, a song's and a clip's settings are chosen from, each value knowing its word
 //! in the file and the name a page shows it by.
 
+pub mod accidental_sign;
+pub mod chord_quality;
 pub mod follow_action;
 pub mod guitar_stroke;
 pub mod instrument_engine;
 pub mod live_responsiveness;
+pub mod note_doubling;
 pub mod octave_labels;
 pub mod pattern_order;
 pub mod ramp;
 pub mod restart;
 pub mod shape;
 pub mod step_direction;
+pub mod step_dot;
 pub mod visualizer;
+pub mod written_chord;

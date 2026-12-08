@@ -10,12 +10,15 @@ use llamatron_engine::units::{
     PERFECT_FIFTH, TRITONE,
 };
 use llamatron_math::Rational;
+use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
+use llamatron_model::objects::choices::chord_quality::quality_mark;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_names::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
 use llamatron_names::pairs::{lookup, push_onto};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format, fill};
+use llamatron_names::{characters, fill};
 use llamatron_strings::{marks, named};
 
 use crate::music::chord_text::ChordScale;
@@ -393,10 +396,7 @@ fn root_numeral(root: i64, symbol: &str, scale: &ChordScale) -> String {
     let mut accidental = String::new();
     if !shape.contains(&above) {
         above = (above + 1).rem_euclid(HALF_STEPS_PER_OCTAVE);
-        accidental = marks::MSG_ACCIDENTAL_MARKS
-            .iter()
-            .find(|(sign, _)| *sign == file_format::Accidental::FLAT)
-            .map_or(String::new(), |(_, mark)| mark.to_string());
+        accidental = AccidentalSign::Flat.shown_name().to_string();
         if !shape.contains(&above) {
             return String::new();
         }
@@ -407,9 +407,7 @@ fn root_numeral(root: i64, symbol: &str, scale: &ChordScale) -> String {
     if quality == Quality::MINOR || quality == Quality::DIMINISHED {
         numeral = numeral.to_lowercase();
     }
-    let mark = lookup(marks::MSG_QUALITY_MARKS, &quality)
-        .copied()
-        .unwrap_or("");
+    let mark = quality_mark(quality);
     format!("{accidental}{numeral}{mark}")
 }
 

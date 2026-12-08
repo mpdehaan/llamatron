@@ -8,13 +8,13 @@
 use llamatron_engine::units::{
     AUGMENTED_FIFTH, DIMINISHED_FIFTH, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH,
 };
+use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
+use llamatron_model::objects::choices::chord_quality::quality_mark;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_music_theory::numeral::{KeyScale, Numeral, Side};
-use llamatron_names::file_format::{Accidental, Quality};
-use llamatron_names::pairs::lookup;
+use llamatron_names::file_format::Quality;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::marks;
 
-use crate::document::settings::named_in;
 use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
 
 /// The scale steps above a chord's root that its third and fifth stand on.
@@ -61,16 +61,15 @@ pub(crate) fn wizard_numeral(numeral: Numeral, key: &[i64]) -> String {
     let flat = if key.contains(&root) {
         ""
     } else {
-        lookup(marks::MSG_ACCIDENTAL_MARKS, &Accidental::FLAT)
-            .copied()
-            .unwrap_or("")
+        AccidentalSign::Flat.shown_name()
     };
-    let quality_mark = named_in(marks::MSG_QUALITY_MARKS, quality);
+    let quality_mark = quality_mark(quality);
     format!("{flat}{text}{quality_mark}")
 }
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::objects::choices::chord_quality::ChordQuality;
     use llamatron_music_theory::numeral::{FLAT_III, FLAT_VII, II, III, IV, MINOR_IV, VII};
 
     use super::*;
@@ -78,10 +77,8 @@ mod tests {
     #[test]
     fn the_wizards_chords_are_named_as_numerals_in_a_major_key() {
         let major = KeyScale::Major.shape();
-        let flat = lookup(marks::MSG_ACCIDENTAL_MARKS, &Accidental::FLAT)
-            .copied()
-            .unwrap_or("");
-        let diminished = named_in(marks::MSG_QUALITY_MARKS, Quality::DIMINISHED);
+        let flat = AccidentalSign::Flat.shown_name();
+        let diminished = ChordQuality::Diminished.shown_name();
         let roman = |degree: Numeral| ROMAN_NUMERALS[(degree.degree() - 1) as usize];
         assert_eq!(wizard_numeral(IV, major), roman(IV));
         assert_eq!(wizard_numeral(II, major), roman(II).to_lowercase());

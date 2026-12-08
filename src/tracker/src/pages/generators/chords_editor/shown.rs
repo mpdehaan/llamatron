@@ -4,6 +4,7 @@
 //! Writes a progression's chords as text: names, Roman numerals, accidentals, tensions and scales.
 
 use llamatron_engine::units::{AUGMENTED_FIFTH, DIMINISHED_FIFTH, MINOR_THIRD};
+use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_names::fill;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{marks, named};
@@ -31,16 +32,6 @@ pub(super) fn tensions_text(tensions: &[String]) -> String {
         marks::MSG_TENSIONS_COUNTED,
         &[(fill::COUNT, tensions.len().into())],
     )
-}
-
-pub(super) fn accidental_mark(accidental: Option<&str>) -> &'static str {
-    accidental
-        .and_then(|accidental| {
-            marks::MSG_ACCIDENTAL_MARKS
-                .iter()
-                .find(|(found, _)| *found == accidental)
-        })
-        .map_or("", |(_, mark)| mark)
 }
 
 fn scale_kind(app: &App, name: &str) -> Option<String> {

@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The field of a chord progression, which shows its Roman numerals and opens its editor.
 
+use llamatron_model::objects::choices::accidental_sign::accidental_mark;
+use llamatron_model::objects::choices::chord_quality::quality_mark;
 use llamatron_model::objects::generators::chords::ChordsSettings;
 use llamatron_names::file_format::Quality;
-use llamatron_names::pairs::lookup;
 use llamatron_strings::marks;
 
-use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::music::numerals::{half_steps_above, triad_quality, FIFTH_STEPS, THIRD_STEPS};
 use crate::music::patterns::scale_half_steps;
@@ -23,15 +23,6 @@ use crate::tables::generator_views::ProgressionView;
 
 const MAJOR_SHAPE: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 pub(crate) const ROMAN_NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
-fn accidental_mark(accidental: Option<&str>) -> &'static str {
-    let Some(accidental) = accidental else {
-        return "";
-    };
-    lookup(marks::MSG_ACCIDENTAL_MARKS, &accidental)
-        .copied()
-        .unwrap_or("")
-}
-
 fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String {
     let has_accidental = accidental.is_some_and(|accidental| !accidental.is_empty());
     let place = if has_accidental {
@@ -48,7 +39,7 @@ fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String
         numeral = numeral.to_lowercase();
     }
     let sign = accidental_mark(accidental);
-    let quality_mark = named_in(marks::MSG_QUALITY_MARKS, quality);
+    let quality_mark = quality_mark(quality);
     format!("{sign}{numeral}{quality_mark}")
 }
 
