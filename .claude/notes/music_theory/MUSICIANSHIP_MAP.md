@@ -106,5 +106,5 @@ hooks under transformation; groove; the energy curve, honest only as relative.
   hook rhythms counted in eighths of a 4/4 bar, joins and fills by energy,
   making room for the tune, loudness by section and role, section plans, and
   families of progressions inside the style templates
-  (`.claude/features/SONG_WIZARD.md`). The retired measuring tools are under
-  `development/py_legacy/internal_tools/analysis_and_generation/measuring/hearing/`.
+  (`.claude/features/SONG_WIZARD.md`). The retired measuring tools were under
+  `py_legacy/internal_tools/analysis_and_generation/measuring/hearing/`, now in git history before the commit that removed it (`git log --grep "The retired Python program's code is removed"`).

@@ -8,8 +8,8 @@ scripts for people.
 Scripts are plain `sh`, named with underscores, and run from the top folder wherever they are started. The top folder holds
 only `setup.sh`, `build.sh`, `llamatron.sh` and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
 them; `user_scripts/` is for anyone using llamatron, and `development/scripts/` (the support
-folder) for developing it. The Python they use is in `.venv`, made by `setup.sh` from `development/python/requirements.txt`; `development/py_legacy/`
-holds the retired Python program and its frozen answers, read-only, and none of these scripts runs it.
+folder) for developing it. The Python they use is in `.venv`, made by `setup.sh` from `development/python/requirements.txt`; `development/py_legacy/frozen_test_data/`
+holds the retired Python program's frozen answers, read-only; the program itself is in git history before the commit that removed it (`git log --grep "The retired Python program's code is removed"`).
 
 ## The Top Folder
 
