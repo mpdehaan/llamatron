@@ -29,11 +29,7 @@ pub fn compiled(spec: &Value) -> OscillatorPart {
         let detune = number(entry, spec::DETUNE, default(&super::DETUNE));
         let fine = number(entry, spec::FINE, default(&super::FINE));
         let level = number(entry, spec::LEVEL, default(&super::LEVEL)) / PERCENT;
-        partials.push(Partial {
-            waveform,
-            cents: detune + fine / TENTHS_A_CENT,
-            level,
-        });
+        partials.push(Partial { waveform, cents: detune + fine / TENTHS_A_CENT, level });
     }
     OscillatorPart::Basic { partials }
 }

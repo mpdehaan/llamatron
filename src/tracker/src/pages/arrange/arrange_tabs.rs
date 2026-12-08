@@ -46,10 +46,7 @@ pub fn find_for_ramp(
     way: &str,
     part: &str,
 ) -> &'static str {
-    table
-        .iter()
-        .find(|(key, _)| key[0] == way && key[1] == part)
-        .map_or("", |(_, label)| label)
+    table.iter().find(|(key, _)| key[0] == way && key[1] == part).map_or("", |(_, label)| label)
 }
 
 /// `above` is the scene that a clip takes its ramps from. It is None if the target is a scene.
@@ -106,9 +103,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
     }
 
     fn ramp_fields(&self, way: &str) -> Vec<Field> {
-        let is_set = RAMP_PARTS
-            .iter()
-            .any(|part| self.own(Some((way, part))).is_some());
+        let is_set = RAMP_PARTS.iter().any(|part| self.own(Some((way, part))).is_some());
         let heading = shown_name_or_word::<RampWay>(way);
         vec![
             Field::heading(heading, is_set),
@@ -124,11 +119,9 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         let taken = self.inherited(ramp);
         let shown = match (own, taken) {
             (Some(value), _) => shown::percent(value),
-            (None, Some(value)) => FromAbove {
-                value: &shown::percent(value),
-                above: Above::Scene,
+            (None, Some(value)) => {
+                FromAbove { value: &shown::percent(value), above: Above::Scene }.shown()
             }
-            .shown(),
             (None, None) => shown::percent(AS_WRITTEN),
         };
         let cleared = if taken.is_some() {
@@ -157,18 +150,13 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         let taken = self.inherited(ramp);
         let shown = match (own, taken) {
             (Some(bars), _) => bars_text(bars),
-            (None, Some(bars)) => FromAbove {
-                value: &bars_text(bars),
-                above: Above::Scene,
+            (None, Some(bars)) => {
+                FromAbove { value: &bars_text(bars), above: Above::Scene }.shown()
             }
-            .shown(),
             (None, None) => marks::MSG_NONE_SHOWN.to_string(),
         };
-        let cleared = if taken.is_some() {
-            legends::MSG_FROM_SCENE_WHAT
-        } else {
-            marks::MSG_NONE_SHOWN
-        };
+        let cleared =
+            if taken.is_some() { legends::MSG_FROM_SCENE_WHAT } else { marks::MSG_NONE_SHOWN };
         let field = Field::number(NumberField {
             label: find_for_ramp(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
             number: own,
@@ -199,9 +187,7 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
         .iter()
         .copied()
         .filter(|name| {
-            song.draws()
-                .iter()
-                .any(|(found, draw)| found == name && draw.has_filled_slot())
+            song.draws().iter().any(|(found, draw)| found == name && draw.has_filled_slot())
         })
         .collect()
 }
@@ -212,26 +198,16 @@ pub fn reset_draws_tab(document: &Document, holder: &GeneratorHolder) -> Tab {
     let resets: Vec<&str> = reset
         .as_ref()
         .and_then(Data::as_list)
-        .map_or(Vec::new(), |names| {
-            names.iter().filter_map(Data::as_str).collect()
-        });
+        .map_or(Vec::new(), |names| names.iter().filter_map(Data::as_str).collect());
     let names = draws_with_values(song);
     let mut toggles = Vec::new();
     for name in &names {
         let on = resets.contains(name);
-        let toggle = ResetToggle {
-            holder: holder.clone(),
-            reset: reset.clone(),
-            draw: name,
-            on,
-        };
+        let toggle = ResetToggle { holder: holder.clone(), reset: reset.clone(), draw: name, on };
         let label = named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]);
         toggles.push(Field::toggle(&label, on).on_press(move |app| toggle.press(app)));
     }
-    let mut tab = Tab::new(
-        labels::MSG_RESET_DRAWS_TAB,
-        vec![TabColumn::new(None, toggles)],
-    );
+    let mut tab = Tab::new(labels::MSG_RESET_DRAWS_TAB, vec![TabColumn::new(None, toggles)]);
     if names.is_empty() {
         tab.remarks = vec![labels::MSG_NO_DRAWS_CONFIGURED.to_string()];
     }
@@ -257,10 +233,8 @@ impl ResetToggle {
 pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<String>) -> Tab {
     let setlist = app.document.setlist();
     let chains = holder.chains(&app.document);
-    let listed: Vec<String> = chain_names(chains.as_ref())
-        .iter()
-        .map(|name| listed_generator(setlist, name))
-        .collect();
+    let listed: Vec<String> =
+        chain_names(chains.as_ref()).iter().map(|name| listed_generator(setlist, name)).collect();
     let shown = if listed.is_empty() {
         marks::MSG_NONE_SHOWN.to_string()
     } else {
@@ -272,17 +246,11 @@ pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<St
         .with_clear(marks::MSG_NONE_SHOWN)
         .on_open(move |app| open_generators(app, &opened, &opener_crumbs))
         .on_clear(move |app| cleared.set_chains(app, None));
-    Tab::new(
-        labels::MSG_USER_TAB,
-        vec![TabColumn::new(None, vec![field])],
-    )
+    Tab::new(labels::MSG_USER_TAB, vec![TabColumn::new(None, vec![field])])
 }
 
 fn open_generators(app: &mut App, holder: &GeneratorHolder, opener_crumbs: &[String]) {
-    let page = GeneratorListPage {
-        holder: holder.clone(),
-        opener_crumbs: opener_crumbs.to_vec(),
-    };
+    let page = GeneratorListPage { holder: holder.clone(), opener_crumbs: opener_crumbs.to_vec() };
     app.show_page(Box::new(ListPage::new(page)));
 }
 
@@ -291,18 +259,12 @@ pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
         .iter()
         .find(|entry| setlist.item(entry.section, name).is_some())
         .map_or(labels::MSG_CHAIN_LABEL, |entry| label_of(entry.name));
-    named(
-        labels::MSG_LISTED_GENERATOR,
-        &[(fill::KIND, kind.into()), (fill::NAME, name.into())],
-    )
+    named(labels::MSG_LISTED_GENERATOR, &[(fill::KIND, kind.into()), (fill::NAME, name.into())])
 }
 
 pub fn chain_names(chains: Option<&Data>) -> Vec<String> {
     chains.and_then(Data::as_list).map_or(Vec::new(), |names| {
-        names
-            .iter()
-            .filter_map(|name| name.as_str().map(str::to_string))
-            .collect()
+        names.iter().filter_map(|name| name.as_str().map(str::to_string)).collect()
     })
 }
 
@@ -345,11 +307,8 @@ pub fn built_in_kinds(track: TrackKind) -> Vec<&'static str> {
 /// Whether a kind of generator is offered on a kind of track: a drum track, a kit or a single drum, has no chords,
 /// strumming or melodic phrasing for Chords, Accompaniment and Phrasing to work on, and a kit no pitches for an arp.
 pub fn suits(generator: &str, track: TrackKind) -> bool {
-    let melodic = [
-        generator_names::CHORDS,
-        generator_names::ACCOMPANIMENT,
-        generator_names::PHRASING,
-    ];
+    let melodic =
+        [generator_names::CHORDS, generator_names::ACCOMPANIMENT, generator_names::PHRASING];
     let pitched = [generator_names::ARP];
     match track {
         TrackKind::Normal => true,
@@ -360,11 +319,7 @@ pub fn suits(generator: &str, track: TrackKind) -> bool {
 
 pub fn set_reset(reset: Option<&Data>, draw: &str, on: bool) -> Option<Data> {
     let mut names: Vec<String> = reset.and_then(Data::as_list).map_or(Vec::new(), |names| {
-        names
-            .iter()
-            .filter_map(Data::as_str)
-            .map(str::to_string)
-            .collect()
+        names.iter().filter_map(Data::as_str).map(str::to_string).collect()
     });
     names.retain(|name| name != draw);
     if on {

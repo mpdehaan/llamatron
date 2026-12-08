@@ -70,12 +70,7 @@ impl KeysBand {
             .style_word()
             .and_then(|word| AccompanimentStyle::named(&word))
             .unwrap_or(DEFAULT_STYLE);
-        KeysBand {
-            figure: figure_of(style),
-            bar: place.bar,
-            beat: place.beat,
-            chords,
-        }
+        KeysBand { figure: figure_of(style), bar: place.bar, beat: place.beat, chords }
     }
 
     /// The clip with each note or chord played as the style's figure.
@@ -127,11 +122,7 @@ fn settled_sounds(clip: &Clip) -> Rendered<Vec<Sound>> {
 
 /// The notes and chords of a clip's first bar, as written.
 fn first_bar_of(parts: &[Part], bar: Rational) -> Vec<Part> {
-    parts
-        .iter()
-        .filter(|part| part.is_note() && part.start < bar)
-        .cloned()
-        .collect()
+    parts.iter().filter(|part| part.is_note() && part.start < bar).cloned().collect()
 }
 
 /// The tones of the chord a stretch of a part sounds: its root's MIDI number, and its third, fifth, sixth and seventh
@@ -283,10 +274,7 @@ impl FigurePlayer<'_> {
         let mut stretches = Vec::new();
         let mut start = part.start;
         while start < end {
-            let change = self
-                .chords
-                .chord_after(start)
-                .map_or(end, |(time, _)| time.min(end));
+            let change = self.chords.chord_after(start).map_or(end, |(time, _)| time.min(end));
             stretches.extend(self.stretch(index, part, (start, change)));
             start = change;
         }
@@ -304,9 +292,10 @@ impl FigurePlayer<'_> {
         let notes = part.notes();
         let lowest = notes.iter().min_by_key(|note| note.midi).copied()?;
         let own: HeardChord = (lowest.midi, pitch_classes(&notes));
-        let chord = self.chords.chord_at(start).map_or(own, |(root, held)| {
-            (nearest(*root, lowest.midi), held.clone())
-        });
+        let chord = self
+            .chords
+            .chord_at(start)
+            .map_or(own, |(root, held)| (nearest(*root, lowest.midi), held.clone()));
         let tones = ChordTones::of(chord.0, &chord.1, self.scale);
         Some(Stretch {
             part: index,
@@ -403,15 +392,9 @@ impl FigurePlayer<'_> {
     ) -> Vec<NoteSound> {
         let Some(scale) = self.scale else {
             let shift = first_root.map_or(0, |root| nearest(chord.0, root) - root);
-            return notes
-                .iter()
-                .filter_map(|note| note.half_step(shift))
-                .collect();
+            return notes.iter().filter_map(|note| note.half_step(shift)).collect();
         };
-        notes
-            .iter()
-            .map(|note| to_followed_chord(*note, chord, scale))
-            .collect()
+        notes.iter().map(|note| to_followed_chord(*note, chord, scale)).collect()
     }
 }
 
@@ -430,10 +413,8 @@ fn carry_chords_on(stretches: &mut [Stretch]) {
 
 /// The pitch classes of notes, sorted, each once.
 fn pitch_classes(notes: &[NoteSound]) -> Vec<i64> {
-    let mut classes: Vec<i64> = notes
-        .iter()
-        .map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE))
-        .collect();
+    let mut classes: Vec<i64> =
+        notes.iter().map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
     classes.sort();
     classes.dedup();
     classes
@@ -441,25 +422,16 @@ fn pitch_classes(notes: &[NoteSound]) -> Vec<i64> {
 
 /// A note as loud as the loudest note of its part.
 fn louder_as(note: NoteSound, part: &Part) -> NoteSound {
-    NoteSound {
-        velocity: part.loudness().or(note.velocity),
-        ..note
-    }
+    NoteSound { velocity: part.loudness().or(note.velocity), ..note }
 }
 
 /// The notes of a stretch's chord that some voices sound, made from the stretch's note, each once, lowest first;
 /// a voice outside the MIDI range is left out.
 fn notes_at(stretch: &Stretch, voices: &[Voice]) -> Vec<NoteSound> {
-    let mut pitches: Vec<i64> = voices
-        .iter()
-        .map(|voice| stretch.tones.pitch(*voice))
-        .collect();
+    let mut pitches: Vec<i64> = voices.iter().map(|voice| stretch.tones.pitch(*voice)).collect();
     pitches.sort();
     pitches.dedup();
-    pitches
-        .iter()
-        .filter_map(|pitch| stretch.model.half_step(pitch - stretch.model.midi))
-        .collect()
+    pitches.iter().filter_map(|pitch| stretch.model.half_step(pitch - stretch.model.midi)).collect()
 }
 
 /// Add a hit inside a span: cut at the span's end, left out where it starts at or after it; a hit that starts
@@ -470,11 +442,7 @@ fn push_hit(hits: &mut Vec<Hit>, hit: Hit, (start, end): (Rational, Rational)) {
     if begins >= hit_end || hit.notes.is_empty() {
         return;
     }
-    hits.push(Hit {
-        start: begins,
-        length: hit_end - begins,
-        notes: hit.notes,
-    });
+    hits.push(Hit { start: begins, length: hit_end - begins, notes: hit.notes });
 }
 
 /// The end of a stretch given to a note a half step from the next chord's root, below it when the line comes up to
@@ -485,21 +453,11 @@ fn approach_at_end(hits: &mut Vec<Hit>, stretch: &Stretch, next_root: i64, lengt
     for hit in hits.iter_mut() {
         hit.length = hit.length.min(from - hit.start);
     }
-    let before = hits
-        .last()
-        .and_then(|hit| hit.notes.first())
-        .map_or(stretch.tones.root, |note| note.midi);
-    let leading = if before <= next_root {
-        next_root - 1
-    } else {
-        next_root + 1
-    };
+    let before =
+        hits.last().and_then(|hit| hit.notes.first()).map_or(stretch.tones.root, |note| note.midi);
+    let leading = if before <= next_root { next_root - 1 } else { next_root + 1 };
     let note = stretch.model.half_step(leading - stretch.model.midi);
-    let hit = Hit {
-        start: from,
-        length,
-        notes: note.into_iter().collect(),
-    };
+    let hit = Hit { start: from, length, notes: note.into_iter().collect() };
     push_hit(hits, hit, (stretch.start, stretch.end));
 }
 
@@ -519,11 +477,7 @@ fn parts_of_hits(hits: &[Hit], (start, end): (Rational, Rational)) -> Vec<Part> 
             parts.push(Part::rest(now, hit.start - now));
         }
         let heard = hit.length.min(next - hit.start);
-        parts.push(Part::struck(
-            hit.start,
-            next - hit.start,
-            sound_of(&hit.notes, heard),
-        ));
+        parts.push(Part::struck(hit.start, next - hit.start, sound_of(&hit.notes, heard)));
         now = next;
     }
     if now < end {

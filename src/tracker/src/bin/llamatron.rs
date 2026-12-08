@@ -45,10 +45,7 @@ fn main() -> ExitCode {
     let command_line = match parse_arguments(std::env::args().skip(1).collect()) {
         Ok(command_line) => command_line,
         Err(problem) => {
-            eprintln!(
-                "{}",
-                named(cli::MSG_CLI_PROBLEM, &[(fill::PROBLEM, (problem).into())])
-            );
+            eprintln!("{}", named(cli::MSG_CLI_PROBLEM, &[(fill::PROBLEM, (problem).into())]));
             eprintln!("{}", cli::MSG_CLI_USAGE);
             return ExitCode::FAILURE;
         }
@@ -72,10 +69,7 @@ fn main() -> ExitCode {
     match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!(
-                "{}",
-                named(cli::MSG_CLI_PROBLEM, &[(fill::PROBLEM, (error).into())])
-            );
+            eprintln!("{}", named(cli::MSG_CLI_PROBLEM, &[(fill::PROBLEM, (error).into())]));
             ExitCode::FAILURE
         }
     }
@@ -128,10 +122,7 @@ fn parse_arguments(arguments: Vec<String>) -> Result<CommandLine, String> {
                 command_line.launch.max_seconds = Some(parse_seconds(value_after(&mut words))?);
             }
             option if option.starts_with("--") => {
-                return Err(named(
-                    cli::ERR_CLI_UNKNOWN_OPTION,
-                    &[(fill::OPTION, option.into())],
-                ));
+                return Err(named(cli::ERR_CLI_UNKNOWN_OPTION, &[(fill::OPTION, option.into())]));
             }
             _ => {
                 command_line.set = Some(PathBuf::from(word));
@@ -156,10 +147,7 @@ fn refuse_mixed_options(command_line: &CommandLine, given: &[String]) -> Result<
     let launching = list_given(&LAUNCH_OPTIONS);
     let exporting = list_given(&EXPORT_OPTIONS);
     if command_line.kind.is_some() && !launching.is_empty() {
-        return Err(named(
-            cli::ERR_CLI_NOT_WITH_TO,
-            &[(fill::OPTIONS, launching.as_str().into())],
-        ));
+        return Err(named(cli::ERR_CLI_NOT_WITH_TO, &[(fill::OPTIONS, launching.as_str().into())]));
     }
     if command_line.kind.is_none() && !exporting.is_empty() {
         return Err(named(
@@ -192,37 +180,19 @@ fn parse_seconds(value: Option<String>) -> Result<f64, String> {
         .parse::<f64>()
         .ok()
         .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
-        .ok_or_else(|| {
-            named(
-                cli::ERR_CLI_NEEDS_SECONDS,
-                &[(fill::VALUE, value.as_str().into())],
-            )
-        })
+        .ok_or_else(|| named(cli::ERR_CLI_NEEDS_SECONDS, &[(fill::VALUE, value.as_str().into())]))
 }
 
 fn open_for_export(path: &std::path::Path, force: bool) -> Result<Document, String> {
     let opened = Document::open_corrected(path)?;
     let (document, corrections) = (opened.document, opened.corrections);
-    let line = if force {
-        cli::MSG_CLI_CHANGED
-    } else {
-        cli::MSG_CLI_WOULD_CHANGE
-    };
+    let line = if force { cli::MSG_CLI_CHANGED } else { cli::MSG_CLI_WOULD_CHANGE };
     for correction in &corrections {
-        eprintln!(
-            "{}",
-            named(
-                line,
-                &[(fill::CHANGE, correction.described().as_str().into())]
-            )
-        );
+        eprintln!("{}", named(line, &[(fill::CHANGE, correction.described().as_str().into())]));
     }
     if !force && !corrections.is_empty() {
         let shown = path.display().to_string();
-        return Err(named(
-            errors::ERR_NEEDS_FORCE,
-            &[(fill::PATH, shown.as_str().into())],
-        ));
+        return Err(named(errors::ERR_NEEDS_FORCE, &[(fill::PATH, shown.as_str().into())]));
     }
     Ok(document)
 }
@@ -234,17 +204,11 @@ fn export(command_line: &CommandLine, kind: &str) -> Result<(), String> {
             cli::ERR_CLI_UNKNOWN_KIND,
             &[
                 (fill::KIND, kind.into()),
-                (
-                    fill::KINDS,
-                    kinds.join(messages::MSG_LIST_JOIN).as_str().into(),
-                ),
+                (fill::KINDS, kinds.join(messages::MSG_LIST_JOIN).as_str().into()),
             ],
         ));
     }
-    let path = command_line
-        .set
-        .as_ref()
-        .ok_or_else(|| cli::ERR_CLI_NEEDS_A_SET.to_string())?;
+    let path = command_line.set.as_ref().ok_or_else(|| cli::ERR_CLI_NEEDS_A_SET.to_string())?;
     let mut document = open_for_export(path, command_line.force)?;
     let template = match &command_line.template {
         Some(template) => Some(
@@ -253,26 +217,16 @@ fn export(command_line: &CommandLine, kind: &str) -> Result<(), String> {
         ),
         None => None,
     };
-    let songs: Vec<String> = document
-        .setlist()
-        .song_names()
-        .into_iter()
-        .map(str::to_string)
-        .collect();
+    let songs: Vec<String> =
+        document.setlist().song_names().into_iter().map(str::to_string).collect();
     let chosen: Vec<String> = match &command_line.song {
-        Some(name) => match songs
-            .iter()
-            .find(|song| song.to_lowercase() == name.to_lowercase())
-        {
+        Some(name) => match songs.iter().find(|song| song.to_lowercase() == name.to_lowercase()) {
             Some(song) => vec![song.clone()],
             None => {
                 let shown = path.display().to_string();
                 return Err(named(
                     cli::ERR_CLI_NO_SONG,
-                    &[
-                        (fill::NAME, name.as_str().into()),
-                        (fill::PATH, shown.as_str().into()),
-                    ],
+                    &[(fill::NAME, name.as_str().into()), (fill::PATH, shown.as_str().into())],
                 ));
             }
         },
@@ -288,10 +242,7 @@ fn export(command_line: &CommandLine, kind: &str) -> Result<(), String> {
         document.select_song(&song);
         if !command_line.replace && has_earlier_export(&document, kind, &directory) {
             let earlier = directory.join(document.export_name()).display().to_string();
-            return Err(named(
-                errors::ERR_FILE_EXISTS,
-                &[(fill::PATH, earlier.as_str().into())],
-            ));
+            return Err(named(errors::ERR_FILE_EXISTS, &[(fill::PATH, earlier.as_str().into())]));
         }
         let written = export_song(&document, kind, &directory, template.as_deref())?;
         let shown = written.display().to_string();

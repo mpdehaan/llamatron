@@ -25,10 +25,7 @@ fn cut_note(note: &NoteSound, length: Rational) -> NoteSound {
     if note.length.is_some_and(|own| own <= length) {
         return *note;
     }
-    NoteSound {
-        length: Some(length),
-        ..*note
-    }
+    NoteSound { length: Some(length), ..*note }
 }
 
 /// Positions that last exactly a length, cutting notes off or adding a final rest.
@@ -58,14 +55,12 @@ pub fn piece_of(position: &Sound, offset: Rational, length: Rational) -> Sound {
         Sound::Rest(_) => Sound::Rest(length),
         Sound::Held { .. } | Sound::Phrase { .. } => match sound_from(position, offset) {
             None => Sound::Rest(length),
-            Some(Sound::Held { sound, .. }) => Sound::Held {
-                length: (own - offset).min(length),
-                sound,
-            },
-            Some(Sound::Phrase { parts, .. }) => Sound::Phrase {
-                length: (own - offset).min(length),
-                parts,
-            },
+            Some(Sound::Held { sound, .. }) => {
+                Sound::Held { length: (own - offset).min(length), sound }
+            }
+            Some(Sound::Phrase { parts, .. }) => {
+                Sound::Phrase { length: (own - offset).min(length), parts }
+            }
             Some(_) => Sound::Rest(length),
         },
         Sound::Chord { notes, .. } => {
@@ -88,10 +83,7 @@ fn note_piece(note: &NoteSound, offset: Rational, length: Rational) -> NoteSound
     if offset == Rational::ZERO && own <= length {
         return *note;
     }
-    NoteSound {
-        length: Some((own - offset).min(length)),
-        ..*note
-    }
+    NoteSound { length: Some((own - offset).min(length)), ..*note }
 }
 
 /// What is left of a held sound or phrase from offset into it, with its length still the held place's, or None if it's over.
@@ -107,10 +99,7 @@ pub fn sound_from(held: &Sound, offset: Rational) -> Option<Sound> {
             if piece.is_rest() {
                 return None;
             }
-            Some(Sound::Held {
-                length: *length,
-                sound: Box::new(piece),
-            })
+            Some(Sound::Held { length: *length, sound: Box::new(piece) })
         }
         Sound::Phrase { length, parts } => {
             let mut kept = Vec::new();
@@ -129,10 +118,7 @@ pub fn sound_from(held: &Sound, offset: Rational) -> Option<Sound> {
             if kept.is_empty() {
                 return None;
             }
-            Some(Sound::Phrase {
-                length: *length,
-                parts: kept,
-            })
+            Some(Sound::Phrase { length: *length, parts: kept })
         }
         _ => None,
     }

@@ -186,13 +186,8 @@ fn chord_row<'s>(
     name: &str,
     count: usize,
 ) -> Vec<Option<&'s Data>> {
-    let values = settings
-        .stored_value(name)
-        .and_then(Data::as_list)
-        .unwrap_or(&[]);
-    (0..count)
-        .map(|place| values.get(place).filter(|value| !value.is_null()))
-        .collect()
+    let values = settings.stored_value(name).and_then(Data::as_list).unwrap_or(&[]);
+    (0..count).map(|place| values.get(place).filter(|value| !value.is_null())).collect()
 }
 
 /// A progression's row as the file writes it: one value for each chord, nothing for a chord the row leaves out.
@@ -258,8 +253,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_note_on_top(&self) -> Option<bool> {
-        self.stored_value(generator_names::NOTE_ON_TOP)
-            .map(Data::is_true)
+        self.stored_value(generator_names::NOTE_ON_TOP).map(Data::is_true)
     }
 
     fn set_note_on_top(&mut self, on_top: Option<bool>) -> Result<(), Refusal> {
@@ -271,8 +265,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_voicing_lowest_octave(&self) -> Option<i64> {
-        self.stored_value(TrackSetting::LOWEST_OCTAVE)
-            .and_then(Data::as_i64)
+        self.stored_value(TrackSetting::LOWEST_OCTAVE).and_then(Data::as_i64)
     }
 
     fn set_voicing_lowest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
@@ -280,8 +273,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_voicing_highest_octave(&self) -> Option<i64> {
-        self.stored_value(TrackSetting::HIGHEST_OCTAVE)
-            .and_then(Data::as_i64)
+        self.stored_value(TrackSetting::HIGHEST_OCTAVE).and_then(Data::as_i64)
     }
 
     fn set_voicing_highest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
@@ -289,8 +281,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_root_in_bass(&self) -> Option<bool> {
-        self.stored_value(generator_names::ROOT_IN_BASS)
-            .map(Data::is_true)
+        self.stored_value(generator_names::ROOT_IN_BASS).map(Data::is_true)
     }
 
     fn set_root_in_bass(&mut self, in_bass: Option<bool>) -> Result<(), Refusal> {
@@ -298,8 +289,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn mode_word(&self) -> String {
-        self.written_text(PartSetting::MODE)
-            .unwrap_or_else(|| generator_names::VOICING.to_string())
+        self.written_text(PartSetting::MODE).unwrap_or_else(|| generator_names::VOICING.to_string())
     }
 
     fn mode(&self) -> Option<ChordsMode> {
@@ -345,23 +335,17 @@ impl ChordsSettings for GeneratorSettings {
 
     fn accidentals(&self, count: usize) -> Vec<Option<String>> {
         let row = chord_row(self, generator_names::ACCIDENTALS, count);
-        row.into_iter()
-            .map(|value| value.and_then(Data::as_str).map(str::to_string))
-            .collect()
+        row.into_iter().map(|value| value.and_then(Data::as_str).map(str::to_string)).collect()
     }
 
     fn inversions(&self, count: usize) -> Vec<Option<i64>> {
         let row = chord_row(self, generator_names::INVERSIONS, count);
-        row.into_iter()
-            .map(|value| value.and_then(Data::as_i64))
-            .collect()
+        row.into_iter().map(|value| value.and_then(Data::as_i64)).collect()
     }
 
     fn scale_names(&self, count: usize) -> Vec<Option<String>> {
         let row = chord_row(self, Section::SCALES, count);
-        row.into_iter()
-            .map(|value| value.map(Data::as_written))
-            .collect()
+        row.into_iter().map(|value| value.map(Data::as_written)).collect()
     }
 
     fn tensions(&self, count: usize) -> Vec<Option<Vec<String>>> {
@@ -376,37 +360,28 @@ impl ChordsSettings for GeneratorSettings {
 
     fn qualities(&self, count: usize) -> Vec<Option<String>> {
         let row = chord_row(self, generator_names::QUALITIES, count);
-        row.into_iter()
-            .map(|value| value.map(Data::as_written))
-            .collect()
+        row.into_iter().map(|value| value.map(Data::as_written)).collect()
     }
 
     fn voicing_lowest_octave(&self) -> i64 {
         let written = self.stored_value(TrackSetting::LOWEST_OCTAVE);
-        written
-            .and_then(Data::as_i64)
-            .unwrap_or(DEFAULT_VOICING_LOWEST_OCTAVE)
+        written.and_then(Data::as_i64).unwrap_or(DEFAULT_VOICING_LOWEST_OCTAVE)
     }
 
     fn voicing_highest_octave(&self) -> i64 {
         let written = self.stored_value(TrackSetting::HIGHEST_OCTAVE);
-        written
-            .and_then(Data::as_i64)
-            .unwrap_or(DEFAULT_VOICING_HIGHEST_OCTAVE)
+        written.and_then(Data::as_i64).unwrap_or(DEFAULT_VOICING_HIGHEST_OCTAVE)
     }
 
     fn root_in_bass(&self) -> bool {
-        self.stored_value(generator_names::ROOT_IN_BASS)
-            .is_some_and(Data::is_true)
+        self.stored_value(generator_names::ROOT_IN_BASS).is_some_and(Data::is_true)
     }
 
     fn auto_chord(&self) -> String {
-        self.written_text(Row::CHORD)
-            .unwrap_or_else(|| generator_names::FROM_SCALE.to_string())
+        self.written_text(Row::CHORD).unwrap_or_else(|| generator_names::FROM_SCALE.to_string())
     }
 
     fn note_on_top(&self) -> bool {
-        self.stored_value(generator_names::NOTE_ON_TOP)
-            .is_some_and(Data::is_true)
+        self.stored_value(generator_names::NOTE_ON_TOP).is_some_and(Data::is_true)
     }
 }

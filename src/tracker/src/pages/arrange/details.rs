@@ -56,9 +56,7 @@ impl DetailLine {
     pub fn color(&self) -> Option<Color> {
         let kind = self.target.as_ref()?.kind;
         if kind == Section::CHAINS
-            || GENERATOR_REGISTRY
-                .iter()
-                .any(|entry| entry.section == kind || entry.name == kind)
+            || GENERATOR_REGISTRY.iter().any(|entry| entry.section == kind || entry.name == kind)
         {
             return Some(themes::GENERATORS);
         }
@@ -109,29 +107,18 @@ fn chain_names_lines(names: Vec<String>) -> Vec<DetailLine> {
         .into_iter()
         .enumerate()
         .map(|(place, name)| {
-            let shown = named(
-                marks::MSG_DETAILS_CHAIN,
-                &[(fill::NAME, name.as_str().into())],
-            );
+            let shown = named(marks::MSG_DETAILS_CHAIN, &[(fill::NAME, name.as_str().into())]);
             detail(
                 shown,
                 TextKind::Plain,
-                Some(Target {
-                    kind: Section::CHAINS,
-                    name,
-                    place: Some(place),
-                }),
+                Some(Target { kind: Section::CHAINS, name, place: Some(place) }),
             )
         })
         .collect();
     lines.push(detail(
         marks::MSG_DETAILS_ADD_CHAIN.to_string(),
         TextKind::Faint,
-        Some(Target {
-            kind: ADD_CHAIN,
-            name: String::new(),
-            place: None,
-        }),
+        Some(Target { kind: ADD_CHAIN, name: String::new(), place: None }),
     ));
     lines
 }
@@ -151,16 +138,9 @@ fn velocity_lines(velocity: &WrittenVelocity) -> Vec<DetailLine> {
     if velocity.level.is_none() && !ramps {
         return Vec::new();
     }
-    let line = if ramps {
-        marks::MSG_DETAILS_VELOCITY_RAMPS
-    } else {
-        marks::MSG_DETAILS_VELOCITY
-    };
+    let line = if ramps { marks::MSG_DETAILS_VELOCITY_RAMPS } else { marks::MSG_DETAILS_VELOCITY };
     let percent = shown::percent(whole_percent(velocity.level));
-    vec![plain(named(
-        line,
-        &[(fill::PERCENT, percent.as_str().into())],
-    ))]
+    vec![plain(named(line, &[(fill::PERCENT, percent.as_str().into())]))]
 }
 
 /// A line for each shape that sets a start or an end, each shape with its parts.
@@ -198,18 +178,11 @@ fn groove_lines(choice: Option<&Data>) -> Vec<DetailLine> {
         Some(Data::Bool(false)) => vec![plain(marks::MSG_DETAILS_NO_GROOVE.to_string())],
         Some(value) => {
             let name = value.as_str().unwrap_or("").to_string();
-            let shown = named(
-                marks::MSG_DETAILS_GROOVE,
-                &[(fill::NAME, name.as_str().into())],
-            );
+            let shown = named(marks::MSG_DETAILS_GROOVE, &[(fill::NAME, name.as_str().into())]);
             vec![detail(
                 shown,
                 TextKind::Plain,
-                Some(Target {
-                    kind: Section::GROOVES,
-                    name,
-                    place: None,
-                }),
+                Some(Target { kind: Section::GROOVES, name, place: None }),
             )]
         }
     }
@@ -218,18 +191,11 @@ fn groove_lines(choice: Option<&Data>) -> Vec<DetailLine> {
 fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
     match name {
         Some(name) if Some(&name) != song.scale_name().as_ref() => {
-            let shown = named(
-                marks::MSG_DETAILS_SCALE,
-                &[(fill::NAME, name.as_str().into())],
-            );
+            let shown = named(marks::MSG_DETAILS_SCALE, &[(fill::NAME, name.as_str().into())]);
             vec![detail(
                 shown,
                 TextKind::Plain,
-                Some(Target {
-                    kind: Section::SCALES,
-                    name,
-                    place: None,
-                }),
+                Some(Target { kind: Section::SCALES, name, place: None }),
             )]
         }
         _ => Vec::new(),
@@ -255,26 +221,18 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
         }
     }
     if let Some(track) = clip.grab_track() {
-        lines.push(plain(named(
-            marks::MSG_DETAILS_GRAB,
-            &[(fill::TRACK, track.as_str().into())],
-        )));
+        lines.push(plain(named(marks::MSG_DETAILS_GRAB, &[(fill::TRACK, track.as_str().into())])));
     }
     if let Some(action) = clip.follow_action() {
         let default = setlist.default_follow_action();
         if action != default {
             let shown = shown_name_of::<FollowAction>(&action).unwrap_or(&action);
-            lines.push(plain(named(
-                marks::MSG_DETAILS_ADVANCE,
-                &[(fill::ACTION, shown.into())],
-            )));
+            lines.push(plain(named(marks::MSG_DETAILS_ADVANCE, &[(fill::ACTION, shown.into())])));
         }
     }
     lines.extend(velocity_lines(&WrittenVelocity::of_clip(clip)));
-    let shapes: Vec<(&str, ShapeParts)> = PLACED_SHAPES
-        .iter()
-        .map(|shape| (*shape, ShapeParts::of_clip(clip, shape)))
-        .collect();
+    let shapes: Vec<(&str, ShapeParts)> =
+        PLACED_SHAPES.iter().map(|shape| (*shape, ShapeParts::of_clip(clip, shape))).collect();
     lines.extend(shape_lines(&shapes));
     lines
 }
@@ -300,17 +258,12 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
             &[(fill::TEMPO, tempo.as_str().into())],
         )));
     } else if own.is_some() {
-        lines.push(plain(named(
-            marks::MSG_DETAILS_TEMPO,
-            &[(fill::TEMPO, tempo.as_str().into())],
-        )));
+        lines.push(plain(named(marks::MSG_DETAILS_TEMPO, &[(fill::TEMPO, tempo.as_str().into())])));
     }
     lines.extend(choice_groove_lines(scene.groove()));
     lines.extend(velocity_lines(&WrittenVelocity::of_scene(scene)));
-    let shapes: Vec<(&str, ShapeParts)> = PLACED_SHAPES
-        .iter()
-        .map(|shape| (*shape, ShapeParts::of_scene(scene, shape)))
-        .collect();
+    let shapes: Vec<(&str, ShapeParts)> =
+        PLACED_SHAPES.iter().map(|shape| (*shape, ShapeParts::of_scene(scene, shape))).collect();
     lines.extend(shape_lines(&shapes));
     lines
 }
@@ -330,10 +283,7 @@ fn ramps_tempo_out(scene: &Scene) -> bool {
 pub fn track_lines(track: &Track) -> Vec<DetailLine> {
     let mut lines = chain_names_lines(track.own_chains().unwrap_or_default());
     if let Some(other_track) = track.own_instrument().other_track() {
-        let shown = named(
-            marks::MSG_DETAILS_INSTRUMENT,
-            &[(fill::NAME, other_track.into())],
-        );
+        let shown = named(marks::MSG_DETAILS_INSTRUMENT, &[(fill::NAME, other_track.into())]);
         lines.push(detail(
             shown,
             TextKind::Plain,
@@ -346,10 +296,7 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
     }
     let transpose = track.own_transpose().unwrap_or(0);
     if transpose != 0 {
-        lines.push(plain(named(
-            marks::MSG_DETAILS_TRANSPOSE,
-            &[(fill::AMOUNT, transpose.into())],
-        )));
+        lines.push(plain(named(marks::MSG_DETAILS_TRANSPOSE, &[(fill::AMOUNT, transpose.into())])));
     }
     lines.extend(choice_groove_lines(track.groove()));
     if track.is_muted() {
@@ -360,16 +307,9 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
 
 /// Adds a line that says "stock" if there is nothing but the line that adds a chain.
 pub fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
-    if lines.iter().all(|line| {
-        line.target
-            .as_ref()
-            .is_some_and(|target| target.kind == ADD_CHAIN)
-    }) {
-        let mut stocked = vec![detail(
-            marks::MSG_DETAILS_STOCK.to_string(),
-            TextKind::Stock,
-            None,
-        )];
+    if lines.iter().all(|line| line.target.as_ref().is_some_and(|target| target.kind == ADD_CHAIN))
+    {
+        let mut stocked = vec![detail(marks::MSG_DETAILS_STOCK.to_string(), TextKind::Stock, None)];
         stocked.extend(lines);
         return stocked;
     }
@@ -392,13 +332,7 @@ pub fn detailed_clip_text(clip: &ClipSlot) -> String {
         marks::MSG_CLIP_WITH_MARKS,
         &[
             (fill::NAME, name.as_str().into()),
-            (
-                fill::MARKS,
-                shown
-                    .join(marks::MSG_DETAILS_MARKS_SEPARATOR)
-                    .as_str()
-                    .into(),
-            ),
+            (fill::MARKS, shown.join(marks::MSG_DETAILS_MARKS_SEPARATOR).as_str().into()),
         ],
     )
 }
@@ -413,27 +347,13 @@ pub struct CellPadding {
 pub fn details_layout(app: &App, padding: &CellPadding) -> DetailsLayout {
     let setlist = app.document.setlist();
     let song = app.document.song();
-    let names: Vec<String> = song
-        .shown_tracks()
-        .iter()
-        .map(|(name, _)| name.clone())
-        .collect();
-    let in_tracks: Vec<Vec<DetailLine>> = song
-        .shown_tracks()
-        .iter()
-        .map(|(_, track)| or_stock(track_lines(track)))
-        .collect();
-    let in_scenes: Vec<Vec<DetailLine>> = song
-        .scenes()
-        .iter()
-        .map(|scene| or_stock(scene_lines(song, scene)))
-        .collect();
+    let names: Vec<String> = song.shown_tracks().iter().map(|(name, _)| name.clone()).collect();
+    let in_tracks: Vec<Vec<DetailLine>> =
+        song.shown_tracks().iter().map(|(_, track)| or_stock(track_lines(track))).collect();
+    let in_scenes: Vec<Vec<DetailLine>> =
+        song.scenes().iter().map(|scene| or_stock(scene_lines(song, scene))).collect();
     let longest = |lines: &[DetailLine]| {
-        lines
-            .iter()
-            .map(|line| cell_width(&line.text) + padding.detail_padding)
-            .max()
-            .unwrap_or(0)
+        lines.iter().map(|line| cell_width(&line.text) + padding.detail_padding).max().unwrap_or(0)
     };
     let mut cells = HashMap::new();
     for (name, lines) in names.iter().zip(&in_tracks) {
@@ -443,10 +363,8 @@ pub fn details_layout(app: &App, padding: &CellPadding) -> DetailsLayout {
             .max(longest(lines));
         cells.insert(CellPlace::Track(name.clone()), width);
     }
-    let mut widths: Vec<usize> = names
-        .iter()
-        .map(|name| cells[&CellPlace::Track(name.clone())])
-        .collect();
+    let mut widths: Vec<usize> =
+        names.iter().map(|name| cells[&CellPlace::Track(name.clone())]).collect();
     let mut clip_details = HashMap::new();
     let mut clip_names = HashMap::new();
     let mut extra = Vec::new();

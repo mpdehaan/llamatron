@@ -171,10 +171,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// The name a value of the setting shows by: its row's choice's, else as its spec names it.
     fn shown_name(&self, value: &str) -> String {
-        let named = self
-            .facts
-            .as_ref()
-            .and_then(|facts| facts.shown_name(value));
+        let named = self.facts.as_ref().and_then(|facts| facts.shown_name(value));
         named.unwrap_or_else(|| self.spec().choice_labels.label(value))
     }
 
@@ -184,10 +181,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             return Some((above, plain_text(&value)));
         }
         let inherited = self.spec().inherited?;
-        Some((
-            inherited.source,
-            (inherited.value)(self.context.app, self.context.target),
-        ))
+        Some((inherited.source, (inherited.value)(self.context.app, self.context.target)))
     }
 
     /// The names the setting is picked from where its row picks a name from the set's items, else where its spec finds
@@ -214,17 +208,13 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn unset_text(&self) -> String {
         let spec = self.spec();
-        let text = spec
-            .absent_text
-            .and_then(|absent| absent(self.context.app, self.context.target));
+        let text =
+            spec.absent_text.and_then(|absent| absent(self.context.app, self.context.target));
         if let Some(text) = text {
             return text;
         }
         if let Some((above, value)) = self.above_value() {
-            let from_above = FromAbove {
-                value: &self.shown_name(&value),
-                above,
-            };
+            let from_above = FromAbove { value: &self.shown_name(&value), above };
             return from_above.shown();
         }
         match spec.reset {
@@ -266,11 +256,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let shown = match (&own, &above) {
             (None, Some((source, value))) => {
                 let value = shown_value(&format, value, setlist).unwrap_or_default();
-                FromAbove {
-                    value: &value,
-                    above: *source,
-                }
-                .shown()
+                FromAbove { value: &value, above: *source }.shown()
             }
             _ => held
                 .as_ref()
@@ -316,11 +302,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         if let Some(default) = self.facts.as_ref().and_then(|facts| facts.default.clone()) {
             return Some(default);
         }
-        let default = self
-            .writer
-            .omitted_default
-            .as_ref()
-            .and_then(Data::as_i64)?;
+        let default = self.writer.omitted_default.as_ref().and_then(Data::as_i64)?;
         Some(plain::Plain::Whole(default))
     }
 
@@ -345,9 +327,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             None if self.above_value().is_some() => self.unset_text(),
             None => self.unset_choice_label(),
         };
-        let current = own
-            .or_else(|| self.inherited_value())
-            .unwrap_or_else(|| self.fallback_text());
+        let current =
+            own.or_else(|| self.inherited_value()).unwrap_or_else(|| self.fallback_text());
         let mut names = Vec::new();
         for choice in &choices {
             names.push(self.shown_name(choice));
@@ -421,11 +402,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         options.extend(choices.iter().map(|each| self.shown_name(each)));
         if let Some(descriptions) = spec.descriptions {
             let mut text = vec![reset.description.to_string()];
-            text.extend(
-                choices
-                    .iter()
-                    .map(|each| descriptions(each).unwrap_or(each).to_string()),
-            );
+            text.extend(choices.iter().map(|each| descriptions(each).unwrap_or(each).to_string()));
             let rows: Vec<(String, String)> = options.into_iter().zip(text).collect();
             options = align_descriptions(&rows);
         }
@@ -507,9 +484,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         match self.schema {
             Some(Described::Flag { .. }) => self.toggle_field(),
             Some(Described::Text { .. }) => self.text_field(),
-            Some(Described::WholeNumber {
-                lowest, highest, ..
-            }) => self.number_field(*lowest, *highest),
+            Some(Described::WholeNumber { lowest, highest, .. }) => {
+                self.number_field(*lowest, *highest)
+            }
             Some(Described::Choice { choices, .. }) => {
                 let choices = stored_choices(choices);
                 match spec.reset {
@@ -517,9 +494,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
                     None => self.choice_field(choices),
                 }
             }
-            Some(Described::Checked {
-                check: Check::Name, ..
-            }) => self.name_field(),
+            Some(Described::Checked { check: Check::Name, .. }) => self.name_field(),
             _ => field::Field::fixed(self.label(), &self.unset_text()),
         }
     }
@@ -527,11 +502,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
 pub(crate) enum RenameAction<T: SettingsTarget> {
     Setting(Box<NamePrompt<T>>),
-    Listed {
-        section: &'static str,
-        name: String,
-        prompt: &'static str,
-    },
+    Listed { section: &'static str, name: String, prompt: &'static str },
 }
 
 impl<T: SettingsTarget> RenameAction<T> {
@@ -544,26 +515,18 @@ impl<T: SettingsTarget> RenameAction<T> {
                 let question = NamePrompt::of(&FieldLayout::new(setting), context);
                 Some(RenameAction::Setting(Box::new(question)))
             }
-            NameLayout::Listed {
-                section,
-                name,
-                prompt,
-            } => Some(RenameAction::Listed {
-                section,
-                name,
-                prompt,
-            }),
+            NameLayout::Listed { section, name, prompt } => {
+                Some(RenameAction::Listed { section, name, prompt })
+            }
         }
     }
 
     pub(crate) fn ask(self, app: &mut App) {
         match self {
             RenameAction::Setting(question) => question.ask(app),
-            RenameAction::Listed {
-                section,
-                name,
-                prompt,
-            } => ask_rename(app, section, &name, prompt),
+            RenameAction::Listed { section, name, prompt } => {
+                ask_rename(app, section, &name, prompt);
+            }
         }
     }
 }
@@ -584,10 +547,8 @@ impl<T: SettingsTarget> NamePrompt<T> {
         let taken = spec.taken_names;
         NamePrompt {
             prompt: bound.title(),
-            name: prompt_initial.map_or_else(
-                || bound.name_text(),
-                |name| name(context.app, context.target),
-            ),
+            name: prompt_initial
+                .map_or_else(|| bound.name_text(), |name| name(context.app, context.target)),
             most: spec.max_length,
             taken: taken.map_or(Vec::new(), |taken| taken(context.app, context.target)),
             writer: bound.writer,
@@ -686,10 +647,7 @@ pub(crate) fn build_nodes<T: SettingsTarget>(
         tabs.push(built);
     }
     if !tabs.is_empty() {
-        nodes.push(Node::TabBox(TabBox {
-            label: labels::MSG_TABS_LABEL.to_string(),
-            tabs,
-        }));
+        nodes.push(Node::TabBox(TabBox { label: labels::MSG_TABS_LABEL.to_string(), tabs }));
     }
     for button in layout.buttons {
         nodes.push(node(build_button(button, context)));

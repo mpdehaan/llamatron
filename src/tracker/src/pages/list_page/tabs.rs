@@ -27,9 +27,7 @@ pub fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {
 }
 
 pub fn choose_tab(app: &mut App, page: &str, label: &str) {
-    app.session
-        .chosen_tabs
-        .insert(page.to_string(), label.to_string());
+    app.session.chosen_tabs.insert(page.to_string(), label.to_string());
 }
 
 pub trait TabbedListing: Listing {
@@ -49,10 +47,7 @@ pub struct TabbedListPage<L: TabbedListing> {
 
 impl<L: TabbedListing> TabbedListPage<L> {
     pub fn new(listing: L) -> TabbedListPage<L> {
-        TabbedListPage {
-            list: ListPage::new(listing),
-            on_tabs: false,
-        }
+        TabbedListPage { list: ListPage::new(listing), on_tabs: false }
     }
 
     fn step_tab(&mut self, app: &mut App, step: Step) {
@@ -153,15 +148,9 @@ impl<L: TabbedListing> TabbedListPage<L> {
 
     fn body_lines(&self, app: &App, size: Size) -> Vec<Text> {
         let taken = TAB_ROW_LINES + INSIDE_ABOVE + INSIDE_BELOW + 1;
-        let inside = Size {
-            width: inner_width(size.width),
-            height: size.height.saturating_sub(taken),
-        };
-        let mark = if self.on_tabs {
-            CursorMark::Hidden
-        } else {
-            CursorMark::Shown
-        };
+        let inside =
+            Size { width: inner_width(size.width), height: size.height.saturating_sub(taken) };
+        let mark = if self.on_tabs { CursorMark::Hidden } else { CursorMark::Shown };
         let mut lines = vec![Text::default(); INSIDE_ABOVE];
         lines.extend(self.list.table_lines(app, inside, mark));
         lines.extend(vec![Text::default(); INSIDE_BELOW]);
@@ -234,17 +223,11 @@ impl<L: TabbedListing> Page for TabbedListPage<L> {
     }
 
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        let place = if self.on_tabs {
-            page_names::TABS.to_string()
-        } else {
-            self.list.cursor_place(app)
-        };
+        let place =
+            if self.on_tabs { page_names::TABS.to_string() } else { self.list.cursor_place(app) };
         let mut map = Map::default();
         map.mark_place(&place);
-        Drawn {
-            lines: self.body_lines(app, Size { width, height }),
-            map,
-        }
+        Drawn { lines: self.body_lines(app, Size { width, height }), map }
     }
 
     fn identity(&self) -> &dyn Identity {

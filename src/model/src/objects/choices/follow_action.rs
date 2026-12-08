@@ -18,11 +18,7 @@ pub enum FollowAction {
 
 impl NamedChoice for FollowAction {
     fn every() -> &'static [FollowAction] {
-        &[
-            FollowAction::WithScene,
-            FollowAction::Next,
-            FollowAction::Off,
-        ]
+        &[FollowAction::WithScene, FollowAction::Next, FollowAction::Off]
     }
 
     fn word(self) -> &'static str {

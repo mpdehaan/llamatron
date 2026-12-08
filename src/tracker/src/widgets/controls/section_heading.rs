@@ -44,17 +44,10 @@ pub struct SectionHeading {
 
 impl SectionHeading {
     pub fn drawn_label(&self, open: bool) -> String {
-        let mark = if open {
-            marks::MSG_SECTION_OPEN_MARK
-        } else {
-            marks::MSG_SECTION_CLOSED_MARK
-        };
+        let mark = if open { marks::MSG_SECTION_OPEN_MARK } else { marks::MSG_SECTION_CLOSED_MARK };
         named(
             labels::MSG_SECTION_LABEL,
-            &[
-                (fill::MARK, mark.into()),
-                (fill::NAME, self.name.as_str().into()),
-            ],
+            &[(fill::MARK, mark.into()), (fill::NAME, self.name.as_str().into())],
         )
     }
 
@@ -69,19 +62,13 @@ impl SectionHeading {
     pub fn line(&self, open: bool, has_cursor: bool, label_width: usize) -> Text {
         let mut line = Text::default();
         line.append_text(&cursor_text(has_cursor));
-        line.append(
-            &text::padded(&self.drawn_label(open), label_width),
-            style_of(Role::Heading),
-        );
+        line.append(&text::padded(&self.drawn_label(open), label_width), style_of(Role::Heading));
         line.append(&padded(&self.shown()), style_of(Role::Remark));
         line
     }
 
     fn label(&self) -> Label {
-        Label {
-            text: self.drawn_label(self.starts_open == StartsOpen::Yes),
-            role: Role::Heading,
-        }
+        Label { text: self.drawn_label(self.starts_open == StartsOpen::Yes), role: Role::Heading }
     }
 }
 
@@ -115,15 +102,9 @@ mod tests {
         assert_ne!(heading.drawn_label(open), heading.drawn_label(closed));
         assert_eq!(heading.shown(), marks::MSG_SECTION_SET);
         let note = "3 lanes";
-        let saying = SectionHeading {
-            note: Some(note.to_string()),
-            ..heading.clone()
-        };
+        let saying = SectionHeading { note: Some(note.to_string()), ..heading.clone() };
         assert_eq!(saying.shown(), note);
-        let unset = SectionHeading {
-            has_value: HasValue::No,
-            ..heading
-        };
+        let unset = SectionHeading { has_value: HasValue::No, ..heading };
         assert_eq!(unset.shown(), "");
     }
 }

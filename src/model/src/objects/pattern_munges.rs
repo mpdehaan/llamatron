@@ -19,11 +19,8 @@ use crate::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE, MIN_STEP
 use crate::schema::validation::InvalidValue;
 
 /// What says how long a note lasts, which a note made of another's steps takes none of.
-const LENGTH_ROWS: [&str; 3] = [
-    file_format::Row::GATE,
-    file_format::Row::DOT,
-    file_format::Row::TIE,
-];
+const LENGTH_ROWS: [&str; 3] =
+    [file_format::Row::GATE, file_format::Row::DOT, file_format::Row::TIE];
 
 impl Pattern {
     /// A step's value on a row, the row's blank where the pattern holds none of it.
@@ -53,10 +50,7 @@ impl Pattern {
 
     /// The rows that make a step's note, which a rest holds none of.
     fn sound_rows() -> impl Iterator<Item = &'static str> {
-        PATTERN_ROWS
-            .iter()
-            .copied()
-            .filter(|row| !is_held_by_rest(row))
+        PATTERN_ROWS.iter().copied().filter(|row| !is_held_by_rest(row))
     }
 
     /// What a step plays, apart from how long and how loud: its degree, octave, sharp or flat and chord.
@@ -124,11 +118,8 @@ impl Pattern {
                 continue;
             }
             for row in Self::sound_rows() {
-                let value = if LENGTH_ROWS.contains(&row) {
-                    blank(row)
-                } else {
-                    self.held(row, start)
-                };
+                let value =
+                    if LENGTH_ROWS.contains(&row) { blank(row) } else { self.held(row, start) };
                 self.hold(row, step, value);
             }
             self.hold(file_format::Row::GATE, start, blank(file_format::Row::GATE));
@@ -142,11 +133,7 @@ impl Pattern {
         let (mut notes, mut rests) = (Vec::new(), Vec::new());
         let mut step = 0;
         while step < self.steps as usize {
-            let end = if self.has_sound(step) {
-                self.tied_end(step)
-            } else {
-                step + 1
-            };
+            let end = if self.has_sound(step) { self.tied_end(step) } else { step + 1 };
             if self.has_sound(step) {
                 notes.push((step..end).collect::<Vec<_>>());
             } else {
@@ -161,11 +148,7 @@ impl Pattern {
         let (mut notes_left, mut rests_left) = (notes.into_iter(), rests.into_iter());
         let mut order = Vec::new();
         for note in is_note {
-            let steps = if note {
-                notes_left.next()
-            } else {
-                rests_left.next()
-            };
+            let steps = if note { notes_left.next() } else { rests_left.next() };
             order.extend(steps.unwrap_or_default());
         }
         self.rearrange(&order)
@@ -173,23 +156,15 @@ impl Pattern {
 
     /// Shuffle which pitch each note plays, leaving the rhythm, the lengths and the loudness where they are.
     pub fn randomize_pitches(&mut self, random: &mut MersenneTwister) {
-        let mut pitches: Vec<Vec<Data>> = self
-            .written_notes()
-            .into_iter()
-            .map(|step| self.pitch(step))
-            .collect();
+        let mut pitches: Vec<Vec<Data>> =
+            self.written_notes().into_iter().map(|step| self.pitch(step)).collect();
         random.shuffle(&mut pitches);
         self.repitch(pitches);
     }
 
     /// Play the pitches in backwards order on the same rhythm.
     pub fn reverse_pitches(&mut self) {
-        let pitches = self
-            .written_notes()
-            .into_iter()
-            .rev()
-            .map(|step| self.pitch(step))
-            .collect();
+        let pitches = self.written_notes().into_iter().rev().map(|step| self.pitch(step)).collect();
         self.repitch(pitches);
     }
 
@@ -238,9 +213,7 @@ impl Pattern {
         default_octave: i64,
     ) -> Result<(), InvalidValue> {
         if self.is_drum() || self.held(file_format::Row::DEGREE, step).is_null() {
-            return Err(InvalidValue::new(
-                errors::ERR_INVERT_NEEDS_A_NOTE.to_string(),
-            ));
+            return Err(InvalidValue::new(errors::ERR_INVERT_NEEDS_A_NOTE.to_string()));
         }
         let octave_of = |pattern: &Pattern, note: usize| {
             pattern
@@ -250,10 +223,7 @@ impl Pattern {
         };
         let place = |pattern: &Pattern, note: usize| {
             octave_of(pattern, note) * scale_size
-                + pattern
-                    .held(file_format::Row::DEGREE, note)
-                    .as_i64()
-                    .unwrap_or(0)
+                + pattern.held(file_format::Row::DEGREE, note).as_i64().unwrap_or(0)
                 - MIN_DEGREE
         };
         let mut mirrored = Vec::new();
@@ -262,9 +232,7 @@ impl Pattern {
             let moved = mirror + mirror - place(self, note) - octave_of(self, note) * scale_size;
             let (octaves, degree) = (moved.div_euclid(scale_size), moved.rem_euclid(scale_size));
             if !(MIN_OCTAVE..=MAX_OCTAVE).contains(&(octave_of(self, note) + octaves)) {
-                return Err(InvalidValue::new(
-                    errors::ERR_INVERT_OUT_OF_RANGE.to_string(),
-                ));
+                return Err(InvalidValue::new(errors::ERR_INVERT_OUT_OF_RANGE.to_string()));
             }
             mirrored.push((note, degree + MIN_DEGREE, octaves));
         }

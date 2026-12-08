@@ -59,10 +59,7 @@ pub(super) struct Memory {
 
 impl Memory {
     pub(super) fn new() -> Memory {
-        Memory {
-            words: Box::new([0; WORDS]),
-            now: 0,
-        }
+        Memory { words: Box::new([0; WORDS]), now: 0 }
     }
 
     pub(super) fn reset(&mut self) {

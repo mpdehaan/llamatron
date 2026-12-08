@@ -62,10 +62,7 @@ impl MersenneTwister {
                 words_of_big_endian(&bytes)
             }
         };
-        let mut generator = MersenneTwister {
-            state: [0; SIZE],
-            place: SIZE,
-        };
+        let mut generator = MersenneTwister { state: [0; SIZE], place: SIZE };
         generator.seed_by_array(&key);
         generator
     }
@@ -252,9 +249,7 @@ impl MersenneTwister {
         k: usize,
     ) -> Vec<usize> {
         match weights {
-            None => (0..k)
-                .map(|_| (self.random() * length as f64).floor() as usize)
-                .collect(),
+            None => (0..k).map(|_| (self.random() * length as f64).floor() as usize).collect(),
             Some(weights) => {
                 let mut cumulative = Vec::with_capacity(weights.len());
                 let mut total = 0.0;

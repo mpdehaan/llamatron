@@ -76,13 +76,9 @@ impl SummedPattern {
 
 /// The gain that brings a tone to the loudness of the others, by its A-weighted level.
 fn matching_gain(levels: &[f64], steps_in_cycle: f64) -> f64 {
-    let mut bins: Vec<Complex<f64>> = levels
-        .iter()
-        .map(|level| Complex::new(*level, 0.0))
-        .collect();
-    FftPlanner::new()
-        .plan_fft_forward(bins.len())
-        .process(&mut bins);
+    let mut bins: Vec<Complex<f64>> =
+        levels.iter().map(|level| Complex::new(*level, 0.0)).collect();
+    FftPlanner::new().plan_fft_forward(bins.len()).process(&mut bins);
     let count = bins.len() as f64;
     let mut power = 0.0;
     for (index, bin) in bins.iter().enumerate().take(bins.len() / 2 + 1).skip(1) {
@@ -125,10 +121,7 @@ impl ToneBank {
 
     fn build() -> ToneBank {
         let patterns = patterns();
-        let rows = patterns
-            .iter()
-            .map(|tone| row_of(tone, &patterns))
-            .collect();
+        let rows = patterns.iter().map(|tone| row_of(tone, &patterns)).collect();
         ToneBank { rows }
     }
 }
@@ -316,10 +309,7 @@ mod tests {
         for tone in LETTERS {
             let samples = played(tone, spec::OFF, PITCH);
             let level = decibels(rms(&samples));
-            assert!(
-                (quietest..loudest).contains(&level),
-                "{tone}: {level:.1} dB"
-            );
+            assert!((quietest..loudest).contains(&level), "{tone}: {level:.1} dB");
             assert!(samples == played(tone, spec::OFF, PITCH), "{tone}");
         }
     }

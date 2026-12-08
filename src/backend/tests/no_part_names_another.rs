@@ -15,11 +15,8 @@ use llamatron_backend::parts::{effects, Layout, LayoutItem, Part};
 use llamatron_names::characters;
 
 /// The workspace's folder, the names crate's files of constants, the parts' folder, and the tracker's.
-const NAMES_FILES: [&str; 3] = [
-    "names/src/spec.rs",
-    "names/src/words.rs",
-    "names/src/file_format/sound.rs",
-];
+const NAMES_FILES: [&str; 3] =
+    ["names/src/spec.rs", "names/src/words.rs", "names/src/file_format/sound.rs"];
 const PARTS_FOLDER: &str = "backend/src/parts";
 const TRACKER_FOLDER: &str = "tracker/src";
 /// The tracker's tables of ready-made sounds, which name the types each combines.
@@ -45,18 +42,13 @@ const IMPL: &str = "impl ";
 
 /// The workspace's source folder.
 fn source() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .map(Path::to_path_buf)
-        .unwrap_or_default()
+    Path::new(env!("CARGO_MANIFEST_DIR")).parent().map(Path::to_path_buf).unwrap_or_default()
 }
 
 /// Every type a part's registry holds, the shared parts among them.
 fn every_type() -> Vec<&'static Part> {
-    let mut parts: Vec<&'static Part> = oscillators::REGISTRY
-        .iter()
-        .map(|entry| entry.part)
-        .collect();
+    let mut parts: Vec<&'static Part> =
+        oscillators::REGISTRY.iter().map(|entry| entry.part).collect();
     parts.extend(filters::REGISTRY.iter().filter_map(|entry| entry.part));
     parts.extend(amp::REGISTRY.iter().map(|entry| entry.part));
     parts.extend(envelopes::REGISTRY.iter().filter_map(|entry| entry.part));
@@ -210,11 +202,7 @@ fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
 fn list_items(part: &Part) -> Vec<&'static LayoutItem> {
     match part.layout {
         Layout::List(list) => list.items.iter().collect(),
-        Layout::OneOfList(list) => list
-            .columns
-            .iter()
-            .flat_map(|column| column.items)
-            .collect(),
+        Layout::OneOfList(list) => list.columns.iter().flat_map(|column| column.items).collect(),
         Layout::InOrder | Layout::Items(_) | Layout::Columns(_) => Vec::new(),
     }
 }
@@ -231,10 +219,7 @@ enum Shared {
 fn may_name(file: &Path, owner: &Path, shared: Shared) -> bool {
     let in_own_folder = file.starts_with(owner);
     let is_kind_file = file.file_name().is_some_and(|name| name == KIND_FILE);
-    let kind_file = is_kind_file
-        && owner
-            .parent()
-            .is_some_and(|kind| file.parent() == Some(kind));
+    let kind_file = is_kind_file && owner.parent().is_some_and(|kind| file.parent() == Some(kind));
     let shared_in_kind = shared == Shared::Yes
         && is_kind_file
         && owner.parent() == file.parent().and_then(Path::parent);
@@ -262,17 +247,10 @@ fn no_part_or_page_names_another_part() {
                 continue;
             };
             let text = paths[path].as_str();
-            let shared = if SHARED.iter().any(|part| part.name == text) {
-                Shared::Yes
-            } else {
-                Shared::No
-            };
+            let shared =
+                if SHARED.iter().any(|part| part.name == text) { Shared::Yes } else { Shared::No };
             if !may_name(file, owner, shared) {
-                let shown = file
-                    .strip_prefix(source())
-                    .unwrap_or(file)
-                    .display()
-                    .to_string();
+                let shown = file.strip_prefix(source()).unwrap_or(file).display().to_string();
                 found.push(format!("{shown} names {path}"));
             }
         }

@@ -100,10 +100,7 @@ mod tests {
     fn the_square_is_shaped_from_the_saw() {
         let (length, near_a_level, most_of_it) = (2048, 0.45, 1900);
         let cycle = square_cycle(length);
-        let near_levels = cycle
-            .iter()
-            .filter(|value| value.abs() > near_a_level)
-            .count();
+        let near_levels = cycle.iter().filter(|value| value.abs() > near_a_level).count();
         assert!(near_levels > most_of_it, "{near_levels}");
     }
 }

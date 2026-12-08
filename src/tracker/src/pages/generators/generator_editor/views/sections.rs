@@ -39,16 +39,13 @@ impl SectionSettings {
     fn write_plays(&self, app: &mut App, plays: bool) {
         let written = (plays != self.plays_default).then_some(plays);
         let kind = self.kind;
-        self.generator_ref
-            .change(app, |settings| settings.set_plays_in_section(kind, written));
+        self.generator_ref.change(app, |settings| settings.set_plays_in_section(kind, written));
     }
 
     fn write_played(&self, app: &mut App, played: &str) {
         let written = (played != self.played_default).then(|| played.to_string());
         let kind = self.kind;
-        self.generator_ref.change(app, |settings| {
-            settings.set_played_in_section(kind, written)
-        });
+        self.generator_ref.change(app, |settings| settings.set_played_in_section(kind, written));
     }
 }
 
@@ -122,10 +119,7 @@ impl SectionsView {
     }
 
     fn caption(&self, headings: &[String]) -> Caption {
-        Caption {
-            text: self.caption.to_string(),
-            headings: headings.to_vec(),
-        }
+        Caption { text: self.caption.to_string(), headings: headings.to_vec() }
     }
 }
 

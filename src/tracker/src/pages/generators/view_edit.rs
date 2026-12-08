@@ -54,10 +54,7 @@ impl ViewEdit {
 }
 
 pub(crate) fn with_view_handlers(field: Field, view_edit: ViewEdit) -> Field {
-    with_edit_handlers(
-        field,
-        Rc::new(move |app: &mut App, edit: &Edit| view_edit.edit(app, edit)),
-    )
+    with_edit_handlers(field, Rc::new(move |app: &mut App, edit: &Edit| view_edit.edit(app, edit)))
 }
 
 pub(crate) fn switch_enabled(app: &mut App, generator_ref: &GeneratorRef, on: bool) {

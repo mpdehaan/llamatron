@@ -20,10 +20,7 @@ pub fn built_ins_of(set: &Setlist, clip: &ClipPlace<'_>) -> Vec<(&'static str, G
     let Some(song) = set.song(clip.song) else {
         return Vec::new();
     };
-    let slot = song
-        .scenes()
-        .get(clip.scene)
-        .and_then(|scene| scene.clip_slot(clip.track));
+    let slot = song.scenes().get(clip.scene).and_then(|scene| scene.clip_slot(clip.track));
     match (slot, song.track(clip.track)) {
         (Some(slot), Some(track)) => slot.built_ins_played(track),
         _ => Vec::new(),
@@ -47,9 +44,7 @@ pub fn from_top(path: &str) -> PathBuf {
 
 /// Where a file of the tests' sets is, by its folder and its name, such as playing/keyswitched.yml.
 pub fn set_path(set: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join(SETS_FOLDER)
-        .join(set)
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(SETS_FOLDER).join(set)
 }
 
 /// The text of one of the tests' sets.

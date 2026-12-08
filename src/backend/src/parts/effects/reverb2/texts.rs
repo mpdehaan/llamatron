@@ -30,8 +30,5 @@ pub static MSG_PROGRAM_NAMES: &[(&str, &str)] = &[
     (names::PLATE, "Plate"),
     (names::DENSE_PLATE, "Dense plate"),
 ];
-pub static MSG_DIFFUSION_NAMES: &[(&str, &str)] = &[
-    (names::LOW, "Low"),
-    (names::MEDIUM, "Medium"),
-    (names::HIGH, "High"),
-];
+pub static MSG_DIFFUSION_NAMES: &[(&str, &str)] =
+    &[(names::LOW, "Low"), (names::MEDIUM, "Medium"), (names::HIGH, "High")];

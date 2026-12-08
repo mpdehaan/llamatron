@@ -54,16 +54,8 @@ impl RollGrid {
         match part {
             RollPart::Rule(rule) => rule_line(rule, GridWidths::with_label(self.label_width)),
             RollPart::StepNumbers => {
-                let span = StepSpan {
-                    first: self.first,
-                    last: self.last,
-                    beats: &self.beats,
-                };
-                step_numbers_line(
-                    span,
-                    self.sounding,
-                    GridWidths::with_label(self.label_width),
-                )
+                let span = StepSpan { first: self.first, last: self.last, beats: &self.beats };
+                step_numbers_line(span, self.sounding, GridWidths::with_label(self.label_width))
             }
             RollPart::Pitch(row) => self.pitch_line(row),
         }
@@ -74,29 +66,20 @@ impl RollGrid {
         Some(Area {
             left: self.cell_column(*step)?,
             top,
-            size: Size {
-                width: CELL_WIDTH,
-                height: 1,
-            },
+            size: Size { width: CELL_WIDTH, height: 1 },
         })
     }
 
     fn add_lights(&self, line: &Text) -> Text {
-        let columns: Vec<usize> = self
-            .keyswitched
-            .iter()
-            .filter_map(|step| self.mark_column(*step))
-            .collect();
+        let columns: Vec<usize> =
+            self.keyswitched.iter().filter_map(|step| self.mark_column(*step)).collect();
         with_keyswitch_lights(line, &columns)
     }
 }
 
 impl Widget for RollGrid {
     fn measure(&self, width: usize) -> Size {
-        Size {
-            width,
-            height: self.parts.len(),
-        }
+        Size { width, height: self.parts.len() }
     }
 
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
@@ -130,14 +113,7 @@ mod tests {
         let (first, last) = (0, 4);
         let cursor_step = 1;
         let rule = |kind: RuleKind| {
-            RollPart::Rule(Rule {
-                kind,
-                first,
-                last,
-                beats: Vec::new(),
-                boxed: None,
-                joints: true,
-            })
+            RollPart::Rule(Rule { kind, first, last, beats: Vec::new(), boxed: None, joints: true })
         };
         let steps = (first..last)
             .map(|step| {
@@ -180,10 +156,7 @@ mod tests {
         let pitch_line = 3;
         let light = marks::MSG_KEYSWITCH_LIGHT.chars().next();
         let lit_column = grid.mark_column(grid.first);
-        assert_eq!(
-            lit_column.and_then(|column| lines[pitch_line].char_at(column)),
-            light
-        );
+        assert_eq!(lit_column.and_then(|column| lines[pitch_line].char_at(column)), light);
         let cell = map.cursor().expect("the cursor's cell is reported");
         assert_eq!(cell.top, pitch_line);
         assert_eq!(Some(cell.left), grid.cell_column(1));

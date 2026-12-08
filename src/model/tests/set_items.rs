@@ -40,31 +40,14 @@ fn a_song_name_the_set_holds_is_refused_and_the_next_free_one_is_offered() {
 #[test]
 fn an_item_name_its_section_holds_is_refused_and_the_next_free_one_is_offered() {
     let mut set = Setlist::empty().expect("an empty set");
-    set.add_item(
-        Section::PATTERNS,
-        RIFF,
-        Item::Pattern(riff().expect("a riff")),
-    )
-    .expect("the riff");
-    assert!(set
-        .add_item(
-            Section::PATTERNS,
-            RIFF,
-            Item::Pattern(riff().expect("a riff"))
-        )
-        .is_err());
+    set.add_item(Section::PATTERNS, RIFF, Item::Pattern(riff().expect("a riff")))
+        .expect("the riff");
+    assert!(set.add_item(Section::PATTERNS, RIFF, Item::Pattern(riff().expect("a riff"))).is_err());
     let free = set.free_name(Section::PATTERNS, RIFF);
     assert_eq!(free, SECOND_RIFF);
-    set.add_item(
-        Section::PATTERNS,
-        &free,
-        Item::Pattern(riff().expect("a riff")),
-    )
-    .expect("the riff under its free name");
-    let names: Vec<&str> = set
-        .items(Section::PATTERNS)
-        .iter()
-        .map(|(name, _)| name.as_str())
-        .collect();
+    set.add_item(Section::PATTERNS, &free, Item::Pattern(riff().expect("a riff")))
+        .expect("the riff under its free name");
+    let names: Vec<&str> =
+        set.items(Section::PATTERNS).iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(names, vec![RIFF, SECOND_RIFF]);
 }

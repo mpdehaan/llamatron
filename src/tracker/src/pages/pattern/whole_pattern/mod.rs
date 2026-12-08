@@ -79,54 +79,36 @@ fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut Ap
 
 pub fn ask_steps(app: &mut App, target: &PatternTarget) {
     let name = target.name.clone();
-    ask_text(
-        app,
-        messages::MSG_STEPS_PROMPT,
-        &target.steps.to_string(),
-        move |app, text| {
-            let Some(steps) = typed_integer(app, text) else {
-                return;
-            };
-            if !(MIN_STEPS..=MAX_STEPS).contains(&steps) {
-                app.refuse(&named(
-                    errors::ERR_STEPS_OUT_OF_RANGE,
-                    &[
-                        (fill::LOW, MIN_STEPS.into()),
-                        (fill::HIGH, MAX_STEPS.into()),
-                    ],
-                ));
-                return;
-            }
-            let lost = app.document.setlist().pattern(&name).map_or(0, |pattern| {
-                pattern.steps_with_anything_from(steps as usize)
+    ask_text(app, messages::MSG_STEPS_PROMPT, &target.steps.to_string(), move |app, text| {
+        let Some(steps) = typed_integer(app, text) else {
+            return;
+        };
+        if !(MIN_STEPS..=MAX_STEPS).contains(&steps) {
+            app.refuse(&named(
+                errors::ERR_STEPS_OUT_OF_RANGE,
+                &[(fill::LOW, MIN_STEPS.into()), (fill::HIGH, MAX_STEPS.into())],
+            ));
+            return;
+        }
+        let lost = app
+            .document
+            .setlist()
+            .pattern(&name)
+            .map_or(0, |pattern| pattern.steps_with_anything_from(steps as usize));
+        let name = name.clone();
+        let set = move |app: &mut App| {
+            change_pattern(app, &name, |pattern| {
+                pattern.set_steps(steps as i128).map_err(|problem| problem.message)
             });
-            let name = name.clone();
-            let set = move |app: &mut App| {
-                change_pattern(app, &name, |pattern| {
-                    pattern
-                        .set_steps(steps as i128)
-                        .map_err(|problem| problem.message)
-                });
-            };
-            if lost > 0 {
-                confirm(
-                    app,
-                    &counted(lost, messages::MSG_SHORTEN_QUESTION),
-                    Vec::new(),
-                    set,
-                );
-            } else {
-                set(app);
-            }
-        },
-    );
+        };
+        if lost > 0 {
+            confirm(app, &counted(lost, messages::MSG_SHORTEN_QUESTION), Vec::new(), set);
+        } else {
+            set(app);
+        }
+    });
 }
 
 pub fn rename(app: &mut App, name: &str) {
-    ask_rename(
-        app,
-        Section::PATTERNS,
-        name,
-        messages::MSG_RENAME_PATTERN_PROMPT,
-    );
+    ask_rename(app, Section::PATTERNS, name, messages::MSG_RENAME_PATTERN_PROMPT);
 }

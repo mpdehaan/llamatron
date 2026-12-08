@@ -22,9 +22,7 @@ fn space_types_into_a_slot_as_enter_does() {
         }
         let closed_heading = format!("{}+", SELECTED_MARK);
         let screen = Screen::of(&tracker);
-        let heading = screen
-            .cursor_row()
-            .is_some_and(|row| row.starts_with(&closed_heading));
+        let heading = screen.cursor_row().is_some_and(|row| row.starts_with(&closed_heading));
         tracker.press(if heading {
             first_key(&FieldKeys::ENTER)
         } else {

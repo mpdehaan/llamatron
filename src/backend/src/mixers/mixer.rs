@@ -13,10 +13,7 @@ use crate::parts::synth::amp::{self, AmpPart, AmpState, Opening};
 use crate::protocol::values::{field, list, number};
 
 /// An Amp held fully open, which is what a mixer's Character is: the Amp's curve with no note to follow.
-const OPEN: Opening = Opening {
-    level: 1.0,
-    moved: 1.0,
-};
+const OPEN: Opening = Opening { level: 1.0, moved: 1.0 };
 
 pub struct Mixer {
     character: AmpPart,

@@ -31,27 +31,18 @@ pub(super) fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pas
         tied_from_before: played.tied_from_before.min(end),
         length: end,
         done,
-        controls: played
-            .controls
-            .into_iter()
-            .filter(|control| control.time < end)
-            .collect(),
+        controls: played.controls.into_iter().filter(|control| control.time < end).collect(),
         keyswitches: played
             .keyswitches
             .into_iter()
             .filter(|slots| slots.start < end)
-            .map(|slots| SwitchedSlots {
-                end: slots.end.min(end),
-                ..slots
-            })
+            .map(|slots| SwitchedSlots { end: slots.end.min(end), ..slots })
             .collect(),
     })
 }
 
 fn total_length(pieces: &[Sound]) -> Rational {
-    pieces
-        .iter()
-        .fold(Rational::ZERO, |total, piece| total + piece.place())
+    pieces.iter().fold(Rational::ZERO, |total, piece| total + piece.place())
 }
 
 /// What a step sounds, lasting exactly until end, for a tie on the step that ends there: the last piece lengthened, or
@@ -69,13 +60,7 @@ pub(super) fn tied(sounding: &(Rational, Vec<Sound>), end: Rational) -> (Rationa
         return (*start, lengthened);
     }
     let span = (end - *start) / Rational::whole(pieces.len() as i128);
-    (
-        *start,
-        pieces
-            .iter()
-            .map(|piece| piece.lasting(Some(span)))
-            .collect(),
-    )
+    (*start, pieces.iter().map(|piece| piece.lasting(Some(span))).collect())
 }
 
 /// The notes of a pass as a clip's sequence of sounds: a note whose gate reaches exactly to the next is an ordinary position,
@@ -88,10 +73,7 @@ pub(super) fn in_sequence(
     let mut positions = Vec::new();
     let mut now = Rational::ZERO;
     for (place, (start, played)) in sounding.iter().enumerate() {
-        let following = sounding
-            .get(place + 1)
-            .map(|(start, _)| *start)
-            .unwrap_or(length);
+        let following = sounding.get(place + 1).map(|(start, _)| *start).unwrap_or(length);
         if now < *start {
             positions.extend(rests(now, *start, step_length));
         }

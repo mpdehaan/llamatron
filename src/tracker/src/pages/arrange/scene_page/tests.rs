@@ -32,23 +32,14 @@ fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
 }
 
 fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
-    tracker
-        .app
-        .document
-        .song()
-        .scenes()
-        .iter()
-        .map(Scene::name)
-        .collect()
+    tracker.app.document.song().scenes().iter().map(Scene::name).collect()
 }
 
 #[test]
 fn a_scene_with_no_tempo_of_its_own_shows_the_songs_as_a_percent_as_entry_does() {
     let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
     go_to(&mut tracker, &[labels::MSG_TEMPO_LABEL]);
-    let shown = Screen::of(&tracker)
-        .value_at_cursor(labels::MSG_TEMPO_LABEL)
-        .unwrap_or_default();
+    let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_TEMPO_LABEL).unwrap_or_default();
     assert!(shown.starts_with(&percent(AS_WRITTEN)), "{shown}");
     assert!(!shown.ends_with(marks::MSG_FROM_SONG_SHOWN), "{shown}");
 }
@@ -71,30 +62,16 @@ fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
     let name = [labels::MSG_NAME_LABEL];
     go_to(&mut tracker, &name);
     press(&mut tracker, &FieldKeys::ENTER);
-    type_name(
-        &mut tracker,
-        file_format::SectionKind::INTRO,
-        test_names::DAWN,
-    );
+    type_name(&mut tracker, file_format::SectionKind::INTRO, test_names::DAWN);
     assert_eq!(
         scene_names(&tracker),
-        vec![
-            Some(test_names::DAWN.to_string()),
-            Some(file_format::SectionKind::VERSE.to_string())
-        ]
+        vec![Some(test_names::DAWN.to_string()), Some(file_format::SectionKind::VERSE.to_string())]
     );
     press(&mut tracker, &FieldKeys::RENAME);
-    type_name(
-        &mut tracker,
-        test_names::DAWN,
-        file_format::SectionKind::VERSE,
-    );
+    type_name(&mut tracker, test_names::DAWN, file_format::SectionKind::VERSE);
     assert_eq!(
         scene_names(&tracker),
-        vec![
-            Some(test_names::DAWN.to_string()),
-            Some(file_format::SectionKind::VERSE.to_string())
-        ]
+        vec![Some(test_names::DAWN.to_string()), Some(file_format::SectionKind::VERSE.to_string())]
     );
 }
 
@@ -125,17 +102,11 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     let holder = GeneratorHolder::Scene(SceneRef { index: 0 });
     let listed = Data::List(vec![Data::text(label_keys::FILLS)]);
     holder.set_chains(&mut tracker.app, Some(listed));
-    tracker
-        .app
-        .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
+    tracker.app.show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
     tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_SCENE_SECTION_LABEL]);
     press(&mut tracker, &FieldKeys::TO_TABS);
-    turn_to_tab(
-        &mut tracker,
-        llamatron_names::keys::RIGHT,
-        labels::MSG_USER_TAB,
-    );
+    turn_to_tab(&mut tracker, llamatron_names::keys::RIGHT, labels::MSG_USER_TAB);
     go_down_to(&mut tracker, labels::MSG_GENERATORS_FIELD_LABEL);
     press(&mut tracker, &FieldKeys::CLEAR);
     assert_eq!(holder.chains(&tracker.app.document), None);
@@ -149,10 +120,7 @@ fn a_scene_that_cannot_play_says_why() {
     tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
     let screen = Screen::of(&tracker);
     assert!(
-        screen
-            .lines()
-            .iter()
-            .any(|line| line.starts_with(shown.trim_end())),
+        screen.lines().iter().any(|line| line.starts_with(shown.trim_end())),
         "{:#?}",
         screen.lines()
     );
@@ -161,15 +129,9 @@ fn a_scene_that_cannot_play_says_why() {
 #[test]
 fn the_velocity_tab_stores_its_level_in_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
-    tracker
-        .app
-        .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
+    tracker.app.show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
     tracker.process_requests();
-    turn_to_tab(
-        &mut tracker,
-        llamatron_names::keys::RIGHT,
-        labels::MSG_VELOCITY_TAB,
-    );
+    turn_to_tab(&mut tracker, llamatron_names::keys::RIGHT, labels::MSG_VELOCITY_TAB);
     go_down_to(&mut tracker, labels::MSG_VELOCITY_PERCENT_LABEL);
     press(&mut tracker, &ValueKeys::MORE);
     let stepped = AS_WRITTEN + 1;
@@ -183,9 +145,7 @@ fn the_velocity_tab_stores_its_level_in_the_scene() {
 #[test]
 fn bksp_on_repeat_brings_back_the_default_and_its_legend_says_which() {
     let mut tracker = Scenario::TWO_SCENES.open();
-    tracker
-        .app
-        .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
+    tracker.app.show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
     tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_REPEAT_LABEL]);
     press(&mut tracker, &ValueKeys::MORE);

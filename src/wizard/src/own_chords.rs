@@ -12,9 +12,8 @@ use llamatron_music_theory::numeral::{
 use crate::chart::Part;
 
 /// The chords a person may choose for a bar: the key's own on each degree, then the four borrowed from the minor key.
-pub const CHORD_CHOICES: [Numeral; 11] = [
-    I, II, III, IV, V, VI, VII, FLAT_III, MINOR_IV, FLAT_VI, FLAT_VII,
-];
+pub const CHORD_CHOICES: [Numeral; 11] =
+    [I, II, III, IV, V, VI, VII, FLAT_III, MINOR_IV, FLAT_VI, FLAT_VII];
 
 /// A person's chords, by kind of section, each a bar's chord or None where the style's stands.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

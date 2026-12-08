@@ -18,10 +18,7 @@ use crate::parts::{
 pub static VOICE: Setting = Setting::new(
     spec::CHIP_VOICE,
     texts::MSG_VOICE,
-    Control::choice(
-        &[spec::PULSE, spec::TRIANGLE, spec::NOISE],
-        &texts::MSG_VOICE_NAMES,
-    ),
+    Control::choice(&[spec::PULSE, spec::TRIANGLE, spec::NOISE], &texts::MSG_VOICE_NAMES),
     Preset::Text(spec::PULSE),
 );
 pub static DUTY: Setting = Setting::new(
@@ -59,10 +56,7 @@ pub static DIRECTION: Setting = Setting::new(
     spec::SWEEP_DIRECTION,
     texts::MSG_DIRECTION,
     Control::choice(
-        &[
-            file_format::ChipDirection::DOWN,
-            file_format::ChipDirection::UP,
-        ],
+        &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP],
         &shared::MSG_POCKET_SWEEP_DIRECTION_NAMES,
     ),
     Preset::Text(file_format::ChipDirection::DOWN),

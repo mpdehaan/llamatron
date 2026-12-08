@@ -21,22 +21,16 @@ impl ArrangePage {
                 messages::MSG_CUT_SCENE,
                 &[(
                     fill::NAME,
-                    scene_name(&app.document.song().scenes()[row], row)
-                        .as_str()
-                        .into(),
+                    scene_name(&app.document.song().scenes()[row], row).as_str().into(),
                 )],
             ),
-            CutTarget::Track => named(
-                messages::MSG_CUT_TRACK,
-                &[(fill::NAME, track.as_str().into())],
-            ),
+            CutTarget::Track => {
+                named(messages::MSG_CUT_TRACK, &[(fill::NAME, track.as_str().into())])
+            }
             CutTarget::Clip => {
                 let clip =
                     Self::clip(app, row, &track).map_or(String::new(), ClipSlot::display_name);
-                named(
-                    messages::MSG_CUT_CLIP,
-                    &[(fill::NAME, clip.as_str().into())],
-                )
+                named(messages::MSG_CUT_CLIP, &[(fill::NAME, clip.as_str().into())])
             }
         };
         self.cut = Some(Cut { what, row, track });
@@ -48,11 +42,7 @@ impl ArrangePage {
         let to_row = self.scene_index();
         match cut.what {
             CutTarget::Scene => {
-                let to = if to_row >= cut.row {
-                    to_row
-                } else {
-                    to_row + 1
-                };
+                let to = if to_row >= cut.row { to_row } else { to_row + 1 };
                 Self::change_song(app, |song| move_scene_to(song, cut.row, to));
                 self.cursor.row = GridRow::Scene(to);
             }

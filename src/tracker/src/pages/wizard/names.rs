@@ -50,19 +50,13 @@ pub(super) fn job_name(job: Job) -> &'static str {
 /// count among them.
 pub(super) fn section_name(sections: &[Section], section: &Section) -> String {
     let kind = section.part.section_kind();
-    let of_kind = sections
-        .iter()
-        .filter(|other| other.part == section.part)
-        .count();
+    let of_kind = sections.iter().filter(|other| other.part == section.part).count();
     if of_kind == 1 {
         return kind.to_string();
     }
     named(
         labels::MSG_WIZARD_SECTION_NODE,
-        &[
-            (fill::PART, kind.into()),
-            (fill::NUMBER, section.number.into()),
-        ],
+        &[(fill::PART, kind.into()), (fill::NUMBER, section.number.into())],
     )
 }
 

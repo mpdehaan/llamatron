@@ -36,10 +36,7 @@ pub struct Held {
 
 impl Held {
     pub fn new(sound: HeldSound, length: Number) -> Result<Held, ValueError> {
-        Ok(Held {
-            sound,
-            length: checked_length(length)?,
-        })
+        Ok(Held { sound, length: checked_length(length)? })
     }
 
     pub fn sound(&self) -> &HeldSound {

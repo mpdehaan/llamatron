@@ -24,32 +24,22 @@ impl ArrangePage {
 
     /// Whether a track is muted, by its name.
     pub(super) fn is_muted(app: &App, track: &str) -> bool {
-        app.document
-            .song()
-            .track(track)
-            .is_some_and(Track::is_muted)
+        app.document.song().track(track).is_some_and(Track::is_muted)
     }
 
     /// Whether a track is soloed, by its name.
     pub(super) fn is_soloed(app: &App, track: &str) -> bool {
-        app.document
-            .song()
-            .track(track)
-            .is_some_and(Track::is_soloed)
+        app.document.song().track(track).is_some_and(Track::is_soloed)
     }
 
     pub(super) fn is_silenced(app: &App, track: &str) -> bool {
-        let soloing = Self::tracks(app)
-            .iter()
-            .any(|name| Self::is_soloed(app, name));
+        let soloing = Self::tracks(app).iter().any(|name| Self::is_soloed(app, name));
         Self::is_muted(app, track) || (soloing && !Self::is_soloed(app, track))
     }
 
     pub(super) fn toggle_mute(&self, app: &mut App, track: &str) {
         let muted = Self::is_muted(app, track);
-        let track = TrackRef {
-            name: track.to_string(),
-        };
+        let track = TrackRef { name: track.to_string() };
         store_mute(app, &track, (!muted).then_some(Data::Bool(true)));
     }
 

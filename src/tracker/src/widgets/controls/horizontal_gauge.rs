@@ -92,13 +92,7 @@ impl TextGauge<'_> {
             GaugeLayout::InARow(_) => synths::MSG_NARROW_GAUGE,
             GaugeLayout::Bare(_) => synths::MSG_BARE_GAUGE,
         };
-        named(
-            template,
-            &[
-                (fill::GAUGE, bar.as_str().into()),
-                (fill::VALUE, self.value.into()),
-            ],
-        )
+        named(template, &[(fill::GAUGE, bar.as_str().into()), (fill::VALUE, self.value.into())])
     }
 }
 
@@ -231,15 +225,9 @@ mod tests {
             divisor: 1,
         };
         assert_eq!(full_cells(&gauge.shown()), half);
-        let empty = HorizontalGauge {
-            number: 0,
-            ..gauge.clone()
-        };
+        let empty = HorizontalGauge { number: 0, ..gauge.clone() };
         assert_eq!(full_cells(&empty.shown()), 0);
-        let full = HorizontalGauge {
-            number: highest,
-            ..gauge.clone()
-        };
+        let full = HorizontalGauge { number: highest, ..gauge.clone() };
         assert_eq!(full_cells(&full.shown()), cells);
         assert_eq!(cell_width(&empty.shown()), cell_width(&full.shown()));
     }
@@ -256,10 +244,7 @@ mod tests {
             growth: Growth::Even,
             divisor: 1,
         };
-        let logarithmic = HorizontalGauge {
-            growth: Growth::Logarithmic,
-            ..even.clone()
-        };
+        let logarithmic = HorizontalGauge { growth: Growth::Logarithmic, ..even.clone() };
         assert!(full_cells(&logarithmic.shown()) > full_cells(&even.shown()));
     }
 }

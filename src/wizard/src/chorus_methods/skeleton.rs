@@ -54,22 +54,14 @@ pub fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNo
 fn line(from: i64, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let skeleton: Vec<i64> = (0..STRUCTURAL_NOTES)
         .map(|place| {
-            nearest_tone(
-                from - place as i64,
-                &tones_at(chords, place * STRONG_BEAT_TICKS),
-            )
+            nearest_tone(from - place as i64, &tones_at(chords, place * STRONG_BEAT_TICKS))
         })
         .collect();
     let mut notes = Vec::new();
     for (place, step) in skeleton.iter().enumerate() {
         let next = skeleton.get(place + 1).copied();
         let decoration = next.map(|_| *generator.choice(&DECORATIONS));
-        notes.extend(decorated(
-            place * STRONG_BEAT_TICKS,
-            *step,
-            next,
-            decoration,
-        ));
+        notes.extend(decorated(place * STRONG_BEAT_TICKS, *step, next, decoration));
     }
     notes
 }
@@ -81,11 +73,7 @@ fn decorated(
     next: Option<i64>,
     decoration: Option<Decoration>,
 ) -> Vec<TuneNote> {
-    let held = TuneNote {
-        start: at,
-        length: STRONG_BEAT_TICKS,
-        step,
-    };
+    let held = TuneNote { start: at, length: STRONG_BEAT_TICKS, step };
     let (Some(next), Some(decoration)) = (next, decoration) else {
         return vec![held];
     };
@@ -95,15 +83,7 @@ fn decorated(
         Decoration::Held => return vec![held],
     };
     vec![
-        TuneNote {
-            start: at,
-            length: HALFWAY,
-            step,
-        },
-        TuneNote {
-            start: at + HALFWAY,
-            length: HALFWAY,
-            step: between,
-        },
+        TuneNote { start: at, length: HALFWAY, step },
+        TuneNote { start: at + HALFWAY, length: HALFWAY, step: between },
     ]
 }

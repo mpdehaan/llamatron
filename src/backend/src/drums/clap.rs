@@ -60,11 +60,7 @@ pub(super) fn clap(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         })
         .collect();
     dsp::filtered(
-        &mut band_pass_pair(
-            center * (1.0 + CLAP_SWEEP_LIFT * strike.sweep),
-            CLAP_BAND_Q,
-            rate,
-        ),
+        &mut band_pass_pair(center * (1.0 + CLAP_SWEEP_LIFT * strike.sweep), CLAP_BAND_Q, rate),
         &mut body,
     );
     body

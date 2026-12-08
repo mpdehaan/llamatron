@@ -14,9 +14,7 @@ pub static HOCKET: GeneratorView = GeneratorView {
     columns: &[ColumnView {
         heading: None,
         settings: &[
-            SettingView::Track(TrackView {
-                setting: GeneratorField::HocketSource,
-            }),
+            SettingView::Track(TrackView { setting: GeneratorField::HocketSource }),
             SettingView::Restart(RestartView),
         ],
         modes: &[],

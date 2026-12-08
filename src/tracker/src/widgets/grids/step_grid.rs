@@ -32,11 +32,7 @@ impl StepGrid {
         match part {
             GridPart::Rule(rule) => vec![rule_line(rule, self.widths)],
             GridPart::StepNumbers => {
-                let span = StepSpan {
-                    first: self.first,
-                    last: self.last,
-                    beats: &self.beats,
-                };
+                let span = StepSpan { first: self.first, last: self.last, beats: &self.beats };
                 vec![step_numbers_line(span, self.sounding, self.widths)]
             }
             GridPart::Row(row) => row_lines(row, self.widths),
@@ -48,21 +44,14 @@ impl StepGrid {
         Some(Area {
             left: self.widths.cell_column(self.first, step)?,
             top: top + line,
-            size: Size {
-                width: self.widths.cell,
-                height: 1,
-            },
+            size: Size { width: self.widths.cell, height: 1 },
         })
     }
 }
 
 impl Widget for StepGrid {
     fn measure(&self, width: usize) -> Size {
-        let height = self
-            .parts
-            .iter()
-            .map(|part| self.part_lines(part).len())
-            .sum();
+        let height = self.parts.iter().map(|part| self.part_lines(part).len()).sum();
         Size { width, height }
     }
 
@@ -106,21 +95,11 @@ mod tests {
             selected: Some((cursor_step, 0)),
             blocked: Vec::new(),
         };
-        let rule = Rule {
-            kind: RuleKind::Top,
-            first,
-            last,
-            beats: Vec::new(),
-            boxed: None,
-            joints: true,
-        };
+        let rule =
+            Rule { kind: RuleKind::Top, first, last, beats: Vec::new(), boxed: None, joints: true };
         let label_width = 10;
         StepGrid {
-            parts: vec![
-                GridPart::Rule(rule),
-                GridPart::StepNumbers,
-                GridPart::Row(row),
-            ],
+            parts: vec![GridPart::Rule(rule), GridPart::StepNumbers, GridPart::Row(row)],
             first,
             last,
             beats: Vec::new(),

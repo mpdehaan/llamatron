@@ -81,11 +81,7 @@ fn sung_lines(
     let mut notes = line.to_vec();
     notes.extend(moved(&again, BARS_IN_A_LINE * TICKS_IN_A_BAR, 0));
     notes.extend(moved(&closing, 2 * BARS_IN_A_LINE * TICKS_IN_A_BAR, 0));
-    TwelveBarTune {
-        notes,
-        hook: line.to_vec(),
-        answers: answers(request, line, generator),
-    }
+    TwelveBarTune { notes, hook: line.to_vec(), answers: answers(request, line, generator) }
 }
 
 /// The riff said through the first line, moved whole over the second line's chords, then the closing line.
@@ -101,21 +97,13 @@ fn riff_chorus(
     }
     for statement in 0..STATEMENTS_IN_A_LINE {
         let bar = BARS_IN_A_LINE + statement * RIFF_BARS;
-        let remade = Remade {
-            line: &riff,
-            bar,
-            operation: Operation::Sequence,
-        };
+        let remade = Remade { line: &riff, bar, operation: Operation::Sequence };
         let fitted = made(request, &remade, generator);
         notes.extend(moved(&fitted, bar * TICKS_IN_A_BAR, 0));
     }
     let closing = closing_line(request, line, 2 * BARS_IN_A_LINE, generator);
     notes.extend(moved(&closing, 2 * BARS_IN_A_LINE * TICKS_IN_A_BAR, 0));
-    TwelveBarTune {
-        notes,
-        hook: riff,
-        answers: Vec::new(),
-    }
+    TwelveBarTune { notes, hook: riff, answers: Vec::new() }
 }
 
 /// Four short calls, the line's first half bar at each bar, then the refrain: the line, the line staying put, and the
@@ -125,11 +113,8 @@ fn stop_time(
     line: &[TuneNote],
     generator: &mut MersenneTwister,
 ) -> TwelveBarTune {
-    let call: Vec<TuneNote> = line
-        .iter()
-        .filter(|note| note.start < STRONG_BEAT_TICKS)
-        .copied()
-        .collect();
+    let call: Vec<TuneNote> =
+        line.iter().filter(|note| note.start < STRONG_BEAT_TICKS).copied().collect();
     let mut notes = Vec::new();
     for statement in 0..STATEMENTS_IN_A_LINE {
         notes.extend(moved(&call, statement * RIFF_BARS * TICKS_IN_A_BAR, 0));
@@ -140,11 +125,7 @@ fn stop_time(
     notes.extend(moved(line, refrain_bar * TICKS_IN_A_BAR, 0));
     notes.extend(moved(&again, refrain_bar * TICKS_IN_A_BAR + LINE_TICKS, 0));
     notes.extend(moved(&closing, 2 * BARS_IN_A_LINE * TICKS_IN_A_BAR, 0));
-    TwelveBarTune {
-        notes,
-        hook: line.to_vec(),
-        answers: Vec::new(),
-    }
+    TwelveBarTune { notes, hook: line.to_vec(), answers: Vec::new() }
 }
 
 /// The answering instrument's answer in each line's last two bars: the writer's answer to the line over those bars'
@@ -157,9 +138,7 @@ fn answers(
     let mut notes = Vec::new();
     for place in 0..LINES_OF_A_TWELVE_BAR {
         let bar = place * BARS_IN_A_LINE + ANSWER_FROM_BAR;
-        let mut answer = request
-            .writer
-            .answer(line, bars_from(request.chords, bar), generator);
+        let mut answer = request.writer.answer(line, bars_from(request.chords, bar), generator);
         end(&mut answer, Ending::Open);
         notes.extend(moved(&answer, bar * TICKS_IN_A_BAR, 0));
     }
@@ -180,11 +159,7 @@ fn staying(
     bar: usize,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let remade = Remade {
-        line,
-        bar,
-        operation: Operation::StayPut,
-    };
+    let remade = Remade { line, bar, operation: Operation::StayPut };
     made(request, &remade, generator)
 }
 
@@ -209,17 +184,12 @@ fn closing_line(
     bar: usize,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let mut closing = request
-        .writer
-        .answer(line, bars_from(request.chords, bar), generator);
+    let mut closing = request.writer.answer(line, bars_from(request.chords, bar), generator);
     end(&mut closing, Ending::Closed);
     closing
 }
 
 /// A line's first bar.
 fn first_bar(line: &[TuneNote]) -> Vec<TuneNote> {
-    line.iter()
-        .filter(|note| note.start < TICKS_IN_A_BAR)
-        .copied()
-        .collect()
+    line.iter().filter(|note| note.start < TICKS_IN_A_BAR).copied().collect()
 }

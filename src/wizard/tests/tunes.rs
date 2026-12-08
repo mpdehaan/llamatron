@@ -35,11 +35,7 @@ fn chart_of(seed: i64) -> Chart {
 
 #[cfg(test)]
 fn sections_of(chart: &Chart, part: Part) -> Vec<&Section> {
-    chart
-        .sections
-        .iter()
-        .filter(|section| section.part == part)
-        .collect()
+    chart.sections.iter().filter(|section| section.part == part).collect()
 }
 
 /// The notes of a tune from a tick on, as many as the main idea has, placed from that tick.
@@ -48,10 +44,7 @@ fn statement_at(tune: &[TuneNote], from: usize, count: usize) -> Vec<TuneNote> {
     tune.iter()
         .filter(|note| note.start >= from)
         .take(count)
-        .map(|note| TuneNote {
-            start: note.start - from,
-            ..*note
-        })
+        .map(|note| TuneNote { start: note.start - from, ..*note })
         .collect()
 }
 
@@ -82,11 +75,7 @@ fn every_chorus_states_the_main_idea_wherever_its_plan_puts_the_hook() {
     for seed in SEEDS {
         let chart = chart_of(seed);
         let idea = &chart.main_idea.notes;
-        let plan = chart
-            .chorus
-            .as_ref()
-            .map(|tune| tune.plan)
-            .expect("arena rock has a chorus");
+        let plan = chart.chorus.as_ref().map(|tune| tune.plan).expect("arena rock has a chorus");
         assert!(!idea.is_empty(), "seed {seed}: a main idea");
         for chorus in sections_of(&chart, Part::Chorus) {
             assert_hook_stated(&chorus.tune, idea, plan);
@@ -99,11 +88,7 @@ fn every_chorus_states_the_main_idea_wherever_its_plan_puts_the_hook() {
 fn assert_hook_stated(tune: &[TuneNote], idea: &[TuneNote], plan: LinePlan) {
     for line in hook_lines(plan) {
         let stated = statement_at(tune, line * LINE_TICKS, idea.len());
-        assert_eq!(
-            all_but_the_ending(&stated),
-            all_but_the_ending(idea),
-            "{plan:?}, line {line}"
-        );
+        assert_eq!(all_but_the_ending(&stated), all_but_the_ending(idea), "{plan:?}, line {line}");
     }
 }
 
@@ -122,24 +107,11 @@ fn every_chorus_lands_on_the_home_degree() {
 fn every_verse_stays_a_third_under_the_main_ideas_peak() {
     for seed in SEEDS {
         let chart = chart_of(seed);
-        let peak = chart
-            .main_idea
-            .notes
-            .iter()
-            .map(|note| note.step)
-            .max()
-            .expect("a peak");
+        let peak = chart.main_idea.notes.iter().map(|note| note.step).max().expect("a peak");
         for verse in sections_of(&chart, Part::Verse) {
-            let highest = verse
-                .tune
-                .iter()
-                .map(|note| note.step)
-                .max()
-                .expect("the verse has a tune");
-            assert!(
-                highest <= peak - VERSE_UNDER_PEAK,
-                "seed {seed}: {highest} against {peak}"
-            );
+            let highest =
+                verse.tune.iter().map(|note| note.step).max().expect("the verse has a tune");
+            assert!(highest <= peak - VERSE_UNDER_PEAK, "seed {seed}: {highest} against {peak}");
         }
     }
 }
@@ -151,10 +123,7 @@ fn the_main_ideas_long_note_stands_on_its_chord() {
         let chorus = sections_of(&chart, Part::Chorus)[0];
         let longest = longest_note(&chart.main_idea.notes).expect("a long note");
         let chord = chorus.chords[longest.start / TICKS_IN_A_BAR];
-        assert!(
-            chord.tones_in_key().contains(&longest.degree()),
-            "seed {seed}"
-        );
+        assert!(chord.tones_in_key().contains(&longest.degree()), "seed {seed}");
     }
 }
 
@@ -162,16 +131,8 @@ fn the_main_ideas_long_note_stands_on_its_chord() {
 fn the_main_ideas_peak_lands_in_the_singers_high_window() {
     for seed in SEEDS {
         let chart = chart_of(seed);
-        let peak = chart
-            .main_idea
-            .notes
-            .iter()
-            .map(|note| note.step)
-            .max()
-            .expect("a peak");
-        let tonic = lookup(SEMITONES_ABOVE_C, &chart.frame.key)
-            .copied()
-            .expect("a known key");
+        let peak = chart.main_idea.notes.iter().map(|note| note.step).max().expect("a peak");
+        let tonic = lookup(SEMITONES_ABOVE_C, &chart.frame.key).copied().expect("a known key");
         let midi = midi_of(peak, tonic, chart.frame.shape());
         assert!(
             (PEAK_LOWEST..=PEAK_HIGHEST).contains(&midi),
@@ -194,21 +155,12 @@ fn a_chosen_key_is_kept_and_only_the_tunes_octave_moves() {
 
 #[test]
 fn different_seeds_give_different_main_ideas() {
-    let mut ideas: Vec<Vec<TuneNote>> = SEEDS
-        .iter()
-        .map(|seed| chart_of(*seed).main_idea.notes)
-        .collect();
+    let mut ideas: Vec<Vec<TuneNote>> =
+        SEEDS.iter().map(|seed| chart_of(*seed).main_idea.notes).collect();
     ideas.sort_by_key(|notes| {
-        notes
-            .iter()
-            .map(|note| (note.start, note.length, note.step))
-            .collect::<Vec<_>>()
+        notes.iter().map(|note| (note.start, note.length, note.step)).collect::<Vec<_>>()
     });
     ideas.dedup();
     let least_different = SEEDS.len() / 2;
-    assert!(
-        ideas.len() >= least_different,
-        "only {} different main ideas",
-        ideas.len()
-    );
+    assert!(ideas.len() >= least_different, "only {} different main ideas", ideas.len());
 }

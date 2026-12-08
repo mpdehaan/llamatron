@@ -35,12 +35,10 @@ const FILL_STRENGTH: [i64; EIGHTHS_IN_A_BAR] = [64, 72, 80, 88, 96, 104, 112, 12
 const SNARE_INTO_TOMS: [KitPiece; TWO_BEATS] = [SNARE, SNARE, HIGH_TOM, LOW_TOM];
 const DOWN_THE_TOMS: [KitPiece; TWO_BEATS] = [SNARE, HIGH_TOM, MIDDLE_TOM, LOW_TOM];
 /// The same two fills over a whole bar.
-const SNARE_INTO_TOMS_BAR: [KitPiece; EIGHTHS_IN_A_BAR] = [
-    SNARE, SNARE, SNARE, SNARE, HIGH_TOM, HIGH_TOM, LOW_TOM, LOW_TOM,
-];
-const DOWN_THE_TOMS_BAR: [KitPiece; EIGHTHS_IN_A_BAR] = [
-    SNARE, SNARE, HIGH_TOM, HIGH_TOM, MIDDLE_TOM, MIDDLE_TOM, LOW_TOM, LOW_TOM,
-];
+const SNARE_INTO_TOMS_BAR: [KitPiece; EIGHTHS_IN_A_BAR] =
+    [SNARE, SNARE, SNARE, SNARE, HIGH_TOM, HIGH_TOM, LOW_TOM, LOW_TOM];
+const DOWN_THE_TOMS_BAR: [KitPiece; EIGHTHS_IN_A_BAR] =
+    [SNARE, SNARE, HIGH_TOM, HIGH_TOM, MIDDLE_TOM, MIDDLE_TOM, LOW_TOM, LOW_TOM];
 /// The pre-chorus's fill: the snare on every eighth, the floor tom struck with it.
 const SNARE_WITH_FLOOR_TOM: [KitPiece; EIGHTHS_IN_A_BAR] = [SNARE; EIGHTHS_IN_A_BAR];
 /// How hard the stop's crash and kick land, and the strengths of the snare's pickup on the bar's last steps.
@@ -286,16 +284,12 @@ pub struct PlayedFill {
 pub fn fill_bar(track: DrumTrack, groove: &Figure, played: PlayedFill) -> Option<Figure> {
     let grid = played.grid;
     if played.size == FillSize::Stop {
-        return Some(Figure::of_steps(grid, |place| {
-            stop_stroke(track, place, grid)
-        }));
+        return Some(Figure::of_steps(grid, |place| stop_stroke(track, place, grid)));
     }
     if track == DrumTrack::Crash {
         return None;
     }
-    Some(Figure::of_steps(grid, |place| {
-        stroke_at(track, groove, played, place)
-    }))
+    Some(Figure::of_steps(grid, |place| stroke_at(track, groove, played, place)))
 }
 
 /// A drum's stroke at a step of the stop's bar: the crash and the kick on the first, the snare's pickup on the last two.

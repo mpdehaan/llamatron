@@ -50,10 +50,7 @@ fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
     for (voice, sound) in MECHADRUM_SOUNDS.iter().enumerate() {
         let own = labels::MSG_KIT_VOICE_NAMES.get(voice).copied();
         let name = given_name(instrument, voice).or(own.map(str::to_string));
-        rows.push(KitRow {
-            sound: *sound,
-            name: name.unwrap_or_default(),
-        });
+        rows.push(KitRow { sound: *sound, name: name.unwrap_or_default() });
     }
     rows
 }
@@ -67,11 +64,7 @@ pub fn kit_rows(document: &Document, pattern: &str, opened_track: Option<&str>) 
         ListenedInstrument::New(_) => None,
     };
     let is_mechadrum = instrument.is_none_or(|held| held.kind() == InstrumentKind::BUILT_IN);
-    let mut rows = if is_mechadrum {
-        mechadrum_rows(instrument)
-    } else {
-        gm_rows()
-    };
+    let mut rows = if is_mechadrum { mechadrum_rows(instrument) } else { gm_rows() };
     let hit = setlist.pattern(pattern).map(|held| held.hits().sounds());
     for sound in hit.unwrap_or_default() {
         if rows.iter().all(|row| row.sound != sound) {

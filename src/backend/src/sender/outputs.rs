@@ -85,22 +85,13 @@ impl Output {
     pub fn send_at(&mut self, data: &[u8], at: f64) {
         match self {
             Output::Recording { sent, scheduled } => {
-                let moment = if *scheduled {
-                    at.max(clock::now())
-                } else {
-                    clock::now()
-                };
+                let moment = if *scheduled { at.max(clock::now()) } else { clock::now() };
                 sent.push((moment, data.to_vec()));
             }
             Output::BuiltIn { first, shared } => built_in_note(*first, shared, data, at),
             Output::Fluid { shared } => {
                 let [status, first, second] = padded(data);
-                shared.send(Command::Midi {
-                    when: at - shared.delay,
-                    status,
-                    first,
-                    second,
-                });
+                shared.send(Command::Midi { when: at - shared.delay, status, first, second });
             }
             #[cfg(target_os = "macos")]
             Output::CoreMidi(port) => port.send_at(data, at),
@@ -118,15 +109,11 @@ impl Output {
             }
             Output::BuiltIn { first, shared } => {
                 let last = *first + INSTRUMENTS_PER_PORT - 1;
-                shared.send(Command::Forget {
-                    when: shared.forget_after(),
-                    first: *first,
-                    last,
-                });
+                shared.send(Command::Forget { when: shared.forget_after(), first: *first, last });
             }
-            Output::Fluid { shared } => shared.send(Command::ForgetMidi {
-                when: shared.forget_after(),
-            }),
+            Output::Fluid { shared } => {
+                shared.send(Command::ForgetMidi { when: shared.forget_after() });
+            }
             #[cfg(target_os = "macos")]
             Output::CoreMidi(port) => port.flush(),
             #[cfg(not(target_os = "macos"))]
@@ -136,11 +123,7 @@ impl Output {
 
     /// Close the port; a recording keeps only what was delivered, in the order of its moments.
     pub fn close(&mut self) {
-        if let Output::Recording {
-            sent,
-            scheduled: true,
-        } = self
-        {
+        if let Output::Recording { sent, scheduled: true } = self {
             let now = clock::now();
             sent.retain(|item| item.0 <= now);
             sent.sort_by(|first, second| first.0.total_cmp(&second.0));
@@ -183,22 +166,11 @@ fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
     let mut hit = None;
     if engine_kind == event::NOTE_ON {
         if let Ok(mut hits) = shared.hits.lock() {
-            let struck = Struck {
-                instrument,
-                pitch,
-                velocity,
-            };
+            let struck = Struck { instrument, pitch, velocity };
             hit = hits.hit(&struck, shared.rate);
         }
     }
-    shared.send(Command::Note {
-        when,
-        kind: engine_kind,
-        instrument,
-        pitch,
-        velocity,
-        hit,
-    });
+    shared.send(Command::Note { when, kind: engine_kind, instrument, pitch, velocity, hit });
 }
 
 /// A message's three bytes, a two-byte one, such as a program change, given a zero third.

@@ -26,15 +26,8 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 
 #[derive(Clone)]
 pub enum GeneratorRef {
-    Named {
-        section: &'static str,
-        name: String,
-    },
-    BuiltIn {
-        holder: GeneratorHolder,
-        kind: &'static str,
-        opener_crumbs: Vec<String>,
-    },
+    Named { section: &'static str, name: String },
+    BuiltIn { holder: GeneratorHolder, kind: &'static str, opener_crumbs: Vec<String> },
 }
 
 impl GeneratorRef {
@@ -49,9 +42,9 @@ impl GeneratorRef {
             GeneratorRef::Named { section, name } => {
                 document.setlist().generator(section, name).cloned()
             }
-            GeneratorRef::BuiltIn { holder, kind, .. } => holder
-                .built_in(document.song(), kind)
-                .or_else(|| GeneratorSettings::of_kind(kind)),
+            GeneratorRef::BuiltIn { holder, kind, .. } => {
+                holder.built_in(document.song(), kind).or_else(|| GeneratorSettings::of_kind(kind))
+            }
         }
     }
 
@@ -63,10 +56,7 @@ impl GeneratorRef {
     ) {
         let song = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
-            let mut edited = EditedSet {
-                setlist,
-                song: &song,
-            };
+            let mut edited = EditedSet { setlist, song: &song };
             self.change_in(&mut edited, change);
         });
     }
@@ -93,10 +83,9 @@ impl GeneratorRef {
 
     pub fn crumbs(&self, editor: &str) -> Vec<String> {
         let mut crumbs = match self {
-            GeneratorRef::Named { name, .. } => vec![
-                labels::Crumb::GENERATORS.to_string(),
-                item_crumb(name.as_str()),
-            ],
+            GeneratorRef::Named { name, .. } => {
+                vec![labels::Crumb::GENERATORS.to_string(), item_crumb(name.as_str())]
+            }
             GeneratorRef::BuiltIn { opener_crumbs, .. } => opener_crumbs.clone(),
         };
         crumbs.push(editor.to_string());
@@ -202,9 +191,7 @@ impl GeneratorRef {
 }
 
 fn kind_of_section(section: &str) -> Option<&'static str> {
-    let entry = GENERATOR_REGISTRY
-        .iter()
-        .find(|entry| entry.section == section)?;
+    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section)?;
     Some(entry.name)
 }
 
@@ -218,10 +205,7 @@ fn holder_display(app: &App, holder: &GeneratorHolder) -> HolderDisplay {
     match holder {
         GeneratorHolder::Track(TrackRef { name }) => HolderDisplay {
             word: SetSection::Tracks.shown_name().to_string(),
-            name: named(
-                labels::MSG_TRACK_CAPTION_NAME,
-                &[(fill::NAME, name.as_str().into())],
-            ),
+            name: named(labels::MSG_TRACK_CAPTION_NAME, &[(fill::NAME, name.as_str().into())]),
         },
         GeneratorHolder::Clip(clip) => {
             let track = &clip.track;
@@ -232,16 +216,12 @@ fn holder_display(app: &App, holder: &GeneratorHolder) -> HolderDisplay {
                 word: labels::MSG_CLIP_CAPTION_WORD.to_string(),
                 name: named(
                     labels::MSG_CLIP_CAPTION_NAME,
-                    &[
-                        (fill::SCENE, scene.as_str().into()),
-                        (fill::TRACK, track.as_str().into()),
-                    ],
+                    &[(fill::SCENE, scene.as_str().into()), (fill::TRACK, track.as_str().into())],
                 ),
             }
         }
-        GeneratorHolder::Scene(_) => HolderDisplay {
-            word: labels::MSG_SCENE_CAPTION_WORD.to_string(),
-            name: String::new(),
-        },
+        GeneratorHolder::Scene(_) => {
+            HolderDisplay { word: labels::MSG_SCENE_CAPTION_WORD.to_string(), name: String::new() }
+        }
     }
 }

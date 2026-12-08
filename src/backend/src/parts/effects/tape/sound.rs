@@ -47,11 +47,7 @@ impl Tape {
         };
         let moves = movement.wow > 0.0 || movement.flutter > 0.0;
         let hisses = of(names::HISS) > 0.0;
-        let sides = if is_on(spec, names::STEREO) {
-            TapeSides::Two
-        } else {
-            TapeSides::One
-        };
+        let sides = if is_on(spec, names::STEREO) { TapeSides::Two } else { TapeSides::One };
         let mut left = TapeSide::compiled(spec, rate);
         let mut right = TapeSide::compiled(spec, rate);
         if sides == TapeSides::Two {
@@ -63,11 +59,7 @@ impl Tape {
             right,
             transports: moves.then(|| Transports::new(&STUDIO_REEL, &movement, rate)),
             sides,
-            tail_seconds: if hisses {
-                TAIL_SECONDS
-            } else {
-                MOVEMENT_TAIL_SECONDS
-            },
+            tail_seconds: if hisses { TAIL_SECONDS } else { MOVEMENT_TAIL_SECONDS },
             rate,
         }
     }
@@ -119,17 +111,11 @@ impl Tape {
     pub fn process_sides(&mut self, input: Sides) -> TapeStereo {
         let left = self.left.process(input.left);
         let right = self.right.process(input.right);
-        let mut wet = Sides {
-            left: left.wet,
-            right: right.wet,
-        };
+        let mut wet = Sides { left: left.wet, right: right.wet };
         if let Some(transports) = self.transports.as_mut() {
             wet = transports.process_sides(wet);
         }
-        let dry = Sides {
-            left: left.dry,
-            right: right.dry,
-        };
+        let dry = Sides { left: left.dry, right: right.dry };
         TapeStereo { wet, dry }
     }
 }
@@ -226,10 +212,7 @@ mod tests {
         let (mut apart, hertz, half): (f64, f64, f64) = (0.0, 300.0, 0.5);
         for place in 0..SECOND {
             let sample = sine(hertz, half, place);
-            let out = tape.process_sides(Sides {
-                left: sample,
-                right: sample,
-            });
+            let out = tape.process_sides(Sides { left: sample, right: sample });
             apart = apart.max((out.wet.left - out.wet.right).abs());
         }
         let least = 0.001;

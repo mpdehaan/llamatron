@@ -31,19 +31,8 @@ const LEAST_SHARE_ON_CHORDS: f64 = 0.7;
 
 /// A line of a long note then a short last note, the long one on a step.
 fn line_with_long_note_on(step: i64) -> Vec<TuneNote> {
-    let last = TuneNote {
-        start: LONG,
-        length: eighths(1),
-        step,
-    };
-    vec![
-        TuneNote {
-            start: 0,
-            length: LONG,
-            step,
-        },
-        last,
-    ]
+    let last = TuneNote { start: LONG, length: eighths(1), step };
+    vec![TuneNote { start: 0, length: LONG, step }, last]
 }
 
 /// The next of some drawn steps, counted in a cell; the step on the chord once they run out.
@@ -56,26 +45,18 @@ fn next_draw(drawn: &Cell<usize>, draws: &[i64]) -> i64 {
 #[test]
 fn a_locked_line_keeps_the_draw_that_misses_least_and_a_floating_one_its_first() {
     let draws = [OFF_THE_CHORD, ON_THE_CHORD];
-    for (lock, expected) in [
-        (ChordLock::Locked, ON_THE_CHORD),
-        (ChordLock::Floating, OFF_THE_CHORD),
-    ] {
+    for (lock, expected) in
+        [(ChordLock::Locked, ON_THE_CHORD), (ChordLock::Floating, OFF_THE_CHORD)]
+    {
         let drawn = Cell::new(0);
         let line = lock.drawn(
             |line| long_notes_off_chords(line, &CHORDS),
             &mut MersenneTwister::new(Seed::Whole(SEED)),
             |_| line_with_long_note_on(next_draw(&drawn, &draws)),
         );
-        assert_eq!(
-            line.first().map(|note| note.step),
-            Some(expected),
-            "{lock:?}"
-        );
+        assert_eq!(line.first().map(|note| note.step), Some(expected), "{lock:?}");
     }
-    assert_eq!(
-        long_notes_off_chords(&line_with_long_note_on(OFF_THE_CHORD), &[IV]),
-        0
-    );
+    assert_eq!(long_notes_off_chords(&line_with_long_note_on(OFF_THE_CHORD), &[IV]), 0);
 }
 
 /// A song's eight-bar chorus tune and the chords of a chorus section at least as long.
@@ -98,12 +79,8 @@ fn long_notes_counted(chart: &Chart) -> (usize, usize) {
     };
     let mut counted = (0, 0);
     for line in 0..LINES {
-        let notes: Vec<TuneNote> = tune
-            .notes
-            .iter()
-            .filter(|note| note.start / LINE_TICKS == line)
-            .copied()
-            .collect();
+        let notes: Vec<TuneNote> =
+            tune.notes.iter().filter(|note| note.start / LINE_TICKS == line).copied().collect();
         let long = long_notes_of(&notes);
         let missed = long_notes_off_chords(&notes, chords);
         counted = (counted.0 + long - missed, counted.1 + long);
@@ -113,11 +90,7 @@ fn long_notes_counted(chart: &Chart) -> (usize, usize) {
 
 /// How many notes of a line but its last are a beat or longer.
 fn long_notes_of(notes: &[TuneNote]) -> usize {
-    notes
-        .iter()
-        .take(notes.len().saturating_sub(1))
-        .filter(|note| note.length >= A_BEAT)
-        .count()
+    notes.iter().take(notes.len().saturating_sub(1)).filter(|note| note.length >= A_BEAT).count()
 }
 
 #[test]

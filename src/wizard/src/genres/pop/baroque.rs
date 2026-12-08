@@ -88,23 +88,14 @@ static HARPSICHORD_FIGURES: KeysBandStyle = KeysBandStyle {
     ],
 };
 
-static MAJOR_VERSE: [Share<ChordLoop>; 3] = [
-    share(FALLING_BASS_VERSE, 55.0),
-    share(CIRCLE_VERSE, 25.0),
-    share(DOO_WOP_VERSE, 20.0),
-];
+static MAJOR_VERSE: [Share<ChordLoop>; 3] =
+    [share(FALLING_BASS_VERSE, 55.0), share(CIRCLE_VERSE, 25.0), share(DOO_WOP_VERSE, 20.0)];
 
-static MAJOR_CHORUS: [Share<ChordLoop>; 3] = [
-    share(FALLING_BASS_CHORUS, 55.0),
-    share(CIRCLE_CHORUS, 25.0),
-    share(DOO_WOP_CHORUS, 20.0),
-];
+static MAJOR_CHORUS: [Share<ChordLoop>; 3] =
+    [share(FALLING_BASS_CHORUS, 55.0), share(CIRCLE_CHORUS, 25.0), share(DOO_WOP_CHORUS, 20.0)];
 
-static MAJOR_BRIDGE: [Share<ChordLoop>; 3] = [
-    share(FALLING_BASS_BRIDGE, 55.0),
-    share(CIRCLE_BRIDGE, 25.0),
-    share(DOO_WOP_BRIDGE, 20.0),
-];
+static MAJOR_BRIDGE: [Share<ChordLoop>; 3] =
+    [share(FALLING_BASS_BRIDGE, 55.0), share(CIRCLE_BRIDGE, 25.0), share(DOO_WOP_BRIDGE, 20.0)];
 
 /// The retired template's "minor with a fall".
 static MINOR_VERSE: [Share<ChordLoop>; 1] = [share(&[I, VII, VI, V], 100.0)];
@@ -239,12 +230,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: BACKING_PIANO,
         player_type: PlayerType::Busy,
         octave: HARPSICHORD_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&BROKEN_QUARTERS),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&BROKEN_QUARTERS), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 3, 5, 6],
         accompaniment: Accompaniment::KeysBand(&HARPSICHORD_FIGURES),
     },
@@ -271,12 +257,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: ANSWERING_PLAYER,
         player_type: PlayerType::Melodic,
         octave: LEAD_OCTAVE,
-        ways: [
-            None,
-            Some(&ANSWER_AT_THE_END),
-            Some(&LITTLE_RUN_UP),
-            Some(&ANSWER_FALLING),
-        ],
+        ways: [None, Some(&ANSWER_AT_THE_END), Some(&LITTLE_RUN_UP), Some(&ANSWER_FALLING)],
         enters: [1, 3, 4, 6],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -287,12 +268,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_QUARTERS),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
         enters: [3, 4, 5, 6],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -332,10 +308,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static BAROQUE_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: BAROQUE,
-    tempo: TempoBand {
-        slowest: 92,
-        fastest: 108,
-    },
+    tempo: TempoBand { slowest: 92, fastest: 108 },
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

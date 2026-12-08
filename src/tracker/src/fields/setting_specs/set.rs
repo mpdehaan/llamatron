@@ -21,16 +21,10 @@ pub static SETTINGS: &[SettingSpec<TheSet>] = &[
     SettingSpec::hints(SetField::Title),
     SettingSpec::hints(SetField::Author),
     SettingSpec::hints(SetField::Description),
-    SettingSpec {
-        build_with: Some(notes_field),
-        ..SettingSpec::hints(SetField::Notes)
-    },
+    SettingSpec { build_with: Some(notes_field), ..SettingSpec::hints(SetField::Notes) },
     SettingSpec::hints(SetField::Protected),
     SettingSpec::hints(SetField::OctaveLabels),
-    SettingSpec {
-        build_with: Some(visualizer_field),
-        ..SettingSpec::hints(SetField::Visualizer)
-    },
+    SettingSpec { build_with: Some(visualizer_field), ..SettingSpec::hints(SetField::Visualizer) },
     SettingSpec {
         build_with: Some(hidden_visualizers_field),
         ..SettingSpec::hints(SetField::HiddenVisualizers)
@@ -51,11 +45,7 @@ fn open_notes(app: &mut App) {
 fn notes_field(app: &App, _set: &TheSet) -> Field {
     let notes = app.document.setlist().notes().unwrap_or_default();
     let first = notes.split(characters::NEWLINE).next().unwrap_or("").trim();
-    let shown = if first.is_empty() {
-        marks::MSG_NONE_SHOWN
-    } else {
-        first
-    };
+    let shown = if first.is_empty() { marks::MSG_NONE_SHOWN } else { first };
     Field::opener(label_of(SetField::Notes), shown).on_open(open_notes)
 }
 
@@ -77,10 +67,7 @@ fn visualizer_field(app: &App, _set: &TheSet) -> Field {
     let first = marks::MSG_NONE_SHOWN;
     let mut choices = vec![first.to_string()];
     let mut names = vec![first.to_string()];
-    for name in facts_of(app, SetField::Visualizer)
-        .choice_values()
-        .unwrap_or_default()
-    {
+    for name in facts_of(app, SetField::Visualizer).choice_values().unwrap_or_default() {
         names.push(mode_name(&name));
         choices.push(name);
     }
@@ -93,25 +80,17 @@ fn visualizer_field(app: &App, _set: &TheSet) -> Field {
         leaves_out: Some(first),
         ..ChoiceField::default()
     };
-    Field::choice(made)
-        .on_change(change_visualizer)
-        .on_clear(clear_visualizer)
+    Field::choice(made).on_change(change_visualizer).on_clear(clear_visualizer)
 }
 
 fn hidden_visualizers_question(app: &App) -> Question {
-    let options = facts_of(app, SetField::HiddenVisualizers)
-        .choice_values()
-        .unwrap_or_default();
+    let options = facts_of(app, SetField::HiddenVisualizers).choice_values().unwrap_or_default();
     let names = options.iter().map(|name| mode_name(name)).collect();
     Question::Many {
         title: label_of(SetField::HiddenVisualizers).to_string(),
         options,
         names,
-        picked: app
-            .document
-            .setlist()
-            .hidden_visualizers()
-            .unwrap_or_default(),
+        picked: app.document.setlist().hidden_visualizers().unwrap_or_default(),
     }
 }
 
@@ -125,11 +104,7 @@ fn change_hidden_visualizers(app: &mut App, change: &Edit) {
 }
 
 fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
-    let hidden = app
-        .document
-        .setlist()
-        .hidden_visualizers()
-        .unwrap_or_default();
+    let hidden = app.document.setlist().hidden_visualizers().unwrap_or_default();
     let mut names = Vec::new();
     for name in &hidden {
         names.push(mode_name(name));

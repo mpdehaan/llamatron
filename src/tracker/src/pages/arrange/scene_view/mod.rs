@@ -122,10 +122,7 @@ enum SceneRollRow {
 }
 
 fn drum_lane(pitch: i64) -> usize {
-    DRUM_LANES
-        .iter()
-        .find(|(found, _)| *found == pitch)
-        .map_or(OTHER_LANE, |(_, lane)| *lane)
+    DRUM_LANES.iter().find(|(found, _)| *found == pitch).map_or(OTHER_LANE, |(_, lane)| *lane)
 }
 
 fn row_of(note: &SceneNote) -> SceneRollRow {
@@ -253,9 +250,7 @@ impl SceneView {
         let bar = self
             .notes(app)
             .ok()
-            .map_or(COLUMNS_PER_WHOLE as i64, |notes| {
-                sixteenth(notes.bar).max(1)
-            });
+            .map_or(COLUMNS_PER_WHOLE as i64, |notes| sixteenth(notes.bar).max(1));
         if step == Step::Forward {
             self.column = ((self.column / bar + 1) * bar).min(self.columns(app) - 1);
         } else {
@@ -322,23 +317,16 @@ impl SceneView {
     }
 
     fn lanes(&self, app: &App) -> Vec<SceneRollRow> {
-        let drums = self
-            .notes(app)
-            .ok()
-            .is_some_and(|notes| notes.notes.iter().any(|note| note.drum));
+        let drums =
+            self.notes(app).ok().is_some_and(|notes| notes.notes.iter().any(|note| note.drum));
         if !drums {
             return Vec::new();
         }
-        (0..visualizers::MSG_PIANO_ROLL_DRUM_LANES.len())
-            .rev()
-            .map(SceneRollRow::Lane)
-            .collect()
+        (0..visualizers::MSG_PIANO_ROLL_DRUM_LANES.len()).rev().map(SceneRollRow::Lane).collect()
     }
 
     fn columns(&self, app: &App) -> i64 {
-        self.notes(app)
-            .ok()
-            .map_or(1, |notes| sixteenth(notes.length).max(1))
+        self.notes(app).ok().map_or(1, |notes| sixteenth(notes.length).max(1))
     }
 
     fn place_cursor(&mut self, app: &App) {
@@ -360,10 +348,8 @@ impl SceneView {
     }
 
     fn roll_size(&self, view: Size) -> RollSize {
-        let body_height = view
-            .height
-            .saturating_sub(LINES_ABOVE + LINES_BELOW)
-            .max(CHORD_LINES + 1);
+        let body_height =
+            view.height.saturating_sub(LINES_ABOVE + LINES_BELOW).max(CHORD_LINES + 1);
         RollSize {
             columns: ((body_width(view.width) - LABEL_COLUMNS) / self.zoom).max(1) as i64,
             rows: body_height.saturating_sub(CHORD_LINES).max(1),

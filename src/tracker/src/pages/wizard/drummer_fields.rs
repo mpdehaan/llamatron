@@ -77,11 +77,7 @@ impl<T: Copy + PartialEq + 'static> DrummerPick<T> {
     fn choose(self, state: &SharedState, edit: &Edit) {
         let Edit::Choice(chosen) = edit else { return };
         let name = self.name;
-        let picked = self
-            .values
-            .iter()
-            .copied()
-            .find(|value| name(*value) == *chosen);
+        let picked = self.values.iter().copied().find(|value| name(*value) == *chosen);
         state.borrow_mut().set_drummer(self.keep, picked);
     }
 
@@ -93,17 +89,9 @@ impl<T: Copy + PartialEq + 'static> DrummerPick<T> {
 
 impl<T: Copy + PartialEq + 'static> DrummerSetting<T> {
     fn field(self, state: &SharedState) -> Field {
-        let pick = DrummerPick {
-            values: self.values,
-            name: self.name,
-            keep: self.keep,
-        };
+        let pick = DrummerPick { values: self.values, name: self.name, keep: self.keep };
         let name = self.name;
-        let named_values = self
-            .values
-            .iter()
-            .map(|value| (name(*value), name(*value)))
-            .collect();
+        let named_values = self.values.iter().map(|value| (name(*value), name(*value))).collect();
         let changed = state.clone();
         let cleared = state.clone();
         MarkedChoice {

@@ -82,15 +82,8 @@ impl Header<'_> {
             names: self.set,
             mark: self.save_mark,
         };
-        let second = HeaderLine {
-            left: "",
-            names: self.song,
-            mark: self.length,
-        };
-        let mut lines = vec![
-            first.line(width, names_start),
-            second.line(width, names_start),
-        ];
+        let second = HeaderLine { left: "", names: self.song, mark: self.length };
+        let mut lines = vec![first.line(width, names_start), second.line(width, names_start)];
         let Some(stripe) = &self.stripe else {
             lines.push(Text::plain(&Frame::new(Weight::Heavy).run(width)));
             return lines;
@@ -106,10 +99,8 @@ impl Header<'_> {
 fn stripe_line(stripe: &Stripe<'_>, width: usize) -> Text {
     let caption = fit(stripe.caption, width.saturating_sub(CAPTION_SPACES).max(1));
     let caption = caption.trim_end();
-    let line: String = format!("{:<width$}", format!(" {caption}"), width = width)
-        .chars()
-        .take(width)
-        .collect();
+    let line: String =
+        format!("{:<width$}", format!(" {caption}"), width = width).chars().take(width).collect();
     let (red, green, blue) = themes::caption_color(stripe.theme);
     let style = RichStyle::parse(&RichStyle::words_of(&[
         style_names::BOLD,
@@ -127,10 +118,7 @@ mod tests {
 
     #[test]
     fn a_header_holds_its_names_and_marks_within_the_screen() {
-        let size = Size {
-            width: SMALL_WIDTH,
-            height: SMALL_HEIGHT,
-        };
+        let size = Size { width: SMALL_WIDTH, height: SMALL_HEIGHT };
         let header = Header {
             set: "set: first.yml",
             song: "song: verse",
@@ -142,10 +130,7 @@ mod tests {
         let unthemed = false;
         assert_eq!(lines.len(), Header::height(unthemed, size.height));
         assert!(lines.iter().all(|line| line.cell_len() <= size.width));
-        assert!(lines[0]
-            .text()
-            .trim_start()
-            .starts_with(file_format::OctaveLabels::LLAMATRON));
+        assert!(lines[0].text().trim_start().starts_with(file_format::OctaveLabels::LLAMATRON));
         assert!(lines[0].text().contains(header.set));
         assert!(lines[0].text().contains(header.save_mark));
         assert!(lines[1].text().contains(header.song));

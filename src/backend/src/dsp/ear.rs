@@ -7,10 +7,7 @@ use super::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use super::flushed;
 use super::one_pole::OnePoleHighpass;
 
-const TREBLE: ShelfCorners = ShelfCorners {
-    zero_hertz: 1_000.0,
-    pole_hertz: 1_600.0,
-};
+const TREBLE: ShelfCorners = ShelfCorners { zero_hertz: 1_000.0, pole_hertz: 1_600.0 };
 const BASS_HERTZ: f64 = 90.0;
 
 pub struct Ear {
@@ -77,9 +74,7 @@ impl LoudnessMatch {
         self.before.hear(before, self.share);
         self.after.hear(after, self.share);
         if self.before.power > LEAST_FOLLOWED_POWER && self.after.power > LEAST_FOLLOWED_POWER {
-            let wanted = (self.before.power / self.after.power)
-                .sqrt()
-                .min(self.most_gain);
+            let wanted = (self.before.power / self.after.power).sqrt().min(self.most_gain);
             self.gain = match self.gain_share {
                 Some(share) => self.gain * (wanted / self.gain).powf(share),
                 None => wanted,

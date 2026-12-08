@@ -43,10 +43,7 @@ pub(super) fn snare(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let count = length(decay, rate);
     let mut rattle: Vec<f64> = (0..count).map(|_| noise.normal()).collect();
     let rattle_hertz = SNARE_RATTLE_LOWEST_HERTZ + SNARE_RATTLE_COLOR_HERTZ * strike.color;
-    dsp::filtered(
-        &mut [Biquad::high_pass(rattle_hertz, BUTTERWORTH_Q, rate)],
-        &mut rattle,
-    );
+    dsp::filtered(&mut [Biquad::high_pass(rattle_hertz, BUTTERWORTH_Q, rate)], &mut rattle);
     let (mut first, mut second) = (Phase::new(rate), Phase::new(rate));
     let mut body: Vec<f64> = rattle
         .iter()
@@ -56,11 +53,8 @@ pub(super) fn snare(strike: &Strike, noise: &mut Random) -> Vec<f64> {
             let bump = 1.0 + strike.sweep * (-t / SNARE_BUMP_SECONDS).exp();
             let tones = (triangle(first.next(f1 * bump)) + triangle(second.next(f2 * bump)))
                 * (-T60 * t / (SNARE_TONES_DECAY * decay)).exp();
-            let snap = if t < SNARE_SNAP_SECONDS {
-                SNARE_SNAP_BOOST
-            } else {
-                1.0
-            } * (-T60 * t / decay).exp();
+            let snap = if t < SNARE_SNAP_SECONDS { SNARE_SNAP_BOOST } else { 1.0 }
+                * (-T60 * t / decay).exp();
             tones * (1.0 - strike.shape) * SNARE_TONES_LEVEL
                 + rattled
                     * snap

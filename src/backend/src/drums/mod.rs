@@ -96,11 +96,7 @@ pub type Build = fn(&Strike, &mut Random) -> Vec<f64>;
 
 /// Every drum machine, by the name a spec gives it, the file that holds it, and how it renders a hit.
 pub static REGISTRY: &[Entry<Build>] = &[
-    Entry {
-        name: spec::KICK,
-        file: "kick.rs",
-        build: |strike, noise| kick::kick(strike, noise),
-    },
+    Entry { name: spec::KICK, file: "kick.rs", build: |strike, noise| kick::kick(strike, noise) },
     Entry {
         name: spec::HARD_KICK,
         file: "hard_kick.rs",
@@ -116,21 +112,9 @@ pub static REGISTRY: &[Entry<Build>] = &[
         file: "snare.rs",
         build: |strike, noise| snare::snare(strike, noise),
     },
-    Entry {
-        name: spec::CLAP,
-        file: "clap.rs",
-        build: |strike, noise| clap::clap(strike, noise),
-    },
-    Entry {
-        name: spec::RIM,
-        file: "rim.rs",
-        build: |strike, _noise| rim::rim(strike),
-    },
-    Entry {
-        name: spec::HATS,
-        file: "hats.rs",
-        build: |strike, noise| hats::hats(strike, noise),
-    },
+    Entry { name: spec::CLAP, file: "clap.rs", build: |strike, noise| clap::clap(strike, noise) },
+    Entry { name: spec::RIM, file: "rim.rs", build: |strike, _noise| rim::rim(strike) },
+    Entry { name: spec::HATS, file: "hats.rs", build: |strike, noise| hats::hats(strike, noise) },
     Entry {
         name: spec::COWBELL,
         file: "cowbell.rs",
@@ -187,13 +171,7 @@ pub struct DrumNote<'a> {
 
 /// One hit of a drum note; a machine no registry holds plays nothing, as every registry's name that builds nothing.
 pub fn render_hit(note: &DrumNote<'_>) -> Hit {
-    let DrumNote {
-        machine,
-        knobs,
-        pitch,
-        velocity,
-        rate,
-    } = *note;
+    let DrumNote { machine, knobs, pitch, velocity, rate } = *note;
     let knob = |place: usize| knobs.get(place).copied().unwrap_or(MIDDLE_KNOB) / MAX_CC_VALUE;
     let strike = Strike {
         pitch: knob(PITCH_KNOB),
@@ -205,10 +183,7 @@ pub fn render_hit(note: &DrumNote<'_>) -> Hit {
         hardness: velocity / MAX_VELOCITY,
         rate,
     };
-    let whole: Vec<String> = knobs
-        .iter()
-        .map(|knob| format!("{}", *knob as i64))
-        .collect();
+    let whole: Vec<String> = knobs.iter().map(|knob| format!("{}", *knob as i64)).collect();
     let seed = dsp::crc32(format!("{machine}:{}:{pitch}:{velocity}", whole.join(",")).as_bytes());
     let mut noise = Random::new(seed as u64);
     let Some(entry) = registry::entry(REGISTRY, machine) else {
@@ -220,14 +195,9 @@ pub fn render_hit(note: &DrumNote<'_>) -> Hit {
 
 /// A hit high-passed against DC, faded where it falls silent, at its peak gain.
 fn finished(mut hit: Vec<f64>, rate: f64) -> Vec<f32> {
-    dsp::filtered(
-        &mut [Biquad::high_pass(DC_BLOCK_HZ, BUTTERWORTH_Q, rate)],
-        &mut hit,
-    );
-    let loudest = hit
-        .iter()
-        .fold(0.0_f64, |most, sample| most.max(sample.abs()))
-        .max(SMALLEST_PEAK);
+    dsp::filtered(&mut [Biquad::high_pass(DC_BLOCK_HZ, BUTTERWORTH_Q, rate)], &mut hit);
+    let loudest =
+        hit.iter().fold(0.0_f64, |most, sample| most.max(sample.abs())).max(SMALLEST_PEAK);
     let floor = DECIBEL_BASE.powf(SILENT_DB / DECIBELS_A_DECADE) * loudest;
     let end = hit
         .iter()
@@ -240,14 +210,8 @@ fn finished(mut hit: Vec<f64>, rate: f64) -> Vec<f32> {
         hit[end - fade + place] *=
             1.0 - place as f64 / (fade.max(FEWEST_SPREAD_SAMPLES) - 1) as f64;
     }
-    let peak = hit
-        .iter()
-        .fold(0.0_f64, |most, sample| most.max(sample.abs()));
-    let gain = if peak > 0.0 {
-        DECIBEL_BASE.powf(PEAK_DB / DECIBELS_A_DECADE) / peak
-    } else {
-        0.0
-    };
+    let peak = hit.iter().fold(0.0_f64, |most, sample| most.max(sample.abs()));
+    let gain = if peak > 0.0 { DECIBEL_BASE.powf(PEAK_DB / DECIBELS_A_DECADE) / peak } else { 0.0 };
     hit.iter().map(|sample| (sample * gain) as f32).collect()
 }
 
@@ -295,14 +259,7 @@ fn click(body: &mut [f64], rate: f64, level: f64) {
             * HALF
             * (1.0 + (PI * place as f64 / (width.max(FEWEST_SPREAD_SAMPLES) - 1) as f64).cos());
     }
-    dsp::filtered(
-        &mut [Biquad::high_pass(
-            CLICK_HIGH_PASS_HERTZ,
-            BUTTERWORTH_Q,
-            rate,
-        )],
-        &mut click,
-    );
+    dsp::filtered(&mut [Biquad::high_pass(CLICK_HIGH_PASS_HERTZ, BUTTERWORTH_Q, rate)], &mut click);
     for (sample, added) in body.iter_mut().zip(click) {
         *sample += added;
     }
@@ -350,15 +307,10 @@ mod tests {
                 rate,
             });
             assert!(hit.len() > shortest_hit, "{machine}");
-            let peak = hit
-                .iter()
-                .fold(0.0_f32, |most, sample| most.max(sample.abs()));
+            let peak = hit.iter().fold(0.0_f32, |most, sample| most.max(sample.abs()));
             assert!(hit.iter().all(|sample| sample.is_finite()), "{machine}");
             let (minus_three_decibels, tolerance) = (0.7079, 0.01);
-            assert!(
-                (peak - minus_three_decibels).abs() < tolerance,
-                "{machine} {peak}"
-            );
+            assert!((peak - minus_three_decibels).abs() < tolerance, "{machine} {peak}");
         }
     }
 
@@ -367,13 +319,7 @@ mod tests {
         let (rate, velocity) = (48000.0, 100.0);
         let mut knobs = [MIDDLE_KNOB; SWEEP_KNOB + 1];
         knobs[place] = knob;
-        render_hit(&DrumNote {
-            machine,
-            knobs: &knobs,
-            pitch: MIDDLE_C,
-            velocity,
-            rate,
-        })
+        render_hit(&DrumNote { machine, knobs: &knobs, pitch: MIDDLE_C, velocity, rate })
     }
 
     /// The loudest sample of a hit between two moments.
@@ -411,9 +357,7 @@ mod tests {
         let wide = 0.003;
         let levels = bursts.map(|start| loudest(&hit, start * spaced, start * spaced + wide));
         let gaps = [0.0065, 0.0185, 0.0285];
-        let quietest_burst = levels
-            .iter()
-            .fold(1.0_f32, |least, level| least.min(*level));
+        let quietest_burst = levels.iter().fold(1.0_f32, |least, level| least.min(*level));
         for gap in gaps {
             let between = loudest(&hit, gap, gap + wide / 2.0);
             assert!(between < quietest_burst, "{between} in a gap, {levels:?}");
@@ -454,9 +398,6 @@ mod tests {
                 DECIBELS_A_DECADE * (level(fundamental * harmonic) / level(fundamental)).log10();
             assert!(below < quietest_db, "harmonic {harmonic} at {below} dB");
         }
-        assert!(
-            hit.len() as f64 / rate > 1.0,
-            "a long Decay rings over a second"
-        );
+        assert!(hit.len() as f64 / rate > 1.0, "a long Decay rings over a second");
     }
 }

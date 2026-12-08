@@ -27,11 +27,8 @@ impl Control for ListItemControl {
     fn lines(&self, row: &Field, _options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
         let focus = Focus::of(drawing.is_selected, self.is_chosen);
         let mut line = chosen_mark(focus);
-        let name_style = if self.is_chosen {
-            style_of(Role::Cursor)
-        } else {
-            label_style(drawing.is_selected)
-        };
+        let name_style =
+            if self.is_chosen { style_of(Role::Cursor) } else { label_style(drawing.is_selected) };
         line.append(row.value(), name_style);
         vec![line]
     }
@@ -55,20 +52,10 @@ mod tests {
 
     fn drawn(is_chosen: bool, is_selected: bool) -> String {
         let name = "Open hat";
-        let control = ListItemControl {
-            is_chosen,
-            title: String::new(),
-        };
+        let control = ListItemControl { is_chosen, title: String::new() };
         let field = Field::of_control(name, name, control);
-        let options = DrawOptions {
-            cell: 0,
-            open: &|_| false,
-        };
-        let drawing = RowDrawing {
-            is_selected,
-            label_width: 0,
-            width: 0,
-        };
+        let options = DrawOptions { cell: 0, open: &|_| false };
+        let drawing = RowDrawing { is_selected, label_width: 0, width: 0 };
         field.control.lines(&field, &options, drawing)[0].text()
     }
 

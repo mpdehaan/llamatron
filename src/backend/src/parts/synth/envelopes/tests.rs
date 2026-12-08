@@ -11,26 +11,9 @@ fn an_envelope_set_off_holds_at_nothing() {
     let off = compiled(&spec, 0.0);
     let mut state = EnvelopeState::default();
     let (held, released) = (0.3, 0.5);
+    assert_eq!(off.level(&mut state, NoteTime { age: held, released: None }, None), 0.0);
     assert_eq!(
-        off.level(
-            &mut state,
-            NoteTime {
-                age: held,
-                released: None
-            },
-            None
-        ),
-        0.0
-    );
-    assert_eq!(
-        off.level(
-            &mut state,
-            NoteTime {
-                age: released + held,
-                released: Some(released)
-            },
-            None
-        ),
+        off.level(&mut state, NoteTime { age: released + held, released: Some(released) }, None),
         0.0
     );
 }
@@ -77,10 +60,7 @@ fn every_envelope_is_snappy_without_clicking() {
         let mut last = 0.0;
         for sample in 0..(heard * rate) as usize {
             let age = sample as f64 / rate;
-            let note = NoteTime {
-                age,
-                released: Some(released),
-            };
+            let note = NoteTime { age, released: Some(released) };
             let level = part.level(&mut state, note, None);
             assert!(
                 (level - last).abs() <= most_step,
@@ -100,20 +80,10 @@ fn every_envelope_is_snappy_without_clicking() {
     );
     let mut state = EnvelopeState::default();
     let at = |age: f64, state: &mut EnvelopeState| {
-        adsr.level(
-            state,
-            NoteTime {
-                age,
-                released: Some(released),
-            },
-            None,
-        )
+        adsr.level(state, NoteTime { age, released: Some(released) }, None)
     };
     let (a_millisecond, three_milliseconds, near_top, near_silent) = (0.001, 0.003, 0.99, 0.01);
-    assert!(
-        at(a_millisecond, &mut state) > near_top,
-        "at its top within a millisecond"
-    );
+    assert!(at(a_millisecond, &mut state) > near_top, "at its top within a millisecond");
     assert!(
         at(released + three_milliseconds, &mut state) < near_silent,
         "silent within three milliseconds of its release"
@@ -156,10 +126,7 @@ fn snappiest_settings() -> Vec<Value> {
             (spec::SOFT_ATTACK, 0.0.into()),
             (spec::AMP_DECAY, 0.0.into()),
         ]),
-        spec(&[
-            (spec::TYPE, spec::CHIP_STEPS.into()),
-            (spec::START_LEVEL, CHIP_TOP_LEVEL.into()),
-        ]),
+        spec(&[(spec::TYPE, spec::CHIP_STEPS.into()), (spec::START_LEVEL, CHIP_TOP_LEVEL.into())]),
         spec(&[(spec::TYPE, spec::CHIP_FALL.into())]),
     ]
 }
@@ -187,12 +154,7 @@ fn a_chip_fall_ends_once_and_loops_for_ever() {
 }
 
 fn spec(pairs: &[(&str, Value)]) -> Value {
-    Value::Map(
-        pairs
-            .iter()
-            .map(|(key, value)| (Value::from(*key), value.clone()))
-            .collect(),
-    )
+    Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect())
 }
 
 fn play(part: &EnvelopePart, released: Option<f64>, seconds: f64) -> (Vec<f64>, bool) {
@@ -201,10 +163,7 @@ fn play(part: &EnvelopePart, released: Option<f64>, seconds: f64) -> (Vec<f64>, 
         .map(|ms| {
             part.level(
                 &mut state,
-                NoteTime {
-                    age: ms as f64 / MILLISECONDS_A_SECOND,
-                    released,
-                },
+                NoteTime { age: ms as f64 / MILLISECONDS_A_SECOND, released },
                 None,
             )
         })
@@ -272,14 +231,7 @@ fn a_struck_vactrol_peaks_and_falls_to_a_tenth_by_its_fall_time() {
         let mut memory = EnvelopeMemory::default();
         let (mut state, _, _) = part.start(&mut memory, 1.0, 0.0);
         let level_at = |state: &mut EnvelopeState, age: f64| {
-            part.level(
-                state,
-                NoteTime {
-                    age,
-                    released: None,
-                },
-                None,
-            )
+            part.level(state, NoteTime { age, released: None }, None)
         };
         let peak = level_at(&mut state, strike);
         (peak, level_at(&mut state, strike + fall) / peak)
@@ -293,10 +245,7 @@ fn a_struck_vactrol_peaks_and_falls_to_a_tenth_by_its_fall_time() {
     }
     let (peak, _) = at_fall(short_strike);
     let near_full = 0.05;
-    assert!(
-        (peak - 1.0).abs() < near_full,
-        "a full strike peaks near full: {peak}"
-    );
+    assert!((peak - 1.0).abs() < near_full, "a full strike peaks near full: {peak}");
 }
 
 /// A cell played hard tires: after a run of held notes it rises more slowly than when rested, and a minute and more of
@@ -323,16 +272,10 @@ fn a_vactrol_played_hard_rises_more_slowly_and_recovers_at_rest() {
         memory.note_released(began, began + held);
     }
     let (slower, as_fast) = (1.5, 1.05);
-    assert!(
-        tired.rise > rested.rise * slower,
-        "a tired cell rises more slowly"
-    );
+    assert!(tired.rise > rested.rise * slower, "a tired cell rises more slowly");
     let long_rest = 600.0;
     let (recovered, _, _) = part.start(&mut memory, 1.0, notes as f64 * apart + held + long_rest);
-    assert!(
-        recovered.rise < rested.rise * as_fast,
-        "a rested cell rises as fast as before"
-    );
+    assert!(recovered.rise < rested.rise * as_fast, "a rested cell rises as fast as before");
 }
 
 /// An AR rises over its attack and falls over its release at once, held or not, and ends; an ASR holds full while
@@ -384,10 +327,7 @@ fn an_accented_acid_note_swells_above_an_unaccented_one() {
             .map(|ms| {
                 part.level(
                     &mut state,
-                    NoteTime {
-                        age: ms as f64 / MILLISECONDS_A_SECOND,
-                        released: None,
-                    },
+                    NoteTime { age: ms as f64 / MILLISECONDS_A_SECOND, released: None },
                     None,
                 )
             })

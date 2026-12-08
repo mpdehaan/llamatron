@@ -83,11 +83,7 @@ impl InstrumentEditor {
         wiring: &mut Wiring,
     ) -> Field {
         let label = named(setting.label, &[(fill::NUMBER, slot.number.into())]);
-        let shown = SlotSetting {
-            setting,
-            label: &label,
-            sound,
-        };
+        let shown = SlotSetting { setting, label: &label, sound };
         let field = Self::described_field(&shown, slot, wiring);
         match setting.shown {
             Some(shown) => field.with_label_override(shown),
@@ -97,23 +93,13 @@ impl InstrumentEditor {
 
     fn row_field(row: &Row, sound: &Sound, slot: Slot, wiring: &mut Wiring) -> Field {
         let placed = |label: &str| {
-            named(
-                label,
-                &[
-                    (fill::NUMBER, slot.number.into()),
-                    (fill::TAP, row.place.into()),
-                ],
-            )
+            named(label, &[(fill::NUMBER, slot.number.into()), (fill::TAP, row.place.into())])
         };
         let mut cells = Vec::new();
         for cell in row.cells {
             let (setting, width) = Self::cell_setting(cell, sound, slot);
             let label = placed(setting.label);
-            let shown = SlotSetting {
-                setting,
-                label: &label,
-                sound,
-            };
+            let shown = SlotSetting { setting, label: &label, sound };
             let field = Self::described_field(&shown, slot, wiring);
             cells.push(field.pad_value(width));
         }
@@ -124,13 +110,7 @@ impl InstrumentEditor {
     fn cell_setting<'a>(cell: &'a Cell, sound: &Sound, slot: Slot) -> (&'a Setting, usize) {
         match cell {
             Cell::Setting(setting) => (setting, 0),
-            Cell::Either {
-                when,
-                then,
-                then_width,
-                otherwise,
-                otherwise_width,
-            } => {
+            Cell::Either { when, then, then_width, otherwise, otherwise_width } => {
                 if slot.holds(when, sound) {
                     (then, *then_width)
                 } else {
@@ -141,28 +121,15 @@ impl InstrumentEditor {
     }
 
     fn described_field(shown: &SlotSetting<'_>, slot: Slot, wiring: &mut Wiring) -> Field {
-        let SlotSetting {
-            setting,
-            label,
-            sound,
-        } = *shown;
+        let SlotSetting { setting, label, sound } = *shown;
         let value = slot.value(sound, setting.key);
         let write = Write::Item(slot.list, slot.number, setting.key);
         if let Control::Rate { speed } = setting.control {
             let speed = text(&slot.value(sound, speed));
-            let rate = RateDisplay {
-                label,
-                value: &value,
-                speed: &speed,
-            };
+            let rate = RateDisplay { label, value: &value, speed: &speed };
             return wiring.connected(write, Self::rate_field(&rate));
         }
-        let place = ControlContext {
-            setting,
-            label,
-            value: &value,
-            write,
-        };
+        let place = ControlContext { setting, label, value: &value, write };
         Self::control_field(&place, wiring)
     }
 }

@@ -20,9 +20,7 @@ const EIGHTHS_IN_A_BEAT: usize = 2;
 const LEAST_PUNK_SHARE: f64 = 0.35;
 
 fn charts_of(subgenre: &'static Subgenre) -> Vec<Chart> {
-    SEEDS
-        .map(|seed| Chart::write(&Choices::new(subgenre, seed)))
-        .collect()
+    SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))).collect()
 }
 
 fn peak_of(notes: &[TuneNote]) -> i64 {
@@ -30,10 +28,7 @@ fn peak_of(notes: &[TuneNote]) -> i64 {
 }
 
 fn has_a_pre_chorus(chart: &Chart) -> bool {
-    chart
-        .sections
-        .iter()
-        .any(|section| section.part == Part::PreChorus)
+    chart.sections.iter().any(|section| section.part == Part::PreChorus)
 }
 
 /// The highest step of a song's verse before its hand-off, and the verse's ceiling under its chorus by the subgenre's
@@ -48,21 +43,14 @@ fn verse_height(subgenre: &Subgenre, chart: &Chart) -> Option<(i64, i64)> {
 
 /// Every song's verse heights in a subgenre, as `verse_height` gives them.
 fn verse_heights(subgenre: &'static Subgenre) -> Vec<(i64, i64)> {
-    charts_of(subgenre)
-        .iter()
-        .filter_map(|chart| verse_height(subgenre, chart))
-        .collect()
+    charts_of(subgenre).iter().filter_map(|chart| verse_height(subgenre, chart)).collect()
 }
 
 #[test]
 fn a_verse_stays_as_far_under_its_chorus_as_the_height_says() {
     for subgenre in SUBGENRES {
         for (highest, ceiling) in verse_heights(subgenre) {
-            assert!(
-                highest <= ceiling,
-                "{}: {highest} over {ceiling}",
-                subgenre.name
-            );
+            assert!(highest <= ceiling, "{}: {highest} over {ceiling}", subgenre.name);
         }
     }
 }
@@ -93,20 +81,11 @@ fn a_style_whose_pre_chorus_is_never_has_none() {
 #[test]
 fn a_style_whose_pre_chorus_comes_often_has_one_in_many_songs() {
     let punk = presets_of(ROCK, PUNK).expect("the wizard writes punk");
-    let with_a_chorus: Vec<Chart> = charts_of(punk)
-        .into_iter()
-        .filter(|chart| chart.kind.has_chorus())
-        .collect();
-    let with_one = with_a_chorus
-        .iter()
-        .filter(|chart| has_a_pre_chorus(chart))
-        .count();
+    let with_a_chorus: Vec<Chart> =
+        charts_of(punk).into_iter().filter(|chart| chart.kind.has_chorus()).collect();
+    let with_one = with_a_chorus.iter().filter(|chart| has_a_pre_chorus(chart)).count();
     let share = with_one as f64 / with_a_chorus.len().max(1) as f64;
-    assert!(
-        share >= LEAST_PUNK_SHARE,
-        "{with_one} of {}",
-        with_a_chorus.len()
-    );
+    assert!(share >= LEAST_PUNK_SHARE, "{with_one} of {}", with_a_chorus.len());
 }
 
 /// The share of a subgenre's hooks' notes, over every seed, that are a beat or longer.
@@ -116,10 +95,7 @@ fn long_note_share(subgenre: &'static Subgenre) -> f64 {
         .filter_map(|chart| chart.chorus.map(|tune| tune.hook))
         .flatten()
         .collect();
-    let long = hooks
-        .iter()
-        .filter(|note| note.length >= eighths(EIGHTHS_IN_A_BEAT))
-        .count();
+    let long = hooks.iter().filter(|note| note.length >= eighths(EIGHTHS_IN_A_BEAT)).count();
     long as f64 / hooks.len().max(1) as f64
 }
 

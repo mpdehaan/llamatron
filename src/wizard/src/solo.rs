@@ -69,13 +69,8 @@ const CLIMB_SHARE: (usize, usize) = (3, 8);
 /// and Norgaard 2014: a solo is built from a vocabulary of short figures, varied): a turn around a note; a leap up
 /// answered by steps back (von Hippel and Huron 2000); a note said twice before a step up; a three-note cell that
 /// crosses the beat; a rise by step then a skip and a step back.
-const MOTIFS: [&[i64]; 5] = [
-    &[1, -1, -1, 1],
-    &[3, -1, -1],
-    &[0, 1, 0, 1],
-    &[2, -1, 1],
-    &[1, 1, 2, -1],
-];
+const MOTIFS: [&[i64]; 5] =
+    [&[1, -1, -1, 1], &[3, -1, -1], &[0, 1, 0, 1], &[2, -1, 1], &[1, 1, 2, -1]];
 /// The draws' shares of a phrase taking its motif as it stands, or turned upside down, the rest its first half twice.
 const AS_IT_STANDS: f64 = 0.5;
 const INVERTED: f64 = 0.75;
@@ -139,9 +134,8 @@ fn stages_of(bars: usize) -> Vec<(Stage, usize, usize)> {
     let lengths = [quarter, quarter, climb];
     let mut stages = Vec::new();
     let mut start = 0;
-    for (stage, length) in [Stage::Statement, Stage::Development, Stage::Climb]
-        .into_iter()
-        .zip(lengths)
+    for (stage, length) in
+        [Stage::Statement, Stage::Development, Stage::Climb].into_iter().zip(lengths)
     {
         let length = length.min(bars.saturating_sub(start + 1));
         stages.push((stage, start, length));
@@ -285,11 +279,7 @@ impl SoloWriter<'_> {
         let mut notes: Vec<TuneNote> = rhythm
             .iter()
             .zip(steps)
-            .map(|((offset, length), step)| TuneNote {
-                start: at + offset,
-                length: *length,
-                step,
-            })
+            .map(|((offset, length), step)| TuneNote { start: at + offset, length: *length, step })
             .collect();
         self.falling_at_the_end(&mut notes);
         without_rocking(self.on_the_chords(held_at_the_top(notes)))
@@ -394,11 +384,7 @@ impl SoloWriter<'_> {
     /// The solo's peak: the lowest tone of the chord on its bar above every note the solo has reached, and at least
     /// as high as the climb's goal.
     fn top_over(&self, bar: usize) -> i64 {
-        let tones = self
-            .chords
-            .get(bar)
-            .map(|chord| chord.tones_in_key())
-            .unwrap_or_default();
+        let tones = self.chords.get(bar).map(|chord| chord.tones_in_key()).unwrap_or_default();
         let floor = self.highest.max(self.peak + PEAK_ABOVE - 1);
         (floor + 1..)
             .find(|step| tones.is_empty() || tones.contains(&degree_of(*step)))
@@ -407,10 +393,7 @@ impl SoloWriter<'_> {
 
     /// Notes with each one on a bar's first beat moved to the nearest tone of the chord arriving there.
     fn on_the_chords(&self, mut notes: Vec<TuneNote>) -> Vec<TuneNote> {
-        for note in notes
-            .iter_mut()
-            .filter(|note| note.start.is_multiple_of(TICKS_IN_A_BAR))
-        {
+        for note in notes.iter_mut().filter(|note| note.start.is_multiple_of(TICKS_IN_A_BAR)) {
             note.step = self.chord_tone_near(note);
         }
         notes
@@ -420,9 +403,7 @@ impl SoloWriter<'_> {
     fn chord_tone_near(&self, note: &TuneNote) -> i64 {
         self.chords
             .get(note.start / TICKS_IN_A_BAR)
-            .map_or(note.step, |chord| {
-                nearest_tone(note.step, &chord.tones_in_key())
-            })
+            .map_or(note.step, |chord| nearest_tone(note.step, &chord.tones_in_key()))
     }
 
     /// The peak: the solo's highest note, a tone of its chord, held through the stage's first half, then the hook's
@@ -431,20 +412,13 @@ impl SoloWriter<'_> {
         let at = start * TICKS_IN_A_BAR;
         let length = bars * TICKS_IN_A_BAR;
         let held = (length / 2).max(BEAT);
-        let top = vec![TuneNote {
-            start: at,
-            length: held,
-            step: self.top_over(start),
-        }];
+        let top = vec![TuneNote { start: at, length: held, step: self.top_over(start) }];
         let cue_at = at + held;
         let cue = self
             .hook
             .iter()
             .take(CUE_NOTES)
-            .map(|note| TuneNote {
-                start: cue_at + note.start,
-                ..*note
-            })
+            .map(|note| TuneNote { start: cue_at + note.start, ..*note })
             .filter(|note| note.end() <= at + length);
         top.into_iter().chain(cue).collect()
     }

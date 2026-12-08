@@ -44,19 +44,15 @@ impl AutoChord {
             .iter()
             .map(|sound| self.chorded(sound, scale))
             .collect::<Rendered<Vec<Sound>>>()?;
-        Ok(Clip {
-            sounds,
-            ..clip.clone()
-        })
+        Ok(Clip { sounds, ..clip.clone() })
     }
 
     /// A sound with each single note in it made a chord: a held sound's and each part of a phrase's too.
     fn chorded(&self, sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
         Ok(match sound {
-            Sound::Held { length, sound } => Sound::Held {
-                length: *length,
-                sound: Box::new(self.chorded(sound, scale)?),
-            },
+            Sound::Held { length, sound } => {
+                Sound::Held { length: *length, sound: Box::new(self.chorded(sound, scale)?) }
+            }
             Sound::Phrase { length, parts } => Sound::Phrase {
                 length: *length,
                 parts: parts
@@ -100,12 +96,7 @@ fn chord_on(note: &NoteSound, above: &[i64], on_top: bool) -> Sound {
         steps.sort();
         steps.dedup();
     }
-    Sound::chord(
-        steps
-            .iter()
-            .filter_map(|half_steps| note.half_step(*half_steps))
-            .collect(),
-    )
+    Sound::chord(steps.iter().filter_map(|half_steps| note.half_step(*half_steps)).collect())
 }
 
 #[cfg(test)]
@@ -123,10 +114,7 @@ mod tests {
     const THIRD_UNDER_TOP: i64 = 5;
 
     fn c4() -> NoteSound {
-        let middle_c = Spelling {
-            name: "C",
-            octave: MIDDLE_OCTAVE,
-        };
+        let middle_c = Spelling { name: "C", octave: MIDDLE_OCTAVE };
         let no_glide = false;
         match Sound::named_note(middle_c, None, None, no_glide) {
             Ok(note) => note,
@@ -146,36 +134,22 @@ mod tests {
     /// chord on the note, the others an octave down; a note outside the scale stays a single note.
     #[test]
     fn auto_chord_builds_the_chord_asked_for() {
-        let middle_c = Spelling {
-            name: "C",
-            octave: MIDDLE_OCTAVE,
-        };
+        let middle_c = Spelling { name: "C", octave: MIDDLE_OCTAVE };
         let root = Note::new(middle_c, Expression::default()).expect("C");
-        let c_major = Scale::new(
-            root,
-            ScaleType::named(Quality::MAJOR).expect(Quality::MAJOR),
-        );
-        let from_scale = AutoChord {
-            chord: generator_names::FROM_SCALE.to_string(),
-            on_top: false,
-        };
+        let c_major = Scale::new(root, ScaleType::named(Quality::MAJOR).expect(Quality::MAJOR));
+        let from_scale =
+            AutoChord { chord: generator_names::FROM_SCALE.to_string(), on_top: false };
         let c = c4();
         assert_eq!(
             midis(&from_scale.built(&c, Some(&c_major))),
             [c.midi, c.midi + MAJOR_THIRD, c.midi + PERFECT_FIFTH]
         );
-        let on_top = AutoChord {
-            chord: Quality::MAJOR.to_string(),
-            on_top: true,
-        };
+        let on_top = AutoChord { chord: Quality::MAJOR.to_string(), on_top: true };
         assert_eq!(
             midis(&on_top.built(&c, None)),
             [c.midi - ROOT_UNDER_TOP, c.midi - THIRD_UNDER_TOP, c.midi]
         );
         let sharp = c.half_step(1).expect("C sharp");
-        assert_eq!(
-            midis(&from_scale.built(&sharp, Some(&c_major))),
-            [sharp.midi]
-        );
+        assert_eq!(midis(&from_scale.built(&sharp, Some(&c_major))), [sharp.midi]);
     }
 }

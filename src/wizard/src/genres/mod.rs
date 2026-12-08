@@ -46,8 +46,5 @@ pub static SUBGENRES: [&Subgenre; 26] = [
 
 /// The presets of a genre's subgenre, by their names, or None where the wizard does not write it.
 pub fn presets_of(genre: &str, subgenre: &str) -> Option<&'static Subgenre> {
-    SUBGENRES
-        .iter()
-        .copied()
-        .find(|presets| presets.genre == genre && presets.name == subgenre)
+    SUBGENRES.iter().copied().find(|presets| presets.genre == genre && presets.name == subgenre)
 }

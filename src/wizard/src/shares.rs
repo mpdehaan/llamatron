@@ -47,11 +47,8 @@ impl<T> Shares<T> {
         fit: impl Fn(&T) -> f64,
         generator: &mut MersenneTwister,
     ) -> &'static T {
-        let weights: Vec<f64> = self
-            .entries
-            .iter()
-            .map(|share| share.weight * fit(&share.value))
-            .collect();
+        let weights: Vec<f64> =
+            self.entries.iter().map(|share| share.weight * fit(&share.value)).collect();
         let drawn = generator.choices_places(weights.len(), Some(&weights), 1);
         let place = drawn.first().copied().unwrap_or(0);
         &self.entries[place].value
@@ -63,11 +60,8 @@ impl<T> Shares<T> {
         is_allowed: impl Fn(&T) -> bool,
         generator: &mut MersenneTwister,
     ) -> Option<&'static T> {
-        let allowed: Vec<&'static Share<T>> = self
-            .entries
-            .iter()
-            .filter(|share| is_allowed(&share.value))
-            .collect();
+        let allowed: Vec<&'static Share<T>> =
+            self.entries.iter().filter(|share| is_allowed(&share.value)).collect();
         let weights: Vec<f64> = allowed.iter().map(|share| share.weight).collect();
         if weights.is_empty() {
             return None;

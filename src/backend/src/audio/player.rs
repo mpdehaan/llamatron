@@ -172,19 +172,15 @@ impl Statistics {
     fn took(&self, nanoseconds: u64) {
         self.busy_ns.fetch_add(nanoseconds, Ordering::Relaxed);
         self.longest_ns.fetch_max(nanoseconds, Ordering::Relaxed);
-        self.window_longest_ns
-            .fetch_max(nanoseconds, Ordering::Relaxed);
+        self.window_longest_ns.fetch_max(nanoseconds, Ordering::Relaxed);
         let bin = ((nanoseconds / HISTOGRAM_STEP_NS) as usize).min(HISTOGRAM_BINS - 1);
         self.histogram[bin].fetch_add(1, Ordering::Relaxed);
     }
 
     /// The callback's time at the 99th percentile, in milliseconds, to the histogram's step.
     pub fn p99_ms(&self) -> f64 {
-        let counts: Vec<u64> = self
-            .histogram
-            .iter()
-            .map(|bin| bin.load(Ordering::Relaxed))
-            .collect();
+        let counts: Vec<u64> =
+            self.histogram.iter().map(|bin| bin.load(Ordering::Relaxed)).collect();
         let total: u64 = counts.iter().sum();
         let mut seen = 0;
         for (bin, count) in counts.iter().enumerate() {
@@ -249,9 +245,7 @@ impl Player {
             channels,
         };
         let stream = open_stream(&device, &config, format, callback, statistics.clone())?;
-        stream
-            .play()
-            .map_err(|problem| StartProblem::Stream(problem.to_string()))?;
+        stream.play().map_err(|problem| StartProblem::Stream(problem.to_string()))?;
         let latency = wait_for_first_chunk(&statistics)?;
         let running = Arc::new(AtomicBool::new(true));
         let housekeeper = Some(start_housekeeper(trash, running.clone()));
@@ -290,9 +284,7 @@ fn wait_for_first_chunk(statistics: &Statistics) -> Result<f64, StartProblem> {
         }
         std::thread::sleep(Duration::from_millis(IDLE_MILLISECONDS));
     }
-    Ok(f64::from_bits(
-        statistics.latency_bits.load(Ordering::Acquire),
-    ))
+    Ok(f64::from_bits(statistics.latency_bits.load(Ordering::Acquire)))
 }
 
 /// The housekeeper frees what the callback lets go of, so that the callback never frees.
@@ -401,9 +393,7 @@ impl Callback {
             .map(|span| span.as_secs_f64())
             .unwrap_or(0.0);
         if !self.statistics.started.load(Ordering::Relaxed) {
-            self.statistics
-                .latency_bits
-                .store(latency.to_bits(), Ordering::Release);
+            self.statistics.latency_bits.store(latency.to_bits(), Ordering::Release);
             self.statistics.started.store(true, Ordering::Release);
             // The delay every note is held back by is fixed now, the stream's latency and one chunk.
             self.delay += latency;
@@ -457,14 +447,7 @@ impl Callback {
             played + ((when + delay - dac) * rate).round() as i64
         };
         match command {
-            Command::Note {
-                when,
-                kind,
-                instrument,
-                pitch,
-                velocity,
-                hit,
-            } => {
+            Command::Note { when, kind, instrument, pitch, velocity, hit } => {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.schedule(Event {
                     sample,
@@ -483,20 +466,9 @@ impl Callback {
             Command::Instrument { number, patch } => self.engine.set_instrument(number, patch),
             Command::Mixers(mixers) => self.engine.set_mixers(mixers),
             Command::Fluid(fluid) => self.engine.set_fluid(fluid),
-            Command::Midi {
-                when,
-                status,
-                first,
-                second,
-            } => {
+            Command::Midi { when, status, first, second } => {
                 let sample = sample_of(when, self.played, self.delay);
-                self.engine.schedule_midi(MidiEvent {
-                    sample,
-                    order: 0,
-                    status,
-                    first,
-                    second,
-                });
+                self.engine.schedule_midi(MidiEvent { sample, order: 0, status, first, second });
             }
             Command::ForgetMidi { when } => {
                 let sample = sample_of(when, self.played, self.delay);
@@ -511,16 +483,10 @@ impl Callback {
         let statistics = &self.statistics;
         statistics.chunks.fetch_add(1, Ordering::Relaxed);
         statistics.late.store(counts.late, Ordering::Relaxed);
-        statistics
-            .runaways
-            .store(counts.runaways, Ordering::Relaxed);
-        statistics
-            .dropped
-            .store(counts.dropped_notes, Ordering::Relaxed);
+        statistics.runaways.store(counts.runaways, Ordering::Relaxed);
+        statistics.dropped.store(counts.dropped_notes, Ordering::Relaxed);
         statistics.voices.store(counts.voices, Ordering::Relaxed);
-        statistics
-            .faults
-            .store(self.engine.guard.faults, Ordering::Relaxed);
+        statistics.faults.store(self.engine.guard.faults, Ordering::Relaxed);
         statistics.muted.store(
             self.engine.guard.is_muted() || self.engine.right_guard.is_muted(),
             Ordering::Relaxed,

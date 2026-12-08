@@ -42,11 +42,7 @@ fn slot_cells(strip: &DrawFields<'_>, slots: &[Option<i64>]) -> Vec<Field> {
 }
 
 fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
-    let DrawFields {
-        draw,
-        lowest,
-        highest,
-    } = *strip;
+    let DrawFields { draw, lowest, highest } = *strip;
     let shown = value.is_none().then(String::new);
     let changed = draw.to_string();
     let cleared = draw.to_string();
@@ -90,8 +86,7 @@ fn change_draw(app: &mut App, draw: &str, change: DrawChange) {
 
 /// A draw's slots, or the starting count of empty slots where it holds none.
 fn slots_of(draw: &Draw) -> Vec<Option<i64>> {
-    draw.slots()
-        .unwrap_or_else(|| vec![None; DEFAULT_SLOT_COUNT])
+    draw.slots().unwrap_or_else(|| vec![None; DEFAULT_SLOT_COUNT])
 }
 
 fn resize_slots(draw: &mut Draw, count: usize) -> Result<(), Refusal> {
@@ -171,11 +166,7 @@ struct DrawDisplay {
 
 fn draw_display(app: &App, name: &str) -> DrawDisplay {
     let song = app.document.song();
-    let draw = song
-        .draws()
-        .iter()
-        .find(|(found, _)| found == name)
-        .map(|(_, draw)| draw);
+    let draw = song.draws().iter().find(|(found, _)| found == name).map(|(_, draw)| draw);
     let Some(draw) = draw else {
         return DrawDisplay {
             direction: DRAW_DIRECTIONS[0].to_string(),
@@ -186,9 +177,7 @@ fn draw_display(app: &App, name: &str) -> DrawDisplay {
         };
     };
     DrawDisplay {
-        direction: draw
-            .direction()
-            .unwrap_or_else(|| DRAW_DIRECTIONS[0].to_string()),
+        direction: draw.direction().unwrap_or_else(|| DRAW_DIRECTIONS[0].to_string()),
         slots: slots_of(draw),
         lowest: draw.lowest(),
         highest: draw.highest(),
@@ -200,10 +189,7 @@ fn direction_field(fields: &DrawFields<'_>, direction: &str) -> Field {
     let draw = fields.draw.to_string();
     Field::choice(ChoiceField {
         label: labels::MSG_DRAW_DIRECTION_LABEL,
-        choices: DRAW_DIRECTIONS
-            .iter()
-            .map(|each| each.to_string())
-            .collect(),
+        choices: DRAW_DIRECTIONS.iter().map(|each| each.to_string()).collect(),
         current: direction,
         ..ChoiceField::default()
     })
@@ -245,27 +231,17 @@ fn redraw_field(fields: &DrawFields<'_>, shown: &DrawDisplay) -> Field {
     let draw = fields.draw.to_string();
     let turned = Some(!shown.redraws).filter(|turned_on| *turned_on);
     Field::toggle(labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL, shown.redraws).on_press(move |app| {
-        change_draw(
-            app,
-            &draw,
-            Box::new(move |held| held.set_redraws_in_conditions(turned)),
-        );
+        change_draw(app, &draw, Box::new(move |held| held.set_redraws_in_conditions(turned)));
     })
 }
 
 impl DrawsPage {
     fn draw_fields(app: &App, place: usize, name: &str) -> Vec<Field> {
         let shown = draw_display(app, name);
-        let fields = DrawFields {
-            draw: name,
-            lowest: shown.lowest,
-            highest: shown.highest,
-        };
+        let fields = DrawFields { draw: name, lowest: shown.lowest, highest: shown.highest };
         let cells = slot_cells(&fields, &shown.slots);
-        let lit = app
-            .transport
-            .draw_places()
-            .and_then(|places| places.get(place).copied().flatten());
+        let lit =
+            app.transport.draw_places().and_then(|places| places.get(place).copied().flatten());
         let strip = StripControl { cells, lit };
         let strip = Field::row_of_cells(labels::MSG_DRAW_STRIP_LABEL, strip);
         vec![
@@ -281,11 +257,7 @@ impl DrawsPage {
     fn is_set(app: &App, name: &str) -> bool {
         let song = app.document.song();
         song.draws().iter().any(|(found, draw)| {
-            found == name
-                && draw
-                    .to_data()
-                    .as_map()
-                    .is_some_and(|pairs| !pairs.is_empty())
+            found == name && draw.to_data().as_map().is_some_and(|pairs| !pairs.is_empty())
         })
     }
 }

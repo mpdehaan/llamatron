@@ -30,15 +30,9 @@ fn exports_note(document: &Document) -> String {
         .map(|parent| shown_path(&parent.to_string_lossy()))
         .filter(|parent| !parent.is_empty())
         .unwrap_or_else(|| page_names::THIS_FOLDER.to_string());
-    let stem = path
-        .file_stem()
-        .map(|stem| stem.to_string_lossy().to_string())
-        .unwrap_or_default();
+    let stem = path.file_stem().map(|stem| stem.to_string_lossy().to_string()).unwrap_or_default();
     let prefix = format!("{directory}/{stem}_{}", document.current_song_name());
-    named(
-        marks::MSG_EXPORTS_BESIDE,
-        &[(fill::PREFIX, prefix.as_str().into())],
-    )
+    named(marks::MSG_EXPORTS_BESIDE, &[(fill::PREFIX, prefix.as_str().into())])
 }
 
 fn general_column() -> ColumnLayout<SetField> {
@@ -52,10 +46,7 @@ fn general_column() -> ColumnLayout<SetField> {
         layout::FieldLayout::new(SetField::Visualizer),
         layout::FieldLayout::new(SetField::HiddenVisualizers),
     ];
-    ColumnLayout {
-        heading: Some(labels::MSG_GENERAL_HEADING),
-        fields,
-    }
+    ColumnLayout { heading: Some(labels::MSG_GENERAL_HEADING), fields }
 }
 
 fn defaults_column() -> ColumnLayout<SetField> {
@@ -65,10 +56,7 @@ fn defaults_column() -> ColumnLayout<SetField> {
         layout::FieldLayout::new(SetField::DefaultOctave),
         layout::FieldLayout::new(SetField::StepSize),
     ];
-    ColumnLayout {
-        heading: Some(labels::MSG_DEFAULTS_HEADING),
-        fields,
-    }
+    ColumnLayout { heading: Some(labels::MSG_DEFAULTS_HEADING), fields }
 }
 
 fn buttons() -> Vec<ButtonLayout<TheSet>> {
@@ -77,11 +65,7 @@ fn buttons() -> Vec<ButtonLayout<TheSet>> {
         press: |app, _| app.new_set(),
     };
     let open = ButtonLayout {
-        face: Field::button(
-            labels::PageName::OPEN,
-            Keys::OPEN_SET.name,
-            Keys::OPEN_SET.what,
-        ),
+        face: Field::button(labels::PageName::OPEN, Keys::OPEN_SET.name, Keys::OPEN_SET.what),
         press: |app, _| app.open_set(),
     };
     let save_set = ButtonLayout {
@@ -127,34 +111,22 @@ impl SettingsPage for FilePage {
             label: labels::MSG_FILE_TAB,
             columns: vec![general_column(), defaults_column()],
         };
-        PageLayout {
-            tabs: vec![file],
-            buttons: buttons(),
-            ..PageLayout::default()
-        }
+        PageLayout { tabs: vec![file], buttons: buttons(), ..PageLayout::default() }
     }
 
     fn remarks(&self, app: &App, _width: usize) -> Vec<Text> {
         let document = &app.document;
-        let path = document
-            .path()
-            .map_or(marks::MSG_NOT_SAVED_YET.to_string(), |path| {
-                shown_path(&path.to_string_lossy())
-            });
+        let path = document.path().map_or(marks::MSG_NOT_SAVED_YET.to_string(), |path| {
+            shown_path(&path.to_string_lossy())
+        });
         let exports = exports_note(document);
         vec![
             Text::styled(
-                &named(
-                    messages::MSG_FILE_NOTE,
-                    &[(fill::PATH, path.as_str().into())],
-                ),
+                &named(messages::MSG_FILE_NOTE, &[(fill::PATH, path.as_str().into())]),
                 Style::DIM,
             ),
             Text::styled(
-                &named(
-                    messages::MSG_EXPORTS_NOTE,
-                    &[(fill::WHERE, exports.as_str().into())],
-                ),
+                &named(messages::MSG_EXPORTS_NOTE, &[(fill::WHERE, exports.as_str().into())]),
                 Style::DIM,
             ),
         ]

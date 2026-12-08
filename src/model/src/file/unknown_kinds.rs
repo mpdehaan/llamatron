@@ -23,9 +23,7 @@ pub(crate) fn without_unknown_kinds(data: &Data) -> (Data, Vec<Correction>) {
     }
     let mut kept = data.clone();
     if let Data::Map(_) = kept {
-        let known = generators(data)
-            .iter()
-            .filter(|generator| unknown_kind(generator).is_none());
+        let known = generators(data).iter().filter(|generator| unknown_kind(generator).is_none());
         kept.set(FileLayout::GENERATORS, Data::List(known.cloned().collect()));
     }
     drop_uses(&mut kept, &left_out);
@@ -42,10 +40,8 @@ fn generators(data: &Data) -> &[Data] {
 fn unknown_kind(generator: &Data) -> Option<Correction> {
     let kind = generator.get(FileLayout::KIND)?.as_str()?;
     let name = generator.get(FileLayout::NAME)?.as_str()?;
-    (!is_known_kind(kind)).then(|| Correction::UnknownKind {
-        name: name.to_string(),
-        kind: kind.to_string(),
-    })
+    (!is_known_kind(kind))
+        .then(|| Correction::UnknownKind { name: name.to_string(), kind: kind.to_string() })
 }
 
 /// Whether an item of a list is a use of a generator left out: its name alone.

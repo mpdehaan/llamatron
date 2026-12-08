@@ -24,15 +24,8 @@ const FOUR_FACTORIAL: f32 = 24.0;
 
 /// The seven offsets that Szabo measured, as a share of the note's frequency, and what they are scaled by at Spread 5.
 // Adam Szabo, "How to Emulate the Super Saw" (KTH, 2010).
-const CLASSIC_OFFSETS: [f64; 7] = [
-    -0.110_023_13,
-    -0.062_884_39,
-    -0.019_523_56,
-    0.0,
-    0.019_912_21,
-    0.062_165_38,
-    0.107_452_42,
-];
+const CLASSIC_OFFSETS: [f64; 7] =
+    [-0.110_023_13, -0.062_884_39, -0.019_523_56, 0.0, 0.019_912_21, 0.062_165_38, 0.107_452_42];
 const CLASSIC_SCALE: f64 = 0.11;
 
 /// How far from left to right a stack reaches, from 0 to 1.
@@ -65,9 +58,7 @@ pub(super) fn classic_cents() -> Vec<f64> {
 /// One set of saws from flat to sharp, the outermost `most` cents away.
 pub(super) fn even_cents(count: usize, most: f64) -> Vec<f64> {
     let last = (count - 1) as f64;
-    (0..count)
-        .map(|index| curved_cents(index as f64 * 2.0 / last - 1.0, most))
-        .collect()
+    (0..count).map(|index| curved_cents(index as f64 * 2.0 / last - 1.0, most)).collect()
 }
 
 /// Sets of eight, each straying a little from the others.
@@ -92,11 +83,7 @@ pub(super) fn lanes(cents: &[f64], set: usize, width: StereoWidth) -> Vec<Lanes>
     let level = 1.0 / (cents.len() as f64).sqrt();
     let mut built = Vec::with_capacity(cents.len().div_ceil(LANES));
     for (group, members) in cents.chunks(LANES).enumerate() {
-        let mut lanes = Lanes {
-            cents: [0.0; LANES],
-            left: [0.0; LANES],
-            right: [0.0; LANES],
-        };
+        let mut lanes = Lanes { cents: [0.0; LANES], left: [0.0; LANES], right: [0.0; LANES] };
         for (lane, each) in members.iter().enumerate() {
             let place = pan_place((group * LANES + lane) % set, set) * width.0;
             let angle = (place + 1.0) * FRAC_PI_4;
@@ -115,11 +102,7 @@ fn pan_place(index: usize, set: usize) -> f64 {
     let last = (set - 1) as f64;
     let outward = (index as f64 * 2.0 / last - 1.0).abs();
     let is_past_middle = index >= set.div_ceil(SIDES);
-    let side = if set % SIDES == 1 && is_past_middle {
-        -outward
-    } else {
-        outward
-    };
+    let side = if set % SIDES == 1 && is_past_middle { -outward } else { outward };
     if index % SIDES == 1 {
         -side
     } else {
@@ -186,9 +169,8 @@ mod tests {
         let unscaled = 1.0;
         state.detune(&stack[0], unscaled);
         let step = hertz as f32 / RATE as f32;
-        let samples: Vec<f32> = (0..TWO_SECONDS)
-            .map(|_| state.sample(&stack[0], step, most_step).0)
-            .collect();
+        let samples: Vec<f32> =
+            (0..TWO_SECONDS).map(|_| state.sample(&stack[0], step, most_step).0).collect();
         let stray = stray_decibels(&samples, SECOND, hertz);
         let limit = -35.0;
         assert!(stray < limit, "{stray:.1} dB");

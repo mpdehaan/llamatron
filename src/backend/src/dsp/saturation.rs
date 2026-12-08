@@ -51,10 +51,7 @@ fn soft_limit_area(x: f64) -> f64 {
     square / SOFT_LIMIT_SQUARE_DIVISOR + SOFT_LIMIT_LOG_SHARE * (square + SOFT_LIMIT_END).ln()
 }
 
-pub static SOFT_LIMIT: Curve = Curve {
-    value: soft_limit,
-    antiderivative: soft_limit_area,
-};
+pub static SOFT_LIMIT: Curve = Curve { value: soft_limit, antiderivative: soft_limit_area };
 
 /// A curve's output as its average over the span from the last input to this one, so that it folds less back down.
 // Antiderivative anti-aliasing after Parker, Zavalishin and Le Bivic (DAFx 2016); our own implementation.
@@ -99,11 +96,8 @@ impl SmoothTanh {
             return out;
         }
         let curve = log_cosh(input);
-        let previous_curve = if self.curve_known {
-            self.previous_curve
-        } else {
-            log_cosh(self.previous)
-        };
+        let previous_curve =
+            if self.curve_known { self.previous_curve } else { log_cosh(self.previous) };
         self.previous = input;
         self.previous_curve = curve;
         self.curve_known = true;

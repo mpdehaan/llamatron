@@ -17,35 +17,13 @@ pub struct DoubledNotes {
 
 /// What a value of a step's Double row plays again, where the row has such a value.
 pub fn doubled_notes(doubling: &str) -> Option<&'static DoubledNotes> {
-    DOUBLED_NOTES
-        .iter()
-        .find(|doubled| doubled.name == doubling)
+    DOUBLED_NOTES.iter().find(|doubled| doubled.name == doubling)
 }
 
 /// What each value of a step's Double row plays again an octave away.
 pub static DOUBLED_NOTES: &[DoubledNotes] = &[
-    DoubledNotes {
-        name: file_format::Doubling::LOW_UP,
-        first: 0,
-        last: Some(1),
-        octaves: 1,
-    },
-    DoubledNotes {
-        name: file_format::Doubling::ALL_UP,
-        first: 0,
-        last: None,
-        octaves: 1,
-    },
-    DoubledNotes {
-        name: file_format::Doubling::ALL_DOWN,
-        first: 0,
-        last: None,
-        octaves: -1,
-    },
-    DoubledNotes {
-        name: file_format::Doubling::TOP_DOWN,
-        first: -1,
-        last: None,
-        octaves: -1,
-    },
+    DoubledNotes { name: file_format::Doubling::LOW_UP, first: 0, last: Some(1), octaves: 1 },
+    DoubledNotes { name: file_format::Doubling::ALL_UP, first: 0, last: None, octaves: 1 },
+    DoubledNotes { name: file_format::Doubling::ALL_DOWN, first: 0, last: None, octaves: -1 },
+    DoubledNotes { name: file_format::Doubling::TOP_DOWN, first: -1, last: None, octaves: -1 },
 ];

@@ -59,10 +59,7 @@ pub struct Pick<T> {
 
 impl<T> Pick<T> {
     pub fn of(shown: &str, value: T) -> Pick<T> {
-        Pick {
-            shown: shown.to_string(),
-            value,
-        }
+        Pick { shown: shown.to_string(), value }
     }
 }
 
@@ -79,10 +76,8 @@ impl Pick<String> {
 pub type Then = Box<dyn FnMut(&mut App, &Answer)>;
 
 fn message_lines(messages: &[String], buttons: &ButtonRow, width: usize) -> Vec<Text> {
-    let mut lines: Vec<Text> = messages
-        .iter()
-        .flat_map(|message| wrapped(message, width))
-        .collect();
+    let mut lines: Vec<Text> =
+        messages.iter().flat_map(|message| wrapped(message, width)).collect();
     lines.push(Text::default());
     lines.extend(buttons.boxed_lines());
     lines

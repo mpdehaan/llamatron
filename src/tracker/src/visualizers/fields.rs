@@ -29,11 +29,7 @@ pub struct NumberGrid {
 
 impl NumberGrid {
     pub fn zeros(rows: usize, columns: usize) -> NumberGrid {
-        NumberGrid {
-            rows,
-            columns,
-            cells: vec![0; rows * columns],
-        }
+        NumberGrid { rows, columns, cells: vec![0; rows * columns] }
     }
 
     /// The value at a place, the nearest edge's where the place is outside.
@@ -146,10 +142,7 @@ pub fn add_color_disc(picture: &mut Picture, row: i64, column: i64, radius: usiz
 pub fn blurred(picture: &Picture) -> Picture {
     let (rows, columns) = (picture.rows as i64, picture.columns as i64);
     let at = |row: i64, column: i64| {
-        picture.get(
-            row.clamp(0, rows - 1) as usize,
-            column.clamp(0, columns - 1) as usize,
-        )
+        picture.get(row.clamp(0, rows - 1) as usize, column.clamp(0, columns - 1) as usize)
     };
     let mut cells = Vec::with_capacity(picture.cells.len());
     for row in 0..rows {
@@ -173,11 +166,7 @@ pub fn blurred(picture: &Picture) -> Picture {
             cells.push(color);
         }
     }
-    Picture {
-        rows: picture.rows,
-        columns: picture.columns,
-        cells,
-    }
+    Picture { rows: picture.rows, columns: picture.columns, cells }
 }
 
 #[cfg(test)]
@@ -191,11 +180,7 @@ mod tests {
         let mut water = NumberGrid::zeros(rows, columns);
         let mut before = NumberGrid::zeros(rows, columns);
         let (middle, radius, depth, damping) = (10, 2, 2000, 5);
-        let disc = Disc {
-            row: middle,
-            column: middle,
-            radius,
-        };
+        let disc = Disc { row: middle, column: middle, radius };
         add_disc(&mut water, disc, depth);
         let mut largest_late = 0;
         let (steps, late, settled_share) = (400, 300, 10);
@@ -203,14 +188,8 @@ mod tests {
             let next = ripple_step(&water, &before, damping);
             before = std::mem::replace(&mut water, next);
             if step > late {
-                largest_late = largest_late.max(
-                    water
-                        .cells
-                        .iter()
-                        .map(|value| value.abs())
-                        .max()
-                        .unwrap_or(0),
-                );
+                largest_late = largest_late
+                    .max(water.cells.iter().map(|value| value.abs()).max().unwrap_or(0));
             }
         }
         assert!(largest_late < depth / settled_share, "{largest_late}");

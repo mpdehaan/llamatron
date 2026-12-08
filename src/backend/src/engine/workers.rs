@@ -47,11 +47,7 @@ impl Board {
     /// A place, its lock taken even where a panic poisoned it, since what it holds is still the instrument.
     fn place(&self, at: usize) -> Option<MutexGuard<'_, Option<Box<Patch>>>> {
         let place = self.places.get(at)?;
-        Some(
-            place
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        )
+        Some(place.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
     }
 
     /// Work out the instrument on a place of the board.

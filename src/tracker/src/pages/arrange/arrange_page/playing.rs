@@ -14,13 +14,8 @@ use crate::playback::realtime::player::ClipLaunch;
 
 pub(super) fn play_from_scene(app: &mut App, index: usize) {
     let scene = shown::scene_by_number(index + 1);
-    let message = named(
-        messages::MSG_PLAYING_FROM,
-        &[(fill::SCENE, scene.as_str().into())],
-    );
-    play_through(app, &scene, &message, |app| {
-        app.transport.play_scene(&app.document, index)
-    });
+    let message = named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())]);
+    play_through(app, &scene, &message, |app| app.transport.play_scene(&app.document, index));
 }
 
 /// `play` returns whether the playback waits for the next bar.
@@ -36,24 +31,17 @@ pub fn play_through(
     }
     stop_every_preview(app);
     match play(app) {
-        Ok(true) => app.say(&named(
-            messages::MSG_STARTS_AT_NEXT_BAR,
-            &[(fill::WHAT, what.into())],
-        )),
+        Ok(true) => app.say(&named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, what.into())])),
         Ok(false) => app.say(message),
-        Err(problem) => app.show_dialog(Box::new(MessageDialog::new(
-            errors::ERR_CANT_PLAY_TITLE,
-            vec![problem],
-        ))),
+        Err(problem) => app
+            .show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem]))),
     }
 }
 
 /// Loops the song: it plays from its first scene, and again each time it ends, until Space plays as usual.
 pub(super) fn loop_song(app: &mut App) {
-    let message = named(
-        messages::MSG_LOOPING,
-        &[(fill::WHAT, messages::MSG_SONG_LOOP_WHAT.into())],
-    );
+    let message =
+        named(messages::MSG_LOOPING, &[(fill::WHAT, messages::MSG_SONG_LOOP_WHAT.into())]);
     play_through(app, messages::MSG_SONG_LOOP_WHAT, &message, |app| {
         app.transport.loop_song(&app.document)
     });
@@ -66,9 +54,7 @@ fn loop_clips(app: &mut App, launch: ClipLaunch, what: &str) {
     if app.transport.is_playing() {
         app.transport.stop_all();
     }
-    play_through(app, what, &message, |app| {
-        app.transport.play_clips(&app.document, launch)
-    });
+    play_through(app, what, &message, |app| app.transport.play_clips(&app.document, launch));
 }
 
 impl ArrangePage {
@@ -80,10 +66,7 @@ impl ArrangePage {
             .unwrap_or_default();
         let clip = named(
             messages::MSG_CLIP_ON_TRACK,
-            &[
-                (fill::NAME, name.as_str().into()),
-                (fill::TRACK, track.as_str().into()),
-            ],
+            &[(fill::NAME, name.as_str().into()), (fill::TRACK, track.as_str().into())],
         );
         Some((track, clip))
     }
@@ -93,11 +76,7 @@ impl ArrangePage {
         let Some((track, clip)) = self.clip_under_cursor(app) else {
             return;
         };
-        let launch = ClipLaunch {
-            scene: self.scene_index(),
-            tracks: vec![track],
-            forever: true,
-        };
+        let launch = ClipLaunch { scene: self.scene_index(), tracks: vec![track], forever: true };
         loop_clips(app, launch, &clip);
     }
 
@@ -112,11 +91,7 @@ impl ArrangePage {
             .filter(|track| Self::clip(app, index, track).is_some())
             .map(str::to_string)
             .collect();
-        let launch = ClipLaunch {
-            scene: index,
-            tracks,
-            forever: true,
-        };
+        let launch = ClipLaunch { scene: index, tracks, forever: true };
         loop_clips(app, launch, &shown::scene_by_number(index + 1));
     }
 
@@ -125,17 +100,10 @@ impl ArrangePage {
         let Some((track, clip)) = self.clip_under_cursor(app) else {
             return;
         };
-        let message = named(
-            messages::MSG_PLAYING_CLIP,
-            &[(fill::CLIP, clip.as_str().into())],
-        );
+        let message = named(messages::MSG_PLAYING_CLIP, &[(fill::CLIP, clip.as_str().into())]);
         let forever = false;
         play_through(app, &clip, &message, |app| {
-            let launch = ClipLaunch {
-                scene: index,
-                tracks: vec![track.clone()],
-                forever,
-            };
+            let launch = ClipLaunch { scene: index, tracks: vec![track.clone()], forever };
             app.transport.play_clips(&app.document, launch)
         });
     }
@@ -145,9 +113,6 @@ impl ArrangePage {
             return;
         };
         app.transport.stop_clip(&track);
-        app.say(&named(
-            messages::MSG_STOPPED_TRACK,
-            &[(fill::TRACK, track.as_str().into())],
-        ));
+        app.say(&named(messages::MSG_STOPPED_TRACK, &[(fill::TRACK, track.as_str().into())]));
     }
 }

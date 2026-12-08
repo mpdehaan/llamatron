@@ -102,9 +102,7 @@ impl Mixers {
     pub fn finish(&mut self, left: &mut [f32], right: &mut [f32]) {
         let frames = left.len().min(right.len());
         let (left, right) = (&mut left[..frames], &mut right[..frames]);
-        let Mixers {
-            submixers, master, ..
-        } = self;
+        let Mixers { submixers, master, .. } = self;
         for (place, submixer) in submixers.iter_mut().enumerate() {
             submixer.finish(frames);
             if place == 0 {
@@ -125,12 +123,7 @@ impl Mixers {
     /// The longest any mixer's effects keep sounding after their input ends, in samples.
     pub fn tail_samples(&self) -> usize {
         let mixers = self.every().map(Mixer::tail_samples).max().unwrap_or(0);
-        let fluid = self
-            .fluid_effects
-            .iter()
-            .map(EffectChain::tail_samples)
-            .max()
-            .unwrap_or(0);
+        let fluid = self.fluid_effects.iter().map(EffectChain::tail_samples).max().unwrap_or(0);
         mixers.max(fluid)
     }
 
@@ -167,9 +160,7 @@ impl Mixers {
     }
 
     fn every_mut(&mut self) -> impl Iterator<Item = &mut Mixer> {
-        self.submixers
-            .iter_mut()
-            .chain(std::iter::once(&mut self.master))
+        self.submixers.iter_mut().chain(std::iter::once(&mut self.master))
     }
 }
 
@@ -183,9 +174,7 @@ fn balance(pan: f64) -> (f32, f32) {
 
 /// A FluidSynth channel's effect blocks, from its instrument's list of them; none where the spec gives none.
 fn fluid_chain(blocks: Option<&Value>, rate: f64) -> EffectChain {
-    let specs = blocks
-        .and_then(Value::as_array)
-        .map_or(&[][..], Vec::as_slice);
+    let specs = blocks.and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
     EffectChain::compiled(specs, ChainInput::Stereo, rate)
 }
 
@@ -210,16 +199,10 @@ mod tests {
     const LEVEL: f64 = 0.5;
     /// How near two levels count as the same, beyond single-precision rounding.
     const EXACT: f64 = 1e-5;
-    const MIDDLE: Placing = Placing {
-        submixer: 0,
-        pan: CENTER,
-        volume: 1.0,
-    };
+    const MIDDLE: Placing = Placing { submixer: 0, pan: CENTER, volume: 1.0 };
 
     fn tone() -> Vec<f32> {
-        (0..TENTH_SECOND)
-            .map(|place| sine(NOTE, LEVEL, place) as f32)
-            .collect()
+        (0..TENTH_SECOND).map(|place| sine(NOTE, LEVEL, place) as f32).collect()
     }
 
     /// The mix of one tone added at a placing, through mixers of a spec.
@@ -236,12 +219,7 @@ mod tests {
     }
 
     fn map(pairs: Vec<(&str, Value)>) -> Value {
-        Value::Map(
-            pairs
-                .into_iter()
-                .map(|(key, value)| (key.into(), value))
-                .collect(),
-        )
+        Value::Map(pairs.into_iter().map(|(key, value)| (key.into(), value)).collect())
     }
 
     #[test]
@@ -258,10 +236,7 @@ mod tests {
         assert_eq!(left, tone());
         assert_eq!(rms(&right), 0.0);
         let (three_quarters, half) = (0.75, 0.5);
-        let leaning = Placing {
-            pan: three_quarters,
-            ..MIDDLE
-        };
+        let leaning = Placing { pan: three_quarters, ..MIDDLE };
         let (left, right) = mixed(&Value::Nil, &[leaning]);
         assert!((rms(&left) / rms(&right) - half).abs() < EXACT);
     }
@@ -276,17 +251,11 @@ mod tests {
             })
             .collect();
         let spec = map(vec![(spec::MIXERS, Value::Array(submixers))]);
-        let second = Placing {
-            submixer: 1,
-            ..MIDDLE
-        };
+        let second = Placing { submixer: 1, ..MIDDLE };
         let (left, _) = mixed(&spec, &[second]);
         let expected = rms(&tone()) * quiet;
         assert!((rms(&left) - expected).abs() < EXACT, "{}", rms(&left));
-        let third = Placing {
-            submixer: SUBMIXERS - 1,
-            ..MIDDLE
-        };
+        let third = Placing { submixer: SUBMIXERS - 1, ..MIDDLE };
         let (both, _) = mixed(&spec, &[MIDDLE, third]);
         let (one, _) = mixed(&spec, &[MIDDLE]);
         assert!((rms(&both) - rms(&one) - rms(&one)).abs() < EXACT);
@@ -294,18 +263,14 @@ mod tests {
 
     #[test]
     fn a_mixers_character_and_effects_change_its_sound_and_the_master_runs_last() {
-        let curve = map(vec![
-            (spec::EFFECT, spec::DRIVE_EFFECT.into()),
-            (spec::AMOUNT, 1.0.into()),
-        ]);
+        let curve =
+            map(vec![(spec::EFFECT, spec::DRIVE_EFFECT.into()), (spec::AMOUNT, 1.0.into())]);
         let with_effect = map(vec![(spec::EFFECTS, Value::Array(vec![curve]))]);
         let on_master = map(vec![(spec::MASTER, with_effect)]);
         let (left, _) = mixed(&on_master, &[MIDDLE]);
         assert_ne!(left, tone());
-        let transistor = map(vec![(
-            spec::CHARACTER,
-            map(vec![(spec::TYPE, spec::TRANSISTOR.into())]),
-        )]);
+        let transistor =
+            map(vec![(spec::CHARACTER, map(vec![(spec::TYPE, spec::TRANSISTOR.into())]))]);
         let on_first = map(vec![(spec::MIXERS, Value::Array(vec![transistor]))]);
         let (left, _) = mixed(&on_first, &[MIDDLE]);
         assert_ne!(left, tone());
@@ -338,14 +303,8 @@ mod tests {
         let (shaped_channel, plain_channel) = (2, 5);
         let darkest = -12;
         let tilt = map(vec![
-            (
-                spec::EFFECT,
-                Value::from(crate::parts::effects::tilt_eq::names::NAME),
-            ),
-            (
-                crate::parts::effects::tilt_eq::names::TILT,
-                Value::from(darkest),
-            ),
+            (spec::EFFECT, Value::from(crate::parts::effects::tilt_eq::names::NAME)),
+            (crate::parts::effects::tilt_eq::names::TILT, Value::from(darkest)),
         ]);
         let mut by_channel = vec![Value::Array(Vec::new()); FLUID_CHANNELS];
         by_channel[shaped_channel] = Value::Array(vec![tilt]);
@@ -357,10 +316,7 @@ mod tests {
             (rms(&left), rms(&tone()))
         };
         let (shaped, before) = shaped_by(&mut mixers, shaped_channel);
-        assert!(
-            (shaped - before).abs() > EXACT,
-            "the shaped channel is changed"
-        );
+        assert!((shaped - before).abs() > EXACT, "the shaped channel is changed");
         let (plain, before) = shaped_by(&mut mixers, plain_channel);
         assert_eq!(plain, before, "a channel with no effects plays untouched");
     }

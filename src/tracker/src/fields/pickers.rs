@@ -78,11 +78,7 @@ pub fn chosen_name(chosen: &str) -> Option<Data> {
 }
 
 pub fn align_descriptions(rows: &[(String, String)]) -> Vec<String> {
-    let widest = rows
-        .iter()
-        .map(|(name, _)| cell_width(name))
-        .max()
-        .unwrap_or(0);
+    let widest = rows.iter().map(|(name, _)| cell_width(name)).max().unwrap_or(0);
     rows.iter().map(|row| described_line(row, widest)).collect()
 }
 
@@ -90,10 +86,7 @@ fn described_line((name, description): &(String, String), width: usize) -> Strin
     let padded = padded(name, width);
     let line = named(
         marks::MSG_COLUMN_LINE,
-        &[
-            (fill::NAME, padded.as_str().into()),
-            (fill::DESCRIPTION, description.as_str().into()),
-        ],
+        &[(fill::NAME, padded.as_str().into()), (fill::DESCRIPTION, description.as_str().into())],
     );
     line.trim_end().to_string()
 }

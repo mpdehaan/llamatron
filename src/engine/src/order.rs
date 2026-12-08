@@ -43,10 +43,7 @@ pub struct StepOrder {
 
 impl StepOrder {
     pub fn new(choices: DrawnWhenAsked) -> StepOrder {
-        StepOrder {
-            choices,
-            places: HashMap::new(),
-        }
+        StepOrder { choices, places: HashMap::new() }
     }
 
     /// The next count steps to play from a list of count steps, one pass, for the list a key names.
@@ -56,13 +53,9 @@ impl StepOrder {
             Some(order) => {
                 let taken = *self.places.get(&place_key).unwrap_or(&0) as usize;
                 self.places.insert(place_key, (taken + count) as i64);
-                (taken..taken + count)
-                    .map(|place| order[place % order.len()])
-                    .collect()
+                (taken..taken + count).map(|place| order[place % order.len()]).collect()
             }
-            None => (0..count)
-                .map(|_| self.chosen_step(&place_key, count, direction))
-                .collect(),
+            None => (0..count).map(|_| self.chosen_step(&place_key, count, direction)).collect(),
         }
     }
 
@@ -109,19 +102,13 @@ pub fn walk_order(count: usize, direction: &str) -> Option<Vec<usize>> {
     let backward: Vec<usize> = forward.iter().rev().copied().collect();
     Some(match direction {
         Direction::FORWARD => forward,
-        Direction::REVERSE_A => [
-            &forward[..1.min(count)],
-            &backward[..count.saturating_sub(1)],
-        ]
-        .concat(),
+        Direction::REVERSE_A => {
+            [&forward[..1.min(count)], &backward[..count.saturating_sub(1)]].concat()
+        }
         Direction::REVERSE_B => backward,
         Direction::ALTERNATE => [forward, backward].concat(),
         Direction::PENDULUM => {
-            let inner = if count > 1 {
-                &backward[1..count - 1]
-            } else {
-                &[][..]
-            };
+            let inner = if count > 1 { &backward[1..count - 1] } else { &[][..] };
             [&forward[..], inner].concat()
         }
         _ => return None,
@@ -139,18 +126,14 @@ pub fn ordered_patterns(
     let backward: Vec<String> = names.iter().rev().cloned().collect();
     let returning = place % THERE_AND_BACK == 1;
     match order.unwrap_or(PatternOrder::FORWARD) {
-        PatternOrder::REVERSE_A => [
-            &names[..1.min(names.len())],
-            &backward[..names.len().saturating_sub(1)],
-        ]
-        .concat(),
+        PatternOrder::REVERSE_A => {
+            [&names[..1.min(names.len())], &backward[..names.len().saturating_sub(1)]].concat()
+        }
         PatternOrder::REVERSE_B => backward,
         PatternOrder::ALTERNATE if returning => backward,
-        PatternOrder::PENDULUM if returning => [
-            &backward[1.min(backward.len())..],
-            &backward[..1.min(backward.len())],
-        ]
-        .concat(),
+        PatternOrder::PENDULUM if returning => {
+            [&backward[1.min(backward.len())..], &backward[..1.min(backward.len())]].concat()
+        }
         PatternOrder::RANDOM => {
             rolls.source().shuffle(&mut names);
             names

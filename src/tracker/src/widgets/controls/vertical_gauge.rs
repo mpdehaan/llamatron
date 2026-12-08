@@ -22,10 +22,9 @@ const LEVELS_PER_LINE: i64 = 2;
 pub fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str {
     let (upper, lower) = match resolution {
         Resolution::Whole => (line, line),
-        Resolution::Halves => (
-            LEVELS_PER_LINE * line + LEVELS_PER_LINE,
-            LEVELS_PER_LINE * line + 1,
-        ),
+        Resolution::Halves => {
+            (LEVELS_PER_LINE * line + LEVELS_PER_LINE, LEVELS_PER_LINE * line + 1)
+        }
     };
     let reaches = |level: i64| (level > 0 && value >= level) || (level < 0 && value <= level);
     if reaches(upper) {
@@ -64,22 +63,12 @@ impl VerticalGauge {
 impl Widget for VerticalGauge {
     fn measure(&self, _width: usize) -> Size {
         let lines = self.cells();
-        let width = lines
-            .iter()
-            .map(|line| Label::value(line).measure(0).width)
-            .max()
-            .unwrap_or(0);
-        Size {
-            width,
-            height: lines.len(),
-        }
+        let width = lines.iter().map(|line| Label::value(line).measure(0).width).max().unwrap_or(0);
+        Size { width, height: lines.len() }
     }
 
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
-        self.cells()
-            .iter()
-            .flat_map(|line| Label::value(line).draw(width, map))
-            .collect()
+        self.cells().iter().flat_map(|line| Label::value(line).draw(width, map)).collect()
     }
 }
 
@@ -92,10 +81,7 @@ mod tests {
         let rows = 7;
         let degree = 3;
         let cells = VerticalGauge::from_rows(degree, rows).cells();
-        let full: Vec<bool> = cells
-            .iter()
-            .map(|cell| cell == marks::MSG_GAUGE_BAR)
-            .collect();
+        let full: Vec<bool> = cells.iter().map(|cell| cell == marks::MSG_GAUGE_BAR).collect();
         let empty_above = rows - degree as usize;
         assert_eq!(cells.len(), rows);
         assert!(full[..empty_above].iter().all(|on| !on));
@@ -108,10 +94,7 @@ mod tests {
         let reached = -2;
         let beyond = -3;
         let above = 1;
-        assert_eq!(
-            gauge_cell(value, reached, Resolution::Whole),
-            marks::MSG_GAUGE_BAR
-        );
+        assert_eq!(gauge_cell(value, reached, Resolution::Whole), marks::MSG_GAUGE_BAR);
         assert_eq!(gauge_cell(value, beyond, Resolution::Whole), "");
         assert_eq!(gauge_cell(value, above, Resolution::Whole), "");
     }
@@ -121,14 +104,8 @@ mod tests {
         let line = 1;
         let lower = 3;
         let upper = 4;
-        assert_eq!(
-            gauge_cell(lower, line, Resolution::Halves),
-            marks::MSG_GAUGE_HALF_BAR
-        );
-        assert_eq!(
-            gauge_cell(upper, line, Resolution::Halves),
-            marks::MSG_GAUGE_BAR
-        );
+        assert_eq!(gauge_cell(lower, line, Resolution::Halves), marks::MSG_GAUGE_HALF_BAR);
+        assert_eq!(gauge_cell(upper, line, Resolution::Halves), marks::MSG_GAUGE_BAR);
         assert_eq!(gauge_cell(lower - 1, line, Resolution::Halves), "");
     }
 }

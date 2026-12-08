@@ -30,8 +30,8 @@ pub(crate) fn data_of(plain: Plain) -> Option<Data> {
         Plain::Exact(exact) => Some(Data::Float(exact.to_float())),
         Plain::Flag(flag) => Some(Data::Bool(flag)),
         Plain::Text(text) => Some(Data::text(&text)),
-        Plain::Names(names) => Some(Data::List(
-            names.iter().map(|name| Data::text(name)).collect(),
-        )),
+        Plain::Names(names) => {
+            Some(Data::List(names.iter().map(|name| Data::text(name)).collect()))
+        }
     }
 }

@@ -147,12 +147,9 @@ pub fn shown_name(name: &str) -> String {
 }
 
 pub fn scene_name(scene: &Scene, index: usize) -> String {
-    scene.name().unwrap_or_else(|| {
-        named(
-            names::MSG_NEW_SCENE_NAME,
-            &[(fill::NUMBER, (index + 1).into())],
-        )
-    })
+    scene
+        .name()
+        .unwrap_or_else(|| named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())]))
 }
 
 impl ArrangePage {
@@ -275,8 +272,7 @@ impl ArrangePage {
     }
 
     fn layout(&self, app: &App) -> Option<DetailsLayout> {
-        self.shows_any_details(app)
-            .then(|| details_layout(app, &CELL_PADDING))
+        self.shows_any_details(app).then(|| details_layout(app, &CELL_PADDING))
     }
 
     fn is_cell_open(&self, app: &App, cell: &CellPlace) -> bool {
@@ -362,8 +358,7 @@ impl Identity for ArrangePage {
 
 impl Animated for ArrangePage {
     fn frame_interval(&self) -> Option<std::time::Duration> {
-        self.shows_visualizer()
-            .then_some(visualizers::showing::FRAME_INTERVAL)
+        self.shows_visualizer().then_some(visualizers::showing::FRAME_INTERVAL)
     }
 
     fn launch_visualizer(&self, app: &App, mode: &str) {
@@ -379,10 +374,7 @@ impl Page for ArrangePage {
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         let mut map = Map::default();
         map.mark_place(&self.cursor_place(app));
-        Drawn {
-            lines: self.body_lines(app, width, height),
-            map,
-        }
+        Drawn { lines: self.body_lines(app, width, height), map }
     }
 
     fn animated(&self) -> Option<&dyn Animated> {
@@ -398,9 +390,7 @@ impl Page for ArrangePage {
             marks::MSG_SCENE_VIEW_TITLE,
             &[(
                 fill::SCENE,
-                scene_name(&app.document.song().scenes()[index], index)
-                    .as_str()
-                    .into(),
+                scene_name(&app.document.song().scenes()[index], index).as_str().into(),
             )],
         );
         let closing = named(
@@ -410,11 +400,7 @@ impl Page for ArrangePage {
                 (fill::WHAT, Keys::ESCAPE_INSET.what.into()),
             ],
         );
-        let drawn = InsetFrame {
-            size,
-            title: &title,
-            closing: &closing,
-        };
+        let drawn = InsetFrame { size, title: &title, closing: &closing };
         inset.drawn_over(app, screen, &drawn)
     }
 

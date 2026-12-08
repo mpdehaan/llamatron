@@ -21,11 +21,7 @@ impl<K> FieldLayout<K> {
 
 pub enum NameLayout<K = &'static str> {
     Setting(K),
-    Listed {
-        section: &'static str,
-        name: String,
-        prompt: &'static str,
-    },
+    Listed { section: &'static str, name: String, prompt: &'static str },
 }
 
 pub struct ColumnLayout<K = &'static str> {
@@ -34,10 +30,7 @@ pub struct ColumnLayout<K = &'static str> {
 }
 
 pub enum TabLayout<K = &'static str> {
-    Columns {
-        label: &'static str,
-        columns: Vec<ColumnLayout<K>>,
-    },
+    Columns { label: &'static str, columns: Vec<ColumnLayout<K>> },
     Custom(tab_box::Tab),
 }
 

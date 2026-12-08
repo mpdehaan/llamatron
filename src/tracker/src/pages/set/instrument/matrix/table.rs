@@ -64,17 +64,11 @@ pub(super) fn matrix_columns() -> Vec<MatrixColumn> {
 
 impl MatrixColumn {
     fn headings() -> Vec<String> {
-        matrix_columns()
-            .iter()
-            .map(|column| column.heading.to_string())
-            .collect()
+        matrix_columns().iter().map(|column| column.heading.to_string()).collect()
     }
 
     pub(super) fn caption() -> Caption {
-        Caption {
-            text: String::new(),
-            headings: MatrixColumn::headings(),
-        }
+        Caption { text: String::new(), headings: MatrixColumn::headings() }
     }
 
     pub(super) fn widths() -> Vec<usize> {
@@ -107,15 +101,11 @@ fn every_destination_label() -> Vec<String> {
 }
 
 fn every_polarity_label() -> Vec<String> {
-    matrix::texts::MSG_POLARITY_MARKS
-        .map(str::to_string)
-        .to_vec()
+    matrix::texts::MSG_POLARITY_MARKS.map(str::to_string).to_vec()
 }
 
 fn every_amount_label() -> Vec<String> {
-    [-slot::MOST_AMOUNT, slot::MOST_AMOUNT]
-        .map(InstrumentEditor::amount_text)
-        .to_vec()
+    [-slot::MOST_AMOUNT, slot::MOST_AMOUNT].map(InstrumentEditor::amount_text).to_vec()
 }
 
 pub(super) struct Lane<'a> {
@@ -170,22 +160,14 @@ impl Lane<'_> {
 
     fn polarity_cell(&self, wiring: &mut Wiring) -> Field {
         let polarity = text(&self.value(spec::POLARITY));
-        let place = MATRIX_POLARITIES
-            .iter()
-            .position(|each| *each == polarity)
-            .unwrap_or(0);
+        let place = MATRIX_POLARITIES.iter().position(|each| *each == polarity).unwrap_or(0);
         let mark = matrix::texts::MSG_POLARITY_MARKS[place].to_string();
-        let names = matrix::texts::MSG_POLARITY_NAMES
-            .map(str::to_string)
-            .to_vec();
+        let names = matrix::texts::MSG_POLARITY_NAMES.map(str::to_string).to_vec();
         wiring.connected(
             self.write(spec::POLARITY),
             Field::choice(ChoiceField {
                 label: &self.label(slot::POLARITY.label),
-                choices: MATRIX_POLARITIES
-                    .iter()
-                    .map(|each| each.to_string())
-                    .collect(),
+                choices: MATRIX_POLARITIES.iter().map(|each| each.to_string()).collect(),
                 names: Some(names),
                 current: &polarity,
                 shown: Some(mark),

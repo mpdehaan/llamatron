@@ -12,12 +12,8 @@ use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::DECIBELS_A_POWER_DECADE;
 
 fn cut_filter(pairs: &[(&str, Value)]) -> CutFilter {
-    let spec = Value::Map(
-        pairs
-            .iter()
-            .map(|(key, value)| (Value::from(*key), value.clone()))
-            .collect(),
-    );
+    let spec =
+        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
     CutFilter::compiled(&spec, RATE)
 }
 
@@ -56,19 +52,11 @@ fn each_cut_is_three_decibels_down_at_its_step_and_falls_at_its_slope() {
     let (step, octave_under) = (80.0, 40.0);
     let slopes = [(words::DB_12, 12.0), (words::DB_24, 24.0)];
     for (slope, decibels) in slopes {
-        let pairs = [
-            (names::LOW_FREQ, Value::from(words::HZ_80)),
-            (names::LOW_SLOPE, Value::from(slope)),
-        ];
-        assert!(
-            (level_through(&pairs, step) - half_power).abs() < near,
-            "{slope}"
-        );
+        let pairs =
+            [(names::LOW_FREQ, Value::from(words::HZ_80)), (names::LOW_SLOPE, Value::from(slope))];
+        assert!((level_through(&pairs, step) - half_power).abs() < near, "{slope}");
         let fall = level_through(&pairs, octave_under);
-        assert!(
-            (fall + decibels).abs() < slope_near,
-            "{slope}: {fall} dB an octave under"
-        );
+        assert!((fall + decibels).abs() < slope_near, "{slope}: {fall} dB an octave under");
     }
     let (high_step, octave_over) = (10_000.0, 20_000.0);
     let high = [(names::HIGH_FREQ, Value::from(words::KHZ_10))];
@@ -80,10 +68,8 @@ fn each_cut_is_three_decibels_down_at_its_step_and_falls_at_its_slope() {
 /// Both cuts Off pass every frequency untouched.
 #[test]
 fn both_cuts_off_pass_everything() {
-    let pairs = [
-        (names::LOW_FREQ, Value::from(spec::OFF)),
-        (names::HIGH_FREQ, Value::from(spec::OFF)),
-    ];
+    let pairs =
+        [(names::LOW_FREQ, Value::from(spec::OFF)), (names::HIGH_FREQ, Value::from(spec::OFF))];
     let near = 1e-6;
     let heard = [20.0, 1_000.0, 20_000.0];
     for hertz in heard {
@@ -107,10 +93,7 @@ fn a_cut_turned_on_glides() {
     let allowed = 1.5;
     for place in HALF_SECOND..HALF_SECOND + TENTH_SECOND {
         let out = on.process(sine(hertz, level, place));
-        assert!(
-            (out - last).abs() < steady_step * allowed,
-            "{out} after {last}"
-        );
+        assert!((out - last).abs() < steady_step * allowed, "{out} after {last}");
         last = out;
     }
 }

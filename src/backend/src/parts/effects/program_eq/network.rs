@@ -103,16 +103,14 @@ impl Network {
         let tank = self.tank.set(tank_pair, circuit.bandwidth);
         let boost_shunt = self.boost_shunt.set(tank, circuit.boost_bottom);
         let high_boost = self.high_boost.set(circuit.boost_top, boost_shunt);
-        let shelf = self.shelf.set(
-            Reactance::capacitor_resistance(circuit.shelf_capacitor, rate),
-            SHELF_SERIES_OHMS,
-        );
+        let shelf = self
+            .shelf
+            .set(Reactance::capacitor_resistance(circuit.shelf_capacitor, rate), SHELF_SERIES_OHMS);
         let cut_shunt = self.cut_shunt.set(circuit.cut_bottom, shelf);
         let high_cut = self.high_cut.set(circuit.cut_top, cut_shunt);
-        let low_cut = self.low_cut.set(
-            Reactance::capacitor_resistance(circuit.low_cut_capacitor, rate),
-            circuit.low_cut,
-        );
+        let low_cut = self
+            .low_cut
+            .set(Reactance::capacitor_resistance(circuit.low_cut_capacitor, rate), circuit.low_cut);
         let load = self.load.set(LOAD_TOP_OHMS, LOAD_BOTTOM_OHMS);
         let low_cut_and_load = self.low_cut_and_load.set(low_cut, load);
         let middle = self.middle.set(high_cut, low_cut_and_load);
@@ -134,12 +132,8 @@ impl Network {
         let low_boost = Parallel::down(whole.second, sent.low_boost, 0.0, sent.low_boost_capacitor);
         self.low_boost_capacitor.take(low_boost.second);
         let upper = self.upper.down(whole.first, sent.high_boost, sent.middle);
-        let middle = Parallel::down(
-            upper.second,
-            sent.middle,
-            sent.high_cut,
-            sent.low_cut_and_load,
-        );
+        let middle =
+            Parallel::down(upper.second, sent.middle, sent.high_cut, sent.low_cut_and_load);
         let load_bottom_voltage = self.send_down_low_side(middle.second, &sent);
         self.send_down_high_cut(middle.first, &sent);
         self.send_down_high_boost(upper.first, &sent);
@@ -191,12 +185,8 @@ impl Network {
     #[inline]
     fn send_down_low_side(&mut self, wave: f64, sent: &Sent) -> f64 {
         let low_cut_and_load = self.low_cut_and_load.down(wave, sent.low_cut, 0.0);
-        let low_cut = Parallel::down(
-            low_cut_and_load.first,
-            sent.low_cut,
-            sent.low_cut_capacitor,
-            0.0,
-        );
+        let low_cut =
+            Parallel::down(low_cut_and_load.first, sent.low_cut, sent.low_cut_capacitor, 0.0);
         self.low_cut_capacitor.take(low_cut.first);
         let load = self.load.down(low_cut_and_load.second, 0.0, 0.0);
         load.second / 2.0
@@ -217,9 +207,7 @@ impl Network {
         let high_boost = self.high_boost.down(wave, 0.0, sent.boost_shunt);
         let boost_shunt = Parallel::down(high_boost.second, sent.boost_shunt, sent.tank, 0.0);
         let tank = self.tank.down(boost_shunt.first, sent.tank_pair, 0.0);
-        let tank_pair = self
-            .tank_pair
-            .down(tank.first, sent.tank_capacitor, sent.tank_inductor);
+        let tank_pair = self.tank_pair.down(tank.first, sent.tank_capacitor, sent.tank_inductor);
         self.tank_capacitor.take(tank_pair.first);
         self.tank_inductor.take(tank_pair.second);
     }

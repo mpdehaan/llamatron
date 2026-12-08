@@ -29,11 +29,7 @@ enum Repeat {
 pub fn compiled(spec: &Value) -> EnvelopePart {
     EnvelopePart::ChipFall(ChipFall {
         pace: number(spec, spec::LEVEL_PACE, DEFAULT_PACE),
-        repeat: if is_on(spec, spec::LOOP) {
-            Repeat::Loop
-        } else {
-            Repeat::Once
-        },
+        repeat: if is_on(spec, spec::LOOP) { Repeat::Loop } else { Repeat::Once },
     })
 }
 

@@ -43,38 +43,27 @@ impl RowFacts {
         context: &C,
         settings_only: &O,
     ) -> RowFacts {
-        let choices = row
-            .allowed
-            .is_one_of()
-            .then(|| row.allowed.choices(object, context));
+        let choices = row.allowed.is_one_of().then(|| row.allowed.choices(object, context));
         RowFacts {
             label: row.label,
             own: row.value.own(object),
             choices,
             default: played_left_out(row, settings_only),
-            range: row
-                .allowed
-                .range(object, context)
-                .map(|range| (*range.start(), *range.end())),
+            range: row.allowed.range(object, context).map(|range| (*range.start(), *range.end())),
             above: row
                 .above
                 .as_ref()
                 .map(|above| (above_of(above.source), above.value_for(object, context))),
             format: row.format,
             control: row.control,
-            locked: row
-                .locked
-                .as_ref()
-                .and_then(|locked| locked.text_for(object)),
+            locked: row.locked.as_ref().and_then(|locked| locked.text_for(object)),
         }
     }
 
     /// The name a value shows by among the choices; None where no choice has the value.
     pub fn shown_name(&self, value: &str) -> Option<String> {
         let choices = self.choices.as_ref()?;
-        let found = choices
-            .iter()
-            .find(|choice| choice.value == Plain::Text(value.to_string()))?;
+        let found = choices.iter().find(|choice| choice.value == Plain::Text(value.to_string()))?;
         Some(found.shown.clone())
     }
 

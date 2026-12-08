@@ -45,9 +45,7 @@ pub struct StockWriter {
 
 impl StockWriter {
     pub fn on(scale: KeyScale) -> StockWriter {
-        StockWriter {
-            ladder: Ladder::of(scale),
-        }
+        StockWriter { ladder: Ladder::of(scale) }
     }
 }
 
@@ -58,14 +56,8 @@ struct PairRule {
 }
 
 /// The hook: an opener and an open closer that join well, shaped as a hook; the answer: a middle and an open closer.
-const HOOK_RULE: PairRule = PairRule {
-    draw: hook_pair,
-    passes: is_hook_shaped,
-};
-const ANSWER_RULE: PairRule = PairRule {
-    draw: answer_pair,
-    passes: is_any_line,
-};
+const HOOK_RULE: PairRule = PairRule { draw: hook_pair, passes: is_hook_shaped };
+const ANSWER_RULE: PairRule = PairRule { draw: answer_pair, passes: is_any_line };
 
 /// Two figures for a line: the first bar's and the second bar's.
 struct Pair {
@@ -116,9 +108,7 @@ impl StockWriter {
         let mut tries = 0;
         while !passed && tries < TRIES {
             let fitted = self.fitted_pair(&(rule.draw)(generator), chords, generator);
-            passed = fitted
-                .as_ref()
-                .is_some_and(|line| (rule.passes)(line, chords));
+            passed = fitted.as_ref().is_some_and(|line| (rule.passes)(line, chords));
             notes = fitted.unwrap_or(notes);
             tries += 1;
         }
@@ -134,14 +124,8 @@ impl StockWriter {
     ) -> Option<Vec<TuneNote>> {
         let first_tones = tones_of(chords.first());
         let second_tones = tones_of(chords.get(1));
-        let first = Placing {
-            bar_start: 0,
-            tones: &first_tones,
-        };
-        let second = Placing {
-            bar_start: TICKS_IN_A_BAR,
-            tones: &second_tones,
-        };
+        let first = Placing { bar_start: 0, tones: &first_tones };
+        let second = Placing { bar_start: TICKS_IN_A_BAR, tones: &second_tones };
         let mut notes = self.ladder.fitted(pair.first, &first, generator)?;
         notes.extend(self.ladder.fitted(pair.second, &second, generator)?);
         Some(notes)
@@ -150,10 +134,7 @@ impl StockWriter {
 
 /// A middle figure and an open closer, drawn.
 fn answer_pair(generator: &mut MersenneTwister) -> Pair {
-    Pair {
-        first: generator.choice(&MIDDLES),
-        second: generator.choice(&OPEN_CLOSERS),
-    }
+    Pair { first: generator.choice(&MIDDLES), second: generator.choice(&OPEN_CLOSERS) }
 }
 
 /// Every line passes: an answer needs only to fit its chords.
@@ -168,10 +149,7 @@ fn hook_pair(generator: &mut MersenneTwister) -> Pair {
         .iter()
         .map(|second| join_weight(first, second) * contour_weight(first, second))
         .collect();
-    Pair {
-        first,
-        second: &OPEN_CLOSERS[weighted_place(&weights, generator)],
-    }
+    Pair { first, second: &OPEN_CLOSERS[weighted_place(&weights, generator)] }
 }
 
 /// A place drawn by weight, or by even odds where no weight is above zero.
@@ -222,10 +200,7 @@ fn direction(figure: &Figure) -> Direction {
 /// heard once, the longest a tone of the chord under it (the main idea's rule, WIZ-28.25).
 fn is_hook_shaped(notes: &[TuneNote], chords: &[Numeral]) -> bool {
     let highest = notes.iter().map(|note| note.step).max();
-    let peaks = notes
-        .iter()
-        .filter(|note| Some(note.step) == highest)
-        .count();
+    let peaks = notes.iter().filter(|note| Some(note.step) == highest).count();
     let long_on_chord = longest_note(notes)
         .is_some_and(|longest| tones_at(chords, longest.start).contains(&longest.degree()));
     (FEWEST_NOTES..=MOST_NOTES).contains(&notes.len()) && peaks == 1 && long_on_chord

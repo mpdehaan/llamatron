@@ -123,11 +123,7 @@ pub fn voices_of(
             };
             let monophonic = plays_one_note_at_a_time(part);
             let units = legato_line(units, monophonic);
-            let ringing_on = if monophonic {
-                RingingOn::NotAllowed
-            } else {
-                RingingOn::Allowed
-            };
+            let ringing_on = if monophonic { RingingOn::NotAllowed } else { RingingOn::Allowed };
             let lines = lines_of(&units, hand.ranked, ringing_on);
             voices.extend(named_voices(&hand.name, false, lines));
         }
@@ -137,11 +133,7 @@ pub fn voices_of(
         }
         voices
     };
-    let lanes = if controls {
-        control_lanes(part)
-    } else {
-        Vec::new()
-    };
+    let lanes = if controls { control_lanes(part) } else { Vec::new() };
     if !lanes.is_empty() {
         voices[0].controls = part
             .controls
@@ -156,9 +148,7 @@ pub fn voices_of(
 
 fn plays_one_note_at_a_time(part: &MidiPart) -> bool {
     part.program.is_some_and(|program| {
-        MONOPHONIC_SOUNDS
-            .iter()
-            .any(|(low, high)| (*low..*high).contains(&(program + 1)))
+        MONOPHONIC_SOUNDS.iter().any(|(low, high)| (*low..*high).contains(&(program + 1)))
     })
 }
 
@@ -176,16 +166,11 @@ fn legato_line(units: Vec<Played>, monophonic: bool) -> Vec<Played> {
     ordered.sort_by_key(|unit| unit.start);
     let pairs: Vec<(&Played, &Played)> = ordered.iter().zip(ordered.iter().skip(1)).collect();
     if ordered.iter().any(|unit| unit.pitches.len() > 1)
-        || pairs
-            .iter()
-            .any(|(earlier, later)| later.start == earlier.start)
+        || pairs.iter().any(|(earlier, later)| later.start == earlier.start)
     {
         return units;
     }
-    if !pairs
-        .iter()
-        .any(|(earlier, later)| earlier.end > later.start)
-    {
+    if !pairs.iter().any(|(earlier, later)| earlier.end > later.start) {
         return units;
     }
     if !monophonic {
@@ -202,11 +187,9 @@ fn legato_line(units: Vec<Played>, monophonic: bool) -> Vec<Played> {
     let mut joined = Vec::new();
     for (place, earlier) in ordered.iter().enumerate() {
         match ordered.get(place + 1) {
-            Some(later) if earlier.end > later.start => joined.push(Played {
-                end: later.start,
-                glide: true,
-                ..earlier.clone()
-            }),
+            Some(later) if earlier.end > later.start => {
+                joined.push(Played { end: later.start, glide: true, ..earlier.clone() });
+            }
             _ => joined.push(earlier.clone()),
         }
     }
@@ -215,15 +198,8 @@ fn legato_line(units: Vec<Played>, monophonic: bool) -> Vec<Played> {
 
 fn control_lanes(part: &MidiPart) -> Vec<i64> {
     let mut sent: Vec<(i64, usize)> = Vec::new();
-    for control in part
-        .controls
-        .iter()
-        .filter(|control| control.number < FIRST_CHANNEL_MODE)
-    {
-        match sent
-            .iter_mut()
-            .find(|(number, _)| *number == control.number)
-        {
+    for control in part.controls.iter().filter(|control| control.number < FIRST_CHANNEL_MODE) {
+        match sent.iter_mut().find(|(number, _)| *number == control.number) {
             Some((_, count)) => *count += 1,
             None => sent.push((control.number, 1)),
         }
@@ -233,11 +209,8 @@ fn control_lanes(part: &MidiPart) -> Vec<i64> {
         .copied()
         .filter(|number| sent.iter().any(|(found, _)| found == number))
         .collect();
-    let mut others: Vec<(i64, usize)> = sent
-        .iter()
-        .copied()
-        .filter(|(number, _)| !CC_PRIORITY.contains(number))
-        .collect();
+    let mut others: Vec<(i64, usize)> =
+        sent.iter().copied().filter(|(number, _)| !CC_PRIORITY.contains(number)).collect();
     others.sort_by_key(|(number, count)| (std::cmp::Reverse(*count), *number));
     lanes.extend(others.iter().map(|(number, _)| *number));
     lanes.truncate(CC_LANES);
@@ -251,10 +224,7 @@ fn drum_voices(part: &MidiPart) -> Vec<Voice> {
     let mut voices = Vec::new();
     let mut unnamed = 1;
     for pitch in pitches {
-        let name = match importing::MSG_DRUM_NAMES
-            .iter()
-            .find(|(found, _)| *found == pitch)
-        {
+        let name = match importing::MSG_DRUM_NAMES.iter().find(|(found, _)| *found == pitch) {
             Some((_, name)) => name.to_string(),
             None => {
                 let name = named(
@@ -265,12 +235,8 @@ fn drum_voices(part: &MidiPart) -> Vec<Voice> {
                 name
             }
         };
-        let units: Vec<Played> = part
-            .notes
-            .iter()
-            .filter(|note| note.pitch == pitch)
-            .map(Played::single)
-            .collect();
+        let units: Vec<Played> =
+            part.notes.iter().filter(|note| note.pitch == pitch).map(Played::single).collect();
         let lines = lines_of(&units, Ranked::FromTop, RingingOn::NotAllowed);
         voices.extend(named_voices(&name, true, lines));
     }
@@ -280,48 +246,24 @@ fn drum_voices(part: &MidiPart) -> Vec<Voice> {
 /// A part's hands: its treble and its bass where it plays notes together on both sides of middle C often enough, else the
 /// part whole.
 fn hands(part: &MidiPart) -> Vec<Hand> {
-    let below: Vec<PartNote> = part
-        .notes
-        .iter()
-        .copied()
-        .filter(|note| note.pitch < MIDDLE_C)
-        .collect();
-    let above: Vec<PartNote> = part
-        .notes
-        .iter()
-        .copied()
-        .filter(|note| note.pitch >= MIDDLE_C)
-        .collect();
+    let below: Vec<PartNote> =
+        part.notes.iter().copied().filter(|note| note.pitch < MIDDLE_C).collect();
+    let above: Vec<PartNote> =
+        part.notes.iter().copied().filter(|note| note.pitch >= MIDDLE_C).collect();
     if !below.is_empty()
         && !above.is_empty()
         && (beyond_one_hand(&part.notes) as f64) >= HAND_SHARE * part.notes.len() as f64
     {
-        let treble = named(
-            importing::MSG_IMPORTED_TREBLE_NAME,
-            &[(fill::NAME, part.name.as_str().into())],
-        );
-        let bass = named(
-            importing::MSG_IMPORTED_BASS_NAME,
-            &[(fill::NAME, part.name.as_str().into())],
-        );
+        let treble =
+            named(importing::MSG_IMPORTED_TREBLE_NAME, &[(fill::NAME, part.name.as_str().into())]);
+        let bass =
+            named(importing::MSG_IMPORTED_BASS_NAME, &[(fill::NAME, part.name.as_str().into())]);
         return vec![
-            Hand {
-                name: treble,
-                notes: above,
-                ranked: Ranked::FromTop,
-            },
-            Hand {
-                name: bass,
-                notes: below,
-                ranked: Ranked::FromBottom,
-            },
+            Hand { name: treble, notes: above, ranked: Ranked::FromTop },
+            Hand { name: bass, notes: below, ranked: Ranked::FromBottom },
         ];
     }
-    vec![Hand {
-        name: part.name.clone(),
-        notes: part.notes.clone(),
-        ranked: Ranked::FromTop,
-    }]
+    vec![Hand { name: part.name.clone(), notes: part.notes.clone(), ranked: Ranked::FromTop }]
 }
 
 /// A hand of a part: its name, its notes, and the way notes starting together are shared among its voices.
@@ -362,21 +304,15 @@ fn chord_units(notes: &[PartNote], in_key: Option<Vec<i64>>) -> Vec<Played> {
     }
     together.sort_by_key(|(key, _)| *key);
     let mut units = Vec::new();
-    let mut hearing = Hearing {
-        in_key,
-        before: None,
-    };
+    let mut hearing = Hearing { in_key, before: None };
     for ((start, end, velocity), mut pitches) in together {
         pitches.sort();
         let Some(named) = chord_named(&pitches, &hearing) else {
-            units.extend(pitches.iter().map(|pitch| {
-                Played::single(&PartNote {
-                    start,
-                    end,
-                    pitch: *pitch,
-                    velocity,
-                })
-            }));
+            units.extend(
+                pitches
+                    .iter()
+                    .map(|pitch| Played::single(&PartNote { start, end, pitch: *pitch, velocity })),
+            );
             continue;
         };
         hearing = hearing.after(&named);
@@ -419,13 +355,8 @@ enum RingingOn {
 /// made as they are needed; where ringing on is allowed, a voice is free too while what it plays rings on under the
 /// unit, which is marked.
 fn lines_of(units: &[Played], ranked: Ranked, ringing_on: RingingOn) -> Vec<Vec<Played>> {
-    let mut voices = Voices {
-        units,
-        ringing_on,
-        lines: Vec::new(),
-        sounding: Vec::new(),
-        ringing: Vec::new(),
-    };
+    let mut voices =
+        Voices { units, ringing_on, lines: Vec::new(), sounding: Vec::new(), ringing: Vec::new() };
     for (start, starting) in by_start(units) {
         voices.take(start, ranked_places(units, starting, ranked));
     }
@@ -491,9 +422,7 @@ impl Voices<'_> {
     fn can_take(&self, voice: usize, unit: usize) -> bool {
         let held = &self.sounding[voice];
         let rings_on = self.ringing_on == RingingOn::Allowed
-            && held
-                .iter()
-                .all(|place| can_ring(&self.units[*place], &self.units[unit]));
+            && held.iter().all(|place| can_ring(&self.units[*place], &self.units[unit]));
         held.is_empty() || rings_on
     }
 
@@ -506,10 +435,7 @@ impl Voices<'_> {
 
     /// Each voice's units, those left ringing under another marked as ringing.
     fn marked_lines(&self) -> Vec<Vec<Played>> {
-        self.lines
-            .iter()
-            .map(|line| self.marked_line(line))
-            .collect()
+        self.lines.iter().map(|line| self.marked_line(line)).collect()
     }
 
     /// One voice's units, those left ringing under another marked as ringing.
@@ -524,10 +450,7 @@ impl Voices<'_> {
 
 fn can_ring(held: &Played, under: &Played) -> bool {
     held.end - held.start <= Rational::whole(i128::from(MAX_GATE))
-        && !held
-            .pitches
-            .iter()
-            .any(|pitch| under.pitches.contains(pitch))
+        && !held.pitches.iter().any(|pitch| under.pitches.contains(pitch))
 }
 
 fn voice_letter(place: usize) -> String {
@@ -535,11 +458,7 @@ fn voice_letter(place: usize) -> String {
     if place < letters.len() {
         return letters[place].to_string();
     }
-    format!(
-        "{}{}",
-        voice_letter(place / letters.len() - 1),
-        letters[place % letters.len()]
-    )
+    format!("{}{}", voice_letter(place / letters.len() - 1), letters[place % letters.len()])
 }
 
 fn named_voices(name: &str, drum: bool, lines: Vec<Vec<Played>>) -> Vec<Voice> {
@@ -552,10 +471,7 @@ fn named_voices(name: &str, drum: bool, lines: Vec<Vec<Played>>) -> Vec<Voice> {
         sound: None,
     };
     if lines.len() == 1 {
-        return vec![voice(
-            name.to_string(),
-            lines.into_iter().next().unwrap_or_default(),
-        )];
+        return vec![voice(name.to_string(), lines.into_iter().next().unwrap_or_default())];
     }
     lines
         .into_iter()

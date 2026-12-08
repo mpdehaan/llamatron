@@ -27,11 +27,7 @@ pub struct PickList {
 
 impl PickList {
     pub fn picked_options(&self) -> Vec<String> {
-        self.options
-            .iter()
-            .filter(|option| self.picked.contains(option))
-            .cloned()
-            .collect()
+        self.options.iter().filter(|option| self.picked.contains(option)).cloned().collect()
     }
 
     fn toggle(&mut self) {
@@ -58,14 +54,9 @@ impl PickList {
     }
 
     pub fn lines(&self, width: usize) -> Vec<Text> {
-        let rows = (0..self.options.len())
-            .map(|index| PickerRow::plain(self.pick_text(index)))
-            .collect();
-        let picker = Picker {
-            rows,
-            cursor: self.cursor,
-            visible_count: VISIBLE_CHOICES,
-        };
+        let rows =
+            (0..self.options.len()).map(|index| PickerRow::plain(self.pick_text(index))).collect();
+        let picker = Picker { rows, cursor: self.cursor, visible_count: VISIBLE_CHOICES };
         picker.lines(width)
     }
 }
@@ -73,10 +64,7 @@ impl PickList {
 impl Widget for PickList {
     fn measure(&self, width: usize) -> Size {
         let lines = self.lines(width);
-        Size {
-            width: lines.iter().map(Text::cell_len).max().unwrap_or(0),
-            height: lines.len(),
-        }
+        Size { width: lines.iter().map(Text::cell_len).max().unwrap_or(0), height: lines.len() }
     }
 
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
@@ -118,10 +106,8 @@ mod tests {
         let first_name = "plasma";
         let second_name = "spectrum";
         let third_name = "cycle";
-        let names: Vec<String> = [first_name, second_name, third_name]
-            .iter()
-            .map(|name| name.to_string())
-            .collect();
+        let names: Vec<String> =
+            [first_name, second_name, third_name].iter().map(|name| name.to_string()).collect();
         let mut list = PickList {
             options: names.clone(),
             names: names.clone(),
@@ -139,10 +125,7 @@ mod tests {
         list.press(&flipping, keys::SPACE);
         let first = 0;
         let third = 2;
-        assert_eq!(
-            list.picked_options(),
-            [names[first].clone(), names[third].clone()]
-        );
+        assert_eq!(list.picked_options(), [names[first].clone(), names[third].clone()]);
         assert_eq!(list.press(&finishing, keys::ENTER), PressOutcome::Finished);
     }
 }

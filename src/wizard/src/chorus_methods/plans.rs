@@ -124,11 +124,8 @@ pub const REFRAIN_PLANS: [LinePlan; 2] =
     [LinePlan::VerseWithRefrain, LinePlan::LineRefrainLineRefrain];
 
 /// The plans of a verse written against its chorus.
-pub const VERSE_PLANS: [LinePlan; 3] = [
-    LinePlan::VerseLineAndAnswer,
-    LinePlan::VerseTwoPairs,
-    LinePlan::VerseOneLineTurning,
-];
+pub const VERSE_PLANS: [LinePlan; 3] =
+    [LinePlan::VerseLineAndAnswer, LinePlan::VerseTwoPairs, LinePlan::VerseOneLineTurning];
 
 /// The plans of a chorus.
 pub const LINE_PLANS: [LinePlan; 8] = [
@@ -146,10 +143,7 @@ pub const LINE_PLANS: [LinePlan; 8] = [
 const STATEMENT_RESTATEMENT_DEPARTURE_RETURN: [PlannedLine; LINES] = [
     line(Role::Hook, Ending::Open),
     line(Role::FromHook(&RESTATEMENTS), Ending::Half),
-    line(
-        Role::FromHook(&[Operation::CutShortAndRepeated]),
-        Ending::Open,
-    ),
+    line(Role::FromHook(&[Operation::CutShortAndRepeated]), Ending::Open),
     line(Role::FromHook(&[Operation::Exact]), Ending::Closed),
 ];
 const HOOK_EVERY_LINE: [PlannedLine; LINES] = [
@@ -191,10 +185,7 @@ const BUILD_TO_THE_HOOK: [PlannedLine; LINES] = [
 const VERSE_WITH_REFRAIN: [PlannedLine; LINES] = [
     line(Role::Answer, Ending::Open),
     line(Role::AnswerAgain, Ending::Half),
-    line(
-        Role::FromAnswer(&[Operation::CutShortAndRepeated]),
-        Ending::Open,
-    ),
+    line(Role::FromAnswer(&[Operation::CutShortAndRepeated]), Ending::Open),
     line(Role::Hook, Ending::Closed),
 ];
 const LINE_REFRAIN_LINE_REFRAIN: [PlannedLine; LINES] = [
@@ -270,10 +261,7 @@ impl LinePlan {
 
     /// The line the hook is first heard in: where its chords are the ones the hook is written over.
     pub fn hook_line(self) -> usize {
-        self.lines()
-            .iter()
-            .position(|planned| planned.role == Role::Hook)
-            .unwrap_or(0)
+        self.lines().iter().position(|planned| planned.role == Role::Hook).unwrap_or(0)
     }
 }
 
@@ -288,20 +276,12 @@ pub struct ChorusRequest<'a> {
 
 impl<'a> ChorusRequest<'a> {
     pub fn new(chords: &'a [Numeral], writer: &'a dyn Writer, plan: LinePlan) -> ChorusRequest<'a> {
-        ChorusRequest {
-            chords,
-            writer,
-            plan,
-            long_notes: None,
-        }
+        ChorusRequest { chords, writer, plan, long_notes: None }
     }
 
     /// The request with the chorus's long notes as its subgenre has them.
     pub fn with_long_notes(self, long_notes: Strength) -> ChorusRequest<'a> {
-        ChorusRequest {
-            long_notes: Some(long_notes),
-            ..self
-        }
+        ChorusRequest { long_notes: Some(long_notes), ..self }
     }
 }
 
@@ -310,9 +290,8 @@ impl ChorusRequest<'_> {
     /// every line, and a miss over each other line its plan may say it unchanged in counts once.
     fn hook_misses(&self, hook: &[TuneNote]) -> usize {
         let own = self.plan.hook_line();
-        let short_of_long_notes = self
-            .long_notes
-            .map_or(0, |long_notes| long_notes.long_notes_short_by(hook) * LINES);
+        let short_of_long_notes =
+            self.long_notes.map_or(0, |long_notes| long_notes.long_notes_short_by(hook) * LINES);
         let at_home = long_notes_off_chords(hook, line_chords(self.chords, own)) * LINES;
         let elsewhere: usize = self
             .plan
@@ -346,10 +325,7 @@ pub struct WrittenChorus {
 impl WrittenChorus {
     /// A chorus a person wrote by hand, no line made by an operation.
     pub fn by_hand(notes: &[TuneNote]) -> WrittenChorus {
-        WrittenChorus {
-            notes: notes.to_vec(),
-            operations: [None; LINES],
-        }
+        WrittenChorus { notes: notes.to_vec(), operations: [None; LINES] }
     }
 }
 
@@ -367,9 +343,7 @@ pub fn written_hook(request: &ChorusRequest<'_>, generator: &mut MersenneTwister
     let chords = line_chords(request.chords, request.plan.hook_line());
     let lock = request.plan.chord_lock();
     let misses = |hook: &[TuneNote]| request.hook_misses(hook);
-    let mut hook = lock.drawn(misses, generator, |drawing| {
-        request.writer.hook(chords, drawing)
-    });
+    let mut hook = lock.drawn(misses, generator, |drawing| request.writer.hook(chords, drawing));
     end(&mut hook, Ending::Open);
     hook
 }
@@ -391,10 +365,7 @@ pub fn written_chorus_on(
     let planned = request.plan.lines();
     let lines: [Vec<TuneNote>; LINES] =
         std::array::from_fn(|place| written.line(place, planned[place], generator));
-    WrittenChorus {
-        notes: chorus_of(&lines),
-        operations: written.operations,
-    }
+    WrittenChorus { notes: chorus_of(&lines), operations: written.operations }
 }
 
 impl WrittenLines<'_> {
@@ -464,11 +435,7 @@ impl WrittenLines<'_> {
 
     /// What an operation works on: a line, its chords, and this chorus's writer.
     fn source<'b>(&'b self, line: &'b [TuneNote], chords: &'b [Numeral]) -> LineSource<'b> {
-        LineSource {
-            hook: line,
-            chords,
-            writer: self.request.writer,
-        }
+        LineSource { hook: line, chords, writer: self.request.writer }
     }
 
     fn answer(&mut self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
@@ -490,11 +457,7 @@ impl WrittenLines<'_> {
         if self.higher.is_none() {
             let from = self.hook.first().map_or(0, |note| note.step) + HIGHER_BY;
             let rhythm = rhythm_of(&self.hook);
-            let line = NewNotes {
-                rhythm: &rhythm,
-                from,
-                chords,
-            };
+            let line = NewNotes { rhythm: &rhythm, from, chords };
             let lock = self.request.plan.chord_lock();
             let writer = self.request.writer;
             let higher = lock.drawn(
@@ -526,11 +489,7 @@ impl WrittenLines<'_> {
     fn closing(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
         let from = self.hook.last().map_or(0, |note| note.step);
         let rhythm = rhythm_of(&self.hook);
-        let line = NewNotes {
-            rhythm: &rhythm,
-            from,
-            chords,
-        };
+        let line = NewNotes { rhythm: &rhythm, from, chords };
         let writer = self.request.writer;
         let lock = self.request.plan.chord_lock();
         lock.drawn(
@@ -554,33 +513,22 @@ fn closing_line(
 
 /// The hook's first bar said twice: a one-bar cell over and over.
 fn chanted(hook: &[TuneNote]) -> Vec<TuneNote> {
-    let cell: Vec<TuneNote> = hook
-        .iter()
-        .filter(|note| note.start < TICKS_IN_A_BAR)
-        .copied()
-        .collect();
+    let cell: Vec<TuneNote> =
+        hook.iter().filter(|note| note.start < TICKS_IN_A_BAR).copied().collect();
     let mut notes = cell.clone();
-    notes.extend(cell.iter().map(|note| TuneNote {
-        start: note.start + TICKS_IN_A_BAR,
-        ..*note
-    }));
+    notes.extend(cell.iter().map(|note| TuneNote { start: note.start + TICKS_IN_A_BAR, ..*note }));
     notes
 }
 
 /// A stock close laid over a line's last notes in its second bar, in the octave whose first note of the close lies
 /// nearest the note before it, so that the line joins its close by step or a short move.
 fn laid_close(notes: &mut [TuneNote], close: &[i64]) {
-    let tail_first = notes
-        .iter()
-        .position(|note| note.start >= TICKS_IN_A_BAR)
-        .unwrap_or(notes.len());
+    let tail_first =
+        notes.iter().position(|note| note.start >= TICKS_IN_A_BAR).unwrap_or(notes.len());
     let room = (notes.len() - tail_first).min(close.len());
     let first = notes.len() - room;
     let used = &close[close.len() - room..];
-    let before = first
-        .checked_sub(1)
-        .and_then(|place| notes.get(place))
-        .map(|note| note.step);
+    let before = first.checked_sub(1).and_then(|place| notes.get(place)).map(|note| note.step);
     let home = home_near(before, used.first().copied().unwrap_or(0));
     for (note, from_home) in notes[first..].iter_mut().zip(used) {
         note.step = home + from_home;

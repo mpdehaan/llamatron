@@ -41,11 +41,7 @@ pub(super) fn clipped_rim(strike: &Strike) -> Vec<f64> {
         let drop = 1.0 - MOST_DROP * strike.sweep * (1.0 - (-t / DROP_SECONDS).exp());
         let mut mix = 0.0;
         for (number, (phase, (ratio, fall))) in phases.iter_mut().zip(TONES).enumerate() {
-            let level = if number == 0 {
-                1.0
-            } else {
-                UPPER_LEAST + strike.color
-            };
+            let level = if number == 0 { 1.0 } else { UPPER_LEAST + strike.color };
             mix += phase.next(tuned * ratio * drop).sin() * (-t / (fall * factor)).exp() * level;
         }
         body.push(low.process(KNEE * (mix * push / KNEE).tanh()));

@@ -143,12 +143,7 @@ impl Data {
 
     /// A mapping of text keys to values, in the order given.
     pub fn map_of(pairs: Vec<(&str, Data)>) -> Data {
-        Data::Map(
-            pairs
-                .into_iter()
-                .map(|(key, value)| (Data::text(key), value))
-                .collect(),
-        )
+        Data::Map(pairs.into_iter().map(|(key, value)| (Data::text(key), value)).collect())
     }
 
     /// A whole or a decimal number as a decimal, or None for anything else.
@@ -176,9 +171,8 @@ impl Data {
     /// Take a mapping's value away under a text key.
     pub fn remove(&mut self, key: &str) -> Option<Data> {
         let Data::Map(pairs) = self else { return None };
-        let place = pairs
-            .iter()
-            .position(|(found, _)| matches!(found, Data::Text(text) if text == key))?;
+        let place =
+            pairs.iter().position(|(found, _)| matches!(found, Data::Text(text) if text == key))?;
         Some(pairs.remove(place).1)
     }
 }

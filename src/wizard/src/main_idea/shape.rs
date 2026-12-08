@@ -72,10 +72,7 @@ impl ShapeFamily {
 
     /// Whether the shape starts high and comes down, so that it starts an octave's half higher.
     fn falls(self) -> bool {
-        matches!(
-            self,
-            ShapeFamily::RepeatedThenFalling | ShapeFamily::FallingThroughTheScale
-        )
+        matches!(self, ShapeFamily::RepeatedThenFalling | ShapeFamily::FallingThroughTheScale)
     }
 }
 
@@ -93,11 +90,7 @@ pub fn pitches(
         if place > 0 {
             step += moves[place - 1];
         }
-        notes.push(TuneNote {
-            start: *start,
-            length: *length,
-            step,
-        });
+        notes.push(TuneNote { start: *start, length: *length, step });
     }
     settle_on_chords(&mut notes, chords);
     move_one_aside(&mut notes, generator);
@@ -106,14 +99,8 @@ pub fn pitches(
 
 /// A tone of the first chord to start from, drawn, in the singer's middle, raised for a shape that falls.
 fn starting_step(shape: ShapeFamily, chords: &[Numeral], generator: &mut MersenneTwister) -> i64 {
-    let tones = chords
-        .first()
-        .map(|chord| chord.tones_in_key())
-        .unwrap_or_default();
-    let degree = tones
-        .get(generator.choice_place(tones.len().max(1)))
-        .copied()
-        .unwrap_or(1);
+    let tones = chords.first().map(|chord| chord.tones_in_key()).unwrap_or_default();
+    let degree = tones.get(generator.choice_place(tones.len().max(1))).copied().unwrap_or(1);
     let step = step_of(degree, HOOK_OCTAVE);
     if shape.falls() {
         return step + CHORD_TONE_REACH;

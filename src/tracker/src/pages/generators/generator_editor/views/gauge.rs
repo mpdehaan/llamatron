@@ -18,10 +18,7 @@ impl View for GaugeView {
     }
 
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let written = builder
-            .own_value(self.setting)
-            .as_ref()
-            .and_then(Data::as_whole);
+        let written = builder.own_value(self.setting).as_ref().and_then(Data::as_whole);
         let number = written.map_or(self.default, |whole| whole as i64);
         let steps = self.highest - self.lowest;
         let place = number.to_string();

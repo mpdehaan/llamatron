@@ -184,10 +184,7 @@ impl InstrumentEditor {
                     start: 1,
                     prompt: Some(named(
                         messages::MSG_CHANNEL_PROMPT,
-                        &[
-                            (fill::LOWEST, MIN_CHANNEL.into()),
-                            (fill::HIGHEST, MAX_CHANNEL.into()),
-                        ],
+                        &[(fill::LOWEST, MIN_CHANNEL.into()), (fill::HIGHEST, MAX_CHANNEL.into())],
                     )),
                     ..NumberField::default()
                 }),
@@ -209,10 +206,7 @@ impl InstrumentEditor {
         let lead = instrument.own_keyswitch_lead().unwrap_or(0);
         let latency = instrument.latency().unwrap_or(0);
         let milliseconds = |number: i64| {
-            named(
-                synths::MSG_KEYSWITCH_LEAD_SHOWN,
-                &[(fill::MILLISECONDS, number.into())],
-            )
+            named(synths::MSG_KEYSWITCH_LEAD_SHOWN, &[(fill::MILLISECONDS, number.into())])
         };
         let mut fields = vec![
             wiring.connected(
@@ -303,10 +297,7 @@ impl InstrumentEditor {
     }
 
     pub(super) fn pan_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
-        let center = named(
-            synths::MSG_SOUND_PERCENT_SHOWN,
-            &[(fill::NUMBER, DEFAULT_PAN.into())],
-        );
+        let center = named(synths::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, DEFAULT_PAN.into())]);
         let measured = HorizontalGauge {
             number: instrument.pan(),
             lowest: MIN_PAN,

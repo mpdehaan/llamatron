@@ -72,9 +72,7 @@ impl TabColumn {
     }
 
     pub fn fields_beside(&self) -> impl Iterator<Item = &Field> {
-        self.beside
-            .iter()
-            .filter_map(|beside| beside.field.as_ref())
+        self.beside.iter().filter_map(|beside| beside.field.as_ref())
     }
 
     pub fn field_count(&self) -> usize {
@@ -137,11 +135,7 @@ impl TabColumn {
     /// stands before the field that starts at a line of the fields.
     pub fn line_of_field_line(&self, line: usize, heading_before: usize) -> usize {
         let past_heading = line >= heading_before;
-        let heading = if past_heading {
-            self.heading_lines()
-        } else {
-            0
-        };
+        let heading = if past_heading { self.heading_lines() } else { 0 };
         self.blank_lines_above + line + heading
     }
 }
@@ -163,11 +157,7 @@ pub struct Tab {
 
 impl Tab {
     pub fn new(label: &str, columns: Vec<TabColumn>) -> Tab {
-        Tab {
-            label: label.to_string(),
-            columns,
-            ..Tab::default()
-        }
+        Tab { label: label.to_string(), columns, ..Tab::default() }
     }
 
     /// The tab with keys said on the box's last line while it is chosen.
@@ -213,20 +203,11 @@ impl Tab {
     }
 
     pub fn field_count(&self) -> usize {
-        self.top.len()
-            + self
-                .columns
-                .iter()
-                .map(TabColumn::field_count)
-                .sum::<usize>()
+        self.top.len() + self.columns.iter().map(TabColumn::field_count).sum::<usize>()
     }
 
     pub fn tab_name(&self) -> TabName {
-        TabName {
-            name: self.shown_name(),
-            dim: self.is_dim(),
-            starts_group: self.starts_group,
-        }
+        TabName { name: self.shown_name(), dim: self.is_dim(), starts_group: self.starts_group }
     }
 
     pub fn is_dim(&self) -> bool {
@@ -237,17 +218,10 @@ impl Tab {
         match self.on {
             None => self.label.clone(),
             Some(on) => {
-                let mark = if on {
-                    marks::MSG_TOGGLE_ON
-                } else {
-                    marks::MSG_FIELD_TOGGLE_OFF
-                };
+                let mark = if on { marks::MSG_TOGGLE_ON } else { marks::MSG_FIELD_TOGGLE_OFF };
                 named(
                     marks::MSG_TAB_WITH_MARK,
-                    &[
-                        (fill::NAME, self.label.as_str().into()),
-                        (fill::MARK, mark.into()),
-                    ],
+                    &[(fill::NAME, self.label.as_str().into()), (fill::MARK, mark.into())],
                 )
             }
         }
@@ -262,10 +236,7 @@ pub struct TabBox {
 
 impl TabBox {
     pub fn tab_named(&self, name: Option<&str>) -> usize {
-        self.tabs
-            .iter()
-            .position(|tab| Some(tab.label.as_str()) == name)
-            .unwrap_or(0)
+        self.tabs.iter().position(|tab| Some(tab.label.as_str()) == name).unwrap_or(0)
     }
 }
 

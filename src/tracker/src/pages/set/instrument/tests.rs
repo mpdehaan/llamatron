@@ -62,20 +62,11 @@ fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edi
 fn field_writing(app: &App, write: Write) -> Option<Field> {
     let editor = InstrumentEditor { name: fish_key() };
     let (_, wiring) = editor.built(app);
-    wiring
-        .connected
-        .into_iter()
-        .find(|(found, _)| *found == write)
-        .map(|(_, field)| field)
+    wiring.connected.into_iter().find(|(found, _)| *found == write).map(|(_, field)| field)
 }
 
 fn map(pairs: &[(&str, Data)]) -> Data {
-    Data::Map(
-        pairs
-            .iter()
-            .map(|(key, value)| (Data::text(key), value.clone()))
-            .collect(),
-    )
+    Data::Map(pairs.iter().map(|(key, value)| (Data::text(key), value.clone())).collect())
 }
 
 fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
@@ -87,10 +78,7 @@ fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
 fn built_in_fish(sound: Data) -> Data {
     map(&[
         (FileLayout::NAME, Data::text(test_names::FISH)),
-        (
-            InstrumentSetting::KIND,
-            Data::text(InstrumentKind::BUILT_IN),
-        ),
+        (InstrumentSetting::KIND, Data::text(InstrumentKind::BUILT_IN)),
         (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
         (InstrumentSetting::SOUND, sound),
     ])
@@ -107,14 +95,9 @@ fn matrix_choices(engine: &str, slots: &[Data]) -> MatrixChoices {
 }
 
 fn ladder_at(cutoff: i64) -> Instrument {
-    let filter = map(&[
-        (spec::TYPE, Data::text(spec::LADDER)),
-        (spec::CUTOFF, Data::Whole(cutoff.into())),
-    ]);
-    instrument_of(&built_in_fish(sound_of(
-        spec::BASIC,
-        &[(spec::FILTER, filter)],
-    )))
+    let filter =
+        map(&[(spec::TYPE, Data::text(spec::LADDER)), (spec::CUTOFF, Data::Whole(cutoff.into()))]);
+    instrument_of(&built_in_fish(sound_of(spec::BASIC, &[(spec::FILTER, filter)])))
 }
 
 #[test]
@@ -148,18 +131,11 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
         |app: &App, write: Write| field_writing(app, write).map(|cell| cell.value().to_string());
     let first = format!("{CONTROL_PREFIX}{DEFAULT_CC}");
     let source_cell = source;
-    let handled = edit_field(
-        &editor,
-        &mut app,
-        source_cell,
-        Edit::Choice(page_names::MIDI_CC.to_string()),
-    );
+    let handled =
+        edit_field(&editor, &mut app, source_cell, Edit::Choice(page_names::MIDI_CC.to_string()));
     assert_eq!(source_read(&app), first);
     assert_eq!(handled, EditOutcome::Done, "nothing asked");
-    assert_eq!(
-        cell_shown(&app, number_cell),
-        Some(InstrumentEditor::cc_text(DEFAULT_CC))
-    );
+    assert_eq!(cell_shown(&app, number_cell), Some(InstrumentEditor::cc_text(DEFAULT_CC)));
     let typed = 20;
     let number_id = number_cell;
     edit_field(&editor, &mut app, number_id, Edit::Number(typed));
@@ -174,11 +150,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     let on_last = field_writing(&app, source).expect("the Source cell");
     assert!(cell_shown(&app, number_cell).is_none(), "no CC row");
     let handled = edit_field(&editor, &mut app, source_cell, on_last.step_edit(1));
-    assert_eq!(
-        source_read(&app),
-        first,
-        "] steps onto InstrumentKind::MIDI CC"
-    );
+    assert_eq!(source_read(&app), first, "] steps onto InstrumentKind::MIDI CC");
     assert_eq!(handled, EditOutcome::Done, "stepping opens nothing");
 }
 
@@ -193,10 +165,7 @@ fn glide_shows_on_the_oscillators_with_one_voice_and_filter_sharing_on_the_setti
         let (_, settings) = engine_tabs(&app);
         let mut shown = labels_of(&oscillators.top);
         shown.extend(labels_of(&settings));
-        shown
-            .into_iter()
-            .map(str::to_string)
-            .collect::<Vec<String>>()
+        shown.into_iter().map(str::to_string).collect::<Vec<String>>()
     };
     let has = |labels: &[String], label: &str| labels.iter().any(|shown| shown == label);
     let (one, several) = (1, 4);
@@ -232,14 +201,10 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     let taps: Vec<&Field> = synced.iter().filter(|field| field.is_cells()).collect();
     let (tap_count, time_cell) = (4, 2);
     assert_eq!(taps.len(), tap_count);
-    let times: Vec<String> = taps
-        .iter()
-        .map(|tap| tap.cells()[1].value().trim_end().to_string())
-        .collect();
+    let times: Vec<String> =
+        taps.iter().map(|tap| tap.cells()[1].value().trim_end().to_string()).collect();
     assert_eq!(times, ["1/8", "1/4", "1/4d", "1/2"]);
-    assert!(taps
-        .iter()
-        .all(|tap| tap.cells()[0].value() == marks::MSG_TOGGLE_ON));
+    assert!(taps.iter().all(|tap| tap.cells()[0].value() == marks::MSG_TOGGLE_ON));
     assert!(taps[0].cells()[time_cell].value().ends_with(&named(
         synths::MSG_SOUND_PERCENT_SHOWN,
         &[(fill::NUMBER, first_tap_level.into())]
@@ -248,10 +213,8 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     let bypass = synced.last().expect("a Bypass last");
     assert_eq!(bypass.label, synths::MSG_BYPASS_LABEL);
     assert_eq!(bypass.value(), marks::MSG_FIELD_TOGGLE_OFF);
-    let mix = synced
-        .iter()
-        .find(|field| field.label == numbered(MSG_EFFECT_MIX_LABEL))
-        .expect("a Mix");
+    let mix =
+        synced.iter().find(|field| field.label == numbered(MSG_EFFECT_MIX_LABEL)).expect("a Mix");
     assert!(
         mix.value().ends_with(&named(
             synths::MSG_SOUND_PERCENT_SHOWN,
@@ -262,19 +225,11 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     );
     let free = fields_of(&[(spec::SYNC, Data::Bool(false))]);
     let first_tap_milliseconds = 250;
-    let first = free
-        .iter()
-        .find(|field| field.is_cells())
-        .expect("a tap row");
+    let first = free.iter().find(|field| field.is_cells()).expect("a tap row");
     let first_time = first.cells()[1].value();
-    let milliseconds = named(
-        synths::MSG_MILLISECONDS_SHOWN,
-        &[(fill::NUMBER, first_tap_milliseconds.into())],
-    );
-    assert!(
-        first_time.trim_end().ends_with(&milliseconds),
-        "{first_time}"
-    );
+    let milliseconds =
+        named(synths::MSG_MILLISECONDS_SHOWN, &[(fill::NUMBER, first_tap_milliseconds.into())]);
+    assert!(first_time.trim_end().ends_with(&milliseconds), "{first_time}");
     let second_off = fields_of(&[(TAP2_ON, Data::Bool(false))]);
     let switches: Vec<bool> = second_off
         .iter()
@@ -285,10 +240,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
 }
 
 fn fish_key() -> String {
-    let held = HoldingTrack {
-        song: spec::SONG,
-        track: test_names::FISH,
-    };
+    let held = HoldingTrack { song: spec::SONG, track: test_names::FISH };
     held.key()
 }
 
@@ -318,10 +270,7 @@ fn engine_app(instrument: Data) -> App {
                 &[
                     (SongSetting::SCALE, Data::text(scale)),
                     (Section::TRACKS, Data::List(vec![track])),
-                    (
-                        Section::SCENES,
-                        Data::List(vec![named_map(test_names::ONE, &[])]),
-                    ),
+                    (Section::SCENES, Data::List(vec![named_map(test_names::ONE, &[])])),
                 ],
             )]),
         ),
@@ -370,9 +319,7 @@ fn tab_named(app: &App, label: &str) -> Tab {
 fn voices_field_of(sound: Data) -> Option<Field> {
     let app = engine_app(built_in_fish(sound));
     let tab = tab_named(&app, synths::MSG_OSCILLATORS_TAB);
-    tab.top
-        .into_iter()
-        .find(|field| field.label == synths::MSG_VOICES_LABEL)
+    tab.top.into_iter().find(|field| field.label == synths::MSG_VOICES_LABEL)
 }
 
 fn oscillators_of(kind: &str, more: &[(&str, Data)]) -> Data {
@@ -394,19 +341,12 @@ fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
             assert_eq!(shown.value(), one, "{kind} starts on one voice");
         }
         let played = Sound::of(&instrument_of(&built_in_fish(oscillators_of(kind, &[]))));
-        assert_eq!(
-            played.value(spec::VOICES),
-            Data::Whole(1),
-            "{kind} is sent as one voice"
-        );
+        assert_eq!(played.value(spec::VOICES), Data::Whole(1), "{kind} is sent as one voice");
     }
     let basic =
         voices_field_of(oscillators_of(spec::BASIC, &[])).expect("Voices over Basic's oscillators");
     assert_ne!(basic.value(), one, "Basic plays several voices");
-    assert!(
-        voices_field_of(oscillators_of(spec::DRUM, &[])).is_none(),
-        "a drum shows no Voices"
-    );
+    assert!(voices_field_of(oscillators_of(spec::DRUM, &[])).is_none(), "a drum shows no Voices");
 }
 
 #[test]
@@ -419,20 +359,15 @@ fn a_new_type_of_oscillators_plays_its_own_voices() {
     let asheville = sound.with_part_type(spec::OSCILLATORS, spec::ASHEVILLE);
     let mono = Sound::of(&instrument_of(&built_in_fish(asheville)));
     assert_eq!(mono.value(spec::VOICES), Data::Whole(1));
-    let raised_again = Sound::of(&instrument_of(&built_in_fish(
-        mono.with_value(spec::VOICES, raised.clone()),
-    )));
+    let raised_again =
+        Sound::of(&instrument_of(&built_in_fish(mono.with_value(spec::VOICES, raised.clone()))));
     assert_eq!(raised_again.value(spec::VOICES), raised);
 }
 
 /// The fields of a FluidSynth instrument's Voice tab.
 fn voice_fields(app: &App) -> Vec<Field> {
     let voice = tab_named(app, synths::MSG_VOICE_TAB);
-    voice
-        .columns
-        .iter()
-        .flat_map(|column| column.fields.clone())
-        .collect()
+    voice.columns.iter().flat_map(|column| column.fields.clone()).collect()
 }
 
 fn labels_of(fields: &[Field]) -> Vec<&str> {
@@ -449,45 +384,22 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
     let (tabs, fields) = engine_tabs(&fluid);
     assert_eq!(
         tabs,
-        [
-            synths::MSG_INSTRUMENT_SETTINGS_TAB,
-            synths::MSG_VOICE_TAB,
-            synths::MSG_FX_TAB
-        ]
+        [synths::MSG_INSTRUMENT_SETTINGS_TAB, synths::MSG_VOICE_TAB, synths::MSG_FX_TAB]
     );
-    assert_eq!(
-        labels_of(&fields),
-        [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL]
-    );
-    let center = named(
-        synths::MSG_SOUND_PERCENT_SHOWN,
-        &[(fill::NUMBER, DEFAULT_PAN.into())],
-    );
+    assert_eq!(labels_of(&fields), [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL]);
+    let center = named(synths::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, DEFAULT_PAN.into())]);
     let pan_place = 1;
-    assert!(
-        fields[pan_place].value().ends_with(&center),
-        "{}",
-        fields[pan_place].value()
-    );
+    assert!(fields[pan_place].value().ends_with(&center), "{}", fields[pan_place].value());
     let voice = voice_fields(&fluid);
-    assert_eq!(
-        labels_of(&voice),
-        [synths::MSG_GM_SOUND_LABEL, synths::MSG_CHANNEL_LABEL]
-    );
+    assert_eq!(labels_of(&voice), [synths::MSG_GM_SOUND_LABEL, synths::MSG_CHANNEL_LABEL]);
     let channel_place = 1;
     assert_eq!(voice[channel_place].value(), synths::MSG_AUTO_CHANNEL_SHOWN);
     let drums = engine_app(fish(&[
         (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
-        (
-            InstrumentSetting::ROLE,
-            Data::text(InstrumentRole::PERCUSSION),
-        ),
+        (InstrumentSetting::ROLE, Data::text(InstrumentRole::PERCUSSION)),
     ]));
     let (_, fields) = engine_tabs(&drums);
-    assert_eq!(
-        labels_of(&fields),
-        [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL]
-    );
+    assert_eq!(labels_of(&fields), [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL]);
     let drum_voice = voice_fields(&drums);
     assert_eq!(labels_of(&drum_voice), [synths::MSG_CHANNEL_LABEL]);
     assert_eq!(drum_voice[0].value(), synths::MSG_DRUM_CHANNEL_SHOWN);
@@ -507,10 +419,7 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
     assert_eq!(labels_of(&fields), expected);
     let synth = engine_app(built_in_fish(sound_of(spec::ASHEVILLE, &[])));
     let (tabs, fields) = engine_tabs(&synth);
-    assert_eq!(
-        tabs.first().map(String::as_str),
-        Some(synths::MSG_INSTRUMENT_SETTINGS_TAB)
-    );
+    assert_eq!(tabs.first().map(String::as_str), Some(synths::MSG_INSTRUMENT_SETTINGS_TAB));
     assert!(tabs.iter().any(|tab| tab == synths::MSG_OSCILLATORS_TAB));
     let placing = [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL];
     assert_eq!(labels_of(&fields)[..placing.len()], placing);
@@ -518,10 +427,7 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
         !labels_of(&fields).contains(&synths::MSG_VOICES_LABEL),
         "Voices stands with the oscillators, not beside the Settings"
     );
-    let off = engine_app(fish(&[(
-        InstrumentSetting::KIND,
-        Data::text(InstrumentKind::OFF),
-    )]));
+    let off = engine_app(fish(&[(InstrumentSetting::KIND, Data::text(InstrumentKind::OFF))]));
     let (tabs, fields) = engine_tabs(&off);
     assert_eq!(tabs, [synths::MSG_INSTRUMENT_SETTINGS_TAB]);
     assert!(fields.is_empty());
@@ -530,49 +436,20 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
 #[test]
 fn choosing_an_engine_sets_kind_and_device() {
     let outside_device = "a synthesizer";
-    let mut app = engine_app(fish(&[(
-        InstrumentSetting::DEVICE,
-        Data::text(outside_device),
-    )]));
+    let mut app = engine_app(fish(&[(InstrumentSetting::DEVICE, Data::text(outside_device))]));
     let instrument_of = |app: &App| match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
     let editor = InstrumentEditor { name: fish_key() };
     let engine = Write::Engine;
-    edit_field(
-        &editor,
-        &mut app,
-        engine,
-        Edit::Choice(page_names::FLUIDSYNTH.to_string()),
-    );
-    assert_eq!(
-        InstrumentEditor::engine_of(&instrument_of(&app)),
-        page_names::FLUIDSYNTH
-    );
-    edit_field(
-        &editor,
-        &mut app,
-        engine,
-        Edit::Choice(page_names::BUILT_IN_SYNTH.to_string()),
-    );
-    assert_eq!(
-        InstrumentEditor::engine_of(&instrument_of(&app)),
-        page_names::BUILT_IN_SYNTH
-    );
-    edit_field(
-        &editor,
-        &mut app,
-        engine,
-        Edit::Choice(spec::OFF.to_string()),
-    );
+    edit_field(&editor, &mut app, engine, Edit::Choice(page_names::FLUIDSYNTH.to_string()));
+    assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), page_names::FLUIDSYNTH);
+    edit_field(&editor, &mut app, engine, Edit::Choice(page_names::BUILT_IN_SYNTH.to_string()));
+    assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), page_names::BUILT_IN_SYNTH);
+    edit_field(&editor, &mut app, engine, Edit::Choice(spec::OFF.to_string()));
     assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), spec::OFF);
-    edit_field(
-        &editor,
-        &mut app,
-        engine,
-        Edit::Choice(InstrumentKind::MIDI.to_string()),
-    );
+    edit_field(&editor, &mut app, engine, Edit::Choice(InstrumentKind::MIDI.to_string()));
     let held = instrument_of(&app);
     assert_eq!(InstrumentEditor::engine_of(&held), InstrumentKind::MIDI);
     assert_eq!(held.device(), None);
@@ -580,32 +457,20 @@ fn choosing_an_engine_sets_kind_and_device() {
 
 #[test]
 fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_nothing() {
-    let gm_sound_of = |app: &App| {
-        app.document
-            .setlist()
-            .instrument(&fish_key())
-            .and_then(Instrument::gm_sound)
-    };
+    let gm_sound_of =
+        |app: &App| app.document.setlist().instrument(&fish_key()).and_then(Instrument::gm_sound);
     let fluidsynth = Edit::Choice(page_names::FLUIDSYNTH.to_string());
     let editor = InstrumentEditor { name: fish_key() };
     let mut melodic = engine_app(fish(&[]));
     edit_field(&editor, &mut melodic, Write::Engine, fluidsynth.clone());
     assert_eq!(gm_sound_of(&melodic), Some(STARTING_GM_SOUND));
     let chosen_sound = 34;
-    let mut chosen = engine_app(fish(&[(
-        InstrumentSetting::GM_SOUND,
-        Data::Whole(chosen_sound.into()),
-    )]));
+    let mut chosen =
+        engine_app(fish(&[(InstrumentSetting::GM_SOUND, Data::Whole(chosen_sound.into()))]));
     edit_field(&editor, &mut chosen, Write::Engine, fluidsynth.clone());
-    assert_eq!(
-        gm_sound_of(&chosen),
-        Some(chosen_sound),
-        "a chosen sound stays"
-    );
-    let mut drums = engine_app(fish(&[(
-        InstrumentSetting::ROLE,
-        Data::text(InstrumentRole::PERCUSSION),
-    )]));
+    assert_eq!(gm_sound_of(&chosen), Some(chosen_sound), "a chosen sound stays");
+    let mut drums =
+        engine_app(fish(&[(InstrumentSetting::ROLE, Data::text(InstrumentRole::PERCUSSION))]));
     edit_field(&editor, &mut drums, Write::Engine, fluidsynth);
     assert_eq!(gm_sound_of(&drums), None);
 }
@@ -614,33 +479,19 @@ fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_no
 /// what plays its channel takes them.
 #[test]
 fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
-    let mut app = engine_app(fish(&[(
-        InstrumentSetting::DEVICE,
-        Data::text(FLUIDSYNTH_DEVICE),
-    )]));
+    let mut app = engine_app(fish(&[(InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE))]));
     let editor = InstrumentEditor { name: fish_key() };
     let first_block = Write::Item(spec::EFFECTS, 1, spec::EFFECT);
     let tilt = tilt_eq::names::NAME;
-    edit_field(
-        &editor,
-        &mut app,
-        first_block,
-        Edit::Choice(tilt.to_string()),
-    );
+    edit_field(&editor, &mut app, first_block, Edit::Choice(tilt.to_string()));
     let instrument = match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
-    assert_eq!(
-        Sound::of(&instrument).effect_setting(1, spec::EFFECT),
-        Data::text(tilt)
-    );
+    assert_eq!(Sound::of(&instrument).effect_setting(1, spec::EFFECT), Data::text(tilt));
     let effects = crate::playback::sound_spec::instrument_effects(&instrument);
     let first = effects.as_list().and_then(|blocks| blocks.first());
-    assert_eq!(
-        first.and_then(|block| block.get(spec::EFFECT)),
-        Some(&Data::text(tilt))
-    );
+    assert_eq!(first.and_then(|block| block.get(spec::EFFECT)), Some(&Data::text(tilt)));
     let written = dump_file_layout(&as_file_layout(&app.document.setlist().to_data()));
     let read = Setlist::read_text(&written).expect("a saved set reads");
     let saved = read.instrument(&fish_key()).expect("the saved instrument");
@@ -660,12 +511,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     )));
     let editor = InstrumentEditor { name: fish_key() };
     let mode = Write::Item(spec::EFFECTS, 1, spec::MODE);
-    edit_field(
-        &editor,
-        &mut app,
-        mode,
-        Edit::Choice(spec::ANALOG.to_string()),
-    );
+    edit_field(&editor, &mut app, mode, Edit::Choice(spec::ANALOG.to_string()));
     let instrument = match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
@@ -681,9 +527,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         assert_eq!(sound.effect_setting(1, name), preset.to_data(), "{name}");
     }
     let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
-    let fields = InstrumentEditor::effects_tab(&sound, &mut wiring).columns[0]
-        .fields
-        .clone();
+    let fields = InstrumentEditor::effects_tab(&sound, &mut wiring).columns[0].fields.clone();
     let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
     let shown = labels_of(&fields);
     let Layout::Items(items) = described.layout else {
@@ -733,17 +577,12 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
             (fill::PERCENT, percent.into()),
             (
                 fill::HERTZ,
-                hertz_text(lfo_speed::hertz(spec::MEDIUM, percent as f64))
-                    .as_str()
-                    .into(),
+                hertz_text(lfo_speed::hertz(spec::MEDIUM, percent as f64)).as_str().into(),
             ),
         ],
     );
     assert!(rate.value().ends_with(&shown), "{}", rate.value());
-    assert!(
-        labeled(&medium, modulators::texts::MSG_KEY).is_none(),
-        "no Key below Very High"
-    );
+    assert!(labeled(&medium, modulators::texts::MSG_KEY).is_none(), "no Key below Very High");
     let twice = "2:1";
     let keyed = fields_of(&[
         (spec::ON, Data::Bool(true)),
@@ -764,9 +603,7 @@ fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
     lists.push(sorted_by_name(effects::offered()));
     for types in lists {
         let names: Vec<String> = types.into_iter().map(|(_, name)| name).collect();
-        let keys = names
-            .iter()
-            .map(|name| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
+        let keys = names.iter().map(|name| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
         assert!(keys.is_sorted(), "{names:?}");
     }
 }
@@ -783,9 +620,7 @@ fn the_drum_machines_are_listed_by_name() {
 #[test]
 fn no_field_shows_an_unfilled_placeholder() {
     let unfilled = '{';
-    let engines = ENGINES_OF_ROLE
-        .iter()
-        .flat_map(|(_, engines)| engines.iter().copied());
+    let engines = ENGINES_OF_ROLE.iter().flat_map(|(_, engines)| engines.iter().copied());
     let pairs =
         engines.flat_map(|engine| REGISTRY.iter().map(move |entry| (engine, entry.part.name)));
     for (engine, effect) in pairs {
@@ -807,11 +642,7 @@ fn no_field_shows_an_unfilled_placeholder() {
                 .flat_map(|column| column.fields.iter())
                 .flat_map(|field| [field.display_label(), field.value().to_string()]);
             for text in drawn {
-                assert!(
-                    !text.contains(unfilled),
-                    "{engine} with {effect}, {}: {text}",
-                    tab.label
-                );
+                assert!(!text.contains(unfilled), "{engine} with {effect}, {}: {text}", tab.label);
             }
         }
     }
@@ -834,15 +665,9 @@ fn basics_tab_shows_its_one_oscillator_alone() {
         .iter()
         .find(|tab| tab.label == synths::MSG_OSCILLATORS_TAB)
         .expect("the Oscillators tab");
-    let headings: Vec<Option<String>> = oscillators
-        .columns
-        .iter()
-        .map(|column| column.heading.clone())
-        .collect();
-    let first = named(
-        oscillators::texts::MSG_OSCILLATOR_HEADING,
-        &[(fill::NUMBER, 1.into())],
-    );
+    let headings: Vec<Option<String>> =
+        oscillators.columns.iter().map(|column| column.heading.clone()).collect();
+    let first = named(oscillators::texts::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, 1.into())]);
     assert_eq!(headings, [Some(first)]);
 }
 
@@ -872,11 +697,7 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
     let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
     for (slots, holds_snail) in [(Vec::new(), false), (vec![snail], true)] {
         let matrix_choices = matrix_choices(spec::BASIC, &slots);
-        let cell = SourceCell {
-            label: MSG_SOURCE,
-            current: spec::NONE,
-            via: false,
-        };
+        let cell = SourceCell { label: MSG_SOURCE, current: spec::NONE, via: false };
         let sources = choices(InstrumentEditor::source_field(&cell, &matrix_choices));
         let destinations = choices(InstrumentEditor::destination_field(
             MSG_DESTINATION,
@@ -910,11 +731,7 @@ fn the_matrix_pickers_name_each_slots_type() {
     };
     let listed = |field: &Field| field.choice_labels();
     let source_name = |key: &str| named_in(labels::MSG_MATRIX_SOURCE_NAMES, key);
-    let cell = SourceCell {
-        label: MSG_SOURCE,
-        current: spec::LFO1_SLOW_X,
-        via: false,
-    };
+    let cell = SourceCell { label: MSG_SOURCE, current: spec::LFO1_SLOW_X, via: false };
     let source = InstrumentEditor::source_field(&cell, &matrix_choices);
     let sources = listed(&source);
     let first_slot = 1;
@@ -925,10 +742,7 @@ fn the_matrix_pickers_name_each_slots_type() {
     let typed_output = snail_slot.clone() + &after_slot(&snail_output);
     assert!(sources.contains(&typed_output), "{sources:?}");
     let envelope = source_name(spec::ENV1);
-    assert!(
-        sources.contains(&with_type(&envelope, ADSR.shown_name)),
-        "{sources:?}"
-    );
+    assert!(sources.contains(&with_type(&envelope, ADSR.shown_name)), "{sources:?}");
     assert_eq!(source.value(), snail_output);
     let destination =
         InstrumentEditor::destination_field(MSG_DESTINATION, spec::NONE, &matrix_choices);
@@ -942,28 +756,17 @@ fn the_matrix_pickers_name_each_slots_type() {
 fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
     let (as_source, as_via) = (false, true);
     let names_of = |engine: &str, via: bool| -> Vec<String> {
-        let cell = SourceCell {
-            label: MSG_SOURCE,
-            current: spec::NONE,
-            via,
-        };
+        let cell = SourceCell { label: MSG_SOURCE, current: spec::NONE, via };
         let field = InstrumentEditor::source_field(&cell, &matrix_choices(engine, &[]));
         field.choice_labels()
     };
     let first = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::OSC);
     let per_note = named_in(labels::MSG_MATRIX_SOURCE_NAMES, SOURCES_ONLY[0]);
     let one = names_of(spec::BASIC, as_source);
-    assert_eq!(
-        one.iter().filter(|name| **name == first).count(),
-        1,
-        "{one:?}"
-    );
+    assert_eq!(one.iter().filter(|name| **name == first).count(), 1, "{one:?}");
     let three = names_of(spec::ASHEVILLE, as_source);
     for source in [spec::OSC1, spec::OSC2, spec::OSC3] {
-        assert!(
-            three.contains(&named_in(labels::MSG_MATRIX_SOURCE_NAMES, source)),
-            "{three:?}"
-        );
+        assert!(three.contains(&named_in(labels::MSG_MATRIX_SOURCE_NAMES, source)), "{three:?}");
     }
     assert_eq!(
         three.iter().filter(|name| **name == first).count(),
@@ -984,20 +787,13 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     ]);
     let none = map(&[]);
     let lanes = Data::List(vec![none, lane]);
-    let app = engine_app(built_in_fish(sound_of(
-        spec::BASIC,
-        &[(spec::MATRIX, lanes)],
-    )));
+    let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[(spec::MATRIX, lanes)])));
     let mut tracker = Tracker::new(app.document);
     tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
     let editor = InstrumentEditor { name: fish_key() };
     let page = FieldPage::new(editor);
     let page_name = Named::name(&page).to_string();
-    tracker
-        .app
-        .session
-        .chosen_tabs
-        .insert(page_name, synths::MSG_MATRIX_TAB.to_string());
+    tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_MATRIX_TAB.to_string());
     tracker.app.show_page(Box::new(page));
     tracker.process_requests();
     let source = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::LFO1);
@@ -1015,17 +811,12 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         slot::AMOUNT.shown.unwrap_or(slot::AMOUNT.label),
     ];
     assert!(
-        shown
-            .iter()
-            .any(|line| headings.iter().all(|heading| line.contains(heading))),
+        shown.iter().any(|line| headings.iter().all(|heading| line.contains(heading))),
         "{shown:#?}"
     );
     let row = screen.cursor_row().expect("the cursor on lane 2");
     assert!(row.contains(&lane_two), "{row}");
-    let signed = named(
-        synths::MSG_SIGNED_PERCENT_SHOWN,
-        &[(fill::NUMBER, amount.into())],
-    );
+    let signed = named(synths::MSG_SIGNED_PERCENT_SHOWN, &[(fill::NUMBER, amount.into())]);
     assert!(row.contains(&signed), "{row}");
     for number in 1..=MATRIX_SLOTS as usize {
         let label = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
@@ -1045,10 +836,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
             (fill::RANGE, range.as_str().into()),
         ],
     );
-    let edge = shown
-        .iter()
-        .find(|line| line.contains(&said))
-        .expect("the lane's route said");
+    let edge = shown.iter().find(|line| line.contains(&said)).expect("the lane's route said");
     assert!(edge.starts_with(BoxCharacters::BOTTOM_LEFT), "{edge}");
 }
 
@@ -1087,12 +875,7 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     );
     edit_field(&editor, &mut app, amp_type, Edit::Choice(gate));
     app.document.record_edit();
-    edit_field(
-        &editor,
-        &mut app,
-        amp_type,
-        Edit::Choice(amp::clean::CLEAN.name.to_string()),
-    );
+    edit_field(&editor, &mut app, amp_type, Edit::Choice(amp::clean::CLEAN.name.to_string()));
     app.document.record_edit();
     assert!(
         is_connection_visible(&app, to_amp) && is_connection_visible(&app, to_filter),
@@ -1103,17 +886,9 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     let gate = low_pass_gate::IN_AMP.name.to_string();
     edit_field(&editor, &mut app, amp_type, Edit::Choice(gate));
     app.document.record_edit();
-    edit_field(
-        &editor,
-        &mut app,
-        amp_type,
-        Edit::Choice(amp::clean::CLEAN.name.to_string()),
-    );
+    edit_field(&editor, &mut app, amp_type, Edit::Choice(amp::clean::CLEAN.name.to_string()));
     app.document.record_edit();
-    assert!(
-        !is_connection_visible(&app, to_amp),
-        "switched off by hand, it stays off"
-    );
+    assert!(!is_connection_visible(&app, to_amp), "switched off by hand, it stays off");
 }
 
 fn connection_drawn(app: &App, key: &'static str) -> bool {
@@ -1129,24 +904,15 @@ fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
     let filter_type = Write::PartType(spec::FILTER);
     let in_filter = low_pass_gate::IN_FILTER.name.to_string();
     edit_field(&editor, &mut app, filter_type, Edit::Choice(in_filter));
-    assert!(
-        !connection_drawn(&app, to_filter),
-        "nothing for To Filter to reach"
-    );
+    assert!(!connection_drawn(&app, to_filter), "nothing for To Filter to reach");
     let ladder = filters::ladder::LADDER.name.to_string();
     let filter_type = Write::PartType(spec::FILTER);
     edit_field(&editor, &mut app, filter_type, Edit::Choice(ladder));
-    assert!(
-        is_connection_visible(&app, to_filter),
-        "back with a filter, on again"
-    );
+    assert!(is_connection_visible(&app, to_filter), "back with a filter, on again");
     let amp_type = Write::PartType(spec::AMP);
     let in_amp = low_pass_gate::IN_AMP.name.to_string();
     edit_field(&editor, &mut app, amp_type, Edit::Choice(in_amp));
-    assert!(
-        connection_drawn(&app, to_filter),
-        "a filter still stands on the Filter tab"
-    );
+    assert!(connection_drawn(&app, to_filter), "a filter still stands on the Filter tab");
     assert!(
         !is_connection_visible(&app, to_filter),
         "switched off by the low-pass gate on the Amp tab"
@@ -1173,28 +939,20 @@ fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
     use llamatron_backend::parts::synth::envelopes::ar;
     let ar_envelope = map(&[(spec::TYPE, Data::text(ar::AR.name))]);
-    let mut app = engine_app(built_in_fish(sound_of(
-        spec::BASIC,
-        &[(spec::ENV1, ar_envelope)],
-    )));
+    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[(spec::ENV1, ar_envelope)])));
     let editor = InstrumentEditor { name: fish_key() };
     let release = |app: &App| {
         let Some(instrument) = app.document.setlist().instrument(&fish_key()) else {
             panic!("the instrument")
         };
-        Sound::of(instrument)
-            .part_value(spec::ENV1, spec::RELEASE)
-            .as_i64()
-            .unwrap_or(0)
+        Sound::of(instrument).part_value(spec::ENV1, spec::RELEASE).as_i64().unwrap_or(0)
     };
     let field = Write::Part(spec::ENV1, spec::RELEASE);
     let (typed, held, stepped) = (5, 200, 210);
     edit_field(&editor, &mut app, field, Edit::Number(typed));
     assert_eq!(release(&app), typed, "typed, it is taken as typed");
     edit_field(&editor, &mut app, field, Edit::Number(held));
-    let step = field_writing(&app, field)
-        .expect("the Release")
-        .step_edit(1);
+    let step = field_writing(&app, field).expect("the Release").step_edit(1);
     edit_field(&editor, &mut app, field, step);
     assert_eq!(release(&app), stepped, "] steps it by its stride");
 }
@@ -1203,14 +961,9 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
 fn an_instrument_a_track_holds_is_edited_inside_the_track() {
     let set = read_set("playing/a_synth_used_by_two_tracks.yml");
     let mut tracker = Tracker::new(Document::new(set, None));
-    let lead = HoldingTrack {
-        song: spec::SONG,
-        track: LEAD,
-    };
+    let lead = HoldingTrack { song: spec::SONG, track: LEAD };
     let editor = InstrumentEditor { name: lead.key() };
-    tracker
-        .app
-        .show_page(Box::new(FieldPage::new(editor.clone())));
+    tracker.app.show_page(Box::new(FieldPage::new(editor.clone())));
     tracker.process_requests();
     let screen = Screen::of(&tracker);
     assert!(screen.shows(LEAD));

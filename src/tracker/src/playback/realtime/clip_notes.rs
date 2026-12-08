@@ -37,18 +37,11 @@ pub fn heard_notes(events: &[Playing]) -> Vec<HeardClipNote> {
     let mut notes = Vec::new();
     let mut open: Vec<OpenNote> = Vec::new();
     for event in events.iter().filter(|event| !event.switch) {
-        let key = NoteKey {
-            port: event.port.clone(),
-            channel: event.channel,
-            number: event.number,
-        };
+        let key =
+            NoteKey { port: event.port.clone(), channel: event.channel, number: event.number };
         if event.kind == NOTE_ON {
             open.retain(|held| held.key != key);
-            open.push(OpenNote {
-                key,
-                on: event.seconds,
-                velocity: event.value,
-            });
+            open.push(OpenNote { key, on: event.seconds, velocity: event.value });
         } else if event.kind == NOTE_OFF {
             if let Some(place) = open.iter().position(|held| held.key == key) {
                 let ended = open.remove(place);
@@ -71,9 +64,7 @@ pub fn heard_notes(events: &[Playing]) -> Vec<HeardClipNote> {
 
 /// Whether a note of the clip sounds at a moment counted from the scene's start.
 pub fn is_sounding(events: &[Playing], elapsed: f64) -> bool {
-    heard_notes(events)
-        .iter()
-        .any(|note| note.on <= elapsed && note.off > elapsed)
+    heard_notes(events).iter().any(|note| note.on <= elapsed && note.off > elapsed)
 }
 
 /// The notes heard between two moments counted from the scene's start: those that started after since and by until, and
@@ -84,16 +75,9 @@ pub fn heard(
     until: f64,
 ) -> (Vec<HeardClipNote>, Vec<HeardClipNote>) {
     let notes = heard_notes(events);
-    let started = notes
-        .iter()
-        .filter(|note| note.on > since && note.on <= until)
-        .copied()
-        .collect();
-    let held = notes
-        .iter()
-        .filter(|note| note.on <= since && note.off > until)
-        .copied()
-        .collect();
+    let started =
+        notes.iter().filter(|note| note.on > since && note.on <= until).copied().collect();
+    let held = notes.iter().filter(|note| note.on <= since && note.off > until).copied().collect();
     (started, held)
 }
 
@@ -104,11 +88,8 @@ pub fn sounding_across(events: &[Playing], elapsed: f64) -> Vec<NoteKey> {
         if event.seconds >= elapsed {
             break;
         }
-        let key = NoteKey {
-            port: event.port.clone(),
-            channel: event.channel,
-            number: event.number,
-        };
+        let key =
+            NoteKey { port: event.port.clone(), channel: event.channel, number: event.number };
         if event.kind == NOTE_ON {
             if !notes.contains(&key) {
                 notes.push(key);

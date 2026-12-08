@@ -16,9 +16,8 @@ use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
 const MIN_BITS: i64 = 1;
 const MAX_BITS: i64 = 16;
 /// The sample rates Bitcrush may hold a sound to, the first leaving it as it is.
-pub const CRUSH_RATES: [i64; 11] = [
-    0, 32000, 22050, 16000, 11025, 8000, 6000, 4000, 3000, 2000, 1000,
-];
+pub const CRUSH_RATES: [i64; 11] =
+    [0, 32000, 22050, 16000, 11025, 8000, 6000, 4000, 3000, 2000, 1000];
 
 pub static BITCRUSH: Part = Part {
     name: names::NAME,
@@ -28,10 +27,7 @@ pub static BITCRUSH: Part = Part {
             key: names::BITS,
             label: texts::MSG_EFFECT_BITS_LABEL,
             shown: Some(texts::MSG_EFFECT_BITS_SHOWN),
-            control: Control::Number {
-                lowest: MIN_BITS,
-                highest: MAX_BITS,
-            },
+            control: Control::Number { lowest: MIN_BITS, highest: MAX_BITS },
             default: Preset::Whole(8),
             read: Read::AsWritten,
         },
@@ -47,9 +43,7 @@ pub static BITCRUSH: Part = Part {
             key: spec::RATE,
             label: texts::MSG_EFFECT_RATE_LABEL,
             shown: Some(texts::MSG_EFFECT_RATE_SHOWN),
-            control: Control::SampleRate {
-                rates: &CRUSH_RATES,
-            },
+            control: Control::SampleRate { rates: &CRUSH_RATES },
             default: Preset::Whole(0),
             read: Read::AsWritten,
         },

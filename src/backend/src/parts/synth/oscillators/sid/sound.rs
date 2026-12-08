@@ -163,14 +163,7 @@ pub(crate) fn sid_synced(
         }
     };
     if matches!(wave, SidWave::Pulse) {
-        own_jump(
-            state.sync_phase,
-            place,
-            width,
-            -FULL_JUMP,
-            &mut this,
-            &mut next,
-        );
+        own_jump(state.sync_phase, place, width, -FULL_JUMP, &mut this, &mut next);
     }
     if place >= 1.0 {
         place -= 1.0;

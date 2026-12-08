@@ -99,100 +99,45 @@ fn cell_theme(binding: &'static Binding) -> Option<Color> {
         (&Keys::DRAWS, themes::DRAWS),
         (&Keys::FILE, themes::SET_FILE),
     ];
-    found
-        .iter()
-        .find(|(cell, _)| std::ptr::eq(*cell, binding))
-        .map(|(_, theme)| *theme)
+    found.iter().find(|(cell, _)| std::ptr::eq(*cell, binding)).map(|(_, theme)| *theme)
 }
 
 static KEYS: KeyTable<MainPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &Keys::FILE,
-            when: always,
-            action: |_, app, _| open_file(app),
-        },
-        KeyEntry {
-            binding: &Keys::SONGS,
-            when: always,
-            action: |_, app, _| open_songs(app),
-        },
-        KeyEntry {
-            binding: &Keys::WIZARD,
-            when: always,
-            action: |_, app, _| open_wizard(app),
-        },
-        KeyEntry {
-            binding: &Keys::PATTERNS,
-            when: always,
-            action: |_, app, _| open_patterns(app),
-        },
+        KeyEntry { binding: &Keys::FILE, when: always, action: |_, app, _| open_file(app) },
+        KeyEntry { binding: &Keys::SONGS, when: always, action: |_, app, _| open_songs(app) },
+        KeyEntry { binding: &Keys::WIZARD, when: always, action: |_, app, _| open_wizard(app) },
+        KeyEntry { binding: &Keys::PATTERNS, when: always, action: |_, app, _| open_patterns(app) },
         KeyEntry {
             binding: &Keys::GENERATORS,
             when: always,
             action: |_, app, _| open_generators(app),
         },
-        KeyEntry {
-            binding: &Keys::SCALES,
-            when: always,
-            action: |_, app, _| open_scales(app),
-        },
-        KeyEntry {
-            binding: &Keys::GROOVES,
-            when: always,
-            action: |_, app, _| open_grooves(app),
-        },
-        KeyEntry {
-            binding: &Keys::MIXERS,
-            when: always,
-            action: |_, app, _| open_mixers(app),
-        },
-        KeyEntry {
-            binding: &Keys::DRAWS,
-            when: always,
-            action: |_, app, _| open_draws(app),
-        },
-        KeyEntry {
-            binding: &Keys::ARRANGE,
-            when: always,
-            action: |_, app, _| open_arrange(app),
-        },
+        KeyEntry { binding: &Keys::SCALES, when: always, action: |_, app, _| open_scales(app) },
+        KeyEntry { binding: &Keys::GROOVES, when: always, action: |_, app, _| open_grooves(app) },
+        KeyEntry { binding: &Keys::MIXERS, when: always, action: |_, app, _| open_mixers(app) },
+        KeyEntry { binding: &Keys::DRAWS, when: always, action: |_, app, _| open_draws(app) },
+        KeyEntry { binding: &Keys::ARRANGE, when: always, action: |_, app, _| open_arrange(app) },
         KeyEntry {
             binding: &Keys::OPEN_SET_HERE,
             when: always,
             action: |_, app, _| App::open_set(app),
         },
-        KeyEntry {
-            binding: &Keys::EXPORT_HERE,
-            when: always,
-            action: |_, app, _| export(app),
-        },
+        KeyEntry { binding: &Keys::EXPORT_HERE, when: always, action: |_, app, _| export(app) },
         KeyEntry {
             binding: &Keys::IMPORT_HERE,
             when: always,
             action: |_, app, _| open_import(app),
         },
-        KeyEntry {
-            binding: &Keys::QUIT,
-            when: always,
-            action: |_, app, _| quit_program(app),
-        },
-        KeyEntry {
-            binding: &PageKeys::SAVE,
-            when: never_offered,
-            action: |_, app, _| save(app),
-        },
+        KeyEntry { binding: &Keys::QUIT, when: always, action: |_, app, _| quit_program(app) },
+        KeyEntry { binding: &PageKeys::SAVE, when: never_offered, action: |_, app, _| save(app) },
         KeyEntry {
             binding: &Keys::SELECT,
             when: always,
             action: |page, _, press| page.move_cursor(press.key),
         },
-        KeyEntry {
-            binding: &Keys::OPEN,
-            when: always,
-            action: MainPage::open_chosen,
-        },
+        KeyEntry { binding: &Keys::OPEN, when: always, action: MainPage::open_chosen },
     ],
 };
 
@@ -269,11 +214,7 @@ fn next_position(
     direction: Direction,
 ) -> Option<(usize, usize)> {
     let offset = direction.step().offset();
-    let (row_step, column_step) = if direction.is_vertical() {
-        (offset, 0)
-    } else {
-        (0, offset)
-    };
+    let (row_step, column_step) = if direction.is_vertical() { (offset, 0) } else { (0, offset) };
     let here = rows[position.0][position.1]?;
     let (mut row, mut column) = (position.0 as i64, position.1 as i64);
     let there = loop {
@@ -311,10 +252,7 @@ impl Default for MainPage {
 
 impl MainPage {
     pub fn new() -> MainPage {
-        MainPage {
-            chosen: &Keys::ARRANGE,
-            position: None,
-        }
+        MainPage { chosen: &Keys::ARRANGE, position: None }
     }
 
     fn open_chosen(&mut self, app: &mut App, press: &KeyPress<'_>) {
@@ -447,10 +385,7 @@ impl MainPage {
             buttons.map(|binding| self.bar_key(binding)).collect()
         };
         let grid = KeyGrid {
-            rows: buttons
-                .iter()
-                .map(|row| self.button_row(app, row))
-                .collect(),
+            rows: buttons.iter().map(|row| self.button_row(app, row)).collect(),
             bar: bar.iter().map(bar_keys).collect(),
             in_bar: self.in_bar(),
         };
@@ -460,12 +395,7 @@ impl MainPage {
     }
 }
 
-const FOOTER: [&Binding; 4] = [
-    &Keys::SELECT,
-    &Keys::OPEN,
-    &Keys::FOOTER_HELP,
-    &Keys::FOOTER_ABOUT,
-];
+const FOOTER: [&Binding; 4] = [&Keys::SELECT, &Keys::OPEN, &Keys::FOOTER_HELP, &Keys::FOOTER_ABOUT];
 
 impl Identity for MainPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -493,10 +423,7 @@ impl Identity for MainPage {
 
 impl Page for MainPage {
     fn shown_keys(&self, _app: &App) -> Vec<KeyItem> {
-        FOOTER
-            .iter()
-            .map(|binding| KeyItem::of(&Keys::CLASS, binding))
-            .collect()
+        FOOTER.iter().map(|binding| KeyItem::of(&Keys::CLASS, binding)).collect()
     }
 
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {

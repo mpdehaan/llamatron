@@ -19,12 +19,8 @@ use crate::widgets::viewport::center_item;
 
 const VISIBLE_SOUNDS: usize = 12;
 
-const UNDER_FLYOUT: [&Binding; 4] = [
-    &SoundKeys::CANCEL,
-    &SoundKeys::MOVE,
-    &SoundKeys::OPEN,
-    &SoundKeys::SEARCH,
-];
+const UNDER_FLYOUT: [&Binding; 4] =
+    [&SoundKeys::CANCEL, &SoundKeys::MOVE, &SoundKeys::OPEN, &SoundKeys::SEARCH];
 
 impl Dialog for SoundDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
@@ -67,12 +63,7 @@ impl SoundDialog {
 
     fn visible_rows(rows: &[String], at: usize, shown: usize) -> Vec<(usize, String)> {
         let start = center_item(rows.len(), at, shown).start;
-        rows.iter()
-            .cloned()
-            .enumerate()
-            .skip(start)
-            .take(shown)
-            .collect()
+        rows.iter().cloned().enumerate().skip(start).take(shown).collect()
     }
 
     fn row_line(text: &str, selected: bool, width: usize) -> Text {
@@ -106,14 +97,8 @@ impl SoundDialog {
                 .collect();
             let mut lines = Vec::new();
             if !typed.is_empty() {
-                let shown = named(
-                    marks::MSG_SEARCH_SHOWN,
-                    &[(fill::TEXT, typed.as_str().into())],
-                );
-                lines.push(Text::styled(
-                    &fit(&format!("{SPACE}{shown}"), width),
-                    Style::DIM,
-                ));
+                let shown = named(marks::MSG_SEARCH_SHOWN, &[(fill::TEXT, typed.as_str().into())]);
+                lines.push(Text::styled(&fit(&format!("{SPACE}{shown}"), width), Style::DIM));
             }
             let shown: Vec<Text> = Self::visible_rows(&rows, at, VISIBLE_SOUNDS)
                 .iter()
@@ -123,9 +108,8 @@ impl SoundDialog {
             lines.extend(self.pad_rows(shown, VISIBLE_SOUNDS - 1));
             return lines;
         }
-        let rows: Vec<String> = (0..self.ungrouped.len() + self.groups.len())
-            .map(|row| self.row_text(row))
-            .collect();
+        let rows: Vec<String> =
+            (0..self.ungrouped.len() + self.groups.len()).map(|row| self.row_text(row)).collect();
         let shown = Self::visible_rows(&rows, self.cursor, VISIBLE_SOUNDS)
             .iter()
             .map(|(place, row)| Self::row_line(row, *place == self.cursor, width))

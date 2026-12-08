@@ -102,10 +102,7 @@ impl CellFrame {
         Area {
             left: self.left,
             top: self.top,
-            size: Size {
-                width: self.right + 1 - self.left,
-                height: self.inside + edges,
-            },
+            size: Size { width: self.right + 1 - self.left, height: self.inside + edges },
         }
     }
 }
@@ -117,18 +114,12 @@ pub struct ArrangeGrid<'a> {
 
 impl Widget for ArrangeGrid<'_> {
     fn measure(&self, width: usize) -> Size {
-        Size {
-            width,
-            height: self.lines.len(),
-        }
+        Size { width, height: self.lines.len() }
     }
 
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
-        let mut canvases: Vec<Canvas> = self
-            .lines
-            .iter()
-            .map(|pieces| line_canvas(pieces, width))
-            .collect();
+        let mut canvases: Vec<Canvas> =
+            self.lines.iter().map(|pieces| line_canvas(pieces, width)).collect();
         for (index, frame) in self.frames.iter().enumerate() {
             draw_frame(&mut canvases, frame);
             map.add(index, frame.area());
@@ -148,26 +139,15 @@ fn line_canvas(pieces: &[Piece], width: usize) -> Canvas {
 fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
     match piece {
         Piece::Text { column, text, kind } => canvas.write(*column as i64, text, kind.style()),
-        Piece::Dividers {
-            scene_divider,
-            columns,
-            drums_divider,
-            faint,
-        } => {
+        Piece::Dividers { scene_divider, columns, drums_divider, faint } => {
             let (style, frame) = if *faint {
                 (style_of(Role::Remark), style_of(Role::Remark))
             } else {
                 (style_of(Role::GridLine), style_of(Role::GridFrame))
             };
-            let (light, double) = (
-                Frame::new(Weight::Light).bar(),
-                Frame::new(Weight::Double).bar(),
-            );
-            canvas.write(
-                *scene_divider as i64,
-                if *faint { light } else { double },
-                frame,
-            );
+            let (light, double) =
+                (Frame::new(Weight::Light).bar(), Frame::new(Weight::Double).bar());
+            canvas.write(*scene_divider as i64, if *faint { light } else { double }, frame);
             for column in columns {
                 if Some(*column) == *drums_divider {
                     canvas.write(*column as i64, double, frame);
@@ -178,13 +158,7 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
         }
         Piece::Rule { .. } => draw_rule(canvas, piece),
         Piece::More { column } => canvas.write(*column as i64, Box::MORE, style_of(Role::Remark)),
-        Piece::Detail {
-            column,
-            text,
-            style,
-            picked,
-            max_width,
-        } => {
+        Piece::Detail { column, text, style, picked, max_width } => {
             let text = match max_width {
                 Some(max_width) if cell_width(text) > *max_width => {
                     fit(text, *max_width).trim_end().to_string()
@@ -193,11 +167,7 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             };
             canvas.write(*column as i64, &text, style);
             if *picked {
-                canvas.write(
-                    *column as i64 - 1,
-                    marks::MSG_PICKED_OPEN,
-                    style_of(Role::Chosen),
-                );
+                canvas.write(*column as i64 - 1, marks::MSG_PICKED_OPEN, style_of(Role::Chosen));
                 canvas.write(
                     (*column + cell_width(&text)) as i64,
                     marks::MSG_PICKED_CLOSE,
@@ -207,11 +177,7 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
         }
         Piece::PlayButton { column, playing } => {
             if *playing {
-                canvas.write(
-                    *column as i64,
-                    marks::MSG_STOP_MARK,
-                    style_of(Role::Playing),
-                );
+                canvas.write(*column as i64, marks::MSG_STOP_MARK, style_of(Role::Playing));
             } else {
                 canvas.write(*column as i64, marks::MSG_PLAY_MARK, style_of(Role::Remark));
             }
@@ -220,14 +186,7 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
 }
 
 fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
-    let Piece::Rule {
-        end,
-        scene_divider,
-        track_dividers,
-        drums_divider,
-        above,
-    } = piece
-    else {
+    let Piece::Rule { end, scene_divider, track_dividers, drums_divider, above } = piece else {
         return;
     };
     let frame_style = style_of(Role::GridFrame);
@@ -251,10 +210,7 @@ fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
         canvas.write(*column as i64, junction(above.joint(weight)), style);
     }
     let (weight, style) = divider(*end);
-    let last_joint = Arms {
-        right: Weight::None,
-        ..above.joint(weight)
-    };
+    let last_joint = Arms { right: Weight::None, ..above.joint(weight) };
     canvas.write(*end as i64, junction(last_joint), style);
 }
 
@@ -264,10 +220,7 @@ impl AboveRule {
         let arms = Arms::horizontal(Weight::Light).with(Arms::vertical(divider));
         match self {
             AboveRule::Headings | AboveRule::Scene => arms,
-            AboveRule::HeadingsOverVisualizer => Arms {
-                down: Weight::None,
-                ..arms
-            },
+            AboveRule::HeadingsOverVisualizer => Arms { down: Weight::None, ..arms },
         }
     }
 }
@@ -323,11 +276,7 @@ impl LengthBar {
             bar = format!("{head}{}", UNPLAYED.to_string().repeat(shaded));
         }
         let filled = cell_width(&bar);
-        let filler = if self.hatched {
-            HATCHING
-        } else {
-            characters::SPACE
-        };
+        let filler = if self.hatched { HATCHING } else { characters::SPACE };
         bar.push_str(&filler.to_string().repeat(self.width - filled));
         bar
     }
@@ -356,24 +305,12 @@ mod tests {
         let name = "tune";
         let lines = vec![
             Vec::new(),
-            vec![Piece::Text {
-                column: left + 1,
-                text: name.to_string(),
-                kind: TextKind::Name,
-            }],
+            vec![Piece::Text { column: left + 1, text: name.to_string(), kind: TextKind::Name }],
             Vec::new(),
         ];
-        let frames = [CellFrame {
-            left,
-            right,
-            top: 0,
-            inside: 1,
-            style: style_of(Role::GridFrame),
-        }];
-        let grid = ArrangeGrid {
-            lines: &lines,
-            frames: &frames,
-        };
+        let frames =
+            [CellFrame { left, right, top: 0, inside: 1, style: style_of(Role::GridFrame) }];
+        let grid = ArrangeGrid { lines: &lines, frames: &frames };
         let mut map = Map::default();
         let drawn: Vec<String> = grid.draw(width, &mut map).iter().map(Text::text).collect();
         assert_eq!(grid.measure(width).height, lines.len());
@@ -395,10 +332,7 @@ mod tests {
             drums_divider: Some(DRUMS),
             above,
         }]];
-        let grid = ArrangeGrid {
-            lines: &lines,
-            frames: &[],
-        };
+        let grid = ArrangeGrid { lines: &lines, frames: &[] };
         let drawn = grid.draw(width, &mut Map::default());
         drawn[0].text().chars().collect()
     }
@@ -410,10 +344,7 @@ mod tests {
 
     #[test]
     fn a_rules_joints_reach_down_only_where_the_dividers_run_on() {
-        let up = Arms {
-            up: Weight::Light,
-            ..Arms::default()
-        };
+        let up = Arms { up: Weight::Light, ..Arms::default() };
         let light = Arms::horizontal(Weight::Light);
         let joint = |arms: Arms| junction(arms).chars().next();
         let over_scenes = rule_drawn(AboveRule::Headings);
@@ -421,14 +352,8 @@ mod tests {
         let crossing = light.with(Arms::vertical(Weight::Light));
         assert_eq!(over_scenes.get(TRACK).copied(), joint(crossing));
         assert_eq!(over_visualizer.get(TRACK).copied(), joint(light.with(up)));
-        let drums = Arms {
-            up: Weight::Double,
-            ..Arms::default()
-        };
-        assert_eq!(
-            over_visualizer.get(DRUMS).copied(),
-            joint(light.with(drums))
-        );
+        let drums = Arms { up: Weight::Double, ..Arms::default() };
+        assert_eq!(over_visualizer.get(DRUMS).copied(), joint(light.with(drums)));
         assert_eq!(over_visualizer.get(SCENE), over_scenes.get(SCENE));
     }
 }

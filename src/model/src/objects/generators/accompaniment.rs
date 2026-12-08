@@ -59,13 +59,9 @@ impl AsPlain for AccompanimentMode {
         let Plain::Text(word) = plain else {
             return None;
         };
-        [
-            AccompanimentMode::Guitar,
-            AccompanimentMode::Strum,
-            AccompanimentMode::KeysBand,
-        ]
-        .into_iter()
-        .find(|value| value.word() == word)
+        [AccompanimentMode::Guitar, AccompanimentMode::Strum, AccompanimentMode::KeysBand]
+            .into_iter()
+            .find(|value| value.word() == word)
     }
 }
 
@@ -80,12 +76,7 @@ pub enum StrumOrder {
 
 impl NamedChoice for StrumOrder {
     fn every() -> &'static [StrumOrder] {
-        &[
-            StrumOrder::ByTheBeat,
-            StrumOrder::Down,
-            StrumOrder::Up,
-            StrumOrder::DownUp,
-        ]
+        &[StrumOrder::ByTheBeat, StrumOrder::Down, StrumOrder::Up, StrumOrder::DownUp]
     }
 
     fn word(self) -> &'static str {
@@ -247,11 +238,7 @@ pub enum ApproachNote {
 
 impl NamedChoice for ApproachNote {
     fn every() -> &'static [ApproachNote] {
-        &[
-            ApproachNote::Off,
-            ApproachNote::FromBelow,
-            ApproachNote::FromAbove,
-        ]
+        &[ApproachNote::Off, ApproachNote::FromBelow, ApproachNote::FromAbove]
     }
 
     fn word(self) -> &'static str {
@@ -273,11 +260,7 @@ impl NamedChoice for ApproachNote {
 
 impl NamedChoice for AccompanimentMode {
     fn every() -> &'static [AccompanimentMode] {
-        &[
-            AccompanimentMode::Guitar,
-            AccompanimentMode::Strum,
-            AccompanimentMode::KeysBand,
-        ]
+        &[AccompanimentMode::Guitar, AccompanimentMode::Strum, AccompanimentMode::KeysBand]
     }
 
     fn word(self) -> &'static str {
@@ -438,9 +421,7 @@ fn text_or(settings: &GeneratorSettings, name: &str, default: &str) -> String {
 
 /// A setting's whole number, else a default.
 fn whole_or(settings: &GeneratorSettings, name: &str, default: i64) -> i64 {
-    written(settings, name)
-        .and_then(Data::as_i64)
-        .unwrap_or(default)
+    written(settings, name).and_then(Data::as_i64).unwrap_or(default)
 }
 
 /// The bar of strokes the Accompaniment writes, where it writes one that is not empty.
@@ -481,10 +462,7 @@ impl AccompanimentSettings for GeneratorSettings {
     }
 
     fn set_single_notes(&mut self, value: Option<String>) -> Result<(), Refusal> {
-        self.put(
-            AccompanimentSetting::SINGLE_NOTES,
-            Data::optional_text(value),
-        )
+        self.put(AccompanimentSetting::SINGLE_NOTES, Data::optional_text(value))
     }
 
     fn own_color(&self) -> Option<String> {
@@ -578,10 +556,7 @@ impl AccompanimentSettings for GeneratorSettings {
     fn bar(&self) -> Vec<String> {
         match written_bar(self) {
             Some(bar) => bar.iter().map(Data::as_written).collect(),
-            None => DEFAULT_BAR
-                .iter()
-                .map(|stroke| stroke.to_string())
-                .collect(),
+            None => DEFAULT_BAR.iter().map(|stroke| stroke.to_string()).collect(),
         }
     }
 
@@ -595,12 +570,8 @@ impl AccompanimentSettings for GeneratorSettings {
         if written_bar(self).is_none() && accents.is_none() {
             return DEFAULT_ACCENTS.to_vec();
         }
-        let listed: Vec<bool> = accents
-            .and_then(Data::as_list)
-            .unwrap_or(&[])
-            .iter()
-            .map(Data::is_true)
-            .collect();
+        let listed: Vec<bool> =
+            accents.and_then(Data::as_list).unwrap_or(&[]).iter().map(Data::is_true).collect();
         (0..self.bar().len())
             .map(|place| listed.get(place).is_some_and(|accented| *accented))
             .collect()
@@ -639,11 +610,7 @@ impl AccompanimentSettings for GeneratorSettings {
     }
 
     fn loose_timing(&self) -> i64 {
-        whole_or(
-            self,
-            AccompanimentSetting::LOOSE_TIMING,
-            DEFAULT_LOOSE_TIMING,
-        )
+        whole_or(self, AccompanimentSetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING)
     }
 
     fn holds_shape(&self) -> bool {
@@ -675,11 +642,7 @@ impl AccompanimentSettings for GeneratorSettings {
     }
 
     fn strum_direction(&self) -> String {
-        text_or(
-            self,
-            AccompanimentSetting::DIRECTION,
-            StrumDirection::BY_THE_BEAT,
-        )
+        text_or(self, AccompanimentSetting::DIRECTION, StrumDirection::BY_THE_BEAT)
     }
 
     fn set_mode(&mut self, mode: Option<AccompanimentMode>) -> Result<(), Refusal> {
@@ -720,16 +683,10 @@ impl AccompanimentSettings for GeneratorSettings {
     }
 
     fn set_spread(&mut self, milliseconds: Option<i64>) -> Result<(), Refusal> {
-        self.put(
-            AccompanimentSetting::SPREAD,
-            Data::optional_whole(milliseconds),
-        )
+        self.put(AccompanimentSetting::SPREAD, Data::optional_whole(milliseconds))
     }
 
     fn set_loose_timing(&mut self, looseness: Option<i64>) -> Result<(), Refusal> {
-        self.put(
-            AccompanimentSetting::LOOSE_TIMING,
-            Data::optional_whole(looseness),
-        )
+        self.put(AccompanimentSetting::LOOSE_TIMING, Data::optional_whole(looseness))
     }
 }

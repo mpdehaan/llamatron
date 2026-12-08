@@ -127,10 +127,7 @@ impl PieceStyle {
         if self.dim {
             color = blended(color, background, DIM_BLEND);
         }
-        let mut rules = vec![named(
-            svg::SVG_FILL_RULE,
-            &[(fill::COLOR, (hex(color)).into())],
-        )];
+        let mut rules = vec![named(svg::SVG_FILL_RULE, &[(fill::COLOR, (hex(color)).into())])];
         if self.bold {
             rules.push("font-weight: bold".to_string());
         }
@@ -209,10 +206,7 @@ fn drawn_lines(
                         (fill::ID, (unique_id).to_string().into()),
                         (fill::NUMBER, (number).to_string().into()),
                         (fill::X, (general(x as f64 * char_width)).into()),
-                        (
-                            fill::Y,
-                            (general(y as f64 * line_height + CHAR_HEIGHT as f64)).into(),
-                        ),
+                        (fill::Y, (general(y as f64 * line_height + CHAR_HEIGHT as f64)).into()),
                         (fill::WIDTH, (general(char_width * cells as f64)).into()),
                         (fill::LINE, (y).to_string().into()),
                         (fill::TEXT, (escaped(text)).into()),
@@ -222,12 +216,7 @@ fn drawn_lines(
             x += cells;
         }
     }
-    DrawnLines {
-        backgrounds,
-        matrix,
-        classes,
-        last_line,
-    }
+    DrawnLines { backgrounds, matrix, classes, last_line }
 }
 
 pub fn screen_svg(
@@ -239,12 +228,8 @@ pub fn screen_svg(
     let char_width = CHAR_HEIGHT as f64 * FONT_ASPECT_RATIO;
     let line_height = CHAR_HEIGHT as f64 * LINE_HEIGHT_RATIO;
     let drawn = drawn_lines(lines, unique_id, (char_width, line_height));
-    let (backgrounds, matrix, classes, last_line) = (
-        drawn.backgrounds,
-        drawn.matrix,
-        drawn.classes,
-        drawn.last_line,
-    );
+    let (backgrounds, matrix, classes, last_line) =
+        (drawn.backgrounds, drawn.matrix, drawn.classes, drawn.last_line);
     // Rich gives every line but the last a clip of its own.
     let clips: Vec<String> = (0..last_line)
         .map(|line| {
@@ -253,10 +238,7 @@ pub fn screen_svg(
                 &[
                     (fill::ID, (unique_id).to_string().into()),
                     (fill::LINE, (line).to_string().into()),
-                    (
-                        fill::Y,
-                        (general(line as f64 * line_height + LINE_TOP)).into(),
-                    ),
+                    (fill::Y, (general(line as f64 * line_height + LINE_TOP)).into()),
                     (fill::WIDTH, (general(char_width * width as f64)).into()),
                     (fill::HEIGHT, (general(line_height + LINE_OVERLAP)).into()),
                 ],
@@ -281,10 +263,7 @@ pub fn screen_svg(
             (fill::ID, (unique_id).to_string().into()),
             (fill::FOREGROUND, (hex(FOREGROUND)).into()),
             (fill::MIDDLE, (terminal_width / SIDES).to_string().into()),
-            (
-                fill::TOP,
-                (MARGIN + CHAR_HEIGHT + TITLE_DROP).to_string().into(),
-            ),
+            (fill::TOP, (MARGIN + CHAR_HEIGHT + TITLE_DROP).to_string().into()),
             (fill::TITLE, (escaped(title)).into()),
         ],
     );
@@ -359,11 +338,7 @@ fn exact_or(color: Color, terminal: Rgb) -> Rgb {
 /// One color blended part of the way toward another, each channel cut to a whole number as Rich cuts it.
 fn blended(from: Rgb, to: Rgb, part: f64) -> Rgb {
     let channel = |a: u8, b: u8| (a as f64 + (b as f64 - a as f64) * part) as u8;
-    (
-        channel(from.0, to.0),
-        channel(from.1, to.1),
-        channel(from.2, to.2),
-    )
+    (channel(from.0, to.0), channel(from.1, to.1), channel(from.2, to.2))
 }
 
 fn hex(rgb: Rgb) -> String {
@@ -410,8 +385,5 @@ fn general(number: f64) -> String {
 }
 
 fn joined(line: &[(String, String)]) -> Vec<(String, String)> {
-    line.iter()
-        .filter(|(text, _)| !text.is_empty())
-        .cloned()
-        .collect()
+    line.iter().filter(|(text, _)| !text.is_empty()).cloned().collect()
 }

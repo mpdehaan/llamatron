@@ -77,12 +77,7 @@ impl Engine {
             }
             self.begin(event);
         }
-        let busy = self
-            .instruments
-            .iter()
-            .flatten()
-            .filter(|patch| is_busy(patch))
-            .count();
+        let busy = self.instruments.iter().flatten().filter(|patch| is_busy(patch)).count();
         if self.shares && busy >= FEWEST_SHARED && self.workers.helpers() > 0 {
             self.work_out_shared(start, frames);
         } else {
@@ -91,12 +86,7 @@ impl Engine {
             }
         }
         let budget = frames as f64 / self.rate;
-        let work: f64 = self
-            .instruments
-            .iter()
-            .flatten()
-            .map(|patch| patch.work_seconds)
-            .sum();
+        let work: f64 = self.instruments.iter().flatten().map(|patch| patch.work_seconds).sum();
         if work > budget * SHARED_FROM_SHARE {
             self.shares = true;
             self.light_seconds = 0.0;
@@ -157,9 +147,7 @@ impl Engine {
     /// Throw away the hits of an instrument's drum voices that ended, off the audio thread.
     pub(super) fn throw_away_spent(&mut self, number: usize) {
         loop {
-            let Some(hit) = self.instruments[number]
-                .as_mut()
-                .and_then(|patch| patch.spent.pop())
+            let Some(hit) = self.instruments[number].as_mut().and_then(|patch| patch.spent.pop())
             else {
                 return;
             };

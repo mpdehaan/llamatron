@@ -90,10 +90,7 @@ static TWO_SOLOS_TOGETHER: [FormSection; 7] = [
 
 static FORMS: [Share<Form>; 2] = [share(&ONE_SOLO, 50.0), share(&TWO_SOLOS_TOGETHER, 50.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::OneLongClimb, 55.0),
-    share(Arc::SwellAndFade, 45.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::OneLongClimb, 55.0), share(Arc::SwellAndFade, 45.0)];
 
 /// The drummer: the template's slow and sparse bar, then its slow twelve-eight with the hats three to a beat on the
 /// triplets (WIZ-26.18), then the ride three to a beat with a rim click, then the ride with the snare struck over ghost
@@ -141,14 +138,12 @@ const DRUMS: DrumStyle = DrumStyle {
 
 /// The organ: a chord held while light, then shell voicings, root, third and the key's own seventh held for the bar,
 /// then the chord in quarters as written.
-static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, Some(AccompanimentStyle::ShellVoicing), None, None],
-};
+static ORGAN_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, Some(AccompanimentStyle::ShellVoicing), None, None] };
 
 /// The bass: the slow walk as written, then a walking line into each next root at the fullest.
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, None, None, Some(AccompanimentStyle::WalkingBass)],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, None, None, Some(AccompanimentStyle::WalkingBass)] };
 
 static PLAYERS: [PlayerStyle; 3] = [
     PlayerStyle {
@@ -158,12 +153,7 @@ static PLAYERS: [PlayerStyle; 3] = [
         musician: BACKING_ORGAN,
         player_type: PlayerType::Anchors,
         octave: ORGAN_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_QUARTERS),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
         enters: [1, 3, 5, 8],
         accompaniment: Accompaniment::KeysBand(&ORGAN_FIGURES),
     },
@@ -185,12 +175,7 @@ static PLAYERS: [PlayerStyle; 3] = [
         musician: BASSIST,
         player_type: PlayerType::Anchors,
         octave: BASS_OCTAVE,
-        ways: [
-            Some(&ROOT_HELD),
-            Some(&ROOT_AND_FIFTH_HALVES),
-            Some(&SLOW_WALK),
-            Some(&ROOT_HELD),
-        ],
+        ways: [Some(&ROOT_HELD), Some(&ROOT_AND_FIFTH_HALVES), Some(&SLOW_WALK), Some(&ROOT_HELD)],
         enters: [1, 3, 5, 8],
         accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
@@ -215,10 +200,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static MINOR_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: MINOR_BLUES,
-    tempo: TempoBand {
-        slowest: 58,
-        fastest: 76,
-    },
+    tempo: TempoBand { slowest: 58, fastest: 76 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

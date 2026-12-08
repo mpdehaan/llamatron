@@ -52,15 +52,8 @@ fn ports_of(opened: &Value) -> Vec<Port> {
         .filter_map(|port| {
             let items = port.as_array()?;
             let name = items.first()?.as_str()?.to_string();
-            let kind = items
-                .get(1)
-                .and_then(Value::as_str)
-                .unwrap_or(wire::MIDI)
-                .to_string();
-            let group = items
-                .get(PORT_GROUP_PLACE)
-                .and_then(as_number)
-                .unwrap_or(0.0) as usize;
+            let kind = items.get(1).and_then(Value::as_str).unwrap_or(wire::MIDI).to_string();
+            let group = items.get(PORT_GROUP_PLACE).and_then(as_number).unwrap_or(0.0) as usize;
             Some(Port { name, kind, group })
         })
         .collect()
@@ -85,9 +78,7 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
     // The tracker chooses the driver, as before: timestamped where CoreMIDI is, immediate elsewhere.
     let scheduled = word(opened, wire::DRIVER, wire::TIMESTAMPED) != wire::IMMEDIATE;
     let wants_sound = !recording
-        && ports
-            .iter()
-            .any(|port| port.kind == wire::BUILT_IN || port.kind == wire::FLUIDSYNTH);
+        && ports.iter().any(|port| port.kind == wire::BUILT_IN || port.kind == wire::FLUIDSYNTH);
     let hits = Arc::new(Mutex::new(HitStore::default()));
     let mut player = None;
     let (mut rate, mut delay) = (0.0, 0.0);
@@ -115,17 +106,11 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
     let mut client: Option<Arc<coremidi::Client>> = None;
     for port in &ports {
         let output = match (recording, port.kind.as_str(), &shared) {
-            (true, _, _) => Output::Recording {
-                sent: Vec::new(),
-                scheduled,
-            },
-            (false, wire::BUILT_IN, Some(shared)) => Output::BuiltIn {
-                first: port.group * INSTRUMENTS_PER_PORT,
-                shared: shared.clone(),
-            },
-            (false, wire::FLUIDSYNTH, Some(shared)) => Output::Fluid {
-                shared: shared.clone(),
-            },
+            (true, _, _) => Output::Recording { sent: Vec::new(), scheduled },
+            (false, wire::BUILT_IN, Some(shared)) => {
+                Output::BuiltIn { first: port.group * INSTRUMENTS_PER_PORT, shared: shared.clone() }
+            }
+            (false, wire::FLUIDSYNTH, Some(shared)) => Output::Fluid { shared: shared.clone() },
             #[cfg(target_os = "macos")]
             _ => {
                 let made = match &client {
@@ -145,13 +130,7 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
         };
         outputs.push(output);
     }
-    Ok(Opened {
-        player,
-        hits,
-        engine: SenderEngine::new(outputs, scheduled),
-        rate,
-        delay,
-    })
+    Ok(Opened { player, hits, engine: SenderEngine::new(outputs, scheduled), rate, delay })
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -164,9 +143,7 @@ fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failed> {
         .ports()
         .into_iter()
         .find(|port| {
-            output
-                .port_name(port)
-                .is_ok_and(|found| found == name || found.starts_with(name))
+            output.port_name(port).is_ok_and(|found| found == name || found.starts_with(name))
         })
         .ok_or_else(|| {
             Failed(
@@ -187,10 +164,7 @@ fn load_fluid(opened: &Value, player: &mut Player, rate: f64) -> Result<(), Fail
         return Ok(());
     };
     let text = |place: usize| given.get(place).and_then(Value::as_str).unwrap_or("");
-    let gain = given
-        .get(FLUID_GAIN_PLACE)
-        .and_then(as_number)
-        .unwrap_or(super::FLUID_GAIN);
+    let gain = given.get(FLUID_GAIN_PLACE).and_then(as_number).unwrap_or(super::FLUID_GAIN);
     let fluid = Fluid::load(text(0), text(1), rate, gain)
         .map_err(|problem| Failed(wire::FLUIDSYNTH, problem.to_string()))?;
     log::info!("FluidSynth ready with {}", text(1));
@@ -212,10 +186,7 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
         Ok(opened) => opened,
         Err(Failed(problem, detail)) => {
             log::error!("the sender could not open: {detail}");
-            tell(
-                answer,
-                &message(wire::FAILED, vec![problem.into(), detail.into()]),
-            );
+            tell(answer, &message(wire::FAILED, vec![problem.into(), detail.into()]));
             return 1;
         }
     };
@@ -224,30 +195,15 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
         ports.len(),
         opened.delay * crate::dsp::MILLISECONDS_A_SECOND
     );
-    tell(
-        answer,
-        &message(wire::READY, vec![opened.rate.into(), opened.delay.into()]),
-    );
-    let Opened {
-        mut player,
-        hits,
-        engine,
-        rate,
-        delay,
-    } = opened;
+    tell(answer, &message(wire::READY, vec![opened.rate.into(), opened.delay.into()]));
+    let Opened { mut player, hits, engine, rate, delay } = opened;
     let reporting = Arc::new(AtomicBool::new(true));
-    let reporter = player
-        .as_ref()
-        .map(|player| start_reporter(player, answer.clone(), reporting.clone()));
+    let reporter =
+        player.as_ref().map(|player| start_reporter(player, answer.clone(), reporting.clone()));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
     let mut closed = None;
-    let mut sender = OpenSender {
-        ports: &ports,
-        player: &mut player,
-        hits: &hits,
-        rate,
-    };
+    let mut sender = OpenSender { ports: &ports, player: &mut player, hits: &hits, rate };
     loop {
         let received = match input.next_message() {
             Ok(Some(received)) => received,
@@ -340,11 +296,8 @@ fn warm_hits(
         };
         if port.kind == wire::BUILT_IN && event.kind == NOTE_ON && event.value > 0 {
             let instrument = port.group * INSTRUMENTS_PER_PORT + event.channel as usize;
-            let struck = Struck {
-                instrument,
-                pitch: event.number as f64,
-                velocity: event.value as f64,
-            };
+            let struck =
+                Struck { instrument, pitch: event.number as f64, velocity: event.value as f64 };
             hits.hit(&struck, rate);
         }
     }
@@ -361,36 +314,23 @@ fn set_mixers(given: Option<&Value>, sender: &mut OpenSender<'_>) {
 
 /// Give built-in ports' channels their sounds, each (port's place, channel, spec), compiled here and handed to the player.
 fn set_sounds(given: Option<&Value>, sender: &mut OpenSender<'_>) {
-    let OpenSender {
-        ports,
-        player,
-        hits,
-        rate,
-    } = sender;
+    let OpenSender { ports, player, hits, rate } = sender;
     let Some(player) = player.as_mut() else {
         return;
     };
-    for sound in given
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
-    {
+    for sound in given.and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]) {
         let Some(items) = sound.as_array() else {
             continue;
         };
         let place = items.first().and_then(as_number).unwrap_or(-1.0);
         let channel = items.get(1).and_then(as_number).unwrap_or(0.0) as usize;
-        let Some(port) = ports
-            .get(place as usize)
-            .filter(|port| port.kind == wire::BUILT_IN && place >= 0.0)
+        let Some(port) =
+            ports.get(place as usize).filter(|port| port.kind == wire::BUILT_IN && place >= 0.0)
         else {
             continue;
         };
         let number = port.group * INSTRUMENTS_PER_PORT + channel;
-        let patch = Box::new(Patch::compiled(
-            items.get(SOUND_PLACE).unwrap_or(&Value::Nil),
-            *rate,
-        ));
+        let patch = Box::new(Patch::compiled(items.get(SOUND_PLACE).unwrap_or(&Value::Nil), *rate));
         if let Ok(mut hits) = hits.lock() {
             hits.set_instrument(number, &patch);
         }
@@ -406,10 +346,7 @@ fn pairs_of(value: Option<&Value>) -> Vec<(usize, u8)> {
         .iter()
         .filter_map(|pair| {
             let items = pair.as_array()?;
-            Some((
-                as_number(items.first()?)? as usize,
-                as_number(items.get(1)?)? as u8,
-            ))
+            Some((as_number(items.first()?)? as usize, as_number(items.get(1)?)? as u8))
         })
         .collect()
 }
@@ -432,8 +369,5 @@ fn closed_message(closed: &Closed, ports: &[Port], statistics: Value) -> Value {
             (Value::from(port.name.as_str()), Value::Array(items))
         })
         .collect();
-    message(
-        wire::CLOSED,
-        vec![started, Value::Map(recordings), statistics],
-    )
+    message(wire::CLOSED, vec![started, Value::Map(recordings), statistics])
 }

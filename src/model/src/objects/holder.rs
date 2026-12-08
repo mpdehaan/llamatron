@@ -24,10 +24,7 @@ impl SongFileError {
         let place = match &problem.within {
             Some(within) => llamatron_strings::named(
                 llamatron_strings::errors::ERR_WHERE_IN_ROW,
-                &[
-                    (problem_keys::WHERE, place.into()),
-                    (problem_keys::ROW, within.as_str().into()),
-                ],
+                &[(problem_keys::WHERE, place.into()), (problem_keys::ROW, within.as_str().into())],
             ),
             None => place.to_string(),
         };
@@ -57,10 +54,7 @@ pub struct Holder {
 impl Holder {
     /// No setting written.
     pub fn empty(table: &'static [Setting]) -> Holder {
-        Holder {
-            table,
-            values: vec![None; table.len()],
-        }
+        Holder { table, values: vec![None; table.len()] }
     }
 
     /// Settings read from a file's data: every name the table has, checked, the rest passed over without a word, as a file
@@ -167,9 +161,7 @@ impl Holder {
             .iter()
             .zip(&self.values)
             .filter_map(|(setting, value)| {
-                value
-                    .as_ref()
-                    .map(|value| (Data::text(setting.name), value.clone()))
+                value.as_ref().map(|value| (Data::text(setting.name), value.clone()))
             })
             .collect()
     }
@@ -191,11 +183,7 @@ impl Holder {
 pub fn passed_over(data: &Data, allowed: &dyn Fn(&str) -> bool) -> Data {
     match data {
         Data::Map(pairs) => Data::Map(
-            pairs
-                .iter()
-                .filter(|(key, _)| key.as_str().is_some_and(allowed))
-                .cloned()
-                .collect(),
+            pairs.iter().filter(|(key, _)| key.as_str().is_some_and(allowed)).cloned().collect(),
         ),
         other => other.clone(),
     }

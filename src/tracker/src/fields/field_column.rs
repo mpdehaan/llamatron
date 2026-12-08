@@ -39,11 +39,7 @@ impl FieldColumn<'_> {
 
     pub fn drawn(&self, options: &DrawOptions<'_>) -> DrawnFields {
         let label_width = self.label_width();
-        let mut drawn = DrawnFields {
-            lines: Vec::new(),
-            cursor_line: None,
-            starts: Vec::new(),
-        };
+        let mut drawn = DrawnFields { lines: Vec::new(), cursor_line: None, starts: Vec::new() };
         for (index, field) in self.fields.iter().enumerate() {
             if field.gap_above {
                 drawn.lines.push(Text::default());
@@ -53,11 +49,7 @@ impl FieldColumn<'_> {
                 drawn.cursor_line = Some(drawn.lines.len() + field.cursor_line());
             }
             drawn.starts.push(drawn.lines.len());
-            let drawing = RowDrawing {
-                is_selected: has_cursor,
-                label_width,
-                width: self.width,
-            };
+            let drawing = RowDrawing { is_selected: has_cursor, label_width, width: self.width };
             drawn.lines.extend(field_lines(field, options, drawing));
         }
         drawn
@@ -79,18 +71,10 @@ mod tests {
         let long = Field::fixed(long_label, long_value);
         let fields = [short, long];
         let open = |_: &Field| false;
-        let options = DrawOptions {
-            cell: 0,
-            open: &open,
-        };
+        let options = DrawOptions { cell: 0, open: &open };
         let width = 40;
-        let column = FieldColumn {
-            fields: &fields,
-            gap: SPACE,
-            cursor: Some(1),
-            width,
-            least_label: 0,
-        };
+        let column =
+            FieldColumn { fields: &fields, gap: SPACE, cursor: Some(1), width, least_label: 0 };
         let drawn = column.drawn(&options);
         let label_width = column.label_width();
         assert_eq!(label_width, cell_width(long_label) + cell_width(SPACE));

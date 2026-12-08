@@ -23,10 +23,7 @@ use crate::schema::tables::settings::Plain;
 
 /// The words of every value of a closed set, in its order.
 fn words_of<T: NamedChoice>() -> Vec<Plain> {
-    T::every()
-        .iter()
-        .map(|value| Plain::Text(value.word()))
-        .collect()
+    T::every().iter().map(|value| Plain::Text(value.word())).collect()
 }
 
 impl GeneratorField {
@@ -43,10 +40,9 @@ impl GeneratorField {
             GeneratorField::OctaveJump => words_of::<OctaveJump>(),
             GeneratorField::AutoChord => words_of::<AutoChordKind>(),
             GeneratorField::ChordsMode => words_of::<ChordsMode>(),
-            GeneratorField::LineBars => LineLength::ALL
-                .iter()
-                .map(|length| Plain::Whole(length.bars()))
-                .collect(),
+            GeneratorField::LineBars => {
+                LineLength::ALL.iter().map(|length| Plain::Whole(length.bars())).collect()
+            }
             _ => self.listed_choices().to_vec(),
         }
     }

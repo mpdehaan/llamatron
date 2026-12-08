@@ -74,9 +74,5 @@ pub mod MainPage {
 pub mod StartScreen {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static START: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::START);
-    pub static CLASS: KeyClass = KeyClass {
-        name: "StartScreen",
-        keys: &[&START],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass = KeyClass { name: "StartScreen", keys: &[&START], help_only: &[] };
 }

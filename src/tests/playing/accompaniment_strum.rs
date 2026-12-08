@@ -28,12 +28,8 @@ const WIDE_SPREAD: i64 = 60;
 /// The notes the player's clip sends, each with its start, end, MIDI number and velocity.
 fn sent(set: &Setlist) -> Vec<NoteEvent> {
     let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid = SongRealizer::new(set, song, Some(SEED))
-        .render()
-        .expect("the scenario renders");
-    let clip = grid.rows[0]
-        .clip_of(PLAYER_TRACK)
-        .expect("the player's clip");
+    let grid = SongRealizer::new(set, song, Some(SEED)).render().expect("the scenario renders");
+    let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     let (notes, _) = timed_events(clip, clip.scale.as_ref()).expect("the clip's notes");
     notes
 }
@@ -49,11 +45,8 @@ fn short_beat_chords() -> AccompanimentStep {
 fn first_chords_starts(notes: &[NoteEvent]) -> Vec<Rational> {
     let beat = Rational::new(1, QUARTERS_IN_A_WHOLE_NOTE);
     let first = notes.first().map_or(Rational::ZERO, |note| note.start);
-    let mut starts: Vec<Rational> = notes
-        .iter()
-        .filter(|note| note.start < first + beat)
-        .map(|note| note.start)
-        .collect();
+    let mut starts: Vec<Rational> =
+        notes.iter().filter(|note| note.start < first + beat).map(|note| note.start).collect();
     starts.sort();
     starts
 }
@@ -69,19 +62,12 @@ fn a_strum_first_in_the_chain_strums_the_figure_a_later_accompaniment_plays() {
         "unstrummed, the short beat chord's notes start together: {together:?}"
     );
     let strummed_steps = vec![
-        AccompanimentStep {
-            name: FIRST_STRUM,
-            settings: strum(WIDE_SPREAD),
-        },
+        AccompanimentStep { name: FIRST_STRUM, settings: strum(WIDE_SPREAD) },
         short_beat_chords(),
     ];
     let strummed = accompanied_c_then_f(strummed_steps, Written::OwnChords, MIDDLE_OCTAVE);
     let spread = first_chords_starts(&sent(&strummed));
-    assert_eq!(
-        spread.len(),
-        together.len(),
-        "the strum keeps every note of the chord"
-    );
+    assert_eq!(spread.len(), together.len(), "the strum keeps every note of the chord");
     let mut distinct = spread.clone();
     distinct.dedup();
     assert_eq!(
@@ -92,23 +78,12 @@ fn a_strum_first_in_the_chain_strums_the_figure_a_later_accompaniment_plays() {
 
 #[test]
 fn of_two_strums_in_a_chain_the_last_strums_the_clip() {
-    let step = |name: &'static str, spread: i64| AccompanimentStep {
-        name,
-        settings: strum(spread),
-    };
-    let both = vec![
-        step(FIRST_STRUM, NARROW_SPREAD),
-        step(LAST_STRUM, WIDE_SPREAD),
-    ];
+    let step =
+        |name: &'static str, spread: i64| AccompanimentStep { name, settings: strum(spread) };
+    let both = vec![step(FIRST_STRUM, NARROW_SPREAD), step(LAST_STRUM, WIDE_SPREAD)];
     let last_alone = vec![step(LAST_STRUM, WIDE_SPREAD)];
     let first_alone = vec![step(FIRST_STRUM, NARROW_SPREAD)];
-    let heard = |steps| {
-        sent(&accompanied_c_then_f(
-            steps,
-            Written::OwnChords,
-            MIDDLE_OCTAVE,
-        ))
-    };
+    let heard = |steps| sent(&accompanied_c_then_f(steps, Written::OwnChords, MIDDLE_OCTAVE));
     let from_both = heard(both);
     assert_eq!(from_both, heard(last_alone), "the last strum is heard");
     assert_ne!(from_both, heard(first_alone), "the first strum is not");

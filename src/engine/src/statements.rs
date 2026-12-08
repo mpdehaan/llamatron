@@ -87,13 +87,7 @@ impl Statement {
             {
                 return None;
             }
-            Statement {
-                register,
-                operator,
-                value: None,
-                comparison: None,
-                against: None,
-            }
+            Statement { register, operator, value: None, comparison: None, against: None }
         } else if COMPARING.contains(&operator.as_str()) {
             if present(COMPARISON_PLACE).is_some() || present(AGAINST_PLACE).is_some() {
                 return None;

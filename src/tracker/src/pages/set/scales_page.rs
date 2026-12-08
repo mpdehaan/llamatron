@@ -90,12 +90,7 @@ impl Listing for ScalesPage {
             let uses = uses_of(setlist, Section::SCALES, name).len();
             rows.push(Row::new(
                 name.clone(),
-                vec![
-                    format!("{name}{mark}"),
-                    notes,
-                    size.to_string(),
-                    uses.to_string(),
-                ],
+                vec![format!("{name}{mark}"), notes, size.to_string(), uses.to_string()],
             ));
         }
         rows
@@ -130,17 +125,12 @@ fn add_scale(app: &mut App) -> Option<String> {
 }
 
 fn open_scale(app: &mut App, name: &str) {
-    let page = ScalePage {
-        name: name.to_string(),
-    };
+    let page = ScalePage { name: name.to_string() };
     app.show_page(Box::new(FieldPage::new(page)));
 }
 
-static KEY_ENTRIES: &[ListKeyEntry<ScalesPage>] = &[ListKeyEntry {
-    binding: &Keys::EDIT,
-    when: on_item,
-    action: ScalesPage::edit,
-}];
+static KEY_ENTRIES: &[ListKeyEntry<ScalesPage>] =
+    &[ListKeyEntry { binding: &Keys::EDIT, when: on_item, action: ScalesPage::edit }];
 
 impl ScalesPage {
     fn edit(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {

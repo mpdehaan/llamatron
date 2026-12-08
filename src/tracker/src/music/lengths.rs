@@ -26,10 +26,7 @@ impl Lengths {
             play_ranges.push(start..start + repeat);
             start += repeat;
         }
-        Lengths {
-            plays: SongRealizer::new(setlist, song, None).estimate(),
-            play_ranges,
-        }
+        Lengths { plays: SongRealizer::new(setlist, song, None).estimate(), play_ranges }
     }
 
     fn all_or_none(values: impl Iterator<Item = Option<f64>>) -> Option<f64> {
@@ -48,9 +45,7 @@ impl Lengths {
     }
 
     pub fn longest_scene_seconds(&self) -> Option<f64> {
-        (0..self.play_ranges.len())
-            .filter_map(|index| self.scene_seconds(index))
-            .reduce(f64::max)
+        (0..self.play_ranges.len()).filter_map(|index| self.scene_seconds(index)).reduce(f64::max)
     }
 
     /// The first play only, because the lengths of clips are compared with it.

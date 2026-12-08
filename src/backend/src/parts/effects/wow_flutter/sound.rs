@@ -36,11 +36,7 @@ impl WowFlutter {
         };
         WowFlutter {
             transports: Transports::new(machine, &movement, rate),
-            sway: if is_on(spec, names::STEREO) {
-                Sway::Apart
-            } else {
-                Sway::Alike
-            },
+            sway: if is_on(spec, names::STEREO) { Sway::Apart } else { Sway::Alike },
         }
     }
 
@@ -105,12 +101,7 @@ mod tests {
     #[test]
     fn wow_is_as_deep_on_every_machine() {
         let full = [(names::WOW, 1.0)];
-        for machine in [
-            names::STUDIO_REEL,
-            names::HOME_REEL,
-            names::CASSETTE,
-            names::PORTABLE,
-        ] {
+        for machine in [names::STUDIO_REEL, names::HOME_REEL, names::CASSETTE, names::PORTABLE] {
             let bent = bend(&full, machine);
             let (least, most) = (0.018, 0.036);
             assert!((least..most).contains(&bent), "{machine}: {bent}");
@@ -134,10 +125,7 @@ mod tests {
         for place in 0..HEARD_SECONDS * SECOND {
             // A ramp reads back as the moment the head is at.
             let ramp = place as f64;
-            let out = effect.process_sides(Sides {
-                left: ramp,
-                right: ramp,
-            });
+            let out = effect.process_sides(Sides { left: ramp, right: ramp });
             if place > SECOND / llamatron_names::units::PAIR {
                 apart = apart.max((out.left - out.right).abs());
                 delays.push(ramp - out.left);
@@ -155,13 +143,7 @@ mod tests {
         let still = 0.0005;
         assert!(bend(&[], names::CASSETTE) < still);
         let half = 5.0;
-        let keys = [
-            names::WOW,
-            names::FLUTTER,
-            names::DRIFT,
-            names::SCRAPE,
-            names::CATCHES,
-        ];
+        let keys = [names::WOW, names::FLUTTER, names::DRIFT, names::SCRAPE, names::CATCHES];
         for key in keys {
             assert!(bend(&[(key, half)], names::CASSETTE) > still, "{key}");
         }

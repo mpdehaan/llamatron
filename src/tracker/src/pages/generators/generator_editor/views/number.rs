@@ -36,20 +36,13 @@ impl View for NumberView {
     }
 
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let written = builder
-            .own_value(self.setting)
-            .as_ref()
-            .and_then(Data::as_i64);
+        let written = builder.own_value(self.setting).as_ref().and_then(Data::as_i64);
         let (lowest, highest) = builder.limits_of(self.setting);
         let default = self.default_number();
         let none = marks::MSG_NONE_SHOWN.to_string();
         let number = written.or(default);
         let first = lowest.unwrap_or(0);
-        let start = if written.is_none() {
-            default.unwrap_or(first)
-        } else {
-            first
-        };
+        let start = if written.is_none() { default.unwrap_or(first) } else { first };
         let shown = match number {
             Some(number) => self.number_text(number),
             None => Some(none.clone()),

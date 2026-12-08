@@ -120,24 +120,18 @@ impl Score {
             let key = (index, track.clone());
             self.events.insert(key.clone(), Vec::new());
             let clip_slot = scene.clip_slot(track);
-            self.loops.insert(
-                key.clone(),
-                clip_slot.is_some() && realizer.loops_through(index, track),
-            );
+            self.loops
+                .insert(key.clone(), clip_slot.is_some() && realizer.loops_through(index, track));
             let Some(clip_slot) = clip_slot else {
                 // An empty slot is done when its scene is done and counts as With Scene, so the track below starts as
                 // the export has it start.
-                self.follow_actions
-                    .insert(key.clone(), FollowAction::WITH_SCENE.to_string());
+                self.follow_actions.insert(key.clone(), FollowAction::WITH_SCENE.to_string());
                 self.repeats.insert(key, None);
                 continue;
             };
-            let action = clip_slot
-                .follow_action()
-                .unwrap_or_else(|| self.default_action.clone());
+            let action = clip_slot.follow_action().unwrap_or_else(|| self.default_action.clone());
             self.follow_actions.insert(key.clone(), action);
-            self.repeats
-                .insert(key, (!clip_slot.loops()).then(|| clip_slot.repeat()));
+            self.repeats.insert(key, (!clip_slot.loops()).then(|| clip_slot.repeat()));
         }
     }
 
@@ -178,24 +172,14 @@ impl Score {
                 if column.mute {
                     continue;
                 }
-                let tag = ClipTag {
-                    scene: index,
-                    track: column.name.clone(),
-                    play: 0,
-                };
+                let tag = ClipTag { scene: index, track: column.name.clone(), play: 0 };
                 // Each row's events are put in time order within the row, and the rows follow one another, so that a
                 // clip's events are in time order across every repeat of its scene.
-                let place = ScenePlace {
-                    start: Rational::ZERO,
-                    seconds: scene_start,
-                    clock: &clock,
-                };
+                let place =
+                    ScenePlace { start: Rational::ZERO, seconds: scene_start, clock: &clock };
                 let mut events = clip_timeline(clip, route, &tag, &place)?;
                 events.sort_by_key(in_time_order);
-                self.events
-                    .entry((index, column.name.clone()))
-                    .or_default()
-                    .extend(events);
+                self.events.entry((index, column.name.clone())).or_default().extend(events);
             }
             scene_start += row_seconds;
         }
@@ -244,10 +228,7 @@ impl Score {
 
     /// Whether a clip loops for as long as its scene lasts.
     pub fn loops(&self, scene: usize, track: &str) -> bool {
-        self.loops
-            .get(&(scene, track.to_string()))
-            .copied()
-            .unwrap_or(false)
+        self.loops.get(&(scene, track.to_string())).copied().unwrap_or(false)
     }
 
     /// When a clip's own repeats end, in seconds from its scene's start, on the scene's first play, or None for a looping
@@ -256,16 +237,12 @@ impl Score {
         if self.loops(scene, track) {
             return None;
         }
-        self.clip_seconds
-            .get(&(scene, FIRST_ROW, track.to_string()))
-            .copied()
+        self.clip_seconds.get(&(scene, FIRST_ROW, track.to_string())).copied()
     }
 
     /// A clip's events in time order, counted from its scene's start, tagged with play 0.
     pub fn clip_events(&self, scene: usize, track: &str) -> &[Playing] {
-        self.events
-            .get(&(scene, track.to_string()))
-            .map_or(&[], Vec::as_slice)
+        self.events.get(&(scene, track.to_string())).map_or(&[], Vec::as_slice)
     }
 
     /// A clip's events played from a moment, start, tagged with tag, leaving out those before after and the note offs of
@@ -306,10 +283,7 @@ impl Score {
     /// The scene's row playing at a moment counted from the scene's start, and its place among the scene's rows.
     pub fn row_at(&self, scene: usize, elapsed: f64) -> (usize, &ScoreRow) {
         let rows = &self.rows[scene];
-        let place = rows
-            .iter()
-            .rposition(|row| row.start <= elapsed)
-            .unwrap_or(0);
+        let place = rows.iter().rposition(|row| row.start <= elapsed).unwrap_or(0);
         (place, &rows[place])
     }
 
@@ -324,12 +298,7 @@ impl Score {
         if clip_seconds == 0.0 {
             return None;
         }
-        let pass_seconds = match self
-            .repeats
-            .get(&(scene, track.to_string()))
-            .copied()
-            .flatten()
-        {
+        let pass_seconds = match self.repeats.get(&(scene, track.to_string())).copied().flatten() {
             Some(repeat) if repeat != 0 => clip_seconds / repeat as f64,
             _ => clip_seconds,
         };
@@ -400,11 +369,7 @@ impl Score {
     /// How many of a clip's repeats are still to play at a moment counted from the scene's start, or None for a clip that
     /// loops or has none.
     pub fn repeats_left(&self, scene: usize, track: &str, elapsed: f64) -> Option<i64> {
-        let repeat = self
-            .repeats
-            .get(&(scene, track.to_string()))
-            .copied()
-            .flatten()?;
+        let repeat = self.repeats.get(&(scene, track.to_string())).copied().flatten()?;
         if self.rows[scene].is_empty() {
             return None;
         }
@@ -440,11 +405,8 @@ mod tests {
         // At 120 a minute a sixteenth lasts 0.125 s, so the middle of the third step is 0.3125 s in.
         let third_step_middle = 0.3125;
         let third_slot = 2;
-        let at = |seconds: f64| {
-            score
-                .draw_places_at(0, seconds)
-                .and_then(|places| places[first_draw])
-        };
+        let at =
+            |seconds: f64| score.draw_places_at(0, seconds).and_then(|places| places[first_draw]);
         assert_eq!(at(third_step_middle), Some(third_slot));
         assert_eq!(score.draw_places_at(0, -1.0), None);
     }

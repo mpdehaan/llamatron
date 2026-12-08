@@ -48,11 +48,7 @@ pub(super) fn synth_kick(strike: &Strike) -> Vec<f64> {
             // The low pass falls with the pitch envelope, its coefficients moved every 64 samples, its state kept.
             let cutoff = lowest + (SYNTH_KICK_LOW_PASS_TOP_HERTZ - lowest) * (-t / tau).exp();
             let moved = Biquad::low_pass(cutoff, BUTTERWORTH_Q, rate);
-            filter = Biquad {
-                s1: filter.s1,
-                s2: filter.s2,
-                ..moved
-            };
+            filter = Biquad { s1: filter.s1, s2: filter.s2, ..moved };
         }
         let wave =
             morphed(angle, frequency, strike.color, rate) * (-T60 * t / decay).exp().powf(curve);
@@ -61,10 +57,7 @@ pub(super) fn synth_kick(strike: &Strike) -> Vec<f64> {
                 * (SYNTH_KICK_FIXED_LEVEL + SYNTH_KICK_VELOCITY_LEVEL * strike.hardness),
         );
     }
-    clip(
-        &mut body,
-        1.0 + SYNTH_KICK_MOST_DRIVE * ((strike.shape - HALF) / HALF).max(0.0),
-    );
+    clip(&mut body, 1.0 + SYNTH_KICK_MOST_DRIVE * ((strike.shape - HALF) / HALF).max(0.0));
     body
 }
 
@@ -86,11 +79,7 @@ fn morphed(angle: f64, frequency: f64, color: f64, rate: f64) -> f64 {
         if frequency * number >= MORPHED_TOP_HERTZ.min(rate * HIGHEST_SHARE) {
             break;
         }
-        let sign = if ((number as i64 - 1) / ODD_STEP) % ODD_STEP == 0 {
-            1.0
-        } else {
-            -1.0
-        };
+        let sign = if ((number as i64 - 1) / ODD_STEP) % ODD_STEP == 0 { 1.0 } else { -1.0 };
         let triangle = sign / (number * number);
         let weight = triangle * (color * 2.0).min(1.0)
             + (1.0 / number - triangle) * (color * 2.0 - 1.0).max(0.0);

@@ -51,9 +51,7 @@ impl ArrangePage {
                 app.show_page(Box::new(FieldPage::new(ScalePage { name: target.name })));
             }
             Section::GROOVES => {
-                app.show_page(Box::new(OneRowEditor::new(GrooveEditor {
-                    name: target.name,
-                })));
+                app.show_page(Box::new(OneRowEditor::new(GrooveEditor { name: target.name })));
             }
             TrackSetting::INSTRUMENT => {
                 let side = TrackSide::Instrument;
@@ -90,9 +88,7 @@ impl ArrangePage {
         names.remove(place);
         let kept = Some(names).filter(|names| !names.is_empty());
         app.document.change_set(|setlist| {
-            let track = setlist
-                .song_mut(&song_name)
-                .and_then(|song| song.track_mut(track));
+            let track = setlist.song_mut(&song_name).and_then(|song| song.track_mut(track));
             if let Some(track) = track {
                 // The chains kept are names the track held, so the track's check passes them.
                 let _ = track.set_chains(kept);
@@ -111,9 +107,7 @@ impl ArrangePage {
         }
         names.remove(place);
         app.document.change_set(|setlist| {
-            let scene = setlist
-                .song_mut(&song_name)
-                .and_then(|song| song.scene_mut(index));
+            let scene = setlist.song_mut(&song_name).and_then(|song| song.scene_mut(index));
             if let Some(scene) = scene {
                 // The chains kept are names the scene held, so the scene's check passes them.
                 let _ = scene.set_chains(Some(names));
@@ -163,11 +157,9 @@ impl ArrangePage {
                 .position(|track| *track == name)
                 .map_or(Vec::new(), |place| layout.track_details[place].clone()),
             Some(CellPlace::Scene(index)) => layout.scene_details[index].clone(),
-            Some(CellPlace::Clip(index, track)) => layout
-                .clip_details
-                .get(&(index, track))
-                .cloned()
-                .unwrap_or_default(),
+            Some(CellPlace::Clip(index, track)) => {
+                layout.clip_details.get(&(index, track)).cloned().unwrap_or_default()
+            }
             None => Vec::new(),
         }
     }
@@ -198,8 +190,6 @@ impl ArrangePage {
     pub(super) fn picked_target(&self, app: &App) -> Option<Target> {
         let place = self.picked_line(app)?;
         let layout = details_layout(app, &CELL_PADDING);
-        self.details_at_cursor(app, &layout)
-            .get(place)
-            .and_then(|line| line.target.clone())
+        self.details_at_cursor(app, &layout).get(place).and_then(|line| line.target.clone())
     }
 }

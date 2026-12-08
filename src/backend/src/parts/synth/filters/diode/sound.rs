@@ -31,9 +31,7 @@ const LAST_STAGE: usize = STAGES - 1;
 /// resonance, a polynomial of the sixth degree whose leading coefficient is one, the rest from the top down; and the
 /// gain it is divided by to give the output's makeup.
 const STAGE_GAIN_FIT: [f64; 4] = [0.00045522346, 6.1922189, 12.358354, 4.4156345];
-const LOOP_GAIN_FIT: [f64; 6] = [
-    7198.6997, 5837.7917, 476.47308, 614.95611, 213.87126, 16.998792,
-];
+const LOOP_GAIN_FIT: [f64; 6] = [7198.6997, 5837.7917, 476.47308, 614.95611, 213.87126, 16.998792];
 const LOOP_GAIN_DIVISOR: f64 = 17.0;
 /// The high-pass inside the filter's feedback loop, the filter's lowest and highest cutoff, and its resonance skew.
 const FEEDBACK_HIGHPASS_HZ: f64 = 150.0;
@@ -130,10 +128,7 @@ impl AcidFilterState {
     /// oversampled rate.
     pub fn prepare(&mut self, cutoff: f64, resonance: f64, rate: f64) {
         let fast = rate * OVERSAMPLING as f64;
-        let cutoff = cutoff.clamp(
-            LOWEST_CUTOFF_HZ,
-            HIGHEST_CUTOFF_HZ.min(HIGHEST_SHARE * fast),
-        );
+        let cutoff = cutoff.clamp(LOWEST_CUTOFF_HZ, HIGHEST_CUTOFF_HZ.min(HIGHEST_SHARE * fast));
         let skewed = (1.0 - (-RESONANCE_SKEW * resonance.clamp(0.0, 1.0)).exp())
             / (1.0 - (-RESONANCE_SKEW).exp());
         let wc = TAU * cutoff / fast;
@@ -158,9 +153,7 @@ impl AcidFilterState {
         // Drive's curve is held at full scale by its own tanh, worked out once a sample rather than at every step.
         let full_scale = if push == 1.0 { 1.0 } else { push.tanh() };
         let mut halfbands = self.halfbands;
-        let out = halfbands.run(HALFBANDS, input, &mut |fed| {
-            self.step(fed, push, full_scale)
-        });
+        let out = halfbands.run(HALFBANDS, input, &mut |fed| self.step(fed, push, full_scale));
         self.halfbands = halfbands;
         let out = self.allpass.process(out);
         let out = self.highpass.process(out);

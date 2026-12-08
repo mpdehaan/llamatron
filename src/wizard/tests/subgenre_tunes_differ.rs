@@ -53,21 +53,12 @@ fn verse_under(chart: &Chart) -> Option<f64> {
 }
 
 fn measures_of(subgenre: &'static Subgenre) -> Measures {
-    let charts: Vec<Chart> = SEEDS
-        .map(|seed| Chart::write(&Choices::new(subgenre, seed)))
-        .collect();
-    let tunes: Vec<_> = charts
-        .iter()
-        .filter_map(|chart| chart.chorus.as_ref())
-        .collect();
-    let notes_a_bar: Vec<f64> = tunes
-        .iter()
-        .map(|tune| tune.notes.len() as f64 / tune.bars.max(1) as f64)
-        .collect();
-    let spans: Vec<f64> = tunes
-        .iter()
-        .map(|tune| span_of(&tune.notes) as f64)
-        .collect();
+    let charts: Vec<Chart> =
+        SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))).collect();
+    let tunes: Vec<_> = charts.iter().filter_map(|chart| chart.chorus.as_ref()).collect();
+    let notes_a_bar: Vec<f64> =
+        tunes.iter().map(|tune| tune.notes.len() as f64 / tune.bars.max(1) as f64).collect();
+    let spans: Vec<f64> = tunes.iter().map(|tune| span_of(&tune.notes) as f64).collect();
     let unders: Vec<f64> = charts.iter().filter_map(verse_under).collect();
     Measures {
         kinds: charts.iter().map(|chart| chart.kind).collect(),
@@ -92,25 +83,10 @@ struct TuneSettings {
 
 fn tune_settings(subgenre: &Subgenre) -> TuneSettings {
     TuneSettings {
-        kinds: subgenre
-            .kinds
-            .entries()
-            .iter()
-            .map(|share| share.value)
-            .collect(),
+        kinds: subgenre.kinds.entries().iter().map(|share| share.value).collect(),
         writer: subgenre.chorus_writer,
-        plans: subgenre
-            .chorus_plans
-            .entries()
-            .iter()
-            .map(|share| share.value)
-            .collect(),
-        forms: subgenre
-            .twelve_bar_forms
-            .entries()
-            .iter()
-            .map(|share| share.value)
-            .collect(),
+        plans: subgenre.chorus_plans.entries().iter().map(|share| share.value).collect(),
+        forms: subgenre.twelve_bar_forms.entries().iter().map(|share| share.value).collect(),
         contrast: subgenre.contrast,
     }
 }
@@ -134,10 +110,8 @@ fn pairs_that_differ(measured: &[Measured]) -> Vec<(&Measured, &Measured)> {
 
 #[test]
 fn subgenres_whose_tune_settings_differ_write_tunes_that_measure_differently() {
-    let measured: Vec<Measured> = SUBGENRES
-        .iter()
-        .map(|subgenre| (*subgenre, measures_of(subgenre)))
-        .collect();
+    let measured: Vec<Measured> =
+        SUBGENRES.iter().map(|subgenre| (*subgenre, measures_of(subgenre))).collect();
     for ((first, first_measures), (second, second_measures)) in pairs_that_differ(&measured) {
         assert_ne!(
             first_measures, second_measures,

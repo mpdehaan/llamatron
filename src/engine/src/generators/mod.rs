@@ -57,10 +57,7 @@ impl Generator {
             Generator::Timing(generator) => generator.generate(clip),
             Generator::Phrasing(generator) => generator.generate(clip),
             Generator::Musician(generator) => generator.generate(clip),
-            Generator::Unchanged => Ok(Clip {
-                sounds: clip.resolved_sounds()?,
-                ..clip.clone()
-            }),
+            Generator::Unchanged => Ok(Clip { sounds: clip.resolved_sounds()?, ..clip.clone() }),
         }
     }
 

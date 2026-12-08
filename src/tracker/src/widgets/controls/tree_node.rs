@@ -208,10 +208,7 @@ mod tests {
     }
 
     fn section(name: &str, count: usize, level: i64) -> TreeNode {
-        TreeNode {
-            figures: Some(NodeFigures { count, level }),
-            ..node(name, 0)
-        }
+        TreeNode { figures: Some(NodeFigures { count, level }), ..node(name, 0) }
     }
 
     fn column_of(line: &str, text: &str) -> usize {
@@ -237,12 +234,7 @@ mod tests {
             carried,
         ];
         for each in nodes {
-            assert_eq!(
-                each.line().cell_len(),
-                TREE_WIDTH,
-                "{:?}",
-                each.line().text()
-            );
+            assert_eq!(each.line().cell_len(), TREE_WIDTH, "{:?}", each.line().text());
             assert_eq!(each.measure(TREE_WIDTH).width, TREE_WIDTH);
         }
     }
@@ -262,15 +254,9 @@ mod tests {
     fn a_node_that_holds_nodes_shows_whether_they_are_open() {
         let mut drums = node(HOLDER, 0);
         drums.branch = Branch::Closed;
-        assert!(drums
-            .line()
-            .text()
-            .contains(marks::MSG_TREE_CLOSED_MARK.trim()));
+        assert!(drums.line().text().contains(marks::MSG_TREE_CLOSED_MARK.trim()));
         drums.branch = Branch::Open;
-        assert!(drums
-            .line()
-            .text()
-            .contains(marks::MSG_TREE_OPEN_MARK.trim()));
+        assert!(drums.line().text().contains(marks::MSG_TREE_OPEN_MARK.trim()));
         let leaf = node(HOLDER, 0).line().text();
         assert!(!leaf.contains(marks::MSG_TREE_OPEN_MARK.trim()));
     }

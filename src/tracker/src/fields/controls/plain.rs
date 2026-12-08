@@ -29,38 +29,23 @@ pub(crate) struct PlainControl {
 
 impl PlainControl {
     pub(crate) fn fixed() -> PlainControl {
-        PlainControl {
-            enter_target: EnterTarget::Nothing,
-            step_keys: StepKeys::Off,
-        }
+        PlainControl { enter_target: EnterTarget::Nothing, step_keys: StepKeys::Off }
     }
 
     pub(crate) fn opener() -> PlainControl {
-        PlainControl {
-            enter_target: EnterTarget::PageOrPrompt,
-            step_keys: StepKeys::Off,
-        }
+        PlainControl { enter_target: EnterTarget::PageOrPrompt, step_keys: StepKeys::Off }
     }
 
     pub(crate) fn picker() -> PlainControl {
-        PlainControl {
-            enter_target: EnterTarget::Picker,
-            step_keys: StepKeys::Off,
-        }
+        PlainControl { enter_target: EnterTarget::Picker, step_keys: StepKeys::Off }
     }
 
     pub(crate) fn stepped_picker() -> PlainControl {
-        PlainControl {
-            enter_target: EnterTarget::Picker,
-            step_keys: StepKeys::On,
-        }
+        PlainControl { enter_target: EnterTarget::Picker, step_keys: StepKeys::On }
     }
 
     pub(crate) fn stepped_prompt() -> PlainControl {
-        PlainControl {
-            enter_target: EnterTarget::PageOrPrompt,
-            step_keys: StepKeys::On,
-        }
+        PlainControl { enter_target: EnterTarget::PageOrPrompt, step_keys: StepKeys::On }
     }
 }
 

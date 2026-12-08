@@ -45,14 +45,10 @@ fn gm_sound_question(instrument: Option<&Instrument>) -> Question {
 }
 
 fn arpeggio_question(instrument: Option<&Instrument>, part: &'static str) -> Question {
-    let typed = instrument.map_or(Vec::new(), |instrument| {
-        arpeggio_steps(&Sound::of(instrument), part)
-    });
+    let typed =
+        instrument.map_or(Vec::new(), |instrument| arpeggio_steps(&Sound::of(instrument), part));
     Question::Text {
-        title: named(
-            messages::MSG_ARPEGGIO_PROMPT,
-            &[(fill::MOST, MAX_ARPEGGIO_STEPS.into())],
-        ),
+        title: named(messages::MSG_ARPEGGIO_PROMPT, &[(fill::MOST, MAX_ARPEGGIO_STEPS.into())]),
         value: typed.join(synths::MSG_ARPEGGIO_SEPARATOR),
     }
 }
@@ -62,22 +58,14 @@ fn arpeggio_steps(sound: &Sound, part: &'static str) -> Vec<String> {
     let Some(steps) = steps.as_list() else {
         return Vec::new();
     };
-    steps
-        .iter()
-        .map(|step| step.as_i64().unwrap_or(0).to_string())
-        .collect()
+    steps.iter().map(|step| step.as_i64().unwrap_or(0).to_string()).collect()
 }
 
 fn device_question(instrument: Option<&Instrument>) -> Question {
     let written = instrument.and_then(Instrument::device);
     let device = written.as_deref();
     let devices = sorted_names(&device_ports(device));
-    name_or_above_question(
-        messages::MSG_DEVICE_TITLE,
-        marks::MSG_NONE_SHOWN,
-        devices,
-        device,
-    )
+    name_or_above_question(messages::MSG_DEVICE_TITLE, marks::MSG_NONE_SHOWN, devices, device)
 }
 
 /// Includes the instrument's own device even if it is not connected.

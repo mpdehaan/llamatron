@@ -50,12 +50,7 @@ impl Bump {
         let floored = self.floor.process(input);
         let contour = self.lift.process(floored) - DIP_SHARE * self.dip.process(floored)
             + RIPPLE_SHARE * self.ripple.process(floored);
-        for filter in [
-            &mut self.lift,
-            &mut self.dip,
-            &mut self.ripple,
-            &mut self.floor,
-        ] {
+        for filter in [&mut self.lift, &mut self.dip, &mut self.ripple, &mut self.floor] {
             filter.flush();
         }
         floored + self.amount * contour

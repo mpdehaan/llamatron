@@ -24,14 +24,8 @@ pub const MSG_OSC1_RANGE: &str = "Osc 1 range";
 pub const MSG_ASHEVILLE_OSC1_RANGE_NAMES: [&str; 5] = ["32'", "16'", "8'", "4'", "2'"];
 pub const MSG_SHORT_RANGE: &str = "Range";
 pub const MSG_OSC1_WAVE: &str = "Osc 1 wave";
-pub const MSG_ASHEVILLE_OSC1_WAVE_NAMES: [&str; 6] = [
-    "Triangle",
-    "Shark tooth",
-    "Saw",
-    "Square",
-    "Wide pulse",
-    "Narrow pulse",
-];
+pub const MSG_ASHEVILLE_OSC1_WAVE_NAMES: [&str; 6] =
+    ["Triangle", "Shark tooth", "Saw", "Square", "Wide pulse", "Narrow pulse"];
 pub const MSG_SHORT_WAVE: &str = "Wave";
 pub const MSG_OSC1_SHAPE: &str = "Osc 1 shape";
 pub const MSG_SHORT_SHAPE: &str = "Shape";
@@ -53,14 +47,8 @@ pub const MSG_OSC2_RATE: &str = "Osc 2 rate";
 pub const MSG_OSC2_RANGE: &str = "Osc 2 range";
 pub const MSG_ASHEVILLE_OSC2_RANGE_NAMES: [&str; 5] = ["32'", "16'", "8'", "4'", "2'"];
 pub const MSG_OSC2_WAVE: &str = "Osc 2 wave";
-pub const MSG_ASHEVILLE_OSC2_WAVE_NAMES: [&str; 6] = [
-    "Triangle",
-    "Shark tooth",
-    "Saw",
-    "Square",
-    "Wide pulse",
-    "Narrow pulse",
-];
+pub const MSG_ASHEVILLE_OSC2_WAVE_NAMES: [&str; 6] =
+    ["Triangle", "Shark tooth", "Saw", "Square", "Wide pulse", "Narrow pulse"];
 pub const MSG_OSC2_SHAPE: &str = "Osc 2 shape";
 pub const MSG_OSC2_TUNE: &str = "Osc 2 tune";
 pub const MSG_ASHEVILLE_OSC2_TUNE_UNIT: &str = "{number:+d} ct";
@@ -75,14 +63,8 @@ pub const MSG_OSC3_RATE: &str = "Osc 3 rate";
 pub const MSG_OSC3_RANGE: &str = "Osc 3 range";
 pub const MSG_ASHEVILLE_OSC3_RANGE_NAMES: [&str; 6] = ["LO", "32'", "16'", "8'", "4'", "2'"];
 pub const MSG_OSC3_WAVE: &str = "Osc 3 wave";
-pub const MSG_ASHEVILLE_OSC3_WAVE_NAMES: [&str; 6] = [
-    "Triangle",
-    "Reverse saw",
-    "Saw",
-    "Square",
-    "Wide pulse",
-    "Narrow pulse",
-];
+pub const MSG_ASHEVILLE_OSC3_WAVE_NAMES: [&str; 6] =
+    ["Triangle", "Reverse saw", "Saw", "Square", "Wide pulse", "Narrow pulse"];
 pub const MSG_OSC3_SHAPE: &str = "Osc 3 shape";
 pub const MSG_OSC3_TUNE: &str = "Osc 3 tune";
 pub const MSG_ASHEVILLE_OSC3_TUNE_UNIT: &str = "{number:+d} ct";
@@ -124,9 +106,8 @@ pub const MSG_ACID_ACID_WAVE_NAMES: [&str; 2] = ["Saw", "Square"];
 pub const MSG_TUNING: &str = "Tuning";
 pub const MSG_ACID_NAME: &str = "Oh3";
 pub const MSG_MACHINE: &str = "Machine";
-pub const MSG_DRUM_MACHINE_NAMES: [&str; 8] = [
-    "Clap", "Cowbell", "Hats", "Karplus", "Kick", "Rim", "Snare", "Tom",
-];
+pub const MSG_DRUM_MACHINE_NAMES: [&str; 8] =
+    ["Clap", "Cowbell", "Hats", "Karplus", "Kick", "Rim", "Snare", "Tom"];
 pub const MSG_KICK_MODEL_NAMES: [&str; 4] = ["Sine", "Hard", "Held", "Morph"];
 pub const MSG_SNARE_MODEL_NAMES: [&str; 2] = ["Classic", "Gated"];
 pub const MSG_CLAP_MODEL_NAMES: [&str; 2] = ["Loose", "Even"];

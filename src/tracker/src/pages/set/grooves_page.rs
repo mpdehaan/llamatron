@@ -31,12 +31,7 @@ const COLUMNS: [TableColumn<'static>; 5] = [
         align: Align::Left,
         picks: false,
     },
-    TableColumn {
-        heading: labels::Column::FROM,
-        width: Some(9),
-        align: Align::Left,
-        picks: false,
-    },
+    TableColumn { heading: labels::Column::FROM, width: Some(9), align: Align::Left, picks: false },
     TableColumn {
         heading: labels::Column::CELLS,
         width: Some(40),
@@ -61,9 +56,7 @@ pub fn numbers_text(numbers: &[Option<i64>]) -> String {
     numbers
         .iter()
         .map(|number| {
-            number.map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |number| {
-                number.to_string()
-            })
+            number.map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |number| number.to_string())
         })
         .collect::<Vec<_>>()
         .join(marks::MSG_NUMBER_ROW_GAP)
@@ -109,13 +102,7 @@ impl Listing for GroovesPage {
             let uses = uses_of(setlist, Section::GROOVES, &name).len();
             rows.push(Row::new(
                 name.clone(),
-                vec![
-                    name,
-                    source.to_string(),
-                    numbers_text(&cells),
-                    length,
-                    uses.to_string(),
-                ],
+                vec![name, source.to_string(), numbers_text(&cells), length, uses.to_string()],
             ));
         }
         rows
@@ -150,17 +137,13 @@ fn add_groove(app: &mut App) -> String {
     let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
     let groove = Groove::straight(NEW_GROOVE_CELL_COUNT);
     // The name is made free among the grooves, so the set takes it.
-    let _ = app
-        .document
-        .add_item(Section::GROOVES, &name, Item::Groove(groove));
+    let _ = app.document.add_item(Section::GROOVES, &name, Item::Groove(groove));
     open_groove(app, &name);
     name
 }
 
 fn open_groove(app: &mut App, name: &str) {
-    let editor = GrooveEditor {
-        name: name.to_string(),
-    };
+    let editor = GrooveEditor { name: name.to_string() };
     app.show_page(Box::new(OneRowEditor::new(editor)));
 }
 

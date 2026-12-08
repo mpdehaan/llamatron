@@ -25,14 +25,8 @@ pub struct Ladder {
 /// The notes of a pentatonic scale.
 const PENTATONIC_NOTES: usize = 5;
 /// The major pentatonic, and the minor pentatonic in the natural minor's degrees.
-const MAJOR_LADDER: Ladder = Ladder {
-    degrees: [1, 2, 3, 5, 6],
-    avoided: [(1, 7)],
-};
-const MINOR_LADDER: Ladder = Ladder {
-    degrees: [1, 3, 4, 5, 7],
-    avoided: [(3, 2)],
-};
+const MAJOR_LADDER: Ladder = Ladder { degrees: [1, 2, 3, 5, 6], avoided: [(1, 7)] };
+const MINOR_LADDER: Ladder = Ladder { degrees: [1, 3, 4, 5, 7], avoided: [(3, 2)] };
 /// How a figure may be moved to fit its chord, in rungs, the plainest first.
 const FIT_MOVES: [i64; 5] = [0, -1, 1, -2, 2];
 /// How much a placement weighs whose long note is a tone of its chord, and one whose long note is a color.
@@ -92,18 +86,12 @@ impl Ladder {
     /// A placement's weight by its long note's rung: None where the long note is avoided over the chord.
     fn placement_weight(&self, long_rung: i64, tones: &[i64]) -> Option<f64> {
         let degree = degree_of(self.step_of_rung(long_rung));
-        let avoided = self
-            .avoided
-            .iter()
-            .any(|(note, under)| degree == *note && tones.contains(under));
+        let avoided =
+            self.avoided.iter().any(|(note, under)| degree == *note && tones.contains(under));
         if avoided {
             return None;
         }
-        Some(if tones.contains(&degree) {
-            CHORD_TONE_WEIGHT
-        } else {
-            COLOR_WEIGHT
-        })
+        Some(if tones.contains(&degree) { CHORD_TONE_WEIGHT } else { COLOR_WEIGHT })
     }
 
     /// A figure's notes in a bar starting at a tick, moved by some rungs.

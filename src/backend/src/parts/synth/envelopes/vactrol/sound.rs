@@ -20,10 +20,7 @@ const DEFAULT_MEMORY: f64 = 0.3;
 pub fn vactrol(spec: &Value) -> EnvelopePart {
     let (rise, fall) = match spec_number(spec, spec::RESPONSE) {
         Some(response) => photocell::rested_times(response),
-        None => (
-            number(spec, spec::RISE, DEFAULT_RISE),
-            number(spec, spec::FALL, DEFAULT_FALL),
-        ),
+        None => (number(spec, spec::RISE, DEFAULT_RISE), number(spec, spec::FALL, DEFAULT_FALL)),
     };
     let lit = if word(spec, spec::TRIGGER, spec::TRIGGER) == spec::GATE {
         Lit::WhileHeld

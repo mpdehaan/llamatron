@@ -58,11 +58,7 @@ fn omitted_symbol_rank(symbol: &str) -> i64 {
         "dom7", "m7", "M7", "m7b5", "dim7", "7sus4", "mM7", "aug7", "augM7", "add9", "madd9", "M6",
         "m6",
     ];
-    order
-        .iter()
-        .position(|found| *found == symbol)
-        .map(|place| place as i64 + 1)
-        .unwrap_or(0)
+    order.iter().position(|found| *found == symbol).map(|place| place as i64 + 1).unwrap_or(0)
 }
 
 /// A chord named: its symbol, None for a note doubled alone, its inversion, the MIDI number its degree is written from, its
@@ -100,10 +96,7 @@ impl Hearing {
     fn ranked(&self, readings: Vec<NamedChord>) -> NamedChord {
         let mut readings = readings;
         readings.sort_by_key(|named| {
-            (
-                !self.has_root_in_key(named),
-                !named.same_chord(self.before.as_ref()),
-            )
+            (!self.has_root_in_key(named), !named.same_chord(self.before.as_ref()))
         });
         readings.remove(0)
     }
@@ -115,10 +108,7 @@ impl Hearing {
     }
 
     pub fn after(&self, named: &NamedChord) -> Hearing {
-        Hearing {
-            in_key: self.in_key.clone(),
-            before: Some(named.clone()),
-        }
+        Hearing { in_key: self.in_key.clone(), before: Some(named.clone()) }
     }
 }
 
@@ -133,21 +123,13 @@ struct Reading {
 
 impl Reading {
     fn kind_rank(&self) -> (i64, i64) {
-        (
-            omission_rank(self.omission, self.tension.is_some()),
-            tension_rank(self.tension),
-        )
+        (omission_rank(self.omission, self.tension.is_some()), tension_rank(self.tension))
     }
 
     fn rank(&self) -> (i64, i64, i64, i64) {
         let (omitted, tensioned) = self.kind_rank();
         if self.omission.is_some() {
-            return (
-                omitted,
-                tensioned,
-                omitted_symbol_rank(self.symbol),
-                self.inversion,
-            );
+            return (omitted, tensioned, omitted_symbol_rank(self.symbol), self.inversion);
         }
         (omitted, tensioned, self.inversion, 0)
     }
@@ -157,9 +139,7 @@ impl Reading {
 fn sounding(shape: &[i64], omission: Option<&str>, tension: Option<&str>) -> Option<Vec<i64>> {
     let mut notes = vec![0];
     notes.extend(shape);
-    let tension_steps = tension
-        .and_then(|tension| lookup(TENSIONS, &tension))
-        .copied();
+    let tension_steps = tension.and_then(|tension| lookup(TENSIONS, &tension)).copied();
     if tension_steps.is_some_and(|steps| notes.contains(&steps)) {
         return None;
     }
@@ -182,11 +162,7 @@ fn inverted(notes: &[i64], inversion: usize) -> Option<Vec<i64>> {
         return None;
     }
     let mut voiced: Vec<i64> = notes[inversion..].to_vec();
-    voiced.extend(
-        notes[..inversion]
-            .iter()
-            .map(|note| note + HALF_STEPS_PER_OCTAVE),
-    );
+    voiced.extend(notes[..inversion].iter().map(|note| note + HALF_STEPS_PER_OCTAVE));
     voiced.sort();
     Some(voiced)
 }
@@ -202,13 +178,7 @@ fn voicings() -> &'static HashMap<Vec<i64>, Vec<Reading>> {
             for tension in std::iter::once(None).chain(TENSIONS.iter().map(|(name, _)| Some(*name)))
             {
                 for (symbol, shape) in crate_fixed_chords() {
-                    let chord = Reading {
-                        symbol,
-                        omission,
-                        tension,
-                        inversion: 0,
-                        root: 0,
-                    };
+                    let chord = Reading { symbol, omission, tension, inversion: 0, root: 0 };
                     add_inversions(&mut table, shape, chord);
                 }
             }
@@ -255,22 +225,10 @@ struct Changes {
 }
 
 impl Changes {
-    const NONE: Changes = Changes {
-        omitted: false,
-        tensioned: false,
-    };
-    const AN_OMISSION: Changes = Changes {
-        omitted: true,
-        tensioned: false,
-    };
-    const A_TENSION: Changes = Changes {
-        omitted: false,
-        tensioned: true,
-    };
-    const BOTH: Changes = Changes {
-        omitted: true,
-        tensioned: true,
-    };
+    const NONE: Changes = Changes { omitted: false, tensioned: false };
+    const AN_OMISSION: Changes = Changes { omitted: true, tensioned: false };
+    const A_TENSION: Changes = Changes { omitted: false, tensioned: true };
+    const BOTH: Changes = Changes { omitted: true, tensioned: true };
 }
 
 fn voiced_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option<NamedChord> {
@@ -327,13 +285,8 @@ fn doubled_notes(doubling: &str) -> (isize, Option<isize>, i64) {
 
 fn sliced(pitches: &[i64], first: isize, last: Option<isize>) -> Vec<i64> {
     let count = pitches.len() as isize;
-    let place = |index: isize| {
-        (if index < 0 {
-            (count + index).max(0)
-        } else {
-            index.min(count)
-        }) as usize
-    };
+    let place =
+        |index: isize| (if index < 0 { (count + index).max(0) } else { index.min(count) }) as usize;
     let (start, end) = (place(first), last.map(place).unwrap_or(pitches.len()));
     if start < end {
         pitches[start..end].to_vec()
@@ -350,13 +303,7 @@ fn undoubled_pitches(pitches: &[i64], doubling: &str) -> Option<Vec<i64>> {
         if !pitches.contains(&copied) {
             return None;
         }
-        return Some(
-            pitches
-                .iter()
-                .copied()
-                .filter(|pitch| *pitch != copied)
-                .collect(),
-        );
+        return Some(pitches.iter().copied().filter(|pitch| *pitch != copied).collect());
     }
     let mut ordered = pitches.to_vec();
     ordered.sort();
@@ -379,9 +326,7 @@ fn doubled_pitches(pitches: &[i64], doubling: &str) -> Vec<i64> {
     let (first, last, octaves) = doubled_notes(doubling);
     let mut all = pitches.to_vec();
     all.extend(
-        sliced(pitches, first, last)
-            .iter()
-            .map(|pitch| pitch + octaves * HALF_STEPS_PER_OCTAVE),
+        sliced(pitches, first, last).iter().map(|pitch| pitch + octaves * HALF_STEPS_PER_OCTAVE),
     );
     all.sort();
     all.dedup();
@@ -410,10 +355,7 @@ fn doubled_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option
             });
         }
         if let Some(named) = voiced_chord(&undoubled, hearing, changes) {
-            return Some(NamedChord {
-                doubling: Some(doubling),
-                ..named
-            });
+            return Some(NamedChord { doubling: Some(doubling), ..named });
         }
     }
     None
@@ -451,11 +393,7 @@ fn slash_chord(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
             if named.root.rem_euclid(HALF_STEPS_PER_OCTAVE)
                 != bass.rem_euclid(HALF_STEPS_PER_OCTAVE)
             {
-                return Some(NamedChord {
-                    bass: Some(bass),
-                    bass_octave,
-                    ..named
-                });
+                return Some(NamedChord { bass: Some(bass), bass_octave, ..named });
             }
         }
     }
@@ -464,12 +402,7 @@ fn slash_chord(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
 
 /// The chord some pitches, lowest first, sound, or None for none a pattern's step can play.
 pub fn chord_named(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
-    for reading in [
-        plain_chord,
-        chord_with_one_change,
-        chord_with_two_changes,
-        slash_chord,
-    ] {
+    for reading in [plain_chord, chord_with_one_change, chord_with_two_changes, slash_chord] {
         if let Some(named) = reading(pitches, hearing) {
             return Some(named);
         }

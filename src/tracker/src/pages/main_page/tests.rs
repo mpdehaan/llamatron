@@ -59,17 +59,9 @@ fn the_main_screen_names_each_page_once() {
         let screen = Screen::of(&tracker);
         for page in pages {
             let cell = format!(" {page} ");
-            let count = screen
-                .lines()
-                .iter()
-                .map(|line| line.matches(&cell).count())
-                .sum::<usize>();
-            assert_eq!(
-                count,
-                1,
-                "{page} at {width}x{height}:\n{:#?}",
-                screen.lines()
-            );
+            let count =
+                screen.lines().iter().map(|line| line.matches(&cell).count()).sum::<usize>();
+            assert_eq!(count, 1, "{page} at {width}x{height}:\n{:#?}", screen.lines());
         }
     }
 }

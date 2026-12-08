@@ -19,9 +19,8 @@ fn notes_of(track: &str) -> Vec<NoteEvent> {
     let setlist = read_set(SCENARIO);
     let song = setlist.song(spec::SONG).expect("the scenario's song");
     let seed = 7;
-    let grid = SongRealizer::new(&setlist, song, Some(seed))
-        .render()
-        .expect("the scenario renders");
+    let grid =
+        SongRealizer::new(&setlist, song, Some(seed)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(track).expect("the track's clip");
     let (notes, _) = timed_events(clip, clip.scale.as_ref()).expect("the clip's notes");
     notes
@@ -30,10 +29,7 @@ fn notes_of(track: &str) -> Vec<NoteEvent> {
 #[test]
 fn a_glided_step_runs_on_into_the_next_note_only_where_the_instrument_has_glide_on() {
     let gliding = notes_of(GLIDE_ON);
-    assert!(
-        gliding[0].end > gliding[1].start,
-        "Glide on: the first note runs on into the second"
-    );
+    assert!(gliding[0].end > gliding[1].start, "Glide on: the first note runs on into the second");
     let plain = notes_of(GLIDE_OFF);
     assert!(
         plain[0].end <= plain[1].start,

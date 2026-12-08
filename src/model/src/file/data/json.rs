@@ -15,29 +15,17 @@ use crate::file::data::Data;
 pub fn json(data: &Data) -> String {
     match data {
         Data::Null => yaml_words::NULL.into(),
-        Data::Bool(flag) => if *flag {
-            yaml_words::TRUE
-        } else {
-            yaml_words::FALSE
-        }
-        .into(),
+        Data::Bool(flag) => if *flag { yaml_words::TRUE } else { yaml_words::FALSE }.into(),
         Data::Whole(whole) => whole.to_string(),
         Data::Float(float) if float.is_nan() => "NaN".into(),
-        Data::Float(float) if float.is_infinite() => if *float > 0.0 {
-            "Infinity"
-        } else {
-            "-Infinity"
+        Data::Float(float) if float.is_infinite() => {
+            if *float > 0.0 { "Infinity" } else { "-Infinity" }.into()
         }
-        .into(),
         Data::Float(float) => llamatron_math::number::shortest_float_text(*float),
         Data::Text(text) => json_text(text),
         Data::List(items) => format!(
             "[{}]",
-            items
-                .iter()
-                .map(json)
-                .collect::<Vec<_>>()
-                .join(yaml_words::ITEM_SEPARATOR)
+            items.iter().map(json).collect::<Vec<_>>().join(yaml_words::ITEM_SEPARATOR)
         ),
         Data::Map(pairs) => format!(
             "{{{}}}",
@@ -55,19 +43,13 @@ pub fn json_key(key: &Data) -> String {
     match key {
         Data::Text(text) => json_text(text),
         Data::Null => "\"null\"".into(),
-        Data::Bool(flag) => format!(
-            "\"{}\"",
-            if *flag {
-                yaml_words::TRUE
-            } else {
-                yaml_words::FALSE
-            }
-        ),
+        Data::Bool(flag) => {
+            format!("\"{}\"", if *flag { yaml_words::TRUE } else { yaml_words::FALSE })
+        }
         Data::Whole(whole) => format!("\"{whole}\""),
-        Data::Float(float) => format!(
-            "\"{}\"",
-            llamatron_math::number::shortest_float_text(*float)
-        ),
+        Data::Float(float) => {
+            format!("\"{}\"", llamatron_math::number::shortest_float_text(*float))
+        }
         other => json(other),
     }
 }
@@ -76,11 +58,9 @@ pub fn json_key(key: &Data) -> String {
 pub fn json_written(data: &Data, out: &mut String) {
     match data {
         Data::Null => out.push_str(yaml_words::NULL),
-        Data::Bool(value) => out.push_str(if *value {
-            yaml_words::TRUE
-        } else {
-            yaml_words::FALSE
-        }),
+        Data::Bool(value) => {
+            out.push_str(if *value { yaml_words::TRUE } else { yaml_words::FALSE });
+        }
         Data::Whole(value) => out.push_str(&value.to_string()),
         Data::Float(value) => out.push_str(&llamatron_math::number::shortest_float_text(*value)),
         Data::Text(text) => {

@@ -46,9 +46,7 @@ const QUIETEST: f64 = 1e-12;
 
 /// Whether an instrument's chunk is a fault: a number not finite, or far louder than any patch makes.
 pub fn is_runaway(buffer: &[f32]) -> bool {
-    buffer
-        .iter()
-        .any(|sample| !sample.is_finite() || sample.abs() > RUNAWAY)
+    buffer.iter().any(|sample| !sample.is_finite() || sample.abs() > RUNAWAY)
 }
 
 /// A gain's decibels, a silent gain's held at the quietest the guard reads.
@@ -124,11 +122,7 @@ impl OutputGuard {
         let now = self.played as f64 / self.rate;
         self.fault_times[self.fault_count % FAULTS_TO_LATCH] = now;
         self.fault_count += 1;
-        if self
-            .fault_times
-            .iter()
-            .all(|time| now - time < FAULT_WINDOW_SECONDS)
-        {
+        if self.fault_times.iter().all(|time| now - time < FAULT_WINDOW_SECONDS) {
             self.muted = true;
         }
     }
@@ -176,9 +170,7 @@ impl OutputGuard {
         if count == 0 {
             return;
         }
-        let peak = self.work[..count]
-            .iter()
-            .fold(0.0_f64, |most, sample| most.max(sample.abs()));
+        let peak = self.work[..count].iter().fold(0.0_f64, |most, sample| most.max(sample.abs()));
         if self.gain >= 1.0 && peak <= CEILING {
             self.hard_for = 0;
             return;
@@ -219,11 +211,8 @@ impl OutputGuard {
         if count == 0 {
             return;
         }
-        let power = self.work[..count]
-            .iter()
-            .map(|sample| sample * sample)
-            .sum::<f64>()
-            / count as f64;
+        let power =
+            self.work[..count].iter().map(|sample| sample * sample).sum::<f64>() / count as f64;
         self.loudness += (1.0 - (-(count as f64) / (LOUDNESS_SECONDS * self.rate)).exp())
             * (power - self.loudness);
         let seconds = count as f64 / self.rate;

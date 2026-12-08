@@ -60,12 +60,7 @@ pub enum ShapePart {
 
 impl NamedChoice for ShapePart {
     fn every() -> &'static [ShapePart] {
-        &[
-            ShapePart::Start,
-            ShapePart::End,
-            ShapePart::Over,
-            ShapePart::Then,
-        ]
+        &[ShapePart::Start, ShapePart::End, ShapePart::Over, ShapePart::Then]
     }
 
     fn word(self) -> &'static str {

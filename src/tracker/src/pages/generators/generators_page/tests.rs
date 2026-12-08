@@ -31,15 +31,9 @@ fn the_page_lists_every_generator_by_name_with_its_kind() {
     let mut line_above = None;
     for (name, kind) in expected {
         let row = screen.row_with(name).expect("each generator has a row");
-        assert!(
-            row.contains(kind),
-            "the row of {name} names its kind, {kind}"
-        );
+        assert!(row.contains(kind), "the row of {name} names its kind, {kind}");
         let line = screen.place_of(name).map(|(line, _)| line);
-        assert!(
-            line > line_above,
-            "{name} comes after the generator before it"
-        );
+        assert!(line > line_above, "{name} comes after the generator before it");
         line_above = line;
     }
     let new_row = screen.place_of(marks::MSG_NEW_ROW).map(|(line, _)| line);

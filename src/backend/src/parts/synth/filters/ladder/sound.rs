@@ -57,11 +57,8 @@ const FULL_SCALE: f64 = 0.35;
 const MOST_DRIVEN_LEVEL: f64 = 17.9;
 /// The output's coupling capacitor, whose corner keeps the transistors' offsets from leaving a steady level.
 const COUPLING_HERTZ: f64 = 5.0;
-pub static SPREAD: StageSpread = StageSpread {
-    capacitors: 0.015,
-    least_offset: 0.02,
-    most_offset: 0.06,
-};
+pub static SPREAD: StageSpread =
+    StageSpread { capacitors: 0.015, least_offset: 0.02, most_offset: 0.06 };
 /// The thermal voltage's slow wander: how far it strays as a share, how quickly, and the cutoff the exponential
 /// converter is centered on, from which a stray moves a higher cutoff more.
 const DRIFT_DEPTH: f64 = 0.001;
@@ -97,11 +94,7 @@ impl LadderSettings {
             drive,
             compensation: compensation.clamp(0.0, 1.0),
             poles: poles.clamp(1, STAGES),
-            halfbands: if drive > 0.0 {
-                HALFBANDS
-            } else {
-                UNDRIVEN_HALFBANDS
-            },
+            halfbands: if drive > 0.0 { HALFBANDS } else { UNDRIVEN_HALFBANDS },
             input_gain: gain.input,
             output_level: gain.output,
             close_enough: CLOSE_ENOUGH,
@@ -113,11 +106,7 @@ impl LadderSettings {
     /// tests that measure how far CLOSE_ENOUGH moves the sound.
     #[cfg(test)]
     pub(crate) fn solved_closely(self, close_enough: f64, most_passes: usize) -> LadderSettings {
-        LadderSettings {
-            close_enough,
-            most_passes,
-            ..self
-        }
+        LadderSettings { close_enough, most_passes, ..self }
     }
 
     /// How many times the rate the stages run at.
@@ -182,9 +171,8 @@ impl LadderState {
         let fed = input * settings.input_gain / thermal;
         let tap = settings.poles - 1;
         let mut halfbands = self.halfbands;
-        let out = halfbands.run(settings.halfbands, fed, &mut |fast| {
-            self.step(settings, fast, tap)
-        });
+        let out =
+            halfbands.run(settings.halfbands, fed, &mut |fast| self.step(settings, fast, tap));
         self.halfbands = halfbands;
         // The level held as Drive rises by the square root of its gain, as a player sets a driven filter's level.
         // Bass compensation gives back what the Resonance thins, 1/(1 + k) of the passband, at the output, so that Drive
@@ -258,12 +246,7 @@ impl LadderState {
             diagonal[stage] = 1.0 + gain * (1.0 - own_tanh * own_tanh);
             coupling[stage] = gain * (1.0 - driving_tanh * driving_tanh);
         }
-        StageEquations {
-            from_last: coupling[0] * self.feedback,
-            wanted,
-            diagonal,
-            coupling,
-        }
-        .moves()
+        StageEquations { from_last: coupling[0] * self.feedback, wanted, diagonal, coupling }
+            .moves()
     }
 }

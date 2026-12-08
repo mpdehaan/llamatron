@@ -30,30 +30,20 @@ fn entry_name(entry: Entry) -> String {
 /// The entry a person picked, by its name, kept on the section at a place.
 fn choose_entry(state: &SharedState, place: usize, edit: &Edit) {
     let Edit::Choice(chosen) = edit else { return };
-    let picked = ENTRIES
-        .iter()
-        .copied()
-        .find(|entry| entry_name(*entry) == *chosen);
-    state
-        .borrow_mut()
-        .change_section(place, |own| own.enters = picked);
+    let picked = ENTRIES.iter().copied().find(|entry| entry_name(*entry) == *chosen);
+    state.borrow_mut().change_section(place, |own| own.enters = picked);
 }
 
 /// The section's entry at a place given back to the join.
 fn give_back_entry(state: &SharedState, place: usize) {
-    state
-        .borrow_mut()
-        .change_section(place, |own| own.enters = None);
+    state.borrow_mut().change_section(place, |own| own.enters = None);
 }
 
 /// The Enters with field of the section at a place, where a section comes before it.
 pub(super) fn entry_field(state: &SharedState, chart: &Chart, place: usize) -> Option<Field> {
     let given = subgenre_entry(chart, place)?;
     let chosen = chart.sections.get(place)?.enters;
-    let values = ENTRIES
-        .iter()
-        .map(|entry| (entry_name(*entry), entry_name(*entry)))
-        .collect();
+    let values = ENTRIES.iter().map(|entry| (entry_name(*entry), entry_name(*entry))).collect();
     let changed = state.clone();
     let cleared = state.clone();
     let field = MarkedChoice {
@@ -81,16 +71,10 @@ fn fade_name(fade: Fade) -> &'static str {
 /// The fade a person picked, by its name, kept on the section at a place.
 fn choose_fade(state: &SharedState, place: usize, edit: &Edit) {
     let Edit::Choice(chosen) = edit else { return };
-    let Some(picked) = FADES
-        .iter()
-        .copied()
-        .find(|fade| fade_name(*fade) == chosen)
-    else {
+    let Some(picked) = FADES.iter().copied().find(|fade| fade_name(*fade) == chosen) else {
         return;
     };
-    state
-        .borrow_mut()
-        .change_section(place, |own| own.fade = picked);
+    state.borrow_mut().change_section(place, |own| own.fade = picked);
 }
 
 /// The Fades field of the section at a place.
@@ -99,10 +83,7 @@ pub(super) fn fade_field(state: &SharedState, chart: &Chart, place: usize) -> Op
     let changed = state.clone();
     let field = Field::choice(ChoiceField {
         label: labels::MSG_WIZARD_FADES_LABEL,
-        choices: FADES
-            .iter()
-            .map(|fade| fade_name(*fade).to_string())
-            .collect(),
+        choices: FADES.iter().map(|fade| fade_name(*fade).to_string()).collect(),
         current: fade_name(fade),
         ..ChoiceField::default()
     })

@@ -220,12 +220,7 @@ impl GlitchDrum {
             fold: share(self.fold, type_move::FOLD),
             attack: share(self.attack, type_move::ATTACK),
             hold: time(self.hold, type_move::HOLD, 0, LONGEST_HOLD_MS),
-            decay: time(
-                self.decay,
-                type_move::DECAY,
-                SHORTEST_DECAY_MS,
-                LONGEST_DECAY_MS,
-            ),
+            decay: time(self.decay, type_move::DECAY, SHORTEST_DECAY_MS, LONGEST_DECAY_MS),
             curve: share(self.curve, type_move::CURVE),
             bend: bend.clamp(0.0, most_bend),
             bend_time: time(
@@ -273,10 +268,7 @@ impl GlitchDrum {
     }
 
     fn tones(&self, gauges: &Gauges, seconds: f64) -> Tones {
-        let mut tones = Tones {
-            morph: gauges.morph,
-            ..Tones::default()
-        };
+        let mut tones = Tones { morph: gauges.morph, ..Tones::default() };
         let mut whole = 0.0;
         for index in 0..TONES {
             let level = gauges.tone_level(index);

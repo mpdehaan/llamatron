@@ -82,10 +82,9 @@ impl<F: Form> FieldPage<F> {
             return;
         };
         let place = stepped_place(visible.chosen, tab_box.tabs.len(), step);
-        app.session.chosen_tabs.insert(
-            self.form.name().to_string(),
-            tab_box.tabs[place].label.clone(),
-        );
+        app.session
+            .chosen_tabs
+            .insert(self.form.name().to_string(), tab_box.tabs[place].label.clone());
     }
 
     pub(super) fn page_through_tabs(&mut self, app: &mut App, visible: &VisibleFields, step: Step) {

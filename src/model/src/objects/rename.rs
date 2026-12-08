@@ -12,16 +12,10 @@ use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// The settings of the generators that name a track, by the generator's kind.
 const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 4] = [
-    (
-        generator_names::ACCOMPANIMENT,
-        &[generator_names::CHORDS_FROM],
-    ),
+    (generator_names::ACCOMPANIMENT, &[generator_names::CHORDS_FROM]),
     (generator_names::CHORDS, &[generator_names::CHORDS_FROM]),
     (generator_names::HOCKET, &[spec::SOURCE]),
-    (
-        generator_names::MUSICIAN,
-        &[generator_names::CHORDS_FROM, generator_names::TUNE_FROM],
-    ),
+    (generator_names::MUSICIAN, &[generator_names::CHORDS_FROM, generator_names::TUNE_FROM]),
 ];
 
 /// An item renamed: its section, and its old and new names.
@@ -41,9 +35,7 @@ impl Rename<'_> {
     /// Whether the item renamed is a generator or a chain, which lists of generators name.
     pub(crate) fn is_of_generators(&self) -> bool {
         self.section == Section::CHAINS
-            || GENERATOR_REGISTRY
-                .iter()
-                .any(|entry| entry.section == self.section)
+            || GENERATOR_REGISTRY.iter().any(|entry| entry.section == self.section)
     }
 
     /// The kind a chain's step names the item renamed by: its generator kind's name, or chain.
@@ -112,10 +104,7 @@ pub(crate) fn step_kind(section: &str) -> Option<&'static str> {
     if section == Section::CHAINS {
         return Some(FileLayout::CHAIN);
     }
-    GENERATOR_REGISTRY
-        .iter()
-        .find(|entry| entry.section == section)
-        .map(|entry| entry.name)
+    GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
 }
 
 /// Renames the key of a list of items by name, keeping its place.

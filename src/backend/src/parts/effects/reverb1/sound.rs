@@ -69,10 +69,7 @@ fn program_of(name: &str) -> Option<&'static Program> {
     if name == names::CHORUS {
         return None;
     }
-    PROGRAMS
-        .iter()
-        .find(|program| program.name == name)
-        .or(PROGRAMS.first())
+    PROGRAMS.iter().find(|program| program.name == name).or(PROGRAMS.first())
 }
 
 impl Reverb1 {
@@ -87,10 +84,7 @@ impl Reverb1 {
                 Machine::Reverb(Box::new(Tank::new(program, &settings))),
                 settings.longest_seconds(),
             ),
-            None => (
-                Machine::Chorus(Box::new(Chorus::new(&settings))),
-                CHORUS_TAIL_SECONDS,
-            ),
+            None => (Machine::Chorus(Box::new(Chorus::new(&settings))), CHORUS_TAIL_SECONDS),
         };
         Reverb1 {
             resampler: Resampler::new(INNER_RATE, rate),
@@ -121,14 +115,9 @@ impl Reverb1 {
     #[inline]
     pub fn process(&mut self, input: Sides) -> Sides {
         let [left, right] = &mut self.input;
-        let filtered = Sides {
-            left: left.process(input.left),
-            right: right.process(input.right),
-        };
+        let filtered = Sides { left: left.process(input.left), right: right.process(input.right) };
         let machine = &mut self.machine;
-        let heard = self
-            .resampler
-            .process(filtered, |sides| machine.process(sides));
+        let heard = self.resampler.process(filtered, |sides| machine.process(sides));
         let [left, right] = &mut self.output;
         Sides {
             left: left.process(heard.left) * self.heard,
@@ -142,18 +131,12 @@ const CHORUS_TAIL_SECONDS: f64 = 0.2;
 impl Machine {
     #[inline]
     fn process(&mut self, sides: Sides) -> Sides {
-        let words = [
-            to_word(sides.left / FULL_SCALE),
-            to_word(sides.right / FULL_SCALE),
-        ];
+        let words = [to_word(sides.left / FULL_SCALE), to_word(sides.right / FULL_SCALE)];
         let [left, right] = match self {
             Machine::Reverb(tank) => tank.process(words),
             Machine::Chorus(chorus) => chorus.process(words),
         };
-        Sides {
-            left: to_sample(left) * FULL_SCALE,
-            right: to_sample(right) * FULL_SCALE,
-        }
+        Sides { left: to_sample(left) * FULL_SCALE, right: to_sample(right) * FULL_SCALE }
     }
 }
 
@@ -186,15 +169,8 @@ mod tests {
         let mut reverb = reverb(program, decay);
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for place in 0..seconds * SECOND {
-            let sample = if place < TENTH_SECOND {
-                sine(TONE_HERTZ, 1.0, place)
-            } else {
-                0.0
-            };
-            let out = reverb.process(Sides {
-                left: sample,
-                right: sample,
-            });
+            let sample = if place < TENTH_SECOND { sine(TONE_HERTZ, 1.0, place) } else { 0.0 };
+            let out = reverb.process(Sides { left: sample, right: sample });
             left.push(out.left as f32);
             right.push(out.right as f32);
         }

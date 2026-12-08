@@ -52,12 +52,7 @@ pub static SLOW_SPEED: Setting = Setting {
     ..Setting::new(
         spec::SLOW_SPEED,
         texts::MSG_SLOW_SPEED,
-        Control::Scaled {
-            lowest: 5,
-            highest: 60,
-            unit: texts::MSG_SECONDS,
-            divisor: 1,
-        },
+        Control::Scaled { lowest: 5, highest: 60, unit: texts::MSG_SECONDS, divisor: 1 },
         Preset::Whole(30),
     )
 };
@@ -67,12 +62,7 @@ pub static SLOWER_SPEED: Setting = Setting {
     ..Setting::new(
         spec::SLOWER_SPEED,
         texts::MSG_SLOWER_SPEED,
-        Control::Scaled {
-            lowest: 10,
-            highest: 100,
-            unit: texts::MSG_TENTH_MINUTES,
-            divisor: 10,
-        },
+        Control::Scaled { lowest: 10, highest: 100, unit: texts::MSG_TENTH_MINUTES, divisor: 10 },
         Preset::Whole(50),
     )
 };
@@ -82,23 +72,15 @@ pub static SLOWEST_SPEED: Setting = Setting {
     ..Setting::new(
         spec::SLOWEST_SPEED,
         texts::MSG_SLOWEST_SPEED,
-        Control::Scaled {
-            lowest: 10,
-            highest: 60,
-            unit: texts::MSG_MINUTES,
-            divisor: 1,
-        },
+        Control::Scaled { lowest: 10, highest: 60, unit: texts::MSG_MINUTES, divisor: 1 },
         Preset::Whole(30),
     )
 };
 
 /// Each lane's speed and the seconds one of its units lasts: Slow's in seconds, Slower's in tenths of a minute and
 /// Slowest's in minutes.
-const LANES: [(&Setting, f64); 3] = [
-    (&SLOW_SPEED, 1.0),
-    (&SLOWER_SPEED, 6.0),
-    (&SLOWEST_SPEED, 60.0),
-];
+const LANES: [(&Setting, f64); 3] =
+    [(&SLOW_SPEED, 1.0), (&SLOWER_SPEED, 6.0), (&SLOWEST_SPEED, 60.0)];
 
 /// About how long a trip of one of the Snail's lanes takes, in seconds, by its place, as its speed sets it.
 pub fn lane_seconds(spec: &rmpv::Value, lane: usize) -> f64 {
@@ -111,14 +93,7 @@ pub fn lane_seconds(spec: &rmpv::Value, lane: usize) -> f64 {
 pub static SNAIL: Part = Part {
     name: spec::SNAIL,
     shown_name: texts::MSG_SNAIL_NAME,
-    settings: &[
-        &SLOW,
-        &SLOWER,
-        &SLOW_SPEED,
-        &SLOWER_SPEED,
-        &SLOWEST_SPEED,
-        &ON,
-    ],
+    settings: &[&SLOW, &SLOWER, &SLOW_SPEED, &SLOWER_SPEED, &SLOWEST_SPEED, &ON],
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],

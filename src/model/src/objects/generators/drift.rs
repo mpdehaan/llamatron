@@ -57,13 +57,11 @@ fn version_name(letter: &str, value: &str) -> String {
 /// number.
 pub fn version_limits(letter: &str, value: &str) -> Option<(i64, i64)> {
     let name = version_name(letter, value);
-    let setting = tables::DRIFT_SETTINGS
-        .iter()
-        .find(|setting| setting.name == name)?;
+    let setting = tables::DRIFT_SETTINGS.iter().find(|setting| setting.name == name)?;
     match setting.described {
-        Described::WholeNumber {
-            lowest, highest, ..
-        } => Some((lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX))),
+        Described::WholeNumber { lowest, highest, .. } => {
+            Some((lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX)))
+        }
         _ => None,
     }
 }
@@ -83,14 +81,9 @@ impl AsPlain for DriftPath {
         let Plain::Text(word) = plain else {
             return None;
         };
-        [
-            DriftPath::Forward,
-            DriftPath::Loop,
-            DriftPath::Pendulum,
-            DriftPath::Brownian,
-        ]
-        .into_iter()
-        .find(|value| value.word() == word)
+        [DriftPath::Forward, DriftPath::Loop, DriftPath::Pendulum, DriftPath::Brownian]
+            .into_iter()
+            .find(|value| value.word() == word)
     }
 }
 
@@ -142,8 +135,7 @@ impl DriftSettings for GeneratorSettings {
     }
 
     fn own_steps_to_b(&self) -> Option<i64> {
-        self.stored_value(generator_names::STEPS_TO_B)
-            .and_then(Data::as_i64)
+        self.stored_value(generator_names::STEPS_TO_B).and_then(Data::as_i64)
     }
 
     fn set_steps_to_b(&mut self, steps: Option<i64>) -> Result<(), Refusal> {
@@ -169,12 +161,8 @@ impl DriftSettings for GeneratorSettings {
     }
 
     fn steps_to_b(&self) -> i128 {
-        let steps = self
-            .stored_value(generator_names::STEPS_TO_B)
-            .and_then(Data::as_whole);
-        steps
-            .filter(|steps| *steps != 0)
-            .unwrap_or(DEFAULT_STEPS_TO_B)
+        let steps = self.stored_value(generator_names::STEPS_TO_B).and_then(Data::as_whole);
+        steps.filter(|steps| *steps != 0).unwrap_or(DEFAULT_STEPS_TO_B)
     }
 
     fn path(&self) -> DriftPath {
@@ -184,9 +172,7 @@ impl DriftSettings for GeneratorSettings {
 
     fn version_numbers(&self, value: &str) -> (i128, i128) {
         let number = |letter: &str| {
-            self.stored_value(&version_name(letter, value))
-                .and_then(Data::as_whole)
-                .unwrap_or(0)
+            self.stored_value(&version_name(letter, value)).and_then(Data::as_whole).unwrap_or(0)
         };
         (number(DriftVersion::A), number(DriftVersion::B))
     }
@@ -197,8 +183,7 @@ impl DriftSettings for GeneratorSettings {
     }
 
     fn own_version_number(&self, letter: &str, value: &str) -> Option<i64> {
-        self.stored_value(&version_name(letter, value))
-            .and_then(Data::as_i64)
+        self.stored_value(&version_name(letter, value)).and_then(Data::as_i64)
     }
 
     fn set_version_number(

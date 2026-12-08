@@ -64,11 +64,7 @@ fn find_cc_change(write: Write, edit: &Edit, sound: &Sound) -> Option<CcChange> 
         }
         _ => return None,
     };
-    Some(CcChange {
-        number,
-        name,
-        control,
-    })
+    Some(CcChange { number, name, control })
 }
 
 pub(super) fn value_to_write(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data>> {
@@ -92,11 +88,7 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
     match write {
         Write::Sound(name) => Some(sound.with_value(name, sound_value(value))),
         Write::PartType(part) => {
-            let kind = value
-                .as_ref()
-                .and_then(Data::as_str)
-                .unwrap_or("")
-                .to_string();
+            let kind = value.as_ref().and_then(Data::as_str).unwrap_or("").to_string();
             let mut changed = sound.with_part_type(part, &kind);
             let unhooks = described(&kind).map_or(&[][..], |part| part.unhooks);
             // A connection that was turned on by hand is removed, so that the new type turns it off.
@@ -168,10 +160,7 @@ impl InstrumentEditor {
             return;
         }
         if let Write::Part(part, spec::ARPEGGIO) = write {
-            let part_edit = PartEdit {
-                part,
-                edit: edit.clone(),
-            };
+            let part_edit = PartEdit { part, edit: edit.clone() };
             self.edit_arpeggio(app, &sound, part_edit);
             return;
         }

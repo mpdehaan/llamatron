@@ -22,12 +22,7 @@ use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, 
 
 const OK: usize = 0;
 const COLUMNS: [TableColumn<'static>; 2] = [
-    TableColumn {
-        heading: labels::Column::NAME,
-        width: None,
-        align: Align::Left,
-        picks: false,
-    },
+    TableColumn { heading: labels::Column::NAME, width: None, align: Align::Left, picks: false },
     TableColumn {
         heading: labels::Column::NOTE,
         width: Some(KEYSWITCH_NOTE_WIDTH),
@@ -82,42 +77,26 @@ impl KeyswitchDialog {
         let toggle = Toggle { on: picked };
         let lead = named(
             marks::MSG_KEYSWITCH_SLOT_ROW,
-            &[
-                (fill::SLOT, slot.into()),
-                (fill::TOGGLE, toggle.shown().into()),
-            ],
+            &[(fill::SLOT, slot.into()), (fill::TOGGLE, toggle.shown().into())],
         );
-        let name_style = if self.notes[slot].is_empty() && !picked {
-            Style::DIM
-        } else {
-            Style::PLAIN
-        };
+        let name_style =
+            if self.notes[slot].is_empty() && !picked { Style::DIM } else { Style::PLAIN };
         TableRow {
             lead,
             lead_style: if picked { Style::BOLD } else { Style::PLAIN },
             cells: vec![
-                TableCell {
-                    text: self.names[slot].clone(),
-                    style: name_style,
-                },
-                TableCell {
-                    text: self.notes[slot].clone(),
-                    style: Style::DIM,
-                },
+                TableCell { text: self.names[slot].clone(), style: name_style },
+                TableCell { text: self.notes[slot].clone(), style: Style::DIM },
             ],
         }
     }
 
     fn lines(&self, width: usize) -> Vec<Text> {
-        let mut lines = vec![
-            Text::styled(&fit(&self.instrument_text, width), Style::DIM),
-            Text::default(),
-        ];
+        let mut lines =
+            vec![Text::styled(&fit(&self.instrument_text, width), Style::DIM), Text::default()];
         let table = Table {
             columns: &COLUMNS,
-            rows: (0..self.names.len())
-                .map(|slot| self.slot_row(slot))
-                .collect(),
+            rows: (0..self.names.len()).map(|slot| self.slot_row(slot)).collect(),
             cursor: TableCursor::Row(Some(self.cursor)),
         };
         lines.extend(table.lines(width));
@@ -152,24 +131,15 @@ impl Keyed for KeyswitchDialog {
 impl Dialog for KeyswitchDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = self.keys(app);
-        DialogFrame::titled(
-            &self.title,
-            TitleKind::Confirm,
-            &|inner| self.lines(inner),
-            &keys,
-        )
-        .drawn(width)
+        DialogFrame::titled(&self.title, TitleKind::Confirm, &|inner| self.lines(inner), &keys)
+            .drawn(width)
     }
 }
 
 static KEYS: KeyTable<KeyswitchDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &Keys::CANCEL,
-            when: always,
-            action: |_, app, _| app.go_back(),
-        },
+        KeyEntry { binding: &Keys::CANCEL, when: always, action: |_, app, _| app.go_back() },
         KeyEntry {
             binding: &Keys::MOVE,
             when: always,
@@ -180,11 +150,7 @@ static KEYS: KeyTable<KeyswitchDialog> = KeyTable {
             when: always,
             action: |dialog, _, _| dialog.toggle_slot(dialog.cursor),
         },
-        KeyEntry {
-            binding: &Keys::DONE,
-            when: always,
-            action: |dialog, app, _| dialog.done(app),
-        },
+        KeyEntry { binding: &Keys::DONE, when: always, action: |dialog, app, _| dialog.done(app) },
         KeyEntry {
             binding: &Keys::TOGGLE_SLOT,
             when: always,

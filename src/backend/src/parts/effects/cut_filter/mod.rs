@@ -61,9 +61,7 @@ const HIGH_STEPS: FrequencySteps = FrequencySteps {
         synths::MSG_18_KHZ,
         synths::MSG_20_KHZ,
     ],
-    hertz: &[
-        0.0, 10_000.0, 12_000.0, 14_000.0, 16_000.0, 18_000.0, 20_000.0,
-    ],
+    hertz: &[0.0, 10_000.0, 12_000.0, 14_000.0, 16_000.0, 18_000.0, 20_000.0],
     start: words::KHZ_20,
 };
 
@@ -118,17 +116,11 @@ pub static CUT_FILTER: Part = Part {
     layout: Layout::Columns(&[
         Column {
             heading: Some(texts::MSG_LOW_HEADING),
-            items: &[
-                LayoutItem::Setting(&LOW_FREQ),
-                LayoutItem::Setting(&LOW_SLOPE),
-            ],
+            items: &[LayoutItem::Setting(&LOW_FREQ), LayoutItem::Setting(&LOW_SLOPE)],
         },
         Column {
             heading: Some(texts::MSG_HIGH_HEADING),
-            items: &[
-                LayoutItem::Setting(&HIGH_FREQ),
-                LayoutItem::Setting(&HIGH_SLOPE),
-            ],
+            items: &[LayoutItem::Setting(&HIGH_FREQ), LayoutItem::Setting(&HIGH_SLOPE)],
         },
     ]),
     starts_on: &[],

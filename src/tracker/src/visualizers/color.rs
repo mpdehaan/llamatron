@@ -72,13 +72,7 @@ pub struct Energy {
 
 impl Energy {
     pub fn new(per_note: f64, rise_per_second: f64, kept_per_second: f64) -> Energy {
-        Energy {
-            level: 0.0,
-            target: 0.0,
-            per_note,
-            rise_per_second,
-            kept_per_second,
-        }
+        Energy { level: 0.0, target: 0.0, per_note, rise_per_second, kept_per_second }
     }
 
     pub fn level(&self) -> f64 {
@@ -118,27 +112,15 @@ impl Limiter {
         fall_per_second: f64,
         most_gain: f64,
     ) -> Limiter {
-        Limiter {
-            shown: None,
-            mean_level,
-            ceiling,
-            rise_per_second,
-            fall_per_second,
-            most_gain,
-        }
+        Limiter { shown: None, mean_level, ceiling, rise_per_second, fall_per_second, most_gain }
     }
 
     /// A picture whose mean brightness is held under the level and within the rise and fall allowed over the seconds since
     /// the last, every channel under the ceiling.
     pub fn limited(&mut self, mut picture: Picture, seconds: f64) -> Picture {
         let channels = (picture.cells.len() * CHANNELS).max(1) as f64;
-        let mean = picture
-            .cells
-            .iter()
-            .flatten()
-            .map(|channel| *channel as f64)
-            .sum::<f64>()
-            / channels;
+        let mean =
+            picture.cells.iter().flatten().map(|channel| *channel as f64).sum::<f64>() / channels;
         let mut wanted = mean.min(self.mean_level);
         if let Some(shown) = self.shown {
             wanted = wanted.clamp(
@@ -146,11 +128,7 @@ impl Limiter {
                 shown + self.rise_per_second * seconds,
             );
         }
-        let gain = if mean > 0.0 {
-            (wanted / mean).min(self.most_gain)
-        } else {
-            1.0
-        };
+        let gain = if mean > 0.0 { (wanted / mean).min(self.most_gain) } else { 1.0 };
         for cell in &mut picture.cells {
             *cell = cell.map(|channel| ((channel as f64 * gain) as i32).clamp(0, self.ceiling));
         }

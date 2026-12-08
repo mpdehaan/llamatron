@@ -37,13 +37,7 @@ impl Showing {
         let mode = made(option, hidden)?;
         let name = mode.shown_name();
         let now = Instant::now();
-        Some(Showing {
-            mode,
-            began: now,
-            heard_since: None,
-            name,
-            name_since: now,
-        })
+        Some(Showing { mode, began: now, heard_since: None, name, name_since: now })
     }
 
     /// The mode's name in a set file.

@@ -9,12 +9,7 @@ use llamatron_names::{characters, file_format};
 
 /// Where a call's step stands among its arguments.
 /// What marks a text as a float already: a point, an exponent, or the n and i of nan and inf.
-const FLOAT_MARKS: [char; 4] = [
-    characters::DECIMAL_POINT,
-    characters::EXPONENT_MARK,
-    'n',
-    'i',
-];
+const FLOAT_MARKS: [char; 4] = [characters::DECIMAL_POINT, characters::EXPONENT_MARK, 'n', 'i'];
 const STEP_PLACE: usize = 2;
 
 const CASES: &str = include_str!("data/python_random_cases.txt");
@@ -24,11 +19,7 @@ const DRAWS_A_CASE: usize = 3;
 const FEWEST_CASES: usize = 100;
 
 fn joined<T: ToString>(items: impl IntoIterator<Item = T>) -> String {
-    items
-        .into_iter()
-        .map(|item| item.to_string())
-        .collect::<Vec<_>>()
-        .join(",")
+    items.into_iter().map(|item| item.to_string()).collect::<Vec<_>>().join(",")
 }
 
 /// A float as Python's repr writes it: the shortest text that reads back exactly, with a point.
@@ -49,9 +40,9 @@ fn drawn(generator: &mut MersenneTwister, call: &str, arguments: &[f64]) -> Stri
         test_names::RANDRANGE if arguments.len() == 1 => {
             generator.randrange_to(whole(0)).to_string()
         }
-        test_names::RANDRANGE => generator
-            .randrange(whole(0), whole(1), whole(STEP_PLACE))
-            .to_string(),
+        test_names::RANDRANGE => {
+            generator.randrange(whole(0), whole(1), whole(STEP_PLACE)).to_string()
+        }
         test_names::RANDINT => generator.randint(whole(0), whole(1)).to_string(),
         test_names::CHOICE => generator.choice_place(whole(0) as usize).to_string(),
         file_format::ReadyBar::SHUFFLE => {
@@ -66,10 +57,7 @@ fn drawn(generator: &mut MersenneTwister, call: &str, arguments: &[f64]) -> Stri
         test_names::WEIGHTED => {
             joined(generator.choices_places(WEIGHTS.len(), Some(&WEIGHTS), whole(0) as usize))
         }
-        #[expect(
-            clippy::panic,
-            reason = "a case the test cannot draw is the test's own failure"
-        )]
+        #[expect(clippy::panic, reason = "a case the test cannot draw is the test's own failure")]
         other => panic!("a call the cases name that the test does not know: {other}"),
     }
 }
@@ -93,14 +81,9 @@ fn every_call_draws_what_the_reference_drew() {
             }
             _ => MersenneTwister::new(Seed::Text(seed)),
         };
-        let results: Vec<String> = (0..DRAWS_A_CASE)
-            .map(|_| drawn(&mut generator, call, &arguments))
-            .collect();
-        assert_eq!(
-            results.join(";"),
-            expected,
-            "{kind} seed {seed:?}, {call}({arguments:?})"
-        );
+        let results: Vec<String> =
+            (0..DRAWS_A_CASE).map(|_| drawn(&mut generator, call, &arguments)).collect();
+        assert_eq!(results.join(";"), expected, "{kind} seed {seed:?}, {call}({arguments:?})");
         checked += 1;
     }
     assert!(checked > FEWEST_CASES);

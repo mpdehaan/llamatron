@@ -42,9 +42,7 @@ fn solos() -> Vec<(Chart, Section)> {
                 .cloned()
                 .collect();
             found.extend(
-                solos
-                    .into_iter()
-                    .map(|solo| (Chart::write(&Choices::new(subgenre, seed)), solo)),
+                solos.into_iter().map(|solo| (Chart::write(&Choices::new(subgenre, seed)), solo)),
             );
         }
     }
@@ -92,10 +90,7 @@ fn a_solo_climbs_from_its_first_quarter_to_its_second_half() {
 
 /// How many bars hold a note's start: a blues solo rests a phrase's length after each.
 fn bars_played(notes: &[TuneNote]) -> usize {
-    let mut bars: Vec<usize> = notes
-        .iter()
-        .map(|note| note.start / TICKS_IN_A_BAR)
-        .collect();
+    let mut bars: Vec<usize> = notes.iter().map(|note| note.start / TICKS_IN_A_BAR).collect();
     bars.dedup();
     bars.len()
 }
@@ -107,17 +102,11 @@ fn a_solo_is_busier_than_its_hook() {
             continue;
         }
         let hook = &chart.main_idea.notes;
-        let hook_bars = hook
-            .last()
-            .map_or(1, |note| note.end().div_ceil(TICKS_IN_A_BAR));
+        let hook_bars = hook.last().map_or(1, |note| note.end().div_ceil(TICKS_IN_A_BAR));
         let hook_rate = hook.len() as f64 / hook_bars.max(1) as f64;
         let middle = in_quarters(&solo, DEVELOPMENT, CLIMB);
         let solo_rate = middle.len() as f64 / bars_played(&middle).max(1) as f64;
-        assert!(
-            solo_rate > hook_rate,
-            "{}: {solo_rate} against {hook_rate}",
-            chart.subgenre.name
-        );
+        assert!(solo_rate > hook_rate, "{}: {solo_rate} against {hook_rate}", chart.subgenre.name);
     }
 }
 
@@ -137,12 +126,7 @@ fn off_their_chords(solo: &Section) -> Vec<TuneNote> {
 #[test]
 fn every_note_on_a_bars_first_beat_is_a_tone_of_its_chord() {
     for (chart, solo) in solos() {
-        assert_eq!(
-            off_their_chords(&solo),
-            Vec::new(),
-            "{}",
-            chart.subgenre.name
-        );
+        assert_eq!(off_their_chords(&solo), Vec::new(), "{}", chart.subgenre.name);
     }
 }
 
@@ -166,12 +150,7 @@ fn a_rock_solo_in_a_major_key_walks_the_pentatonic_between_its_chord_tones() {
         .collect();
     assert!(!rock.is_empty(), "some rock solo is in a major key");
     for (chart, solo) in rock {
-        assert_eq!(
-            off_the_pentatonic(&solo),
-            Vec::new(),
-            "{}",
-            chart.subgenre.name
-        );
+        assert_eq!(off_the_pentatonic(&solo), Vec::new(), "{}", chart.subgenre.name);
     }
 }
 
@@ -180,11 +159,7 @@ fn rocks(run: &[TuneNote]) -> bool {
     let (first, second) = (run[0].step, run[1].step);
     let joined = run.windows(PAIR).all(|pair| pair[0].end() == pair[1].start);
     let between_two = run.iter().enumerate().all(|(place, note)| {
-        let expected = if place.is_multiple_of(PAIR) {
-            first
-        } else {
-            second
-        };
+        let expected = if place.is_multiple_of(PAIR) { first } else { second };
         note.step == expected
     });
     first != second && joined && between_two
@@ -198,12 +173,6 @@ fn see_saw_in(notes: &[TuneNote]) -> Option<usize> {
 #[test]
 fn a_solo_never_rocks_between_two_notes() {
     for (chart, solo) in solos() {
-        assert_eq!(
-            see_saw_in(&solo.solo),
-            None,
-            "{}: {:?}",
-            chart.subgenre.name,
-            solo.solo
-        );
+        assert_eq!(see_saw_in(&solo.solo), None, "{}: {:?}", chart.subgenre.name, solo.solo);
     }
 }

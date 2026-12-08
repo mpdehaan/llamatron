@@ -69,16 +69,8 @@ fn column_lefts(widths: &[usize; COLUMNS]) -> [usize; COLUMNS] {
 }
 
 fn draw_box(canvases: &mut [Canvas], cell: CellBox, style: &RichStyle) {
-    let CellBox {
-        left,
-        width,
-        chosen,
-    } = cell;
-    let frame = Frame::new(if chosen {
-        Weight::Double
-    } else {
-        Weight::Light
-    });
+    let CellBox { left, width, chosen } = cell;
+    let frame = Frame::new(if chosen { Weight::Double } else { Weight::Light });
     let inner = width - BORDERS;
     let left = left as i64;
     let last = canvases.len() - 1;
@@ -93,10 +85,7 @@ fn draw_box(canvases: &mut [Canvas], cell: CellBox, style: &RichStyle) {
 
 fn draw_button(canvases: &mut [Canvas], button: &KeyButton, cell: CellBox) {
     let (edge, name_style) = if button.chosen {
-        (
-            RichStyle::parse(style_of(Role::ChosenEdge)),
-            style_of(Role::Chosen),
-        )
+        (RichStyle::parse(style_of(Role::ChosenEdge)), style_of(Role::Chosen))
     } else {
         (button.edge.clone(), style_of(Role::Plain))
     };
@@ -107,11 +96,7 @@ fn draw_button(canvases: &mut [Canvas], button: &KeyButton, cell: CellBox) {
     let start = (cell.left + 1 + EDGE_GAP.len()) as i64;
     let label_length = cell_width(&label) as i64;
     middle.write(start, &label, Style::KEY);
-    middle.write(
-        start + label_length,
-        &format!("{NAME_GAP}{}", button.name),
-        name_style,
-    );
+    middle.write(start + label_length, &format!("{NAME_GAP}{}", button.name), name_style);
     let Some(count) = &button.count else {
         return;
     };
@@ -136,14 +121,8 @@ impl KeyGrid {
                 chosen: button.chosen,
             };
             draw_button(&mut canvases, button, cell);
-            let area = Area {
-                left: cell.left,
-                top,
-                size: Size {
-                    width: cell.width,
-                    height: CELL_LINES,
-                },
-            };
+            let area =
+                Area { left: cell.left, top, size: Size { width: cell.width, height: CELL_LINES } };
             map.add(map.spots().len(), area);
             column = last + 1;
         }
@@ -154,19 +133,10 @@ impl KeyGrid {
         let widths = column_widths();
         let lefts = column_lefts(&widths);
         let total = lefts[LAST_COLUMN] + widths[LAST_COLUMN];
-        let mut canvases: Vec<Canvas> = (0..self.bar.len() + BORDERS)
-            .map(|_| Canvas::new(total))
-            .collect();
-        let edge = if self.in_bar {
-            Role::ChosenEdge
-        } else {
-            Role::DimEdge
-        };
-        let cell = CellBox {
-            left: 0,
-            width: total,
-            chosen: self.in_bar,
-        };
+        let mut canvases: Vec<Canvas> =
+            (0..self.bar.len() + BORDERS).map(|_| Canvas::new(total)).collect();
+        let edge = if self.in_bar { Role::ChosenEdge } else { Role::DimEdge };
+        let cell = CellBox { left: 0, width: total, chosen: self.in_bar };
         draw_box(&mut canvases, cell, &RichStyle::parse(style_of(edge)));
         for (column, column_left) in lefts.iter().enumerate() {
             self.draw_bar_column(&mut canvases, column, *column_left);
@@ -175,16 +145,8 @@ impl KeyGrid {
     }
 
     fn draw_bar_column(&self, canvases: &mut [Canvas], column: usize, left: usize) {
-        let labels: Vec<String> = self
-            .bar
-            .iter()
-            .map(|row| padded(&row[column].key))
-            .collect();
-        let key_width = labels
-            .iter()
-            .map(|label| cell_width(label))
-            .max()
-            .unwrap_or(0) as i64;
+        let labels: Vec<String> = self.bar.iter().map(|row| padded(&row[column].key)).collect();
+        let key_width = labels.iter().map(|label| cell_width(label)).max().unwrap_or(0) as i64;
         let start = (left + 1 + EDGE_GAP.len()) as i64;
         for (line, (row, label)) in self.bar.iter().zip(&labels).enumerate() {
             let key = &row[column];
@@ -241,11 +203,7 @@ mod tests {
     }
 
     fn bar_key(name: &str) -> BarKey {
-        BarKey {
-            key: name.to_string(),
-            name: name.to_string(),
-            chosen: false,
-        }
+        BarKey { key: name.to_string(), name: name.to_string(), chosen: false }
     }
 
     #[test]
@@ -258,10 +216,7 @@ mod tests {
         let grid = KeyGrid {
             rows: vec![
                 vec![button(wide, COLUMNS, chosen)],
-                narrow
-                    .iter()
-                    .map(|name| button(name, one_column, not_chosen))
-                    .collect(),
+                narrow.iter().map(|name| button(name, one_column, not_chosen)).collect(),
             ],
             bar: vec![file_keys.iter().map(|name| bar_key(name)).collect()],
             in_bar: false,

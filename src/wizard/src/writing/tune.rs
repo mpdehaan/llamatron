@@ -66,10 +66,8 @@ pub fn tune_of_pattern(pattern: &Pattern) -> Vec<TuneNote> {
         let Some(degree) = degree.as_i64() else {
             continue;
         };
-        let held = ties[(step + 1).min(ties.len())..]
-            .iter()
-            .take_while(|tie| tie.is_true())
-            .count();
+        let held =
+            ties[(step + 1).min(ties.len())..].iter().take_while(|tie| tie.is_true()).count();
         notes.push(TuneNote {
             start: step * ticks,
             length: (held + 1) * ticks,
@@ -90,25 +88,17 @@ fn pattern_step_ticks(pattern: &Pattern) -> usize {
 
 /// The coarsest step, in ticks, on which every note of a tune starts and ends.
 fn step_ticks(tune: &[TuneNote]) -> usize {
-    STEP_TICKS
-        .into_iter()
-        .find(|ticks| is_on_steps(tune, *ticks))
-        .unwrap_or(1)
+    STEP_TICKS.into_iter().find(|ticks| is_on_steps(tune, *ticks)).unwrap_or(1)
 }
 
 /// Whether every note of a tune starts and ends on a step of some ticks.
 fn is_on_steps(tune: &[TuneNote], ticks: usize) -> bool {
-    tune.iter()
-        .all(|note| note.start.is_multiple_of(ticks) && note.length.is_multiple_of(ticks))
+    tune.iter().all(|note| note.start.is_multiple_of(ticks) && note.length.is_multiple_of(ticks))
 }
 
 /// Set a note's first step and tie the steps it lasts through, on a step of some ticks.
 fn write_note(pattern: &mut Pattern, note: &TuneNote, ticks: usize) -> Result<(), InvalidValue> {
-    let velocity = if note.length >= LONG_FROM {
-        LONG_NOTE
-    } else {
-        SHORT_NOTE
-    };
+    let velocity = if note.length >= LONG_FROM { LONG_NOTE } else { SHORT_NOTE };
     let first = note.start / ticks;
     pattern.set_value(Row::DEGREE, first, Some(Data::whole(note.degree())))?;
     pattern.set_value(Row::OCTAVE, first, Some(Data::whole(note.octave())))?;

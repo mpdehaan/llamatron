@@ -27,10 +27,7 @@ pub struct VisualizerArea<'a> {
 
 impl Widget for VisualizerArea<'_> {
     fn measure(&self, width: usize) -> Size {
-        Size {
-            width,
-            height: self.height,
-        }
+        Size { width, height: self.height }
     }
 
     /// The frame's lines, the mode's name laid over them while it shows; none where no visualizer shows.
@@ -73,11 +70,7 @@ mod tests {
         let tracker = Tracker::new(Document::new(setlist, None));
         let (width, height) = (60, 16);
         let showing = RefCell::new(None);
-        let area = VisualizerArea {
-            app: &tracker.app,
-            showing: &showing,
-            height,
-        };
+        let area = VisualizerArea { app: &tracker.app, showing: &showing, height };
         assert!(area.draw(width, &mut Map::default()).is_empty());
         for option in ported_modes() {
             *showing.borrow_mut() = Showing::of(option, &[]);

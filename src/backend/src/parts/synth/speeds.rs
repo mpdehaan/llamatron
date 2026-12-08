@@ -23,9 +23,8 @@ const DEFAULT_SPAN: (f64, f64) = (0.1, 20.0);
 pub const AUDIO_SPEED: &str = part_values::VERY_HIGH;
 pub const MOST_PERCENT: f64 = 100.0;
 /// The ratios to the note a Key LFO offers, as the file writes them, and the one a new one has.
-pub const RATIOS: &[&str] = &[
-    "1:4", "1:2", "1:1", "3:2", "2:1", "3:1", "4:1", "5:1", "6:1", "7:1", "8:1",
-];
+pub const RATIOS: &[&str] =
+    &["1:4", "1:2", "1:1", "3:2", "2:1", "3:1", "4:1", "5:1", "6:1", "7:1", "8:1"];
 pub const DEFAULT_RATIO: &str = "1:1";
 /// The LFO+'s own Speed, which follows the song's tempo, and the Speeds an LFO+ offers, the Tempo last.
 /// The divisions of the beat a Tempo LFO's cycle lasts, as the file writes them, longest first: a note value, dotted
@@ -61,10 +60,7 @@ pub fn quarters_of(division: &str) -> f64 {
 /// A Speed's span, Medium's for a name it does not know.
 fn span(speed: &str) -> (f64, f64) {
     let named = |wanted: &str| {
-        SPEEDS
-            .iter()
-            .find(|(name, ..)| *name == wanted)
-            .map(|(_, low, high)| (*low, *high))
+        SPEEDS.iter().find(|(name, ..)| *name == wanted).map(|(_, low, high)| (*low, *high))
     };
     named(speed).unwrap_or(DEFAULT_SPAN)
 }

@@ -40,11 +40,7 @@ pub struct ChordScale {
 impl ChordScale {
     pub fn new(root: &str, kind: &str) -> Option<ChordScale> {
         let shape = ScaleType::named(kind)?.shape().to_vec();
-        Some(ChordScale {
-            root: root.to_string(),
-            kind: kind.to_string(),
-            shape,
-        })
+        Some(ChordScale { root: root.to_string(), kind: kind.to_string(), shape })
     }
 }
 
@@ -88,10 +84,7 @@ pub fn scale_text(scale: &ChordScale) -> String {
         marks::MSG_SCALE_NAMED,
         &[
             (fill::ROOT, scale.root.as_str().into()),
-            (
-                fill::KIND,
-                in_title_case(&as_words(&scale.kind)).as_str().into(),
-            ),
+            (fill::KIND, in_title_case(&as_words(&scale.kind)).as_str().into()),
         ],
     )
 }
@@ -112,9 +105,8 @@ fn semitones(name: &str) -> i64 {
 fn letter_steps(half_steps: i64) -> usize {
     let within = half_steps.rem_euclid(HALF_STEPS_PER_OCTAVE);
     if half_steps > HALF_STEPS_PER_OCTAVE {
-        if let Some((_, steps)) = LETTER_STEPS_PAST_OCTAVE
-            .iter()
-            .find(|(found, _)| *found == within)
+        if let Some((_, steps)) =
+            LETTER_STEPS_PAST_OCTAVE.iter().find(|(found, _)| *found == within)
         {
             return *steps;
         }
@@ -123,17 +115,11 @@ fn letter_steps(half_steps: i64) -> usize {
 }
 
 fn nth_letter(place: usize) -> char {
-    LETTERS
-        .chars()
-        .nth(place % LETTERS.len())
-        .unwrap_or(FALLBACK_LETTER)
+    LETTERS.chars().nth(place % LETTERS.len()).unwrap_or(FALLBACK_LETTER)
 }
 
 fn letter_index(name: &str) -> usize {
-    name.chars()
-        .next()
-        .and_then(|first| LETTERS.find(first))
-        .unwrap_or(0)
+    name.chars().next().and_then(|first| LETTERS.find(first)).unwrap_or(0)
 }
 
 fn accidentals_needed(pitch: i64, letter: char) -> i64 {
@@ -143,26 +129,15 @@ fn accidentals_needed(pitch: i64, letter: char) -> i64 {
 
 fn spell_note(letter: char, signs: i64) -> String {
     if signs > 0 {
-        format!(
-            "{letter}{}",
-            marks::MSG_SHARP_SPELLED.repeat(signs as usize)
-        )
+        format!("{letter}{}", marks::MSG_SHARP_SPELLED.repeat(signs as usize))
     } else {
-        format!(
-            "{letter}{}",
-            marks::MSG_FLAT_SPELLED.repeat((-signs) as usize)
-        )
+        format!("{letter}{}", marks::MSG_FLAT_SPELLED.repeat((-signs) as usize))
     }
 }
 
 fn pitch_name(pitch: i64, flat: bool) -> String {
     let place = pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize;
-    if flat {
-        FLAT_NAMES[place]
-    } else {
-        SHARP_NAMES[place]
-    }
-    .to_string()
+    if flat { FLAT_NAMES[place] } else { SHARP_NAMES[place] }.to_string()
 }
 
 fn spelled_note(root: &str, half_steps: i64) -> String {
@@ -202,19 +177,15 @@ fn scale_chord_half_steps(scale: Option<&ChordScale>, degree: i64, places: &[i64
     places
         .iter()
         .map(|above| {
-            let (octaves, place) = (
-                (start + above).div_euclid(length),
-                (start + above).rem_euclid(length),
-            );
+            let (octaves, place) =
+                ((start + above).div_euclid(length), (start + above).rem_euclid(length));
             octaves * HALF_STEPS_PER_OCTAVE + shape[place as usize] - shape[start as usize]
         })
         .collect()
 }
 
 fn fixed_half_steps(symbol: Option<&str>) -> Option<&'static [i64]> {
-    symbol
-        .and_then(|symbol| lookup(FIXED_CHORDS, &symbol))
-        .copied()
+    symbol.and_then(|symbol| lookup(FIXED_CHORDS, &symbol)).copied()
 }
 
 fn own_half_steps(
@@ -278,10 +249,7 @@ fn shown_tensions(added: &[(&str, i64)]) -> String {
     let tensions: Vec<&str> = added.iter().map(|(tension, _)| *tension).collect();
     named(
         marks::MSG_CHORD_TENSIONS_SHOWN,
-        &[(
-            fill::TENSIONS,
-            tensions.join(marks::MSG_TENSION_SEPARATOR).as_str().into(),
-        )],
+        &[(fill::TENSIONS, tensions.join(marks::MSG_TENSION_SEPARATOR).as_str().into())],
     )
 }
 
@@ -290,15 +258,9 @@ fn suffix_and_long_name(found_symbol: Option<&str>, root: &str) -> (String, Stri
     match found_symbol {
         Some(symbol) => {
             let suffix = WrittenChord::named(symbol).map_or("", WrittenChord::suffix);
-            (
-                suffix.to_string(),
-                format!("{root} {}", first_chord_name(symbol)),
-            )
+            (suffix.to_string(), format!("{root} {}", first_chord_name(symbol)))
         }
-        None => (
-            marks::MSG_UNNAMED_CHORD_SUFFIX.to_string(),
-            root.to_string(),
-        ),
+        None => (marks::MSG_UNNAMED_CHORD_SUFFIX.to_string(), root.to_string()),
     }
 }
 
@@ -359,10 +321,7 @@ impl ChordInWords {
             .iter()
             .map(|doubling| {
                 let doubling_text = NoteDoubling::named(doubling).map_or("", NoteDoubling::said);
-                named(
-                    messages::MSG_DOUBLED_SENTENCE,
-                    &[(fill::DOUBLED, doubling_text.into())],
-                )
+                named(messages::MSG_DOUBLED_SENTENCE, &[(fill::DOUBLED, doubling_text.into())])
             })
             .collect();
         let shown = scale_text(&source_scale);
@@ -396,10 +355,8 @@ impl ChordInWords {
                 ],
             ));
         }
-        lines.push(named(
-            messages::MSG_CHORD_NOTES,
-            &[(fill::NOTES, self.notes().as_str().into())],
-        ));
+        lines
+            .push(named(messages::MSG_CHORD_NOTES, &[(fill::NOTES, self.notes().as_str().into())]));
         lines.extend(doubled);
         lines
     }
@@ -407,11 +364,7 @@ impl ChordInWords {
     /// The chord spelled from its scale, with the scale it borrows from where a kind is given.
     fn spelled(&self, kind: Option<&str>) -> SpelledChord {
         let source_scale = borrowed(self.scale.as_ref(), kind);
-        let root = root_name(
-            source_scale.as_ref(),
-            self.degree,
-            self.accidental.as_deref(),
-        );
+        let root = root_name(source_scale.as_ref(), self.degree, self.accidental.as_deref());
         let symbol = self.symbol.as_deref();
         let own = own_half_steps(source_scale.as_ref(), self.degree, symbol, self.own_degree);
         let found_symbol = if fixed_half_steps(symbol).is_some() {
@@ -426,9 +379,7 @@ impl ChordInWords {
         let tensions = shown_tensions(&added);
         let (suffix, long_name) = suffix_and_long_name(found_symbol, &root);
         let mut notes = vec![root.clone()];
-        let half_steps = own
-            .iter()
-            .chain(added.iter().map(|(_, half_steps)| half_steps));
+        let half_steps = own.iter().chain(added.iter().map(|(_, half_steps)| half_steps));
         notes.extend(half_steps.map(|half_steps| spelled_note(&root, *half_steps)));
         SpelledChord {
             name: format!("{root}{suffix}{tensions}"),
@@ -453,9 +404,7 @@ impl ChordInWords {
         if self.is_one_note() {
             return self.name();
         }
-        self.spelled(self.kind.as_deref())
-            .notes
-            .join(marks::MSG_NOTES_SEPARATOR)
+        self.spelled(self.kind.as_deref()).notes.join(marks::MSG_NOTES_SEPARATOR)
     }
 
     pub fn status_text(&self, place: &str) -> String {
@@ -474,14 +423,9 @@ impl ChordInWords {
                 (fill::SCALE, scale_text(&source_scale).as_str().into()),
                 (
                     fill::DEGREE,
-                    degree_text(self.degree, self.accidental.as_deref())
-                        .as_str()
-                        .into(),
+                    degree_text(self.degree, self.accidental.as_deref()).as_str().into(),
                 ),
-                (
-                    fill::NAME,
-                    self.spelled(self.kind.as_deref()).long_name.as_str().into(),
-                ),
+                (fill::NAME, self.spelled(self.kind.as_deref()).long_name.as_str().into()),
                 (fill::NOTES, self.notes().as_str().into()),
             ],
         );

@@ -38,10 +38,9 @@ impl Hearing {
 
     fn face(self) -> ButtonFace {
         match self {
-            Hearing::Alone => ButtonFace {
-                name: labels::MSG_LISTEN_LABEL,
-                enter_what: legends::MSG_LISTEN_WHAT,
-            },
+            Hearing::Alone => {
+                ButtonFace { name: labels::MSG_LISTEN_LABEL, enter_what: legends::MSG_LISTEN_WHAT }
+            }
             Hearing::WithBand => ButtonFace {
                 name: labels::MSG_WIZARD_WITH_BAND_BUTTON,
                 enter_what: legends::MSG_LISTEN_WITH_BAND_WHAT,
@@ -60,10 +59,7 @@ pub(super) struct Listened {
 impl Listened {
     /// What the status line and the preview call what is heard.
     fn heard(self) -> String {
-        named(
-            self.hearing.message(),
-            &[(fill::PART, self.part.section_kind().into())],
-        )
+        named(self.hearing.message(), &[(fill::PART, self.part.section_kind().into())])
     }
 }
 
@@ -102,28 +98,14 @@ fn listen(app: &mut App, state: &SharedState, listened: Listened) {
         let name = state.song_name(app.document.setlist());
         (name, state.choices().clone(), state.chart(ChartOf::Chosen))
     };
-    let scene = chart
-        .sections
-        .iter()
-        .position(|section| section.part == listened.part)
-        .unwrap_or(0);
-    let started = make_song(app.document.setlist(), &choices, &name).and_then(|setlist| {
-        launch_from(
-            app,
-            &SongCopy {
-                setlist,
-                name: &name,
-                scene,
-            },
-            listened,
-        )
-    });
+    let scene =
+        chart.sections.iter().position(|section| section.part == listened.part).unwrap_or(0);
+    let started = make_song(app.document.setlist(), &choices, &name)
+        .and_then(|setlist| launch_from(app, &SongCopy { setlist, name: &name, scene }, listened));
     match started {
         Ok(()) => app.say(&heard),
-        Err(problem) => app.show_dialog(Box::new(MessageDialog::new(
-            errors::ERR_CANT_PLAY_TITLE,
-            vec![problem],
-        ))),
+        Err(problem) => app
+            .show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem]))),
     }
 }
 
@@ -140,17 +122,11 @@ fn launch_from(app: &mut App, copy: &SongCopy<'_>, listened: Listened) -> Result
     document.select_song(copy.name);
     let tracks = match listened.hearing {
         Hearing::Alone => vec![MSG_WIZARD_TUNE_TRACK.to_string()],
-        Hearing::WithBand => document
-            .song()
-            .track_names()
-            .into_iter()
-            .map(str::to_string)
-            .collect(),
+        Hearing::WithBand => {
+            document.song().track_names().into_iter().map(str::to_string).collect()
+        }
     };
-    let launch = ClipLaunch {
-        scene: copy.scene,
-        tracks,
-        forever: listened.hearing == Hearing::Alone,
-    };
+    let launch =
+        ClipLaunch { scene: copy.scene, tracks, forever: listened.hearing == Hearing::Alone };
     app.preview.play_copy(&document, launch, &listened.heard())
 }

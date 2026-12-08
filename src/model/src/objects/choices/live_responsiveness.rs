@@ -18,11 +18,7 @@ pub enum LiveResponsiveness {
 
 impl NamedChoice for LiveResponsiveness {
     fn every() -> &'static [LiveResponsiveness] {
-        &[
-            LiveResponsiveness::NextBar,
-            LiveResponsiveness::ClipRestart,
-            LiveResponsiveness::Asap,
-        ]
+        &[LiveResponsiveness::NextBar, LiveResponsiveness::ClipRestart, LiveResponsiveness::Asap]
     }
 
     fn word(self) -> &'static str {

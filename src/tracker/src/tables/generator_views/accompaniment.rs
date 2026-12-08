@@ -29,9 +29,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     setting: GeneratorField::Style,
                     default: Plain::Text(AccompanimentStyle::ShortBeatChords.word()),
                 }),
-                SettingView::Track(TrackView {
-                    setting: GeneratorField::ChordsFrom,
-                }),
+                SettingView::Track(TrackView { setting: GeneratorField::ChordsFrom }),
             ],
             modes: KEYS_BAND_MODE,
             under: false,
@@ -75,9 +73,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
         ColumnView {
             heading: Some(accompaniment::MSG_FINGERING_HEADING),
             settings: &[
-                SettingView::Track(TrackView {
-                    setting: GeneratorField::ChordsFrom,
-                }),
+                SettingView::Track(TrackView { setting: GeneratorField::ChordsFrom }),
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::HoldsShape,
                     default: true,
@@ -125,9 +121,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     default: true,
                     by_mode: None,
                 }),
-                SettingView::GuitarBar(GuitarBarView {
-                    label: accompaniment::MSG_BAR_LABEL,
-                }),
+                SettingView::GuitarBar(GuitarBarView { label: accompaniment::MSG_BAR_LABEL }),
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::LetsRing,
                     default: false,

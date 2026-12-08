@@ -18,11 +18,8 @@ pub fn compiled(spec: &Value) -> EnvelopePart {
     EnvelopePart::ChipSteps {
         start_level: number(spec, spec::START_LEVEL, DEFAULT_START_LEVEL),
         pace: number(spec, spec::LEVEL_PACE, 0.0),
-        up: word(
-            spec,
-            spec::LEVEL_DIRECTION,
-            file_format::ChipDirection::DOWN,
-        ) == file_format::ChipDirection::UP,
+        up: word(spec, spec::LEVEL_DIRECTION, file_format::ChipDirection::DOWN)
+            == file_format::ChipDirection::UP,
     }
 }
 
@@ -36,11 +33,7 @@ pub(crate) fn chip_level(
     let mut level = start_level;
     if pace > 0.0 {
         let moved = (note.age * CHIP_TICKS / pace).floor();
-        level = if up {
-            (level + moved).min(CHIP_LEVELS)
-        } else {
-            (level - moved).max(0.0)
-        };
+        level = if up { (level + moved).min(CHIP_LEVELS) } else { (level - moved).max(0.0) };
     }
     if level == 0.0 && (pace > 0.0 || start_level == 0.0) && !up {
         state.done = true;

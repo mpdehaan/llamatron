@@ -37,35 +37,22 @@ impl NodeEntry {
 
     /// A node under the node that holds it.
     pub(super) fn under(name: &str) -> NodeEntry {
-        NodeEntry {
-            depth: 1,
-            ..NodeEntry::leaf(name)
-        }
+        NodeEntry { depth: 1, ..NodeEntry::leaf(name) }
     }
 
     /// A node that holds the nodes listed after it, which Space or ENTER opens and closes.
     pub(super) fn holder(name: &str) -> NodeEntry {
-        NodeEntry {
-            kind: NodeKind::Holder,
-            ..NodeEntry::leaf(name)
-        }
+        NodeEntry { kind: NodeKind::Holder, ..NodeEntry::leaf(name) }
     }
 
     /// One of a list of nodes, such as a section of the form, with its figures.
     pub(super) fn listed(name: &str, place: usize, figures: NodeFigures) -> NodeEntry {
-        NodeEntry {
-            figures: Some(figures),
-            place: Some(place),
-            ..NodeEntry::leaf(name)
-        }
+        NodeEntry { figures: Some(figures), place: Some(place), ..NodeEntry::leaf(name) }
     }
 
     /// The row that adds to the list.
     pub(super) fn new_row() -> NodeEntry {
-        NodeEntry {
-            kind: NodeKind::New,
-            ..NodeEntry::leaf(marks::MSG_NEW_ROW)
-        }
+        NodeEntry { kind: NodeKind::New, ..NodeEntry::leaf(marks::MSG_NEW_ROW) }
     }
 }
 
@@ -113,11 +100,7 @@ impl TreeRows<'_> {
             depth: entry.depth,
             figures: entry.figures,
             is_chosen,
-            carried: if is_carried {
-                Carried::Yes
-            } else {
-                Carried::No
-            },
+            carried: if is_carried { Carried::Yes } else { Carried::No },
             place: entry.place,
         };
         let state = self.state.clone();

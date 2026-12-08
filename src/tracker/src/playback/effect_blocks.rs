@@ -17,10 +17,8 @@ pub fn block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data
     if let Some(stored) = block.and_then(|item| item.get(name)) {
         return stored.clone();
     }
-    let effect = block
-        .and_then(|item| item.get(spec::EFFECT))
-        .and_then(Data::as_str)
-        .unwrap_or(spec::NONE);
+    let effect =
+        block.and_then(|item| item.get(spec::EFFECT)).and_then(Data::as_str).unwrap_or(spec::NONE);
     effects::default_of(effect, name).map_or(Data::Null, |preset| preset.to_data())
 }
 

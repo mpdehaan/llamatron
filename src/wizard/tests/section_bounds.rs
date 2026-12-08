@@ -14,12 +14,7 @@ const SEEDS: std::ops::Range<i64> = 1..13;
 fn overrun_of(chart: &Chart, seed: i64) -> Option<String> {
     chart.sections.iter().find_map(|section| {
         let end = section.bars() * TICKS_IN_A_BAR;
-        let latest = section
-            .tune
-            .iter()
-            .chain(&section.solo)
-            .map(|note| note.end())
-            .max()?;
+        let latest = section.tune.iter().chain(&section.solo).map(|note| note.end()).max()?;
         let name = chart.subgenre.name;
         (latest > end).then(|| {
             format!(

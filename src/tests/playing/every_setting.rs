@@ -55,16 +55,13 @@ fn sample(setting: &Setting) -> Option<Data> {
     match setting.described {
         Described::Flag { .. } => Some(Data::Bool(true)),
         // The top of a range is written at its highest, so that it stays above the range's bottom left at its default.
-        Described::WholeNumber {
-            highest: Some(highest),
-            ..
-        } if setting.name.starts_with(spec::HIGHEST) => Some(Data::whole(highest)),
-        Described::WholeNumber {
-            lowest, highest, ..
-        } => {
-            let value = lowest
-                .unwrap_or(1)
-                .max(highest.map_or(1, |most| most.min(1)));
+        Described::WholeNumber { highest: Some(highest), .. }
+            if setting.name.starts_with(spec::HIGHEST) =>
+        {
+            Some(Data::whole(highest))
+        }
+        Described::WholeNumber { lowest, highest, .. } => {
+            let value = lowest.unwrap_or(1).max(highest.map_or(1, |most| most.min(1)));
             Some(Data::whole(value))
         }
         Described::Choice { choices, .. } => choices.iter().find_map(|choice| match choice {
@@ -103,26 +100,14 @@ fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
 fn set_with_all(place: Place, settings: &[(&'static str, Data)]) -> Data {
     let written = Written { place, settings };
     let mut set = vec![
-        (
-            file_format::Section::SCALES,
-            Data::List(vec![a_major_scale()]),
-        ),
-        (
-            file_format::Section::PATTERNS,
-            Data::List(vec![the_pattern(&written)]),
-        ),
+        (file_format::Section::SCALES, Data::List(vec![a_major_scale()])),
+        (file_format::Section::PATTERNS, Data::List(vec![the_pattern(&written)])),
     ];
     if let Place::Generator(kind) = place {
         let generator = written.in_part(the_generator(kind), place);
-        set.push((
-            file_format::FileLayout::GENERATORS,
-            Data::List(vec![generator]),
-        ));
+        set.push((file_format::FileLayout::GENERATORS, Data::List(vec![generator])));
     }
-    set.push((
-        file_format::Section::SONGS,
-        Data::List(vec![the_song(&written)]),
-    ));
+    set.push((file_format::Section::SONGS, Data::List(vec![the_song(&written)])));
     Data::map_of(set)
 }
 
@@ -131,10 +116,7 @@ fn a_major_scale() -> Data {
     Data::map_of(vec![
         (file_format::FileLayout::NAME, Data::text(SCALE)),
         (file_format::ScaleSetting::ROOT, Data::text(NoteName::C)),
-        (
-            file_format::ScaleSetting::TYPE,
-            Data::text(file_format::Quality::MAJOR),
-        ),
+        (file_format::ScaleSetting::TYPE, Data::text(file_format::Quality::MAJOR)),
     ])
 }
 
@@ -152,10 +134,7 @@ fn the_pattern(written: &Written<'_>) -> Data {
 /// A generator of a kind, by its name.
 fn the_generator(kind: &'static str) -> Vec<(&'static str, Data)> {
     vec![
-        (
-            file_format::FileLayout::NAME,
-            Data::text(problem_keys::TRIED),
-        ),
+        (file_format::FileLayout::NAME, Data::text(problem_keys::TRIED)),
         (file_format::FileLayout::KIND, Data::text(kind)),
     ]
 }
@@ -165,14 +144,8 @@ fn the_song(written: &Written<'_>) -> Data {
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(spec::SONG)),
         (file_format::SongSetting::SCALE, Data::text(SCALE)),
-        (
-            file_format::Section::TRACKS,
-            Data::List(vec![the_track(written)]),
-        ),
-        (
-            file_format::Section::SCENES,
-            Data::List(vec![the_scene(written)]),
-        ),
+        (file_format::Section::TRACKS, Data::List(vec![the_track(written)])),
+        (file_format::Section::SCENES, Data::List(vec![the_scene(written)])),
     ];
     written.in_part(pairs, Place::Song)
 }
@@ -191,10 +164,7 @@ fn the_track(written: &Written<'_>) -> Data {
 fn the_scene(written: &Written<'_>) -> Data {
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(test_names::ONE)),
-        (
-            file_format::FileLayout::CLIPS,
-            Data::List(vec![the_clip(written)]),
-        ),
+        (file_format::FileLayout::CLIPS, Data::List(vec![the_clip(written)])),
     ];
     written.in_part(pairs, Place::Scene)
 }
@@ -203,16 +173,11 @@ fn the_scene(written: &Written<'_>) -> Data {
 fn the_clip(written: &Written<'_>) -> Data {
     let mut pairs = vec![
         (file_format::FileLayout::TRACK, Data::text(test_names::LEAD)),
-        (
-            file_format::ClipSlotSetting::PATTERN,
-            Data::text(test_names::TUNE),
-        ),
+        (file_format::ClipSlotSetting::PATTERN, Data::text(test_names::TUNE)),
     ];
     if let Place::Generator(_) = written.place {
-        let named = Data::map_of(vec![(
-            file_format::FileLayout::NAME,
-            Data::text(problem_keys::TRIED),
-        )]);
+        let named =
+            Data::map_of(vec![(file_format::FileLayout::NAME, Data::text(problem_keys::TRIED))]);
         pairs.push((file_format::FileLayout::GENERATORS, Data::List(vec![named])));
     }
     written.in_part(pairs, Place::Clip)
@@ -270,11 +235,7 @@ fn every_setting_plays() {
             }
         }
     }
-    assert!(
-        refused.is_empty(),
-        "settings that do not play:\n{}",
-        refused.join("\n")
-    );
+    assert!(refused.is_empty(), "settings that do not play:\n{}", refused.join("\n"));
 }
 
 /// Each Style an Accompaniment offers plays, written with the Mode that shows it: the set reads and its song renders.
@@ -284,19 +245,13 @@ fn every_accompaniment_style_plays_in_keys_band_mode() {
     let mut refused = Vec::new();
     for style in AccompanimentStyle::ALL {
         let settings = [
-            (
-                AccompanimentSetting::MODE,
-                Data::text(generator_names::KEYS_BAND),
-            ),
+            (AccompanimentSetting::MODE, Data::text(generator_names::KEYS_BAND)),
             (AccompanimentSetting::STYLE, Data::text(style.word())),
         ];
         let setlist = match Setlist::read_data(set_with_all(place, &settings)) {
             Ok(setlist) => setlist,
             Err(problem) => {
-                refused.push(format!(
-                    "{style:?}: the set does not read: {}",
-                    problem.message
-                ));
+                refused.push(format!("{style:?}: the set does not read: {}", problem.message));
                 continue;
             }
         };
@@ -305,9 +260,5 @@ fn every_accompaniment_style_plays_in_keys_band_mode() {
             refused.push(format!("{style:?}: {problem:?}"));
         }
     }
-    assert!(
-        refused.is_empty(),
-        "styles that do not play:\n{}",
-        refused.join("\n")
-    );
+    assert!(refused.is_empty(), "styles that do not play:\n{}", refused.join("\n"));
 }

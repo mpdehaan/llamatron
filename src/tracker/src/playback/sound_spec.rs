@@ -36,23 +36,12 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
             spec::FILTER_PER_NOTE,
             Data::Bool(value(spec::FILTER_SHARING).as_str() == Some(spec::PER_NOTE)),
         ),
-        (
-            spec::DISCONNECT_FILTER,
-            Data::Bool(sound.connection_off(spec::DISCONNECT_FILTER)),
-        ),
-        (
-            spec::DISCONNECT_AMP,
-            Data::Bool(sound.connection_off(spec::DISCONNECT_AMP)),
-        ),
+        (spec::DISCONNECT_FILTER, Data::Bool(sound.connection_off(spec::DISCONNECT_FILTER))),
+        (spec::DISCONNECT_AMP, Data::Bool(sound.connection_off(spec::DISCONNECT_AMP))),
         (spec::OSCILLATORS, oscillators.clone()),
         (
             spec::ENVELOPES,
-            Data::List(
-                ENVELOPE_PARTS
-                    .iter()
-                    .map(|slot| part(sound, slot))
-                    .collect(),
-            ),
+            Data::List(ENVELOPE_PARTS.iter().map(|slot| part(sound, slot)).collect()),
         ),
         (spec::FILTER, part(sound, spec::FILTER)),
         (spec::AMP, part(sound, spec::AMP)),
@@ -61,10 +50,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
         (spec::MATRIX, matrix(sound)),
     ];
     // A drum plays at its own pitch, from the set's drum tuning note.
-    let kind = oscillators
-        .get(spec::TYPE)
-        .and_then(Data::as_str)
-        .unwrap_or_default();
+    let kind = oscillators.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default();
     if synth::oscillators::range(kind) == synth::oscillators::Range::Drum {
         spec.push((spec::TUNED_FROM, Data::whole(drums_from)));
     }
@@ -126,9 +112,7 @@ pub fn instrument_effects(instrument: &Instrument) -> Data {
 pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Data {
     let stored = song.mixers().and_then(Data::as_list).unwrap_or_default();
     let master = song.master();
-    let submixers = (0..SUBMIXERS)
-        .map(|place| mixer_spec(stored.get(place)))
-        .collect();
+    let submixers = (0..SUBMIXERS).map(|place| mixer_spec(stored.get(place))).collect();
     let fluid_submixers = fluid.submixers.iter().copied().map(Data::whole).collect();
     Data::map_of(vec![
         (spec::MIXERS, Data::List(submixers)),
@@ -146,9 +130,7 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
     let volume = if muted {
         Data::whole(0)
     } else {
-        own(MixerSetting::VOLUME)
-            .cloned()
-            .unwrap_or_else(|| Data::whole(MAX_PERCENT))
+        own(MixerSetting::VOLUME).cloned().unwrap_or_else(|| Data::whole(MAX_PERCENT))
     };
     // A Character with no type of its own, or one no registry holds, is the engine's default, a clean pass.
     let character = own(MixerSetting::CHARACTER);
@@ -171,10 +153,7 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
         (spec::CHARACTER, character_spec),
         (
             spec::EFFECTS,
-            blocks_spec(
-                own(MixerSetting::EFFECTS).and_then(Data::as_list),
-                MIXER_EFFECT_BLOCKS,
-            ),
+            blocks_spec(own(MixerSetting::EFFECTS).and_then(Data::as_list), MIXER_EFFECT_BLOCKS),
         ),
     ])
 }
@@ -182,10 +161,7 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
 /// The instrument's effect blocks in order, as many as it has, every setting given, shares as fractions, the empty
 /// ones left out.
 fn effects(sound: &Sound) -> Data {
-    blocks_spec(
-        sound.value(spec::EFFECTS).as_list(),
-        effects::EFFECT_BLOCKS as usize,
-    )
+    blocks_spec(sound.value(spec::EFFECTS).as_list(), effects::EFFECT_BLOCKS as usize)
 }
 
 /// The Modulators slots a Mod Matrix route reads, by number, as its source or its via.
@@ -195,10 +171,7 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
     for slot in 1..=count {
         let settings = matrix_slot(sound, slot);
         for end in [MatrixSetting::SOURCE, MatrixSetting::VIA] {
-            let number = settings
-                .get(end)
-                .and_then(Data::as_str)
-                .and_then(modulators::slot_read);
+            let number = settings.get(end).and_then(Data::as_str).and_then(modulators::slot_read);
             if let Some(number) = number {
                 read.push(number);
             }
@@ -211,18 +184,12 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
 /// way.
 fn matrix(sound: &Sound) -> Data {
     let count = sound.value(spec::MATRIX).as_list().map_or(0, <[Data]>::len);
-    Data::List(
-        (1..=count)
-            .map(|number| matrix_slot(sound, number))
-            .collect(),
-    )
+    Data::List((1..=count).map(|number| matrix_slot(sound, number)).collect())
 }
 
 /// One Mod Matrix slot as the backend reads it, by its number from 1.
 fn matrix_slot(sound: &Sound, number: usize) -> Data {
-    described_values(&matrix::slot::SLOT, &|key| {
-        sound.matrix_setting(number, key)
-    })
+    described_values(&matrix::slot::SLOT, &|key| sound.matrix_setting(number, key))
 }
 
 /// A number as a fraction of a whole, such as a percentage of 100, always a float as the backend reads one.

@@ -17,10 +17,7 @@ pub fn percent(percent: i64) -> String {
 
 /// A whole number with its sign, a plus above zero: "+3".
 pub fn signed(number: i64) -> String {
-    named(
-        marks::MSG_SIGNED_NUMBER_SHOWN,
-        &[(fill::NUMBER, number.into())],
-    )
+    named(marks::MSG_SIGNED_NUMBER_SHOWN, &[(fill::NUMBER, number.into())])
 }
 
 /// A whole number of hertz: "440 Hz".
@@ -40,10 +37,7 @@ pub fn scene_by_number(number: usize) -> String {
 
 /// A flyout's row holding the choice made inside it: "[ Common ▸ Major ]".
 pub fn flyout_chosen(name: &str, chosen: &str) -> String {
-    named(
-        marks::MSG_FLYOUT_CHOSEN,
-        &[(fill::NAME, name.into()), (fill::CHOSEN, chosen.into())],
-    )
+    named(marks::MSG_FLYOUT_CHOSEN, &[(fill::NAME, name.into()), (fill::CHOSEN, chosen.into())])
 }
 
 /// A flyout's row with no choice made inside it: "[ Common ]".
@@ -60,9 +54,6 @@ pub fn scale_heading(scale: &str) -> String {
 pub fn scale_root_and_kind(root: &str, kind: &str) -> String {
     named(
         marks::MSG_SCALE_NOTES_TEXT,
-        &[
-            (fill::ROOT, root.into()),
-            (fill::KIND, as_words(kind).as_str().into()),
-        ],
+        &[(fill::ROOT, root.into()), (fill::KIND, as_words(kind).as_str().into())],
     )
 }

@@ -24,19 +24,11 @@ impl ScaleTypeEntry {
         member: &'static str,
         shape: &'static [i64],
     ) -> ScaleTypeEntry {
-        ScaleTypeEntry {
-            name,
-            member,
-            shape,
-            short: None,
-        }
+        ScaleTypeEntry { name, member, shape, short: None }
     }
 
     const fn shortened(self, short: &'static str) -> ScaleTypeEntry {
-        ScaleTypeEntry {
-            short: Some(short),
-            ..self
-        }
+        ScaleTypeEntry { short: Some(short), ..self }
     }
 
     /// The name a file may write, in capitals.
@@ -75,31 +67,11 @@ pub static SCALE_TYPES: &[ScaleTypeEntry] = &[
     ScaleTypeEntry::new("AEOLIAN", "MINOR", scale_shapes::AEOLIAN),
     ScaleTypeEntry::new("NATURAL_MINOR", "MINOR", scale_shapes::NATURAL_MINOR),
     ScaleTypeEntry::new("LOCRIAN", "LOCRIAN", scale_shapes::LOCRIAN),
-    ScaleTypeEntry::new(
-        "HARMONIC_MINOR",
-        "HARMONIC_MINOR",
-        scale_shapes::HARMONIC_MINOR,
-    ),
-    ScaleTypeEntry::new(
-        "MELODIC_MINOR",
-        "MELODIC_MINOR",
-        scale_shapes::MELODIC_MINOR,
-    ),
-    ScaleTypeEntry::new(
-        "HARMONIC_MAJOR",
-        "HARMONIC_MAJOR",
-        scale_shapes::HARMONIC_MAJOR,
-    ),
-    ScaleTypeEntry::new(
-        "MAJOR_PENTATONIC",
-        "MAJOR_PENTATONIC",
-        scale_shapes::MAJOR_PENTATONIC,
-    ),
-    ScaleTypeEntry::new(
-        "MINOR_PENTATONIC",
-        "MINOR_PENTATONIC",
-        scale_shapes::MINOR_PENTATONIC,
-    ),
+    ScaleTypeEntry::new("HARMONIC_MINOR", "HARMONIC_MINOR", scale_shapes::HARMONIC_MINOR),
+    ScaleTypeEntry::new("MELODIC_MINOR", "MELODIC_MINOR", scale_shapes::MELODIC_MINOR),
+    ScaleTypeEntry::new("HARMONIC_MAJOR", "HARMONIC_MAJOR", scale_shapes::HARMONIC_MAJOR),
+    ScaleTypeEntry::new("MAJOR_PENTATONIC", "MAJOR_PENTATONIC", scale_shapes::MAJOR_PENTATONIC),
+    ScaleTypeEntry::new("MINOR_PENTATONIC", "MINOR_PENTATONIC", scale_shapes::MINOR_PENTATONIC),
     ScaleTypeEntry::new("BLUES", "BLUES", scale_shapes::BLUES),
     ScaleTypeEntry::new("MAJOR_BLUES", "MAJOR_BLUES", scale_shapes::MAJOR_BLUES),
     ScaleTypeEntry::new("CHROMATIC", "CHROMATIC", scale_shapes::CHROMATIC),
@@ -118,73 +90,25 @@ pub static SCALE_TYPES: &[ScaleTypeEntry] = &[
     .shortened(labels::MSG_HALF_WHOLE_DIMINISHED_SHORT_NAME),
     ScaleTypeEntry::new("AUGMENTED", "AUGMENTED", scale_shapes::AUGMENTED),
     ScaleTypeEntry::new("DORIAN_FLAT2", "DORIAN_FLAT2", scale_shapes::DORIAN_FLAT2),
-    ScaleTypeEntry::new(
-        "LYDIAN_AUGMENTED",
-        "LYDIAN_AUGMENTED",
-        scale_shapes::LYDIAN_AUGMENTED,
-    ),
-    ScaleTypeEntry::new(
-        "LYDIAN_DOMINANT",
-        "LYDIAN_DOMINANT",
-        scale_shapes::LYDIAN_DOMINANT,
-    )
-    .shortened(labels::MSG_LYDIAN_DOMINANT_SHORT_NAME),
-    ScaleTypeEntry::new(
-        "MIXOLYDIAN_FLAT6",
-        "MIXOLYDIAN_FLAT6",
-        scale_shapes::MIXOLYDIAN_FLAT6,
-    ),
-    ScaleTypeEntry::new(
-        "LOCRIAN_NATURAL2",
-        "LOCRIAN_NATURAL2",
-        scale_shapes::LOCRIAN_NATURAL2,
-    ),
+    ScaleTypeEntry::new("LYDIAN_AUGMENTED", "LYDIAN_AUGMENTED", scale_shapes::LYDIAN_AUGMENTED),
+    ScaleTypeEntry::new("LYDIAN_DOMINANT", "LYDIAN_DOMINANT", scale_shapes::LYDIAN_DOMINANT)
+        .shortened(labels::MSG_LYDIAN_DOMINANT_SHORT_NAME),
+    ScaleTypeEntry::new("MIXOLYDIAN_FLAT6", "MIXOLYDIAN_FLAT6", scale_shapes::MIXOLYDIAN_FLAT6),
+    ScaleTypeEntry::new("LOCRIAN_NATURAL2", "LOCRIAN_NATURAL2", scale_shapes::LOCRIAN_NATURAL2),
     ScaleTypeEntry::new("ALTERED", "ALTERED", scale_shapes::ALTERED),
-    ScaleTypeEntry::new(
-        "BEBOP_DOMINANT",
-        "BEBOP_DOMINANT",
-        scale_shapes::BEBOP_DOMINANT,
-    )
-    .shortened(labels::MSG_BEBOP_DOMINANT_SHORT_NAME),
+    ScaleTypeEntry::new("BEBOP_DOMINANT", "BEBOP_DOMINANT", scale_shapes::BEBOP_DOMINANT)
+        .shortened(labels::MSG_BEBOP_DOMINANT_SHORT_NAME),
     ScaleTypeEntry::new("BEBOP_MAJOR", "BEBOP_MAJOR", scale_shapes::BEBOP_MAJOR),
     ScaleTypeEntry::new("PROMETHEUS", "PROMETHEUS", scale_shapes::PROMETHEUS),
-    ScaleTypeEntry::new(
-        "PHRYGIAN_DOMINANT",
-        "PHRYGIAN_DOMINANT",
-        scale_shapes::PHRYGIAN_DOMINANT,
-    )
-    .shortened(labels::MSG_PHRYGIAN_DOMINANT_SHORT_NAME),
-    ScaleTypeEntry::new(
-        "DOUBLE_HARMONIC",
-        "DOUBLE_HARMONIC",
-        scale_shapes::DOUBLE_HARMONIC,
-    ),
-    ScaleTypeEntry::new(
-        "HUNGARIAN_MINOR",
-        "HUNGARIAN_MINOR",
-        scale_shapes::HUNGARIAN_MINOR,
-    ),
-    ScaleTypeEntry::new(
-        "HUNGARIAN_MAJOR",
-        "HUNGARIAN_MAJOR",
-        scale_shapes::HUNGARIAN_MAJOR,
-    ),
-    ScaleTypeEntry::new(
-        "UKRAINIAN_DORIAN",
-        "UKRAINIAN_DORIAN",
-        scale_shapes::UKRAINIAN_DORIAN,
-    ),
+    ScaleTypeEntry::new("PHRYGIAN_DOMINANT", "PHRYGIAN_DOMINANT", scale_shapes::PHRYGIAN_DOMINANT)
+        .shortened(labels::MSG_PHRYGIAN_DOMINANT_SHORT_NAME),
+    ScaleTypeEntry::new("DOUBLE_HARMONIC", "DOUBLE_HARMONIC", scale_shapes::DOUBLE_HARMONIC),
+    ScaleTypeEntry::new("HUNGARIAN_MINOR", "HUNGARIAN_MINOR", scale_shapes::HUNGARIAN_MINOR),
+    ScaleTypeEntry::new("HUNGARIAN_MAJOR", "HUNGARIAN_MAJOR", scale_shapes::HUNGARIAN_MAJOR),
+    ScaleTypeEntry::new("UKRAINIAN_DORIAN", "UKRAINIAN_DORIAN", scale_shapes::UKRAINIAN_DORIAN),
     ScaleTypeEntry::new("PERSIAN", "PERSIAN", scale_shapes::PERSIAN),
-    ScaleTypeEntry::new(
-        "NEAPOLITAN_MINOR",
-        "NEAPOLITAN_MINOR",
-        scale_shapes::NEAPOLITAN_MINOR,
-    ),
-    ScaleTypeEntry::new(
-        "NEAPOLITAN_MAJOR",
-        "NEAPOLITAN_MAJOR",
-        scale_shapes::NEAPOLITAN_MAJOR,
-    ),
+    ScaleTypeEntry::new("NEAPOLITAN_MINOR", "NEAPOLITAN_MINOR", scale_shapes::NEAPOLITAN_MINOR),
+    ScaleTypeEntry::new("NEAPOLITAN_MAJOR", "NEAPOLITAN_MAJOR", scale_shapes::NEAPOLITAN_MAJOR),
     ScaleTypeEntry::new("ENIGMATIC", "ENIGMATIC", scale_shapes::ENIGMATIC),
     ScaleTypeEntry::new("EGYPTIAN", "EGYPTIAN", scale_shapes::EGYPTIAN),
     ScaleTypeEntry::new("HIRAJOSHI", "HIRAJOSHI", scale_shapes::HIRAJOSHI),
@@ -218,22 +142,10 @@ pub static CHORD_TYPES: &[(&str, &str, &[i64])] = &[
     ("MINOR7", "MINOR7", chord_shapes::MINOR7),
     ("MINOR_MAJOR7", "MINOR_MAJOR7", chord_shapes::MINOR_MAJOR7),
     ("DIMINISHED7", "DIMINISHED7", chord_shapes::DIMINISHED7),
-    (
-        "HALF_DIMINISHED7",
-        "HALF_DIMINISHED7",
-        chord_shapes::HALF_DIMINISHED7,
-    ),
+    ("HALF_DIMINISHED7", "HALF_DIMINISHED7", chord_shapes::HALF_DIMINISHED7),
     ("AUGMENTED7", "AUGMENTED7", chord_shapes::AUGMENTED7),
-    (
-        "AUGMENTED_MAJOR7",
-        "AUGMENTED_MAJOR7",
-        chord_shapes::AUGMENTED_MAJOR7,
-    ),
-    (
-        "DOMINANT7_SUS4",
-        "DOMINANT7_SUS4",
-        chord_shapes::DOMINANT7_SUS4,
-    ),
+    ("AUGMENTED_MAJOR7", "AUGMENTED_MAJOR7", chord_shapes::AUGMENTED_MAJOR7),
+    ("DOMINANT7_SUS4", "DOMINANT7_SUS4", chord_shapes::DOMINANT7_SUS4),
     ("ADD9", "ADD9", chord_shapes::ADD9),
     ("MINOR_ADD9", "MINOR_ADD9", chord_shapes::MINOR_ADD9),
     ("DOMINANT9", "DOMINANT9", chord_shapes::DOMINANT9),

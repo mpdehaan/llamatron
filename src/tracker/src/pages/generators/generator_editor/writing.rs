@@ -22,9 +22,9 @@ pub(super) fn plain_text(value: &Plain) -> String {
 pub(crate) fn octave_limits(kind: &str, field: GeneratorField) -> (i64, i64) {
     let table = generator_setting_table(kind).unwrap_or(&[]);
     match field.described_in(table).copied() {
-        Some(Described::WholeNumber {
-            lowest, highest, ..
-        }) => (lowest.unwrap_or(MIN_OCTAVE), highest.unwrap_or(MAX_OCTAVE)),
+        Some(Described::WholeNumber { lowest, highest, .. }) => {
+            (lowest.unwrap_or(MIN_OCTAVE), highest.unwrap_or(MAX_OCTAVE))
+        }
         _ => (MIN_OCTAVE, MAX_OCTAVE),
     }
 }

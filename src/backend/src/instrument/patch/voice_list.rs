@@ -115,14 +115,7 @@ impl IndexMut<usize> for VoiceList {
 
 /// What a spare box holds until a note is struck in it.
 fn resting_voice() -> Voice {
-    Voice::new(Struck {
-        id: 0,
-        instrument: 0,
-        pitch: 0.0,
-        start: 0,
-        level: 0.0,
-        hit: None,
-    })
+    Voice::new(Struck { id: 0, instrument: 0, pitch: 0.0, start: 0, level: 0.0, hit: None })
 }
 
 #[cfg(test)]
@@ -153,10 +146,7 @@ mod tests {
             assert!(list.push(voice(pitch)).is_ok());
         }
         assert!(list.is_full());
-        assert!(
-            list.push(voice(fourth)).is_err(),
-            "no box is made for a fourth"
-        );
+        assert!(list.push(voice(fourth)).is_err(), "no box is made for a fourth");
         list.replace_as_newest(0, voice(fourth));
         assert_eq!(pitches(&list), vec![second, third, fourth]);
         list.remove(1);
@@ -188,9 +178,6 @@ mod tests {
         while old.push(voice(later)).is_ok() {
             refilled += 1;
         }
-        assert_eq!(
-            refilled, large,
-            "the old list kept a box for every voice it gave away"
-        );
+        assert_eq!(refilled, large, "the old list kept a box for every voice it gave away");
     }
 }

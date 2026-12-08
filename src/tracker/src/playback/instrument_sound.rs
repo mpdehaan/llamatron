@@ -33,12 +33,12 @@ pub fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> b
         Condition::Off(key) => !is_on(key),
         Condition::Is(key, wanted) => value(key).as_str() == Some(wanted),
         Condition::IsNot(key, wanted) => value(key).as_str() != Some(wanted),
-        Condition::All(conditions) => conditions
-            .iter()
-            .all(|condition| condition_holds(condition, value)),
-        Condition::Any(conditions) => conditions
-            .iter()
-            .any(|condition| condition_holds(condition, value)),
+        Condition::All(conditions) => {
+            conditions.iter().all(|condition| condition_holds(condition, value))
+        }
+        Condition::Any(conditions) => {
+            conditions.iter().any(|condition| condition_holds(condition, value))
+        }
     }
 }
 
@@ -56,10 +56,7 @@ impl PresetData for Preset {
             Preset::Text(text) => Data::Text(text.to_string()),
             Preset::List(items) => Data::List(items.iter().map(|item| item.to_data()).collect()),
             Preset::Map(pairs) => Data::Map(
-                pairs
-                    .iter()
-                    .map(|(name, item)| (Data::text(name), item.to_data()))
-                    .collect(),
+                pairs.iter().map(|(name, item)| (Data::text(name), item.to_data())).collect(),
             ),
         }
     }
@@ -82,11 +79,7 @@ impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
         let is_percussion = instrument.role().as_deref() == Some(spec::PERCUSSION);
         Sound {
-            kind: if is_percussion {
-                TrackKind::Drum
-            } else {
-                TrackKind::Normal
-            },
+            kind: if is_percussion { TrackKind::Drum } else { TrackKind::Normal },
             written: instrument.sound().filter(|sound| !sound.is_null()).cloned(),
             mixer: instrument.mixer(),
             pan: instrument.pan(),
@@ -154,10 +147,7 @@ impl Sound {
     }
 
     fn own(&self, name: &str) -> Option<Data> {
-        self.written
-            .as_ref()
-            .and_then(|sound| sound.get(name))
-            .cloned()
+        self.written.as_ref().and_then(|sound| sound.get(name)).cloned()
     }
 
     /// The preset of the engine whose oscillators are of the sound's oscillators' Type, such as Oh3's for the acid
@@ -195,9 +185,7 @@ impl Sound {
                 return voices.to_data();
             }
         }
-        self.engine_preset()
-            .and_then(|preset| preset.get(name))
-            .map_or(Data::Null, Preset::to_data)
+        self.engine_preset().and_then(|preset| preset.get(name)).map_or(Data::Null, Preset::to_data)
     }
 
     fn oscillators_voices(&self) -> Option<Preset> {
@@ -229,11 +217,7 @@ impl Sound {
     }
 
     pub fn part_type(&self, part: &str) -> String {
-        self.part(part)
-            .get(spec::TYPE)
-            .and_then(Data::as_str)
-            .unwrap_or("")
-            .to_string()
+        self.part(part).get(spec::TYPE).and_then(Data::as_str).unwrap_or("").to_string()
     }
 
     /// One of a part's settings: its own, its preset's where the type is the preset's, or its type's default.
@@ -242,11 +226,7 @@ impl Sound {
         if let Some(value) = stored.get(name) {
             return value.clone();
         }
-        let kind = stored
-            .get(spec::TYPE)
-            .and_then(Data::as_str)
-            .unwrap_or("")
-            .to_string();
+        let kind = stored.get(spec::TYPE).and_then(Data::as_str).unwrap_or("").to_string();
         let preset = self.preset_part(part);
         if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind.as_str()) {
             if let Some(value) = preset.get(name) {
@@ -370,13 +350,7 @@ impl Sound {
         if ENVELOPE_PARTS.contains(&part) {
             let envelopes: Vec<Data> = ENVELOPE_PARTS
                 .iter()
-                .map(|each| {
-                    if *each == part {
-                        value.clone()
-                    } else {
-                        self.part(each)
-                    }
-                })
+                .map(|each| if *each == part { value.clone() } else { self.part(each) })
                 .collect();
             put(&mut sound, spec::ENVELOPES, Data::List(envelopes));
         } else {
@@ -440,10 +414,7 @@ impl Sound {
         }
         for starting in STARTING_ENVELOPES {
             if part == spec::OSCILLATORS && starting.oscillators == kind {
-                let changed = Sound {
-                    written: Some(sound),
-                    ..*self
-                };
+                let changed = Sound { written: Some(sound), ..*self };
                 sound = changed.with_part_type(starting.slot, starting.envelope);
             }
         }
@@ -466,10 +437,7 @@ impl Sound {
             .map(<[Data]>::to_vec)
             .unwrap_or_default();
         while items.len() < number {
-            items.push(Data::Map(vec![(
-                Data::text(list.first.key),
-                list.first.default.to_data(),
-            )]));
+            items.push(Data::Map(vec![(Data::text(list.first.key), list.first.default.to_data())]));
         }
         put(&mut items[number - 1], name, value);
         self.with_part_value(list.part, list.key, Data::List(items))
@@ -478,12 +446,7 @@ impl Sound {
     /// The sound with one number of a setting of an item changed, such as a voice's Decay, by the item's number from 1
     /// and the number's place from 0.
     pub fn with_list_item_entry(&self, entry: &ListItemEntry<'_>, value: Data) -> Data {
-        let ListItemEntry {
-            list,
-            number,
-            setting,
-            place,
-        } = *entry;
+        let ListItemEntry { list, number, setting, place } = *entry;
         let written = self.list_item(list, number, setting);
         let mut entries = written.as_list().map_or(Vec::new(), <[Data]>::to_vec);
         if let Some(changed) = entries.get_mut(place) {
@@ -511,11 +474,7 @@ impl Sound {
     /// The sound with one setting of an item of one of its lists changed, the items before it made empty.
     /// The sound with several settings of an item of one of its lists changed at once, as one edit.
     pub fn with_item_values(&self, list: &str, number: usize, values: &[(&str, Data)]) -> Data {
-        let mut items = self
-            .value(list)
-            .as_list()
-            .map(<[Data]>::to_vec)
-            .unwrap_or_default();
+        let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
         while items.len() < number {
             items.push(Data::Map(Vec::new()));
         }
@@ -526,11 +485,7 @@ impl Sound {
     }
 
     pub fn with_item(&self, list: &str, number: usize, name: &str, value: Data) -> Data {
-        let mut items = self
-            .value(list)
-            .as_list()
-            .map(<[Data]>::to_vec)
-            .unwrap_or_default();
+        let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
         while items.len() < number {
             items.push(Data::Map(Vec::new()));
         }
@@ -540,11 +495,8 @@ impl Sound {
 
     /// The sound with one entry of a part's list of numbers changed, by its place from 0; nothing past its end.
     pub fn with_list_entry(&self, part: &str, key: &str, place: usize, value: Data) -> Data {
-        let mut entries = self
-            .part_value(part, key)
-            .as_list()
-            .map(<[Data]>::to_vec)
-            .unwrap_or_default();
+        let mut entries =
+            self.part_value(part, key).as_list().map(<[Data]>::to_vec).unwrap_or_default();
         if place < entries.len() {
             entries[place] = value;
         }

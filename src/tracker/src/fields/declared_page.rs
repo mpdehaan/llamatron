@@ -49,10 +49,7 @@ impl<P: SettingsPage> Form for P {
         if !target.exists(&app.document) {
             return Vec::new();
         }
-        let context = TargetContext {
-            app,
-            target: &target,
-        };
+        let context = TargetContext { app, target: &target };
         field_builder::build_nodes(self.layout(app), &context)
     }
 
@@ -62,10 +59,7 @@ impl<P: SettingsPage> Form for P {
 
     fn rename(&self, app: &mut App) -> Option<()> {
         let target = self.target();
-        let context = TargetContext {
-            app,
-            target: &target,
-        };
+        let context = TargetContext { app, target: &target };
         let rename_action = RenameAction::of(self.layout(app), &context)?;
         rename_action.ask(app);
         Some(())

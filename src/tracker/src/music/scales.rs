@@ -13,13 +13,9 @@ pub fn scale_notes(root: &str, kind: &str) -> String {
     let Some(kind) = ScaleType::named(kind) else {
         return String::new();
     };
-    let Ok(start) = Note::new(
-        Spelling {
-            name: root,
-            octave: SPELLING_OCTAVE,
-        },
-        Expression::default(),
-    ) else {
+    let Ok(start) =
+        Note::new(Spelling { name: root, octave: SPELLING_OCTAVE }, Expression::default())
+    else {
         return String::new();
     };
     let mut note_names = Vec::new();

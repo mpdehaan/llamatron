@@ -105,22 +105,12 @@ impl ChordDialog {
         let index_or_first = |found: Option<usize>| found.unwrap_or(0);
         let chosen_rows = [
             index_or_first(
-                options
-                    .qualities
-                    .iter()
-                    .position(|quality| *quality == current.quality),
+                options.qualities.iter().position(|quality| *quality == current.quality),
             ),
             index_or_first(
-                options
-                    .inversions
-                    .iter()
-                    .position(|inversion| *inversion == current.inversion),
+                options.inversions.iter().position(|inversion| *inversion == current.inversion),
             ),
-            index_or_first(
-                doublings
-                    .iter()
-                    .position(|doubling| *doubling == current.doubling),
-            ),
+            index_or_first(doublings.iter().position(|doubling| *doubling == current.doubling)),
             0,
             row_of_scale_type(current.kind.as_deref()),
         ];
@@ -183,11 +173,7 @@ impl ChordDialog {
                 stepped_place(self.chosen_rows[self.list], count, direction.step());
             return;
         }
-        let index = self
-            .lists
-            .iter()
-            .position(|list| *list == self.list)
-            .unwrap_or(0);
+        let index = self.lists.iter().position(|list| *list == self.list).unwrap_or(0);
         self.list = self.lists[stepped_place(index, self.lists.len(), direction.step())];
     }
 
@@ -212,11 +198,7 @@ impl ChordDialog {
     }
 
     fn next_list(&mut self) {
-        let index = self
-            .lists
-            .iter()
-            .position(|list| *list == self.list)
-            .unwrap_or(0);
+        let index = self.lists.iter().position(|list| *list == self.list).unwrap_or(0);
         self.list = self.lists[(index + 1) % self.lists.len()];
     }
 
@@ -296,10 +278,7 @@ impl Dialog for ChordDialog {
             held
         };
         let dialog = DialogFrame {
-            heading: Heading::Title {
-                text: &self.options.title,
-                asks: TitleKind::Confirm,
-            },
+            heading: Heading::Title { text: &self.options.title, asks: TitleKind::Confirm },
             lines: &lines,
             keys: &[],
             preferred_width: self.preferred_width(),

@@ -115,10 +115,7 @@ fn checked(name: &str, value: Option<String>) -> Result<Option<Data>, Refusal> {
     let Some(value) = value.map(Data::Text) else {
         return Ok(None);
     };
-    if let Some(setting) = tables::NAMED_SCALE
-        .iter()
-        .find(|setting| setting.name == name)
-    {
+    if let Some(setting) = tables::NAMED_SCALE.iter().find(|setting| setting.name == name) {
         check(setting, &value, None)?;
     }
     Ok(Some(value))
@@ -170,9 +167,7 @@ impl ScaleField {
             ScaleField::Kind => ScaleSetting::TYPE,
             ScaleField::Root => ScaleSetting::ROOT,
         };
-        let found = tables::NAMED_SCALE
-            .iter()
-            .find(|setting| setting.name == name);
+        let found = tables::NAMED_SCALE.iter().find(|setting| setting.name == name);
         found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
     }
 }
@@ -181,18 +176,13 @@ impl ScaleField {
 fn root_names(_scale: &NamedScale, _around: &()) -> Vec<Choice> {
     let flats = FLAT_NAMES.iter().filter(|name| !SHARP_NAMES.contains(name));
     let names = SHARP_NAMES.iter().chain(flats);
-    names
-        .map(|name| choice_of(name, Names::AsWritten))
-        .collect()
+    names.map(|name| choice_of(name, Names::AsWritten)).collect()
 }
 
 /// The scale types, by their names in the file, each shown in words.
 fn scale_types(_scale: &NamedScale, _around: &()) -> Vec<Choice> {
     let kinds = ScaleType::file_names();
-    kinds
-        .iter()
-        .map(|kind| choice_of(kind, Names::Words))
-        .collect()
+    kinds.iter().map(|kind| choice_of(kind, Names::Words)).collect()
 }
 
 /// A groove: its cells, and how long each is, or nothing for the default.
@@ -205,10 +195,7 @@ pub struct Groove {
 impl Groove {
     /// A straight groove of a number of cells, each moving its step by nothing, its cells as long as the default.
     pub fn straight(cells: usize) -> Groove {
-        Groove {
-            cells: Data::List(vec![Data::Whole(0); cells]),
-            cell_length: None,
-        }
+        Groove { cells: Data::List(vec![Data::Whole(0); cells]), cell_length: None }
     }
 
     /// A groove of cells, each moving its step by a share of the cell in percent, its cells a length long as the
@@ -230,20 +217,14 @@ impl Groove {
             )));
         }
         let data = passed_over(data, &|name| in_table(tables::GROOVE, name));
-        let cells = data
-            .get(GrooveSetting::CELLS)
-            .cloned()
-            .unwrap_or(Data::Null);
+        let cells = data.get(GrooveSetting::CELLS).cloned().unwrap_or(Data::Null);
         for setting in tables::GROOVE {
             let value = data.get(setting.name);
             if setting.name == GrooveSetting::CELLS || value.is_some() {
                 check(setting, value.unwrap_or(&Data::Null), None)?;
             }
         }
-        Ok(Groove {
-            cells,
-            cell_length: data.get(GrooveSetting::CELL_LENGTH).cloned(),
-        })
+        Ok(Groove { cells, cell_length: data.get(GrooveSetting::CELL_LENGTH).cloned() })
     }
 
     pub fn cells(&self) -> &Data {
@@ -304,8 +285,7 @@ impl Chain {
 
     /// Takes a generator or a chain, named by a kind, out of the chain's steps.
     pub(crate) fn forget_step(&mut self, kind: &str, name: &str) {
-        self.steps
-            .retain(|(each, held)| !(each == kind && held == name));
+        self.steps.retain(|(each, held)| !(each == kind && held == name));
     }
 
     /// Follows a rename of a generator or a chain, named by a kind, through the chain's steps.
@@ -371,22 +351,14 @@ impl Chain {
 impl NamedScale {
     pub fn scale_type(&self) -> Option<ScaleType> {
         ScaleType::named(
-            &self
-                .kind()
-                .as_written()
-                .trim()
-                .to_uppercase()
-                .replace(characters::SPACE, "_"),
+            &self.kind().as_written().trim().to_uppercase().replace(characters::SPACE, "_"),
         )
     }
 
     /// The scale with its root in an octave.
     pub fn scale_at(&self, octave: i64) -> Result<Scale, ValueError> {
         let written = self.root().as_written();
-        let spelling = Spelling {
-            name: &written,
-            octave,
-        };
+        let spelling = Spelling { name: &written, octave };
         let root = Note::new(spelling, Expression::default())?;
         let kind = self.scale_type().ok_or_else(|| {
             ValueError(named(

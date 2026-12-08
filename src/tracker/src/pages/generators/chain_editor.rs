@@ -57,11 +57,7 @@ pub fn step_texts(steps: &[(String, String)]) -> Vec<String> {
             }
         };
         let (kind, name) = step;
-        shown.push(step_text(
-            kind,
-            name,
-            (count >= FIRST_REPEAT).then_some(count),
-        ));
+        shown.push(step_text(kind, name, (count >= FIRST_REPEAT).then_some(count)));
     }
     shown
 }
@@ -88,10 +84,7 @@ impl ChainEditor {
         }
         generators.sort_by_key(|(_, name)| name_order(name));
         let new_generator_choice: Option<(String, String)> = None;
-        let mut picks = vec![Pick::of(
-            messages::MSG_NEW_GENERATOR_CHOICE,
-            new_generator_choice,
-        )];
+        let mut picks = vec![Pick::of(messages::MSG_NEW_GENERATOR_CHOICE, new_generator_choice)];
         for (kind, name) in generators {
             let shown = step_text(&kind, &name, None);
             picks.push(Pick::of(&shown, Some((kind, name))));
@@ -123,11 +116,7 @@ fn step_text(kind: &str, name: &str, count: Option<usize>) -> String {
     match count {
         Some(count) => named(
             marks::MSG_CHAIN_STEP_AGAIN,
-            &[
-                (fill::NAME, name.into()),
-                (fill::NUMBER, count.into()),
-                (fill::KIND, label.into()),
-            ],
+            &[(fill::NAME, name.into()), (fill::NUMBER, count.into()), (fill::KIND, label.into())],
         ),
         None => named(
             marks::MSG_CHAIN_STEP_SHOWN,
@@ -137,10 +126,7 @@ fn step_text(kind: &str, name: &str, count: Option<usize>) -> String {
 }
 
 fn make_generator(app: &mut App, then: std::rc::Rc<GeneratorChosen>) {
-    let kinds = listed_kinds()
-        .into_iter()
-        .filter(|(kind, _, _)| *kind != CHAIN_KIND)
-        .collect();
+    let kinds = listed_kinds().into_iter().filter(|(kind, _, _)| *kind != CHAIN_KIND).collect();
     new_generator(
         app,
         kinds,
@@ -172,10 +158,7 @@ impl Identity for ChainEditor {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::GENERATORS.to_string(),
-            item_crumb(self.name.as_str()),
-        ]
+        vec![labels::Crumb::GENERATORS.to_string(), item_crumb(self.name.as_str())]
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
@@ -238,11 +221,7 @@ impl ChainEditor {
         let chain = self.name.clone();
         let added = std::rc::Rc::new(move |app: &mut App, kind: &str, name: &str| {
             change_chain(app, &chain, |chain| chain.add_step(kind, name));
-            let steps = app
-                .document
-                .setlist()
-                .chain(&chain)
-                .map_or(0, |chain| chain.steps().len());
+            let steps = app.document.setlist().chain(&chain).map_or(0, |chain| chain.steps().len());
             app.cursor_to(&steps.saturating_sub(1).to_string());
         });
         self.pick_generator(app, messages::MSG_ADD_TO_CHAIN_TITLE, added);
@@ -258,26 +237,10 @@ impl ChainEditor {
 }
 
 static KEY_ENTRIES: &[ListKeyEntry<ChainEditor>] = &[
-    ListKeyEntry {
-        binding: &Keys::CHANGE,
-        when: on_item,
-        action: ChainEditor::change,
-    },
-    ListKeyEntry {
-        binding: &Keys::COPY,
-        when: on_item,
-        action: ChainEditor::copy,
-    },
-    ListKeyEntry {
-        binding: &Keys::REMOVE,
-        when: on_item,
-        action: ChainEditor::remove,
-    },
-    ListKeyEntry {
-        binding: &Keys::RENAME,
-        when: anywhere,
-        action: ChainEditor::rename,
-    },
+    ListKeyEntry { binding: &Keys::CHANGE, when: on_item, action: ChainEditor::change },
+    ListKeyEntry { binding: &Keys::COPY, when: on_item, action: ChainEditor::copy },
+    ListKeyEntry { binding: &Keys::REMOVE, when: on_item, action: ChainEditor::remove },
+    ListKeyEntry { binding: &Keys::RENAME, when: anywhere, action: ChainEditor::rename },
 ];
 
 fn step_index(row: Option<&str>) -> Option<usize> {

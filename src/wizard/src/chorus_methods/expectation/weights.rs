@@ -77,14 +77,7 @@ impl LineContext<'_> {
     pub fn tones_under(&self, place: usize) -> Vec<i64> {
         let start = self.row.get(place).map_or(0, |(start, _)| *start);
         let pushed = (start + TICKS_IN_AN_EIGHTH).is_multiple_of(STRONG_BEAT_TICKS);
-        tones_at(
-            self.chords,
-            if pushed {
-                start + TICKS_IN_AN_EIGHTH
-            } else {
-                start
-            },
-        )
+        tones_at(self.chords, if pushed { start + TICKS_IN_AN_EIGHTH } else { start })
     }
 
     fn weight(&self, drawn: &[i64], step: i64) -> f64 {
@@ -118,9 +111,7 @@ impl LineContext<'_> {
         if tones.contains(&degree) {
             return CHORD_TONE_WEIGHT;
         }
-        let avoided = AVOIDED
-            .iter()
-            .any(|(above, tone)| degree == *above && tones.contains(tone));
+        let avoided = AVOIDED.iter().any(|(above, tone)| degree == *above && tones.contains(tone));
         if avoided {
             0.0
         } else {
@@ -157,10 +148,7 @@ impl LineContext<'_> {
 }
 
 fn move_weight(moved: i64) -> f64 {
-    MOVE_WEIGHTS
-        .iter()
-        .find(|(each, _)| *each == moved)
-        .map_or(0.0, |(_, weight)| *weight)
+    MOVE_WEIGHTS.iter().find(|(each, _)| *each == moved).map_or(0.0, |(_, weight)| *weight)
 }
 
 fn middle_pull(step: i64, middle: i64) -> f64 {

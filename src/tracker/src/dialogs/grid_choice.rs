@@ -31,12 +31,7 @@ impl GridChoiceDialog {
         details: Option<Vec<String>>,
         when_chosen: WhenChosen,
     ) -> GridChoiceDialog {
-        GridChoiceDialog {
-            title: title.to_string(),
-            grid,
-            details,
-            when_chosen,
-        }
+        GridChoiceDialog { title: title.to_string(), grid, details, when_chosen }
     }
 
     fn choose(&mut self, app: &mut App, chosen: usize) {
@@ -60,14 +55,7 @@ impl GridChoiceDialog {
                 marks::MSG_PAGE_TAB,
                 &[(fill::NAME, name.as_deref().unwrap_or_default().into())],
             );
-            tabs.append(
-                &tab,
-                if number == page {
-                    Style::REVERSE
-                } else {
-                    Style::DIM
-                },
-            );
+            tabs.append(&tab, if number == page { Style::REVERSE } else { Style::DIM });
             if number < pages.len() - 1 || page < pages.len() - 1 {
                 tabs.append(SPACE, Style::PLAIN);
             }
@@ -76,10 +64,7 @@ impl GridChoiceDialog {
             tabs.append(marks::MSG_NEXT_PAGE_MARK, Style::BOLD);
         }
         let mut line = Text::styled(
-            &fit(
-                &self.title,
-                width.saturating_sub(tabs.cell_len() + TITLE_GAP),
-            ),
+            &fit(&self.title, width.saturating_sub(tabs.cell_len() + TITLE_GAP)),
             Style::BOLD,
         );
         let room = width.saturating_sub(line.cell_len() + tabs.cell_len());
@@ -161,10 +146,7 @@ pub fn grouped_grid(columns: &[Vec<(String, Vec<usize>)>]) -> Vec<Vec<GridCell>>
     let height = built.iter().map(Vec::len).max().unwrap_or(0);
     (0..height)
         .map(|row| {
-            built
-                .iter()
-                .map(|cells| cells.get(row).cloned().unwrap_or(GridCell::Gap))
-                .collect()
+            built.iter().map(|cells| cells.get(row).cloned().unwrap_or(GridCell::Gap)).collect()
         })
         .collect()
 }

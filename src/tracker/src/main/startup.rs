@@ -84,10 +84,7 @@ fn refuse_endless_song(document: &Document) -> Result<(), String> {
         return Ok(());
     }
     let listed = scenes.join(messages::MSG_LIST_JOIN);
-    Err(named(
-        errors::ERR_RECORDING_SONG_LOOPS,
-        &[(fill::SCENES, listed.as_str().into())],
-    ))
+    Err(named(errors::ERR_RECORDING_SONG_LOOPS, &[(fill::SCENES, listed.as_str().into())]))
 }
 
 pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
@@ -106,10 +103,7 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
     if launch.plays() && !tracker.app.transport.is_playing() {
         let first = 1;
         let scene = shown::scene_by_number(first);
-        let message = named(
-            messages::MSG_PLAYING_FROM,
-            &[(fill::SCENE, scene.as_str().into())],
-        );
+        let message = named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())]);
         play_through(&mut tracker.app, &scene, &message, |app| {
             app.transport.play_scene(&app.document, 0)
         });

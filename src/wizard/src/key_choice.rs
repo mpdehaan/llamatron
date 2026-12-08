@@ -51,10 +51,7 @@ pub fn place_peak(search: &PeakSearch<'_>, generator: &mut MersenneTwister) -> P
         Some(key) => key,
         None => fitting_key(search, generator),
     };
-    Placement {
-        key,
-        octaves: search.nearest_octaves(key),
-    }
+    Placement { key, octaves: search.nearest_octaves(key) }
 }
 
 /// One of the subgenre's keys whose peak can land in the window, drawn by its share, or any of them where none can.
@@ -75,11 +72,8 @@ fn fitting_key(search: &PeakSearch<'_>, generator: &mut MersenneTwister) -> &'st
 /// One key drawn from a list by its share.
 fn drawn(fitting: &[&Share<&'static str>], generator: &mut MersenneTwister) -> &'static str {
     let weights: Vec<f64> = fitting.iter().map(|share| share.weight).collect();
-    let place = generator
-        .choices_places(weights.len(), Some(&weights), 1)
-        .first()
-        .copied()
-        .unwrap_or(0);
+    let place =
+        generator.choices_places(weights.len(), Some(&weights), 1).first().copied().unwrap_or(0);
     fitting[place].value
 }
 

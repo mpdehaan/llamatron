@@ -45,10 +45,7 @@ impl Correction {
             Correction::Value(value) => value.described(),
             Correction::UnknownKind { name, kind } => named(
                 messages::MSG_CORRECTED_UNKNOWN_KIND,
-                &[
-                    (fill::NAME, name.as_str().into()),
-                    (fill::KIND, kind.as_str().into()),
-                ],
+                &[(fill::NAME, name.as_str().into()), (fill::KIND, kind.as_str().into())],
             ),
         }
     }
@@ -108,12 +105,8 @@ pub fn corrected(data: &Data) -> (Data, Vec<CorrectedValue>) {
     let mut data = data.clone();
     let mut corrections = Vec::new();
     correct_settings(&mut data, SETLIST, names::MSG_THE_FILE, &mut corrections);
-    let mut sections: Vec<&str> = vec![
-        Section::SCALES,
-        Section::PATTERNS,
-        Section::CHAINS,
-        Section::GROOVES,
-    ];
+    let mut sections: Vec<&str> =
+        vec![Section::SCALES, Section::PATTERNS, Section::CHAINS, Section::GROOVES];
     sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
     for section in sections {
         let table = table_of(section);
@@ -153,18 +146,14 @@ fn placed(section: &str, name: &str) -> String {
 
 /// A place inside another, as a refusal joins them.
 fn within(place: &str, part: &str) -> String {
-    named(
-        errors::ERR_WHERE_IN_ROW,
-        &[(fill::WHERE, place.into()), (fill::ROW, part.into())],
-    )
+    named(errors::ERR_WHERE_IN_ROW, &[(fill::WHERE, place.into()), (fill::ROW, part.into())])
 }
 
 /// Each item of a part of the data that keeps its items by name, changed in place.
 fn each_named(data: &mut Data, key: &str, mut change: impl FnMut(&str, &mut Data)) {
     let Data::Map(pairs) = data else { return };
-    let Some((_, Data::Map(items))) = pairs
-        .iter_mut()
-        .find(|(found, _)| found.as_str() == Some(key))
+    let Some((_, Data::Map(items))) =
+        pairs.iter_mut().find(|(found, _)| found.as_str() == Some(key))
     else {
         return;
     };
@@ -182,25 +171,16 @@ fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<CorrectedVal
         correct_own_instrument(track, &track_place, corrections);
     });
     each_named(song, Section::DRAWS, |name, draw| {
-        correct_settings(
-            draw,
-            DRAW,
-            &within(place, &placed(Section::DRAWS, name)),
-            corrections,
-        );
+        correct_settings(draw, DRAW, &within(place, &placed(Section::DRAWS, name)), corrections);
     });
     let Data::Map(pairs) = song else { return };
-    let Some((_, Data::List(scenes))) = pairs
-        .iter_mut()
-        .find(|(key, _)| key.as_str() == Some(Section::SCENES))
+    let Some((_, Data::List(scenes))) =
+        pairs.iter_mut().find(|(key, _)| key.as_str() == Some(Section::SCENES))
     else {
         return;
     };
     for scene in scenes.iter_mut() {
-        let name = scene
-            .get(FileLayout::NAME)
-            .map(Data::as_written)
-            .unwrap_or_default();
+        let name = scene.get(FileLayout::NAME).map(Data::as_written).unwrap_or_default();
         let scene_place = within(place, &placed(Section::SCENES, &name));
         correct_settings(scene, SCENE, &scene_place, corrections);
         each_named(scene, OBJECT_SCENE_TRACKS, |track, clip| {
@@ -217,9 +197,7 @@ fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<CorrectedVal
 /// The settings of the instrument a track holds, where it holds one, corrected.
 fn correct_own_instrument(track: &mut Data, place: &str, corrections: &mut Vec<CorrectedValue>) {
     let Data::Map(pairs) = track else { return };
-    let held = pairs
-        .iter_mut()
-        .find(|(key, _)| key.as_str() == Some(TrackSetting::INSTRUMENT));
+    let held = pairs.iter_mut().find(|(key, _)| key.as_str() == Some(TrackSetting::INSTRUMENT));
     if let Some((_, instrument @ Data::Map(_))) = held {
         let instrument_place = within(place, TrackSetting::INSTRUMENT);
         correct_settings(instrument, INSTRUMENT, &instrument_place, corrections);
@@ -237,10 +215,7 @@ fn correct_settings(
     let Data::Map(pairs) = item else { return };
     let mut left_out = Vec::new();
     for (key, value) in pairs.iter_mut() {
-        let Some(setting) = table
-            .iter()
-            .find(|setting| key.as_str() == Some(setting.name))
-        else {
+        let Some(setting) = table.iter().find(|setting| key.as_str() == Some(setting.name)) else {
             continue;
         };
         if value.is_null() {
@@ -278,10 +253,7 @@ fn correct_rows(pattern: &mut Data, place: &str, corrections: &mut Vec<Corrected
             continue;
         };
         let Data::List(steps) = values else { continue };
-        if steps
-            .iter()
-            .all(|value| check_step(row, value, drum).is_ok())
-        {
+        if steps.iter().all(|value| check_step(row, value, drum).is_ok()) {
             continue;
         }
         let used: Option<Vec<Data>> = steps
@@ -295,11 +267,7 @@ fn correct_rows(pattern: &mut Data, place: &str, corrections: &mut Vec<Corrected
             })
             .collect();
         let Some(used) = used else { continue };
-        let count = steps
-            .iter()
-            .zip(&used)
-            .filter(|(before, after)| before != after)
-            .count();
+        let count = steps.iter().zip(&used).filter(|(before, after)| before != after).count();
         corrections.push(CorrectedValue {
             place: place.to_string(),
             name: row.to_string(),

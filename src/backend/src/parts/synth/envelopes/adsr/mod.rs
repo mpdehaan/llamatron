@@ -29,15 +29,7 @@ pub static RELEASE: Setting = Setting::time(spec::RELEASE, texts::MSG_RELEASE, 2
 pub static ADSR: Part = Part {
     name: spec::ADSR,
     shown_name: texts::MSG_ADSR_NAME,
-    settings: &[
-        &ATTACK,
-        &ATTACK_CURVE,
-        &HOLD,
-        &DECAY,
-        &SNAP,
-        &SUSTAIN,
-        &RELEASE,
-    ],
+    settings: &[&ATTACK, &ATTACK_CURVE, &HOLD, &DECAY, &SNAP, &SUSTAIN, &RELEASE],
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],

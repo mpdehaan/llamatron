@@ -34,45 +34,23 @@ pub struct RowEdit {
 }
 
 pub enum RowQuestion {
-    Number {
-        row: String,
-        title: String,
-        value: i64,
-        lowest: i64,
-        highest: i64,
-    },
-    Length {
-        row: String,
-        title: String,
-        value: String,
-        most: Rational,
-    },
-    Chord {
-        opens_on: usize,
-    },
+    Number { row: String, title: String, value: i64, lowest: i64, highest: i64 },
+    Length { row: String, title: String, value: String, most: Rational },
+    Chord { opens_on: usize },
     Statement(StatementQuestion),
 }
 
 impl RowEdit {
     pub(super) fn write(row: &str, value: Option<Data>) -> RowEdit {
-        RowEdit {
-            writes: vec![(row.to_string(), value)],
-            ..RowEdit::default()
-        }
+        RowEdit { writes: vec![(row.to_string(), value)], ..RowEdit::default() }
     }
 
     pub(super) fn question(question: RowQuestion) -> RowEdit {
-        RowEdit {
-            question: Some(question),
-            ..RowEdit::default()
-        }
+        RowEdit { question: Some(question), ..RowEdit::default() }
     }
 
     pub(super) fn clear_step_sound() -> RowEdit {
-        RowEdit {
-            clear_sound: true,
-            ..RowEdit::default()
-        }
+        RowEdit { clear_sound: true, ..RowEdit::default() }
     }
 }
 
@@ -89,17 +67,12 @@ pub(super) fn chord_prompt(row: &str) -> RowEdit {
 pub(super) fn type_number(row: &str, pressed: &RowKey<'_>) -> RowEdit {
     let (lowest, highest) = number_range(row);
     let digits = typed_number(pressed.typed, pressed.key, lowest, highest);
-    write_typed(digits, |number| {
-        RowEdit::write(row, Some(Data::whole(number)))
-    })
+    write_typed(digits, |number| RowEdit::write(row, Some(Data::whole(number))))
 }
 
 fn number_range(row: &str) -> (i64, i64) {
     let described = described(row);
-    (
-        described.lowest.unwrap_or(0),
-        described.highest.unwrap_or(MAX_MIDI_NUMBER),
-    )
+    (described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_MIDI_NUMBER))
 }
 
 fn number_default(row: &str) -> i64 {
@@ -113,11 +86,7 @@ fn chord_options(row: &str) -> Vec<Option<Data>> {
     let mut options = vec![None];
     if row == Row::CHORD {
         options.extend(CHORD_SYMBOLS.iter().map(|symbol| {
-            Some(
-                symbol
-                    .parse::<i128>()
-                    .map_or_else(|_| Data::text(symbol), Data::Whole),
-            )
+            Some(symbol.parse::<i128>().map_or_else(|_| Data::text(symbol), Data::Whole))
         }));
     } else if row == Row::TENSION {
         options.extend(
@@ -127,21 +96,14 @@ fn chord_options(row: &str) -> Vec<Option<Data>> {
                 .map(|tension| Some(Data::List(vec![plain_data(tension)]))),
         );
     } else {
-        options.extend(
-            SCALE_TYPES_IN_ORDER
-                .iter()
-                .map(|kind| Some(Data::text(kind))),
-        );
+        options.extend(SCALE_TYPES_IN_ORDER.iter().map(|kind| Some(Data::text(kind))));
     }
     options
 }
 
 fn write_typed(digits: TypedNumber, write: impl FnOnce(i64) -> RowEdit) -> RowEdit {
     let Some(number) = digits.number else {
-        return RowEdit {
-            typed: Some(String::new()),
-            ..RowEdit::default()
-        };
+        return RowEdit { typed: Some(String::new()), ..RowEdit::default() };
     };
     let mut edit = write(number);
     edit.typed = Some(digits.text);
@@ -160,28 +122,18 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNum
         if let Ok(number) = text.parse::<i64>() {
             if (lowest..=highest).contains(&number) {
                 let continues = !typed.is_empty() && text != digit;
-                return TypedNumber {
-                    number: Some(number),
-                    text,
-                    continues,
-                };
+                return TypedNumber { number: Some(number), text, continues };
             }
         }
     }
-    TypedNumber {
-        number: None,
-        text: String::new(),
-        continues: false,
-    }
+    TypedNumber { number: None, text: String::new(), continues: false }
 }
 
 impl<'a> Rows<'a> {
     fn set_slot(&self, slot: usize, step: usize, on: bool) -> RowEdit {
         let mut slots: Vec<i128> = value(self.pattern, Row::KEYSWITCH, step)
             .and_then(Data::as_list)
-            .map_or(Vec::new(), |held| {
-                held.iter().filter_map(Data::as_whole).collect()
-            });
+            .map_or(Vec::new(), |held| held.iter().filter_map(Data::as_whole).collect());
         slots.retain(|each| *each != slot as i128);
         if on {
             slots.push(slot as i128);
@@ -224,10 +176,7 @@ impl<'a> Rows<'a> {
 
     pub(super) fn octave_range() -> (i64, i64) {
         let described = described(Row::OCTAVE);
-        (
-            described.lowest.unwrap_or(0),
-            described.highest.unwrap_or(MAX_OCTAVE),
-        )
+        (described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_OCTAVE))
     }
 
     pub(super) fn type_octave(&self, pressed: &RowKey<'_>) -> RowEdit {
@@ -258,9 +207,7 @@ impl<'a> Rows<'a> {
     pub(super) fn gate_prompt(&self, place: RowCell<'_>) -> RowEdit {
         let most = described(place.row)
             .most
-            .map_or(Rational::whole(i128::from(MAX_GATE)), |most| {
-                Rational::whole(most as i128)
-            });
+            .map_or(Rational::whole(i128::from(MAX_GATE)), |most| Rational::whole(most as i128));
         let shown = value(self.pattern, place.row, place.step)
             .and_then(Data::as_str)
             .unwrap_or_default()
@@ -300,14 +247,10 @@ impl<'a> Rows<'a> {
     /// Adds the default octave, and removes a tie, because a step with a note cannot be tied.
     fn with_note(&self, step: usize, mut edit: RowEdit) -> RowEdit {
         if value(self.pattern, Row::TIE, step).is_some_and(|tie| tie.is_true()) {
-            edit.writes
-                .push((Row::TIE.to_string(), Some(Data::Bool(false))));
+            edit.writes.push((Row::TIE.to_string(), Some(Data::Bool(false))));
         }
         if value(self.pattern, Row::OCTAVE, step).is_none() {
-            edit.writes.push((
-                Row::OCTAVE.to_string(),
-                Some(Data::whole(self.default_octave)),
-            ));
+            edit.writes.push((Row::OCTAVE.to_string(), Some(Data::whole(self.default_octave))));
         }
         edit
     }
@@ -316,11 +259,8 @@ impl<'a> Rows<'a> {
         let on = value(self.pattern, row, step).is_some_and(|value| value.is_true());
         let mut edit = RowEdit::default();
         if row == Row::GRAB && !on && !self.is_note(step) {
-            let note = if self.is_drum() {
-                Data::text(DRUM_GRAB_NOTE)
-            } else {
-                Data::whole(MIN_DEGREE)
-            };
+            let note =
+                if self.is_drum() { Data::text(DRUM_GRAB_NOTE) } else { Data::whole(MIN_DEGREE) };
             edit = self.with_note(step, RowEdit::write(Row::DEGREE, Some(note)));
         }
         edit.writes.push((row.to_string(), Some(Data::Bool(!on))));
@@ -338,17 +278,12 @@ impl<'a> Rows<'a> {
                 .as_ref()
                 .and_then(Data::as_whole)
                 .map_or(self.default_octave, |whole| whole as i64);
-            let moved = (now + offset).clamp(
-                described.lowest.unwrap_or(0),
-                described.highest.unwrap_or(MAX_OCTAVE),
-            );
+            let moved = (now + offset)
+                .clamp(described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_OCTAVE));
             return RowEdit::write(row, Some(Data::whole(moved)));
         }
         if row == Row::GATE {
-            return RowEdit::write(
-                row,
-                Some(Data::text(&self.next_gate(held.as_ref(), offset))),
-            );
+            return RowEdit::write(row, Some(Data::text(&self.next_gate(held.as_ref(), offset))));
         }
         if Self::statement_place(row).is_some() {
             return self.nudge_statement(row, step, offset);
@@ -369,10 +304,8 @@ impl<'a> Rows<'a> {
             choices.extend(described.choices.iter().copied());
             let blank = plain_data(&described.blank);
             let now = held.unwrap_or(blank);
-            let place = choices
-                .iter()
-                .position(|choice| plain_data(choice) == now)
-                .unwrap_or(0) as i64;
+            let place =
+                choices.iter().position(|choice| plain_data(choice) == now).unwrap_or(0) as i64;
             let moved = (place + offset).rem_euclid(choices.len() as i64) as usize;
             let chosen = plain_data(&choices[moved]);
             return RowEdit::write(row, (!chosen.is_null()).then_some(chosen));
@@ -382,17 +315,12 @@ impl<'a> Rows<'a> {
             .as_ref()
             .and_then(Data::as_whole)
             .map_or(number_default(row), |whole| whole as i64);
-        RowEdit::write(
-            row,
-            Some(Data::Whole((now + offset).clamp(lowest, highest) as i128)),
-        )
+        RowEdit::write(row, Some(Data::Whole((now + offset).clamp(lowest, highest) as i128)))
     }
 
     fn nudge_degree(&self, step: usize, offset: i64) -> RowEdit {
         let Some(size) = self.scale_size() else {
-            let now = value(self.pattern, Row::DEGREE, step)
-                .and_then(Data::as_i64)
-                .unwrap_or(0);
+            let now = value(self.pattern, Row::DEGREE, step).and_then(Data::as_i64).unwrap_or(0);
             let moved = (now + offset).clamp(MIN_DEGREE, self.degree_limit() as i64);
             return self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::whole(moved))));
         };
@@ -425,30 +353,22 @@ impl<'a> Rows<'a> {
             let now = value(self.pattern, Row::OCTAVE, step)
                 .and_then(Data::as_whole)
                 .map_or(self.default_octave, |whole| whole as i64);
-            edit.writes
-                .push((Row::OCTAVE.to_string(), Some(Data::whole(now + shift))));
+            edit.writes.push((Row::OCTAVE.to_string(), Some(Data::whole(now + shift))));
         }
-        edit.writes
-            .push((Row::DEGREE.to_string(), Some(Data::whole(degree))));
+        edit.writes.push((Row::DEGREE.to_string(), Some(Data::whole(degree))));
         // The octave above must not be replaced with the default one.
         let mut filled = self.with_note(step, RowEdit::default());
-        filled
-            .writes
-            .retain(|(row, _)| !(row == Row::OCTAVE && shift != 0));
+        filled.writes.retain(|(row, _)| !(row == Row::OCTAVE && shift != 0));
         edit.writes.extend(filled.writes);
         edit
     }
 
     fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
         let step = self.setlist.pattern_step_size(self.pattern);
-        let now = held
-            .and_then(Data::as_str)
-            .and_then(|text| Rational::parse(text).ok())
-            .unwrap_or(step);
-        let lengths: Vec<Rational> = GATE_LENGTH_CHOICES
-            .iter()
-            .filter_map(|length| Rational::parse(length).ok())
-            .collect();
+        let now =
+            held.and_then(Data::as_str).and_then(|text| Rational::parse(text).ok()).unwrap_or(step);
+        let lengths: Vec<Rational> =
+            GATE_LENGTH_CHOICES.iter().filter_map(|length| Rational::parse(length).ok()).collect();
         let chosen = if offset > 0 {
             lengths
                 .iter()
@@ -456,12 +376,7 @@ impl<'a> Rows<'a> {
                 .copied()
                 .unwrap_or(lengths[lengths.len() - 1])
         } else {
-            lengths
-                .iter()
-                .rev()
-                .find(|length| **length < now)
-                .copied()
-                .unwrap_or(lengths[0])
+            lengths.iter().rev().find(|length| **length < now).copied().unwrap_or(lengths[0])
         };
         chosen.to_string()
     }

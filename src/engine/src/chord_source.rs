@@ -56,9 +56,7 @@ impl ChordSource {
     /// The first chord that starts after a time, with when it starts, or None where no chord starts later.
     pub fn chord_after(&self, time: Rational) -> Option<(Rational, &HeardChord)> {
         let started = self.chords.partition_point(|(start, _)| *start <= time);
-        self.chords
-            .get(started)
-            .map(|(start, chord)| (*start, chord))
+        self.chords.get(started).map(|(start, chord)| (*start, chord))
     }
 }
 
@@ -98,10 +96,8 @@ fn chord_of(sound: &Sound, scale: Option<&Scale>) -> Rendered<HeardChord> {
         }
         _ => Vec::new(),
     };
-    let mut within: Vec<i64> = numbers
-        .iter()
-        .map(|number| number.rem_euclid(HALF_STEPS_PER_OCTAVE))
-        .collect();
+    let mut within: Vec<i64> =
+        numbers.iter().map(|number| number.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
     within.sort();
     within.dedup();
     Ok((numbers.first().copied().unwrap_or(0), within))

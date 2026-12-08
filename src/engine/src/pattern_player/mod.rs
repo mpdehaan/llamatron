@@ -198,23 +198,11 @@ pub struct Played<'a, 's> {
 
 /// A drum step's note at an octave, named by its letter and accidental, moved some half steps.
 fn drum_sound(play: &StepPlay<'_>, slice: Slice, octave: i64) -> Result<Sound, OutOfRange> {
-    let StepPlay {
-        values,
-        length,
-        velocity,
-        ..
-    } = *play;
+    let StepPlay { values, length, velocity, .. } = *play;
     let Slice { glide, shift } = slice;
-    let letter = values
-        .degree
-        .as_ref()
-        .map(Data::as_written)
-        .unwrap_or_default();
+    let letter = values.degree.as_ref().map(Data::as_written).unwrap_or_default();
     let name = format!("{letter}{}", values.accidental_written());
-    let spelling = Spelling {
-        name: &name,
-        octave,
-    };
+    let spelling = Spelling { name: &name, octave };
     let note = Sound::named_note(spelling, Some(length), Some(velocity), glide)?;
     if shift == 0 {
         return Ok(Sound::Note(note));
@@ -275,14 +263,7 @@ fn played_by_chance(
 
 impl<'a> PatternPlayer<'a> {
     pub fn new(played: Played<'a, '_>) -> PatternPlayer<'a> {
-        let Played {
-            setlist,
-            song,
-            track,
-            scene_number,
-            scale_name,
-            pattern_cache,
-        } = played;
+        let Played { setlist, song, track, scene_number, scale_name, pattern_cache } = played;
         PatternPlayer {
             clip_scale: None,
             grab: None,
@@ -310,11 +291,7 @@ impl<'a> PatternPlayer<'a> {
         clip_scale: Option<Scale>,
         grab: Option<GrabSource>,
     ) -> PatternPlayer<'a> {
-        PatternPlayer {
-            clip_scale,
-            grab,
-            ..self
-        }
+        PatternPlayer { clip_scale, grab, ..self }
     }
 
     /// The player knowing which of the song's draws redraw in conditions.
@@ -325,12 +302,10 @@ impl<'a> PatternPlayer<'a> {
     /// Whether any step's statement reads a draw that redraws in conditions.
     fn redraws_in_statements(&self, values: &[StepValues]) -> bool {
         values.iter().any(|step| {
-            step.statements.iter().flatten().any(|statement| {
-                statement
-                    .draws_read()
-                    .iter()
-                    .any(|name| self.redrawing[*name])
-            })
+            step.statements
+                .iter()
+                .flatten()
+                .any(|statement| statement.draws_read().iter().any(|name| self.redrawing[*name]))
         })
     }
 
@@ -340,12 +315,9 @@ impl<'a> PatternPlayer<'a> {
     }
 
     pub fn pattern(&self, name: &str) -> Rendered<&'a Pattern> {
-        self.setlist.pattern(name).ok_or_else(|| {
-            refused(
-                errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                &[(fill::NAME, &name)],
-            )
-        })
+        self.setlist
+            .pattern(name)
+            .ok_or_else(|| refused(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, &name)]))
     }
 
     /// A pattern's steps as a pass plays them: worked out the first time a pass plays the pattern in the render, and
@@ -390,19 +362,11 @@ impl<'a> PatternPlayer<'a> {
     fn draws_of(&self, step: &StepValues) -> StepDraws {
         let mut drawn = step.draws_used();
         for statement in step.statements.iter().flatten() {
-            drawn.extend(
-                statement
-                    .draws_read()
-                    .into_iter()
-                    .filter(|name| self.redrawing[*name]),
-            );
+            drawn.extend(statement.draws_read().into_iter().filter(|name| self.redrawing[*name]));
         }
         drawn.sort();
         drawn.dedup();
-        StepDraws {
-            resets: step.draws_reset(),
-            drawn,
-        }
+        StepDraws { resets: step.draws_reset(), drawn }
     }
 
     /// One pass through a pattern, its steps in the pattern's direction unless the call's direction overrides it,
@@ -413,20 +377,11 @@ impl<'a> PatternPlayer<'a> {
         rolls: &mut DrawnWhenAsked,
         order: &mut StepOrder,
     ) -> Rendered<Pass> {
-        let PassCall {
-            pattern_name,
-            direction,
-            start,
-            registers,
-            pass_use,
-        } = *call;
+        let PassCall { pattern_name, direction, start, registers, pass_use } = *call;
         let pattern = self.played_pattern(pattern_name)?;
         let step_length = pattern.step_length;
         let pass_length = pattern.pass_length;
-        let where_ = named(
-            errors::ERR_WHERE_PATTERN,
-            &[(fill::NAME, pattern_name.into())],
-        );
+        let where_ = named(errors::ERR_WHERE_PATTERN, &[(fill::NAME, pattern_name.into())]);
         let pattern_steps = &pattern.steps;
         let direction = direction.unwrap_or(&pattern.direction);
         let steps = order.next_steps(
@@ -563,11 +518,7 @@ impl<'a> PatternPlayer<'a> {
             return StepEffects::default();
         };
         let mut drift = hearing.drift.borrow_mut();
-        drift.effects(
-            &hearing.names,
-            hearing.scene_start + moment,
-            &hearing.origins,
-        )
+        drift.effects(&hearing.names, hearing.scene_start + moment, &hearing.origins)
     }
 
     /// What one step plays, lasting its gate, as more than one sound if it ratchets.
@@ -591,24 +542,14 @@ impl<'a> PatternPlayer<'a> {
         });
         let velocity = (values.velocity.unwrap_or(self.default_velocity) + velocity_added)
             .clamp(MIN_VELOCITY, MAX_VELOCITY);
-        let ratchet = values
-            .ratchet
-            .filter(|ratchet| *ratchet != 0)
-            .unwrap_or(DEFAULT_RATCHET);
+        let ratchet = values.ratchet.filter(|ratchet| *ratchet != 0).unwrap_or(DEFAULT_RATCHET);
         let offset = values.ratchet_offset.unwrap_or(0);
         let transpose = if drum { 0 } else { self.transpose };
         let slice_length = length / Rational::whole(ratchet as i128);
         // A drift the clip hears moves its notes along the scale, but no drum's.
         let moved = note_moved + if drum { 0 } else { effects.degree };
-        let play = StepPlay {
-            values,
-            length: slice_length,
-            velocity,
-            octave,
-            drum,
-            where_,
-            effects,
-        };
+        let play =
+            StepPlay { values, length: slice_length, velocity, octave, drum, where_, effects };
         let mut slices = Vec::new();
         for place in 0..ratchet {
             let shift = transpose + moved + place * offset;
@@ -621,44 +562,25 @@ impl<'a> PatternPlayer<'a> {
             };
             // Most steps play one note as it is, so only a step with chord rows is voiced.
             if values.is_voiced() {
-                let place = ScalePlace {
-                    octave,
-                    shift,
-                    effects,
-                };
+                let place = ScalePlace { octave, shift, effects };
                 sound = self.voiced(sound, values, place)?;
             }
             slices.push(sound);
         }
         // A step whose statement mutes it isn't heard, so a ratchet sounds all its slices or none; counting plays every slice.
         if !heard {
-            return Ok(slices
-                .iter()
-                .map(|piece| Sound::Rest(piece.place()))
-                .collect());
+            return Ok(slices.iter().map(|piece| Sound::Rest(piece.place())).collect());
         }
         if counting {
             return Ok(slices);
         }
-        Ok(played_by_chance(
-            slices,
-            values.probability,
-            effects.probability,
-            rolls,
-        ))
+        Ok(played_by_chance(slices, values.probability, effects.probability, rolls))
     }
 
     /// A grabbed note, moved along the clip's scale, or by half steps for drums, with the step's chord built on it; a note
     /// moved outside the MIDI range stays where it was grabbed, and a chord's note that would is left out.
     fn grabbed_sound(&self, play: &StepPlay<'_>, number: i64, slice: Slice) -> Rendered<Sound> {
-        let StepPlay {
-            values,
-            length,
-            velocity,
-            drum,
-            where_,
-            ..
-        } = *play;
+        let StepPlay { values, length, velocity, drum, where_, .. } = *play;
         let Slice { glide, shift } = slice;
         let chord = values.chord.as_deref();
         let note = NoteSound {
@@ -685,13 +607,9 @@ impl<'a> PatternPlayer<'a> {
                         ],
                     ));
                 };
-                let above = lookup(SCALE_CHORDS, &symbol)
-                    .map(|above| above.to_vec())
-                    .unwrap_or_default();
-                (
-                    Some(scale),
-                    above.into_iter().filter(|above| *above != 0).collect(),
-                )
+                let above =
+                    lookup(SCALE_CHORDS, &symbol).map(|above| above.to_vec()).unwrap_or_default();
+                (Some(scale), above.into_iter().filter(|above| *above != 0).collect())
             }
         };
         let mut notes = vec![root];
@@ -709,12 +627,7 @@ impl<'a> PatternPlayer<'a> {
     /// A step's note or chord, moved by scale degrees or, for drums, half steps; a note moved outside the MIDI range goes
     /// to the nearest octave that fits.
     fn sound(&self, play: &StepPlay<'_>, slice: Slice) -> Rendered<Sound> {
-        let StepPlay {
-            octave,
-            drum,
-            where_,
-            ..
-        } = *play;
+        let StepPlay { octave, drum, where_, .. } = *play;
         let size = self.notes_per_octave(drum)?;
         let (octaves, shift) = (slice.shift.div_euclid(size), slice.shift.rem_euclid(size));
         let octave = (octave + octaves).clamp(MIN_OCTAVE, MAX_OCTAVE);
@@ -741,10 +654,7 @@ impl<'a> PatternPlayer<'a> {
         }
         Err(refused(
             errors::ERR_CANT_PLAY,
-            &[
-                (problem_keys::WHERE, &where_),
-                (problem_keys::PROBLEM, &problem.0),
-            ],
+            &[(problem_keys::WHERE, &where_), (problem_keys::PROBLEM, &problem.0)],
         ))
     }
 
@@ -756,29 +666,15 @@ impl<'a> PatternPlayer<'a> {
         slice: Slice,
         octave: i64,
     ) -> Rendered<Result<Sound, OutOfRange>> {
-        let StepPlay {
-            values,
-            length,
-            velocity,
-            where_,
-            effects,
-            ..
-        } = *play;
+        let StepPlay { values, length, velocity, where_, effects, .. } = *play;
         let Slice { glide, shift } = slice;
         let Some(scale_name) = &self.scale_name else {
             return Err(refused(
                 errors::ERR_NO_SCALE,
-                &[
-                    (problem_keys::WHERE, &where_),
-                    (problem_keys::SCENE, &self.scene_number),
-                ],
+                &[(problem_keys::WHERE, &where_), (problem_keys::SCENE, &self.scene_number)],
             ));
         };
-        let asked = ScaleAsked {
-            name: scale_name,
-            octave,
-            kind: values.chord_scale.as_ref(),
-        };
+        let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
         let scale: Scale = match self.scale_at(&asked, effects)? {
             Ok(scale) => scale,
             Err(problem) => return Ok(Err(OutOfRange(problem.0))),
@@ -786,24 +682,13 @@ impl<'a> PatternPlayer<'a> {
         let half_steps = values.accidental_half_steps();
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let at = |degree: i64| {
-            scale_sound(
-                &scale,
-                degree,
-                shift,
-                half_steps,
-                Some(length),
-                Some(velocity),
-                glide,
-            )
+            scale_sound(&scale, degree, shift, half_steps, Some(length), Some(velocity), glide)
         };
         let symbol = values.chord.as_deref();
         if let Some(symbol) = symbol.filter(|symbol| fixed_chord(symbol).is_none()) {
             // A chord of scale notes: the step's degree and the scale degrees above it that a symbol like 7 names.
             let Some((_, above)) = SCALE_CHORDS.iter().find(|(found, _)| *found == symbol) else {
-                return Err(refused(
-                    errors::ERR_NO_SUCH_CHORD_SYMBOL,
-                    &[(fill::SYMBOL, &symbol)],
-                ));
+                return Err(refused(errors::ERR_NO_SUCH_CHORD_SYMBOL, &[(fill::SYMBOL, &symbol)]));
             };
             let notes: Result<Vec<NoteSound>, OutOfRange> =
                 above.iter().map(|above| at(degree + above)).collect();

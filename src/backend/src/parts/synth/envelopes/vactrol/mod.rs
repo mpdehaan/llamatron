@@ -17,10 +17,7 @@ use crate::parts::{
 pub static TRIGGER: Setting = Setting::new(
     spec::TRIGGER,
     texts::MSG_TRIGGER,
-    Control::choice(
-        &[spec::TRIGGER, spec::GATE],
-        &texts::MSG_VACTROL_TRIGGER_NAMES,
-    ),
+    Control::choice(&[spec::TRIGGER, spec::GATE], &texts::MSG_VACTROL_TRIGGER_NAMES),
     Preset::Text(spec::TRIGGER),
 );
 pub static TRIGGER_TIME: Setting = Setting {
@@ -40,14 +37,7 @@ pub static STABILITY: Setting = Setting::percent(spec::STABILITY, texts::MSG_STA
 pub static VACTROL: Part = Part {
     name: spec::VACTROL,
     shown_name: texts::MSG_VACTROL_NAME,
-    settings: &[
-        &TRIGGER,
-        &TRIGGER_TIME,
-        &RESPONSE,
-        &MEMORY,
-        &AGE,
-        &STABILITY,
-    ],
+    settings: &[&TRIGGER, &TRIGGER_TIME, &RESPONSE, &MEMORY, &AGE, &STABILITY],
     layout: Layout::Items(&[
         LayoutItem::Setting(&TRIGGER),
         // A flash's length acts only while a flash lights the cell.

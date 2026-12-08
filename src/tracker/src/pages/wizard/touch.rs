@@ -95,18 +95,12 @@ fn touch_views() -> Vec<TouchView> {
     let Some(view) = view_of(MUSICIAN) else {
         return Vec::new();
     };
-    view.every_setting()
-        .into_iter()
-        .filter_map(touch_view)
-        .collect()
+    view.every_setting().into_iter().filter_map(touch_view).collect()
 }
 
 /// A setting's value in a list of settings.
 fn value_in(settings: &[TouchSetting], setting: GeneratorField) -> Option<plain::Plain> {
-    settings
-        .iter()
-        .find(|(field, _)| *field == setting)
-        .map(|(_, value)| value.clone())
+    settings.iter().find(|(field, _)| *field == setting).map(|(_, value)| value.clone())
 }
 
 /// A plain value as a field shows it: a word as it is, a number in digits.
@@ -167,12 +161,7 @@ impl PlayerTouch<'_> {
         let named: Vec<(String, String)> = values
             .choices
             .iter()
-            .map(|choice| {
-                (
-                    plain_data(choice).as_written(),
-                    plain_data(choice).as_written(),
-                )
-            })
+            .map(|choice| (plain_data(choice).as_written(), plain_data(choice).as_written()))
             .collect();
         let field = match typed {
             Some(typed) => MarkedChoice {

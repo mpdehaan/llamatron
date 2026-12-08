@@ -26,13 +26,7 @@ pub struct BlankPattern<'a> {
 
 impl Document {
     pub fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), String> {
-        let BlankPattern {
-            name,
-            steps,
-            group,
-            kind,
-            scale_length,
-        } = *blank;
+        let BlankPattern { name, steps, group, kind, scale_length } = *blank;
         let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)
             .map_err(|problem| problem.message)?;
         let mut changed = self.setlist().clone();
@@ -122,16 +116,12 @@ impl Document {
             names.push((name, copied));
         }
         let max_length = MAX_NAME_LENGTH as usize;
-        if let Some((_, long)) = names
-            .iter()
-            .find(|(_, copied)| copied.chars().count() > max_length)
+        if let Some((_, long)) =
+            names.iter().find(|(_, copied)| copied.chars().count() > max_length)
         {
             return Err(named(
                 errors::ERR_GROUP_COPY_NAME_TOO_LONG,
-                &[
-                    (fill::NAME, long.as_str().into()),
-                    (fill::MOST, max_length.into()),
-                ],
+                &[(fill::NAME, long.as_str().into()), (fill::MOST, max_length.into())],
             ));
         }
         let setlist = self.setlist();
@@ -180,10 +170,7 @@ impl Document {
 
     pub fn split_pattern(&mut self, name: &str, steps: usize) -> Result<Vec<String>, String> {
         let pattern = self.setlist().pattern(name).cloned().ok_or_else(|| {
-            named(
-                errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                &[(fill::NAME, name.into())],
-            )
+            named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, name.into())])
         })?;
         let count = pattern.step_count() as usize;
         let starts: Vec<usize> = (0..count).step_by(steps.max(1)).collect();
@@ -202,16 +189,10 @@ impl Document {
             })
             .collect();
         let max_length = MAX_NAME_LENGTH as usize;
-        if let Some(long) = part_names
-            .iter()
-            .find(|part| part.chars().count() > max_length)
-        {
+        if let Some(long) = part_names.iter().find(|part| part.chars().count() > max_length) {
             return Err(named(
                 errors::ERR_GROUP_COPY_NAME_TOO_LONG,
-                &[
-                    (fill::NAME, long.as_str().into()),
-                    (fill::MOST, max_length.into()),
-                ],
+                &[(fill::NAME, long.as_str().into()), (fill::MOST, max_length.into())],
             ));
         }
         let mut parts = Vec::new();

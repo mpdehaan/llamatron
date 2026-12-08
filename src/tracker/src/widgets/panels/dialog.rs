@@ -37,18 +37,11 @@ impl Heading<'_> {
 }
 
 fn title_lines(title: &str, asks: TitleKind, width: usize) -> Vec<Text> {
-    let style = if asks == TitleKind::Delete {
-        Style::DELETE_TITLE
-    } else {
-        Style::BOLD
-    };
+    let style = if asks == TitleKind::Delete { Style::DELETE_TITLE } else { Style::BOLD };
     if cell_width(title) <= width {
         return vec![Text::styled(title, style)];
     }
-    wrapped(title, width)
-        .iter()
-        .map(|line| Text::styled(&line.text(), style))
-        .collect()
+    wrapped(title, width).iter().map(|line| Text::styled(&line.text(), style)).collect()
 }
 
 #[derive(Clone, Copy)]
@@ -109,12 +102,7 @@ impl<'a> DialogFrame<'a> {
         let mut result = self.heading.lines(inner);
         result.push(Text::default());
         result.extend((self.lines)(inner));
-        let shown: Vec<KeyItem> = self
-            .keys
-            .iter()
-            .filter(|item| item.shown)
-            .cloned()
-            .collect();
+        let shown: Vec<KeyItem> = self.keys.iter().filter(|item| item.shown).cloned().collect();
         if !shown.is_empty() {
             result.push(Text::default());
             result.extend(Legend { keys: &shown }.lines(inner));
@@ -131,10 +119,7 @@ fn box_lines(contents: &[Text], width: usize) -> Vec<Text> {
         let mut framed = Text::plain(&format!("{}{SPACE}", frame.bar()));
         let padding = inner.saturating_sub(line.cell_len());
         framed.append_text(line);
-        framed.append(
-            &format!("{}{SPACE}{}", SPACE.repeat(padding), frame.bar()),
-            Style::PLAIN,
-        );
+        framed.append(&format!("{}{SPACE}{}", SPACE.repeat(padding), frame.bar()), Style::PLAIN);
         boxed.push(framed);
     }
     boxed.push(Text::plain(&frame.edge(Edge::Bottom, width - BOX_SIDES)));
@@ -178,18 +163,12 @@ pub fn box_area(screen: Size, boxed: &[Text], shift: usize) -> Area {
     Area {
         left: centered_start(screen.width, box_width.saturating_sub(shift)),
         top: centered_start(screen.height, boxed.len().saturating_sub(shift)),
-        size: Size {
-            width: box_width,
-            height: boxed.len(),
-        },
+        size: Size { width: box_width, height: boxed.len() },
     }
 }
 
 pub fn overlay_dialog(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize) {
-    let screen = Size {
-        width,
-        height: lines.len(),
-    };
+    let screen = Size { width, height: lines.len() };
     let Area { left, top, size } = box_area(screen, boxed, shift);
     let box_width = size.width;
     for (row, box_line) in boxed.iter().enumerate() {
@@ -220,16 +199,11 @@ mod tests {
         let shown = |_: usize| lines.iter().map(|line| Text::plain(line)).collect();
         let title = "Many lines";
         let dialog = DialogFrame::titled(title, TitleKind::Confirm, &shown, &[]);
-        let screen = Size {
-            width: SMALL_WIDTH,
-            height: SMALL_HEIGHT,
-        };
+        let screen = Size { width: SMALL_WIDTH, height: SMALL_HEIGHT };
         let boxed = fit_to_height(dialog.drawn(screen.width), screen.height);
         assert_eq!(boxed.len(), screen.height);
         assert!(boxed[0].text().starts_with(Box::HEAVY_TOP_LEFT));
-        assert!(boxed[screen.height - 1]
-            .text()
-            .starts_with(Box::HEAVY_BOTTOM_LEFT));
+        assert!(boxed[screen.height - 1].text().starts_with(Box::HEAVY_BOTTOM_LEFT));
         let short = |_: usize| vec![Text::plain(title)];
         let fits = DialogFrame::titled(title, TitleKind::Confirm, &short, &[]).drawn(screen.width);
         assert_eq!(fit_to_height(fits.clone(), screen.height), fits);

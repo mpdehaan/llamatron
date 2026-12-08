@@ -25,11 +25,7 @@ pub fn cursor_mark(selected: bool) -> &'static str {
 }
 
 pub fn cursor_text(selected: bool) -> Text {
-    let style = if selected {
-        Style::CURSOR
-    } else {
-        Style::PLAIN
-    };
+    let style = if selected { Style::CURSOR } else { Style::PLAIN };
     let mut text = Text::default();
     text.append(cursor_mark(selected), style);
     text
@@ -157,9 +153,7 @@ pub fn fit_aligned(text: &str, width: usize, align: Align) -> String {
 pub fn wrapped(text: &str, width: usize) -> Vec<Text> {
     let mut lines = Vec::new();
     let mut line = String::new();
-    let words = text
-        .split_whitespace()
-        .flat_map(|word| split_word(word, width));
+    let words = text.split_whitespace().flat_map(|word| split_word(word, width));
     for word in words {
         if !line.is_empty() && cell_width(&line) + 1 + cell_width(&word) > width {
             lines.push(Text::plain(&line));

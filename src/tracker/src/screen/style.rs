@@ -48,9 +48,8 @@ impl Style {
                 continue;
             }
             if word == style_names::NOT {
-                if let Some(place) = words
-                    .next()
-                    .and_then(|name| ATTRIBUTES.iter().position(|found| *found == name))
+                if let Some(place) =
+                    words.next().and_then(|name| ATTRIBUTES.iter().position(|found| *found == name))
                 {
                     style.attributes[place] = Some(false);
                 }

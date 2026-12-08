@@ -51,10 +51,7 @@ pub(crate) fn plucked_level(mut process: impl FnMut(Sides) -> Sides) -> f64 {
     let (mut dry, mut wet) = (0.0, 0.0);
     for place in 0..seconds * SECOND {
         let note = plucked(place);
-        let heard = process(Sides {
-            left: note,
-            right: note,
-        });
+        let heard = process(Sides { left: note, right: note });
         dry += note * note;
         wet += heard.left * heard.left;
     }

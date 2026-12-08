@@ -31,8 +31,7 @@ fn a_clips_repeat_at_its_default_is_left_out_and_any_other_is_written() {
 #[test]
 fn a_clips_velocity_from_above_stays_written_at_any_value() {
     let mut clip = ClipSlot::playing(PATTERN);
-    clip.set_velocity_percent(Some(FULL_VELOCITY))
-        .expect("full velocity");
+    clip.set_velocity_percent(Some(FULL_VELOCITY)).expect("full velocity");
     assert!(clip.to_data().get(TrackSetting::VELOCITY).is_some());
 }
 
@@ -41,10 +40,7 @@ fn an_empty_song_writes_no_empty_lists_and_still_takes_its_first_scene() {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_song(SONG, TEMPO).expect("the song");
     let saved = set.to_data();
-    let song = saved
-        .get(Section::SONGS)
-        .and_then(|songs| songs.get(SONG))
-        .expect("the saved song");
+    let song = saved.get(Section::SONGS).and_then(|songs| songs.get(SONG)).expect("the saved song");
     assert!(song.get(Section::TRACKS).is_none());
     assert!(song.get(Section::SCENES).is_none());
     let mut read = Setlist::from_data(&saved).expect("the set reads back");

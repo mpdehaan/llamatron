@@ -91,11 +91,7 @@ impl HitStore {
     /// A drum's hit for a note, its tone rendered at the middle of the velocity's eighth, or None for an instrument of no
     /// drums and a note that no voice of a kit answers.
     pub fn hit(&mut self, struck: &Struck, rate: f64) -> Option<Hit> {
-        let Struck {
-            instrument,
-            pitch,
-            velocity,
-        } = *struck;
+        let Struck { instrument, pitch, velocity } = *struck;
         let drum = self.drums.get(&instrument)?.drum(pitch)?;
         let step = velocity as i64 / VELOCITY_STEP;
         let key = (instrument, pitch.round() as i64, step);
@@ -141,11 +137,7 @@ fn notes_of(value: Option<&Value>) -> Vec<Note> {
 }
 
 pub(crate) fn kind_of(message: &Value) -> &str {
-    message
-        .as_array()
-        .and_then(|items| items.first())
-        .and_then(Value::as_str)
-        .unwrap_or("")
+    message.as_array().and_then(|items| items.first()).and_then(Value::as_str).unwrap_or("")
 }
 
 pub(crate) fn item(message: &Value, place: usize) -> Option<&Value> {
@@ -182,12 +174,8 @@ fn midi_of(value: Option<&Value>) -> Vec<Midi> {
 /// FluidSynth made ready from a soundfont message: its library, its SoundFont and its gain.
 fn fluid_of(received: &Value, rate: f64) -> Result<Box<Fluid>, FluidProblem> {
     let library = item(received, 1).and_then(Value::as_str).unwrap_or("");
-    let soundfont = item(received, SOUNDFONT_PLACE)
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let gain = item(received, FLUID_GAIN_PLACE)
-        .and_then(as_number)
-        .unwrap_or(FLUID_GAIN);
+    let soundfont = item(received, SOUNDFONT_PLACE).and_then(Value::as_str).unwrap_or("");
+    let gain = item(received, FLUID_GAIN_PLACE).and_then(as_number).unwrap_or(FLUID_GAIN);
     let fluid = Fluid::load(library, soundfont, rate, gain)?;
     log::info!("FluidSynth ready with {soundfont}");
     Ok(Box::new(fluid))
@@ -195,10 +183,7 @@ fn fluid_of(received: &Value, rate: f64) -> Result<Box<Fluid>, FluidProblem> {
 
 fn failed_fluid(problem: &FluidProblem) -> Value {
     log::error!("{problem}");
-    message(
-        wire::FAILED,
-        vec![wire::FLUIDSYNTH.into(), problem.to_string().into()],
-    )
+    message(wire::FAILED, vec![wire::FLUIDSYNTH.into(), problem.to_string().into()])
 }
 
 /// Report the load every half second: the share of the time the callback was busy, its longest chunk against its budget,
@@ -228,18 +213,9 @@ pub(crate) fn start_reporter(
             let report = mapping(vec![
                 (wire::LOAD, load.into()),
                 (wire::PEAK, peak.into()),
-                (
-                    wire::VOICES,
-                    statistics.voices.load(Ordering::Relaxed).into(),
-                ),
-                (
-                    wire::DROPOUTS,
-                    statistics.stream_errors.load(Ordering::Relaxed).into(),
-                ),
-                (
-                    wire::LATE_NOTES,
-                    statistics.late.load(Ordering::Relaxed).into(),
-                ),
+                (wire::VOICES, statistics.voices.load(Ordering::Relaxed).into()),
+                (wire::DROPOUTS, statistics.stream_errors.load(Ordering::Relaxed).into()),
+                (wire::LATE_NOTES, statistics.late.load(Ordering::Relaxed).into()),
                 (wire::MUTED, statistics.muted.load(Ordering::Relaxed).into()),
             ]);
             tell(&output, &message(wire::LOAD, vec![report]));
@@ -254,10 +230,7 @@ pub(crate) fn statistics_of(player: &Player) -> Value {
     mapping(vec![
         (wire::RATE, player.rate.into()),
         (wire::BLOCK, (player.block as u64).into()),
-        (
-            wire::DELAY_MS,
-            (player.delay * MILLISECONDS_A_SECOND).into(),
-        ),
+        (wire::DELAY_MS, (player.delay * MILLISECONDS_A_SECOND).into()),
         (wire::CHUNKS, count(&statistics.chunks)),
         (wire::UNDERFLOWS, count(&statistics.stream_errors)),
         (wire::LATE_NOTES, count(&statistics.late)),
@@ -267,10 +240,7 @@ pub(crate) fn statistics_of(player: &Player) -> Value {
                 .into(),
         ),
         (wire::P99_CALLBACK_MS, statistics.p99_ms().into()),
-        (
-            wire::BUDGET_MS,
-            (player.block as f64 / player.rate * MILLISECONDS_A_SECOND).into(),
-        ),
+        (wire::BUDGET_MS, (player.block as f64 / player.rate * MILLISECONDS_A_SECOND).into()),
         (wire::FAILURES, count(&statistics.failures)),
         (wire::RUNAWAYS, count(&statistics.runaways)),
         (wire::FAULTS, count(&statistics.faults)),
@@ -281,11 +251,8 @@ pub(crate) fn statistics_of(player: &Player) -> Value {
 /// Render notes timed from zero into WAV files as the tracker asks, with no sound card.
 pub fn render(rate: f64, output: &Output, input: &mut dyn protocol::Inbox) -> i32 {
     log::info!("rendering at {rate} Hz");
-    let mut renderer = OfflineRenderer {
-        rate,
-        engine: Engine::new(rate, None),
-        hits: HitStore::default(),
-    };
+    let mut renderer =
+        OfflineRenderer { rate, engine: Engine::new(rate, None), hits: HitStore::default() };
     loop {
         let received = match input.next_message() {
             Ok(Some(received)) => received,
@@ -331,8 +298,7 @@ impl OfflineRenderer {
     /// The song's mixers, compiled for this rate.
     fn set_mixers(&mut self, received: &Value) {
         let spec = item(received, 1).unwrap_or(&Value::Nil);
-        self.engine
-            .set_mixers(Box::new(Mixers::compiled(spec, self.rate)));
+        self.engine.set_mixers(Box::new(Mixers::compiled(spec, self.rate)));
     }
 
     /// Notes timed from zero, each a drum's hit rendered where it strikes one.
@@ -386,13 +352,8 @@ impl OfflineRenderer {
 
     /// Everything scheduled rendered into a WAV file, answering what was written; the engine then starts afresh.
     fn render_wav(&mut self, received: &Value) -> Value {
-        let path = item(received, 1)
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_string();
-        let seconds = item(received, RENDER_SECONDS_PLACE)
-            .and_then(as_number)
-            .unwrap_or(0.0);
+        let path = item(received, 1).and_then(Value::as_str).unwrap_or("").to_string();
+        let seconds = item(received, RENDER_SECONDS_PLACE).and_then(as_number).unwrap_or(0.0);
         let answer = render_file(&mut self.engine, &path, seconds);
         self.engine = Engine::new(self.rate, None);
         answer
@@ -411,16 +372,10 @@ fn render_file(engine: &mut Engine, path: &str, seconds: f64) -> Value {
         right.extend_from_slice(&chunk_right[..take]);
         start += OFFLINE_CHUNK;
     }
-    let peak = left
-        .iter()
-        .chain(right.iter())
-        .fold(0.0_f32, |most, sample| most.max(sample.abs()));
+    let peak = left.iter().chain(right.iter()).fold(0.0_f32, |most, sample| most.max(sample.abs()));
     if let Err(problem) = wav::write_stereo(path, engine.rate as u32, &left, &right) {
         log::error!("could not write the rendered file: {problem}");
-        return message(
-            wire::FAILED,
-            vec![wire::WRITE.into(), problem.to_string().into()],
-        );
+        return message(wire::FAILED, vec![wire::WRITE.into(), problem.to_string().into()]);
     }
     let counts = engine.counts;
     message(

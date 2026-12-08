@@ -274,15 +274,10 @@ pub fn shortest_float_text(value: f64) -> String {
     let size = value.abs();
     if size != 0.0 && !(SMALLEST_PLAIN..LARGEST_PLAIN).contains(&size) {
         let text = format!("{value:e}");
-        let (mantissa, exponent) = text
-            .split_once(characters::EXPONENT_MARK)
-            .unwrap_or((&text, "0"));
+        let (mantissa, exponent) =
+            text.split_once(characters::EXPONENT_MARK).unwrap_or((&text, "0"));
         let exponent: i32 = exponent.parse().unwrap_or(0);
-        let sign = if exponent < 0 {
-            characters::MINUS_SIGN
-        } else {
-            characters::PLUS_SIGN
-        };
+        let sign = if exponent < 0 { characters::MINUS_SIGN } else { characters::PLUS_SIGN };
         return format!("{mantissa}e{sign}{:02}", exponent.abs());
     }
     let text = format!("{value:?}");

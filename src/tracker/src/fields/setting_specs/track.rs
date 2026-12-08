@@ -25,10 +25,7 @@ pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
         build_with: Some(kind_field),
         ..SettingSpec::new(TrackField::Drum, labels::MSG_KIND_LABEL)
     },
-    SettingSpec {
-        store_with: Some(store_mute),
-        ..SettingSpec::hints(TrackField::Mute)
-    },
+    SettingSpec { store_with: Some(store_mute), ..SettingSpec::hints(TrackField::Mute) },
     SettingSpec {
         build_with: Some(groove_field),
         ..SettingSpec::new(TrackField::Groove, labels::MSG_GROOVE_LABEL)
@@ -85,10 +82,7 @@ fn groove_text(song: &Song, track: &Track) -> String {
         None if scenes_choose_grooves(song) => marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string(),
         None => {
             let song_groove = song.groove();
-            let from_song = FromAbove {
-                value: &song_groove,
-                above: Above::Song,
-            };
+            let from_song = FromAbove { value: &song_groove, above: Above::Song };
             from_song.shown()
         }
         Some(GrooveChoice::Without) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),

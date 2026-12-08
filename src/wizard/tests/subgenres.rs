@@ -26,20 +26,14 @@ const LOOP_BARS: usize = 4;
 /// Whether a loop of chords mixes chords borrowed from the minor key with the major key's iii, which fight: the
 /// flat-side chords go with each other and with I, IV and V, never with the sharp side's iii.
 fn mixes_sides(chords: &[Numeral]) -> bool {
-    let has_borrowed = chords
-        .iter()
-        .any(|chord| chord.side() == Side::BorrowedFromMinor);
+    let has_borrowed = chords.iter().any(|chord| chord.side() == Side::BorrowedFromMinor);
     has_borrowed && chords.contains(&III)
 }
 
 #[test]
 fn no_subgenres_tune_plays_on_a_choir_or_voice_sound() {
     for subgenre in SUBGENRES {
-        assert!(
-            !VOICE_SOUNDS.contains(&subgenre.tune_sound),
-            "{}",
-            subgenre.name
-        );
+        assert!(!VOICE_SOUNDS.contains(&subgenre.tune_sound), "{}", subgenre.name);
     }
 }
 
@@ -54,20 +48,13 @@ fn can_be_drawn<T>(shares: &Shares<T>) -> bool {
 /// Every loop list of a scale's chords.
 #[cfg(test)]
 fn loop_lists(harmony: &ScaleHarmony) -> Vec<&Shares<ChordLoop>> {
-    vec![
-        &harmony.verse,
-        &harmony.pre_chorus,
-        &harmony.chorus,
-        &harmony.bridge,
-    ]
+    vec![&harmony.verse, &harmony.pre_chorus, &harmony.chorus, &harmony.bridge]
 }
 
 /// Whether a list of entries climbs in order and stays within the Energy's range.
 #[cfg(test)]
 fn enters_in_order(enters: &[i64]) -> bool {
-    let in_range = enters
-        .iter()
-        .all(|energy| (LEAST_ENERGY..=MOST_ENERGY).contains(energy));
+    let in_range = enters.iter().all(|energy| (LEAST_ENERGY..=MOST_ENERGY).contains(energy));
     in_range && enters.is_sorted()
 }
 
@@ -87,10 +74,7 @@ fn every_subgenre_list_can_be_drawn_from() {
             .flat_map(|harmony| loop_lists(&harmony.value))
             .collect();
         assert!(lists.iter().all(|list| can_be_drawn(list)), "{name}: loops");
-        assert!(
-            presets.tempo.slowest <= presets.tempo.fastest,
-            "{name}: tempo"
-        );
+        assert!(presets.tempo.slowest <= presets.tempo.fastest, "{name}: tempo");
     }
 }
 
@@ -118,12 +102,7 @@ fn every_loop_is_a_whole_number_of_phrases() {
 fn every_player_and_drummer_enters_its_states_in_order() {
     for presets in SUBGENRES {
         for player in presets.players {
-            assert!(
-                enters_in_order(&player.enters),
-                "{}: {}",
-                presets.name,
-                player.track
-            );
+            assert!(enters_in_order(&player.enters), "{}: {}", presets.name, player.track);
         }
         assert!(enters_in_order(&presets.drums.enters), "{}", presets.name);
     }
@@ -140,11 +119,7 @@ fn no_major_loop_mixes_the_flat_side_with_iii() {
             .flat_map(Shares::entries)
             .map(|share| &share.value)
             .collect();
-        assert!(
-            loops.iter().all(|chord_loop| !mixes_sides(chord_loop)),
-            "{}",
-            presets.name
-        );
+        assert!(loops.iter().all(|chord_loop| !mixes_sides(chord_loop)), "{}", presets.name);
     }
 }
 
@@ -152,10 +127,7 @@ fn no_major_loop_mixes_the_flat_side_with_iii() {
 fn every_form_has_a_chorus() {
     for presets in SUBGENRES {
         for form in presets.forms.entries() {
-            let has_chorus = form
-                .value
-                .iter()
-                .any(|section| section.part == Part::Chorus);
+            let has_chorus = form.value.iter().any(|section| section.part == Part::Chorus);
             assert!(has_chorus, "{}", presets.name);
         }
     }

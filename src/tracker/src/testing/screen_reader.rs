@@ -43,14 +43,8 @@ fn open_tab(tabs: &str, edge: &str) -> Option<String> {
     let corner = edge.iter().enumerate().position(|(at, character)| {
         Boxes::BOTTOM_LEFT.starts_with(*character) && at > 0 && edge[at - 1] == space
     })?;
-    let start = edge[..corner]
-        .iter()
-        .rposition(|character| *character != space)?;
-    let label: String = tabs
-        .chars()
-        .skip(start + 1)
-        .take(corner - start - 1)
-        .collect();
+    let start = edge[..corner].iter().rposition(|character| *character != space)?;
+    let label: String = tabs.chars().skip(start + 1).take(corner - start - 1).collect();
     Some(label.trim().to_string())
 }
 
@@ -87,10 +81,7 @@ impl Screen {
     }
 
     pub(crate) fn row_with(&self, text: &str) -> Option<&str> {
-        self.lines
-            .iter()
-            .find(|line| line.contains(text))
-            .map(String::as_str)
+        self.lines.iter().find(|line| line.contains(text)).map(String::as_str)
     }
 
     pub(crate) fn mark_after(&self, name: &str) -> String {
@@ -98,9 +89,8 @@ impl Screen {
             return String::new();
         };
         let after = self.lines[line].chars().skip(column + name.chars().count());
-        let in_cell: String = after
-            .take_while(|character| !BOX_CHARACTERS.contains(character))
-            .collect();
+        let in_cell: String =
+            after.take_while(|character| !BOX_CHARACTERS.contains(character)).collect();
         in_cell.trim().to_string()
     }
 
@@ -117,12 +107,7 @@ impl Screen {
         let below = self.lines[top..]
             .iter()
             .position(|line| column_of(line, Boxes::DOUBLE_BOTTOM_LEFT) == Some(left))?;
-        Some(Boxed {
-            top,
-            bottom: top + below,
-            left,
-            right,
-        })
+        Some(Boxed { top, bottom: top + below, left, right })
     }
 
     pub(crate) fn boxed_text(&self) -> String {
@@ -134,11 +119,8 @@ impl Screen {
             .iter()
             .map(|line| line.chars().skip(boxed.left + 1).take(inside).collect())
             .collect();
-        let words: Vec<&str> = lines
-            .iter()
-            .map(|line: &String| line.trim())
-            .filter(|line| !line.is_empty())
-            .collect();
+        let words: Vec<&str> =
+            lines.iter().map(|line: &String| line.trim()).filter(|line| !line.is_empty()).collect();
         words.join(characters::SPACE.to_string().as_str())
     }
 
@@ -163,9 +145,7 @@ impl Screen {
     }
 
     pub(crate) fn chosen_tab(&self) -> Option<String> {
-        self.lines
-            .windows(TAB_AND_EDGE)
-            .find_map(|pair| open_tab(&pair[0], &pair[1]))
+        self.lines.windows(TAB_AND_EDGE).find_map(|pair| open_tab(&pair[0], &pair[1]))
     }
 
     fn at_cursor(&self) -> Option<&str> {
@@ -178,29 +158,19 @@ impl Screen {
     /// beside the cursor's mark.
     pub(crate) fn cursor_on_button(&self, name: &str) -> bool {
         let bracketed = named(marks::MSG_STACKED_BUTTON, &[(fill::NAME, name.into())]);
-        let in_brackets = self
-            .at_cursor()
-            .is_some_and(|after| after.starts_with(&bracketed));
+        let in_brackets = self.at_cursor().is_some_and(|after| after.starts_with(&bracketed));
         in_brackets || self.selected_button().as_deref() == Some(name)
     }
 
     pub(crate) fn cursor_on(&self, label: &str) -> bool {
-        self.at_cursor()
-            .is_some_and(|after| after.starts_with(label))
+        self.at_cursor().is_some_and(|after| after.starts_with(label))
     }
 
     pub(crate) fn value_at_cursor(&self, label: &str) -> Option<String> {
         let after = self.at_cursor()?.strip_prefix(label)?.trim_start();
         let value = after.split(Boxes::BAR).next().unwrap_or_default();
         let gap = COLUMN_GAP;
-        Some(
-            value
-                .split(gap)
-                .next()
-                .unwrap_or_default()
-                .trim()
-                .to_string(),
-        )
+        Some(value.split(gap).next().unwrap_or_default().trim().to_string())
     }
 
     /// The value drawn beside a label wherever it stands, the cursor on it or not, such as a fixed field's.
@@ -273,21 +243,15 @@ impl Screen {
     }
 
     pub(crate) fn has_key_labeled(&self, binding: &Binding, what: &str) -> bool {
-        let label = named(
-            legends::MSG_LEGEND_LABEL,
-            &[(fill::LABEL, binding.name.into())],
-        );
+        let label = named(legends::MSG_LEGEND_LABEL, &[(fill::LABEL, binding.name.into())]);
         let what = named(legends::MSG_LEGEND_WHAT, &[(fill::WHAT, what.into())]);
         let drawn = label + what.trim_end();
         self.legend().iter().any(|line| line.contains(drawn.trim()))
     }
 
     pub(crate) fn header(&self) -> String {
-        let lines: Vec<&str> = self
-            .lines_of(self.regions.header)
-            .iter()
-            .map(|line| line.trim())
-            .collect();
+        let lines: Vec<&str> =
+            self.lines_of(self.regions.header).iter().map(|line| line.trim()).collect();
         lines.join(characters::SPACE.to_string().as_str())
     }
 
@@ -311,9 +275,7 @@ fn can_go_to(tracker: &mut Tracker, shown: &[&str]) -> bool {
 }
 
 fn can_go_right_to(tracker: &mut Tracker, label: &str) -> bool {
-    press_until(tracker, keys::RIGHT, &|tracker| {
-        Screen::of(tracker).cursor_on(label)
-    })
+    press_until(tracker, keys::RIGHT, &|tracker| Screen::of(tracker).cursor_on(label))
 }
 
 fn can_turn_to_tab(tracker: &mut Tracker, key: &str, tab: &str) -> bool {
@@ -324,18 +286,14 @@ fn can_turn_to_tab(tracker: &mut Tracker, key: &str, tab: &str) -> bool {
 }
 
 fn can_go_down_to(tracker: &mut Tracker, label: &str) -> bool {
-    press_until(tracker, keys::DOWN, &|tracker| {
-        Screen::of(tracker).cursor_on(label)
-    })
+    press_until(tracker, keys::DOWN, &|tracker| Screen::of(tracker).cursor_on(label))
 }
 
 fn can_go_to_cell(tracker: &mut Tracker, line_of: &str, column_of: &str) -> bool {
     press_many(tracker, keys::UP);
     for _ in 0..MAX_PRESSES {
         press_many(tracker, keys::LEFT);
-        if press_until(tracker, keys::RIGHT, &|tracker| {
-            box_on(tracker, line_of, column_of)
-        }) {
+        if press_until(tracker, keys::RIGHT, &|tracker| box_on(tracker, line_of, column_of)) {
             return true;
         }
         tracker.press(keys::DOWN);
@@ -357,9 +315,7 @@ fn press_many(tracker: &mut Tracker, key: &str) {
 fn can_go_down_to_line(tracker: &mut Tracker, text: &str) -> bool {
     press_until(tracker, keys::DOWN, &|tracker| {
         let screen = Screen::of(tracker);
-        let line = screen
-            .cursor_area()
-            .and_then(|area| screen.lines().get(area.top));
+        let line = screen.cursor_area().and_then(|area| screen.lines().get(area.top));
         line.is_some_and(|line| line.contains(text))
     })
 }
@@ -431,9 +387,7 @@ pub(crate) fn go_to_cell(tracker: &mut Tracker, line_of: &str, column_of: &str) 
 }
 
 pub(crate) fn go_up_to(tracker: &mut Tracker, label: &str) {
-    let reached = press_until(tracker, keys::UP, &|tracker| {
-        Screen::of(tracker).cursor_on(label)
-    });
+    let reached = press_until(tracker, keys::UP, &|tracker| Screen::of(tracker).cursor_on(label));
     assert_reached(tracker, reached, label);
 }
 
@@ -445,17 +399,15 @@ pub(crate) fn go_to_line_end(tracker: &mut Tracker, line_of: &str) {
 
 /// Goes down until the button of a name is under the cursor.
 pub(crate) fn go_down_to_button(tracker: &mut Tracker, name: &str) {
-    let reached = press_until(tracker, keys::DOWN, &|tracker| {
-        Screen::of(tracker).cursor_on_button(name)
-    });
+    let reached =
+        press_until(tracker, keys::DOWN, &|tracker| Screen::of(tracker).cursor_on_button(name));
     assert_reached(tracker, reached, name);
 }
 
 /// Goes Right until the button of a name is under the cursor.
 pub(crate) fn go_right_to_button(tracker: &mut Tracker, name: &str) {
-    let reached = press_until(tracker, keys::RIGHT, &|tracker| {
-        Screen::of(tracker).cursor_on_button(name)
-    });
+    let reached =
+        press_until(tracker, keys::RIGHT, &|tracker| Screen::of(tracker).cursor_on_button(name));
     assert_reached(tracker, reached, name);
 }
 

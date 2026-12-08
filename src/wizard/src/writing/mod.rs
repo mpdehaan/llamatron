@@ -142,9 +142,7 @@ impl<'c> SongWriter<'c> {
     /// where a song has the name.
     fn start(set: &Setlist, chart: &'c Chart, name: &str) -> Result<SongWriter<'c>, String> {
         let mut written = set.clone();
-        written
-            .add_song(name, chart.frame.tempo)
-            .map_err(Refusal::into_message)?;
+        written.add_song(name, chart.frame.tempo).map_err(Refusal::into_message)?;
         Ok(SongWriter {
             set: written,
             song: name.to_string(),
@@ -176,9 +174,7 @@ impl SongWriter<'_> {
 
     /// Adds an item to the set; refused where an item of its section has the name.
     fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
-        self.set
-            .add_item(section, name, item)
-            .map_err(Refusal::into_message)
+        self.set.add_item(section, name, item).map_err(Refusal::into_message)
     }
 
     /// Adds a track after the song's others, playing an instrument.
@@ -198,9 +194,7 @@ impl SongWriter<'_> {
         let Some(scene) = song.scene_mut(index) else {
             return Ok(index);
         };
-        scene
-            .set_section(Some(kind.to_string()))
-            .map_err(Refusal::into_message)?;
+        scene.set_section(Some(kind.to_string())).map_err(Refusal::into_message)?;
         Ok(index)
     }
 
@@ -256,9 +250,7 @@ impl SongWriter<'_> {
             return Ok(());
         };
         let mut name = named(template, &[(fill::NUMBER, percent.into())]);
-        let made = swing
-            .groove()
-            .filter(|_| !FACTORY_GROOVE_NAMES.contains(&name.as_str()));
+        let made = swing.groove().filter(|_| !FACTORY_GROOVE_NAMES.contains(&name.as_str()));
         if let Some(groove) = made {
             name = self.set.free_name(SetSection::GROOVES, &name);
             self.add_item(SetSection::GROOVES, &name, Item::Groove(groove))?;
@@ -275,9 +267,7 @@ impl SongWriter<'_> {
         let kind = self.chart.frame.scale_kind();
         let scale = NamedScale::of(key, &kind).map_err(|problem| problem.message)?;
         let fills = [(fill::ROOT, key.into()), (fill::KIND, kind.as_str().into())];
-        let scale_name = self
-            .set
-            .free_name(SetSection::SCALES, &named(MSG_WIZARD_SCALE, &fills));
+        let scale_name = self.set.free_name(SetSection::SCALES, &named(MSG_WIZARD_SCALE, &fills));
         self.add_item(SetSection::SCALES, &scale_name, Item::Scale(scale))?;
         Ok(scale_name)
     }
@@ -285,10 +275,8 @@ impl SongWriter<'_> {
     /// The raised key's scale on a scene from the last chorus on, where the song changes key.
     fn raise_key_from_the_last_chorus(&mut self, place: usize, index: usize) -> Result<(), String> {
         let from = last_chorus_place(&self.chart.sections);
-        let Some(raised) = self
-            .raised_scale
-            .clone()
-            .filter(|_| from.is_some_and(|last| place >= last))
+        let Some(raised) =
+            self.raised_scale.clone().filter(|_| from.is_some_and(|last| place >= last))
         else {
             return Ok(());
         };
@@ -322,11 +310,8 @@ impl SongWriter<'_> {
             self.add_normal_track(member.style.track, &instrument_of(member))?;
         }
         for track in self.drum_tracks.clone() {
-            let new_track = NewTrack {
-                name: track.track_name(),
-                place: None,
-                kind: TrackKind::Drum,
-            };
+            let new_track =
+                NewTrack { name: track.track_name(), place: None, kind: TrackKind::Drum };
             self.add_track(&new_track, &track.instrument());
         }
         Ok(())
@@ -339,11 +324,7 @@ impl SongWriter<'_> {
 
     /// A track of pitched notes playing an instrument.
     fn add_normal_track(&mut self, name: &str, instrument: &Instrument) -> Result<(), String> {
-        let track = NewTrack {
-            name,
-            place: None,
-            kind: TrackKind::Normal,
-        };
+        let track = NewTrack { name, place: None, kind: TrackKind::Normal };
         self.add_track(&track, instrument);
         Ok(())
     }
@@ -450,22 +431,13 @@ impl SongWriter<'_> {
     /// A section's scene: the guide's chords, the tune, each playing member's clip and the drums.
     fn add_scene(&mut self, place: usize, section: &Section) -> Result<(), String> {
         let kind = section.part.section_kind();
-        let fills = [
-            (fill::PART, kind.into()),
-            (fill::NUMBER, section.number.into()),
-        ];
+        let fills = [(fill::PART, kind.into()), (fill::NUMBER, section.number.into())];
         let scene = named(MSG_WIZARD_SCENE, &fills);
         let index = self.add_section_scene(&scene, kind)?;
         self.raise_key_from_the_last_chorus(place, index)?;
         self.fade_scene(section, index)?;
-        let spot = SceneSpot {
-            index,
-            scene: &scene,
-        };
-        let guide = OwnClip {
-            track: MSG_WIZARD_CHORDS_TRACK,
-            pattern: guide_pattern(section)?,
-        };
+        let spot = SceneSpot { index, scene: &scene };
+        let guide = OwnClip { track: MSG_WIZARD_CHORDS_TRACK, pattern: guide_pattern(section)? };
         self.put_own_pattern(&spot, guide)?;
         self.put_tune(&spot, section)?;
         for member in 0..self.chart.band.len() {
@@ -487,9 +459,7 @@ impl SongWriter<'_> {
 
     /// The riff a member plays in a section, where it plays one there.
     fn riff_in(&self, place: usize, section: &Section) -> Option<&Riff> {
-        self.chart
-            .riff_of(place)
-            .filter(|_| self.chart.plays_riff(place, section))
+        self.chart.riff_of(place).filter(|_| self.chart.plays_riff(place, section))
     }
 
     /// A member of the band as it plays a section: the riff where it carries one, on the subgenre's grid.
@@ -512,9 +482,8 @@ impl SongWriter<'_> {
         }
         let frame = self.chart.frame;
         if self.chart.is_last_chorus(section) {
-            let double = member
-                .double
-                .unwrap_or_else(|| self.chart.fitting_double(member, section));
+            let double =
+                member.double.unwrap_or_else(|| self.chart.fitting_double(member, section));
             return double.line(&section.tune);
         }
         let pitches = Pitches::of(frame.key, frame.shape());
@@ -536,20 +505,16 @@ impl SongWriter<'_> {
         let Some(plan) = member_plan(&self.member_part(place, section), section, spot) else {
             return Ok(());
         };
-        let accompaniment = plan
-            .state
-            .and_then(|state| self.accompaniment_of(place, state));
+        let accompaniment = plan.state.and_then(|state| self.accompaniment_of(place, state));
         let built_in = match (accompaniment, member.style.accompaniment) {
             (Some(accompaniment), _) => Some((ACCOMPANIMENT, accompaniment)),
-            (None, Accompaniment::KeysBand(_) | Accompaniment::Guitar(_)) => self
-                .following_musician_of(place)
-                .map(|musician| (MUSICIAN, musician)),
+            (None, Accompaniment::KeysBand(_) | Accompaniment::Guitar(_)) => {
+                self.following_musician_of(place).map(|musician| (MUSICIAN, musician))
+            }
             (None, Accompaniment::AsWritten) => None,
         };
-        let built_ins: Vec<(&str, &GeneratorSettings)> = built_in
-            .iter()
-            .map(|(kind, settings)| (*kind, settings))
-            .collect();
+        let built_ins: Vec<(&str, &GeneratorSettings)> =
+            built_in.iter().map(|(kind, settings)| (*kind, settings)).collect();
         self.put_shared(spot, &plan, &built_ins)
     }
 
@@ -646,10 +611,7 @@ impl SongWriter<'_> {
             return Ok(());
         }
         let pattern = figure.to_pattern(track.track_name(), TrackKind::Drum)?;
-        let own = OwnClip {
-            track: track.track_name(),
-            pattern,
-        };
+        let own = OwnClip { track: track.track_name(), pattern };
         self.put_own_pattern(spot, own)
     }
 
@@ -678,11 +640,7 @@ impl SongWriter<'_> {
     /// The name of a pattern every section asking for it plays: added the first time it is asked for, under the next
     /// free name where the set has its own.
     fn shared_pattern(&mut self, plan: &ClipPlan<'_>) -> Result<String, String> {
-        if let Some((_, given)) = self
-            .patterns
-            .iter()
-            .find(|(asked, _)| *asked == plan.wanted)
-        {
+        if let Some((_, given)) = self.patterns.iter().find(|(asked, _)| *asked == plan.wanted) {
             return Ok(given.clone());
         }
         let given = self.set.free_name(SetSection::PATTERNS, &plan.wanted);
@@ -725,10 +683,7 @@ impl PlayedGroove {
     /// where the shared groove plays unchanged.
     fn own_figure(&self) -> Option<Figure> {
         let (first, last) = (self.bars.first()?, self.bars.last()?);
-        let fill = self
-            .ending
-            .fill
-            .and_then(|fill| fill_bar(self.track, last, fill));
+        let fill = self.ending.fill.and_then(|fill| fill_bar(self.track, last, fill));
         let opening = self.opening(first);
         let shaped = self.bars.iter().any(|bar| *bar != self.groove);
         if !shaped && fill.is_none() && opening.is_none() {
@@ -803,9 +758,7 @@ fn member_plan(
         return Some(last_chord_plan(style, grid));
     }
     if let Some(riff) = part.riff {
-        return style
-            .state_at(section.energy)
-            .map(|_| riff_plan(style, riff, section, grid));
+        return style.state_at(section.energy).map(|_| riff_plan(style, riff, section, grid));
     }
     if let Some(line) = part.own_line() {
         let line = OwnLine::of(line, section);
@@ -855,10 +808,7 @@ fn own_line_plan(
     spot: &SceneSpot<'_>,
     grid: Grid,
 ) -> ClipPlan<'static> {
-    let fills = [
-        (fill::NAME, style.track.into()),
-        (fill::SCENE, spot.scene.into()),
-    ];
+    let fills = [(fill::NAME, style.track.into()), (fill::SCENE, spot.scene.into())];
     ClipPlan {
         track: style.track,
         kind: TrackKind::Normal,
@@ -881,18 +831,11 @@ impl<'a> OwnLine<'a> {
     /// A section's own line, struck growing louder through a solo and evenly elsewhere.
     fn of(notes: &'a [TuneNote], section: &Section) -> OwnLine<'a> {
         let loudness = if section.part == Part::Solo {
-            LineLoudness::Rising {
-                from: SOLO_STARTS,
-                to: SOLO_PEAKS,
-            }
+            LineLoudness::Rising { from: SOLO_STARTS, to: SOLO_PEAKS }
         } else {
             LineLoudness::Even(SOLO_STRENGTH)
         };
-        OwnLine {
-            notes,
-            bars: section.bars(),
-            loudness,
-        }
+        OwnLine { notes, bars: section.bars(), loudness }
     }
 }
 
@@ -920,9 +863,9 @@ fn crashes(chart: &Chart, place: usize, shape: DrumShape) -> Crash {
         return Crash::OnTheOne;
     }
     let section = &chart.sections[place];
-    let loudness = place.checked_sub(1).map_or(Loudness::Level, |before| {
-        loudness_between(&chart.sections[before], section)
-    });
+    let loudness = place
+        .checked_sub(1)
+        .map_or(Loudness::Level, |before| loudness_between(&chart.sections[before], section));
     let arrives = matches!(section.part, Part::Chorus | Part::Solo);
     match loudness {
         Loudness::Rising => Crash::OnTheOne,
@@ -954,12 +897,7 @@ fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
     } else {
         Fill::ending(chart.sections[place].part, scene, style, size)
     };
-    Some(PlayedFill {
-        fill,
-        size,
-        grid: chart.frame.drummer.grid,
-        style,
-    })
+    Some(PlayedFill { fill, size, grid: chart.frame.drummer.grid, style })
 }
 
 /// How the band enters the section at a place where a person chooses nothing: by the fill the join into it asks for.
@@ -1014,15 +952,8 @@ fn builds_into_next(chart: &Chart, place: usize) -> bool {
 fn join_after(chart: &Chart, place: usize) -> Option<Join> {
     let section = chart.sections.get(place)?;
     let next = chart.sections.get(place + 1)?;
-    let last_chorus = chart
-        .sections
-        .iter()
-        .rposition(|later| later.part == Part::Chorus);
-    let arrival = if last_chorus == Some(place + 1) {
-        Arrival::LastChorus
-    } else {
-        Arrival::Other
-    };
+    let last_chorus = chart.sections.iter().rposition(|later| later.part == Part::Chorus);
+    let arrival = if last_chorus == Some(place + 1) { Arrival::LastChorus } else { Arrival::Other };
     Some(Join {
         from: section.part,
         to: next.part,
@@ -1038,10 +969,7 @@ fn join_after(chart: &Chart, place: usize) -> Option<Join> {
 
 /// The name a track's pattern for a state wants.
 fn state_pattern_name(track: &str, state: State) -> String {
-    let fills = [
-        (fill::NAME, track.into()),
-        (fill::STATE, state.word().into()),
-    ];
+    let fills = [(fill::NAME, track.into()), (fill::STATE, state.word().into())];
     named(MSG_WIZARD_STATE_PATTERN, &fills)
 }
 
@@ -1061,12 +989,8 @@ impl State {
 /// where the Musician refuses one of them.
 fn member_musician(member: &BandMember) -> Option<GeneratorSettings> {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN)?;
-    musician
-        .set_player_name(Some(member.style.musician.to_string()))
-        .ok()?;
-    musician
-        .set_tune_from(Some(MSG_WIZARD_TUNE_TRACK.to_string()))
-        .ok()?;
+    musician.set_player_name(Some(member.style.musician.to_string())).ok()?;
+    musician.set_tune_from(Some(MSG_WIZARD_TUNE_TRACK.to_string())).ok()?;
     let touched = member
         .touch
         .iter()

@@ -126,10 +126,7 @@ impl App {
             status: StatusMessage::default(),
             session: Session::default(),
             fluidsynth_installed: false,
-            screen: Size {
-                width: SMALL_WIDTH,
-                height: SMALL_HEIGHT,
-            },
+            screen: Size { width: SMALL_WIDTH, height: SMALL_HEIGHT },
             is_key_held: false,
             requests: Vec::new(),
             quitting: false,
@@ -190,8 +187,7 @@ impl App {
     }
 
     pub fn renamed(&mut self, section: &str, old: &str, new: &str) {
-        self.requests
-            .push(Request::Renamed(Renames::one(section, old, new)));
+        self.requests.push(Request::Renamed(Renames::one(section, old, new)));
     }
 
     pub fn answer(&mut self, answer: Answer) {

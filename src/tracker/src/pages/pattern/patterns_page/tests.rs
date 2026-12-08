@@ -32,10 +32,7 @@ fn up_from_the_first_pattern_reaches_the_tabs_and_down_enters_the_next_group() {
     tracker.press(llamatron_names::keys::DOWN);
     let screen = Screen::of(&tracker);
     assert!(screen.cursor_row().is_some_and(|row| row.contains(hook)));
-    assert!(
-        screen.has_key(&SharedKeys::TO_TABS),
-        "under the tabs, Tab goes up to them"
-    );
+    assert!(screen.has_key(&SharedKeys::TO_TABS), "under the tabs, Tab goes up to them");
 }
 
 #[test]

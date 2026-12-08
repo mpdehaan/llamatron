@@ -45,11 +45,7 @@ impl EffectChain {
                 }
             }
         }
-        EffectChain {
-            left,
-            right,
-            stereo_from,
-        }
+        EffectChain { left, right, stereo_from }
     }
 
     /// Whether it holds any effect at all.
@@ -121,11 +117,7 @@ impl EffectChain {
 
     /// How long the effects keep sounding after their input ends.
     pub fn tail_samples(&self) -> usize {
-        self.left
-            .iter()
-            .map(Effect::tail_samples)
-            .max()
-            .unwrap_or(0)
+        self.left.iter().map(Effect::tail_samples).max().unwrap_or(0)
     }
 }
 
@@ -142,12 +134,7 @@ mod tests {
     const LEVEL: f64 = 0.5;
 
     fn spec_of(pairs: &[(&str, Value)]) -> Value {
-        Value::Map(
-            pairs
-                .iter()
-                .map(|(key, value)| (Value::from(*key), value.clone()))
-                .collect(),
-        )
+        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect())
     }
 
     /// The analog effects, each set so that its parts or its noise are heard: a worn, hissing tape, MultiTap's
@@ -190,9 +177,8 @@ mod tests {
 
     /// Half a second of a tone played into both sides of a chain, as each side came out.
     fn played_stereo(chain: &mut EffectChain) -> (Vec<f32>, Vec<f32>) {
-        let mut left: Vec<f32> = (0..HALF_SECOND)
-            .map(|place| sine(TONE_HERTZ, LEVEL, place) as f32)
-            .collect();
+        let mut left: Vec<f32> =
+            (0..HALF_SECOND).map(|place| sine(TONE_HERTZ, LEVEL, place) as f32).collect();
         let mut right = left.clone();
         chain.apply_stereo(&mut left, &mut right, ChainInput::Stereo);
         (left, right)
@@ -203,10 +189,7 @@ mod tests {
     #[test]
     fn an_analog_effect_reached_by_stereo_plays_each_side_with_its_own_parts() {
         for effect in analog_effects() {
-            let name = effect
-                .as_map()
-                .map(|pairs| pairs[0].1.to_string())
-                .unwrap_or_default();
+            let name = effect.as_map().map(|pairs| pairs[0].1.to_string()).unwrap_or_default();
             let mut stereo =
                 EffectChain::compiled(std::slice::from_ref(&effect), ChainInput::Stereo, RATE);
             stereo.seed(SEED);
@@ -222,9 +205,8 @@ mod tests {
             mono.seed(SEED);
             let mut alone = compiled(std::slice::from_ref(&effect), RATE);
             alone[0].seed(SEED);
-            let mut through_chain: Vec<f32> = (0..HALF_SECOND)
-                .map(|place| sine(TONE_HERTZ, LEVEL, place) as f32)
-                .collect();
+            let mut through_chain: Vec<f32> =
+                (0..HALF_SECOND).map(|place| sine(TONE_HERTZ, LEVEL, place) as f32).collect();
             let mut through_effect = through_chain.clone();
             mono.apply_mono(&mut through_chain);
             alone[0].apply(&mut through_effect);
@@ -247,9 +229,8 @@ mod tests {
             EffectChain::compiled(std::slice::from_ref(effect), ChainInput::Stereo, RATE);
         let (left, right) = played_stereo(&mut stereo);
         let mut alone = compiled(std::slice::from_ref(effect), RATE);
-        let mut middle: Vec<f32> = (0..HALF_SECOND)
-            .map(|place| sine(TONE_HERTZ, LEVEL, place) as f32)
-            .collect();
+        let mut middle: Vec<f32> =
+            (0..HALF_SECOND).map(|place| sine(TONE_HERTZ, LEVEL, place) as f32).collect();
         alone[0].apply(&mut middle);
         let level = |sound: &[f32]| crate::dsp::testing::rms(&sound[HALF_SECOND / 2..]);
         let decibels = |one: f64, other: f64| crate::dsp::testing::decibels(one / other);
@@ -274,11 +255,7 @@ mod tests {
         let apart = sides.apart;
         assert!(apart > least && apart < most, "{apart} dB apart");
         let near = 0.01;
-        assert!(
-            sides.from_the_page < near,
-            "{} dB from the page's",
-            sides.from_the_page
-        );
+        assert!(sides.from_the_page < near, "{} dB from the page's", sides.from_the_page);
     }
 
     /// A Program EQ's two sides differ only by a well-matched unit's tolerance: with its high boost turned up, they
@@ -295,10 +272,6 @@ mod tests {
         let apart = sides.apart;
         assert!(apart > least && apart < most, "{apart} dB apart");
         let near = 0.01;
-        assert!(
-            sides.from_the_page < near,
-            "{} dB from the page's",
-            sides.from_the_page
-        );
+        assert!(sides.from_the_page < near, "{} dB from the page's", sides.from_the_page);
     }
 }

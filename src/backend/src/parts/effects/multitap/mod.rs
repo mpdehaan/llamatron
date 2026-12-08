@@ -156,9 +156,7 @@ pub static TAP1_LEVEL: Setting = Setting {
     ..Setting::new(
         names::TAP1_LEVEL,
         texts::MSG_EFFECT_TAP_LEVEL_LABEL,
-        Control::NarrowPercent {
-            cells: TAP_LEVEL_CELLS,
-        },
+        Control::NarrowPercent { cells: TAP_LEVEL_CELLS },
         Preset::Whole(70),
     )
 };
@@ -168,9 +166,7 @@ pub static TAP2_LEVEL: Setting = Setting {
     ..Setting::new(
         names::TAP2_LEVEL,
         texts::MSG_EFFECT_TAP_LEVEL_LABEL,
-        Control::NarrowPercent {
-            cells: TAP_LEVEL_CELLS,
-        },
+        Control::NarrowPercent { cells: TAP_LEVEL_CELLS },
         Preset::Whole(50),
     )
 };
@@ -180,9 +176,7 @@ pub static TAP3_LEVEL: Setting = Setting {
     ..Setting::new(
         names::TAP3_LEVEL,
         texts::MSG_EFFECT_TAP_LEVEL_LABEL,
-        Control::NarrowPercent {
-            cells: TAP_LEVEL_CELLS,
-        },
+        Control::NarrowPercent { cells: TAP_LEVEL_CELLS },
         Preset::Whole(35),
     )
 };
@@ -192,9 +186,7 @@ pub static TAP4_LEVEL: Setting = Setting {
     ..Setting::new(
         names::TAP4_LEVEL,
         texts::MSG_EFFECT_TAP_LEVEL_LABEL,
-        Control::NarrowPercent {
-            cells: TAP_LEVEL_CELLS,
-        },
+        Control::NarrowPercent { cells: TAP_LEVEL_CELLS },
         Preset::Whole(25),
     )
 };

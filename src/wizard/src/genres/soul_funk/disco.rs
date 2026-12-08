@@ -100,10 +100,8 @@ static PIANO_HALF_AND_PUSH: Way = Way {
 };
 
 /// The retired template's "minor four chord" and "minor with a fall".
-static MINOR_VERSE: [Share<ChordLoop>; 2] = [
-    share(&[I, IV, VII, III], 60.0),
-    share(&[I, VII, VI, V], 40.0),
-];
+static MINOR_VERSE: [Share<ChordLoop>; 2] =
+    [share(&[I, IV, VII, III], 60.0), share(&[I, VII, VI, V], 40.0)];
 
 static MINOR_CHORUS: [Share<ChordLoop>; 2] =
     [share(&[I, VII, VI, V], 60.0), share(&[VI, VII, I, I], 40.0)];
@@ -116,10 +114,8 @@ static MINOR_PRE_CHORUS: [Share<ChordLoop>; 1] = [share(&[VI, VI, VII, VII], 100
 static MAJOR_VERSE: [Share<ChordLoop>; 2] =
     [share(&[I, I, I, I], 60.0), share(TWO_CHORD_VAMP, 40.0)];
 
-static MAJOR_BRIDGE: [Share<ChordLoop>; 2] = [
-    share(&[IV, IV, IV, IV, V, V, V, V], 60.0),
-    share(TWO_CHORD_BRIDGE, 40.0),
-];
+static MAJOR_BRIDGE: [Share<ChordLoop>; 2] =
+    [share(&[IV, IV, IV, IV, V, V, V, V], 60.0), share(TWO_CHORD_BRIDGE, 40.0)];
 
 static HARMONY: [Share<ScaleHarmony>; 2] = [
     share(
@@ -175,10 +171,8 @@ static LONG: [FormSection; 10] = [
 
 static FORMS: [Share<Form>; 2] = [share(&WITH_A_BREAK, 60.0), share(&LONG, 40.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 60.0),
-    share(Arc::OneLongBreakdown, 40.0),
-];
+static ARCS: [Share<Arc>; 2] =
+    [share(Arc::RisingInSteps, 60.0), share(Arc::OneLongBreakdown, 40.0)];
 
 /// The drummer: the hats closed on the beat and open on every offbeat in every state, the style's mark; the kick on
 /// every beat at one loudness (the drumming styles' disco); the clap, then the snare, on two and four; and a tambourine over it at the fullest.
@@ -215,10 +209,7 @@ const DRUMS: DrumStyle = DrumStyle {
             cymbal: Drum::ClosedHat,
             cymbal_beats: &[L, N, N, N, N, N, N, N, P, N, N, N, N, N, N, N],
             others: &[
-                (
-                    Drum::OpenHat,
-                    &[N, N, L, N, N, N, P, N, N, N, L, N, N, N, P, N],
-                ),
+                (Drum::OpenHat, &[N, N, L, N, N, N, P, N, N, N, L, N, N, N, P, N]),
                 (Drum::Tambourine, &[S, S, L, S, S, S, L, S]),
             ],
         },
@@ -232,26 +223,19 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up on the
 /// and, then the template's scratching. The retired soul rhythm player's third level: tight.
 static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(ONE_STRUM),
-        Some(SCRATCH_SPARSE),
-        Some(MUTED_UPBEATS),
-        Some(SCRATCH),
-    ],
+    bars: [Some(ONE_STRUM), Some(SCRATCH_SPARSE), Some(MUTED_UPBEATS), Some(SCRATCH)],
     spread: 6,
     loose_timing: 0,
 };
 
 /// The piano: the chord held and the pushes as written, then short beat chords on every beat at the fullest.
-static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, None, None, Some(AccompanimentStyle::ShortBeatChords)],
-};
+static PIANO_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, None, None, Some(AccompanimentStyle::ShortBeatChords)] };
 
 /// The bass: the root as written, then the octave bass, the low root on the beat and the high root short between
 /// (catalog 34), then the octaves on the offbeats as written.
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, None, Some(AccompanimentStyle::OctaveBass), None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, None, Some(AccompanimentStyle::OctaveBass), None] };
 
 static PLAYERS: [PlayerStyle; 5] = [
     PlayerStyle {
@@ -261,12 +245,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Busy,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [3, 4, 7, 10],
         accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
@@ -293,12 +272,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: HORN_SECTION,
         player_type: PlayerType::LeavesMostOut,
         octave: HORNS_OCTAVE,
-        ways: [
-            None,
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HALVES),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_HALVES), Some(&HIGH_TRIAD_HELD)],
         enters: [6, 6, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -309,12 +283,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HALVES),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_HALVES), Some(&HIGH_TRIAD_HELD)],
         enters: [6, 6, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -361,10 +330,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static DISCO_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: DISCO,
-    tempo: TempoBand {
-        slowest: 112,
-        fastest: 128,
-    },
+    tempo: TempoBand { slowest: 112, fastest: 128 },
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),
@@ -386,10 +352,7 @@ pub static DISCO_PRESETS: Subgenre = Subgenre {
     swing: Swing::Straight,
     solo: SoloStyle::Soul,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
-    riff: Some(RiffStyle {
-        job: Job::Bass,
-        kind: RiffKind::OctaveBass,
-    }),
+    riff: Some(RiffStyle { job: Job::Bass, kind: RiffKind::OctaveBass }),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 4,

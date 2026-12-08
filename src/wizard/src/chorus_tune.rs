@@ -202,10 +202,7 @@ fn line_of(notes: &[TuneNote], line: usize) -> Vec<TuneNote> {
     notes
         .iter()
         .filter(|note| note.start / LINE_TICKS == line)
-        .map(|note| TuneNote {
-            start: note.start - line * LINE_TICKS,
-            ..*note
-        })
+        .map(|note| TuneNote { start: note.start - line * LINE_TICKS, ..*note })
         .collect()
 }
 
@@ -219,11 +216,7 @@ impl ChorusTune {
             return None;
         }
         let times = bars / self.bars;
-        Some(
-            (0..times)
-                .flat_map(|time| self.stated(time, times))
-                .collect(),
-        )
+        Some((0..times).flat_map(|time| self.stated(time, times)).collect())
     }
 
     /// The tune with its notes that would land on a riff's hits moved into the riff's gaps, its hook as well; itself
@@ -267,10 +260,7 @@ impl ChorusTune {
         let mut notes: Vec<TuneNote> = self
             .notes
             .iter()
-            .map(|note| TuneNote {
-                start: note.start + time * self.bars * TICKS_IN_A_BAR,
-                ..*note
-            })
+            .map(|note| TuneNote { start: note.start + time * self.bars * TICKS_IN_A_BAR, ..*note })
             .collect();
         if time + 1 < times && self.bars == CHORUS_TUNE_BARS {
             end(&mut notes, Ending::Half);

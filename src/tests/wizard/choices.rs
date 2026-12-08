@@ -44,11 +44,7 @@ fn made_set(choices: &Choices) -> Setlist {
 /// The spread of a chart's Energy, the loudest section's less the quietest's.
 #[cfg(test)]
 fn spread(chart: &Chart) -> i64 {
-    let energies: Vec<i64> = chart
-        .sections
-        .iter()
-        .map(|section| section.energy)
-        .collect();
+    let energies: Vec<i64> = chart.sections.iter().map(|section| section.energy).collect();
     energies.iter().max().unwrap_or(&0) - energies.iter().min().unwrap_or(&0)
 }
 
@@ -73,12 +69,7 @@ fn assert_scale_is_the_songs(subgenre: &'static Subgenre, scale: ScaleType) {
     let mut choices = Choices::new(subgenre, SEEDS[0]);
     choices.set_scale(Some(scale));
     let chart = Chart::write(&choices);
-    assert_eq!(
-        chart.frame.scale_kind(),
-        scale.file_name(),
-        "{}",
-        subgenre.name
-    );
+    assert_eq!(chart.frame.scale_kind(), scale.file_name(), "{}", subgenre.name);
     let empty = Setlist::empty().expect("an empty set");
     let made = make_song(&empty, &choices, SONG);
     assert!(made.is_ok(), "{} in {}", subgenre.name, scale.file_name());
@@ -95,11 +86,8 @@ fn a_persons_own_form_is_the_songs_scenes() {
     let mut document = Document::new(made_set(&choices), None);
     document.select_song(SONG);
     let grid = document.rendered().expect("the song plays");
-    let lengths: Vec<Rational> = grid
-        .rows
-        .iter()
-        .map(|row| row.length().expect("a length"))
-        .collect();
+    let lengths: Vec<Rational> =
+        grid.rows.iter().map(|row| row.length().expect("a length")).collect();
     let bars = [VERSE_BARS, CHORUS_BARS].map(|bars| Rational::whole(bars as i128));
     assert_eq!(lengths, bars.to_vec());
 }
@@ -114,11 +102,7 @@ fn a_player_left_out_has_no_clip_anywhere() {
     let track = choices.subgenre().players[left_out].track;
     let set = made_set(&choices);
     let song = set.song(SONG).expect("the song");
-    let clips = song
-        .scenes()
-        .iter()
-        .filter(|scene| scene.clip_slot(track).is_some())
-        .count();
+    let clips = song.scenes().iter().filter(|scene| scene.clip_slot(track).is_some()).count();
     assert_eq!(clips, 0);
 }
 
@@ -129,9 +113,7 @@ fn a_musician_setting_a_person_sets_comes_over_the_players_type() {
     if let Some(choice) = choices.player_mut(player) {
         choice.set_touch(GeneratorField::Looseness, Some(Plain::Whole(LOOSE)));
     }
-    let chosen = choices.players()[player]
-        .touch_of(GeneratorField::Looseness)
-        .cloned();
+    let chosen = choices.players()[player].touch_of(GeneratorField::Looseness).cloned();
     assert_eq!(chosen, Some(Plain::Whole(LOOSE)));
     let chart = Chart::write(&choices);
     let played: Vec<&Plain> = chart.band[player]
@@ -163,9 +145,6 @@ fn a_higher_contrast_widens_the_steps_between_sections() {
         low.set_contrast(Some(LOW_CONTRAST));
         let mut high = choices_of(seed);
         high.set_contrast(Some(HIGH_CONTRAST));
-        assert!(
-            spread(&Chart::write(&high)) > spread(&Chart::write(&low)),
-            "seed {seed}"
-        );
+        assert!(spread(&Chart::write(&high)) > spread(&Chart::write(&low)), "seed {seed}");
     }
 }

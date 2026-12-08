@@ -78,16 +78,9 @@ pub fn written_verse_tune(
     let request = ChorusRequest::new(frame.chords, &writer, frame.plan);
     let mut notes = written_chorus(&request, generator);
     endings_under(&mut notes, frame.plan, ceiling);
-    let handing = HandOff {
-        chorus,
-        arrival: frame.arrival,
-        ceiling,
-    };
+    let handing = HandOff { chorus, arrival: frame.arrival, ceiling };
     handing.applied(&mut notes);
-    VerseTune {
-        plan: frame.plan,
-        notes,
-    }
+    VerseTune { plan: frame.plan, notes }
 }
 
 /// The chorus's writer as it writes the verse under a ceiling, on the verse's busier rhythm.
@@ -122,10 +115,7 @@ fn verse_rhythm(hook: &[TuneNote], chorus_notes: usize, busier_by: f64) -> Rhyth
         rhythm = split_long(&rhythm);
     }
     if rhythm.first().is_some_and(|(start, _)| *start == 0) {
-        rhythm[0] = (
-            TICKS_IN_AN_EIGHTH,
-            rhythm[0].1.saturating_sub(TICKS_IN_AN_EIGHTH).max(1),
-        );
+        rhythm[0] = (TICKS_IN_AN_EIGHTH, rhythm[0].1.saturating_sub(TICKS_IN_AN_EIGHTH).max(1));
     }
     rhythm
 }
@@ -183,9 +173,7 @@ impl HandOff<'_> {
 /// or under it, so that the verse never reaches into the chorus's register.
 fn endings_under(notes: &mut [TuneNote], plan: LinePlan, ceiling: i64) {
     for (line, planned) in plan.lines().iter().enumerate() {
-        let lines_last = notes
-            .iter()
-            .rposition(|note| note.start / LINE_TICKS == line);
+        let lines_last = notes.iter().rposition(|note| note.start / LINE_TICKS == line);
         let Some(last) = lines_last.and_then(|place| notes.get_mut(place)) else {
             continue;
         };
@@ -207,10 +195,7 @@ fn highest_of(degrees: &[i64], ceiling: i64) -> i64 {
 /// the verse's ceiling, so that the verse never reaches into the chorus's register.
 fn ended_half(notes: &mut [TuneNote], ceiling: i64) {
     let last_line = LINES - 1;
-    let Some(from) = notes
-        .iter()
-        .position(|note| note.start / LINE_TICKS == last_line)
-    else {
+    let Some(from) = notes.iter().position(|note| note.start / LINE_TICKS == last_line) else {
         return;
     };
     end(&mut notes[from..], Ending::Half);
@@ -237,13 +222,7 @@ impl VerseWriter<'_> {
         if over <= 0 {
             return notes;
         }
-        notes
-            .into_iter()
-            .map(|note| TuneNote {
-                step: note.step - over,
-                ..note
-            })
-            .collect()
+        notes.into_iter().map(|note| TuneNote { step: note.step - over, ..note }).collect()
     }
 
     /// The verse's opening line as its thread shapes it.
@@ -259,11 +238,7 @@ impl VerseWriter<'_> {
 impl Writer for VerseWriter<'_> {
     fn hook(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
         let from = self.ceiling - A_THIRD;
-        let line = NewNotes {
-            rhythm: &self.rhythm,
-            from,
-            chords,
-        };
+        let line = NewNotes { rhythm: &self.rhythm, from, chords };
         let written = self.inner.notes_on(&line, generator);
         self.lowered(self.threaded(written))
     }
@@ -275,17 +250,10 @@ impl Writer for VerseWriter<'_> {
         generator: &mut MersenneTwister,
     ) -> Vec<TuneNote> {
         let from = hook.last().map_or(self.ceiling, |note| note.step);
-        let line = NewNotes {
-            rhythm: &self.rhythm,
-            from,
-            chords,
-        };
+        let line = NewNotes { rhythm: &self.rhythm, from, chords };
         let answer = self.inner.notes_on(&line, generator);
-        let answer = if self.thread == Thread::RhythmEcho {
-            echoed(&answer, self.hook)
-        } else {
-            answer
-        };
+        let answer =
+            if self.thread == Thread::RhythmEcho { echoed(&answer, self.hook) } else { answer };
         self.lowered(answer)
     }
 
@@ -308,21 +276,13 @@ fn turned_over(line: &[TuneNote], hook: &[TuneNote]) -> Vec<TuneNote> {
     if rises != line_rises {
         return line.to_vec();
     }
-    line.iter()
-        .map(|note| TuneNote {
-            step: 2 * first - note.step,
-            ..*note
-        })
-        .collect()
+    line.iter().map(|note| TuneNote { step: 2 * first - note.step, ..*note }).collect()
 }
 
 /// The hook's first bar on fewer notes, every other one, a third lower.
 fn thinner(hook: &[TuneNote]) -> Vec<TuneNote> {
-    let first_bar: Vec<TuneNote> = hook
-        .iter()
-        .filter(|note| note.start < TICKS_IN_A_BAR)
-        .copied()
-        .collect();
+    let first_bar: Vec<TuneNote> =
+        hook.iter().filter(|note| note.start < TICKS_IN_A_BAR).copied().collect();
     let mut kept: Vec<TuneNote> = first_bar.iter().step_by(EVERY_OTHER).copied().collect();
     for (place, note) in kept.iter_mut().enumerate() {
         let next = first_bar
@@ -338,20 +298,16 @@ fn thinner(hook: &[TuneNote]) -> Vec<TuneNote> {
 
 /// An answer whose second bar takes the hook's first bar's rhythm, once, on the answer's own notes.
 fn echoed(answer: &[TuneNote], hook: &[TuneNote]) -> Vec<TuneNote> {
-    let head: Vec<TuneNote> = answer
-        .iter()
-        .filter(|note| note.start < TICKS_IN_A_BAR)
-        .copied()
-        .collect();
+    let head: Vec<TuneNote> =
+        answer.iter().filter(|note| note.start < TICKS_IN_A_BAR).copied().collect();
     let steps: Vec<i64> = answer.iter().map(|note| note.step).collect();
-    let echo = hook
-        .iter()
-        .filter(|note| note.start < TICKS_IN_A_BAR)
-        .enumerate()
-        .map(|(place, note)| TuneNote {
-            start: note.start + TICKS_IN_A_BAR,
-            length: note.length,
-            step: steps.get(place).copied().unwrap_or(note.step) - A_THIRD,
+    let echo =
+        hook.iter().filter(|note| note.start < TICKS_IN_A_BAR).enumerate().map(|(place, note)| {
+            TuneNote {
+                start: note.start + TICKS_IN_A_BAR,
+                length: note.length,
+                step: steps.get(place).copied().unwrap_or(note.step) - A_THIRD,
+            }
         });
     head.into_iter().chain(echo).collect()
 }
@@ -360,10 +316,7 @@ impl VerseTune {
     /// The tune with the notes a person wrote by hand in place of the wizard's, where there are any.
     pub fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> VerseTune {
         match by_hand {
-            Some(notes) => VerseTune {
-                notes: notes.to_vec(),
-                ..self
-            },
+            Some(notes) => VerseTune { notes: notes.to_vec(), ..self },
             None => self,
         }
     }

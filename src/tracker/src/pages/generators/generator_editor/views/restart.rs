@@ -46,9 +46,6 @@ impl View for RestartView {
             return None;
         };
         let is_first = chosen == RESTARTS[0];
-        Some((
-            GeneratorField::Restart,
-            (!is_first).then(|| Data::text(chosen)),
-        ))
+        Some((GeneratorField::Restart, (!is_first).then(|| Data::text(chosen))))
     }
 }

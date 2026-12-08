@@ -77,24 +77,14 @@ impl MatrixChoices {
         if let Some(number) = modulators::slot_read(name) {
             let held = self.slot_types.get(number.checked_sub(1)?)?;
             let slot = named(synths::MSG_LFO_LABEL, &[(fill::NUMBER, number.into())]);
-            return Some(SlotType {
-                slot,
-                kind: held.as_str(),
-            });
+            return Some(SlotType { slot, kind: held.as_str() });
         }
         let (part, held) = self.envelope_types.iter().find(|(part, _)| *part == name)?;
-        Some(SlotType {
-            slot: named_in(labels::MSG_MATRIX_SOURCE_NAMES, part),
-            kind: (*held)?,
-        })
+        Some(SlotType { slot: named_in(labels::MSG_MATRIX_SOURCE_NAMES, part), kind: (*held)? })
     }
 
     pub(super) fn picker_names(&self, choices: &[&str], shown: &[String]) -> Vec<String> {
-        choices
-            .iter()
-            .zip(shown)
-            .map(|(choice, name)| self.picker_name(choice, name))
-            .collect()
+        choices.iter().zip(shown).map(|(choice, name)| self.picker_name(choice, name)).collect()
     }
 
     fn picker_name(&self, choice: &str, shown: &str) -> String {
@@ -106,10 +96,7 @@ impl MatrixChoices {
         };
         let mut name = named(
             synths::MSG_MATRIX_CHOICE_WITH_TYPE,
-            &[
-                (fill::NAME, read.slot.as_str().into()),
-                (fill::KIND, read.kind.into()),
-            ],
+            &[(fill::NAME, read.slot.as_str().into()), (fill::KIND, read.kind.into())],
         );
         name.push_str(rest);
         name
@@ -122,9 +109,7 @@ struct SlotType<'a> {
 }
 
 fn slot_types(sound: &Sound) -> Vec<String> {
-    (1..=LFO_COUNT as usize)
-        .map(|number| slot_type(sound, number))
-        .collect()
+    (1..=LFO_COUNT as usize).map(|number| slot_type(sound, number)).collect()
 }
 
 fn slot_type(sound: &Sound, number: usize) -> String {
@@ -134,32 +119,19 @@ fn slot_type(sound: &Sound, number: usize) -> String {
 }
 
 fn envelope_types(sound: &Sound) -> Vec<(&'static str, Option<&'static str>)> {
-    ENVELOPE_PARTS
-        .iter()
-        .map(|part| (*part, envelope_type(sound, part)))
-        .collect()
+    ENVELOPE_PARTS.iter().map(|part| (*part, envelope_type(sound, part))).collect()
 }
 
 fn envelope_type(sound: &Sound, part: &str) -> Option<&'static str> {
     let held = sound.part_type(part);
-    let entry = envelopes::REGISTRY
-        .iter()
-        .find(|entry| entry.name == held)?;
+    let entry = envelopes::REGISTRY.iter().find(|entry| entry.name == held)?;
     entry.part.map(|part| part.shown_name)
 }
 
 fn every_static(offers: llamatron_backend::parts::Offers) -> Vec<&'static str> {
-    offers
-        .sources
-        .iter()
-        .chain(offers.destinations)
-        .copied()
-        .collect()
+    offers.sources.iter().chain(offers.destinations).copied().collect()
 }
 
 fn every_name(offers: llamatron_backend::parts::Offers) -> Vec<String> {
-    every_static(offers)
-        .into_iter()
-        .map(str::to_string)
-        .collect()
+    every_static(offers).into_iter().map(str::to_string).collect()
 }

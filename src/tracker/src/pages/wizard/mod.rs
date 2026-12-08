@@ -72,9 +72,7 @@ pub struct SongWizard {
 impl SongWizard {
     fn starting_in(app: &App) -> SongWizard {
         let state = WizardState::starting_in(app.document.setlist());
-        SongWizard {
-            state: Rc::new(RefCell::new(state)),
-        }
+        SongWizard { state: Rc::new(RefCell::new(state)) }
     }
 
     fn song_name(&self, app: &App) -> String {
@@ -110,10 +108,7 @@ impl Identity for SongWizard {
 
     fn caption(&self, app: &App) -> Option<String> {
         let name = self.song_name(app);
-        Some(named(
-            labels::MSG_WIZARD_CAPTION,
-            &[(fill::NAME, name.as_str().into())],
-        ))
+        Some(named(labels::MSG_WIZARD_CAPTION, &[(fill::NAME, name.as_str().into())]))
     }
 
     fn theme(&self) -> Option<Color> {
@@ -127,17 +122,10 @@ fn foot_keys(has_before: bool, has_after: bool) -> Vec<KeyItem> {
     let turn = KeyItem::of(&Keys::CLASS, &Keys::TAB_PAGES);
     let mut keys = Vec::new();
     if has_before {
-        keys.push(
-            turn.clone()
-                .named(KeyName::PAGE_UP)
-                .saying(labels::MSG_WIZARD_BACK),
-        );
+        keys.push(turn.clone().named(KeyName::PAGE_UP).saying(labels::MSG_WIZARD_BACK));
     }
     if has_after {
-        keys.push(
-            turn.named(KeyName::PAGE_DOWN)
-                .saying(labels::MSG_WIZARD_NEXT),
-        );
+        keys.push(turn.named(KeyName::PAGE_DOWN).saying(labels::MSG_WIZARD_NEXT));
     }
     keys
 }
@@ -173,24 +161,11 @@ impl Form for SongWizard {
             drawn_scale: drawn_scale.frame.scale,
             name: &name,
         };
-        let form = FormView {
-            state: &self.state,
-            chart: &chart,
-        };
-        let band = BandView {
-            state: &self.state,
-            chart: &chart,
-        };
-        let composition = CompositionView {
-            state: &self.state,
-            chart: &chart,
-            drawn: &drawn_composition,
-        };
-        let apply = ApplyView {
-            state: &self.state,
-            chart: &chart,
-            name: &name,
-        };
+        let form = FormView { state: &self.state, chart: &chart };
+        let band = BandView { state: &self.state, chart: &chart };
+        let composition =
+            CompositionView { state: &self.state, chart: &chart, drawn: &drawn_composition };
+        let apply = ApplyView { state: &self.state, chart: &chart, name: &name };
         let tabs = vec![
             genre_tab(&genre),
             form_tab(app, &form),
@@ -209,25 +184,14 @@ impl Form for SongWizard {
             tabs: with_feet(tabs),
         })];
         let buttons = heard.map(|part| listen_buttons(app, &self.state, part));
-        nodes.extend(
-            buttons
-                .into_iter()
-                .flatten()
-                .map(|button| Node::Field(Box::new(button))),
-        );
+        nodes.extend(buttons.into_iter().flatten().map(|button| Node::Field(Box::new(button))));
         nodes
     }
 
     /// Asks for the song's name, which the page keeps until Apply.
     fn rename(&self, app: &mut App) -> Option<()> {
         let name = self.song_name(app);
-        let taken = app
-            .document
-            .setlist()
-            .song_names()
-            .into_iter()
-            .map(str::to_string)
-            .collect();
+        let taken = app.document.setlist().song_names().into_iter().map(str::to_string).collect();
         let state = self.state.clone();
         let rename = SongRename {
             prompt: messages::MSG_RENAME_SONG_PROMPT,
@@ -298,12 +262,7 @@ fn copy(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
         return;
     };
     page.state.borrow_mut().copy_section(place);
-    say_about_section(
-        app,
-        &page.state,
-        messages::MSG_WIZARD_SECTION_COPIED,
-        place + 1,
-    );
+    say_about_section(app, &page.state, messages::MSG_WIZARD_SECTION_COPIED, place + 1);
 }
 
 /// Asks before deleting a section, and refuses in a dialog to delete the song's only section.
@@ -322,36 +281,24 @@ fn delete(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
         return;
     };
     let name = section_name(&chart.sections, section);
-    let what = named(
-        messages::MSG_WIZARD_SECTION_WHAT,
-        &[(fill::NAME, name.as_str().into())],
-    );
-    let question = named(
-        messages::MSG_DELETE_QUESTION,
-        &[(fill::WHAT, what.as_str().into())],
-    );
+    let what = named(messages::MSG_WIZARD_SECTION_WHAT, &[(fill::NAME, name.as_str().into())]);
+    let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let state = page.state.clone();
-    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::Yes, TitleKind::Delete).then(
-        Box::new(move |app: &mut App, _: &Answer| delete_section(app, &state, place, &name)),
-    );
+    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::Yes, TitleKind::Delete)
+        .then(Box::new(move |app: &mut App, _: &Answer| delete_section(app, &state, place, &name)));
     app.show_dialog(Box::new(confirm));
 }
 
 fn delete_section(app: &mut App, state: &SharedState, place: usize, name: &str) {
     state.borrow_mut().delete_section(place);
-    app.say(&named(
-        messages::MSG_WIZARD_SECTION_DELETED,
-        &[(fill::NAME, name.into())],
-    ));
+    app.say(&named(messages::MSG_WIZARD_SECTION_DELETED, &[(fill::NAME, name.into())]));
 }
 
 fn pick_up(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
     let (Some(place), Some(row)) = (press.row.and_then(Field::list_index), press.row) else {
         return;
     };
-    page.state
-        .borrow_mut()
-        .pick_up(place, |mode| mode.pick_up(app, row.value()));
+    page.state.borrow_mut().pick_up(place, |mode| mode.pick_up(app, row.value()));
 }
 
 fn carry(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
@@ -371,34 +318,10 @@ fn put_down(page: &mut SongWizard, _app: &mut App, _press: &FormKeyPress<'_>) {
 }
 
 static KEY_ENTRIES: &[FormKeyEntry<SongWizard>] = &[
-    FormKeyEntry {
-        binding: &Keys::CARRY,
-        when: is_carrying,
-        action: carry,
-    },
-    FormKeyEntry {
-        binding: &Keys::DROP,
-        when: is_carrying,
-        action: put_down,
-    },
-    FormKeyEntry {
-        binding: &Keys::ADD,
-        when: on_form_tree,
-        action: add,
-    },
-    FormKeyEntry {
-        binding: &Keys::COPY,
-        when: on_section,
-        action: copy,
-    },
-    FormKeyEntry {
-        binding: &Keys::DELETE,
-        when: on_section,
-        action: delete,
-    },
-    FormKeyEntry {
-        binding: &Keys::MOVE,
-        when: on_section,
-        action: pick_up,
-    },
+    FormKeyEntry { binding: &Keys::CARRY, when: is_carrying, action: carry },
+    FormKeyEntry { binding: &Keys::DROP, when: is_carrying, action: put_down },
+    FormKeyEntry { binding: &Keys::ADD, when: on_form_tree, action: add },
+    FormKeyEntry { binding: &Keys::COPY, when: on_section, action: copy },
+    FormKeyEntry { binding: &Keys::DELETE, when: on_section, action: delete },
+    FormKeyEntry { binding: &Keys::MOVE, when: on_section, action: pick_up },
 ];

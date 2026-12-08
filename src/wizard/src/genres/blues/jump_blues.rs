@@ -100,15 +100,10 @@ static TWO_SOLOS_TOGETHER: [FormSection; 8] = [
     section(Part::Ending, 2),
 ];
 
-static FORMS: [Share<Form>; 2] = [
-    share(&TWO_PAIRS_OF_SOLOS, 55.0),
-    share(&TWO_SOLOS_TOGETHER, 45.0),
-];
+static FORMS: [Share<Form>; 2] =
+    [share(&TWO_PAIRS_OF_SOLOS, 55.0), share(&TWO_SOLOS_TOGETHER, 45.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 60.0),
-    share(Arc::LoudChoruses, 40.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::LoudChoruses, 40.0)];
 
 /// The drummer: the template's swing ride over a feathered kick, then the snare on two and four, then the snare
 /// harder with the kick firm, then the hats half open in place of the ride.
@@ -156,12 +151,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The bass: the two-feel while light, then a walking line into each next root, then the walk down and the boogie as
 /// written (catalog: walking, 29).
 static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [
-        Some(AccompanimentStyle::TwoFeel),
-        Some(AccompanimentStyle::WalkingBass),
-        None,
-        None,
-    ],
+    styles: [Some(AccompanimentStyle::TwoFeel), Some(AccompanimentStyle::WalkingBass), None, None],
 };
 
 static PLAYERS: [PlayerStyle; 3] = [
@@ -188,12 +178,7 @@ static PLAYERS: [PlayerStyle; 3] = [
         musician: ANSWERING_PLAYER,
         player_type: PlayerType::ShowsOff,
         octave: LEAD_OCTAVE,
-        ways: [
-            None,
-            Some(&ANSWER_AT_THE_END),
-            Some(&ANSWER_FALLING),
-            Some(&ANSWER_RISING),
-        ],
+        ways: [None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_FALLING), Some(&ANSWER_RISING)],
         enters: [1, 3, 6, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -204,12 +189,7 @@ static PLAYERS: [PlayerStyle; 3] = [
         musician: BASSIST,
         player_type: PlayerType::Anchors,
         octave: BASS_OCTAVE,
-        ways: [
-            Some(&ROOT_HELD),
-            Some(&ROOT_HELD),
-            Some(&WALKING_DOWN),
-            Some(&BOOGIE_UP_AND_BACK),
-        ],
+        ways: [Some(&ROOT_HELD), Some(&ROOT_HELD), Some(&WALKING_DOWN), Some(&BOOGIE_UP_AND_BACK)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
@@ -226,10 +206,8 @@ static CHORUS_PLANS: [Share<LinePlan>; 1] =
 static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
-static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] = [
-    share(TwelveBarForm::RiffChorus, 60.0),
-    share(TwelveBarForm::StopTimeRefrain, 40.0),
-];
+static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] =
+    [share(TwelveBarForm::RiffChorus, 60.0), share(TwelveBarForm::StopTimeRefrain, 40.0)];
 
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
@@ -237,10 +215,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: JUMP_BLUES,
-    tempo: TempoBand {
-        slowest: 160,
-        fastest: 180,
-    },
+    tempo: TempoBand { slowest: 160, fastest: 180 },
     keys: Shares::new(&HORN_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

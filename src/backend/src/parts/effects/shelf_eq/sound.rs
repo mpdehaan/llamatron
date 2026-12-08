@@ -225,9 +225,7 @@ impl ShelfEq {
     }
 
     fn level_of(&self, settings: &ShelfSettings) -> ShelfLevel {
-        let hertz = settings
-            .steps
-            .hertz_at(self.knobs.place(settings.frequency));
+        let hertz = settings.steps.hertz_at(self.knobs.place(settings.frequency));
         ShelfLevel {
             decibels: decibels_at(self.knobs.place(settings.gain)),
             hertz: self.side.spread(hertz, CORNER_SPREAD),

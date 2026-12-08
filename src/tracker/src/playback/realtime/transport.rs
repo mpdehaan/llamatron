@@ -64,9 +64,7 @@ pub fn step_sounding(
     if order.is_empty() || step_seconds <= 0.0 {
         return None;
     }
-    order
-        .get((elapsed / step_seconds) as usize % order.len())
-        .copied()
+    order.get((elapsed / step_seconds) as usize % order.len()).copied()
 }
 
 /// The tracker's side of real-time playback: the sender while open, the player while something has played, and the
@@ -106,10 +104,7 @@ impl Transport {
     pub fn refusal(&self, app: &App) -> Option<Refusal> {
         let document = &app.document;
         let cannot = |line: String| {
-            Some(Refusal {
-                title: errors::ERR_CANT_PLAY_TITLE.to_string(),
-                lines: vec![line],
-            })
+            Some(Refusal { title: errors::ERR_CANT_PLAY_TITLE.to_string(), lines: vec![line] })
         };
         if !document.song().plays_in_real_time() {
             return Some(Refusal {
@@ -139,19 +134,14 @@ impl Transport {
                     .collect(),
             });
         }
-        if routes(document)
-            .iter()
-            .any(|(_, route)| route.port.starts_with(FLUIDSYNTH_PORT_PREFIX))
+        if routes(document).iter().any(|(_, route)| route.port.starts_with(FLUIDSYNTH_PORT_PREFIX))
             && !fluidsynth_installed()
         {
             return cannot(errors::ERR_FLUIDSYNTH_NOT_INSTALLED.to_string());
         }
         let lines = loop_error_lines(app);
         if !lines.is_empty() {
-            return Some(Refusal {
-                title: errors::ERR_LOOP_SCENES_TITLE.to_string(),
-                lines,
-            });
+            return Some(Refusal { title: errors::ERR_LOOP_SCENES_TITLE.to_string(), lines });
         }
         None
     }
@@ -250,10 +240,7 @@ impl Transport {
         devices.dedup();
         let said = named(
             messages::MSG_SILENCED,
-            &[
-                (fill::CHANNELS, channels.len().into()),
-                (fill::DEVICES, devices.len().into()),
-            ],
+            &[(fill::CHANNELS, channels.len().into()), (fill::DEVICES, devices.len().into())],
         );
         if let Some(sender) = self.sender.as_mut() {
             sender.silence(&channels);
@@ -265,10 +252,7 @@ impl Transport {
     /// let go, so that playing again starts them afresh. True once, for the dialog that says so.
     pub fn take_ended(&mut self) -> bool {
         let ended = self.player.is_some()
-            && self
-                .sender
-                .as_ref()
-                .is_some_and(|sender| !sender.is_running());
+            && self.sender.as_ref().is_some_and(|sender| !sender.is_running());
         if ended {
             self.sender = None;
             self.player = None;
@@ -404,9 +388,7 @@ impl Transport {
     /// Whether the sender is open on every port the routes play through, so that an edit through them can be heard
     /// without launching again.
     pub fn is_open_for(&self, routes: &[(String, Route)]) -> bool {
-        routes
-            .iter()
-            .all(|(_, route)| self.ports.iter().any(|port| port.name == route.port))
+        routes.iter().all(|(_, route)| self.ports.iter().any(|port| port.name == route.port))
     }
 
     /// Whether a listening page's preview plays.
@@ -415,23 +397,19 @@ impl Transport {
     }
 
     pub fn is_playing(&self) -> bool {
-        self.asking(|player, now| player.is_playing(now))
-            .unwrap_or(false)
+        self.asking(|player, now| player.is_playing(now)).unwrap_or(false)
     }
 
     pub fn playing_scenes(&self) -> Vec<usize> {
-        self.asking(|player, now| player.playing_scenes(now))
-            .unwrap_or_default()
+        self.asking(|player, now| player.playing_scenes(now)).unwrap_or_default()
     }
 
     pub fn is_clip_playing(&self, index: usize, track: &str) -> bool {
-        self.asking(|player, now| player.is_clip_playing(now, index, track))
-            .unwrap_or(false)
+        self.asking(|player, now| player.is_clip_playing(now, index, track)).unwrap_or(false)
     }
 
     pub fn is_track_sounding(&self, track: &str) -> bool {
-        self.asking(|player, now| player.is_track_sounding(now, track))
-            .unwrap_or(false)
+        self.asking(|player, now| player.is_track_sounding(now, track)).unwrap_or(false)
     }
 
     /// Where every draw stands in what plays now, for the Draws page's lights, or None while nothing plays.
@@ -440,13 +418,11 @@ impl Transport {
     }
 
     pub fn scene_elapsed(&self, index: usize) -> Option<f64> {
-        self.asking(|player, now| player.scene_elapsed(now, index))
-            .flatten()
+        self.asking(|player, now| player.scene_elapsed(now, index)).flatten()
     }
 
     pub fn clip_elapsed(&self, index: usize, track: &str) -> Option<f64> {
-        self.asking(|player, now| player.clip_elapsed(now, index, track))
-            .flatten()
+        self.asking(|player, now| player.clip_elapsed(now, index, track)).flatten()
     }
 
     /// The step of a pattern that sounds now, for the pattern editor's read head: the step of the first playing clip that
@@ -493,13 +469,11 @@ impl Transport {
     }
 
     pub fn repeats_left(&self, index: usize, track: &str) -> Option<i64> {
-        self.asking(|player, now| player.repeats_left(now, index, track))
-            .flatten()
+        self.asking(|player, now| player.repeats_left(now, index, track)).flatten()
     }
 
     pub fn song_position(&self) -> Option<f64> {
-        self.asking(|player, now| player.song_position(now))
-            .flatten()
+        self.asking(|player, now| player.song_position(now)).flatten()
     }
 
     /// Where the song is and how long it is while it plays, such as ▶ 0:22 / 3:00, or None while it doesn't.
@@ -509,10 +483,7 @@ impl Transport {
         let total = crate::page_core::page::clock(self.song_seconds());
         let shown = named(
             marks::MSG_PLAYING_CLOCK,
-            &[
-                (fill::AT, at.as_str().into()),
-                (fill::TOTAL, total.as_str().into()),
-            ],
+            &[(fill::AT, at.as_str().into()), (fill::TOTAL, total.as_str().into())],
         );
         // The synths' load follows the clock, and the dropouts once there are any.
         let Some((busy, dropouts)) = self.sender.as_ref().and_then(BackendSender::synth_load)
@@ -531,10 +502,7 @@ impl Transport {
                 ],
             ));
         }
-        Some(named(
-            marks::MSG_SYNTH_LOAD,
-            &[(fill::CLOCK, clock), (fill::PERCENT, percent.into())],
-        ))
+        Some(named(marks::MSG_SYNTH_LOAD, &[(fill::CLOCK, clock), (fill::PERCENT, percent.into())]))
     }
 
     /// The clock's time now and what the visualizer hears since an earlier time: each note that started since then or
@@ -577,22 +545,12 @@ impl Transport {
             .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
             .unwrap_or(REFERENCE_SECONDS_PER_BEAT);
         let beats = player.song_position(now).unwrap_or(0.0) / seconds_per_beat;
-        (
-            Some(now),
-            FrameInput {
-                notes,
-                seconds_per_beat,
-                beats,
-                names,
-            },
-        )
+        (Some(now), FrameInput { notes, seconds_per_beat, beats, names })
     }
 
     /// How long the song playing lasts, in seconds.
     pub fn song_seconds(&self) -> Option<f64> {
-        self.player
-            .as_ref()
-            .map(|player| player.score().song_seconds())
+        self.player.as_ref().map(|player| player.score().song_seconds())
     }
 
     /// An answer the player gives on the sender's clock, or None while nothing has played.
@@ -619,10 +577,7 @@ impl Transport {
             }
         }
         ports.sort_by(|a, b| a.name.cmp(&b.name));
-        if self
-            .sender
-            .as_ref()
-            .is_none_or(|sender| !sender.is_running())
+        if self.sender.as_ref().is_none_or(|sender| !sender.is_running())
             || ports.iter().any(|port| !self.ports.contains(port))
         {
             if let Some(mut sender) = self.sender.take() {
@@ -678,17 +633,9 @@ pub fn opened_port(name: &str) -> OpenedPort {
         };
     }
     if name.starts_with(FLUIDSYNTH_PORT_PREFIX) {
-        return OpenedPort {
-            name: name.to_string(),
-            kind: wire::FLUIDSYNTH,
-            group: 0,
-        };
+        return OpenedPort { name: name.to_string(), kind: wire::FLUIDSYNTH, group: 0 };
     }
-    OpenedPort {
-        name: name.to_string(),
-        kind: wire::MIDI,
-        group: 0,
-    }
+    OpenedPort { name: name.to_string(), kind: wire::MIDI, group: 0 }
 }
 
 /// FluidSynth's port, named after this process.
@@ -704,10 +651,7 @@ pub fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrume
 
 /// The device an instrument plays through, where it has one.
 pub fn device_of(instrument: &Instrument) -> Option<String> {
-    instrument
-        .played_device()
-        .filter(|device| !device.is_empty())
-        .map(str::to_string)
+    instrument.played_device().filter(|device| !device.is_empty()).map(str::to_string)
 }
 
 pub fn is_built_in(instrument: &Instrument) -> bool {
@@ -775,9 +719,7 @@ pub fn routes(document: &Document) -> Vec<(String, Route)> {
     }
     let mut routes = Vec::new();
     for (track, held) in &midi {
-        let early = held
-            .latency()
-            .map_or(0.0, |latency| latency as f64 / MILLISECONDS_A_SECOND);
+        let early = held.latency().map_or(0.0, |latency| latency as f64 / MILLISECONDS_A_SECOND);
         let device = device_of(held).unwrap_or_default();
         if device != FLUIDSYNTH_DEVICE {
             routes.push((track.clone(), device_route(held, device, early)));
@@ -819,26 +761,14 @@ pub fn fluid_channels(song: &Song, routes: &[(String, Route)]) -> FluidChannels 
 /// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.
 fn device_route(held: &Instrument, device: String, early: f64) -> Route {
     let channel = held.channel().unwrap_or(1) - MIN_CHANNEL;
-    Route {
-        port: device,
-        channel,
-        program: None,
-        pan: None,
-        keyswitches: true,
-        sound: None,
-        early,
-    }
+    Route { port: device, channel, program: None, pan: None, keyswitches: true, sound: None, early }
 }
 
 /// The route a track takes through FluidSynth: the channel given it, its instrument's sound as the program unless it is
 /// a drum track, and its pan.
 fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> Route {
     let sound = held.gm_sound();
-    let program = if drum {
-        None
-    } else {
-        sound.map(|sound| sound - MIN_GM_SOUND)
-    };
+    let program = if drum { None } else { sound.map(|sound| sound - MIN_GM_SOUND) };
     Route {
         port: fluidsynth_port(),
         channel,
@@ -874,10 +804,7 @@ fn sounds(document: &Document, routes: &[(String, Route)]) -> Vec<((String, i64)
             continue;
         };
         let key = (route.port.clone(), route.channel);
-        if !found
-            .iter()
-            .any(|(held_key, _): &((String, i64), Data)| *held_key == key)
-        {
+        if !found.iter().any(|(held_key, _): &((String, i64), Data)| *held_key == key) {
             found.push((key, synth_spec(&Sound::of(held), drums_from)));
         }
     }
@@ -925,9 +852,7 @@ fn scene_after_edit(
         return Some(old);
     }
     let name = old_scenes.get(old)?.as_ref()?;
-    new_scenes
-        .iter()
-        .position(|found| found.as_ref() == Some(name))
+    new_scenes.iter().position(|found| found.as_ref() == Some(name))
 }
 
 /// What a track that played is named after an edit: its own name while a track has it, else the name of the track in its
@@ -951,9 +876,7 @@ fn program_changes(old: &[(String, Route)], new: &[(String, Route)], seconds: f6
         let Some(program) = route.program else {
             continue;
         };
-        let unchanged = old
-            .iter()
-            .any(|(name, held)| name == track && held == route);
+        let unchanged = old.iter().any(|(name, held)| name == track && held == route);
         if unchanged {
             continue;
         }
@@ -965,11 +888,7 @@ fn program_changes(old: &[(String, Route)], new: &[(String, Route)], seconds: f6
             kind: PROGRAM_CHANGE,
             number: program,
             value: 0,
-            tag: ClipTag {
-                scene: EDIT_SCENE,
-                track: track.clone(),
-                play: 0,
-            },
+            tag: ClipTag { scene: EDIT_SCENE, track: track.clone(), play: 0 },
             switch: false,
         });
     }
@@ -1014,10 +933,8 @@ mod tests {
             sound: None,
             early: 0.0,
         };
-        let transport = Transport {
-            ports: vec![opened_port(&built_in.port)],
-            ..Transport::default()
-        };
+        let transport =
+            Transport { ports: vec![opened_port(&built_in.port)], ..Transport::default() };
         assert!(transport.is_open_for(&[(track.clone(), built_in)]));
         assert!(!transport.is_open_for(&[(track, fluid)]));
     }
@@ -1054,12 +971,7 @@ mod tests {
             Some(first_backward)
         );
         assert_eq!(
-            step_sounding(
-                a_step_in(0.0),
-                step_seconds,
-                steps,
-                file_format::Direction::RANDOM
-            ),
+            step_sounding(a_step_in(0.0), step_seconds, steps, file_format::Direction::RANDOM),
             None
         );
     }

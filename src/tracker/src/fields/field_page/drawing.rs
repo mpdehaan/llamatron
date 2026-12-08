@@ -59,10 +59,7 @@ struct SettingsDrawing<'a> {
 
 impl<F: Form> FieldPage<F> {
     fn draw_options<'a>(&self, open: &'a dyn Fn(&Field) -> bool) -> DrawOptions<'a> {
-        DrawOptions {
-            cell: self.state.cell,
-            open,
-        }
+        DrawOptions { cell: self.state.cell, open }
     }
 
     pub(super) fn box_layout(&self, app: &App, visible: &VisibleFields) -> TabLayout {
@@ -71,11 +68,7 @@ impl<F: Form> FieldPage<F> {
         };
         let open = |field: &Field| Self::is_open(app, field);
         let tab = &tab_box.tabs[visible.chosen];
-        TabLayout::new(field_positions(
-            &self.draw_options(&open),
-            tab,
-            self.state.box_width,
-        ))
+        TabLayout::new(field_positions(&self.draw_options(&open), tab, self.state.box_width))
     }
 
     /// The room the labels take with the gap after them: the widest label of the fields shown, or of every field the
@@ -87,12 +80,7 @@ impl<F: Form> FieldPage<F> {
             .map(|field| field.display_label())
             .collect();
         labels.extend(every_label.iter().cloned());
-        labels
-            .iter()
-            .map(|label| cell_width(label))
-            .max()
-            .unwrap_or(0)
-            + LABEL_GAP
+        labels.iter().map(|label| cell_width(label)).max().unwrap_or(0) + LABEL_GAP
     }
 
     /// If the page is too tall and has a tab box, the box is made shorter, so that its bottom edge
@@ -116,10 +104,7 @@ impl<F: Form> FieldPage<F> {
         let cursor = self.cursor_place(&visible);
         let open = |field: &Field| Self::is_open(app, field);
         let draw_options = self.draw_options(&open);
-        let mut form = FormLines {
-            lines: vec![Text::default()],
-            ..FormLines::default()
-        };
+        let mut form = FormLines { lines: vec![Text::default()], ..FormLines::default() };
         let drawing = SettingsDrawing {
             visible: &visible,
             draw_options: &draw_options,
@@ -190,8 +175,7 @@ impl<F: Form> FieldPage<F> {
             label_width: drawing.label_width,
             width: drawing.width,
         };
-        form.lines
-            .extend(field_lines(field, drawing.draw_options, row_drawing));
+        form.lines.extend(field_lines(field, drawing.draw_options, row_drawing));
         if field.allows_gap_below() && self.has_gap_after(place, field, drawing.visible) {
             form.lines.push(Text::default());
         }
@@ -202,12 +186,7 @@ impl<F: Form> FieldPage<F> {
             return;
         };
         let follows_a_setting = !drawing.visible.above.is_empty();
-        if follows_a_setting
-            && form
-                .lines
-                .last()
-                .is_some_and(|line| !line.text().is_empty())
-        {
+        if follows_a_setting && form.lines.last().is_some_and(|line| !line.text().is_empty()) {
             form.lines.push(Text::default());
         }
         form.box_rows = Some(box_rows(drawing.draw_options, tab_box, drawing.width));
@@ -255,16 +234,8 @@ impl<F: Form> FieldPage<F> {
             cursor: form.selected,
         };
         let visible = window.visible_items();
-        let metrics = LayoutMetrics {
-            first_line: visible.start,
-            ..form.metrics
-        };
-        let lines = form
-            .lines
-            .into_iter()
-            .skip(visible.start)
-            .take(visible.len())
-            .collect();
+        let metrics = LayoutMetrics { first_line: visible.start, ..form.metrics };
+        let lines = form.lines.into_iter().skip(visible.start).take(visible.len()).collect();
         FormDrawing { lines, metrics }
     }
 
@@ -284,10 +255,7 @@ impl<F: Form> FieldPage<F> {
             _ => None,
         };
         let buttons = &drawing.visible.buttons;
-        let row = ButtonRow::new(
-            buttons.iter().filter_map(Field::as_button).collect(),
-            selected,
-        );
+        let row = ButtonRow::new(buttons.iter().filter_map(Field::as_button).collect(), selected);
         if row.stacks_at_width(drawing.width.saturating_sub(cell_width(INDENT))) {
             return ButtonLines {
                 lines: row.stacked(&mut Map::default()),
@@ -303,9 +271,6 @@ impl<F: Form> FieldPage<F> {
                 indented
             })
             .collect();
-        ButtonLines {
-            lines,
-            arrangement: ButtonArrangement::Row,
-        }
+        ButtonLines { lines, arrangement: ButtonArrangement::Row }
     }
 }

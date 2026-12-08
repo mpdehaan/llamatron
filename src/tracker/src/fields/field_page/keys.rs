@@ -26,11 +26,7 @@ impl<F: Form> FieldPage<F> {
     ) {
         let FieldKeyPress { field, item, key } = press;
         let at = self.cursor(visible);
-        let held_edit = if app.is_key_held {
-            field.held_edit(item)
-        } else {
-            None
-        };
+        let held_edit = if app.is_key_held { field.held_edit(item) } else { None };
         match field.key_outcome(item, self.form.slot_keys()) {
             Some(KeyOutcome::Rename) => self.rename_from_field(app, Some(at)),
             Some(KeyOutcome::Section) => toggle_section(app, &field.label),
@@ -86,9 +82,7 @@ impl<F: Form> FieldPage<F> {
         visible: &VisibleFields,
         row: Option<&Field>,
     ) -> Vec<KeyItem> {
-        let has_other_tabs = visible
-            .tab_box()
-            .is_some_and(|tab_box| tab_box.tabs.len() > 1);
+        let has_other_tabs = visible.tab_box().is_some_and(|tab_box| tab_box.tabs.len() > 1);
         let other_tabs = has_other_tabs.then(|| self.bind(&Keys::TAB_PAGES));
         let (here, first) = match self.cursor_place(visible).box_cursor() {
             None => return vec![self.bind(&Keys::TO_TABS)],
@@ -119,9 +113,7 @@ impl<F: Form> FieldPage<F> {
             return &Keys::BACK;
         }
         let in_panel = visible.in_tab.iter().any(Field::is_tree_node)
-            && self
-                .field_under_cursor(visible)
-                .is_some_and(|field| !field.is_tree_node());
+            && self.field_under_cursor(visible).is_some_and(|field| !field.is_tree_node());
         if in_panel {
             &Keys::ESCAPE_TO_LIST
         } else {
@@ -298,11 +290,7 @@ impl<F: Form> FieldPage<F> {
                 self.rename_from_field(app, Some(Cursor { place, cell: None }));
             }
         } else if let Some(field) = self.field_under_cursor(&visible).cloned() {
-            let press = FieldKeyPress {
-                field: &field,
-                item,
-                key,
-            };
+            let press = FieldKeyPress { field: &field, item, key };
             self.press_on_field(app, &visible, press);
         } else {
             self.press_page_key(app, self.own_key(&visible, item, key));

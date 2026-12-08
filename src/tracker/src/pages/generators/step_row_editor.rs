@@ -40,8 +40,7 @@ impl StepRowEditor {
 
     fn store(&self, app: &mut App, steps: Vec<bool>) {
         let part = self.part;
-        self.generator_ref
-            .change(app, |settings| settings.set_part_steps(part, Some(steps)));
+        self.generator_ref.change(app, |settings| settings.set_part_steps(part, Some(steps)));
     }
 }
 
@@ -111,10 +110,7 @@ impl OneRow for StepRowEditor {
     }
 
     fn values(&self, app: &App) -> Vec<Option<i64>> {
-        self.steps(app)
-            .into_iter()
-            .map(|on| Some(on as i64))
-            .collect()
+        self.steps(app).into_iter().map(|on| Some(on as i64)).collect()
     }
 
     fn lines(
@@ -123,52 +119,35 @@ impl OneRow for StepRowEditor {
         heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
-        let RowWindow {
-            first, last, step, ..
-        } = window;
+        let RowWindow { first, last, step, .. } = window;
         let steps = self.steps(app);
         let count = last - first;
         vec![
             heading(self.note.to_string(), HeadingStyle::Dim),
             GridLine::Drawn(Text::default()),
-            GridLine::Rule {
-                edge: Edge::Top,
-                count,
-            },
+            GridLine::Rule { edge: Edge::Top, count },
             GridLine::Row {
                 label: labels::MSG_STEP_NUMBER_ROW_LABEL.to_string(),
-                cells: (first..last)
-                    .map(|place| (place, (place + 1).to_string()))
-                    .collect(),
+                cells: (first..last).map(|place| (place, (place + 1).to_string())).collect(),
                 selected: Some(step),
                 bold: true,
             },
-            GridLine::Rule {
-                edge: Edge::Between,
-                count,
-            },
+            GridLine::Rule { edge: Edge::Between, count },
             GridLine::Row {
                 label: self.row_name.to_string(),
                 cells: (first..last)
                     .map(|place| {
                         (
                             place,
-                            if steps[place] {
-                                marks::MSG_TOGGLE_ON
-                            } else {
-                                marks::MSG_TOGGLE_OFF
-                            }
-                            .to_string(),
+                            if steps[place] { marks::MSG_TOGGLE_ON } else { marks::MSG_TOGGLE_OFF }
+                                .to_string(),
                         )
                     })
                     .collect(),
                 selected: Some(step),
                 bold: false,
             },
-            GridLine::Rule {
-                edge: Edge::Bottom,
-                count,
-            },
+            GridLine::Rule { edge: Edge::Bottom, count },
         ]
     }
 

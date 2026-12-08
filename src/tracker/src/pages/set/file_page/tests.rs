@@ -47,15 +47,11 @@ fn step_size_shows_its_default_and_steps_to_the_next_size() {
     let label = labels::MSG_STEP_SIZE_LABEL;
     go_to(&mut tracker, &[label]);
     go_right_to(&mut tracker, label);
-    let shown = Screen::of(&tracker)
-        .value_at_cursor(label)
-        .unwrap_or_default();
+    let shown = Screen::of(&tracker).value_at_cursor(label).unwrap_or_default();
     assert!(shown.starts_with(DEFAULT_STEP_SIZE), "{shown}");
     press(&mut tracker, &FieldKeys::MORE);
-    let place = STEP_SIZE_CHOICES
-        .iter()
-        .position(|size| *size == DEFAULT_STEP_SIZE)
-        .unwrap_or_default();
+    let place =
+        STEP_SIZE_CHOICES.iter().position(|size| *size == DEFAULT_STEP_SIZE).unwrap_or_default();
     let next = STEP_SIZE_CHOICES[place + 1].to_string();
     assert_eq!(tracker.app.document.setlist().own_step_size(), Some(next));
 }
@@ -92,9 +88,7 @@ fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
     let path = set_path("pages/clip_of_two_patterns.yml");
     let mut document = Document::open(&path).expect("the scenario's set opens");
     document.change_set(|setlist| {
-        setlist
-            .set_title(Some(test_names::CHANGED.to_string()))
-            .expect("a title");
+        setlist.set_title(Some(test_names::CHANGED.to_string())).expect("a title");
     });
     let mut tracker = Tracker::new(document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));

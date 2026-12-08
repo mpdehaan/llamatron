@@ -106,10 +106,7 @@ impl GroupedChoiceDialog {
         let mut first = 0;
         for (number, size) in self.sizes.iter().enumerate() {
             if place < first + size {
-                return rows
-                    .iter()
-                    .position(|row| *row == (number, None))
-                    .unwrap_or(0);
+                return rows.iter().position(|row| *row == (number, None)).unwrap_or(0);
             }
             first += size;
         }
@@ -120,16 +117,8 @@ impl GroupedChoiceDialog {
         if self.searching() {
             return self.choices.lines(width);
         }
-        let rows = self
-            .rows()
-            .iter()
-            .map(|row| PickerRow::plain(self.row_text(*row)))
-            .collect();
-        let picker = Picker {
-            rows,
-            cursor: self.row,
-            visible_count: VISIBLE_ROWS,
-        };
+        let rows = self.rows().iter().map(|row| PickerRow::plain(self.row_text(*row))).collect();
+        let picker = Picker { rows, cursor: self.row, visible_count: VISIBLE_ROWS };
         picker.lines(width)
     }
 
@@ -142,10 +131,7 @@ impl GroupedChoiceDialog {
             };
             return named(
                 marks::MSG_GROUP_OF_CHOICES,
-                &[
-                    (fill::MARK, mark.into()),
-                    (fill::NAME, self.headings[number].as_str().into()),
-                ],
+                &[(fill::MARK, mark.into()), (fill::NAME, self.headings[number].as_str().into())],
             );
         };
         named(
@@ -172,12 +158,7 @@ impl Named for GroupedChoiceDialog {
 impl Keyed for GroupedChoiceDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         if self.searching() {
-            return self
-                .choices
-                .keys(app)
-                .iter()
-                .map(|item| Self::bind(item.binding))
-                .collect();
+            return self.choices.keys(app).iter().map(|item| Self::bind(item.binding)).collect();
         }
         BROWSING.keys(self, app)
     }
@@ -220,11 +201,7 @@ impl Dialog for GroupedChoiceDialog {
 static BROWSING: KeyTable<GroupedChoiceDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &Keys::CANCEL,
-            when: always,
-            action: |_, app, _| app.go_back(),
-        },
+        KeyEntry { binding: &Keys::CANCEL, when: always, action: |_, app, _| app.go_back() },
         KeyEntry {
             binding: &Keys::MOVE,
             when: always,

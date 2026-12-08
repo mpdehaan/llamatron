@@ -29,10 +29,7 @@ const NEAR_SHARE: i128 = 8;
 const ON_THE_GRID_PERCENT: i128 = 98;
 
 pub fn auto_step_sizes() -> Vec<Rational> {
-    AUTO_STEP_DENOMINATORS
-        .iter()
-        .map(|denominator| Rational::new(1, *denominator))
-        .collect()
+    AUTO_STEP_DENOMINATORS.iter().map(|denominator| Rational::new(1, *denominator)).collect()
 }
 
 pub fn finest_step_size() -> Rational {
@@ -107,10 +104,8 @@ pub struct Cut {
 /// The step size a file's notes ask for, and whether every note starts on it: the longest step every note starts on, or else
 /// the longest nearly all start near, or else the finest allowed.
 pub fn step_size_for(parts: &[MidiPart], finest: Rational) -> (Rational, bool) {
-    let starts: Vec<Rational> = parts
-        .iter()
-        .flat_map(|part| part.notes.iter().map(|note| note.start))
-        .collect();
+    let starts: Vec<Rational> =
+        parts.iter().flat_map(|part| part.notes.iter().map(|note| note.start)).collect();
     let unique: HashSet<Rational> = starts.iter().copied().collect();
     if let Some(size) = longest_step_for(&unique.into_iter().collect::<Vec<_>>()) {
         return (size, true);
@@ -141,9 +136,7 @@ fn distance_to_grid(time: Rational, step_size: Rational) -> Rational {
 }
 
 fn longest_step_for(times: &[Rational]) -> Option<Rational> {
-    auto_step_sizes()
-        .into_iter()
-        .find(|size| times.iter().all(|time| (*time / *size).is_whole()))
+    auto_step_sizes().into_iter().find(|size| times.iter().all(|time| (*time / *size).is_whole()))
 }
 
 /// The grid the cut works on: the step size, or a finer one every CC message falls on, or keeps every lane near the file.
@@ -187,12 +180,8 @@ fn most_off(voices: &[Voice], step_size: Rational) -> i64 {
                 at_start.insert(control.number, control.value);
             }
             error = error.max(
-                (control.value
-                    - at_start
-                        .get(&control.number)
-                        .copied()
-                        .unwrap_or(control.value))
-                .abs(),
+                (control.value - at_start.get(&control.number).copied().unwrap_or(control.value))
+                    .abs(),
             );
             held.insert(control.number, control.value);
         }
@@ -213,18 +202,11 @@ pub fn snapped(parts: &[MidiPart], step_size: Rational) -> (Vec<MidiPart>, i64) 
                 if start != note.start {
                     moved += 1;
                 }
-                PartNote {
-                    start,
-                    end: note.end + start - note.start,
-                    ..*note
-                }
+                PartNote { start, end: note.end + start - note.start, ..*note }
             })
             .collect();
         notes.sort();
-        snapped_parts.push(MidiPart {
-            notes,
-            ..part.clone()
-        });
+        snapped_parts.push(MidiPart { notes, ..part.clone() });
     }
     (snapped_parts, moved)
 }
@@ -295,11 +277,8 @@ impl<'v> Cutter<'v> {
         tempos: Vec<Change<i64>>,
         longest: Longest,
     ) -> Cutter<'v> {
-        let mut sizes: Vec<Rational> = clip_step_sizes
-            .iter()
-            .copied()
-            .filter(|size| (*size / step_size).is_whole())
-            .collect();
+        let mut sizes: Vec<Rational> =
+            clip_step_sizes.iter().copied().filter(|size| (*size / step_size).is_whole()).collect();
         if sizes.is_empty() {
             sizes = vec![step_size];
         }
@@ -417,9 +396,7 @@ impl<'v> Cutter<'v> {
     /// A voice's clip from start to end at the longest step size that sends its CC messages as the file does, or keeps them
     /// near, or strays least.
     fn voice_clip(&self, scene: VoiceScene<'_>) -> VoiceClip {
-        let VoiceScene {
-            voice, start, end, ..
-        } = scene;
+        let VoiceScene { voice, start, end, .. } = scene;
         if let Some(found) = self.clips.borrow().get(&(voice, start, end)) {
             return found.clone();
         }
@@ -439,28 +416,17 @@ impl<'v> Cutter<'v> {
             .cloned()
             .or_else(|| clips.iter().min_by_key(|clip| clip.error).cloned())
             .unwrap_or_else(|| self.clip_at(scene, self.step_size));
-        self.clips
-            .borrow_mut()
-            .insert((voice, start, end), chosen.clone());
+        self.clips.borrow_mut().insert((voice, start, end), chosen.clone());
         chosen
     }
 
     /// A voice's clip from start to end, in the cut's steps, at one step size.
     fn clip_at(&self, scene: VoiceScene<'_>, size: Rational) -> VoiceClip {
-        let VoiceScene {
-            voice,
-            start,
-            end,
-            key,
-        } = scene;
+        let VoiceScene { voice, start, end, key } = scene;
         let ratio = size / self.step_size;
         let first = (Rational::whole(start as i128) / ratio).floor() as i64;
         let last = (Rational::whole(end as i128) / ratio).floor() as i64;
-        let span = SceneSpan {
-            start: first,
-            end: last,
-            step_size: size,
-        };
+        let span = SceneSpan { start: first, end: last, step_size: size };
         let found = scene_steps(&self.voices[voice], span, key);
         let (pattern, repeats) = repeated_pattern(&found.steps, &found.gated, &found.lanes);
         let moved = controls_between_steps(&self.voices[voice], first, last, size, &pattern.1);
@@ -469,14 +435,7 @@ impl<'v> Cutter<'v> {
         } else {
             0
         };
-        VoiceClip {
-            size,
-            found,
-            pattern,
-            repeats,
-            controls_moved: moved,
-            error,
-        }
+        VoiceClip { size, found, pattern, repeats, controls_moved: moved, error }
     }
 
     /// The step sizes a voice's clip may take: those every note's start, and a note carried in's end, fall on.
@@ -518,20 +477,11 @@ impl<'v> Cutter<'v> {
             let key = value_at(&self.keys, self.time_of(start));
             let mut clips = Vec::new();
             for voice in 0..self.voices.len() {
-                let clip = self.voice_clip(VoiceScene {
-                    voice,
-                    start,
-                    end,
-                    key: &key,
-                });
+                let clip = self.voice_clip(VoiceScene { voice, start, end, key: &key });
                 lengths_changed += clip.found.lengths_changed;
                 too_low += clip.found.too_low;
                 if clip.found.changes
-                    || clip
-                        .found
-                        .steps
-                        .iter()
-                        .any(|step| matches!(step, Some(Step::Note(_))))
+                    || clip.found.steps.iter().any(|step| matches!(step, Some(Step::Note(_))))
                 {
                     let (sounds, controls) = clip.pattern.clone();
                     clips.push(SceneClip {
@@ -581,15 +531,7 @@ impl<'v> Cutter<'v> {
                 + SCENE_COST * scenes.len() as f64
                 + OFF_THE_BAR_COST * off as f64,
         );
-        Cut {
-            scenes,
-            patterns,
-            lengths_changed,
-            too_low,
-            controls_moved,
-            long_patterns,
-            cost,
-        }
+        Cut { scenes, patterns, lengths_changed, too_low, controls_moved, long_patterns, cost }
     }
 
     /// The cut of the lowest cost among every phrase length, the first of two as low.

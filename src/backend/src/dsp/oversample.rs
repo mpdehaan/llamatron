@@ -229,10 +229,7 @@ impl LinearHalfband {
         self.place = (self.place + 1) % RING;
         written(&mut self.up, self.place, input);
         // At twice the gain, so that the two samples carry the one's level.
-        (
-            self.back(&self.up, SIDE_TAPS),
-            FACTOR * self.between(&self.up),
-        )
+        (self.back(&self.up, SIDE_TAPS), FACTOR * self.between(&self.up))
     }
 
     /// Two samples at twice the rate made one at the rate: the center's phase halved, the other phase through the odd taps.
@@ -297,17 +294,11 @@ mod tests {
         let (low, middle, top, nearest, near_enough) = (1_000.0, 8_000.0, 20_000.0, 0.01, 0.02);
         for (frequency, near) in [(low, nearest), (middle, near_enough), (top, near_enough)] {
             let level = level_through::<Halfband>(frequency);
-            assert!(
-                (level - 1.0).abs() < near,
-                "all-pass at {frequency}: {level}"
-            );
+            assert!((level - 1.0).abs() < near, "all-pass at {frequency}: {level}");
         }
         for (frequency, near) in [(low, nearest), (middle, near_enough)] {
             let level = level_through::<LinearHalfband>(frequency);
-            assert!(
-                (level - 1.0).abs() < near,
-                "linear-phase at {frequency}: {level}"
-            );
+            assert!((level - 1.0).abs() < near, "linear-phase at {frequency}: {level}");
         }
     }
 
@@ -386,11 +377,7 @@ pub struct SteepDecimator {
 
 impl Default for SteepDecimator {
     fn default() -> Self {
-        SteepDecimator {
-            taps: steep_taps(),
-            ring: [0.0; COPIES * STEEP_TAPS],
-            place: 0,
-        }
+        SteepDecimator { taps: steep_taps(), ring: [0.0; COPIES * STEEP_TAPS], place: 0 }
     }
 }
 
@@ -411,10 +398,6 @@ impl SteepDecimator {
         self.push(second);
         // The newest sample sits at place + STEEP_TAPS, so the window of the last STEEP_TAPS reads straight from place + 1.
         let window = &self.ring[self.place + 1..self.place + 1 + STEEP_TAPS];
-        window
-            .iter()
-            .zip(self.taps.iter())
-            .map(|(sample, tap)| sample * tap)
-            .sum()
+        window.iter().zip(self.taps.iter()).map(|(sample, tap)| sample * tap).sum()
     }
 }

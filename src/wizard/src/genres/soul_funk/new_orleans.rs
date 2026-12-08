@@ -80,16 +80,11 @@ static TUMBAO: Way = Way {
     ],
 };
 
-static VERSE: [Share<ChordLoop>; 3] = [
-    share(TWELVE_BAR, 35.0),
-    share(THREE_CHORD, 35.0),
-    share(TWO_CHORD_VAMP, 30.0),
-];
+static VERSE: [Share<ChordLoop>; 3] =
+    [share(TWELVE_BAR, 35.0), share(THREE_CHORD, 35.0), share(TWO_CHORD_VAMP, 30.0)];
 
-static BRIDGE: [Share<ChordLoop>; 2] = [
-    share(THREE_CHORD_BRIDGE, 55.0),
-    share(TWO_CHORD_BRIDGE, 45.0),
-];
+static BRIDGE: [Share<ChordLoop>; 2] =
+    [share(THREE_CHORD_BRIDGE, 55.0), share(TWO_CHORD_BRIDGE, 45.0)];
 
 static HARMONY: [Share<ScaleHarmony>; 1] = [share(
     ScaleHarmony {
@@ -183,12 +178,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up on the
 /// and, then the template's scratching. The retired soul rhythm player's third level: tight.
 static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(ONE_STRUM),
-        Some(SCRATCH_SPARSE),
-        Some(MUTED_UPBEATS),
-        Some(SCRATCH),
-    ],
+    bars: [Some(ONE_STRUM), Some(SCRATCH_SPARSE), Some(MUTED_UPBEATS), Some(SCRATCH)],
     spread: 6,
     loose_timing: 0,
 };
@@ -212,12 +202,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: BACKING_PIANO,
         player_type: PlayerType::Anchors,
         octave: PIANO_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_OFFBEATS),
-            Some(&TRIAD_HELD),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_OFFBEATS), Some(&TRIAD_HELD), Some(&HIGH_TRIAD_HELD)],
         enters: [1, 5, 7, 9],
         accompaniment: Accompaniment::KeysBand(&PIANO_FIGURES),
     },
@@ -228,12 +213,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Busy,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 7, 10],
         accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
@@ -271,12 +251,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&VOICES_ANSWER),
-            Some(&TRIAD_QUARTERS),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&VOICES_ANSWER), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
         enters: [6, 6, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -309,10 +284,8 @@ static CHORUS_PLANS: [Share<LinePlan>; 1] =
 static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
-static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] = [
-    share(TwelveBarForm::StopTimeRefrain, 60.0),
-    share(TwelveBarForm::SungLines, 40.0),
-];
+static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] =
+    [share(TwelveBarForm::StopTimeRefrain, 60.0), share(TwelveBarForm::SungLines, 40.0)];
 
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
@@ -320,10 +293,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: NEW_ORLEANS,
-    tempo: TempoBand {
-        slowest: 88,
-        fastest: 104,
-    },
+    tempo: TempoBand { slowest: 88, fastest: 104 },
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

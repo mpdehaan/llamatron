@@ -111,10 +111,8 @@ impl Field {
 
     /// A name in a column of them, the chosen one marked. `title` is the title of the dialog that renames it.
     pub(crate) fn list_item(name: &str, title: &str, chosen: Chosen) -> Field {
-        let control = ListItemControl {
-            is_chosen: chosen == Chosen::Yes,
-            title: title.to_string(),
-        };
+        let control =
+            ListItemControl { is_chosen: chosen == Chosen::Yes, title: title.to_string() };
         Field::of_control(name, name, control)
     }
 
@@ -165,15 +163,7 @@ impl Field {
     }
 
     pub fn choice(parts: ChoiceField<'_>) -> Field {
-        let ChoiceField {
-            label,
-            choices,
-            unavailable,
-            names,
-            current,
-            shown,
-            leaves_out,
-        } = parts;
+        let ChoiceField { label, choices, unavailable, names, current, shown, leaves_out } = parts;
         let value = shown.unwrap_or_else(|| current.to_string());
         let choice = Choice {
             choices,
@@ -187,10 +177,7 @@ impl Field {
     }
 
     pub fn text(label: &str, current: &str, blank: &str) -> Field {
-        let typed = TypedText {
-            current: current.to_string(),
-            blank: blank.to_string(),
-        };
+        let typed = TypedText { current: current.to_string(), blank: blank.to_string() };
         let value = typed.shown().to_string();
         let mut field = Field::of_control(label, &value, typed);
         field.clear = Some(marks::MSG_NONE_SHOWN.to_string());

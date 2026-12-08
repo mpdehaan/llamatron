@@ -39,27 +39,15 @@ pub(super) fn color_style(color: (u8, u8, u8), background: Option<(u8, u8, u8)>)
 }
 
 fn assign_colors(drums: &[usize], others: &[usize]) -> Vec<(usize, (u8, u8, u8))> {
-    let every: Vec<(u8, u8, u8)> = COOL_COLORS
-        .iter()
-        .chain(WARM_COLORS.iter())
-        .copied()
-        .collect();
+    let every: Vec<(u8, u8, u8)> = COOL_COLORS.iter().chain(WARM_COLORS.iter()).copied().collect();
     let mut warm: Vec<(u8, u8, u8)> = WARM_COLORS.to_vec();
     let mut cool: Vec<(u8, u8, u8)> = COOL_COLORS.to_vec();
     let mut colors = Vec::new();
     for (places, drum) in [(others, false), (drums, true)] {
         for (count, place) in places.iter().enumerate() {
-            let (own, other) = if drum {
-                (&mut warm, &mut cool)
-            } else {
-                (&mut cool, &mut warm)
-            };
+            let (own, other) = if drum { (&mut warm, &mut cool) } else { (&mut cool, &mut warm) };
             let pool = if own.is_empty() { other } else { own };
-            let color = if pool.is_empty() {
-                every[count % every.len()]
-            } else {
-                pool.remove(0)
-            };
+            let color = if pool.is_empty() { every[count % every.len()] } else { pool.remove(0) };
             colors.push((*place, color));
         }
     }
@@ -77,9 +65,7 @@ fn ruled_cell(key: SceneRollRow, column: i64, bar_columns: i64) -> (char, Option
 }
 
 pub(super) fn body_width(width: usize) -> usize {
-    width
-        .saturating_sub(SIDEBAR_COLUMNS + 1)
-        .max(LABEL_COLUMNS + 1)
+    width.saturating_sub(SIDEBAR_COLUMNS + 1).max(LABEL_COLUMNS + 1)
 }
 
 impl SceneView {
@@ -101,22 +87,13 @@ impl SceneView {
             let scene = &song.scenes()[self.index];
             places.retain(|each| scene.clip_slot(&tracks[*each].0).is_some());
         }
-        let drums: Vec<usize> = places
-            .iter()
-            .copied()
-            .filter(|each| tracks[*each].1.is_drum())
-            .collect();
-        let others: Vec<usize> = places
-            .iter()
-            .copied()
-            .filter(|each| !drums.contains(each))
-            .collect();
+        let drums: Vec<usize> =
+            places.iter().copied().filter(|each| tracks[*each].1.is_drum()).collect();
+        let others: Vec<usize> =
+            places.iter().copied().filter(|each| !drums.contains(each)).collect();
         let colors = assign_colors(&drums, &others);
-        let fallback: Vec<(u8, u8, u8)> = COOL_COLORS
-            .iter()
-            .chain(WARM_COLORS.iter())
-            .copied()
-            .collect();
+        let fallback: Vec<(u8, u8, u8)> =
+            COOL_COLORS.iter().chain(WARM_COLORS.iter()).copied().collect();
         colors
             .iter()
             .find(|(found, _)| *found == place)
@@ -154,10 +131,7 @@ impl SceneView {
         let signature = song.time_signature();
         let shown_signature = named(
             marks::MSG_SCENE_VIEW_SIGNATURE,
-            &[
-                (fill::BEATS, signature.beats().into()),
-                (fill::UNIT, signature.unit().into()),
-            ],
+            &[(fill::BEATS, signature.beats().into()), (fill::UNIT, signature.unit().into())],
         );
         let values = named(
             marks::MSG_SCENE_VIEW_EFFECTIVE,
@@ -165,10 +139,7 @@ impl SceneView {
                 (fill::TEMPO, effective.tempo.as_str().into()),
                 (fill::TEMPO_SOURCE, effective.tempo_source.into()),
                 (fill::SIGNATURE, shown_signature.as_str().into()),
-                (
-                    fill::SCALE,
-                    effective.scale.clone().unwrap_or_default().as_str().into(),
-                ),
+                (fill::SCALE, effective.scale.clone().unwrap_or_default().as_str().into()),
                 (fill::SCALE_SOURCE, effective.scale_source.into()),
                 (fill::GROOVE, effective.groove.as_str().into()),
                 (fill::GROOVE_SOURCE, effective.groove_source.into()),
@@ -180,10 +151,8 @@ impl SceneView {
         lines.push(cut_line(&legend, width, unpadded));
         let body_width = body_width(width);
         let room = self.roll_size(Size { width, height });
-        let scale = effective
-            .scale
-            .as_deref()
-            .and_then(|name| chord_scale(app.document.setlist(), name));
+        let scale =
+            effective.scale.as_deref().and_then(|name| chord_scale(app.document.setlist(), name));
         let mut body = self.chord_lines(&notes, scale.as_ref(), room.columns);
         body.extend(self.roll_lines(app, &notes, room));
         let sidebar = self.sidebar(app, body.len());
@@ -195,10 +164,7 @@ impl SceneView {
             *line = joined;
         }
         lines.extend(body);
-        lines.push(Text::plain(&cut_text(
-            &self.text_under_cursor(app, &notes),
-            width,
-        )));
+        lines.push(Text::plain(&cut_text(&self.text_under_cursor(app, &notes), width)));
         lines
     }
 
@@ -209,15 +175,9 @@ impl SceneView {
         tracks.dedup();
         for track in tracks {
             let name = &notes.names[track];
-            let mut entry = format!(
-                "{}{}",
-                marks::MSG_SCENE_VIEW_LEGEND_MARK,
-                track_label(name, track)
-            );
-            if let Some((_, scale)) = effective
-                .clip_scales
-                .iter()
-                .find(|(found, _)| found == name)
+            let mut entry =
+                format!("{}{}", marks::MSG_SCENE_VIEW_LEGEND_MARK, track_label(name, track));
+            if let Some((_, scale)) = effective.clip_scales.iter().find(|(found, _)| found == name)
             {
                 entry.push_str(&named(
                     marks::MSG_SCENE_VIEW_CLIP_SCALE,
@@ -280,15 +240,9 @@ impl SceneView {
         let names: String = names.into_iter().collect();
         let numerals: String = numerals.into_iter().collect();
         vec![
-            Text::plain(&format!(
-                "{:<LABEL_COLUMNS$}{names}",
-                marks::MSG_SCENE_VIEW_CHORD_LABEL
-            )),
+            Text::plain(&format!("{:<LABEL_COLUMNS$}{names}", marks::MSG_SCENE_VIEW_CHORD_LABEL)),
             Text::styled(
-                &format!(
-                    "{:<LABEL_COLUMNS$}{numerals}",
-                    marks::MSG_SCENE_VIEW_NUMERAL_LABEL
-                ),
+                &format!("{:<LABEL_COLUMNS$}{numerals}", marks::MSG_SCENE_VIEW_NUMERAL_LABEL),
                 Styles::DIM,
             ),
         ]
@@ -303,12 +257,8 @@ impl SceneView {
         let mut shown: Vec<SceneRollRow> = keys.iter().skip(top).take(key_rows).copied().collect();
         shown.extend(lanes.iter().copied());
         let first = self.left;
-        let played: Vec<i64> = notes
-            .notes
-            .iter()
-            .filter(|note| !note.drum)
-            .map(|note| note.pitch)
-            .collect();
+        let played: Vec<i64> =
+            notes.notes.iter().filter(|note| !note.drum).map(|note| note.pitch).collect();
         let bar_columns = sixteenth(notes.bar).max(1);
         let cursor_row = rows.get(self.row).copied();
         let mut lines = Vec::new();
@@ -328,21 +278,12 @@ impl SceneView {
         }
         let cursor_line = shown.iter().position(|key| Some(*key) == cursor_row);
         let cursor_column = usize::try_from(self.column - first).ok();
-        let roll = SceneRoll {
-            lines,
-            zoom: self.zoom,
-            cursor: cursor_line.zip(cursor_column),
-        };
+        let roll = SceneRoll { lines, zoom: self.zoom, cursor: cursor_line.zip(cursor_column) };
         roll.draw(room.columns as usize * self.zoom, &mut Map::default())
     }
 
     fn draw_column(&self, app: &App, notes: &SceneNotes, place: SceneRollCell) -> DrawnColumn {
-        let SceneRollCell {
-            key,
-            column,
-            bar_columns,
-            on_cursor_row,
-        } = place;
+        let SceneRollCell { key, column, bar_columns, on_cursor_row } = place;
         let found: Vec<(&SceneNote, bool)> = notes
             .notes
             .iter()
@@ -353,9 +294,8 @@ impl SceneView {
                 (start <= column && column < end).then_some((note, column == end - 1))
             })
             .collect();
-        let (character, mut style) = self
-            .notes_cell(app, &found)
-            .unwrap_or_else(|| ruled_cell(key, column, bar_columns));
+        let (character, mut style) =
+            self.notes_cell(app, &found).unwrap_or_else(|| ruled_cell(key, column, bar_columns));
         if on_cursor_row && column == self.column {
             style = Some(match style {
                 None => Style::parse(CURSOR_STYLE),
@@ -366,18 +306,9 @@ impl SceneView {
         let mut tracks: Vec<usize> = found.iter().map(|(note, _)| note.track).collect();
         tracks.sort_unstable();
         tracks.dedup();
-        let fill = if found.is_empty() && character == DASHED_BAR {
-            Fill::First
-        } else {
-            Fill::Every
-        };
-        DrawnColumn {
-            character,
-            style,
-            ends,
-            shared: tracks.len() > 1,
-            fill,
-        }
+        let fill =
+            if found.is_empty() && character == DASHED_BAR { Fill::First } else { Fill::Every };
+        DrawnColumn { character, style, ends, shared: tracks.len() > 1, fill }
     }
 
     fn row_label(&self, app: &App, key: SceneRollRow, played: &[i64]) -> Text {
@@ -395,10 +326,8 @@ impl SceneView {
         let mut cells: Vec<(char, Option<Style>)> = vec![(SPACE, None); LABEL_COLUMNS];
         if pitch % HALF_STEPS_PER_OCTAVE == 0 {
             let octave = shown_octave(app.document.setlist(), pitch / HALF_STEPS_PER_OCTAVE);
-            let shown = named(
-                visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL,
-                &[(fill::OCTAVE, octave.into())],
-            );
+            let shown =
+                named(visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL, &[(fill::OCTAVE, octave.into())]);
             for (place, character) in shown.chars().take(NOTE_LABEL_COLUMN).enumerate() {
                 cells[place] = (character, Some(label.clone()));
             }
@@ -442,11 +371,7 @@ impl SceneView {
             let style = color_style(COUNT_COLOR, Some(background)).and(&bold);
             return Some((count, Some(style)));
         }
-        let character = if note.marked {
-            READING_CHARACTER
-        } else {
-            NOTE_CHARACTER
-        };
+        let character = if note.marked { READING_CHARACTER } else { NOTE_CHARACTER };
         let style = color_style(self.track_color(app, note.track), None);
         Some((character, Some(style)))
     }

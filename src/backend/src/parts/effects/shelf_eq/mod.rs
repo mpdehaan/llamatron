@@ -47,14 +47,7 @@ const LOW_STEPS: FrequencySteps = FrequencySteps {
 
 /// The high shelf's steps, 10 kHz by default.
 const HIGH_STEPS: FrequencySteps = FrequencySteps {
-    words: &[
-        words::KHZ_3,
-        words::KHZ_5,
-        words::KHZ_8,
-        words::KHZ_10,
-        words::KHZ_12,
-        words::KHZ_16,
-    ],
+    words: &[words::KHZ_3, words::KHZ_5, words::KHZ_8, words::KHZ_10, words::KHZ_12, words::KHZ_16],
     shown: &[
         synths::MSG_3_KHZ,
         synths::MSG_5_KHZ,
@@ -74,10 +67,7 @@ const SLOPE_START: &str = words::DB_6;
 /// The firm slope's word.
 const FIRM_SLOPE: &str = words::DB_12;
 
-const GAIN: Control = Control::Shelf {
-    most: MOST_DECIBELS,
-    steps_a_decibel: STEPS_A_DECIBEL,
-};
+const GAIN: Control = Control::Shelf { most: MOST_DECIBELS, steps_a_decibel: STEPS_A_DECIBEL };
 
 pub static LOW_FREQ: Setting = Setting {
     shown: Some(texts::MSG_FREQ_SHOWN),
@@ -90,12 +80,7 @@ pub static LOW_FREQ: Setting = Setting {
 };
 pub static LOW_GAIN: Setting = Setting {
     shown: Some(texts::MSG_GAIN_SHOWN),
-    ..Setting::new(
-        names::LOW_GAIN,
-        texts::MSG_LOW_GAIN_LABEL,
-        GAIN,
-        Preset::Whole(0),
-    )
+    ..Setting::new(names::LOW_GAIN, texts::MSG_LOW_GAIN_LABEL, GAIN, Preset::Whole(0))
 };
 pub static LOW_SLOPE: Setting = Setting {
     shown: Some(texts::MSG_SLOPE_SHOWN),
@@ -117,12 +102,7 @@ pub static HIGH_FREQ: Setting = Setting {
 };
 pub static HIGH_GAIN: Setting = Setting {
     shown: Some(texts::MSG_GAIN_SHOWN),
-    ..Setting::new(
-        names::HIGH_GAIN,
-        texts::MSG_HIGH_GAIN_LABEL,
-        GAIN,
-        Preset::Whole(0),
-    )
+    ..Setting::new(names::HIGH_GAIN, texts::MSG_HIGH_GAIN_LABEL, GAIN, Preset::Whole(0))
 };
 pub static HIGH_SLOPE: Setting = Setting {
     shown: Some(texts::MSG_SLOPE_SHOWN),
@@ -137,14 +117,7 @@ pub static HIGH_SLOPE: Setting = Setting {
 pub static SHELF_EQ: Part = Part {
     name: names::NAME,
     shown_name: texts::MSG_NAME_SHOWN,
-    settings: &[
-        &LOW_FREQ,
-        &LOW_GAIN,
-        &LOW_SLOPE,
-        &HIGH_FREQ,
-        &HIGH_GAIN,
-        &HIGH_SLOPE,
-    ],
+    settings: &[&LOW_FREQ, &LOW_GAIN, &LOW_SLOPE, &HIGH_FREQ, &HIGH_GAIN, &HIGH_SLOPE],
     layout: Layout::Columns(&[
         Column {
             heading: Some(texts::MSG_LOW_HEADING),

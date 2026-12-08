@@ -48,9 +48,7 @@ const WRITES_THE_STYLE: &str = "the wizard writes the style";
 
 /// The steps of a bar a figure strikes, eighths or the grid's own steps as the bar is written.
 fn struck(beats: Beats) -> Vec<usize> {
-    (0..beats.len())
-        .filter(|place| beats[*place].is_some())
-        .collect()
+    (0..beats.len()).filter(|place| beats[*place].is_some()).collect()
 }
 
 #[test]
@@ -76,10 +74,7 @@ fn a_shuffles_kick_never_drives_every_eighth() {
 
 #[test]
 fn the_second_lines_kick_falls_on_one_and_three() {
-    for bar in &drums_of(FUNK_GENRE, NEW_ORLEANS)
-        .expect(WRITES_THE_STYLE)
-        .bars
-    {
+    for bar in &drums_of(FUNK_GENRE, NEW_ORLEANS).expect(WRITES_THE_STYLE).bars {
         assert_eq!(struck(bar.kick), ONE_AND_THREE.to_vec());
     }
 }
@@ -116,25 +111,16 @@ fn funk_plays_sixteenths_kicking_the_a_ghosting_around_the_backbeat_and_opening_
         let bar = &drums.bars[state.index()];
         assert_eq!(bar.cymbal_beats.len(), sixteenths, "{state:?}");
         let kick = struck(bar.kick);
-        assert!(
-            FUNK_KICK_AS.iter().all(|step| kick.contains(step)),
-            "{state:?}: {kick:?}"
-        );
+        assert!(FUNK_KICK_AS.iter().all(|step| kick.contains(step)), "{state:?}: {kick:?}");
     }
     for state in [State::Strong, State::Full] {
         let snare = struck(drums.bars[state.index()].backbeat_beats);
-        assert!(
-            FUNK_GHOSTS.iter().all(|step| snare.contains(step)),
-            "{state:?}: {snare:?}"
-        );
+        assert!(FUNK_GHOSTS.iter().all(|step| snare.contains(step)), "{state:?}: {snare:?}");
     }
     let full = &drums.bars[State::Full.index()];
     let pieces = full.pieces();
     let open = pieces.iter().find(|(drum, _)| *drum == Drum::OpenHat);
-    assert_eq!(
-        open.map(|(_, beats)| struck(beats)),
-        Some(BEFORE_THE_BACKBEATS.to_vec())
-    );
+    assert_eq!(open.map(|(_, beats)| struck(beats)), Some(BEFORE_THE_BACKBEATS.to_vec()));
 }
 
 #[test]
@@ -150,10 +136,7 @@ fn the_slow_blues_rides_three_to_a_beat() {
 #[test]
 fn the_second_lines_second_bar_adds_the_heavy_fourth_beat() {
     let drums = drums_of(FUNK_GENRE, NEW_ORLEANS).expect(WRITES_THE_STYLE);
-    let kick = drums
-        .second_bar
-        .iter()
-        .find(|(drum, _)| *drum == Drum::Kick);
+    let kick = drums.second_bar.iter().find(|(drum, _)| *drum == Drum::Kick);
     assert_eq!(kick.map(|(_, beats)| struck(beats)), Some(vec![BEAT_FOUR]));
 }
 
@@ -171,14 +154,10 @@ fn struck_on(bar: &DrumBar, drum: Drum) -> Vec<usize> {
 fn discos_fullest_state_ghosts_the_odd_sixteenths_between_two_handed_hats() {
     let drums = drums_of(FUNK_GENRE, DISCO).expect(WRITES_THE_STYLE);
     let full = &drums.bars[State::Full.index()];
-    let odd_sixteenths: Vec<usize> = (1..Grid::Sixteenths.steps_in_a_bar())
-        .step_by(SIXTEENTHS_IN_AN_EIGHTH)
-        .collect();
+    let odd_sixteenths: Vec<usize> =
+        (1..Grid::Sixteenths.steps_in_a_bar()).step_by(SIXTEENTHS_IN_AN_EIGHTH).collect();
     let snare = struck(full.backbeat_beats);
-    assert!(
-        odd_sixteenths.iter().all(|step| snare.contains(step)),
-        "{snare:?}"
-    );
+    assert!(odd_sixteenths.iter().all(|step| snare.contains(step)), "{snare:?}");
 }
 
 #[test]
@@ -195,11 +174,7 @@ fn a_ballads_kick_stays_the_same_from_verse_to_chorus() {
     for subgenre in [(ROCK, ROCK_BALLAD), (FUNK_GENRE, SOUL_BALLAD)] {
         let drums = drums_of(subgenre.0, subgenre.1).expect(WRITES_THE_STYLE);
         let kicks: Vec<Vec<usize>> = drums.bars.iter().map(|bar| struck(bar.kick)).collect();
-        assert!(
-            kicks.windows(PAIR).all(|pair| pair[0] == pair[1]),
-            "{}: {kicks:?}",
-            subgenre.1
-        );
+        assert!(kicks.windows(PAIR).all(|pair| pair[0] == pair[1]), "{}: {kicks:?}", subgenre.1);
     }
 }
 

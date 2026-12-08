@@ -32,10 +32,7 @@ pub fn save(app: &mut App, then: Option<AfterSaving>) {
     let path_text = path.display().to_string();
     if app.document.file_is_protected(None) {
         let lines = vec![
-            named(
-                messages::MSG_PROTECTED_EXPLAINED,
-                &[(fill::PATH, path_text.as_str().into())],
-            ),
+            named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, path_text.as_str().into())]),
             messages::MSG_PROTECTED_SAVE_COPY_QUESTION.to_string(),
         ];
         confirm(
@@ -47,10 +44,7 @@ pub fn save(app: &mut App, then: Option<AfterSaving>) {
         return;
     }
     if app.document.mark_saved_if_file_matches() {
-        app.say(&named(
-            messages::MSG_FILE_UNCHANGED,
-            &[(fill::PATH, path_text.as_str().into())],
-        ));
+        app.say(&named(messages::MSG_FILE_UNCHANGED, &[(fill::PATH, path_text.as_str().into())]));
         if let Some(then) = then {
             then(app);
         }
@@ -94,26 +88,17 @@ fn save_to_typed_path(app: &mut App, typed: &str, then: Option<AfterSaving>) {
     }
     let mut path = expand_home(typed);
     let lowercase = path.to_lowercase();
-    if !SET_SUFFIXES
-        .iter()
-        .any(|suffix| lowercase.ends_with(suffix))
-    {
+    if !SET_SUFFIXES.iter().any(|suffix| lowercase.ends_with(suffix)) {
         path.push_str(SET_SUFFIX);
     }
     let path = PathBuf::from(path);
     let path_text = path.display().to_string();
     if app.document.file_is_protected(Some(&path)) {
         let lines = vec![
-            named(
-                messages::MSG_PROTECTED_EXPLAINED,
-                &[(fill::PATH, path_text.as_str().into())],
-            ),
+            named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, path_text.as_str().into())]),
             messages::MSG_PROTECTED_CHOOSE_ANOTHER_NAME.to_string(),
         ];
-        app.show_dialog(Box::new(MessageDialog::new(
-            messages::MSG_PROTECTED_TITLE,
-            lines,
-        )));
+        app.show_dialog(Box::new(MessageDialog::new(messages::MSG_PROTECTED_TITLE, lines)));
     } else if Some(path.as_path()) != app.document.path() && path.exists() {
         let lines = vec![named(
             messages::MSG_REPLACE_FILE_QUESTION,
@@ -146,21 +131,12 @@ fn write(app: &mut App, path: &Path, then: Option<AfterSaving>, writing: Writing
     if let Err(error) = result {
         let lines = vec![named(
             errors::ERR_CANT_SAVE,
-            &[
-                (fill::PATH, path_text.as_str().into()),
-                (fill::ERROR, error.as_str().into()),
-            ],
+            &[(fill::PATH, path_text.as_str().into()), (fill::ERROR, error.as_str().into())],
         )];
-        app.show_dialog(Box::new(MessageDialog::new(
-            errors::ERR_CANT_SAVE_TITLE,
-            lines,
-        )));
+        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_SAVE_TITLE, lines)));
         return;
     }
-    app.say(&named(
-        messages::MSG_SAVED,
-        &[(fill::PATH, path_text.as_str().into())],
-    ));
+    app.say(&named(messages::MSG_SAVED, &[(fill::PATH, path_text.as_str().into())]));
     if let Some(then) = then {
         then(app);
     }
@@ -210,10 +186,7 @@ fn shorten_home(path: &str, home: &str) -> String {
 }
 
 fn expand_home(typed: &str) -> String {
-    match (
-        typed.strip_prefix(characters::HOME_MARK),
-        std::env::var(environment::HOME),
-    ) {
+    match (typed.strip_prefix(characters::HOME_MARK), std::env::var(environment::HOME)) {
         (Some(rest), Ok(home))
             if rest.is_empty() || rest.starts_with(characters::PATH_SEPARATOR) =>
         {

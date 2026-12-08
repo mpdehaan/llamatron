@@ -33,10 +33,7 @@ impl Control for CellsControl {
         line.append(&label, label_style(drawing.is_selected));
         let cell_with_cursor = cell_under_cursor(row, options, drawing.is_selected);
         for (at, cell) in self.cells.iter().enumerate() {
-            line.append(
-                &padded(cell.value()),
-                cell_style(cell_with_cursor == Some(at)),
-            );
+            line.append(&padded(cell.value()), cell_style(cell_with_cursor == Some(at)));
             if cell.opens_picker() {
                 line.append(marks::MSG_PICKER_MARK, Style::DIM);
             }

@@ -41,50 +41,17 @@ pub(super) struct Voice {
     pub octaves: i64,
 }
 
-const ROOT: Voice = Voice {
-    tone: Tone::Root,
-    octaves: 0,
-};
-const THIRD: Voice = Voice {
-    tone: Tone::Third,
-    octaves: 0,
-};
-const FIFTH: Voice = Voice {
-    tone: Tone::Fifth,
-    octaves: 0,
-};
-const SIXTH: Voice = Voice {
-    tone: Tone::Sixth,
-    octaves: 0,
-};
-const SEVENTH: Voice = Voice {
-    tone: Tone::Seventh,
-    octaves: 0,
-};
-const OCTAVE: Voice = Voice {
-    tone: Tone::Root,
-    octaves: 1,
-};
-const TENTH: Voice = Voice {
-    tone: Tone::Third,
-    octaves: 1,
-};
-const LOW_ROOT: Voice = Voice {
-    tone: Tone::Root,
-    octaves: -1,
-};
-const LOW_FIFTH: Voice = Voice {
-    tone: Tone::Fifth,
-    octaves: -1,
-};
-const LOWEST_ROOT: Voice = Voice {
-    tone: Tone::Root,
-    octaves: -2,
-};
-const LOWEST_FIFTH: Voice = Voice {
-    tone: Tone::Fifth,
-    octaves: -2,
-};
+const ROOT: Voice = Voice { tone: Tone::Root, octaves: 0 };
+const THIRD: Voice = Voice { tone: Tone::Third, octaves: 0 };
+const FIFTH: Voice = Voice { tone: Tone::Fifth, octaves: 0 };
+const SIXTH: Voice = Voice { tone: Tone::Sixth, octaves: 0 };
+const SEVENTH: Voice = Voice { tone: Tone::Seventh, octaves: 0 };
+const OCTAVE: Voice = Voice { tone: Tone::Root, octaves: 1 };
+const TENTH: Voice = Voice { tone: Tone::Third, octaves: 1 };
+const LOW_ROOT: Voice = Voice { tone: Tone::Root, octaves: -1 };
+const LOW_FIFTH: Voice = Voice { tone: Tone::Fifth, octaves: -1 };
+const LOWEST_ROOT: Voice = Voice { tone: Tone::Root, octaves: -2 };
+const LOWEST_FIFTH: Voice = Voice { tone: Tone::Fifth, octaves: -2 };
 
 /// The groups of voices the figures strike together.
 const TRIAD: &[Voice] = &[ROOT, THIRD, FIFTH];
@@ -247,10 +214,8 @@ const BOOM_CHICK: BarFigure = BarFigure {
 };
 
 /// The triad with the root doubled on top, struck again on every eighth (catalog 13).
-const HAMMERED_EIGHTHS: BarFigure = BarFigure {
-    strikes: &eighths_of([TRIAD_AND_OCTAVE; EIGHTHS_IN_A_BAR]),
-    approach: None,
-};
+const HAMMERED_EIGHTHS: BarFigure =
+    BarFigure { strikes: &eighths_of([TRIAD_AND_OCTAVE; EIGHTHS_IN_A_BAR]), approach: None };
 
 /// The low root on 1 and the low fifth on 3, a short triad on every offbeat (catalog 4).
 const OOM_PAH: BarFigure = BarFigure {
@@ -282,10 +247,8 @@ const ROCKING_BROKEN_CHORD: BarFigure = BarFigure {
 };
 
 /// Root, third and the key's seventh, struck once a bar and held.
-const SHELL_VOICING: BarFigure = BarFigure {
-    strikes: &[strike(ONE, WHOLE, SHELL)],
-    approach: None,
-};
+const SHELL_VOICING: BarFigure =
+    BarFigure { strikes: &[strike(ONE, WHOLE, SHELL)], approach: None };
 
 /// Low roots in octaves on 1, the triad on 2, low fifths in octaves on 3, the triad on 4, straight.
 const STRIDE: BarFigure = BarFigure {
@@ -299,10 +262,8 @@ const STRIDE: BarFigure = BarFigure {
 };
 
 /// The root on every eighth, the last before a new chord an approach to its root (catalog 30).
-const PUMPING_EIGHTHS: BarFigure = BarFigure {
-    strikes: &eighths_of([ROOT_ALONE; EIGHTHS_IN_A_BAR]),
-    approach: Some(EIGHTH),
-};
+const PUMPING_EIGHTHS: BarFigure =
+    BarFigure { strikes: &eighths_of([ROOT_ALONE; EIGHTHS_IN_A_BAR]), approach: Some(EIGHTH) };
 
 /// The root on each beat and its octave short on each offbeat (catalog 34).
 const OCTAVE_BASS: BarFigure = BarFigure {
@@ -322,10 +283,7 @@ const OCTAVE_BASS: BarFigure = BarFigure {
 /// The root on 1 and the fifth below on 3 in half notes, a quarter on 4 leading into the next chord's root
 /// (catalog 29).
 const TWO_FEEL: BarFigure = BarFigure {
-    strikes: &[
-        strike(ONE, HALF, ROOT_ALONE),
-        strike(THREE, HALF, LOW_FIFTH_ALONE),
-    ],
+    strikes: &[strike(ONE, HALF, ROOT_ALONE), strike(THREE, HALF, LOW_FIFTH_ALONE)],
     approach: Some(QUARTER),
 };
 
@@ -342,59 +300,23 @@ const WALKING_BASS: BarFigure = BarFigure {
 
 /// Each style's figure.
 static FIGURES: [(AccompanimentStyle, Figure); 17] = [
-    (
-        AccompanimentStyle::AlbertiBass,
-        Figure::Strikes(&ALBERTI_BASS),
-    ),
-    (
-        AccompanimentStyle::ArpeggioDown,
-        Figure::Strikes(&ARPEGGIO_DOWN),
-    ),
-    (
-        AccompanimentStyle::ArpeggioUp,
-        Figure::Strikes(&ARPEGGIO_UP),
-    ),
-    (
-        AccompanimentStyle::ArpeggioUpAndDown,
-        Figure::Strikes(&ARPEGGIO_UP_AND_DOWN),
-    ),
-    (
-        AccompanimentStyle::QuarterNoteChords,
-        Figure::Strikes(&QUARTER_NOTE_CHORDS),
-    ),
-    (
-        AccompanimentStyle::ShortBeatChords,
-        Figure::Strikes(&SHORT_BEAT_CHORDS),
-    ),
+    (AccompanimentStyle::AlbertiBass, Figure::Strikes(&ALBERTI_BASS)),
+    (AccompanimentStyle::ArpeggioDown, Figure::Strikes(&ARPEGGIO_DOWN)),
+    (AccompanimentStyle::ArpeggioUp, Figure::Strikes(&ARPEGGIO_UP)),
+    (AccompanimentStyle::ArpeggioUpAndDown, Figure::Strikes(&ARPEGGIO_UP_AND_DOWN)),
+    (AccompanimentStyle::QuarterNoteChords, Figure::Strikes(&QUARTER_NOTE_CHORDS)),
+    (AccompanimentStyle::ShortBeatChords, Figure::Strikes(&SHORT_BEAT_CHORDS)),
     (AccompanimentStyle::BoomChick, Figure::Strikes(&BOOM_CHICK)),
-    (
-        AccompanimentStyle::HammeredEighths,
-        Figure::Strikes(&HAMMERED_EIGHTHS),
-    ),
-    (
-        AccompanimentStyle::OctaveBass,
-        Figure::Strikes(&OCTAVE_BASS),
-    ),
+    (AccompanimentStyle::HammeredEighths, Figure::Strikes(&HAMMERED_EIGHTHS)),
+    (AccompanimentStyle::OctaveBass, Figure::Strikes(&OCTAVE_BASS)),
     (AccompanimentStyle::OomPah, Figure::Strikes(&OOM_PAH)),
     (AccompanimentStyle::Ostinato, Figure::FirstBar),
-    (
-        AccompanimentStyle::PumpingEighths,
-        Figure::Strikes(&PUMPING_EIGHTHS),
-    ),
-    (
-        AccompanimentStyle::RockingBrokenChord,
-        Figure::Strikes(&ROCKING_BROKEN_CHORD),
-    ),
-    (
-        AccompanimentStyle::ShellVoicing,
-        Figure::Strikes(&SHELL_VOICING),
-    ),
+    (AccompanimentStyle::PumpingEighths, Figure::Strikes(&PUMPING_EIGHTHS)),
+    (AccompanimentStyle::RockingBrokenChord, Figure::Strikes(&ROCKING_BROKEN_CHORD)),
+    (AccompanimentStyle::ShellVoicing, Figure::Strikes(&SHELL_VOICING)),
     (AccompanimentStyle::Stride, Figure::Strikes(&STRIDE)),
     (AccompanimentStyle::TwoFeel, Figure::Strikes(&TWO_FEEL)),
-    (
-        AccompanimentStyle::WalkingBass,
-        Figure::Strikes(&WALKING_BASS),
-    ),
+    (AccompanimentStyle::WalkingBass, Figure::Strikes(&WALKING_BASS)),
 ];
 
 /// The figure a style plays; every style has one, and short beat chords stands in for a style the table lacks.

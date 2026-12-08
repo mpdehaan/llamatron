@@ -33,10 +33,7 @@ pub struct LayoutError {
 }
 
 fn kind_of_section(section: &str) -> Option<&'static str> {
-    GENERATOR_REGISTRY
-        .iter()
-        .find(|entry| entry.section == section)
-        .map(|entry| entry.name)
+    GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
 }
 
 /// Whether a kind a file writes is a chain's or one there is a generator for.
@@ -45,10 +42,7 @@ pub(crate) fn is_known_kind(kind: &str) -> bool {
 }
 
 fn section_of_kind(name: &str) -> Option<&'static str> {
-    GENERATOR_REGISTRY
-        .iter()
-        .find(|entry| entry.name == name)
-        .map(|entry| entry.section)
+    GENERATOR_REGISTRY.iter().find(|entry| entry.name == name).map(|entry| entry.section)
 }
 
 fn map(pairs: Vec<(Data, Data)>) -> Data {
@@ -113,10 +107,7 @@ pub fn as_file_layout(data: &Data) -> Data {
         } else if LISTED_SECTIONS.contains(&name) {
             written.push((key.clone(), as_items(value, FileLayout::NAME)));
         } else if name == Section::SONGS {
-            written.push((
-                key.clone(),
-                named_items(value, FileLayout::NAME, song_in_file),
-            ));
+            written.push((key.clone(), named_items(value, FileLayout::NAME, song_in_file)));
         } else {
             written.push((key.clone(), value.clone()));
         }
@@ -145,10 +136,7 @@ fn generator_items(kind: &str, generators: &Data) -> Vec<Data> {
 
 fn chain_item(name: &Data, chain: &Data) -> Data {
     let steps = match chain {
-        Data::Map(_) => chain
-            .get(OBJECT_CHAIN_STEPS)
-            .cloned()
-            .unwrap_or(Data::List(Vec::new())),
+        Data::Map(_) => chain.get(OBJECT_CHAIN_STEPS).cloned().unwrap_or(Data::List(Vec::new())),
         other => other.clone(),
     };
     // Each step is {kind: name}, and the file names the generator alone.
@@ -157,24 +145,17 @@ fn chain_item(name: &Data, chain: &Data) -> Data {
         .unwrap_or(&[])
         .iter()
         .filter_map(|step| {
-            step.as_map()
-                .and_then(|pairs| pairs.first())
-                .map(|(_, name)| name.clone())
+            step.as_map().and_then(|pairs| pairs.first()).map(|(_, name)| name.clone())
         })
         .collect();
     let mut pairs = vec![
         (Data::text(FileLayout::NAME), name.clone()),
         (Data::text(FileLayout::KIND), Data::text(FileLayout::CHAIN)),
-        (
-            Data::text(FileLayout::GENERATORS),
-            name_references(&Data::List(names)),
-        ),
+        (Data::text(FileLayout::GENERATORS), name_references(&Data::List(names))),
     ];
     if let Data::Map(own) = chain {
         pairs.extend(
-            own.iter()
-                .filter(|(key, _)| key.as_str() != Some(OBJECT_CHAIN_STEPS))
-                .cloned(),
+            own.iter().filter(|(key, _)| key.as_str() != Some(OBJECT_CHAIN_STEPS)).cloned(),
         );
     }
     map(pairs)
@@ -196,26 +177,14 @@ fn named_items(mapping: &Data, key: &str, laid_out: fn(&Data) -> Data) -> Data {
 
 fn song_in_file(song: &Data) -> Data {
     let mut written = song.clone();
-    if let Some(tracks) = song
-        .get(Section::TRACKS)
-        .filter(|tracks| matches!(tracks, Data::Map(_)))
+    if let Some(tracks) = song.get(Section::TRACKS).filter(|tracks| matches!(tracks, Data::Map(_)))
     {
-        written.set(
-            Section::TRACKS,
-            named_items(tracks, FileLayout::NAME, references_in_file),
-        );
+        written.set(Section::TRACKS, named_items(tracks, FileLayout::NAME, references_in_file));
     }
     if let Some(scenes) = song.get(Section::SCENES) {
         written.set(
             Section::SCENES,
-            Data::List(
-                scenes
-                    .as_list()
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(scene_in_file)
-                    .collect(),
-            ),
+            Data::List(scenes.as_list().unwrap_or(&[]).iter().map(scene_in_file).collect()),
         );
     }
     written
@@ -284,10 +253,7 @@ pub fn as_object_layout(data: &Data) -> Result<Data, LayoutError> {
 }
 
 fn set_in(pairs: &mut Vec<(Data, Data)>, key: String, value: Data) {
-    match pairs
-        .iter_mut()
-        .find(|(found, _)| found.as_str() == Some(key.as_str()))
-    {
+    match pairs.iter_mut().find(|(found, _)| found.as_str() == Some(key.as_str())) {
         Some(pair) => pair.1 = value,
         None => pairs.push((Data::Text(key), value)),
     }
@@ -341,10 +307,7 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
     let pairs = by_name.as_map().unwrap_or(&[]);
     let mut kinds: Vec<(Data, Data)> = Vec::new();
     for (name, settings) in pairs {
-        let kind = settings
-            .get(FileLayout::KIND)
-            .cloned()
-            .unwrap_or(Data::Null);
+        let kind = settings.get(FileLayout::KIND).cloned().unwrap_or(Data::Null);
         if kind.as_str().is_none() {
             let choices: Vec<&str> = GENERATOR_REGISTRY
                 .iter()
@@ -356,10 +319,7 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
                 errors::ERR_NO_SUCH_KIND,
                 &[
                     (FileLayout::NAME, name.into()),
-                    (
-                        yaml_words::KINDS,
-                        choices.join(messages::MSG_LIST_JOIN).into(),
-                    ),
+                    (yaml_words::KINDS, choices.join(messages::MSG_LIST_JOIN).into()),
                     (file_format::StatementPart::VALUE, (&kind).into()),
                 ],
             ));
@@ -384,11 +344,7 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
             .collect();
         let kind = kind.as_str().unwrap_or("");
         if kind == FileLayout::CHAIN {
-            add(
-                Section::CHAINS,
-                name.clone(),
-                chain_of_file(name, &map(own), &kinds)?,
-            );
+            add(Section::CHAINS, name.clone(), chain_of_file(name, &map(own), &kinds)?);
         } else if let Some(section) = section_of_kind(kind) {
             add(section, name.clone(), map(own));
         } else {
@@ -404,10 +360,8 @@ fn chain_of_file(
     settings: &Data,
     kinds: &[(Data, Data)],
 ) -> Result<Data, LayoutError> {
-    let references = settings
-        .get(FileLayout::GENERATORS)
-        .cloned()
-        .unwrap_or(Data::List(Vec::new()));
+    let references =
+        settings.get(FileLayout::GENERATORS).cloned().unwrap_or(Data::List(Vec::new()));
     let mut steps = Vec::new();
     for step in names_of(&references)? {
         let Some((_, kind)) = kinds.iter().find(|(found, _)| *found == step) else {
@@ -421,10 +375,7 @@ fn chain_of_file(
             return Err(refusal(
                 FileLayout::GENERATORS,
                 errors::ERR_CHAIN_IN_CHAIN,
-                &[
-                    (FileLayout::NAME, name.into()),
-                    (generator_names::STEP, (&step).into()),
-                ],
+                &[(FileLayout::NAME, name.into()), (generator_names::STEP, (&step).into())],
             ));
         }
         steps.push(map(vec![(kind.clone(), step)]));
@@ -504,26 +455,15 @@ fn scene_of_file(scene: &Data) -> Result<Data, LayoutError> {
     for (track, clip) in keyed_clips.as_map().unwrap_or(&[]) {
         each.push((track.clone(), references_of_file(clip)?));
     }
-    Ok(with_key_replaced(
-        &read,
-        FileLayout::CLIPS,
-        OBJECT_SCENE_TRACKS,
-        &map(each),
-    ))
+    Ok(with_key_replaced(&read, FileLayout::CLIPS, OBJECT_SCENE_TRACKS, &map(each)))
 }
 
 fn references_of_file(settings: &Data) -> Result<Data, LayoutError> {
-    let Some(references) = settings
-        .get(FileLayout::GENERATORS)
-        .filter(|_| matches!(settings, Data::Map(_)))
+    let Some(references) =
+        settings.get(FileLayout::GENERATORS).filter(|_| matches!(settings, Data::Map(_)))
     else {
         return Ok(settings.clone());
     };
     let names = names_of(references)?;
-    Ok(with_key_replaced(
-        settings,
-        FileLayout::GENERATORS,
-        OBJECT_CHAINS,
-        &Data::List(names),
-    ))
+    Ok(with_key_replaced(settings, FileLayout::GENERATORS, OBJECT_CHAINS, &Data::List(names)))
 }

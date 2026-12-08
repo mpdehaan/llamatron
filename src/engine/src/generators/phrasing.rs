@@ -55,9 +55,7 @@ impl Phrasing {
             RiseAndFall::ALittle => GENTLE_RISE,
         };
         if line_bars <= 0 {
-            return Err(RenderError::Refused(
-                errors::ERR_PHRASING_LINES_TOO_SHORT.to_string(),
-            ));
+            return Err(RenderError::Refused(errors::ERR_PHRASING_LINES_TOO_SHORT.to_string()));
         }
         Ok(Phrasing {
             line: bar * Rational::whole(line_bars),
@@ -87,12 +85,7 @@ impl Phrasing {
             self.shape_loudness(&mut parts, line);
         }
         let sounds = parts.iter().flat_map(Part::sounds).collect();
-        Ok(Clip {
-            sounds,
-            time_signature: None,
-            looping: true,
-            ..clip.clone()
-        })
+        Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
     }
 
     /// A line's notes choppy or flowing: all but its last when flowing, which the breath follows.
@@ -169,11 +162,8 @@ impl Phrasing {
     fn main_note(&self, parts: &[Part], line: &[usize]) -> usize {
         let middle = Rational::whole((parts[line[0]].start / self.line).floor()) * self.line
             + self.line / Rational::whole(HALVES);
-        let late: Vec<usize> = line
-            .iter()
-            .copied()
-            .filter(|place| parts[*place].start >= middle)
-            .collect();
+        let late: Vec<usize> =
+            line.iter().copied().filter(|place| parts[*place].start >= middle).collect();
         let half_bar = self.bar / Rational::whole(HALVES);
         let strong: Vec<usize> = late
             .iter()
@@ -187,13 +177,8 @@ impl Phrasing {
         } else {
             line.to_vec()
         };
-        let weight = |place: &usize| {
-            (
-                parts[*place].heard,
-                parts[*place].pitch(),
-                parts[*place].start,
-            )
-        };
+        let weight =
+            |place: &usize| (parts[*place].heard, parts[*place].pitch(), parts[*place].start);
         // The first of the heaviest, as Python's max takes it.
         let mut best = chosen[0];
         for place in &chosen[1..] {

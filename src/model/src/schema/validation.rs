@@ -42,19 +42,12 @@ impl From<InvalidValue> for Refusal {
 
 impl InvalidValue {
     pub fn new(message: String) -> InvalidValue {
-        InvalidValue {
-            message,
-            nearest: NearestValue::None,
-            within: None,
-        }
+        InvalidValue { message, nearest: NearestValue::None, within: None }
     }
 
     /// The same refusal, found at a place inside the thing being read.
     pub fn within(self, place: &str) -> InvalidValue {
-        InvalidValue {
-            within: Some(place.to_string()),
-            ..self
-        }
+        InvalidValue { within: Some(place.to_string()), ..self }
     }
 }
 
@@ -102,11 +95,7 @@ fn plain_text(plain: &Plain) -> String {
         Plain::Null => "None".into(),
         Plain::List(items) => format!(
             "[{}]",
-            items
-                .iter()
-                .map(plain_text)
-                .collect::<Vec<_>>()
-                .join(reprs::REPR_ITEMS_JOIN)
+            items.iter().map(plain_text).collect::<Vec<_>>().join(reprs::REPR_ITEMS_JOIN)
         ),
     }
 }
@@ -180,11 +169,7 @@ struct Offered<'c> {
 
 /// One of a setting's choices, refused with its default nearest, or with the setting left out where it has none.
 fn choice(name: &str, value: &Data, offered: &Offered<'_>) -> Result<(), InvalidValue> {
-    let Offered {
-        choices,
-        default,
-        error,
-    } = *offered;
+    let Offered { choices, default, error } = *offered;
     if choices.iter().any(|choice| is_choice(value, choice)) {
         return Ok(());
     }
@@ -227,56 +212,34 @@ pub fn check(
                 ],
             )
         }
-        Described::WholeNumber {
-            lowest,
-            highest,
-            error,
-        } => whole_number(name, value, (lowest, highest), error),
-        Described::Choice {
-            choices,
-            default,
-            error,
-        } => {
-            let offered = Offered {
-                choices,
-                default,
-                error,
-            };
+        Described::WholeNumber { lowest, highest, error } => {
+            whole_number(name, value, (lowest, highest), error)
+        }
+        Described::Choice { choices, default, error } => {
+            let offered = Offered { choices, default, error };
             choice(name, value, &offered)
         }
-        Described::TimeLength {
-            most,
-            blank_allowed,
-        } => {
+        Described::TimeLength { most, blank_allowed } => {
             if value.is_null() && blank_allowed {
                 return Ok(());
             }
             let longest = Rational::new(most.0 as i128, most.1 as i128);
             // A length too long has the longest allowed nearest it; anything else that is not a length has none.
-            written_length(value, longest)
-                .map(|_| ())
-                .map_err(|refusal| {
-                    let too_long = positive_length(value).is_ok_and(|length| length > longest);
-                    let nearest = if too_long {
-                        NearestValue::Value(fraction_data(longest))
-                    } else {
-                        NearestValue::None
-                    };
-                    InvalidValue { nearest, ..refusal }
-                })
+            written_length(value, longest).map(|_| ()).map_err(|refusal| {
+                let too_long = positive_length(value).is_ok_and(|length| length > longest);
+                let nearest = if too_long {
+                    NearestValue::Value(fraction_data(longest))
+                } else {
+                    NearestValue::None
+                };
+                InvalidValue { nearest, ..refusal }
+            })
         }
-        Described::Checked {
-            check: function,
-            arguments,
-            needs_song,
-            nearest,
-        } => {
+        Described::Checked { check: function, arguments, needs_song, nearest } => {
             let context = if needs_song { context } else { None };
             let result = checked(function, arguments, value, context);
             result.map_err(|refusal| InvalidValue {
-                nearest: nearest
-                    .map(|kind| nearest_of(kind, value))
-                    .unwrap_or(NearestValue::None),
+                nearest: nearest.map(|kind| nearest_of(kind, value)).unwrap_or(NearestValue::None),
                 ..refusal
             })
         }
@@ -352,10 +315,7 @@ pub fn number(value: &Data) -> Result<Rational, InvalidValue> {
         )));
     }
     Rational::parse(&value.as_written()).map_err(|_| {
-        InvalidValue::new(named(
-            errors::ERR_EXPECTED_NUMBER_LIKE,
-            &[(fill::VALUE, value.into())],
-        ))
+        InvalidValue::new(named(errors::ERR_EXPECTED_NUMBER_LIKE, &[(fill::VALUE, value.into())]))
     })
 }
 
@@ -376,15 +336,10 @@ pub fn is_written_length(value: &Data) -> bool {
     match value {
         Data::Whole(_) => true,
         Data::Text(text) => {
-            let (top, bottom) = text
-                .split_once(characters::FRACTION_SLASH)
-                .unwrap_or((text, "1"));
+            let (top, bottom) = text.split_once(characters::FRACTION_SLASH).unwrap_or((text, "1"));
             !top.is_empty()
                 && !bottom.is_empty()
-                && top
-                    .chars()
-                    .chain(bottom.chars())
-                    .all(|digit| digit.is_ascii_digit())
+                && top.chars().chain(bottom.chars()).all(|digit| digit.is_ascii_digit())
         }
         _ => false,
     }
@@ -495,11 +450,9 @@ fn checked(
         Check::Number | Check::Glide => number(value).map(|_| ()),
         Check::TimeLength => time_length(value).map(|_| ()),
         Check::TimeSignature => time_signature(value).map(|_| ()),
-        Check::SceneName => refused_unless(
-            value.as_str().is_some(),
-            errors::ERR_SCENE_NAME_NOT_TEXT,
-            as_value,
-        ),
+        Check::SceneName => {
+            refused_unless(value.as_str().is_some(), errors::ERR_SCENE_NAME_NOT_TEXT, as_value)
+        }
         Check::SceneScaleName => SCENE_SCALE.check(value, context),
         Check::SongScaleName => SONG_SCALE.check(value, context),
         Check::ClipScaleName => CLIP_SCALE.check(value, context),
@@ -549,11 +502,9 @@ fn checked(
         | Check::BuiltIns
         | Check::MusicianBySection
         | Check::InstrumentPreview
-        | Check::Mixer => refused_unless(
-            matches!(value, Data::Map(_)),
-            errors::ERR_NOT_SETTINGS,
-            as_value,
-        ),
+        | Check::Mixer => {
+            refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, as_value)
+        }
         Check::Keyswitches => keyswitches(value),
         Check::GrooveCells => groove_cells(value),
         Check::ScaleRoot => scale_root(value),
@@ -691,10 +642,7 @@ fn pattern_names(value: &Data, context: Option<&dyn Context>) -> Result<(), Inva
         );
     }
     let first_kind = names.first().and_then(|name| song.pattern_kind(name));
-    if names
-        .iter()
-        .any(|name| song.pattern_kind(name) != first_kind)
-    {
+    if names.iter().any(|name| song.pattern_kind(name) != first_kind) {
         return refused(errors::ERR_PATTERNS_DRUMS_AND_NOTES, &[]);
     }
     Ok(())
@@ -705,14 +653,8 @@ fn chain_names(value: &Data, context: Option<&dyn Context>) -> Result<(), Invali
     let Some(names) = names_in(value) else {
         return refused(errors::ERR_NOT_CHAIN_NAMES, &as_value_of(value));
     };
-    match names
-        .into_iter()
-        .find(|name| !named_in(context, |set| set.has_generator_named(name)))
-    {
-        Some(missing) => refused(
-            errors::ERR_NO_GENERATOR_CALLED,
-            &[(fill::NAME, missing.into())],
-        ),
+    match names.into_iter().find(|name| !named_in(context, |set| set.has_generator_named(name))) {
+        Some(missing) => refused(errors::ERR_NO_GENERATOR_CALLED, &[(fill::NAME, missing.into())]),
         None => Ok(()),
     }
 }
@@ -722,10 +664,7 @@ fn groove_choice(value: &Data, context: Option<&dyn Context>) -> Result<(), Inva
     match value {
         Data::Null | Data::Bool(false) => Ok(()),
         Data::Text(name) if named_in(context, |song| song.has_groove(name)) => Ok(()),
-        Data::Text(_) => refused(
-            errors::ERR_NO_SUCH_GROOVE,
-            &[(fill::NAME, Value::from(value))],
-        ),
+        Data::Text(_) => refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, Value::from(value))]),
         _ => refused(errors::ERR_GROOVE_NOT_NAME_OR_FALSE, &as_value_of(value)),
     }
 }
@@ -754,11 +693,8 @@ fn cc_numbers(value: &Data) -> Result<(), InvalidValue> {
 
 /// The draws a pattern or clip resets: names of draws.
 fn reset_draws(value: &Data) -> Result<(), InvalidValue> {
-    let fits = names_in(value).is_some_and(|names| {
-        names
-            .iter()
-            .all(|name| file_format::DRAW_NAMES.contains(name))
-    });
+    let fits = names_in(value)
+        .is_some_and(|names| names.iter().all(|name| file_format::DRAW_NAMES.contains(name)));
     refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
         vec![
             (problem_keys::NAMES, listed(file_format::DRAW_NAMES).into()),
@@ -770,9 +706,7 @@ fn reset_draws(value: &Data) -> Result<(), InvalidValue> {
 /// A draw's slots: a list of a count within its bounds.
 fn draw_slots(value: &Data) -> Result<(), InvalidValue> {
     let slot_counts = limits::MIN_DRAW_SLOTS as usize..=limits::MAX_DRAW_SLOTS as usize;
-    let fits = value
-        .as_list()
-        .is_some_and(|slots| slot_counts.contains(&slots.len()));
+    let fits = value.as_list().is_some_and(|slots| slot_counts.contains(&slots.len()));
     refused_unless(fits, errors::ERR_BAD_DRAW_SLOTS, || {
         vec![
             (spec::LOWEST, limits::MIN_DRAW_SLOTS.into()),
@@ -786,11 +720,7 @@ fn draw_slots(value: &Data) -> Result<(), InvalidValue> {
 fn progression_chords(value: &Data) -> Result<(), InvalidValue> {
     let counts = limits::MIN_PROGRESSION_CHORDS as usize..=limits::MAX_PROGRESSION_CHORDS as usize;
     let degrees = limits::MIN_PROGRESSION_DEGREE as i128..=limits::MAX_PROGRESSION_DEGREE as i128;
-    let is_degree = |degree: &Data| {
-        degree
-            .as_whole()
-            .is_some_and(|whole| degrees.contains(&whole))
-    };
+    let is_degree = |degree: &Data| degree.as_whole().is_some_and(|whole| degrees.contains(&whole));
     let fits = value
         .as_list()
         .is_some_and(|chords| counts.contains(&chords.len()) && chords.iter().all(is_degree));
@@ -810,11 +740,9 @@ fn progression_row(arguments: &[Plain], value: &Data) -> Result<(), InvalidValue
         Some(Plain::List(items)) => items.iter().map(plain_data).collect(),
         _ => Vec::new(),
     };
-    let fits = value.as_list().is_some_and(|values| {
-        values
-            .iter()
-            .all(|item| item.is_null() || allowed.contains(item))
-    });
+    let fits = value
+        .as_list()
+        .is_some_and(|values| values.iter().all(|item| item.is_null() || allowed.contains(item)));
     refused_unless(fits, errors::ERR_BAD_PROGRESSION_ROW, || as_value_of(value))
 }
 
@@ -825,11 +753,9 @@ fn is_tensions(item: &Data) -> bool {
     };
     let mut seen: Vec<&Data> = Vec::new();
     for tension in tensions {
-        let known = tension.as_str().is_some_and(|name| {
-            file_format::TENSIONS
-                .iter()
-                .any(|(known, _)| *known == name)
-        });
+        let known = tension
+            .as_str()
+            .is_some_and(|name| file_format::TENSIONS.iter().any(|(known, _)| *known == name));
         if seen.contains(&tension) || !known {
             return false;
         }
@@ -840,26 +766,18 @@ fn is_tensions(item: &Data) -> bool {
 
 /// A chord progression's tensions row: each value blank or a chord's tensions.
 fn progression_tensions(value: &Data) -> Result<(), InvalidValue> {
-    let fits = value.as_list().is_some_and(|values| {
-        values
-            .iter()
-            .all(|item| item.is_null() || is_tensions(item))
-    });
-    refused_unless(fits, errors::ERR_BAD_PROGRESSION_TENSIONS, || {
-        as_value_of(value)
-    })
+    let fits = value
+        .as_list()
+        .is_some_and(|values| values.iter().all(|item| item.is_null() || is_tensions(item)));
+    refused_unless(fits, errors::ERR_BAD_PROGRESSION_TENSIONS, || as_value_of(value))
 }
 
 /// An Accompaniment's bar: at least one stroke, each a stroke known by name.
 fn guitar_bar(value: &Data) -> Result<(), InvalidValue> {
-    let is_stroke = |stroke: &Data| {
-        stroke
-            .as_str()
-            .is_some_and(|name| file_format::STROKES.contains(&name))
-    };
-    let fits = value
-        .as_list()
-        .is_some_and(|strokes| !strokes.is_empty() && strokes.iter().all(is_stroke));
+    let is_stroke =
+        |stroke: &Data| stroke.as_str().is_some_and(|name| file_format::STROKES.contains(&name));
+    let fits =
+        value.as_list().is_some_and(|strokes| !strokes.is_empty() && strokes.iter().all(is_stroke));
     refused_unless(fits, errors::ERR_BAD_GUITAR_BAR, || as_value_of(value))
 }
 
@@ -879,10 +797,7 @@ fn keyswitches(value: &Data) -> Result<(), InvalidValue> {
         .is_some_and(|slots| slots.len() == file_format::KEYSWITCH_SLOT_COUNT as usize);
     refused_unless(fits, errors::ERR_BAD_KEYSWITCHES, || {
         vec![
-            (
-                problem_keys::COUNT,
-                file_format::KEYSWITCH_SLOT_COUNT.into(),
-            ),
+            (problem_keys::COUNT, file_format::KEYSWITCH_SLOT_COUNT.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
         ]
     })
@@ -906,20 +821,14 @@ fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
 
 /// A scale's kind, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
 fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
-    let member = value
-        .as_written()
-        .trim()
-        .to_uppercase()
-        .replace(characters::SPACE, "_");
+    let member = value.as_written().trim().to_uppercase().replace(characters::SPACE, "_");
     let fits = crate::values::scale::ScaleType::named(&member).is_some();
     refused_unless(fits, errors::ERR_UNKNOWN_SCALE_TYPE, || {
         vec![
             (file_format::FileLayout::KIND, Value::from(value)),
             (
                 problem_keys::NAMES,
-                crate::values::scale::ScaleType::file_names()
-                    .join(messages::MSG_LIST_JOIN)
-                    .into(),
+                crate::values::scale::ScaleType::file_names().join(messages::MSG_LIST_JOIN).into(),
             ),
         ]
     })
@@ -941,9 +850,7 @@ fn statement_count(value: &Data) -> Result<(), InvalidValue> {
 /// A Drift's root: a note's name.
 fn drift_root(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(
-        value
-            .as_str()
-            .is_some_and(|name| ROOT_NAMES.contains(&name)),
+        value.as_str().is_some_and(|name| ROOT_NAMES.contains(&name)),
         errors::ERR_DRIFT_BAD_ROOT,
         || {
             vec![
@@ -968,9 +875,7 @@ fn guitar_accents(value: &Data) -> Result<(), InvalidValue> {
 /// A scale's root: a note's name.
 fn scale_root(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(
-        value
-            .as_str()
-            .is_some_and(|root| crate::values::note::semitones_above_c(root).is_some()),
+        value.as_str().is_some_and(|root| crate::values::note::semitones_above_c(root).is_some()),
         errors::ERR_EXPECTED_ROOT_NOTE,
         || vec![(file_format::ScaleSetting::ROOT, Value::from(value))],
     )

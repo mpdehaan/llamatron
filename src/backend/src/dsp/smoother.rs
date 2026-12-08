@@ -21,11 +21,7 @@ pub struct Smoother {
 impl Smoother {
     /// A value standing at a place, which glides to a new target in about a time, in seconds, at a sample rate.
     pub fn at(value: f64, seconds: f64, rate: f64) -> Smoother {
-        Smoother {
-            value,
-            target: value,
-            keeps: (-1.0 / (seconds * rate)).exp(),
-        }
+        Smoother { value, target: value, keeps: (-1.0 / (seconds * rate)).exp() }
     }
 
     /// Where it now stands.
@@ -84,11 +80,7 @@ mod tests {
         }
         let one_time_constant = 1.0 - (-1.0f64).exp();
         let near = 0.01;
-        assert!(
-            (smoother.value() - one_time_constant).abs() < near,
-            "{}",
-            smoother.value()
-        );
+        assert!((smoother.value() - one_time_constant).abs() < near, "{}", smoother.value());
         let settled = 30;
         for _ in 0..time * settled {
             smoother.advance();

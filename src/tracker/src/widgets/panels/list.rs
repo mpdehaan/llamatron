@@ -23,30 +23,20 @@ impl<'a> ListTable<'a> {
         name_width: Option<usize>,
         width: usize,
     ) -> ListTable<'a> {
-        let fixed_width: usize = columns
-            .iter()
-            .filter_map(|column| column.width)
-            .map(|width| width + 1)
-            .sum();
-        let mut flexible_width = width
-            .saturating_sub(fixed_width + MARK_AND_GAPS)
-            .max(MIN_NAME_WIDTH);
+        let fixed_width: usize =
+            columns.iter().filter_map(|column| column.width).map(|width| width + 1).sum();
+        let mut flexible_width =
+            width.saturating_sub(fixed_width + MARK_AND_GAPS).max(MIN_NAME_WIDTH);
         if let (Some(max_width), true) = (name_width, columns.len() > 1) {
             flexible_width = flexible_width.min(max_width);
         }
-        let widths = columns
-            .iter()
-            .map(|column| column.width.unwrap_or(flexible_width))
-            .collect();
+        let widths = columns.iter().map(|column| column.width.unwrap_or(flexible_width)).collect();
         ListTable { columns, widths }
     }
 
     pub fn heading_lines(&self) -> Vec<Text> {
-        let headings: Vec<String> = self
-            .columns
-            .iter()
-            .map(|column| column.heading.to_string())
-            .collect();
+        let headings: Vec<String> =
+            self.columns.iter().map(|column| column.heading.to_string()).collect();
         let selected = false;
         vec![self.row(&headings, Style::BOLD, selected), Text::default()]
     }
@@ -55,10 +45,7 @@ impl<'a> ListTable<'a> {
         let mut line = Text::styled("", style);
         line.append_text(&cursor_text(selected));
         for ((value, width), column) in values.iter().zip(&self.widths).zip(self.columns) {
-            line.append(
-                &format!("{} ", fit_aligned(value, *width, column.align)),
-                Style::PLAIN,
-            );
+            line.append(&format!("{} ", fit_aligned(value, *width, column.align)), Style::PLAIN);
         }
         line
     }
@@ -100,18 +87,8 @@ mod tests {
     use crate::screen::drawing::Align;
 
     const COLUMNS: [TableColumn<'static>; 2] = [
-        TableColumn {
-            heading: "NAME",
-            width: None,
-            align: Align::Left,
-            picks: false,
-        },
-        TableColumn {
-            heading: "USES",
-            width: Some(4),
-            align: Align::Right,
-            picks: false,
-        },
+        TableColumn { heading: "NAME", width: None, align: Align::Left, picks: false },
+        TableColumn { heading: "USES", width: Some(4), align: Align::Right, picks: false },
     ];
 
     #[test]

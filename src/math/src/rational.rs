@@ -75,15 +75,9 @@ fn divided(value: i128, divisor: i128) -> i128 {
 
 impl Rational {
     /// Nothing, 0/1.
-    pub const ZERO: Rational = Rational {
-        numerator: 0,
-        denominator: 1,
-    };
+    pub const ZERO: Rational = Rational { numerator: 0, denominator: 1 };
     /// One whole, 1/1.
-    pub const ONE: Rational = Rational {
-        numerator: 1,
-        denominator: 1,
-    };
+    pub const ONE: Rational = Rational { numerator: 1, denominator: 1 };
 
     /// A numerator over a denominator, which must not be zero.
     pub fn new(numerator: i128, denominator: i128) -> Rational {
@@ -106,10 +100,7 @@ impl Rational {
 
     /// A whole number as a fraction, over one.
     pub fn whole(value: i128) -> Rational {
-        Rational {
-            numerator: value,
-            denominator: 1,
-        }
+        Rational { numerator: value, denominator: 1 }
     }
 
     /// The numerator in lowest terms, carrying the sign.
@@ -140,10 +131,7 @@ impl Rational {
         let (mantissa, power) = if exponent == 0 {
             (fraction, SUBNORMAL_POWER)
         } else {
-            (
-                fraction | (1 << FRACTION_BITS),
-                exponent - EXPONENT_BIAS - FRACTION_BITS as i32,
-            )
+            (fraction | (1 << FRACTION_BITS), exponent - EXPONENT_BIAS - FRACTION_BITS as i32)
         };
         let signed = if negative { -mantissa } else { mantissa };
         if power >= 0 {
@@ -156,10 +144,7 @@ impl Rational {
             numerator /= TWO;
             shift -= 1;
         }
-        assert!(
-            shift < LARGEST_SHIFT,
-            "a float this small has no 128-bit rational"
-        );
+        assert!(shift < LARGEST_SHIFT, "a float this small has no 128-bit rational");
         Rational::new(numerator, 1i128 << shift)
     }
 
@@ -192,10 +177,7 @@ impl Rational {
 
     /// Its size without its sign.
     pub fn abs(&self) -> Rational {
-        Rational {
-            numerator: self.numerator.abs(),
-            denominator: self.denominator,
-        }
+        Rational { numerator: self.numerator.abs(), denominator: self.denominator }
     }
 
     /// The closest rational whose denominator is at most most, as Python's Fraction.limit_denominator finds it.
@@ -238,24 +220,17 @@ impl Rational {
         }
         let (mantissa, exponent) =
             match trimmed.find([characters::EXPONENT_MARK, characters::EXPONENT_MARK_CAPITAL]) {
-                Some(place) => (
-                    &trimmed[..place],
-                    trimmed[place + 1..].parse::<i32>().map_err(|_| refused())?,
-                ),
+                Some(place) => {
+                    (&trimmed[..place], trimmed[place + 1..].parse::<i32>().map_err(|_| refused())?)
+                }
                 None => (trimmed, 0),
             };
         let (sign, digits) = match mantissa.strip_prefix(characters::MINUS_SIGN) {
             Some(rest) => (-1, rest),
-            None => (
-                1,
-                mantissa
-                    .strip_prefix(characters::PLUS_SIGN)
-                    .unwrap_or(mantissa),
-            ),
+            None => (1, mantissa.strip_prefix(characters::PLUS_SIGN).unwrap_or(mantissa)),
         };
-        let (whole, fraction) = digits
-            .split_once(characters::DECIMAL_POINT)
-            .unwrap_or((digits, ""));
+        let (whole, fraction) =
+            digits.split_once(characters::DECIMAL_POINT).unwrap_or((digits, ""));
         let joined = format!("{whole}{fraction}");
         if joined.is_empty()
             || !joined
@@ -264,10 +239,8 @@ impl Rational {
         {
             return Err(refused());
         }
-        let numerator: i128 = joined
-            .replace(characters::DIGIT_GROUPING, "")
-            .parse()
-            .map_err(|_| refused())?;
+        let numerator: i128 =
+            joined.replace(characters::DIGIT_GROUPING, "").parse().map_err(|_| refused())?;
         let power = exponent - fraction.len() as i32;
         let value = if power >= 0 {
             Rational::whole(numerator * DECIMAL.pow(power as u32))
@@ -355,10 +328,7 @@ impl Div for Rational {
 impl Neg for Rational {
     type Output = Rational;
     fn neg(self) -> Rational {
-        Rational {
-            numerator: -self.numerator,
-            denominator: self.denominator,
-        }
+        Rational { numerator: -self.numerator, denominator: self.denominator }
     }
 }
 
@@ -403,18 +373,12 @@ mod tests {
         // Each text and the numerator and denominator it reads as.
         let read = [("5/16", 5, 16), ("-0.25", -1, 4), ("1e-3", 1, 1000)];
         for (text, numerator, denominator) in read {
-            assert_eq!(
-                Rational::parse(text),
-                Ok(Rational::new(numerator, denominator))
-            );
+            assert_eq!(Rational::parse(text), Ok(Rational::new(numerator, denominator)));
         }
         // A tenth as a double is a little over a tenth, exactly; held under a thousand, it is a tenth again.
         let (tenth, numerator, denominator, largest, tenths) =
             (0.1, 3602879701896397, 36028797018963968, 1000, 10);
-        assert_eq!(
-            Rational::from_float(tenth),
-            Rational::new(numerator, denominator)
-        );
+        assert_eq!(Rational::from_float(tenth), Rational::new(numerator, denominator));
         assert_eq!(
             Rational::from_float(tenth).limit_denominator(largest),
             Rational::new(1, tenths)
@@ -438,10 +402,7 @@ mod tests {
         let small_third = Rational::new(small, three);
         assert_eq!(Rational::new(small * three, three), Rational::whole(small));
         assert_eq!(small_third * Rational::new(three, small), Rational::ONE);
-        assert_eq!(
-            small_third + small_third + small_third,
-            Rational::whole(small)
-        );
+        assert_eq!(small_third + small_third + small_third, Rational::whole(small));
         assert_eq!(small_third + Rational::ZERO, small_third);
         assert_eq!(Rational::ZERO + small_third, small_third);
         // A whole number added on either side, held to the long way round: the sum made over one denominator.

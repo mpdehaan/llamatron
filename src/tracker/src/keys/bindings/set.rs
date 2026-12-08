@@ -244,10 +244,7 @@ pub mod NotesPage {
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_LINE_WHAT);
     pub use crate::keys::bindings::Picker::CHOOSE as PRESS_BUTTON;
     pub static SCROLL: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::UP],
-            forward: &[keys::DOWN],
-        },
+        keys: Keys::Steps { back: &[keys::UP], forward: &[keys::DOWN] },
         name: KeyName::UP_DOWN,
         what: What::SCROLL,
     };

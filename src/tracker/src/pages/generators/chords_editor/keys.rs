@@ -18,11 +18,7 @@ use crate::pages::one_row_editor::{on_every_step, RowPress, StepKeyEntry};
 use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 
 fn choices_to_step(choices: &[&str]) -> Vec<String> {
-    choices
-        .iter()
-        .filter(|choice| !choice.is_empty())
-        .map(|choice| choice.to_string())
-        .collect()
+    choices.iter().filter(|choice| !choice.is_empty()).map(|choice| choice.to_string()).collect()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -60,11 +56,7 @@ pub(super) static KEY_ENTRIES: &[StepKeyEntry<ChordsEditor>] = &[
         when: on_every_step,
         action: |row, app, press| row.step_value(app, press.step, -1),
     },
-    StepKeyEntry {
-        binding: &Keys::MORE,
-        when: on_every_step,
-        action: ChordsEditor::step_value_up,
-    },
+    StepKeyEntry { binding: &Keys::MORE, when: on_every_step, action: ChordsEditor::step_value_up },
     StepKeyEntry {
         binding: &Keys::TYPE,
         when: ChordsEditor::on_typed_row,
@@ -130,10 +122,8 @@ impl ChordsEditor {
                 );
             }
             TENSION_ROW => {
-                let cycle: Vec<String> = TENSIONS
-                    .iter()
-                    .map(|(tension, _)| tension.to_string())
-                    .collect();
+                let cycle: Vec<String> =
+                    TENSIONS.iter().map(|(tension, _)| tension.to_string()).collect();
                 let current =
                     (rows.tensions[step].len() == 1).then(|| rows.tensions[step][0].clone());
                 rows.tensions[step] =

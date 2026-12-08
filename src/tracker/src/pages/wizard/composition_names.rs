@@ -13,19 +13,12 @@ use llamatron_wizard::pre_chorus_tune::PreChorusPlan;
 use llamatron_wizard::verse_tune::Thread;
 
 /// The writers, in the order a person is offered them.
-pub(super) const WRITERS: [ChorusWriter; 3] = [
-    ChorusWriter::StockFigures,
-    ChorusWriter::Expectation,
-    ChorusWriter::StockHookExpectedRest,
-];
+pub(super) const WRITERS: [ChorusWriter; 3] =
+    [ChorusWriter::StockFigures, ChorusWriter::Expectation, ChorusWriter::StockHookExpectedRest];
 
 /// The threads a verse may borrow from the hook, in the order a person is offered them.
-pub(super) const THREADS: [Thread; 4] = [
-    Thread::Nothing,
-    Thread::RhythmEcho,
-    Thread::OppositeShape,
-    Thread::SameFigureThinner,
-];
+pub(super) const THREADS: [Thread; 4] =
+    [Thread::Nothing, Thread::RhythmEcho, Thread::OppositeShape, Thread::SameFigureThinner];
 
 pub(super) fn writer_name(writer: ChorusWriter) -> &'static str {
     match writer {

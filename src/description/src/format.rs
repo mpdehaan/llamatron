@@ -40,35 +40,22 @@ pub struct Format {
 impl Format {
     /// A number shown as it is held.
     pub const fn plain() -> Format {
-        Format {
-            template: None,
-            sign: Sign::AsWritten,
-            numbering: Numbering::AsHeld,
-        }
+        Format { template: None, sign: Sign::AsWritten, numbering: Numbering::AsHeld }
     }
 
     /// A number filled into a text, such as a percent or a time in milliseconds.
     pub const fn filled(text: &'static str, field: &'static str) -> Format {
-        Format {
-            template: Some(Template { text, field }),
-            ..Format::plain()
-        }
+        Format { template: Some(Template { text, field }), ..Format::plain() }
     }
 
     /// A number shown with its plus sign above zero, such as a transposition.
     pub const fn signed() -> Format {
-        Format {
-            sign: Sign::Always,
-            ..Format::plain()
-        }
+        Format { sign: Sign::Always, ..Format::plain() }
     }
 
     /// An octave, shown in the set's numbering of octaves.
     pub const fn octave() -> Format {
-        Format {
-            numbering: Numbering::Octave,
-            ..Format::plain()
-        }
+        Format { numbering: Numbering::Octave, ..Format::plain() }
     }
 
     pub fn template(&self) -> Option<Template> {

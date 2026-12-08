@@ -84,15 +84,9 @@ impl AsPlain for ArpOrder {
         let Plain::Text(word) = plain else {
             return None;
         };
-        [
-            ArpOrder::Up,
-            ArpOrder::Down,
-            ArpOrder::UpDown,
-            ArpOrder::DownUp,
-            ArpOrder::Random,
-        ]
-        .into_iter()
-        .find(|value| value.word() == word)
+        [ArpOrder::Up, ArpOrder::Down, ArpOrder::UpDown, ArpOrder::DownUp, ArpOrder::Random]
+            .into_iter()
+            .find(|value| value.word() == word)
     }
 }
 
@@ -182,8 +176,7 @@ impl ArpSettings for GeneratorSettings {
     }
 
     fn own_order(&self) -> Option<ArpOrder> {
-        self.written_text(generator_names::ORDER)
-            .map(|word| ArpOrder::of_word(&word))
+        self.written_text(generator_names::ORDER).map(|word| ArpOrder::of_word(&word))
     }
 
     fn order(&self) -> ArpOrder {
@@ -196,8 +189,7 @@ impl ArpSettings for GeneratorSettings {
     }
 
     fn own_octave_range(&self) -> Option<i64> {
-        self.stored_value(generator_names::OCTAVE_RANGE)
-            .and_then(Data::as_i64)
+        self.stored_value(generator_names::OCTAVE_RANGE).and_then(Data::as_i64)
     }
 
     fn octave_range(&self) -> i64 {
@@ -209,8 +201,7 @@ impl ArpSettings for GeneratorSettings {
     }
 
     fn own_octave_jump(&self) -> Option<OctaveJump> {
-        self.written_text(generator_names::OCTAVE_JUMP)
-            .map(|word| OctaveJump::of_word(&word))
+        self.written_text(generator_names::OCTAVE_JUMP).map(|word| OctaveJump::of_word(&word))
     }
 
     fn octave_jump(&self) -> OctaveJump {

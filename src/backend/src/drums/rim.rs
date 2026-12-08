@@ -44,11 +44,7 @@ pub(super) fn rim(strike: &Strike) -> Vec<f64> {
                 + upper * (RIM_UPPER_LEAST + RIM_UPPER_COLOR * strike.color)
         })
         .collect();
-    click(
-        &mut body,
-        rate,
-        RIM_CLICK_LEVEL + RIM_CLICK_VELOCITY * strike.hardness,
-    );
+    click(&mut body, rate, RIM_CLICK_LEVEL + RIM_CLICK_VELOCITY * strike.hardness);
     clip(&mut body, 1.0 + RIM_MOST_DRIVE * strike.shape);
     body
 }

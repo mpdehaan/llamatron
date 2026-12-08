@@ -151,10 +151,7 @@ impl LavaLamp {
             HALF + DRIFT_REACH * (self.motion * speeds[track % speeds.len()] + phase).sin();
         let down_speed = speeds[(track + DOWN_SPEEDS_AFTER) % speeds.len()] * DOWN_SPEED_SHARE;
         let down = HALF + DRIFT_REACH * (self.motion * down_speed + phase * DOWN_PHASE_SHARE).sin();
-        (
-            (down * (self.rows as f64 - 1.0)) as i64,
-            (across * (self.columns as f64 - 1.0)) as i64,
-        )
+        ((down * (self.rows as f64 - 1.0)) as i64, (across * (self.columns as f64 - 1.0)) as i64)
     }
 
     /// Let each note heard splash or push at its track's blob, and raise the blob's energy for a note that started.
@@ -162,11 +159,8 @@ impl LavaLamp {
         for note in &heard.notes {
             let color = note_color(note.track, note.pitch, note.drum);
             let place = self.blob_place(note.track);
-            let blob = self.blobs.entry(note.track).or_insert(Blob {
-                energy: 0.0,
-                target: 0.0,
-                color,
-            });
+            let blob =
+                self.blobs.entry(note.track).or_insert(Blob { energy: 0.0, target: 0.0, color });
             blob.color = color;
             let velocity = note.velocity as i32;
             if note.started {
@@ -177,18 +171,11 @@ impl LavaLamp {
                 } else {
                     (SPLASH_RADIUS_SHARE, SPLASH_PER_VELOCITY)
                 };
-                let disc = Disc {
-                    row: place.0,
-                    column: place.1,
-                    radius: self.radius(share),
-                };
+                let disc = Disc { row: place.0, column: place.1, radius: self.radius(share) };
                 add_disc(&mut self.water, disc, depth * velocity);
             } else {
-                let disc = Disc {
-                    row: place.0,
-                    column: place.1,
-                    radius: self.radius(HELD_RADIUS_SHARE),
-                };
+                let disc =
+                    Disc { row: place.0, column: place.1, radius: self.radius(HELD_RADIUS_SHARE) };
                 add_disc(&mut self.water, disc, HELD_PUSH_PER_VELOCITY * velocity);
             }
         }
@@ -254,11 +241,7 @@ impl LavaLamp {
                 cells.push(color);
             }
         }
-        Picture {
-            rows: self.rows,
-            columns: self.columns,
-            cells,
-        }
+        Picture { rows: self.rows, columns: self.columns, cells }
     }
 }
 
@@ -291,18 +274,12 @@ impl Painter for LavaLamp {
         }
         self.glow(seconds);
         let picture = self.seen_through_water();
-        let energy = self
-            .blobs
-            .values()
-            .map(|blob| blob.energy)
-            .fold(0.0, f64::max);
+        let energy = self.blobs.values().map(|blob| blob.energy).fold(0.0, f64::max);
         let pulse = (HALF + HALF * (TAU * heard.beats.rem_euclid(1.0)).cos()).powi(PULSE_SHARPNESS);
         let angle = SWING * (TAU * self.motion / SWING_PERIOD).sin();
         let zoom = REST_ZOOM + BEAT_PULSE * pulse + ENERGY_SWELL * energy;
         let turned = rotozoomed(&picture, angle, zoom);
         let small = turned.derezzed(SUPERSAMPLE);
-        self.limiter
-            .limited(small, seconds)
-            .stepped(COLOR_STEP_SHIFT)
+        self.limiter.limited(small, seconds).stepped(COLOR_STEP_SHIFT)
     }
 }

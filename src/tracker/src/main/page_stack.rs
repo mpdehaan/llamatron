@@ -15,10 +15,7 @@ pub struct PageStack {
 
 impl PageStack {
     pub fn new(main: Box<dyn Page>) -> PageStack {
-        PageStack {
-            main,
-            layers: Vec::new(),
-        }
+        PageStack { main, layers: Vec::new() }
     }
 
     pub fn count(&self) -> usize {
@@ -75,8 +72,7 @@ impl PageStack {
 
     pub fn first_missing(&self, app: &App) -> Option<usize> {
         (0..self.count()).find(|place| {
-            self.page_at(*place)
-                .is_some_and(|page| !page.identity().still_exists(app))
+            self.page_at(*place).is_some_and(|page| !page.identity().still_exists(app))
         })
     }
 
@@ -101,10 +97,7 @@ impl PageStack {
     }
 
     pub fn dialogs_over(&self, page_place: usize) -> impl Iterator<Item = &dyn Dialog> {
-        self.layers
-            .iter()
-            .skip(page_place)
-            .filter_map(Layer::dialog)
+        self.layers.iter().skip(page_place).filter_map(Layer::dialog)
     }
 
     pub fn lay_out(&mut self, app: &App, screen: Size) {

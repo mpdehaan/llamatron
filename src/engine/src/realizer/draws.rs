@@ -65,35 +65,27 @@ pub(super) fn song_draws(song: &Song) -> Vec<Draw> {
 /// Whether playing any song of a set can take a draw: a pattern that uses a draw or holds a statement, which reads one, or a
 /// song whose draw holding a value redraws in conditions.
 pub(super) fn takes_draws(setlist: &Setlist) -> bool {
-    let patterns = setlist
-        .items(Section::PATTERNS)
-        .iter()
-        .any(|(_, item)| match item {
-            Item::Pattern(pattern) => ROW_DESCRIPTIONS
-                .iter()
-                .filter(|described| described.reads_draws)
-                .map(|described| described.name)
-                .any(|row| {
-                    pattern.row(row).is_some_and(|values| {
-                        values.iter().any(|value| {
-                            !value.is_null()
-                                && *value != Data::Bool(false)
-                                && *value != Data::Whole(0)
-                        })
-                    })
-                }),
-            _ => false,
-        });
-    patterns
-        || setlist
-            .items(Section::SONGS)
+    let patterns = setlist.items(Section::PATTERNS).iter().any(|(_, item)| match item {
+        Item::Pattern(pattern) => ROW_DESCRIPTIONS
             .iter()
-            .any(|(_, item)| match item {
-                Item::Song(song) => song_draws(song)
-                    .iter()
-                    .any(|draw| draw.redraws_in_conditions && !draw.filled_places().is_empty()),
-                _ => false,
-            })
+            .filter(|described| described.reads_draws)
+            .map(|described| described.name)
+            .any(|row| {
+                pattern.row(row).is_some_and(|values| {
+                    values.iter().any(|value| {
+                        !value.is_null() && *value != Data::Bool(false) && *value != Data::Whole(0)
+                    })
+                })
+            }),
+        _ => false,
+    });
+    patterns
+        || setlist.items(Section::SONGS).iter().any(|(_, item)| match item {
+            Item::Song(song) => song_draws(song)
+                .iter()
+                .any(|draw| draw.redraws_in_conditions && !draw.filled_places().is_empty()),
+            _ => false,
+        })
 }
 
 /// Reset the draws a scene names to reset, on the scene's first play.
@@ -132,10 +124,7 @@ impl<'a> SongRealizer<'a> {
 
     /// Whether a track's clip in a scene loops for as long as the scene lasts: a looping clip no step of its pattern can stop.
     pub fn fills_its_scene(&self, scene: &WrittenScene<'_>, track: &str) -> bool {
-        scene
-            .scene
-            .clip_slot(track)
-            .is_some_and(|clip| clip.loops())
+        scene.scene.clip_slot(track).is_some_and(|clip| clip.loops())
             && !self.patterns_hold(scene, track, &[STOP_REGISTER_ROW])
     }
 
@@ -143,28 +132,20 @@ impl<'a> SongRealizer<'a> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return false;
         };
-        clip_slot
-            .pattern_names()
-            .iter()
-            .filter_map(|name| self.setlist.pattern(name))
-            .any(|pattern| {
+        clip_slot.pattern_names().iter().filter_map(|name| self.setlist.pattern(name)).any(
+            |pattern| {
                 rows.iter().any(|row| {
                     pattern.row(row).is_some_and(|values| {
-                        values
-                            .iter()
-                            .any(|value| !value.is_null() && *value != Data::Bool(false))
+                        values.iter().any(|value| !value.is_null() && *value != Data::Bool(false))
                     })
                 })
-            })
+            },
+        )
     }
 
     /// Whether any clip of a scene can be cut short by the draws, so that its length and its draws are found together.
     pub(super) fn is_decided_by_playing(&self, scene: &WrittenScene<'_>) -> bool {
-        scene
-            .scene
-            .track_names()
-            .iter()
-            .any(|track| self.cuts_passes(scene, track))
+        scene.scene.track_names().iter().any(|track| self.cuts_passes(scene, track))
     }
 
     /// The draws' values through a written-out scene: a scene starts where the one before left them, the draws it resets on
@@ -174,9 +155,7 @@ impl<'a> SongRealizer<'a> {
             return Ok(found);
         }
         let mut values: Values = [0; DRAW_COUNT];
-        let mut draws = self
-            .uses_draws
-            .then(|| DrawPlay::new(Rc::clone(&self.draws)));
+        let mut draws = self.uses_draws.then(|| DrawPlay::new(Rc::clone(&self.draws)));
         for written in &self.scenes[..scene.number as usize] {
             let known = self.draw_cache.timeline(written.number);
             let timeline = match known {
@@ -190,8 +169,7 @@ impl<'a> SongRealizer<'a> {
                     match self.timeline_of(written, start, draws.as_ref()) {
                         Ok(timeline) => {
                             let timeline = Rc::new(timeline);
-                            self.draw_cache
-                                .cache_timeline(written.number, Rc::clone(&timeline));
+                            self.draw_cache.cache_timeline(written.number, Rc::clone(&timeline));
                             timeline
                         }
                         Err(problem) if written.number == scene.number => return Err(problem),
@@ -202,9 +180,7 @@ impl<'a> SongRealizer<'a> {
             values = timeline.end_values();
             draws = timeline.end_draws().cloned();
         }
-        self.draw_cache
-            .timeline(scene.number)
-            .ok_or_else(|| Self::cannot_be_played(scene))
+        self.draw_cache.timeline(scene.number).ok_or_else(|| Self::cannot_be_played(scene))
     }
 
     /// A scene's draws' values from where they start: found by playing where a statement can cut a clip of it short, and
@@ -266,8 +242,7 @@ impl<'a> SongRealizer<'a> {
         let clip =
             ClipSlotPlayer::new(self, ClipAt { scene, track }, clip_slot, &registers).play()?;
         let counted = (clip, registers.recorded_changes());
-        self.draw_cache
-            .cache_counting_run(scene.number, track, counted.clone());
+        self.draw_cache.cache_counting_run(scene.number, track, counted.clone());
         Ok(counted)
     }
 
@@ -275,22 +250,16 @@ impl<'a> SongRealizer<'a> {
     fn tried(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<CountingRun> {
         let place = self.track_place(track);
         let registers = match self.draw_cache.guess(scene.number) {
-            Some(Guess::Solo {
-                start,
-                draws,
-                chooser,
-            }) => Registers::Solo {
+            Some(Guess::Solo { start, draws, chooser }) => Registers::Solo {
                 place,
                 changes: RefCell::new(Vec::new()),
                 values: RefCell::new(start),
                 draws: RefCell::new(draws),
                 chooser,
             },
-            Some(Guess::Trial(timeline)) => Registers::Trial {
-                place,
-                changes: RefCell::new(Vec::new()),
-                timeline,
-            },
+            Some(Guess::Trial(timeline)) => {
+                Registers::Trial { place, changes: RefCell::new(Vec::new()), timeline }
+            }
             None => {
                 return Err(refused(
                     errors::ERR_SCENE_HAS_NO_GUESS,
@@ -349,21 +318,12 @@ impl<'a> SongRealizer<'a> {
     ) -> Rendered<Timeline> {
         let number = scene.number;
         let every: Vec<&str> = scene.scene.track_names();
-        let cut: Vec<&str> = every
-            .iter()
-            .copied()
-            .filter(|track| self.cuts_passes(scene, track))
-            .collect();
-        let ending: Vec<&str> = cut
-            .iter()
-            .copied()
-            .filter(|track| !self.fills_its_scene(scene, track))
-            .collect();
-        let filling: Vec<&str> = cut
-            .iter()
-            .copied()
-            .filter(|track| !ending.contains(track))
-            .collect();
+        let cut: Vec<&str> =
+            every.iter().copied().filter(|track| self.cuts_passes(scene, track)).collect();
+        let ending: Vec<&str> =
+            cut.iter().copied().filter(|track| !self.fills_its_scene(scene, track)).collect();
+        let filling: Vec<&str> =
+            cut.iter().copied().filter(|track| !ending.contains(track)).collect();
         let fixed = self.fixed_lengths(scene, &cut, ending.is_empty())?;
         let first = Guess::Solo {
             start,
@@ -395,8 +355,7 @@ impl<'a> SongRealizer<'a> {
         loop {
             let lengths = self.ending_lengths(scene, deciding.ending)?;
             let longest = deciding.fixed.iter().chain(&lengths).copied().max();
-            self.clip_cache
-                .cache_length(number, longest.unwrap_or(Rational::ZERO));
+            self.clip_cache.cache_length(number, longest.unwrap_or(Rational::ZERO));
             for track in deciding.filling {
                 let play = self.tried(scene, track)?;
                 self.draw_cache.cache_counting_run(number, track, play);
@@ -404,16 +363,13 @@ impl<'a> SongRealizer<'a> {
             let changes = self.scene_changes(scene)?;
             // Every round draws the draws' random values from the same place, so that the same changes make the same timeline.
             self.draw_cache.set_chooser(deciding.drawn.clone());
-            let timeline = self
-                .draw_cache
-                .timeline_from(deciding.start, &changes, deciding.draws);
+            let timeline = self.draw_cache.timeline_from(deciding.start, &changes, deciding.draws);
             let found = (changes, lengths);
             if settled.as_ref() == Some(&found) {
                 return Ok(timeline);
             }
             settled = Some(found);
-            self.draw_cache
-                .revise_guess(number, Guess::Trial(Rc::new(timeline)));
+            self.draw_cache.revise_guess(number, Guess::Trial(Rc::new(timeline)));
         }
     }
 

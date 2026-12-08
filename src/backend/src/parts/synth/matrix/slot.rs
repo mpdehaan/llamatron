@@ -16,22 +16,12 @@ pub const MOST_AMOUNT: i64 = 100;
 /// What the slot reads: none, an envelope, a modulator, the oscillators, the note, or a MIDI CC.
 pub static SOURCE: Setting = Setting {
     shown: Some(texts::MSG_SHORT_SOURCE),
-    ..Setting::new(
-        spec::SOURCE,
-        texts::MSG_SOURCE,
-        Control::ByTab,
-        Preset::Text(spec::NONE),
-    )
+    ..Setting::new(spec::SOURCE, texts::MSG_SOURCE, Control::ByTab, Preset::Text(spec::NONE))
 };
 /// What scales what the slot reads, from the same sources.
 pub static VIA: Setting = Setting {
     shown: Some(texts::MSG_SHORT_VIA),
-    ..Setting::new(
-        spec::VIA,
-        texts::MSG_VIA,
-        Control::ByTab,
-        Preset::Text(spec::NONE),
-    )
+    ..Setting::new(spec::VIA, texts::MSG_VIA, Control::ByTab, Preset::Text(spec::NONE))
 };
 /// What the slot moves.
 pub static DESTINATION: Setting = Setting {
@@ -57,12 +47,7 @@ pub static POLARITY: Setting = Setting {
 pub static AMOUNT: Setting = Setting {
     shown: Some(texts::MSG_SHORT_AMOUNT),
     read: Read::Fraction,
-    ..Setting::new(
-        spec::AMOUNT,
-        texts::MSG_AMOUNT,
-        Control::ByTab,
-        Preset::Whole(0),
-    )
+    ..Setting::new(spec::AMOUNT, texts::MSG_AMOUNT, Control::ByTab, Preset::Whole(0))
 };
 
 /// A Mod Matrix slot, every one alike.

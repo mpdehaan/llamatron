@@ -67,13 +67,7 @@ impl EnvelopePart {
         note: NoteTime,
         short: Option<f64>,
     ) -> f64 {
-        let EnvelopePart::Adsr {
-            release,
-            struck,
-            attack,
-            ..
-        } = self
-        else {
+        let EnvelopePart::Adsr { release, struck, attack, .. } = self else {
             return 0.0;
         };
         if *struck {
@@ -103,16 +97,7 @@ impl EnvelopePart {
     /// The ADSR while its note is held: the attack from where it starts, the hold at the top, then the decay to the
     /// sustain.
     pub(crate) fn held(&self, age: f64, short: Option<f64>, from: f64) -> f64 {
-        let EnvelopePart::Adsr {
-            attack,
-            hold,
-            decay,
-            sustain,
-            snap,
-            target,
-            bend,
-            ..
-        } = self
+        let EnvelopePart::Adsr { attack, hold, decay, sustain, snap, target, bend, .. } = self
         else {
             return 0.0;
         };

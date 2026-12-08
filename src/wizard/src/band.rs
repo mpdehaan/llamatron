@@ -72,12 +72,7 @@ pub struct Hit {
 
 /// A hit as a subgenre's file writes it: the eighth it starts on, the eighths it lasts, its tone and its touch.
 pub const fn hit(at: usize, eighths: usize, tone: Tone, touch: Touch) -> Hit {
-    Hit {
-        at,
-        eighths,
-        tone,
-        touch,
-    }
+    Hit { at, eighths, tone, touch }
 }
 
 /// A way of playing: a bar of hits over the home chord, which a Musician moves onto each bar's chord.
@@ -172,11 +167,7 @@ pub struct PlayerStyle {
 impl PlayerStyle {
     /// The state the player is in at an Energy, or None where the player is out.
     pub fn state_at(&self, energy: i64) -> Option<State> {
-        STATES
-            .iter()
-            .rev()
-            .find(|state| energy >= self.enters[state.index()])
-            .copied()
+        STATES.iter().rev().find(|state| energy >= self.enters[state.index()]).copied()
     }
 
     /// The way the player plays in a state, or None where the state plays nothing.

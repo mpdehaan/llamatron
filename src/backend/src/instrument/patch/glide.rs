@@ -34,10 +34,7 @@ impl Glide {
             GlideShape::LINEAR => Shape::Linear,
             _ => Shape::FixedLog,
         };
-        Self {
-            shape,
-            samples: number(spec, spec::GLIDE, 0.0) * rate,
-        }
+        Self { shape, samples: number(spec, spec::GLIDE, 0.0) * rate }
     }
 
     pub(crate) fn takes_time(self) -> bool {
@@ -84,10 +81,7 @@ mod tests {
         for distance in [A_FIFTH, -A_FIFTH, SEMITONES_AN_OCTAVE] {
             let halfway = left_after(GlideShape::FIXED_LINEAR, distance, HALF_THE_TIME);
             assert!((halfway - distance / 2.0).abs() < near, "{halfway}");
-            assert_eq!(
-                left_after(GlideShape::FIXED_LINEAR, distance, ALL_THE_TIME).abs(),
-                0.0
-            );
+            assert_eq!(left_after(GlideShape::FIXED_LINEAR, distance, ALL_THE_TIME).abs(), 0.0);
         }
     }
 

@@ -69,10 +69,8 @@ static PRE_CHORUS: [Share<ChordLoop>; 1] = [share(&[IV, IV, V, V], 100.0)];
 
 static CHORUS: [Share<ChordLoop>; 2] = [share(TWELVE_BAR, 65.0), share(&[I, IV, I, V], 35.0)];
 
-static BRIDGE: [Share<ChordLoop>; 2] = [
-    share(&[IV, IV, I, I, IV, IV, V, V], 60.0),
-    share(&[IV, I, IV, V], 40.0),
-];
+static BRIDGE: [Share<ChordLoop>; 2] =
+    [share(&[IV, IV, I, I, IV, IV, V, V], 60.0), share(&[IV, I, IV, V], 40.0)];
 
 static HARMONY: [Share<ScaleHarmony>; 1] = [share(
     ScaleHarmony {
@@ -121,11 +119,8 @@ static WITH_A_VERSE: [FormSection; 8] = [
     section(Part::Ending, 2),
 ];
 
-static FORMS: [Share<Form>; 3] = [
-    share(&CHORUSES_IN_A_ROW, 45.0),
-    share(&WITH_A_BRIDGE, 30.0),
-    share(&WITH_A_VERSE, 25.0),
-];
+static FORMS: [Share<Form>; 3] =
+    [share(&CHORUSES_IN_A_ROW, 45.0), share(&WITH_A_BRIDGE, 30.0), share(&WITH_A_VERSE, 25.0)];
 
 static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::Level, 40.0)];
 
@@ -176,12 +171,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The guitarist over held power chords: half-note strums, then downstrokes on the beat, then the shuffle's chug,
 /// then downstrokes on every eighth.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(HALF_STRUMS),
-        Some(QUARTER_DOWNS),
-        Some(BOOGIE_CHUG),
-        Some(EIGHTH_DOWNS),
-    ],
+    bars: [Some(HALF_STRUMS), Some(QUARTER_DOWNS), Some(BOOGIE_CHUG), Some(EIGHTH_DOWNS)],
     spread: 14,
     loose_timing: 6,
 };
@@ -199,9 +189,8 @@ static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
 
 /// The bass: the two-feel of early rock and roll while light, root and fifth with a pickup into the next root
 /// (catalog 29); the boogie lines as written above it.
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [Some(AccompanimentStyle::TwoFeel), None, None, None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [Some(AccompanimentStyle::TwoFeel), None, None, None] };
 
 static PLAYERS: [PlayerStyle; 4] = [
     PlayerStyle {
@@ -266,10 +255,8 @@ static PLAYERS: [PlayerStyle; 4] = [
 ];
 
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Share<SongKind>; 2] = [
-    share(SongKind::TwelveBar, 60.0),
-    share(SongKind::VerseWithRefrain, 40.0),
-];
+static KINDS: [Share<SongKind>; 2] =
+    [share(SongKind::TwelveBar, 60.0), share(SongKind::VerseWithRefrain, 40.0)];
 
 /// The plans of the style's choruses, with shares (judgment, from the subgenre research).
 static CHORUS_PLANS: [Share<LinePlan>; 1] =
@@ -279,10 +266,8 @@ static CHORUS_PLANS: [Share<LinePlan>; 1] =
 static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
-static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] = [
-    share(TwelveBarForm::SungLines, 60.0),
-    share(TwelveBarForm::StopTimeRefrain, 40.0),
-];
+static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] =
+    [share(TwelveBarForm::SungLines, 60.0), share(TwelveBarForm::StopTimeRefrain, 40.0)];
 
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
@@ -290,10 +275,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: ROCK_AND_ROLL,
-    tempo: TempoBand {
-        slowest: 150,
-        fastest: 180,
-    },
+    tempo: TempoBand { slowest: 150, fastest: 180 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

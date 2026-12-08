@@ -79,9 +79,8 @@ struct LastKey {
 
 impl LastKey {
     fn is_repeated_by(&mut self, name: &str) -> bool {
-        let is_recent = self
-            .pressed_at
-            .is_some_and(|pressed_at| pressed_at.elapsed() < HELD_INTERVAL);
+        let is_recent =
+            self.pressed_at.is_some_and(|pressed_at| pressed_at.elapsed() < HELD_INTERVAL);
         let is_same = self.name == name;
         self.name = name.to_string();
         self.pressed_at = Some(std::time::Instant::now());
@@ -189,12 +188,7 @@ pub(crate) fn start_terminal() -> Result<(), String> {
 pub(crate) fn end_terminal() {
     let mut out = io::stdout();
     // An error here cannot be reported, because the program is ending.
-    let _ = queue!(
-        out,
-        SetAttribute(Attribute::Reset),
-        cursor::Show,
-        LeaveAlternateScreen
-    );
+    let _ = queue!(out, SetAttribute(Attribute::Reset), cursor::Show, LeaveAlternateScreen);
     let _ = out.flush();
     let _ = terminal::disable_raw_mode();
 }
@@ -212,11 +206,7 @@ fn draw_lines(out: &mut impl Write, lines: Vec<Text>, height: usize) -> io::Resu
             write_styled(out, &segment.style)?;
             queue!(out, Print(segment.text))?;
         }
-        queue!(
-            out,
-            SetAttribute(Attribute::Reset),
-            Clear(ClearType::UntilNewLine)
-        )?;
+        queue!(out, SetAttribute(Attribute::Reset), Clear(ClearType::UntilNewLine))?;
     }
     queue!(out, Clear(ClearType::FromCursorDown), EndSynchronizedUpdate)?;
     out.flush()
@@ -250,11 +240,7 @@ fn parse_color(name: &str) -> Option<Color> {
     if let Some(hex) = name.strip_prefix(characters::HEX_COLOR_MARK) {
         let part = |channel_start: usize| hex_channel(hex, channel_start);
         let [red, green, blue] = HEX_PLACES;
-        return Some(Color::Rgb {
-            r: part(red)?,
-            g: part(green)?,
-            b: part(blue)?,
-        });
+        return Some(Color::Rgb { r: part(red)?, g: part(green)?, b: part(blue)? });
     }
     if let Some(parts) = name
         .strip_prefix("rgb(")
@@ -303,10 +289,7 @@ fn key_name(pressed: &KeyEvent, takes_text: bool) -> Option<String> {
     let name = match pressed.code {
         KeyCode::Char(character) if pressed.modifiers.contains(KeyModifiers::CONTROL) => named(
             name_templates::CONTROL_KEY,
-            &[(
-                fill::KEY,
-                (character.to_ascii_lowercase()).to_string().into(),
-            )],
+            &[(fill::KEY, (character.to_ascii_lowercase()).to_string().into())],
         ),
         KeyCode::Char(characters::SPACE) => keys::SPACE.to_string(),
         KeyCode::Char(character) if takes_text => character.to_string(),

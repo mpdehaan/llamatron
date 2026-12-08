@@ -26,27 +26,16 @@ pub fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<Sides> {
         TrackSide::Track => 0,
         TrackSide::Instrument => 1,
     };
-    Some(Sides {
-        names: [labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE],
-        open,
-    })
+    Some(Sides { names: [labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE], open })
 }
 
 /// A track's page on a side.
 pub fn track_page(app: &App, track: &str, side: TrackSide, cursor: SideCursor) -> Box<dyn Page> {
     if side == TrackSide::Instrument {
-        let held = HoldingTrack {
-            song: app.document.current_song_name(),
-            track,
-        };
+        let held = HoldingTrack { song: app.document.current_song_name(), track };
         return on_side(InstrumentEditor { name: held.key() }, cursor);
     }
-    on_side(
-        TrackEditor {
-            name: track.to_string(),
-        },
-        cursor,
-    )
+    on_side(TrackEditor { name: track.to_string() }, cursor)
 }
 
 fn on_side<F: Form>(form: F, cursor: SideCursor) -> Box<dyn Page> {

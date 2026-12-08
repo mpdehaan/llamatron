@@ -94,14 +94,8 @@ impl Listing for SongsPage {
             let Some(song) = setlist.song(name) else {
                 continue;
             };
-            let mark = if name == current {
-                marks::MSG_CURRENT_SONG_MARK
-            } else {
-                ""
-            };
-            let scale = song
-                .scale_name()
-                .unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
+            let mark = if name == current { marks::MSG_CURRENT_SONG_MARK } else { "" };
+            let scale = song.scale_name().unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
             let cells = vec![
                 name.to_string(),
                 mark.to_string(),
@@ -179,11 +173,7 @@ static KEY_ENTRIES: &[ListKeyEntry<SongsPage>] = &[
         when: SongsPage::on_another_song,
         action: SongsPage::make_current,
     },
-    ListKeyEntry {
-        binding: &Keys::SETTINGS,
-        when: on_item,
-        action: SongsPage::open_settings,
-    },
+    ListKeyEntry { binding: &Keys::SETTINGS, when: on_item, action: SongsPage::open_settings },
 ];
 
 impl SongsPage {

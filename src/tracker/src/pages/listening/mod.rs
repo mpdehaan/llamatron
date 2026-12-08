@@ -23,10 +23,8 @@ pub enum ListenKey {
 }
 
 pub fn listen_button(key: ListenKey) -> Field {
-    let listen = ButtonFace {
-        name: labels::MSG_LISTEN_LABEL,
-        enter_what: legends::MSG_LISTEN_WHAT,
-    };
+    let listen =
+        ButtonFace { name: labels::MSG_LISTEN_LABEL, enter_what: legends::MSG_LISTEN_WHAT };
     let stop = ButtonFace {
         name: labels::MSG_STOP_LISTENING_LABEL,
         enter_what: legends::MSG_STOP_LISTENING_WHAT,
@@ -61,17 +59,11 @@ pub fn listen_to_pattern(app: &mut App, listened: &ListenedPattern) {
     }
     let started = app.preview.play_pattern(&app.document, listened);
     if let Err(problem) = started {
-        app.show_dialog(Box::new(MessageDialog::new(
-            errors::ERR_CANT_PLAY_TITLE,
-            vec![problem],
-        )));
+        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem])));
         return;
     }
     let message = match app.preview.scale() {
-        None => named(
-            messages::MSG_LISTENING_TO_PATTERN,
-            &[(fill::NAME, pattern.into())],
-        ),
+        None => named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, pattern.into())]),
         Some(scale) => named(
             messages::MSG_LISTENING_IN_SCALE,
             &[(fill::NAME, pattern.into()), (fill::SCALE, scale.into())],
@@ -94,10 +86,7 @@ pub fn listen_to_instrument(app: &mut App, instrument: &str) {
         return;
     }
     if let Err(problem) = app.preview.play_instrument(&app.document, instrument) {
-        app.show_dialog(Box::new(MessageDialog::new(
-            errors::ERR_CANT_PLAY_TITLE,
-            vec![problem],
-        )));
+        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem])));
         return;
     }
     app.say(&named(
@@ -127,26 +116,19 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         app.refuse(&refusal);
         return;
     }
-    let message = named(
-        messages::MSG_LISTENING,
-        &[(fill::NAME, name.into()), (fill::TRACK, track.into())],
-    );
+    let message =
+        named(messages::MSG_LISTENING, &[(fill::NAME, name.into()), (fill::TRACK, track.into())]);
     let what = named(
         messages::MSG_CLIP_ON_TRACK,
         &[(fill::NAME, name.into()), (fill::TRACK, track.into())],
     );
     play_through(app, &what, &message, |app| {
-        app.transport
-            .play_clips(&app.document, looping_launch(index, track))
+        app.transport.play_clips(&app.document, looping_launch(index, track))
     });
 }
 
 fn looping_launch(index: usize, track: &str) -> ClipLaunch {
-    ClipLaunch {
-        scene: index,
-        tracks: vec![track.to_string()],
-        forever: true,
-    }
+    ClipLaunch { scene: index, tracks: vec![track.to_string()], forever: true }
 }
 
 pub fn is_previewing(app: &App) -> bool {
@@ -170,9 +152,7 @@ pub fn stop_listening(app: &mut App) {
 }
 
 pub fn sounding_step(app: &App, pattern: &str) -> Option<usize> {
-    app.preview
-        .playing_step(pattern)
-        .or_else(|| app.transport.playing_step(&app.document, pattern))
+    app.preview.playing_step(pattern).or_else(|| app.transport.playing_step(&app.document, pattern))
 }
 
 #[cfg(test)]

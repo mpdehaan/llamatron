@@ -17,9 +17,7 @@ impl KeyColumns<'_> {
     pub fn lines(&self, width: usize) -> Vec<Text> {
         let rows = self.keys.len().div_ceil(self.columns);
         let column_width = width / self.columns;
-        (0..rows)
-            .map(|row| self.row_line(row, rows, column_width))
-            .collect()
+        (0..rows).map(|row| self.row_line(row, rows, column_width)).collect()
     }
 
     fn row_line(&self, row: usize, rows: usize, column_width: usize) -> Text {
@@ -35,10 +33,7 @@ impl KeyColumns<'_> {
 
 fn key_cell(item: &KeyItem, width: usize) -> Text {
     let mut cell = Text::default();
-    cell.append(
-        &format!("{SPACE}{}{SPACE}", item.label),
-        style_of(Role::Key),
-    );
+    cell.append(&format!("{SPACE}{}{SPACE}", item.label), style_of(Role::Key));
     cell.append(&format!("{SPACE}{}", item.what), style_of(Role::Plain));
     let mut cell = cell.slice(0, width.min(cell.cell_len()));
     let padding = width.saturating_sub(cell.cell_len());
@@ -59,11 +54,7 @@ mod tests {
         let columns = 2;
         let width = 40;
         let keys = vec![key; count];
-        let lines = KeyColumns {
-            keys: &keys,
-            columns,
-        }
-        .lines(width);
+        let lines = KeyColumns { keys: &keys, columns }.lines(width);
         let rows = 3;
         assert_eq!(lines.len(), rows);
         assert!(lines.iter().all(|line| cell_width(&line.text()) <= width));

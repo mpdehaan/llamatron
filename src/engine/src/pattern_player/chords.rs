@@ -108,28 +108,16 @@ fn doubled(sound: Sound, doubling: DoubledNotes) -> Sound {
         Sound::Chord { notes, .. } => notes.clone(),
         _ => return sound,
     };
-    let DoubledNotes {
-        first,
-        last,
-        octaves,
-    } = doubling;
+    let DoubledNotes { first, last, octaves } = doubling;
     let mut by_pitch = notes.clone();
     by_pitch.sort_by_key(|note| note.midi);
     let count = by_pitch.len() as isize;
-    let place = |index: isize| {
-        (if index < 0 {
-            (count + index).max(0)
-        } else {
-            index.min(count)
-        }) as usize
-    };
+    let place =
+        |index: isize| (if index < 0 { (count + index).max(0) } else { index.min(count) }) as usize;
     let end = last.map(place).unwrap_or(by_pitch.len());
     let start = place(first);
-    let copied: Vec<NoteSound> = if start < end {
-        by_pitch[start..end].to_vec()
-    } else {
-        Vec::new()
-    };
+    let copied: Vec<NoteSound> =
+        if start < end { by_pitch[start..end].to_vec() } else { Vec::new() };
     let half_steps = octaves * HALF_STEPS_PER_OCTAVE;
     let mut held: Vec<i64> = notes.iter().map(|note| note.midi).collect();
     for note in copied {
@@ -223,25 +211,16 @@ impl<'a> PatternPlayer<'a> {
         if values.degree.is_none() {
             return Ok(sound);
         }
-        let ScalePlace {
-            octave,
-            shift,
-            effects,
-        } = under.place;
+        let ScalePlace { octave, shift, effects } = under.place;
         let BassAbove { steps, half_steps } = under.bass;
         let notes = match &sound {
             Sound::Note(note) => vec![*note],
             Sound::Chord { notes, .. } => notes.clone(),
             _ => return Ok(sound),
         };
-        let asked = ScaleAsked {
-            name: scale_name,
-            octave,
-            kind: values.chord_scale.as_ref(),
-        };
-        let scale = self
-            .scale_at(&asked, effects)?
-            .map_err(|problem| RenderError::Refused(problem.0))?;
+        let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
+        let scale =
+            self.scale_at(&asked, effects)?.map_err(|problem| RenderError::Refused(problem.0))?;
         let first = notes[0];
         let glide = false;
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
@@ -255,11 +234,7 @@ impl<'a> PatternPlayer<'a> {
             glide,
         )
         .map_err(|problem| RenderError::Refused(problem.0))?;
-        let lowest = notes
-            .iter()
-            .map(|note| note.midi)
-            .min()
-            .unwrap_or(bass.midi);
+        let lowest = notes.iter().map(|note| note.midi).min().unwrap_or(bass.midi);
         let Some(bass) = bass.half_step(
             (lowest - 1 - bass.midi).div_euclid(HALF_STEPS_PER_OCTAVE) * HALF_STEPS_PER_OCTAVE,
         ) else {
@@ -304,9 +279,7 @@ impl<'a> PatternPlayer<'a> {
         octave: i64,
     ) -> Rendered<Result<Scale, llamatron_model::ValueError>> {
         let cache = self.rooted.borrow();
-        let found = cache
-            .iter()
-            .find(|rooted| rooted.octave == octave && rooted.name == name);
+        let found = cache.iter().find(|rooted| rooted.octave == octave && rooted.name == name);
         if let Some(rooted) = found {
             return Ok(Ok(rooted.scale));
         }
@@ -315,20 +288,13 @@ impl<'a> PatternPlayer<'a> {
             Ok(scale) => scale,
             Err(problem) => return Ok(Err(problem)),
         };
-        self.rooted.borrow_mut().push(RootedScale {
-            name: name.to_string(),
-            octave,
-            scale,
-        });
+        self.rooted.borrow_mut().push(RootedScale { name: name.to_string(), octave, scale });
         Ok(Ok(scale))
     }
 
     fn named_scale(&self, name: &str) -> Rendered<&'a llamatron_model::objects::named::NamedScale> {
         self.setlist.named_scale(name).ok_or_else(|| {
-            refused(
-                errors::ERR_SCENE_NO_SUCH_SCALE,
-                &[(file_format::SongSetting::SCALE, &name)],
-            )
+            refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongSetting::SCALE, &name)])
         })
     }
 }

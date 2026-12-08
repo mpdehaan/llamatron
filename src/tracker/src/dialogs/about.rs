@@ -30,18 +30,12 @@ fn cow_saying(text: &str) -> Vec<String> {
     let mut lines = vec![
         named(
             about::MSG_COW_BUBBLE_TOP,
-            &[(
-                fill::RULE,
-                BUBBLE_TOP_CHARACTER.repeat(rule_width).as_str().into(),
-            )],
+            &[(fill::RULE, BUBBLE_TOP_CHARACTER.repeat(rule_width).as_str().into())],
         ),
         named(about::MSG_COW_BUBBLE_TEXT, &[(fill::TEXT, text.into())]),
         named(
             about::MSG_COW_BUBBLE_BOTTOM,
-            &[(
-                fill::RULE,
-                BUBBLE_BOTTOM_CHARACTER.repeat(rule_width).as_str().into(),
-            )],
+            &[(fill::RULE, BUBBLE_BOTTOM_CHARACTER.repeat(rule_width).as_str().into())],
         ),
     ];
     lines.extend(about::MSG_COW.iter().map(|line| line.to_string()));
@@ -63,18 +57,13 @@ pub struct AboutDialog {
 
 impl AboutDialog {
     pub fn new() -> AboutDialog {
-        AboutDialog {
-            quote: random_quote(),
-        }
+        AboutDialog { quote: random_quote() }
     }
 
     /// where it is short, and the license.
     fn lines(&self, width: usize) -> Vec<Text> {
-        let quote: Vec<String> = wrapped(&self.quote, width)
-            .iter()
-            .take(QUOTE_LINES)
-            .map(Text::text)
-            .collect();
+        let quote: Vec<String> =
+            wrapped(&self.quote, width).iter().take(QUOTE_LINES).map(Text::text).collect();
         let mut words = cow_saying(file_format::OctaveLabels::LLAMATRON);
         words.push(about::MSG_ABOUT_POWERED.to_string());
         words.push(named(
@@ -87,10 +76,7 @@ impl AboutDialog {
         ));
         words.push(about::MSG_ABOUT_WEB.to_string());
         words.push(about::MSG_ABOUT_BLOG.to_string());
-        words.push(named(
-            about::MSG_ABOUT_MORE,
-            &[(fill::SITE, about::MSG_SITE.into())],
-        ));
+        words.push(named(about::MSG_ABOUT_MORE, &[(fill::SITE, about::MSG_SITE.into())]));
         if quote.len() <= SHORT_QUOTE_LINES {
             words.push(String::new());
         }
@@ -100,14 +86,8 @@ impl AboutDialog {
             words.push(String::new());
         }
         words.push(about::MSG_ABOUT_LICENSE.to_string());
-        let year = BUILD_DATE
-            .split(characters::DATE_SEPARATOR)
-            .next()
-            .unwrap_or_default();
-        words.push(named(
-            about::MSG_ABOUT_COPYRIGHT,
-            &[(fill::YEAR, year.into())],
-        ));
+        let year = BUILD_DATE.split(characters::DATE_SEPARATOR).next().unwrap_or_default();
+        words.push(named(about::MSG_ABOUT_COPYRIGHT, &[(fill::YEAR, year.into())]));
         words.iter().map(|line| Text::plain(line)).collect()
     }
 }

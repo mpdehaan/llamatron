@@ -30,10 +30,7 @@ impl TypedText {
     }
 
     pub fn question(&self, title: &str) -> Question {
-        Question::Text {
-            title: title.to_string(),
-            value: self.current.clone(),
-        }
+        Question::Text { title: title.to_string(), value: self.current.clone() }
     }
 
     pub fn clear(&self) -> Edit {
@@ -75,24 +72,15 @@ mod tests {
 
     #[test]
     fn a_blank_text_shows_none_and_bksp_blanks_it() {
-        let typed = TypedText {
-            current: "first verse".to_string(),
-            blank: String::new(),
-        };
+        let typed = TypedText { current: "first verse".to_string(), blank: String::new() };
         assert_eq!(typed.shown(), typed.current);
         assert_eq!(typed.clear(), Edit::Text(String::new()));
-        let blank = TypedText {
-            current: String::new(),
-            ..typed.clone()
-        };
+        let blank = TypedText { current: String::new(), ..typed.clone() };
         assert_eq!(blank.shown(), marks::MSG_NONE_SHOWN);
         let title = "Title";
         assert_eq!(
             typed.question(title),
-            Question::Text {
-                title: title.to_string(),
-                value: typed.current,
-            }
+            Question::Text { title: title.to_string(), value: typed.current }
         );
     }
 }

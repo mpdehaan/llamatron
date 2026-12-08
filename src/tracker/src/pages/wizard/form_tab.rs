@@ -58,10 +58,7 @@ impl SectionPlace {
 
     fn choose_kind(&self, edit: &Edit) {
         let Edit::Choice(chosen) = edit else { return };
-        let part = PARTS
-            .iter()
-            .copied()
-            .find(|part| part.section_kind() == chosen);
+        let part = PARTS.iter().copied().find(|part| part.section_kind() == chosen);
         if let Some(part) = part {
             self.change(|own| own.section.part = part);
         }
@@ -142,10 +139,8 @@ fn choose_contrast(state: &SharedState, edit: &Edit) {
 fn arc_field(state: &SharedState) -> Field {
     let choices = state.borrow().choices().clone();
     let usual = choices.subgenre().usual_arc();
-    let values = ARCS
-        .iter()
-        .map(|arc| (arc_name(*arc).to_string(), arc_name(*arc).to_string()))
-        .collect();
+    let values =
+        ARCS.iter().map(|arc| (arc_name(*arc).to_string(), arc_name(*arc).to_string())).collect();
     let changed = state.clone();
     let cleared = state.clone();
     MarkedChoice {
@@ -209,10 +204,7 @@ fn song_summary(chart: &Chart) -> Vec<String> {
     let peak = chart.sections.iter().max_by_key(|section| section.energy);
     if let Some(peak) = peak {
         let name = section_name(&chart.sections, peak);
-        lines.push(named(
-            labels::MSG_WIZARD_PEAK_SUMMARY,
-            &[(fill::NAME, name.as_str().into())],
-        ));
+        lines.push(named(labels::MSG_WIZARD_PEAK_SUMMARY, &[(fill::NAME, name.as_str().into())]));
     }
     lines
 }
@@ -224,10 +216,7 @@ fn song_panel(view: &FormView<'_>) -> TabColumn {
 }
 
 fn kind_field(section: &SectionPlace, part: Part) -> Field {
-    let choices = PARTS
-        .iter()
-        .map(|part| part.section_kind().to_string())
-        .collect();
+    let choices = PARTS.iter().map(|part| part.section_kind().to_string()).collect();
     let changed = section.clone();
     Field::choice(ChoiceField {
         label: labels::MSG_KIND_LABEL,
@@ -252,11 +241,7 @@ fn bars_field(section: &SectionPlace, bars: usize) -> Field {
 }
 
 fn energy_field(section: &SectionPlace, energy: i64, is_own: bool) -> Field {
-    let value = if is_own {
-        energy.to_string()
-    } else {
-        from(Above::Arc, &energy.to_string())
-    };
+    let value = if is_own { energy.to_string() } else { from(Above::Arc, &energy.to_string()) };
     let changed = section.clone();
     let cleared = section.clone();
     let field = Field::number(NumberField {
@@ -313,10 +298,7 @@ fn who_plays_fields(app: &App, view: &FormView<'_>, section: &SectionPlace) -> V
     for (place, member) in chart.band.iter().enumerate() {
         let player = PlayerInSection {
             name: member.style.track,
-            slot: PlayerSlot {
-                place,
-                count: chart.band.len(),
-            },
+            slot: PlayerSlot { place, count: chart.band.len() },
             plays: chart.plays(place, played),
             chosen: played.plays.get(place).copied().flatten(),
         };
@@ -335,14 +317,8 @@ fn section_panel(app: &App, view: &FormView<'_>, place: usize) -> Option<TabColu
         .form()
         .and_then(|form| form.get(place))
         .is_some_and(|own| own.energy.is_some());
-    let section = SectionPlace {
-        state: view.state.clone(),
-        place,
-    };
-    let mut fields = vec![
-        kind_field(&section, played.part),
-        bars_field(&section, played.bars()),
-    ];
+    let section = SectionPlace { state: view.state.clone(), place };
+    let mut fields = vec![kind_field(&section, played.part), bars_field(&section, played.bars())];
     fields.extend(chords_field(view.state, chart, place));
     fields.push(energy_field(&section, played.energy, is_own));
     fields.extend(entry_field(view.state, chart, place));
@@ -358,10 +334,7 @@ fn section_panel(app: &App, view: &FormView<'_>, place: usize) -> Option<TabColu
 fn form_nodes(chart: &Chart) -> Vec<NodeEntry> {
     let mut nodes = vec![NodeEntry::leaf(labels::MSG_WIZARD_SONG_NODE)];
     for (place, section) in chart.sections.iter().enumerate() {
-        let figures = NodeFigures {
-            count: section.bars(),
-            level: section.energy,
-        };
+        let figures = NodeFigures { count: section.bars(), level: section.energy };
         let name = section_name(&chart.sections, section);
         nodes.push(NodeEntry::listed(&name, place, figures));
     }
@@ -375,17 +348,12 @@ fn with_adding(state: &SharedState, tree: &mut TabColumn) {
         return;
     };
     let adding = state.clone();
-    tree.fields
-        .push(new_row.on_open(move |app| super::add_section(app, &adding, None)));
+    tree.fields.push(new_row.on_open(move |app| super::add_section(app, &adding, None)));
 }
 
 pub(super) fn form_tab(app: &App, view: &FormView<'_>) -> Tab {
     let carried = view.state.borrow().carried();
-    let rows = TreeRows {
-        state: view.state,
-        tab: TreeTab::Form,
-        carried,
-    };
+    let rows = TreeRows { state: view.state, tab: TreeTab::Form, carried };
     let nodes = form_nodes(view.chart);
     let chosen = rows.chosen(nodes.len());
     let panel = match chosen {

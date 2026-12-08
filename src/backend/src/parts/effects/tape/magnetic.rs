@@ -28,10 +28,7 @@ impl Magnetic {
     pub(super) fn new() -> Magnetic {
         let mut curve = SmoothTanh::default();
         let _ = curve.process(LEAN);
-        Magnetic {
-            places: [0.0; ELEMENTS],
-            curve,
-        }
+        Magnetic { places: [0.0; ELEMENTS], curve }
     }
 
     pub(super) fn reset(&mut self) {

@@ -38,11 +38,9 @@ impl Control for ButtonControl {
         let row = ButtonRow::new(vec![button], selected);
         match self.form {
             ButtonForm::Boxed => row.boxed_lines().iter().map(indented).collect(),
-            ButtonForm::Bracketed => row
-                .stacked(&mut Map::default())
-                .iter()
-                .map(indented)
-                .collect(),
+            ButtonForm::Bracketed => {
+                row.stacked(&mut Map::default()).iter().map(indented).collect()
+            }
         }
     }
 

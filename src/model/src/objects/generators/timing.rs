@@ -95,9 +95,7 @@ impl TimingSettings for GeneratorSettings {
     }
 
     fn own_glide_amount(&self) -> Option<String> {
-        self.written_text(&name_templates::timing_part_amount(
-            TimingPart::Glide.word(),
-        ))
+        self.written_text(&name_templates::timing_part_amount(TimingPart::Glide.word()))
     }
 
     fn set_glide_amount(&mut self, length: Option<String>) -> Result<(), Refusal> {
@@ -149,9 +147,7 @@ impl TimingSettings for GeneratorSettings {
     }
 
     fn part_share(&self, part: TimingPart) -> Rational {
-        let percent = self
-            .own_part_percent(part)
-            .unwrap_or(part.default_percent());
+        let percent = self.own_part_percent(part).unwrap_or(part.default_percent());
         Rational::new(i128::from(percent), PERCENT)
     }
 

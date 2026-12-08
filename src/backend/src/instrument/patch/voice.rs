@@ -113,14 +113,7 @@ impl Voice {
     }
 
     pub fn new(struck: Struck) -> Voice {
-        let Struck {
-            id,
-            instrument,
-            pitch,
-            start,
-            level,
-            hit,
-        } = struck;
+        let Struck { id, instrument, pitch, start, level, hit } = struck;
         Voice {
             id,
             instrument,

@@ -115,14 +115,9 @@ pub fn line_figure(notes: &[TuneNote], bars: usize, loudness: LineLoudness, grid
         let Some(start) = grid.step_of_tick(note.start) else {
             continue;
         };
-        let end = grid
-            .step_of_tick(note.end())
-            .unwrap_or(note.end() / grid.ticks_in_a_step());
+        let end = grid.step_of_tick(note.end()).unwrap_or(note.end() / grid.ticks_in_a_step());
         let stroke = Stroke {
-            sound: Sound::Note {
-                degree: note.degree(),
-                octave: note.octave(),
-            },
+            sound: Sound::Note { degree: note.degree(), octave: note.octave() },
             velocity: loudness.at(note.start, length),
             held: end.saturating_sub(start).saturating_sub(1),
             muted: false,

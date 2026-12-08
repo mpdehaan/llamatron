@@ -34,11 +34,7 @@ pub(super) struct SourceCell<'a> {
 
 impl InstrumentEditor {
     pub(super) fn source_field(cell: &SourceCell<'_>, matrix_choices: &MatrixChoices) -> Field {
-        let SourceCell {
-            label,
-            current,
-            via,
-        } = *cell;
+        let SourceCell { label, current, via } = *cell;
         let sources: Vec<&str> = MATRIX_SOURCES
             .iter()
             .copied()
@@ -48,11 +44,8 @@ impl InstrumentEditor {
             .collect();
         let mut choices: Vec<&str> = sources.clone();
         let mut names = names_in(labels::MSG_MATRIX_SOURCE_NAMES, &sources);
-        let cc_choice = if control_number(current).is_some() {
-            current
-        } else {
-            page_names::MIDI_CC
-        };
+        let cc_choice =
+            if control_number(current).is_some() { current } else { page_names::MIDI_CC };
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
         let listed = matrix_choices.picker_names(&choices, &names);
@@ -84,10 +77,7 @@ impl InstrumentEditor {
     }
 
     pub(super) fn cc_text(number: i64) -> String {
-        named(
-            matrix::texts::MSG_CC_SHOWN,
-            &[(fill::NUMBER, number.into())],
-        )
+        named(matrix::texts::MSG_CC_SHOWN, &[(fill::NUMBER, number.into())])
     }
 
     pub(super) fn amount_range(amount: i64, source: &str, polarity: &str) -> String {
@@ -96,10 +86,7 @@ impl InstrumentEditor {
         let (low, high) = (Self::amount_text(low), Self::amount_text(amount));
         named(
             synths::MSG_PERCENT_RANGE_SHOWN,
-            &[
-                (fill::LOW, low.as_str().into()),
-                (fill::HIGH, high.as_str().into()),
-            ],
+            &[(fill::LOW, low.as_str().into()), (fill::HIGH, high.as_str().into())],
         )
     }
 
@@ -109,21 +96,11 @@ impl InstrumentEditor {
         let columns = matrix_columns();
         let mut rows = Vec::new();
         for number in 1..=MATRIX_SLOTS as usize {
-            let lane = Lane {
-                sound,
-                number,
-                choices: &matrix_choices,
-            };
-            let cells = columns
-                .iter()
-                .map(|column| (column.cell)(&lane, wiring))
-                .collect();
+            let lane = Lane { sound, number, choices: &matrix_choices };
+            let cells = columns.iter().map(|column| (column.cell)(&lane, wiring)).collect();
             let remark = Self::lane_remark(sound, number);
             let caption = (number == 1).then(MatrixColumn::caption);
-            let label = named(
-                matrix::texts::MSG_LANE_LABEL,
-                &[(fill::NUMBER, number.into())],
-            );
+            let label = named(matrix::texts::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
             let lane = TableRowControl {
                 cells,
                 widths: widths.clone(),
@@ -148,16 +125,9 @@ impl InstrumentEditor {
     }
 
     pub(super) fn amount_text(amount: i64) -> String {
-        let template = if amount == 0 {
-            marks::MSG_PERCENT_SHOWN
-        } else {
-            synths::MSG_SIGNED_PERCENT_SHOWN
-        };
-        let fill_name = if amount == 0 {
-            fill::PERCENT
-        } else {
-            fill::NUMBER
-        };
+        let template =
+            if amount == 0 { marks::MSG_PERCENT_SHOWN } else { synths::MSG_SIGNED_PERCENT_SHOWN };
+        let fill_name = if amount == 0 { fill::PERCENT } else { fill::NUMBER };
         named(template, &[(fill_name, amount.into())])
     }
 
@@ -168,15 +138,10 @@ impl InstrumentEditor {
             Some(control) => Self::cc_text(control),
             None => named_in(labels::MSG_MATRIX_SOURCE_NAMES, &source),
         };
-        let destination = named_in(
-            labels::MSG_MATRIX_DESTINATION_NAMES,
-            &slot_text(spec::DESTINATION),
-        );
+        let destination =
+            named_in(labels::MSG_MATRIX_DESTINATION_NAMES, &slot_text(spec::DESTINATION));
         let range = Self::amount_range(
-            sound
-                .matrix_setting(number, spec::AMOUNT)
-                .as_i64()
-                .unwrap_or(0),
+            sound.matrix_setting(number, spec::AMOUNT).as_i64().unwrap_or(0),
             &source,
             &slot_text(spec::POLARITY),
         );

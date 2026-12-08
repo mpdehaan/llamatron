@@ -29,10 +29,7 @@ pub fn number_value(number: &Number) -> Value {
             reprs::REPR_RATIONAL,
             &[
                 (fill::NUMERATOR, (rational.numerator()).to_string().into()),
-                (
-                    fill::DENOMINATOR,
-                    (rational.denominator()).to_string().into(),
-                ),
+                (fill::DENOMINATOR, (rational.denominator()).to_string().into()),
             ],
         )),
     }
@@ -43,10 +40,7 @@ pub fn checked_length(length: Number) -> Result<Number, ValueError> {
     if length.is_finite() && length > Number::Whole(0) {
         return Ok(length);
     }
-    Err(ValueError(named(
-        errors::ERR_BAD_LENGTH,
-        &[(fill::VALUE, number_value(&length))],
-    )))
+    Err(ValueError(named(errors::ERR_BAD_LENGTH, &[(fill::VALUE, number_value(&length))])))
 }
 
 /// The half steps a spelling is above C, or None for a name the program does not know.
@@ -56,10 +50,7 @@ pub fn semitones_above_c(name: &str) -> Option<i64> {
 
 /// The static spelling a name is, so that a note holds no text of its own.
 fn known_name(name: &str) -> Option<&'static str> {
-    SEMITONES_ABOVE_C
-        .iter()
-        .find(|(known, _)| *known == name)
-        .map(|(known, _)| *known)
+    SEMITONES_ABOVE_C.iter().find(|(known, _)| *known == name).map(|(known, _)| *known)
 }
 
 /// A silence of a length.
@@ -70,9 +61,7 @@ pub struct Rest {
 
 impl Rest {
     pub fn new(length: Number) -> Result<Rest, ValueError> {
-        Ok(Rest {
-            length: checked_length(length)?,
-        })
+        Ok(Rest { length: checked_length(length)? })
     }
 
     pub fn length(&self) -> Number {
@@ -109,13 +98,7 @@ impl Degree {
             )));
         }
         let length = length.map(checked_length).transpose()?;
-        Ok(Degree {
-            number,
-            length,
-            octave,
-            scale_notes,
-            half_steps,
-        })
+        Ok(Degree { number, length, octave, scale_notes, half_steps })
     }
 
     pub fn number(&self) -> i64 {
@@ -139,13 +122,7 @@ impl Degree {
     }
 
     pub fn with_length(&self, length: Option<Number>) -> Result<Degree, ValueError> {
-        Degree::new(
-            self.number,
-            length,
-            self.octave,
-            self.scale_notes,
-            self.half_steps,
-        )
+        Degree::new(self.number, length, self.octave, self.scale_notes, self.half_steps)
     }
 }
 
@@ -200,15 +177,8 @@ pub struct Expression {
 impl Note {
     /// The note a spelling names, played with an expression, or what is wrong with either.
     pub fn new(spelling: Spelling<'_>, expression: Expression) -> Result<Note, ValueError> {
-        let Spelling {
-            name,
-            octave: octave_number,
-        } = spelling;
-        let Expression {
-            length,
-            velocity,
-            glide,
-        } = expression;
+        let Spelling { name, octave: octave_number } = spelling;
+        let Expression { length, velocity, glide } = expression;
         let length = length.map(checked_length).transpose()?;
         let velocity = checked_velocity(velocity)?;
         let Some(name) = known_name(name) else {
@@ -239,14 +209,7 @@ impl Note {
                 ],
             )));
         }
-        Ok(Note {
-            name,
-            octave_number,
-            length,
-            velocity,
-            glide,
-            midi_number,
-        })
+        Ok(Note { name, octave_number, length, velocity, glide, midi_number })
     }
 
     pub fn name(&self) -> &'static str {
@@ -275,11 +238,7 @@ impl Note {
 
     /// The name and octave of the note some half steps away, spelled with flats if this note's name has one, else sharps.
     pub fn spelled_half_step(&self, steps: i64) -> (&'static str, i64) {
-        let names = if self.name.ends_with(FLAT_SIGN) {
-            FLAT_NAMES
-        } else {
-            SHARP_NAMES
-        };
+        let names = if self.name.ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
         let moved = self.midi_number + steps;
         (
             names[moved.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
@@ -292,37 +251,20 @@ impl Note {
         let (name, octave_number) = self.spelled_half_step(steps);
         let midi_number = self.midi_number + steps;
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi_number) {
-            let spelling = Spelling {
-                name,
-                octave: octave_number,
-            };
-            let expression = Expression {
-                length: self.length,
-                velocity: self.velocity,
-                glide: self.glide,
-            };
+            let spelling = Spelling { name, octave: octave_number };
+            let expression =
+                Expression { length: self.length, velocity: self.velocity, glide: self.glide };
             return Note::new(spelling, expression);
         }
-        Ok(Note {
-            name,
-            octave_number,
-            midi_number,
-            ..*self
-        })
+        Ok(Note { name, octave_number, midi_number, ..*self })
     }
 
     pub fn with_length(&self, length: Option<Number>) -> Result<Note, ValueError> {
-        Ok(Note {
-            length: length.map(checked_length).transpose()?,
-            ..*self
-        })
+        Ok(Note { length: length.map(checked_length).transpose()?, ..*self })
     }
 
     pub fn with_velocity(&self, velocity: Option<i64>) -> Result<Note, ValueError> {
-        Ok(Note {
-            velocity: checked_velocity(velocity)?,
-            ..*self
-        })
+        Ok(Note { velocity: checked_velocity(velocity)?, ..*self })
     }
 }
 
@@ -334,44 +276,22 @@ mod tests {
     fn a_note_keeps_its_spelling_and_steps_in_its_own_accidentals() {
         let (middle_octave, lower_octave, whole_step) = (4, 3, 2);
         let (d_flat_number, b_sharp_number) = (49, 48);
-        let d_flat = Note::new(
-            Spelling {
-                name: "Db",
-                octave: middle_octave,
-            },
-            Expression::default(),
-        )
-        .unwrap();
+        let d_flat =
+            Note::new(Spelling { name: "Db", octave: middle_octave }, Expression::default())
+                .unwrap();
         assert_eq!(d_flat.midi_number(), d_flat_number);
         assert_eq!(d_flat.half_step(whole_step).unwrap().name(), "Eb");
         assert_eq!(
-            Note::new(
-                Spelling {
-                    name: "C#",
-                    octave: middle_octave
-                },
-                Expression::default()
-            )
-            .unwrap(),
+            Note::new(Spelling { name: "C#", octave: middle_octave }, Expression::default())
+                .unwrap(),
             d_flat
         );
-        let b_sharp = Note::new(
-            Spelling {
-                name: "B#",
-                octave: lower_octave,
-            },
-            Expression::default(),
-        )
-        .unwrap();
+        let b_sharp =
+            Note::new(Spelling { name: "B#", octave: lower_octave }, Expression::default())
+                .unwrap();
         assert_eq!(b_sharp.midi_number(), b_sharp_number);
-        assert!(Note::new(
-            Spelling {
-                name: "H",
-                octave: middle_octave
-            },
-            Expression::default()
-        )
-        .is_err());
+        assert!(Note::new(Spelling { name: "H", octave: middle_octave }, Expression::default())
+            .is_err());
         assert!(Rest::new(Number::Whole(0)).is_err());
     }
 }

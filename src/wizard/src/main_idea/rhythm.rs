@@ -109,9 +109,7 @@ impl RhythmFamily {
 /// none can be split.
 fn split_one(row: &Row, generator: &mut MersenneTwister) -> Row {
     let last = row.len().saturating_sub(1);
-    let splittable: Vec<usize> = (0..last)
-        .filter(|place| row[*place].1 >= SPLITTABLE)
-        .collect();
+    let splittable: Vec<usize> = (0..last).filter(|place| row[*place].1 >= SPLITTABLE).collect();
     if splittable.is_empty() {
         return row.clone();
     }
@@ -119,9 +117,6 @@ fn split_one(row: &Row, generator: &mut MersenneTwister) -> Row {
     let (start, length) = row[place];
     let first = length / 2;
     let mut split = row.clone();
-    split.splice(
-        place..=place,
-        [(start, first), (start + first, length - first)],
-    );
+    split.splice(place..=place, [(start, first), (start + first, length - first)]);
     split
 }

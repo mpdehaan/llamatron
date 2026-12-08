@@ -63,9 +63,7 @@ fn lead_in(
         let drawn = context.drawn_until(&[first], long, generator);
         let is_plain_enough = drawn.is_below(HOOK_LEAD_BITS);
         steps = drawn.steps;
-        let leaps_in = steps
-            .last()
-            .is_some_and(|last| HOOK_LEAPS.contains(&(goal - last)));
+        let leaps_in = steps.last().is_some_and(|last| HOOK_LEAPS.contains(&(goal - last)));
         if leaps_in && is_plain_enough {
             return steps;
         }
@@ -86,7 +84,5 @@ fn first_step(context: &LineContext<'_>, generator: &mut MersenneTwister) -> i64
         .collect();
     let weights: Vec<f64> = weighted.iter().map(|(_, weight)| *weight).collect();
     let place = generator.choices_places(weights.len(), Some(&weights), 1)[0];
-    weighted
-        .get(place)
-        .map_or(context.middle, |(step, _)| *step)
+    weighted.get(place).map_or(context.middle, |(step, _)| *step)
 }

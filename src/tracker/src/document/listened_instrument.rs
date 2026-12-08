@@ -132,8 +132,7 @@ mod tests {
         let mut document = listening();
         document.change_set(|setlist| {
             if let Some(song) = setlist.song_mut(llamatron_names::spec::SONG) {
-                song.set_preview_instrument(None)
-                    .expect("no preview instrument");
+                song.set_preview_instrument(None).expect("no preview instrument");
             }
         });
         assert_eq!(

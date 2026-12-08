@@ -56,13 +56,11 @@ pub trait ShapesSettings {
 
 impl ShapesSettings for GeneratorSettings {
     fn own_shape_start(&self, shape: &str) -> Option<i64> {
-        self.stored_value(&part_name(shape, RampPart::START))
-            .and_then(Data::as_i64)
+        self.stored_value(&part_name(shape, RampPart::START)).and_then(Data::as_i64)
     }
 
     fn own_shape_end(&self, shape: &str) -> Option<i64> {
-        self.stored_value(&part_name(shape, RampPart::END))
-            .and_then(Data::as_i64)
+        self.stored_value(&part_name(shape, RampPart::END)).and_then(Data::as_i64)
     }
 
     fn own_shape_over(&self, shape: &str) -> Option<String> {
@@ -80,8 +78,7 @@ impl ShapesSettings for GeneratorSettings {
     }
 
     fn own_swell_accent(&self) -> Option<i64> {
-        self.stored_value(generator_names::SWELL_ACCENT)
-            .and_then(Data::as_i64)
+        self.stored_value(generator_names::SWELL_ACCENT).and_then(Data::as_i64)
     }
 
     fn set_swell_accent(&mut self, accent: Option<i64>) -> Result<(), Refusal> {
@@ -89,13 +86,11 @@ impl ShapesSettings for GeneratorSettings {
     }
 
     fn shape_start(&self, shape: &str) -> Option<Rational> {
-        self.stored_value(&part_name(shape, RampPart::START))
-            .and_then(percent)
+        self.stored_value(&part_name(shape, RampPart::START)).and_then(percent)
     }
 
     fn shape_end(&self, shape: &str) -> Option<Rational> {
-        self.stored_value(&part_name(shape, RampPart::END))
-            .and_then(percent)
+        self.stored_value(&part_name(shape, RampPart::END)).and_then(percent)
     }
 
     fn shape_over(&self, shape: &str) -> Option<TimeLength> {
@@ -107,14 +102,11 @@ impl ShapesSettings for GeneratorSettings {
     }
 
     fn shape_then(&self, shape: &str) -> Option<String> {
-        self.written_text(&part_name(shape, ShapePart::THEN))
-            .filter(|then| !then.is_empty())
+        self.written_text(&part_name(shape, ShapePart::THEN)).filter(|then| !then.is_empty())
     }
 
     fn swell_accent(&self) -> i64 {
-        self.stored_value(generator_names::SWELL_ACCENT)
-            .and_then(Data::as_i64)
-            .unwrap_or(0)
+        self.stored_value(generator_names::SWELL_ACCENT).and_then(Data::as_i64).unwrap_or(0)
     }
 
     fn set_shape_start(&mut self, shape: &str, percent: Option<i64>) -> Result<(), Refusal> {

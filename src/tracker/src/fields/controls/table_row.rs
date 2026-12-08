@@ -56,10 +56,7 @@ impl TableRowControl {
                 used_width += cell_width(&mark);
             }
             let column_width = self.widths.get(at).copied().unwrap_or(used_width);
-            line.append(
-                &SPACE.repeat(column_width.saturating_sub(used_width)),
-                Style::PLAIN,
-            );
+            line.append(&SPACE.repeat(column_width.saturating_sub(used_width)), Style::PLAIN);
             line.append(TABLE_CELL_GAP, Style::PLAIN);
         }
         line

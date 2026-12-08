@@ -83,18 +83,11 @@ impl Control for TreeNodeControl {
 
     fn value_keys(&self, _row: &Field, at: &KeyContext) -> Vec<KeyItem> {
         if self.kind == NodeKind::Holder {
-            let binding = if at.open {
-                &TreeKeys::CLOSE
-            } else {
-                &TreeKeys::OPEN
-            };
+            let binding = if at.open { &TreeKeys::CLOSE } else { &TreeKeys::OPEN };
             return vec![KeyItem::of(&TreeKeys::CLASS, binding)];
         }
         let enter = self.enter();
-        enter
-            .map(|enter| self.enter_key(enter.legend_word(), at))
-            .into_iter()
-            .collect()
+        enter.map(|enter| self.enter_key(enter.legend_word(), at)).into_iter().collect()
     }
 
     fn key_outcome(

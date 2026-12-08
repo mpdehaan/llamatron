@@ -111,10 +111,7 @@ impl Control for StripControl {
             numbers.append(bar, Style::DIM);
             numbers.append(&slot_text(&(slot + 1).to_string()), Style::DIM);
             values.append(bar, Style::DIM);
-            values.append(
-                &slot_text(cell.value()),
-                self.slot_style(slot, cell_with_cursor),
-            );
+            values.append(&slot_text(cell.value()), self.slot_style(slot, cell_with_cursor));
         }
         numbers.append(bar, Style::DIM);
         values.append(bar, Style::DIM);

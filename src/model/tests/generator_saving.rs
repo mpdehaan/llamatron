@@ -29,9 +29,7 @@ fn an_arps_order_at_its_default_is_left_out_and_any_other_is_written() {
 #[test]
 fn a_musicians_notes_written_as_the_phrasings_default_are_still_written() {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
-    musician
-        .set_notes(Some(AS_WRITTEN.to_string()))
-        .expect("as written");
+    musician.set_notes(Some(AS_WRITTEN.to_string())).expect("as written");
     let saved = musician.to_data();
     let notes = saved.get(SetlistSetting::NOTES).map(Data::as_written);
     assert_eq!(notes.as_deref(), Some(AS_WRITTEN));

@@ -39,10 +39,7 @@ impl OnePoleSplit {
         let step = (input - self.state) * share;
         let low = step + self.state;
         self.state = flushed(low + step);
-        Split {
-            low,
-            high: input - low,
-        }
+        Split { low, high: input - low }
     }
 
     pub fn reset(&mut self) {
@@ -63,12 +60,7 @@ impl SvfCoefficients {
     pub fn new(gain: f64, damping: f64) -> SvfCoefficients {
         let first = 1.0 / (1.0 + gain * (gain + damping));
         let second = gain * first;
-        SvfCoefficients {
-            first,
-            second,
-            third: gain * second,
-            damping,
-        }
+        SvfCoefficients { first, second, third: gain * second, damping }
     }
 }
 
@@ -97,11 +89,7 @@ impl Svf {
             + coefficients.third * from_second;
         self.first_state = flushed(2.0 * band - self.first_state);
         self.second_state = flushed(2.0 * low - self.second_state);
-        SvfOutputs {
-            low,
-            band,
-            high: input - coefficients.damping * band - low,
-        }
+        SvfOutputs { low, band, high: input - coefficients.damping * band - low }
     }
 
     pub fn reset(&mut self) {

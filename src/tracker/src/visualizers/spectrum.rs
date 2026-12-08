@@ -63,10 +63,7 @@ fn gradient_color(height: f64) -> Color {
     let share = place - lower as f64;
     let mut color = [0; CHANNELS];
     for channel in 0..CHANNELS {
-        let (low, high) = (
-            GRADIENT[lower][channel] as f64,
-            GRADIENT[lower + 1][channel] as f64,
-        );
+        let (low, high) = (GRADIENT[lower][channel] as f64, GRADIENT[lower + 1][channel] as f64);
         color[channel] = (low + (high - low) * share) as i32;
     }
     color
@@ -114,16 +111,11 @@ impl Spectrum {
     fn hear(&mut self, heard: &FrameInput) {
         for note in &heard.notes {
             let loudness = note.velocity as f64 / MAX_VELOCITY;
-            let lift = if note.started {
-                LIFT_AT_FULL_VELOCITY
-            } else {
-                HELD_SHARE
-            } * loudness;
+            let lift = if note.started { LIFT_AT_FULL_VELOCITY } else { HELD_SHARE } * loudness;
             let band = self.band_of(note.pitch) as i64;
             for away in -SPREAD_BANDS..=SPREAD_BANDS {
-                let Some(target) = usize::try_from(band + away)
-                    .ok()
-                    .and_then(|place| self.targets.get_mut(place))
+                let Some(target) =
+                    usize::try_from(band + away).ok().and_then(|place| self.targets.get_mut(place))
                 else {
                     continue;
                 };

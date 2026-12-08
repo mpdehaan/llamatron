@@ -54,21 +54,15 @@ pub struct AccompanimentStep {
 /// An Accompaniment in keys/band mode with a style.
 pub fn keys_band(style: &str) -> GeneratorSettings {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    accompaniment
-        .set_mode(Some(AccompanimentMode::KeysBand))
-        .expect("keys/band mode");
-    accompaniment
-        .set_style_word(Some(style.to_string()))
-        .expect("a style");
+    accompaniment.set_mode(Some(AccompanimentMode::KeysBand)).expect("keys/band mode");
+    accompaniment.set_style_word(Some(style.to_string())).expect("a style");
     accompaniment
 }
 
 /// An Accompaniment in strum mode whose strum takes a number of milliseconds from its first string to its last.
 pub fn strum(spread: i64) -> GeneratorSettings {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    accompaniment
-        .set_mode(Some(AccompanimentMode::Strum))
-        .expect("strum mode");
+    accompaniment.set_mode(Some(AccompanimentMode::Strum)).expect("strum mode");
     accompaniment.set_spread(Some(spread)).expect("a spread");
     accompaniment
 }
@@ -78,14 +72,9 @@ pub fn strum(spread: i64) -> GeneratorSettings {
 pub fn keys_band_over_c_then_f(style: &str, written: Written, octave: i64) -> Setlist {
     let mut accompaniment = keys_band(style);
     if let Written::HeldRootUnderChordsTrack = written {
-        accompaniment
-            .set_chords_from(Some(CHORDS_TRACK.to_string()))
-            .expect("the chords track");
+        accompaniment.set_chords_from(Some(CHORDS_TRACK.to_string())).expect("the chords track");
     }
-    let step = AccompanimentStep {
-        name: PLAYER_TRACK,
-        settings: accompaniment,
-    };
+    let step = AccompanimentStep { name: PLAYER_TRACK, settings: accompaniment };
     accompanied_c_then_f(vec![step], written, octave)
 }
 
@@ -103,15 +92,12 @@ pub fn accompanied_c_then_f(
             .expect("the Accompaniment");
         chain.add_step(ACCOMPANIMENT, step.name);
     }
-    set.add_item(Section::CHAINS, PLAYER_TRACK, Item::Chain(chain))
-        .expect("the chain");
+    set.add_item(Section::CHAINS, PLAYER_TRACK, Item::Chain(chain)).expect("the chain");
     let song = the_song(&mut set);
     song.add_scene(FIRST_SCENE, test_names::ONE);
     song.replace_or_add_clip(FIRST_SCENE, CHORDS_TRACK, played_once(CHORDS_TRACK));
     let mut played = played_once(PLAYER_TRACK);
-    played
-        .set_chains(Some(vec![PLAYER_TRACK.to_string()]))
-        .expect("the player's chain");
+    played.set_chains(Some(vec![PLAYER_TRACK.to_string()])).expect("the player's chain");
     song.replace_or_add_clip(FIRST_SCENE, PLAYER_TRACK, played);
     set.check_references().expect("the song reads");
     set
@@ -146,28 +132,20 @@ fn song_of_two_tracks(written: Written, octave: i64) -> Setlist {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
     let scale = NamedScale::of(NoteName::C, Quality::MAJOR).expect("C major");
-    set.add_item(Section::SCALES, test_names::C_MAJOR, Item::Scale(scale))
-        .expect("the scale");
+    set.add_item(Section::SCALES, test_names::C_MAJOR, Item::Scale(scale)).expect("the scale");
     let song = the_song(&mut set);
-    song.set_scale(Some(test_names::C_MAJOR.to_string()))
-        .expect("the scale just added");
+    song.set_scale(Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
     for track in [CHORDS_TRACK, PLAYER_TRACK] {
-        let new_track = NewTrack {
-            name: track,
-            place: None,
-            kind: TrackKind::Normal,
-        };
+        let new_track = NewTrack { name: track, place: None, kind: TrackKind::Normal };
         song.add_track(&new_track, Instrument::general_midi(None));
     }
     let chords = Item::Pattern(chords_pattern(octave));
-    set.add_item(Section::PATTERNS, CHORDS_TRACK, chords)
-        .expect("the chords");
+    set.add_item(Section::PATTERNS, CHORDS_TRACK, chords).expect("the chords");
     let part = match written {
         Written::HeldRootUnderChordsTrack => held_root(octave),
         Written::OwnChords => chords_pattern(octave),
     };
-    set.add_item(Section::PATTERNS, PLAYER_TRACK, Item::Pattern(part))
-        .expect("the part");
+    set.add_item(Section::PATTERNS, PLAYER_TRACK, Item::Pattern(part)).expect("the part");
     set
 }
 
@@ -196,15 +174,9 @@ fn chords_pattern(octave: i64) -> Pattern {
     let steps = CHORD_DEGREES.len() as i64;
     let mut pattern = Pattern::blank(steps, None, TrackKind::Normal, bar).expect("a pattern");
     for (step, degree) in CHORD_DEGREES.iter().enumerate() {
-        pattern
-            .set_value(Row::DEGREE, step, Some(Data::whole(*degree)))
-            .expect("the degree");
-        pattern
-            .set_value(Row::OCTAVE, step, Some(Data::whole(octave)))
-            .expect("the octave");
-        pattern
-            .set_value(Row::CHORD, step, Some(Data::whole(TRIAD_NOTES)))
-            .expect("the chord");
+        pattern.set_value(Row::DEGREE, step, Some(Data::whole(*degree))).expect("the degree");
+        pattern.set_value(Row::OCTAVE, step, Some(Data::whole(octave))).expect("the octave");
+        pattern.set_value(Row::CHORD, step, Some(Data::whole(TRIAD_NOTES))).expect("the chord");
     }
     pattern
 }
@@ -215,14 +187,8 @@ fn held_root(octave: i64) -> Pattern {
     let steps = CHORD_DEGREES.len() as i64;
     let mut pattern = Pattern::blank(steps, None, TrackKind::Normal, bar).expect("a pattern");
     let (first, second) = (0, 1);
-    pattern
-        .set_value(Row::DEGREE, first, Some(Data::whole(1)))
-        .expect("the degree");
-    pattern
-        .set_value(Row::OCTAVE, first, Some(Data::whole(octave)))
-        .expect("the octave");
-    pattern
-        .set_value(Row::TIE, second, Some(Data::Bool(true)))
-        .expect("the tie");
+    pattern.set_value(Row::DEGREE, first, Some(Data::whole(1))).expect("the degree");
+    pattern.set_value(Row::OCTAVE, first, Some(Data::whole(octave))).expect("the octave");
+    pattern.set_value(Row::TIE, second, Some(Data::Bool(true))).expect("the tie");
     pattern
 }

@@ -40,12 +40,7 @@ pub struct Stroke {
 impl Stroke {
     /// A stroke one step long, not muted.
     pub fn struck(sound: Sound, velocity: i64) -> Stroke {
-        Stroke {
-            sound,
-            velocity,
-            held: 0,
-            muted: false,
-        }
+        Stroke { sound, velocity, held: 0, muted: false }
     }
 }
 
@@ -67,10 +62,7 @@ impl Figure {
 
     /// A figure of a number of bars on a grid, every step empty.
     pub fn silent(grid: Grid, bars: usize) -> Figure {
-        Figure {
-            steps: vec![None; bars * grid.steps_in_a_bar()],
-            step_size: grid.step_size(),
-        }
+        Figure { steps: vec![None; bars * grid.steps_in_a_bar()], step_size: grid.step_size() }
     }
 
     /// Whether no step of the figure sounds.
@@ -84,22 +76,13 @@ impl Figure {
         if let Some(rested) = steps.get_mut(step) {
             *rested = None;
         }
-        Figure {
-            steps,
-            step_size: self.step_size,
-        }
+        Figure { steps, step_size: self.step_size }
     }
 
     /// Bars on one grid played one after another, as one figure.
     pub fn joined(grid: Grid, bars: &[Figure]) -> Figure {
-        let steps = bars
-            .iter()
-            .flat_map(|bar| bar.steps.iter().copied())
-            .collect();
-        Figure {
-            steps,
-            step_size: grid.step_size(),
-        }
+        let steps = bars.iter().flat_map(|bar| bar.steps.iter().copied()).collect();
+        Figure { steps, step_size: grid.step_size() }
     }
 
     /// The figure as a pattern of a kind in a track's group.
@@ -133,9 +116,7 @@ fn write_stroke(pattern: &mut Pattern, place: usize, stroke: &Stroke) -> Result<
     for (row, value) in rows {
         pattern.set_value(row, place, Some(value))?;
     }
-    let final_step = usize::try_from(pattern.step_count())
-        .unwrap_or(0)
-        .saturating_sub(1);
+    let final_step = usize::try_from(pattern.step_count()).unwrap_or(0).saturating_sub(1);
     let last = (place + stroke.held).min(final_step);
     for tied in place + 1..=last {
         pattern.set_value(Row::TIE, tied, Some(Data::Bool(true)))?;
@@ -163,17 +144,12 @@ fn sound_rows(sound: Sound) -> Vec<(&'static str, Data)> {
 }
 
 fn pitch_rows(degree: i64, octave: i64) -> Vec<(&'static str, Data)> {
-    vec![
-        (Row::DEGREE, Data::whole(degree)),
-        (Row::OCTAVE, Data::whole(octave)),
-    ]
+    vec![(Row::DEGREE, Data::whole(degree)), (Row::OCTAVE, Data::whole(octave))]
 }
 
 fn drum_rows(piece: KitPiece) -> Vec<(&'static str, Data)> {
-    let mut rows = vec![
-        (Row::DEGREE, Data::text(piece.name)),
-        (Row::OCTAVE, Data::whole(piece.octave)),
-    ];
+    let mut rows =
+        vec![(Row::DEGREE, Data::text(piece.name)), (Row::OCTAVE, Data::whole(piece.octave))];
     if piece.sharp {
         rows.push((Row::ACCIDENTAL, Data::text(Accidental::SHARP)));
     }

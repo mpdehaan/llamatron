@@ -18,11 +18,7 @@ pub(crate) struct Fracturing {
 impl Fracturing {
     /// Starts with the names of the set's patterns taken.
     pub(crate) fn of(taken: Vec<String>) -> Fracturing {
-        Fracturing {
-            taken,
-            seen: Vec::new(),
-            copies: Vec::new(),
-        }
+        Fracturing { taken, seen: Vec::new(), copies: Vec::new() }
     }
 
     /// Gives a clip patterns of its own: each it names that an earlier clip played becomes a copy, a pattern named twice
@@ -38,9 +34,7 @@ impl Fracturing {
         }
         self.seen.extend(own.iter().map(|(_, new)| new.clone()));
         let renamed = |name: &str| {
-            own.iter()
-                .find(|(old, _)| old == name)
-                .map_or(name.to_string(), |(_, new)| new.clone())
+            own.iter().find(|(old, _)| old == name).map_or(name.to_string(), |(_, new)| new.clone())
         };
         clip.play_renamed_patterns(&renamed);
     }

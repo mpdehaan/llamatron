@@ -72,10 +72,9 @@ impl TrackField {
     /// Where the field stands fixed: a drum track's notes are not transposed.
     fn locked(self) -> Option<Locked<Track>> {
         match self {
-            TrackField::Transpose => Some(Locked {
-                when: Track::is_drum,
-                text: marks::MSG_DRUM_TRACK_SHOWN,
-            }),
+            TrackField::Transpose => {
+                Some(Locked { when: Track::is_drum, text: marks::MSG_DRUM_TRACK_SHOWN })
+            }
             _ => None,
         }
     }
@@ -83,10 +82,9 @@ impl TrackField {
     /// Where the field's value comes from when the track leaves it out; None where it then plays its default.
     fn above<'a>(self) -> Option<Above<Track, TrackSurroundings<'a>>> {
         match self {
-            TrackField::DefaultVelocity => Some(Above {
-                source: Source::Instrument,
-                value: instrument_velocity,
-            }),
+            TrackField::DefaultVelocity => {
+                Some(Above { source: Source::Instrument, value: instrument_velocity })
+            }
             _ => None,
         }
     }

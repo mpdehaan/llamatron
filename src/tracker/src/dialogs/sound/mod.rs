@@ -76,10 +76,7 @@ impl SoundDialog {
             return None;
         }
         if let Some(group) = self.flyout {
-            return self.groups[group]
-                .1
-                .get(self.flyout_row)
-                .map(|(_, value)| *value);
+            return self.groups[group].1.get(self.flyout_row).map(|(_, value)| *value);
         }
         self.ungrouped.get(self.cursor).map(|(_, value)| *value)
     }

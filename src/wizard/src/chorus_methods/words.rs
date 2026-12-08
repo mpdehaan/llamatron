@@ -59,11 +59,7 @@ fn rhythm_of(title: &[bool], generator: &mut MersenneTwister) -> Vec<(usize, usi
             continue;
         }
         let pushed = stress + 1 < places.len() && generator.random() < PUSH_SHARE;
-        let at = places
-            .get(stress)
-            .copied()
-            .unwrap_or(0)
-            .saturating_sub(usize::from(pushed));
+        let at = places.get(stress).copied().unwrap_or(0).saturating_sub(usize::from(pushed));
         starts.extend((1..=pickups).rev().map(|before| at.saturating_sub(before)));
         starts.push(at);
         stress += 1;

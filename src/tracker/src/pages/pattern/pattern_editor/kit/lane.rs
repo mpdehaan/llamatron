@@ -67,14 +67,8 @@ impl Lane {
     /// A hit with the lane's number changed to one in its range; a chance of 100 percent is no chance at all.
     pub(super) fn with_number(self, hit: KitHit, number: i64) -> KitHit {
         match self {
-            Lane::Chance => KitHit {
-                chance: (number < MAX_PROBABILITY).then_some(number),
-                ..hit
-            },
-            Lane::Velocity | Lane::Accent => KitHit {
-                velocity: number,
-                ..hit
-            },
+            Lane::Chance => KitHit { chance: (number < MAX_PROBABILITY).then_some(number), ..hit },
+            Lane::Velocity | Lane::Accent => KitHit { velocity: number, ..hit },
         }
     }
 

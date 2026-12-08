@@ -68,17 +68,11 @@ static MAJOR_VERSE: [Share<ChordLoop>; 4] = [
 static MAJOR_PRE_CHORUS: [Share<ChordLoop>; 2] =
     [share(&[IV, IV, V, V], 60.0), share(&[VI, IV, V, V], 40.0)];
 
-static MAJOR_CHORUS: [Share<ChordLoop>; 3] = [
-    share(&[I, V, VI, IV], 55.0),
-    share(&[IV, I, V, V], 15.0),
-    share(&[IV, V, I, VI], 30.0),
-];
+static MAJOR_CHORUS: [Share<ChordLoop>; 3] =
+    [share(&[I, V, VI, IV], 55.0), share(&[IV, I, V, V], 15.0), share(&[IV, V, I, VI], 30.0)];
 
-static MAJOR_BRIDGE: [Share<ChordLoop>; 3] = [
-    share(&[VI, IV, I, V], 50.0),
-    share(&[IV, V, VI, VI], 20.0),
-    share(&[IV, IV, V, V], 30.0),
-];
+static MAJOR_BRIDGE: [Share<ChordLoop>; 3] =
+    [share(&[VI, IV, I, V], 50.0), share(&[IV, V, VI, VI], 20.0), share(&[IV, IV, V, V], 30.0)];
 
 /// The retired template's "minor anthem".
 static MINOR_VERSE: [Share<ChordLoop>; 1] = [share(&[I, VI, III, VII], 100.0)];
@@ -152,16 +146,10 @@ static PRE_CHORUS_AND_A_SOLO: [FormSection; 10] = [
     section(Part::Ending, 2),
 ];
 
-static FORMS: [Share<Form>; 3] = [
-    share(&WITH_A_SOLO, 45.0),
-    share(&WITH_A_BRIDGE, 30.0),
-    share(&PRE_CHORUS_AND_A_SOLO, 25.0),
-];
+static FORMS: [Share<Form>; 3] =
+    [share(&WITH_A_SOLO, 45.0), share(&WITH_A_BRIDGE, 30.0), share(&PRE_CHORUS_AND_A_SOLO, 25.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::OneLongClimb, 55.0),
-    share(Arc::RisingInSteps, 45.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::OneLongClimb, 55.0), share(Arc::RisingInSteps, 45.0)];
 
 /// The drummer: a side stick and the hats in quarters, then the snare and the hats in eighths, then the hats half
 /// open, then the ride.
@@ -209,12 +197,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The clean guitar: the strings picked a beat apart, then picked up and down the chord, then half-note strums,
 /// then the template's strum.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(PICKED_HALVES),
-        Some(ARPEGGIO_UP_DOWN),
-        Some(HALF_STRUMS),
-        Some(FOLK_STRUM),
-    ],
+    bars: [Some(PICKED_HALVES), Some(ARPEGGIO_UP_DOWN), Some(HALF_STRUMS), Some(FOLK_STRUM)],
     spread: 14,
     loose_timing: 6,
 };
@@ -231,9 +214,8 @@ static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
 };
 
 /// The bass: root and fifth as written, then pumping eighths at the peak (catalog: 30 at the peak).
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, None, None, Some(AccompanimentStyle::PumpingEighths)],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, None, None, Some(AccompanimentStyle::PumpingEighths)] };
 
 static PLAYERS: [PlayerStyle; 5] = [
     PlayerStyle {
@@ -243,12 +225,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Busy,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR),
     },
@@ -259,12 +236,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: BACKING_ORGAN,
         player_type: PlayerType::Anchors,
         octave: ORGAN_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&HIGH_TRIAD_HELD)],
         enters: [5, 6, 8, 10],
         accompaniment: Accompaniment::KeysBand(&ORGAN_FIGURES),
     },
@@ -330,10 +302,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static ROCK_BALLAD_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: ROCK_BALLAD,
-    tempo: TempoBand {
-        slowest: 64,
-        fastest: 80,
-    },
+    tempo: TempoBand { slowest: 64, fastest: 80 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

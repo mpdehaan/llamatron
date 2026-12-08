@@ -98,15 +98,11 @@ impl<'a> ChordsPlan<'a> {
             .collect();
         let inversions = self.settings.inversions(count);
         let scale_names = self.settings.scale_names(count);
-        let scales = scale_names
-            .iter()
-            .map(|value| value.as_deref().and_then(scale_type_named))
-            .collect();
+        let scales =
+            scale_names.iter().map(|value| value.as_deref().and_then(scale_type_named)).collect();
         let tension_names = self.settings.tensions(count);
-        let tensions: Vec<Option<Vec<i64>>> = tension_names
-            .iter()
-            .map(|names| names.as_deref().map(tensions_in_order))
-            .collect();
+        let tensions: Vec<Option<Vec<i64>>> =
+            tension_names.iter().map(|names| names.as_deref().map(tensions_in_order)).collect();
         let qualities = self.settings.qualities(count);
         let replaced: Vec<Vec<(i64, i64)>> = qualities
             .iter()
@@ -232,17 +228,9 @@ fn put_place(places: &mut Vec<(i64, i64)>, place: i64, half_steps: i64) {
 fn replaced_places(symbol: Option<&str>, tensions: Option<&[String]>) -> Vec<(i64, i64)> {
     let quality: Vec<(i64, i64)> = symbol
         .and_then(fixed_chord)
-        .map(|shape| {
-            shape
-                .iter()
-                .filter_map(|steps| quality_place(*steps))
-                .collect()
-        })
+        .map(|shape| shape.iter().filter_map(|steps| quality_place(*steps)).collect())
         .unwrap_or_default();
-    let added = tensions
-        .unwrap_or(&[])
-        .iter()
-        .filter_map(|name| tension_place(name));
+    let added = tensions.unwrap_or(&[]).iter().filter_map(|name| tension_place(name));
     let mut places = Vec::new();
     for (place, half_steps) in quality.into_iter().chain(added) {
         put_place(&mut places, place, half_steps);
@@ -281,20 +269,13 @@ impl ChordsGenerator {
 
     /// The state the next clip carries on from: its voicing's last chord.
     pub fn end_state(&self) -> Option<Vec<i64>> {
-        self.voicing
-            .as_ref()
-            .and_then(|voicing| voicing.before.clone())
+        self.voicing.as_ref().and_then(|voicing| voicing.before.clone())
     }
 }
 
 /// A clip made from another with new sounds, keeping its name, scale, length and note length.
 fn remade(clip: &Clip, sounds: Vec<Sound>) -> Clip {
-    Clip {
-        sounds,
-        time_signature: None,
-        looping: true,
-        ..clip.clone()
-    }
+    Clip { sounds, time_signature: None, looping: true, ..clip.clone() }
 }
 
 pub struct Progression {
@@ -312,9 +293,7 @@ pub struct Progression {
 impl Progression {
     /// Which chord of the progression plays at a time from the clip's start, counted from 0.
     fn chord_at(&self, time: Rational) -> usize {
-        ((time + self.offset) / self.every)
-            .floor()
-            .rem_euclid(self.chords.len() as i128) as usize
+        ((time + self.offset) / self.every).floor().rem_euclid(self.chords.len() as i128) as usize
     }
 
     fn generate(&self, clip: &Clip) -> Rendered<Clip> {
@@ -335,22 +314,18 @@ impl Progression {
             }
             Sound::Note(note) => Sound::Note(self.moved_note(*note, place, scale)),
             Sound::Chord { notes, .. } => {
-                let mut moved: Vec<NoteSound> = notes
-                    .iter()
-                    .map(|note| self.moved_note(*note, place, scale))
-                    .collect();
-                if let Some(tensions) = self.tensions[place]
-                    .as_ref()
-                    .filter(|tensions| !tensions.is_empty())
+                let mut moved: Vec<NoteSound> =
+                    notes.iter().map(|note| self.moved_note(*note, place, scale)).collect();
+                if let Some(tensions) =
+                    self.tensions[place].as_ref().filter(|tensions| !tensions.is_empty())
                 {
                     moved = with_tensions(moved, tensions);
                 }
                 Sound::chord(moved).inverted(self.inversions[place])
             }
-            Sound::Held { length, sound } => Sound::Held {
-                length: *length,
-                sound: Box::new(self.moved(sound, place, scale)?),
-            },
+            Sound::Held { length, sound } => {
+                Sound::Held { length: *length, sound: Box::new(self.moved(sound, place, scale)?) }
+            }
             Sound::Phrase { length, parts } => Sound::Phrase {
                 length: *length,
                 parts: parts
@@ -403,20 +378,15 @@ impl Progression {
             None => note,
         };
         let size = drawn_from.scale_type().shape().len();
-        let half_steps = self.replaced[place]
-            .iter()
-            .find(|(found, _)| *found == above)
-            .map(|(_, steps)| *steps);
+        let half_steps =
+            self.replaced[place].iter().find(|(found, _)| *found == above).map(|(_, steps)| *steps);
         let Some(half_steps) =
             half_steps.filter(|_| extra == 0 && size == PLACED_SCALE_SIZE && above != ROOT_PLACE)
         else {
             return self.to_chord(note, place, Some(drawn_from));
         };
-        let root = self.to_chord(
-            along_scale(note, -above, Some(drawn_from))?,
-            place,
-            Some(drawn_from),
-        )?;
+        let root =
+            self.to_chord(along_scale(note, -above, Some(drawn_from))?, place, Some(drawn_from))?;
         root.half_step(half_steps)
             .ok_or_else(|| OutOfRange(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string()))
     }
@@ -424,16 +394,8 @@ impl Progression {
 
 /// A degree made the note it plays in a scale; any other sound as it is.
 pub(crate) fn resolve_degree(sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
-    let (
-        Sound::Degree {
-            length,
-            number,
-            octave,
-            scale_notes,
-            half_steps,
-        },
-        Some(scale),
-    ) = (sound, scale)
+    let (Sound::Degree { length, number, octave, scale_notes, half_steps }, Some(scale)) =
+        (sound, scale)
     else {
         return Ok(sound.clone());
     };
@@ -474,10 +436,8 @@ fn with_tensions(notes: Vec<NoteSound>, tensions: &[i64]) -> Vec<NoteSound> {
     let Some(lowest) = notes.iter().min_by_key(|note| note.midi).copied() else {
         return notes;
     };
-    let held: Vec<i64> = notes
-        .iter()
-        .map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE))
-        .collect();
+    let held: Vec<i64> =
+        notes.iter().map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
     let mut result = notes;
     for tension in tensions {
         if held.contains(&(lowest.midi + tension).rem_euclid(HALF_STEPS_PER_OCTAVE)) {
@@ -492,9 +452,7 @@ fn with_tensions(notes: Vec<NoteSound>, tensions: &[i64]) -> Vec<NoteSound> {
 
 /// How many half steps a degree of a scale is above its root, the major scale's without one.
 fn half_steps_to(degree: i64, scale: Option<&Scale>) -> i64 {
-    let shape = scale
-        .map(|scale| scale.scale_type().shape())
-        .unwrap_or(MAJOR_SHAPE);
+    let shape = scale.map(|scale| scale.scale_type().shape()).unwrap_or(MAJOR_SHAPE);
     let size = shape.len() as i64;
     (degree - 1).div_euclid(size) * HALF_STEPS_PER_OCTAVE
         + shape[(degree - 1).rem_euclid(size) as usize]
@@ -526,10 +484,9 @@ fn followed(
         Sound::Degree { .. } => {
             followed(&resolve_degree(sound, Some(scale))?, start, scale, chords)?
         }
-        Sound::Held { length, sound } => Sound::Held {
-            length: *length,
-            sound: Box::new(followed(sound, start, scale, chords)?),
-        },
+        Sound::Held { length, sound } => {
+            Sound::Held { length: *length, sound: Box::new(followed(sound, start, scale, chords)?) }
+        }
         Sound::Phrase { length, parts } => {
             let mut moved = Vec::new();
             let mut start = start;
@@ -537,19 +494,13 @@ fn followed(
                 moved.push(followed(part, start, scale, chords)?);
                 start = start + part.place();
             }
-            Sound::Phrase {
-                length: *length,
-                parts: moved,
-            }
+            Sound::Phrase { length: *length, parts: moved }
         }
         other => match (chords.chord_at(start), other) {
             (None, _) => other.clone(),
             (Some(chord), Sound::Note(note)) => Sound::Note(to_followed_chord(*note, chord, scale)),
             (Some(chord), Sound::Chord { notes, .. }) => Sound::chord(
-                notes
-                    .iter()
-                    .map(|note| to_followed_chord(*note, chord, scale))
-                    .collect(),
+                notes.iter().map(|note| to_followed_chord(*note, chord, scale)).collect(),
             ),
             _ => other.clone(),
         },
@@ -599,9 +550,7 @@ fn as_the_chord_has_it(
     if !kind.contains(&own) || has.contains(&own) || has.len() != 1 {
         return Ok(moved);
     }
-    moved
-        .half_step(has[0] - own)
-        .ok_or_else(|| OutOfRange(String::new()))
+    moved.half_step(has[0] - own).ok_or_else(|| OutOfRange(String::new()))
 }
 
 /// Each chord of a clip voiced as near as it can be to the chord before, within its octaves.
@@ -646,9 +595,7 @@ impl VoiceLeading {
     fn fits(&self, pitches: &[i64]) -> bool {
         let lowest = (self.lowest_octave * HALF_STEPS_PER_OCTAVE).max(MIN_MIDI_NUMBER);
         let highest = ((self.highest_octave + 1) * HALF_STEPS_PER_OCTAVE - 1).min(MAX_MIDI_NUMBER);
-        pitches
-            .iter()
-            .all(|pitch| (lowest..=highest).contains(pitch))
+        pitches.iter().all(|pitch| (lowest..=highest).contains(pitch))
     }
 
     /// A chord voiced nearest the pitches before it, its notes kept in the order it was built.
@@ -663,20 +610,14 @@ impl VoiceLeading {
         } else {
             (&[], &by_pitch[..])
         };
-        let target = if self.root_in_bass && before.len() > 1 {
-            &before[1..]
-        } else {
-            before
-        };
+        let target = if self.root_in_bass && before.len() > 1 { &before[1..] } else { before };
         let floor = fixed.first().map(|place| notes[*place].midi);
         let pitches: Vec<i64> = moving.iter().map(|place| notes[*place].midi).collect();
         let mut best: Option<((i64, i64), Vec<i64>)> = None;
         for shape in voice_leading::inversions(&pitches) {
             for octaves in -OCTAVES_TRIED..=OCTAVES_TRIED {
-                let tried: Vec<i64> = shape
-                    .iter()
-                    .map(|pitch| pitch + octaves * HALF_STEPS_PER_OCTAVE)
-                    .collect();
+                let tried: Vec<i64> =
+                    shape.iter().map(|pitch| pitch + octaves * HALF_STEPS_PER_OCTAVE).collect();
                 if !self.fits(&tried)
                     || floor.is_some_and(|floor| {
                         tried.iter().min().is_some_and(|lowest| *lowest <= floor)

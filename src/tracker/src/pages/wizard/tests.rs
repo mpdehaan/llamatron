@@ -56,22 +56,13 @@ fn mark_of(above: Above) -> String {
 
 /// The value beside a label on the cursor's row, without the mark of a field that opens a picker.
 fn shown(tracker: &Tracker, label: &str) -> String {
-    let value = Screen::of(tracker)
-        .value_at_cursor(label)
-        .unwrap_or_default();
-    value
-        .trim_end_matches(marks::MSG_PICKER_MARK)
-        .trim()
-        .to_string()
+    let value = Screen::of(tracker).value_at_cursor(label).unwrap_or_default();
+    value.trim_end_matches(marks::MSG_PICKER_MARK).trim().to_string()
 }
 
 fn song_names(tracker: &Tracker) -> Vec<String> {
     let setlist = tracker.app.document.setlist();
-    setlist
-        .song_names()
-        .into_iter()
-        .map(str::to_string)
-        .collect()
+    setlist.song_names().into_iter().map(str::to_string).collect()
 }
 
 /// The wizard opened from the main screen, on a tab.
@@ -89,11 +80,7 @@ fn tree_side(line: &str) -> &str {
 /// The row of the tree's node of a name, as drawn, or nothing where the tree shows no such node.
 fn tree_row(tracker: &Tracker, name: &str) -> String {
     let screen = Screen::of(tracker);
-    let row = screen
-        .lines()
-        .iter()
-        .map(|line| tree_side(line))
-        .find(|side| side.contains(name));
+    let row = screen.lines().iter().map(|line| tree_side(line)).find(|side| side.contains(name));
     row.map(str::to_string).unwrap_or_default()
 }
 
@@ -113,10 +100,7 @@ fn tree_text(tracker: &Tracker) -> Vec<String> {
     let full = marks::MSG_ENERGY_FULL;
     let empty = marks::MSG_ENERGY_EMPTY;
     let screen = Screen::of(tracker);
-    let rows = screen
-        .lines()
-        .iter()
-        .filter(|line| line.contains(full) || line.contains(empty));
+    let rows = screen.lines().iter().filter(|line| line.contains(full) || line.contains(empty));
     rows.cloned().collect()
 }
 
@@ -131,15 +115,10 @@ fn into_panel_at(tracker: &mut Tracker, node: &str, label: &str) {
 /// The label the Musician's page gives a setting.
 fn musician_label(setting: GeneratorField) -> &'static str {
     let view = view_of(MUSICIAN).expect("the Musician's page");
-    let label = view
-        .every_setting()
-        .into_iter()
-        .find_map(|shown| match shown {
-            SettingView::Choice(choice) if choice.setting == setting => {
-                Some(label_of(choice.setting))
-            }
-            _ => None,
-        });
+    let label = view.every_setting().into_iter().find_map(|shown| match shown {
+        SettingView::Choice(choice) if choice.setting == setting => Some(label_of(choice.setting)),
+        _ => None,
+    });
     label.expect("the setting's label")
 }
 
@@ -187,18 +166,12 @@ fn stepping_the_tempo_makes_it_the_songs_own_and_bksp_gives_it_back_to_the_subge
     let band = &SUBGENRES[0].tempo;
     let range = named(
         labels::MSG_WIZARD_TEMPO_RANGE,
-        &[
-            (fill::LOWEST, band.slowest.into()),
-            (fill::HIGHEST, band.fastest.into()),
-        ],
+        &[(fill::LOWEST, band.slowest.into()), (fill::HIGHEST, band.fastest.into())],
     );
     assert!(Screen::of(&tracker).shows(&range));
     press(&mut tracker, &Keys::MORE);
     let one_faster = drawn_tempo + 1;
-    assert_eq!(
-        shown(&tracker, labels::MSG_TEMPO_LABEL),
-        one_faster.to_string()
-    );
+    assert_eq!(shown(&tracker, labels::MSG_TEMPO_LABEL), one_faster.to_string());
     press(&mut tracker, &Keys::CLEAR);
     assert_eq!(shown(&tracker, labels::MSG_TEMPO_LABEL), drawn);
     assert_eq!(tracker.app.document.setlist().to_data(), set_before);
@@ -264,11 +237,7 @@ fn the_form_tree_lists_the_song_its_sections_and_new_with_back_and_next_under_it
 fn the_arc_changes_the_energy_bars_of_the_form_tree() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
     let before = tree_text(&tracker);
-    into_panel_at(
-        &mut tracker,
-        labels::MSG_WIZARD_SONG_NODE,
-        labels::MSG_WIZARD_ARC_LABEL,
-    );
+    into_panel_at(&mut tracker, labels::MSG_WIZARD_SONG_NODE, labels::MSG_WIZARD_ARC_LABEL);
     press(&mut tracker, &Keys::ENTER);
     let level = arc_name(llamatron_wizard::energy::Arc::Level);
     go_down_to(&mut tracker, level);
@@ -280,20 +249,11 @@ fn the_arc_changes_the_energy_bars_of_the_form_tree() {
 #[test]
 fn a_sections_bars_change_its_scene_length_in_the_made_song() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
-    into_panel_at(
-        &mut tracker,
-        SectionKind::INTRO,
-        labels::MSG_WIZARD_BARS_LABEL,
-    );
-    let bars: i64 = shown(&tracker, labels::MSG_WIZARD_BARS_LABEL)
-        .parse()
-        .unwrap();
+    into_panel_at(&mut tracker, SectionKind::INTRO, labels::MSG_WIZARD_BARS_LABEL);
+    let bars: i64 = shown(&tracker, labels::MSG_WIZARD_BARS_LABEL).parse().unwrap();
     press(&mut tracker, &Keys::MORE);
     let longer = bars + 1;
-    assert_eq!(
-        shown(&tracker, labels::MSG_WIZARD_BARS_LABEL),
-        longer.to_string()
-    );
+    assert_eq!(shown(&tracker, labels::MSG_WIZARD_BARS_LABEL), longer.to_string());
     assert!(tree_row(&tracker, SectionKind::INTRO).contains(&longer.to_string()));
     applied(&mut tracker);
     let grid = tracker.app.document.rendered().expect("the song plays");
@@ -337,9 +297,7 @@ fn move_mode_carries_a_section_down_the_tree() {
     press(&mut tracker, &Keys::DROP);
     let order_after = tree_text(&tracker);
     assert_ne!(order_after, order_before);
-    let intro_row = order_after
-        .iter()
-        .position(|row| row.contains(SectionKind::INTRO));
+    let intro_row = order_after.iter().position(|row| row.contains(SectionKind::INTRO));
     assert_eq!(intro_row, Some(1));
     assert!(Screen::of(&tracker).cursor_on(SectionKind::INTRO));
 }
@@ -352,10 +310,8 @@ fn new_adds_a_section_c_copies_one_and_bksp_deletes_one_after_asking() {
     press(&mut tracker, &Keys::ENTER);
     let (first, second) = (1, 2);
     let second_ending = numbered(SectionKind::ENDING, second);
-    let added = named(
-        messages::MSG_WIZARD_SECTION_ADDED,
-        &[(fill::NAME, second_ending.as_str().into())],
-    );
+    let added =
+        named(messages::MSG_WIZARD_SECTION_ADDED, &[(fill::NAME, second_ending.as_str().into())]);
     assert_eq!(Screen::of(&tracker).status(), added);
     go_to(&mut tracker, &[SectionKind::INTRO]);
     press(&mut tracker, &Keys::COPY);
@@ -373,11 +329,7 @@ fn new_adds_a_section_c_copies_one_and_bksp_deletes_one_after_asking() {
 #[test]
 fn esc_goes_from_a_panel_to_its_tree_then_to_the_tabs_then_off_the_page() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
-    into_panel_at(
-        &mut tracker,
-        SectionKind::INTRO,
-        labels::MSG_WIZARD_BARS_LABEL,
-    );
+    into_panel_at(&mut tracker, SectionKind::INTRO, labels::MSG_WIZARD_BARS_LABEL);
     assert!(Screen::of(&tracker).has_key(&Keys::ESCAPE_TO_LIST));
     press(&mut tracker, &Keys::ESCAPE_TO_LIST);
     assert!(Screen::of(&tracker).cursor_on(SectionKind::INTRO));
@@ -397,39 +349,20 @@ fn the_drums_open_to_their_tracks_indented_under_them() {
     assert!(tree_row(&tracker, kick).is_empty());
     press(&mut tracker, &Keys::TOGGLE);
     let open_mark = marks::MSG_TREE_OPEN_MARK.trim();
-    let drums_mark_at = column_in(
-        &tree_row(&tracker, labels::MSG_WIZARD_DRUMS_NODE),
-        open_mark,
-    );
+    let drums_mark_at = column_in(&tree_row(&tracker, labels::MSG_WIZARD_DRUMS_NODE), open_mark);
     let kick_at = column_in(&tree_row(&tracker, kick), kick);
-    assert!(
-        drums_mark_at.is_some(),
-        "{:?}",
-        Screen::of(&tracker).lines()
-    );
-    assert!(
-        kick_at > drums_mark_at,
-        "{:?}",
-        Screen::of(&tracker).lines()
-    );
+    assert!(drums_mark_at.is_some(), "{:?}", Screen::of(&tracker).lines());
+    assert!(kick_at > drums_mark_at, "{:?}", Screen::of(&tracker).lines());
 }
 
 #[test]
 fn turning_a_player_off_leaves_its_track_without_clips() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_BAND_TAB);
     let player = SUBGENRES[0].players[0].track;
-    into_panel_at(
-        &mut tracker,
-        player,
-        llamatron_strings::synths::MSG_PLAYS_LABEL,
-    );
+    into_panel_at(&mut tracker, player, llamatron_strings::synths::MSG_PLAYS_LABEL);
     press(&mut tracker, &Keys::TOGGLE);
     let song = applied(&mut tracker);
-    let clips = song
-        .scenes()
-        .iter()
-        .filter(|scene| scene.clip_slot(player).is_some())
-        .count();
+    let clips = song.scenes().iter().filter(|scene| scene.clip_slot(player).is_some()).count();
     assert_eq!(clips, 0);
 }
 
@@ -461,10 +394,7 @@ fn another_take_on_the_main_idea_says_it_drew_another_take() {
     press(&mut tracker, &Keys::ENTER);
     go_down_to_button(&mut tracker, labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON);
     press(&mut tracker, &Keys::ENTER);
-    assert_eq!(
-        Screen::of(&tracker).status(),
-        messages::MSG_WIZARD_ANOTHER_TAKE
-    );
+    assert_eq!(Screen::of(&tracker).status(), messages::MSG_WIZARD_ANOTHER_TAKE);
 }
 
 #[test]
@@ -480,10 +410,7 @@ fn apply_adds_one_song_as_one_undo_step_and_shows_it_on_arrange() {
     let screen = Screen::of(&tracker);
     assert!(screen.has_key(&ArrangeKeys::SCENE_SETTINGS));
     assert!(screen.shows(MSG_WIZARD_CHORDS_TRACK));
-    let added = named(
-        messages::MSG_WIZARD_SONG_ADDED,
-        &[(fill::NAME, name.into())],
-    );
+    let added = named(messages::MSG_WIZARD_SONG_ADDED, &[(fill::NAME, name.into())]);
     assert_eq!(screen.status(), added);
     press(&mut tracker, &PageKeys::UNDO);
     assert_eq!(song_names(&tracker), songs_before);
@@ -494,10 +421,7 @@ fn n_asks_for_the_songs_name() {
     let mut tracker = Scenario::TWO_TRACKS.on_wizard();
     let name = SUBGENRES[0].name;
     press(&mut tracker, &Keys::RENAME);
-    let title = named(
-        messages::MSG_RENAME_SONG_PROMPT,
-        &[(fill::NAME, name.into())],
-    );
+    let title = named(messages::MSG_RENAME_SONG_PROMPT, &[(fill::NAME, name.into())]);
     assert_eq!(Screen::of(&tracker).dialog_title(), Some(title));
 }
 
@@ -594,11 +518,7 @@ fn pre_chorus_edited_by_hand() -> Tracker {
     go_down_to_line(&mut tracker, &degree);
     let typed = "7";
     tracker.press(typed);
-    press_until_visible(
-        &mut tracker,
-        keys::ESCAPE,
-        labels::MSG_WIZARD_COMPOSITION_TAB,
-    );
+    press_until_visible(&mut tracker, keys::ESCAPE, labels::MSG_WIZARD_COMPOSITION_TAB);
     tracker
 }
 
@@ -607,10 +527,7 @@ fn edit_notes_keeps_a_changed_tune_as_written_by_hand_and_leaves_the_set_alone()
     let songs_before = song_names(&wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB));
     let tracker = pre_chorus_edited_by_hand();
     let what = labels::MSG_WIZARD_PRE_CHORUS_NODE.to_lowercase();
-    let kept = named(
-        messages::MSG_WIZARD_NOTES_KEPT,
-        &[(fill::WHAT, what.as_str().into())],
-    );
+    let kept = named(messages::MSG_WIZARD_NOTES_KEPT, &[(fill::WHAT, what.as_str().into())]);
     let screen = Screen::of(&tracker);
     assert_eq!(screen.status(), kept);
     assert!(screen.shows(labels::MSG_WIZARD_WRITTEN_BY_HAND));
@@ -623,20 +540,14 @@ fn another_take_on_notes_written_by_hand_asks_before_rewriting_them() {
     go_down_to_button(&mut tracker, labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON);
     press(&mut tracker, &Keys::ENTER);
     let what = labels::MSG_WIZARD_PRE_CHORUS_NODE.to_lowercase();
-    let question = named(
-        messages::MSG_WIZARD_REWRITE_QUESTION,
-        &[(fill::WHAT, what.as_str().into())],
-    );
+    let question =
+        named(messages::MSG_WIZARD_REWRITE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     assert_eq!(Screen::of(&tracker).dialog_title(), Some(question));
 }
 
 /// The first word of a row's shown value: the first cell's.
 fn first_cell(tracker: &Tracker, label: &str) -> String {
-    shown(tracker, label)
-        .split_whitespace()
-        .next()
-        .unwrap_or_default()
-        .to_string()
+    shown(tracker, label).split_whitespace().next().unwrap_or_default().to_string()
 }
 
 #[test]
@@ -654,10 +565,7 @@ fn a_verses_chord_stepped_plays_in_every_verse_until_bksp_gives_it_back() {
     let second = 2;
     let second_verse = numbered(SectionKind::VERSE, second);
     into_panel_at(&mut tracker, &second_verse, labels::MSG_WIZARD_CHORDS_LABEL);
-    assert_eq!(
-        first_cell(&tracker, labels::MSG_WIZARD_CHORDS_LABEL),
-        chosen
-    );
+    assert_eq!(first_cell(&tracker, labels::MSG_WIZARD_CHORDS_LABEL), chosen);
     press(&mut tracker, &Keys::CLEAR);
     assert_eq!(first_cell(&tracker, labels::MSG_WIZARD_CHORDS_LABEL), drawn);
 }
@@ -698,19 +606,13 @@ fn a_grid_chosen_on_the_drums_panel_steps_the_made_songs_drums_until_bksp_gives_
 
 /// Whether any scene of a made song is in a key of its own, as the scenes from a last chorus that rises are.
 fn changes_key(song: &Song) -> bool {
-    song.scenes()
-        .iter()
-        .any(|scene| scene.scale_name().is_some())
+    song.scenes().iter().any(|scene| scene.scale_name().is_some())
 }
 
 #[test]
 fn the_key_change_picked_on_the_song_panel_decides_whether_the_last_chorus_rises() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
-    into_panel_at(
-        &mut tracker,
-        labels::MSG_WIZARD_SONG_NODE,
-        labels::MSG_WIZARD_KEY_CHANGE_LABEL,
-    );
+    into_panel_at(&mut tracker, labels::MSG_WIZARD_SONG_NODE, labels::MSG_WIZARD_KEY_CHANGE_LABEL);
     let label = labels::MSG_WIZARD_KEY_CHANGE_LABEL;
     let given = shown(&tracker, label);
     let (other, rises) = if given.starts_with(labels::MSG_WIZARD_KEY_RISES) {
@@ -728,11 +630,7 @@ fn the_key_change_picked_on_the_song_panel_decides_whether_the_last_chorus_rises
 fn drums_picked_out_then_building_leave_the_first_verses_first_half_without_a_kick() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
     let first_verse = numbered(SectionKind::VERSE, 1);
-    into_panel_at(
-        &mut tracker,
-        &first_verse,
-        labels::MSG_WIZARD_SECTION_DRUMS_LABEL,
-    );
+    into_panel_at(&mut tracker, &first_verse, labels::MSG_WIZARD_SECTION_DRUMS_LABEL);
     let label = labels::MSG_WIZARD_SECTION_DRUMS_LABEL;
     let target = labels::MSG_WIZARD_DRUMS_DROP_THEN_BUILD;
     let choices = DRUM_SHAPES.len() + 1;
@@ -748,22 +646,15 @@ fn drums_picked_out_then_building_leave_the_first_verses_first_half_without_a_ki
     let setlist = tracker.app.document.setlist();
     let scene_name = named(
         llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
-        &[
-            (fill::PART, SectionKind::VERSE.into()),
-            (fill::NUMBER, 1.into()),
-        ],
+        &[(fill::PART, SectionKind::VERSE.into()), (fill::NUMBER, 1.into())],
     );
     let verse = song
         .scenes()
         .iter()
         .find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))
         .expect("the first verse's scene");
-    let clip = verse
-        .clip_slot(kick)
-        .expect("the kick plays in the first verse");
-    let pattern = setlist
-        .pattern(&clip.first_pattern_name())
-        .expect("the kick's pattern");
+    let clip = verse.clip_slot(kick).expect("the kick plays in the first verse");
+    let pattern = setlist.pattern(&clip.first_pattern_name()).expect("the kick's pattern");
     let steps = pattern.step_count() as usize;
     let half = steps / 2;
     assert!((0..half).all(|step| !pattern.has_sound(step)));
@@ -817,15 +708,10 @@ fn second_verse_tune(tracker: &Tracker, song: &Song) -> Option<Pattern> {
     let tune = llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
     let scene_name = named(
         llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
-        &[
-            (fill::PART, SectionKind::VERSE.into()),
-            (fill::NUMBER, SECOND_VERSE.into()),
-        ],
+        &[(fill::PART, SectionKind::VERSE.into()), (fill::NUMBER, SECOND_VERSE.into())],
     );
-    let verse = song
-        .scenes()
-        .iter()
-        .find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))?;
+    let verse =
+        song.scenes().iter().find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))?;
     let clip = verse.clip_slot(tune)?;
     let setlist = tracker.app.document.setlist();
     setlist.pattern(&clip.first_pattern_name()).cloned()
@@ -870,21 +756,14 @@ fn struck_in_last_bar(pattern: &Pattern) -> Vec<usize> {
     let steps_in_a_bar = (whole / step).floor() as usize;
     let steps = pattern.step_count() as usize;
     let last_bar = steps.saturating_sub(steps_in_a_bar);
-    (last_bar..steps)
-        .filter(|step| pattern.has_sound(*step))
-        .map(|step| step - last_bar)
-        .collect()
+    (last_bar..steps).filter(|step| pattern.has_sound(*step)).map(|step| step - last_bar).collect()
 }
 
 #[test]
 fn a_chorus_entered_on_a_stop_leaves_the_kick_alone_on_the_last_bars_first_beat_before_it() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_FORM_TAB);
     let first_chorus = numbered(SectionKind::CHORUS, 1);
-    into_panel_at(
-        &mut tracker,
-        &first_chorus,
-        labels::MSG_WIZARD_ENTERS_WITH_LABEL,
-    );
+    into_panel_at(&mut tracker, &first_chorus, labels::MSG_WIZARD_ENTERS_WITH_LABEL);
     let label = labels::MSG_WIZARD_ENTERS_WITH_LABEL;
     let target = labels::MSG_WIZARD_ENTRY_STOP;
     let choices = ENTRIES.len() + 1;
@@ -898,10 +777,7 @@ fn a_chorus_entered_on_a_stop_leaves_the_kick_alone_on_the_last_bars_first_beat_
     let song = applied(&mut tracker);
     let scene_name = named(
         llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
-        &[
-            (fill::PART, SectionKind::CHORUS.into()),
-            (fill::NUMBER, 1.into()),
-        ],
+        &[(fill::PART, SectionKind::CHORUS.into()), (fill::NUMBER, 1.into())],
     );
     let chorus = song
         .scenes()
@@ -910,13 +786,9 @@ fn a_chorus_entered_on_a_stop_leaves_the_kick_alone_on_the_last_bars_first_beat_
         .expect("the first chorus's scene");
     let before = &song.scenes()[chorus - 1];
     let kick = llamatron_strings::song_wizard::MSG_WIZARD_KICK_TRACK;
-    let clip = before
-        .clip_slot(kick)
-        .expect("the kick plays before the first chorus");
+    let clip = before.clip_slot(kick).expect("the kick plays before the first chorus");
     let setlist = tracker.app.document.setlist();
-    let pattern = setlist
-        .pattern(&clip.first_pattern_name())
-        .expect("the kick's pattern");
+    let pattern = setlist.pattern(&clip.first_pattern_name()).expect("the kick's pattern");
     assert_eq!(struck_in_last_bar(pattern), vec![0]);
 }
 
@@ -933,10 +805,7 @@ fn a_section_picked_to_fade_out_ramps_its_scene_to_quiet_over_its_bars() {
     let song = applied(&mut tracker);
     let scene_name = named(
         llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
-        &[
-            (fill::PART, SectionKind::VERSE.into()),
-            (fill::NUMBER, 1.into()),
-        ],
+        &[(fill::PART, SectionKind::VERSE.into()), (fill::NUMBER, 1.into())],
     );
     let verse = song
         .scenes()

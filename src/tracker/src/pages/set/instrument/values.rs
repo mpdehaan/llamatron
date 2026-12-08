@@ -47,10 +47,8 @@ pub(super) fn sound_types(sound: &Sound, part: &str) -> Vec<(&'static str, Strin
 pub(in crate::pages::set) fn sorted_by_name(
     types: Vec<(&'static str, &str)>,
 ) -> Vec<(&'static str, String)> {
-    let mut sorted: Vec<(&'static str, String)> = types
-        .into_iter()
-        .map(|(kind, name)| (kind, name.to_string()))
-        .collect();
+    let mut sorted: Vec<(&'static str, String)> =
+        types.into_iter().map(|(kind, name)| (kind, name.to_string())).collect();
     sorted.sort_by_key(|(_, name)| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
     sorted
 }
@@ -75,10 +73,7 @@ pub(super) fn named_choice<'a>(
     names: &[String],
     current: &'a str,
 ) -> ChoiceField<'a> {
-    let place = choices
-        .iter()
-        .position(|choice| *choice == current)
-        .unwrap_or(0);
+    let place = choices.iter().position(|choice| *choice == current).unwrap_or(0);
     let shown = names.get(place).cloned().unwrap_or_default();
     ChoiceField {
         label,
@@ -91,10 +86,7 @@ pub(super) fn named_choice<'a>(
 }
 
 pub(super) fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> {
-    choices
-        .iter()
-        .map(|choice| named_in(table, choice))
-        .collect()
+    choices.iter().map(|choice| named_in(table, choice)).collect()
 }
 
 /// A percentage steps by fives.
@@ -104,26 +96,14 @@ pub(super) const TIME_STRIDES: Strides = (&[(20, 1), (100, 5), (500, 10), (2000,
 
 pub(super) const TENTH_SECONDS_STRIDES: Strides = (&[(20, 1), (50, 2), (100, 5), (300, 10)], 50);
 
-pub(super) const HERTZ_STRIDES: Strides = (
-    &[
-        (100, 5),
-        (500, 10),
-        (1000, 25),
-        (2000, 50),
-        (5000, 100),
-        (10000, 250),
-    ],
-    500,
-);
+pub(super) const HERTZ_STRIDES: Strides =
+    (&[(100, 5), (500, 10), (1000, 25), (2000, 50), (5000, 100), (10000, 250)], 500);
 
 pub(super) fn part_label(part: &str, setting: &str) -> String {
     named(
         synths::MSG_PART_SETTING_LABEL,
         &[
-            (
-                fill::PART,
-                named_in(labels::MSG_PART_NAMES, part).as_str().into(),
-            ),
+            (fill::PART, named_in(labels::MSG_PART_NAMES, part).as_str().into()),
             (fill::SETTING, setting.into()),
         ],
     )
@@ -139,10 +119,7 @@ pub(super) fn rate_text(rate: i64) -> String {
 
 pub(super) fn arpeggio_field(value: &Data) -> Field {
     let steps: Vec<String> = value.as_list().map_or(Vec::new(), |steps| {
-        steps
-            .iter()
-            .map(|step| step.as_i64().unwrap_or(0).to_string())
-            .collect()
+        steps.iter().map(|step| step.as_i64().unwrap_or(0).to_string()).collect()
     });
     let shown = if steps.is_empty() {
         marks::MSG_NONE_SHOWN.to_string()

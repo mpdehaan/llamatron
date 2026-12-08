@@ -23,10 +23,7 @@ pub struct PickerRow {
 
 impl PickerRow {
     pub fn plain(text: String) -> PickerRow {
-        PickerRow {
-            text,
-            style: Style::PLAIN,
-        }
+        PickerRow { text, style: Style::PLAIN }
     }
 }
 
@@ -52,21 +49,15 @@ const VISIBLE_CHOICES: usize = 12;
 
 pub(crate) fn complete_search(labels: &[String], typed: &str) -> String {
     let lowered = typed.to_lowercase();
-    let all_start_with = |start: &str| {
-        labels
-            .iter()
-            .all(|label| label.to_lowercase().starts_with(start))
-    };
+    let all_start_with =
+        |start: &str| labels.iter().all(|label| label.to_lowercase().starts_with(start));
     if labels.is_empty() || !all_start_with(&lowered) {
         return typed.to_string();
     }
     let first: Vec<char> = labels[0].chars().collect();
     let mut length = cell_width(typed);
     while length < first.len() {
-        let longer: String = first[..length + 1]
-            .iter()
-            .collect::<String>()
-            .to_lowercase();
+        let longer: String = first[..length + 1].iter().collect::<String>().to_lowercase();
         if !all_start_with(&longer) {
             break;
         }
@@ -86,12 +77,7 @@ pub struct ChoiceList {
 impl ChoiceList {
     pub fn new(options: Vec<String>, current: usize) -> ChoiceList {
         let current = current.min(options.len().saturating_sub(1));
-        ChoiceList {
-            options,
-            unavailable: Vec::new(),
-            current,
-            typed: String::new(),
-        }
+        ChoiceList { options, unavailable: Vec::new(), current, typed: String::new() }
     }
 
     pub fn matches(&self) -> Vec<usize> {
@@ -143,11 +129,8 @@ impl ChoiceList {
     }
 
     fn completed(&self) -> String {
-        let names: Vec<String> = self
-            .matches()
-            .iter()
-            .map(|index| self.options[*index].clone())
-            .collect();
+        let names: Vec<String> =
+            self.matches().iter().map(|index| self.options[*index].clone()).collect();
         complete_search(&names, &self.typed)
     }
 
@@ -155,43 +138,26 @@ impl ChoiceList {
         let mut lines: Vec<Text> = search_line(&self.typed, width).into_iter().collect();
         let shown = self.visible_options();
         let cursor = if self.can_choose() {
-            shown
-                .iter()
-                .position(|index| *index == self.current)
-                .unwrap_or(0)
+            shown.iter().position(|index| *index == self.current).unwrap_or(0)
         } else {
             0
         };
         let rows = shown.iter().map(|index| self.picker_row(*index)).collect();
-        let picker = Picker {
-            rows,
-            cursor,
-            visible_count: VISIBLE_CHOICES,
-        };
+        let picker = Picker { rows, cursor, visible_count: VISIBLE_CHOICES };
         lines.extend(picker.lines(width));
         lines
     }
 
     fn picker_row(&self, index: usize) -> PickerRow {
-        let style = if self.unavailable.contains(&index) {
-            Style::DIM
-        } else {
-            Style::PLAIN
-        };
-        PickerRow {
-            text: self.options[index].clone(),
-            style,
-        }
+        let style = if self.unavailable.contains(&index) { Style::DIM } else { Style::PLAIN };
+        PickerRow { text: self.options[index].clone(), style }
     }
 }
 
 impl Widget for ChoiceList {
     fn measure(&self, width: usize) -> Size {
         let lines = self.lines(width);
-        Size {
-            width: lines.iter().map(Text::cell_len).max().unwrap_or(0),
-            height: lines.len(),
-        }
+        Size { width: lines.iter().map(Text::cell_len).max().unwrap_or(0), height: lines.len() }
     }
 
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
@@ -200,11 +166,8 @@ impl Widget for ChoiceList {
 
     fn keys(&self) -> Vec<KeyItem> {
         let bind = |binding| KeyItem::of(&PickerKeys::CLASS, binding);
-        let mut keys = vec![
-            bind(&PickerKeys::MOVE),
-            bind(&PickerKeys::CHOOSE),
-            bind(&PickerKeys::SEARCH),
-        ];
+        let mut keys =
+            vec![bind(&PickerKeys::MOVE), bind(&PickerKeys::CHOOSE), bind(&PickerKeys::SEARCH)];
         if !self.typed.is_empty() {
             keys.push(bind(&PickerKeys::ERASE));
             keys.push(bind(&PickerKeys::COMPLETE));
@@ -241,10 +204,7 @@ pub fn search_line(typed: &str, width: usize) -> Option<Text> {
         return None;
     }
     let shown = named(marks::MSG_SEARCH_SHOWN, &[(fill::TEXT, typed.into())]);
-    Some(Text::styled(
-        &fit(&format!("{SPACE}{shown}"), width),
-        Style::DIM,
-    ))
+    Some(Text::styled(&fit(&format!("{SPACE}{shown}"), width), Style::DIM))
 }
 
 #[cfg(test)]
@@ -260,21 +220,14 @@ mod tests {
         let visible_count = 5;
         let cursor = 10;
         let width = 12;
-        let rows = (0..count)
-            .map(|index| PickerRow::plain(format!("choice number {index}")))
-            .collect();
-        let picker = Picker {
-            rows,
-            cursor,
-            visible_count,
-        };
+        let rows =
+            (0..count).map(|index| PickerRow::plain(format!("choice number {index}"))).collect();
+        let picker = Picker { rows, cursor, visible_count };
         let lines = picker.lines(width);
         assert_eq!(lines.len(), visible_count);
         assert!(lines.iter().all(|line| cell_width(&line.text()) <= width));
-        let marked: Vec<&Text> = lines
-            .iter()
-            .filter(|line| line.text().starts_with(SELECTED_MARK))
-            .collect();
+        let marked: Vec<&Text> =
+            lines.iter().filter(|line| line.text().starts_with(SELECTED_MARK)).collect();
         assert_eq!(marked.len(), 1);
         assert!(search_line("", width).is_none());
         let typed = "ba";
@@ -292,21 +245,12 @@ mod tests {
         let second = 1;
         let third = 2;
         assert_eq!(list.press(&moving, keys::DOWN), PressOutcome::Changed);
-        assert_eq!(
-            list.press(&choosing, keys::ENTER),
-            PressOutcome::Chosen(second)
-        );
+        assert_eq!(list.press(&choosing, keys::ENTER), PressOutcome::Chosen(second));
         let letter = "k";
         list.press(&searching, letter);
         assert_eq!(list.matches(), [third]);
-        assert_eq!(
-            list.press(&choosing, keys::ENTER),
-            PressOutcome::Chosen(third)
-        );
+        assert_eq!(list.press(&choosing, keys::ENTER), PressOutcome::Chosen(third));
         let unanswered = KeyItem::of(&PickerKeys::CLASS, &Dialog::CANCEL);
-        assert_eq!(
-            list.press(&unanswered, keys::ESCAPE),
-            PressOutcome::NotHandled
-        );
+        assert_eq!(list.press(&unanswered, keys::ESCAPE), PressOutcome::NotHandled);
     }
 }

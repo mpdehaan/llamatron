@@ -57,15 +57,9 @@ fn c_in(octave: i64) -> NoteSound {
 }
 
 fn c_major_key() -> Scale {
-    let spelling = Spelling {
-        name: NoteName::C,
-        octave: MIDDLE_OCTAVE,
-    };
+    let spelling = Spelling { name: NoteName::C, octave: MIDDLE_OCTAVE };
     let root = Note::new(spelling, Expression::default()).expect("C");
-    Scale::new(
-        root,
-        ScaleType::named(Quality::MAJOR).expect(Quality::MAJOR),
-    )
+    Scale::new(root, ScaleType::named(Quality::MAJOR).expect(Quality::MAJOR))
 }
 
 fn bar() -> Rational {
@@ -73,19 +67,13 @@ fn bar() -> Rational {
 }
 
 fn place() -> GeneratorPlace {
-    GeneratorPlace {
-        bar: bar(),
-        beat: Rational::new(1, QUARTERS_IN_A_BAR),
-        seed: None,
-    }
+    GeneratorPlace { bar: bar(), beat: Rational::new(1, QUARTERS_IN_A_BAR), seed: None }
 }
 
 /// Notes some half steps above a C, struck together and heard for a length.
 fn chord_above(c: NoteSound, above: &[i64], length: Rational) -> Sound {
-    let notes: Vec<NoteSound> = above
-        .iter()
-        .map(|steps| c.half_step(*steps).expect("in range"))
-        .collect();
+    let notes: Vec<NoteSound> =
+        above.iter().map(|steps| c.half_step(*steps).expect("in range")).collect();
     lasting(&Sound::chord(notes), length)
 }
 
@@ -93,19 +81,13 @@ fn chord_above(c: NoteSound, above: &[i64], length: Rational) -> Sound {
 fn c_then_f_triads() -> Vec<Sound> {
     let c = c_in(MIDDLE_OCTAVE);
     let f_triad = [C_TO_F, C_TO_F + MAJOR_THIRD, C_TO_F + PERFECT_FIFTH];
-    vec![
-        chord_above(c, TRIAD_STEPS, bar()),
-        chord_above(c, &f_triad, bar()),
-    ]
+    vec![chord_above(c, TRIAD_STEPS, bar()), chord_above(c, &f_triad, bar())]
 }
 
 /// A bass C held for a bar and then a bass F.
 fn c_then_f_roots() -> Vec<Sound> {
     let c = c_in(BASS_OCTAVE);
-    vec![
-        chord_above(c, &[0], bar()),
-        chord_above(c, &[C_TO_F], bar()),
-    ]
+    vec![chord_above(c, &[0], bar()), chord_above(c, &[C_TO_F], bar())]
 }
 
 /// A clip in the key of C that plays sounds one after another.
@@ -127,18 +109,14 @@ fn clip_of(sounds: Vec<Sound>) -> Clip {
 fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSettings {
     let mut settings = GeneratorSettings::of_kind(generator_names::ACCOMPANIMENT)
         .expect("the Accompaniment's kind");
-    settings
-        .set_style_word(style.map(|style| style.word().to_string()))
-        .expect("a style word");
+    settings.set_style_word(style.map(|style| style.word().to_string())).expect("a style word");
     settings
 }
 
 /// What a keys/band Accompaniment in a style plays over a clip of sounds, its chords the clip's own.
 fn played(style: AccompanimentStyle, sounds: Vec<Sound>) -> Vec<Heard> {
     let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), None);
-    let clip = keys_band
-        .generate(&clip_of(sounds))
-        .expect("the figure plays");
+    let clip = keys_band.generate(&clip_of(sounds)).expect("the figure plays");
     heard(&parts_of(&clip.sounds))
 }
 
@@ -176,20 +154,14 @@ fn over_both_bars(root: i64, strikes: &[Expected<'_>]) -> Vec<Heard> {
 /// Single notes on every eighth of the bar, each an eighth long, as half steps above the bar's root.
 fn eighths_of(steps: &[i64; EIGHTHS_IN_A_BAR]) -> Vec<(i64, i128, Vec<i64>)> {
     let eighths = [ONE, ONE_AND, TWO, TWO_AND, THREE, THREE_AND, FOUR, FOUR_AND];
-    eighths
-        .iter()
-        .zip(steps)
-        .map(|(eighth, step)| (*eighth, E, vec![*step]))
-        .collect()
+    eighths.iter().zip(steps).map(|(eighth, step)| (*eighth, E, vec![*step])).collect()
 }
 
 /// A figure of single notes on every eighth, over both bars.
 fn single_eighths_over_both_bars(root: i64, steps: &[i64; EIGHTHS_IN_A_BAR]) -> Vec<Heard> {
     let strikes = eighths_of(steps);
-    let borrowed: Vec<Expected<'_>> = strikes
-        .iter()
-        .map(|(eighth, lasts, steps)| (*eighth, *lasts, steps.as_slice()))
-        .collect();
+    let borrowed: Vec<Expected<'_>> =
+        strikes.iter().map(|(eighth, lasts, steps)| (*eighth, *lasts, steps.as_slice())).collect();
     over_both_bars(root, &borrowed)
 }
 
@@ -209,18 +181,9 @@ fn each_arpeggio_climbs_or_falls_through_the_chord_in_eighths() {
     let tenth = OCTAVE_STEPS + MAJOR_THIRD;
     let (three, five) = (MAJOR_THIRD, PERFECT_FIFTH);
     let styles = [
-        (
-            AccompanimentStyle::ArpeggioUp,
-            [0, three, five, o, 0, three, five, o],
-        ),
-        (
-            AccompanimentStyle::ArpeggioDown,
-            [o, five, three, 0, o, five, three, 0],
-        ),
-        (
-            AccompanimentStyle::ArpeggioUpAndDown,
-            [0, three, five, o, tenth, o, five, three],
-        ),
+        (AccompanimentStyle::ArpeggioUp, [0, three, five, o, 0, three, five, o]),
+        (AccompanimentStyle::ArpeggioDown, [o, five, three, 0, o, five, three, 0]),
+        (AccompanimentStyle::ArpeggioUpAndDown, [0, three, five, o, tenth, o, five, three]),
     ];
     let c = c_in(MIDDLE_OCTAVE).midi;
     for (style, steps) in styles {
@@ -235,12 +198,8 @@ fn each_arpeggio_climbs_or_falls_through_the_chord_in_eighths() {
 #[test]
 fn quarter_note_chords_strike_the_triad_on_each_beat_over_the_low_root_on_one_and_three() {
     let over_root: &[i64] = &[-OCTAVE_STEPS, 0, MAJOR_THIRD, PERFECT_FIFTH];
-    let strikes = [
-        (ONE, Q, over_root),
-        (TWO, Q, TRIAD_STEPS),
-        (THREE, Q, over_root),
-        (FOUR, Q, TRIAD_STEPS),
-    ];
+    let strikes =
+        [(ONE, Q, over_root), (TWO, Q, TRIAD_STEPS), (THREE, Q, over_root), (FOUR, Q, TRIAD_STEPS)];
     let c = c_in(MIDDLE_OCTAVE).midi;
     assert_eq!(
         played(AccompanimentStyle::QuarterNoteChords, c_then_f_triads()),
@@ -267,12 +226,8 @@ fn short_beat_chords_strike_the_triad_and_octave_short_on_each_beat() {
 fn boom_chick_alternates_low_root_and_low_fifth_with_the_triad() {
     let low_root: &[i64] = &[-OCTAVE_STEPS];
     let low_fifth: &[i64] = &[PERFECT_FIFTH - OCTAVE_STEPS];
-    let strikes = [
-        (ONE, Q, low_root),
-        (TWO, E, TRIAD_STEPS),
-        (THREE, Q, low_fifth),
-        (FOUR, E, TRIAD_STEPS),
-    ];
+    let strikes =
+        [(ONE, Q, low_root), (TWO, E, TRIAD_STEPS), (THREE, Q, low_fifth), (FOUR, E, TRIAD_STEPS)];
     let c = c_in(MIDDLE_OCTAVE).midi;
     assert_eq!(
         played(AccompanimentStyle::BoomChick, c_then_f_triads()),
@@ -283,10 +238,8 @@ fn boom_chick_alternates_low_root_and_low_fifth_with_the_triad() {
 #[test]
 fn hammered_eighths_strike_the_triad_and_octave_on_every_eighth() {
     let eighths = [ONE, ONE_AND, TWO, TWO_AND, THREE, THREE_AND, FOUR, FOUR_AND];
-    let strikes: Vec<Expected<'_>> = eighths
-        .iter()
-        .map(|eighth| (*eighth, E, TRIAD_AND_OCTAVE_STEPS))
-        .collect();
+    let strikes: Vec<Expected<'_>> =
+        eighths.iter().map(|eighth| (*eighth, E, TRIAD_AND_OCTAVE_STEPS)).collect();
     let c = c_in(MIDDLE_OCTAVE).midi;
     assert_eq!(
         played(AccompanimentStyle::HammeredEighths, c_then_f_triads()),
@@ -307,10 +260,7 @@ fn oom_pah_puts_the_bass_on_one_and_three_and_short_chords_on_the_offbeats() {
         (FOUR_AND, S, TRIAD_STEPS),
     ];
     let c = c_in(MIDDLE_OCTAVE).midi;
-    assert_eq!(
-        played(AccompanimentStyle::OomPah, c_then_f_triads()),
-        over_both_bars(c, &strikes)
-    );
+    assert_eq!(played(AccompanimentStyle::OomPah, c_then_f_triads()), over_both_bars(c, &strikes));
 }
 
 #[test]
@@ -354,10 +304,8 @@ fn shell_voicing_takes_the_keys_flat_seventh_over_the_fifth_degree() {
     let g_triad = [g_to_c, g_to_c + MAJOR_THIRD, g_to_c + PERFECT_FIFTH];
     let g = c.midi + g_to_c;
     let expected = vec![(0, whole, vec![g, g + MAJOR_THIRD, g + MINOR_SEVENTH])];
-    let played_over_g = played(
-        AccompanimentStyle::ShellVoicing,
-        vec![chord_above(c, &g_triad, bar())],
-    );
+    let played_over_g =
+        played(AccompanimentStyle::ShellVoicing, vec![chord_above(c, &g_triad, bar())]);
     assert_eq!(played_over_g, expected);
 }
 
@@ -373,10 +321,7 @@ fn stride_alternates_low_octaves_with_the_triad() {
         (FOUR, Q, TRIAD_STEPS),
     ];
     let c = c_in(MIDDLE_OCTAVE).midi;
-    assert_eq!(
-        played(AccompanimentStyle::Stride, c_then_f_triads()),
-        over_both_bars(c, &strikes)
-    );
+    assert_eq!(played(AccompanimentStyle::Stride, c_then_f_triads()), over_both_bars(c, &strikes));
 }
 
 /// The bass line a style plays over a bar of C and a bar of F: each note's start and length in sixteenths, and its
@@ -416,12 +361,7 @@ fn pumping_eighths_into_the_same_root_keep_pumping() {
 #[test]
 fn octave_bass_plays_the_root_on_the_beat_and_its_octave_short_between() {
     let c = c_in(BASS_OCTAVE).midi;
-    let beats = [
-        (ONE, ONE_AND),
-        (TWO, TWO_AND),
-        (THREE, THREE_AND),
-        (FOUR, FOUR_AND),
-    ];
+    let beats = [(ONE, ONE_AND), (TWO, TWO_AND), (THREE, THREE_AND), (FOUR, FOUR_AND)];
     let mut expected = Vec::new();
     for (bar_index, root) in [c, c + C_TO_F].into_iter().enumerate() {
         let bar_start = bar_index as i128 * SIXTEENTHS_A_WHOLE_NOTE;
@@ -474,19 +414,14 @@ fn walking_bass_climbs_the_chord_and_steps_a_half_step_into_the_next_root() {
 fn walking_bass_climbs_to_the_sixth_in_a_chord_that_lasts_past_its_bar() {
     let c = c_in(BASS_OCTAVE);
     let two_bars = bar() + bar();
-    let first_bar: Vec<i64> = played(
-        AccompanimentStyle::WalkingBass,
-        vec![chord_above(c, &[0], two_bars)],
-    )
-    .into_iter()
-    .take(QUARTERS_IN_A_BAR as usize)
-    .map(|(_, _, pitches)| pitches[0])
-    .collect();
+    let first_bar: Vec<i64> =
+        played(AccompanimentStyle::WalkingBass, vec![chord_above(c, &[0], two_bars)])
+            .into_iter()
+            .take(QUARTERS_IN_A_BAR as usize)
+            .map(|(_, _, pitches)| pitches[0])
+            .collect();
     let (three, five) = (MAJOR_THIRD, PERFECT_FIFTH);
-    assert_eq!(
-        first_bar,
-        vec![c.midi, c.midi + three, c.midi + five, c.midi + MAJOR_SIXTH]
-    );
+    assert_eq!(first_bar, vec![c.midi, c.midi + three, c.midi + five, c.midi + MAJOR_SIXTH]);
 }
 
 #[test]
@@ -510,10 +445,8 @@ fn walking_bass_carries_on_through_a_root_struck_again_on_three() {
 fn boom_chick_plays_its_low_fifth_on_three_under_a_chord_struck_again_there() {
     let c = c_in(MIDDLE_OCTAVE);
     let half_bar = Rational::new(1, HALVES_IN_A_BAR);
-    let struck_twice = vec![
-        chord_above(c, TRIAD_STEPS, half_bar),
-        chord_above(c, TRIAD_STEPS, half_bar),
-    ];
+    let struck_twice =
+        vec![chord_above(c, TRIAD_STEPS, half_bar), chord_above(c, TRIAD_STEPS, half_bar)];
     let whole_bar = vec![chord_above(c, TRIAD_STEPS, bar())];
     assert_eq!(
         played(AccompanimentStyle::BoomChick, struck_twice),
@@ -551,13 +484,8 @@ fn ostinato_repeats_the_first_bar_moved_onto_each_later_chord() {
 fn every_figure_fills_each_written_chord_exactly() {
     for style in AccompanimentStyle::ALL {
         let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), None);
-        let clip = keys_band
-            .generate(&clip_of(c_then_f_triads()))
-            .expect("the figure plays");
-        let total = clip
-            .sounds
-            .iter()
-            .fold(Rational::ZERO, |sum, sound| sum + sound.place());
+        let clip = keys_band.generate(&clip_of(c_then_f_triads())).expect("the figure plays");
+        let total = clip.sounds.iter().fold(Rational::ZERO, |sum, sound| sum + sound.place());
         assert_eq!(total, bar() + bar(), "{style:?}");
     }
 }
@@ -565,11 +493,6 @@ fn every_figure_fills_each_written_chord_exactly() {
 #[test]
 fn a_style_left_out_plays_short_beat_chords() {
     let keys_band = KeysBand::of(&style_settings(None), &place(), None);
-    let clip = keys_band
-        .generate(&clip_of(c_then_f_triads()))
-        .expect("the figure plays");
-    assert_eq!(
-        heard(&parts_of(&clip.sounds)),
-        played(DEFAULT_STYLE, c_then_f_triads())
-    );
+    let clip = keys_band.generate(&clip_of(c_then_f_triads())).expect("the figure plays");
+    assert_eq!(heard(&parts_of(&clip.sounds)), played(DEFAULT_STYLE, c_then_f_triads()));
 }

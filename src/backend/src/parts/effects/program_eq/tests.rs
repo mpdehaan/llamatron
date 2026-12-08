@@ -19,12 +19,8 @@ const FULL: f64 = 1.0;
 
 /// A Program EQ from pairs of its spec's keys and values.
 fn program_eq(pairs: &[(&str, Value)]) -> ProgramEq {
-    let spec = Value::Map(
-        pairs
-            .iter()
-            .map(|(key, value)| (Value::from(*key), value.clone()))
-            .collect(),
-    );
+    let spec =
+        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
     ProgramEq::compiled(&spec, RATE)
 }
 
@@ -41,14 +37,8 @@ fn level_moved(pairs: &[(&str, Value)], moved: &[f64; KNOB_COUNT], hertz: f64) -
     eq.move_knobs(moved);
     let input: Vec<f64> = (0..SECOND).map(|place| sine(hertz, QUIET, place)).collect();
     let output: Vec<f64> = input.iter().map(|sample| eq.process(*sample)).collect();
-    let before: f64 = input[HALF_SECOND..]
-        .iter()
-        .map(|sample| sample * sample)
-        .sum();
-    let after: f64 = output[HALF_SECOND..]
-        .iter()
-        .map(|sample| sample * sample)
-        .sum();
+    let before: f64 = input[HALF_SECOND..].iter().map(|sample| sample * sample).sum();
+    let after: f64 = output[HALF_SECOND..].iter().map(|sample| sample * sample).sum();
     DECIBELS_A_POWER_DECADE * (after / before).log10()
 }
 
@@ -67,10 +57,7 @@ fn each_knob_spreads_its_decibels_over_its_turn() {
         let whole = level_through(&[(key, FULL.into())], hertz);
         let halfway = level_through(&[(key, half.into())], hertz);
         let share = halfway / whole;
-        assert!(
-            share > least && share < most,
-            "{key}: {halfway} dB of {whole} dB"
-        );
+        assert!(share > least && share < most, "{key}: {halfway} dB of {whole} dB");
     }
 }
 
@@ -94,14 +81,8 @@ fn the_low_boost_and_cut_at_one_step_make_a_bump_and_a_dip() {
     let deep = 30.0;
     let above = 300.0;
     let middle = 4_000.0;
-    let boosted = [
-        (names::LOW_FREQ, step.into()),
-        (names::LOW_BOOST, FULL.into()),
-    ];
-    let cut = [
-        (names::LOW_FREQ, step.into()),
-        (names::LOW_ATTEN, FULL.into()),
-    ];
+    let boosted = [(names::LOW_FREQ, step.into()), (names::LOW_BOOST, FULL.into())];
+    let cut = [(names::LOW_FREQ, step.into()), (names::LOW_ATTEN, FULL.into())];
     let both = [
         (names::LOW_FREQ, step.into()),
         (names::LOW_BOOST, FULL.into()),
@@ -132,10 +113,7 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
         let peak = level_through(&pairs, hertz);
         for share in off_peak {
             let beside = level_through(&pairs, hertz * share);
-            assert!(
-                peak > beside,
-                "{step}: {peak} dB on the step, {beside} dB at {share} of it"
-            );
+            assert!(peak > beside, "{step}: {peak} dB on the step, {beside} dB at {share} of it");
         }
     }
     let (step, hertz, octave_under) = (words::KHZ_8, 8_000.0, 4_000.0);
@@ -147,12 +125,7 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
         ];
         level_through(&pairs, hertz) - level_through(&pairs, octave_under)
     };
-    assert!(
-        fall(FULL) < fall(0.0),
-        "broad {} against sharp {}",
-        fall(FULL),
-        fall(0.0)
-    );
+    assert!(fall(FULL) < fall(0.0), "broad {} against sharp {}", fall(FULL), fall(0.0));
 }
 
 /// The Mod Matrix sweeps the high boost's frequency between its steps: moved from 8 kHz a share of its turn that lands
@@ -179,10 +152,7 @@ fn the_mod_matrix_sweeps_a_frequency_between_its_steps() {
 /// The high cut takes away the top over its shelf's step and leaves the middle.
 #[test]
 fn the_high_cut_takes_away_the_top_over_its_shelf() {
-    let pairs = [
-        (names::SHELF, words::KHZ_5.into()),
-        (names::HIGH_ATTEN, FULL.into()),
-    ];
+    let pairs = [(names::SHELF, words::KHZ_5.into()), (names::HIGH_ATTEN, FULL.into())];
     let (least_cut, unmoved) = (-6.0, 0.5);
     let (top, low) = (15_000.0, 200.0);
     assert!(level_through(&pairs, top) < least_cut);
@@ -204,9 +174,7 @@ fn sharpest(sound: &[f64]) -> f64 {
 /// The sharpest bend of a steady low tone through a Program EQ set by some pairs, once it has settled.
 fn steady_bend(pairs: &[(&str, Value)], tone: &dyn Fn(usize) -> f64) -> f64 {
     let mut eq = program_eq(pairs);
-    let sound: Vec<f64> = (0..HALF_SECOND)
-        .map(|place| eq.process(tone(place)))
-        .collect();
+    let sound: Vec<f64> = (0..HALF_SECOND).map(|place| eq.process(tone(place))).collect();
     sharpest(&sound[TENTH_SECOND..])
 }
 
@@ -233,9 +201,8 @@ fn a_knob_moved_at_once_glides_without_a_click() {
     let mut replacing = program_eq(&boosted);
     replacing.carry(&edited);
     for eq in [&mut moved, &mut replacing] {
-        let sound: Vec<f64> = (settle..settle + TENTH_SECOND)
-            .map(|place| eq.process(tone(place)))
-            .collect();
+        let sound: Vec<f64> =
+            (settle..settle + TENTH_SECOND).map(|place| eq.process(tone(place))).collect();
         let bend = sharpest(&sound);
         assert!(bend < steady * allowed, "{bend} against a steady {steady}");
     }
@@ -254,10 +221,8 @@ fn the_program_eq_swept_stays_bounded_and_silence_stays_silent() {
         let out = eq.process(sine(tone_hertz, 1.0, place));
         assert!(out.is_finite() && out.abs() < loudest, "{out} at {place}");
     }
-    let mut quiet = program_eq(&[
-        (names::LOW_BOOST, FULL.into()),
-        (names::HIGH_BOOST, FULL.into()),
-    ]);
+    let mut quiet =
+        program_eq(&[(names::LOW_BOOST, FULL.into()), (names::HIGH_BOOST, FULL.into())]);
     for _ in 0..TENTH_SECOND {
         assert_eq!(quiet.process(0.0), 0.0);
     }

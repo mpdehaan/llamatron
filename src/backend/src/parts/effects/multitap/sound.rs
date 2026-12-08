@@ -103,10 +103,7 @@ impl OnePole {
     /// A one-pole with its cutoff at some hertz.
     fn new(hertz: f64, rate: f64) -> OnePole {
         let g = (PI * hertz.min(HIGHEST_SHARE * rate) / rate).tan();
-        OnePole {
-            share: g / (1.0 + g),
-            state: 0.0,
-        }
+        OnePole { share: g / (1.0 + g), state: 0.0 }
     }
 
     /// The sample's share under the cutoff.
@@ -140,19 +137,11 @@ pub struct MultiTap {
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number, else the
 /// last.
 fn feedback_tap(spec: &Value) -> usize {
-    let named_tap = word(
-        spec,
-        crate::parts::effects::multitap::names::FEEDBACK_FROM,
-        "",
-    )
-    .parse::<usize>()
-    .ok();
+    let named_tap =
+        word(spec, crate::parts::effects::multitap::names::FEEDBACK_FROM, "").parse::<usize>().ok();
     let tap = named_tap.unwrap_or_else(|| {
-        number(
-            spec,
-            crate::parts::effects::multitap::names::FEEDBACK_FROM,
-            TAP_COUNT as f64,
-        ) as usize
+        number(spec, crate::parts::effects::multitap::names::FEEDBACK_FROM, TAP_COUNT as f64)
+            as usize
     });
     tap.clamp(1, TAP_COUNT) - 1
 }
@@ -163,10 +152,7 @@ fn read_tap(tap: &mut Tap, spec: &Value, place: usize, synced: bool) {
     let key = |name: &str| {
         named(
             name_templates::TAP_SETTING,
-            &[
-                (fill::NUMBER, (place + 1).into()),
-                (fill::NAME, name.into()),
-            ],
+            &[(fill::NUMBER, (place + 1).into()), (fill::NAME, name.into())],
         )
     };
     tap.time = if synced {
@@ -226,11 +212,7 @@ impl MultiTap {
             feedback_from: feedback_tap(spec),
             feedback: number(spec, spec::FEEDBACK, 0.0).clamp(0.0, MOST_FEEDBACK),
             tone: OnePole::new(
-                number(
-                    spec,
-                    crate::parts::effects::multitap::names::TONE,
-                    DEFAULT_TONE_HERTZ,
-                ),
+                number(spec, crate::parts::effects::multitap::names::TONE, DEFAULT_TONE_HERTZ),
                 rate,
             ),
             low_cut: OnePole::new(
@@ -263,11 +245,7 @@ impl MultiTap {
     /// The Analog mode's device: every tap's time a share of the longest, as taps along one chain on one clock are, a
     /// tap switched off silent, and the device's own settings.
     fn bucket_brigade(&self, spec: &Value) -> BucketBrigade {
-        let longest = self
-            .taps
-            .iter()
-            .map(|tap| tap.target)
-            .fold(SHORTEST_DELAY, f64::max);
+        let longest = self.taps.iter().map(|tap| tap.target).fold(SHORTEST_DELAY, f64::max);
         let design = Design {
             shares: self.taps.map(|tap| tap.target / longest),
             levels: self.taps.map(|tap| if tap.on { tap.level } else { 0.0 }),
@@ -279,16 +257,8 @@ impl MultiTap {
             ),
             noise: number(spec, spec::NOISE, DEFAULT_NOISE),
             drive: number(spec, spec::DRIVE, DEFAULT_DRIVE),
-            wow: number(
-                spec,
-                crate::parts::effects::multitap::names::WOW,
-                DEFAULT_WOW,
-            ),
-            flutter: number(
-                spec,
-                crate::parts::effects::multitap::names::FLUTTER,
-                DEFAULT_FLUTTER,
-            ),
+            wow: number(spec, crate::parts::effects::multitap::names::WOW, DEFAULT_WOW),
+            flutter: number(spec, crate::parts::effects::multitap::names::FLUTTER, DEFAULT_FLUTTER),
         };
         BucketBrigade::new(&design, longest / self.rate, self.rate)
     }
@@ -339,12 +309,8 @@ impl MultiTap {
         let whole = behind.floor();
         let t = behind - whole;
         let whole = whole as usize;
-        let (newer, x0, x1, older) = (
-            self.at(whole - 1),
-            self.at(whole),
-            self.at(whole + 1),
-            self.at(whole + HERMITE_FAR),
-        );
+        let (newer, x0, x1, older) =
+            (self.at(whole - 1), self.at(whole), self.at(whole + 1), self.at(whole + HERMITE_FAR));
         let c1 = HERMITE_HALF * (x1 - newer);
         let c2 = newer - HERMITE_NEAR_WEIGHT * x0 + HERMITE_FAR_WEIGHT * x1 - HERMITE_HALF * older;
         let c3 = HERMITE_HALF * (older - newer) + HERMITE_CUBE_WEIGHT * (x0 - x1);
@@ -407,11 +373,8 @@ impl MultiTap {
             .filter(|tap| tap.on)
             .map(|tap| tap.target.max(tap.behind))
             .fold(0.0f64, f64::max);
-        let repeats = if self.feedback > 0.0 {
-            (TAIL_FLOOR.ln() / self.feedback.ln()).ceil()
-        } else {
-            0.0
-        };
+        let repeats =
+            if self.feedback > 0.0 { (TAIL_FLOOR.ln() / self.feedback.ln()).ceil() } else { 0.0 };
         let samples =
             longest * (1.0 + repeats.min(MOST_TAIL_REPEATS)) + self.rate * TAIL_MARGIN_SECONDS;
         samples.min(self.line.len() as f64 * MOST_TAIL_REPEATS) as usize
@@ -516,22 +479,10 @@ mod tests {
         }
         pairs.extend(vec![
             (spec::FEEDBACK.into(), feedback.into()),
-            (
-                crate::parts::effects::multitap::names::FEEDBACK_FROM.into(),
-                feedback_from.into(),
-            ),
-            (
-                crate::parts::effects::multitap::names::TONE.into(),
-                OPEN_TONE_HERTZ.into(),
-            ),
-            (
-                crate::parts::effects::multitap::names::LOW_CUT.into(),
-                LOWEST_CUT_HERTZ.into(),
-            ),
-            (
-                crate::parts::effects::multitap::names::TIME_CHANGE.into(),
-                change.into(),
-            ),
+            (crate::parts::effects::multitap::names::FEEDBACK_FROM.into(), feedback_from.into()),
+            (crate::parts::effects::multitap::names::TONE.into(), OPEN_TONE_HERTZ.into()),
+            (crate::parts::effects::multitap::names::LOW_CUT.into(), LOWEST_CUT_HERTZ.into()),
+            (crate::parts::effects::multitap::names::TIME_CHANGE.into(), change.into()),
         ]);
         MultiTap::compiled(&Value::Map(pairs), RATE)
     }
@@ -556,12 +507,7 @@ mod tests {
     fn each_tap_echoes_on_its_beat_and_a_tap_off_is_silent() {
         let all = [true; TAP_COUNT];
         let last_tap = 4;
-        let mut delay = multitap(
-            0.0,
-            crate::parts::effects::multitap::names::FADE,
-            all,
-            last_tap,
-        );
+        let mut delay = multitap(0.0, crate::parts::effects::multitap::names::FADE, all, last_tap);
         let expected: Vec<(usize, f64)> = TAP_QUARTERS
             .iter()
             .zip(TAP_LEVELS)
@@ -581,9 +527,7 @@ mod tests {
             last_tap,
         );
         let heard = echoes(&mut second_off, LISTENED_SECONDS);
-        assert!(heard
-            .iter()
-            .all(|(place, _)| *place != beat(1.0, FIRST_TEMPO)));
+        assert!(heard.iter().all(|(place, _)| *place != beat(1.0, FIRST_TEMPO)));
     }
 
     /// The loudest sample of a millisecond's burst's echoes around a place, a burst rather than a click so that the
@@ -594,9 +538,7 @@ mod tests {
         let out: Vec<f64> = (0..place + burst + burst)
             .map(|at| delay.process(if at < burst { 1.0 } else { 0.0 }))
             .collect();
-        out[place..]
-            .iter()
-            .fold(0.0, |most, sample| most.max(sample.abs()))
+        out[place..].iter().fold(0.0, |most, sample| most.max(sample.abs()))
     }
 
     /// Feedback repeats from the tap chosen: from the dotted quarter, the quarter tap comes again a dotted quarter later,
@@ -616,10 +558,7 @@ mod tests {
         );
         let repeat = heard_around(&mut delay, again);
         let near = 0.03;
-        assert!(
-            (repeat - TAP_LEVELS[quarter_place] * feedback).abs() < near,
-            "{repeat}"
-        );
+        assert!((repeat - TAP_LEVELS[quarter_place] * feedback).abs() < near, "{repeat}");
         let mut silent_source = multitap(
             feedback,
             crate::parts::effects::multitap::names::FADE,

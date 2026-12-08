@@ -16,10 +16,7 @@ pub struct ShelfCorners {
 
 impl ShelfCorners {
     pub fn turned_round(self) -> ShelfCorners {
-        ShelfCorners {
-            zero_hertz: self.pole_hertz,
-            pole_hertz: self.zero_hertz,
-        }
+        ShelfCorners { zero_hertz: self.pole_hertz, pole_hertz: self.zero_hertz }
     }
 }
 
@@ -67,10 +64,7 @@ mod tests {
     #[test]
     fn a_shelf_turned_round_undoes_it_exactly() {
         let (zero_hertz, pole_hertz) = (2_000.0, 6_300.0);
-        let corners = ShelfCorners {
-            zero_hertz,
-            pole_hertz,
-        };
+        let corners = ShelfCorners { zero_hertz, pole_hertz };
         let mut added = FirstOrderShelf::new(corners, RATE);
         let mut undone = FirstOrderShelf::new(corners.turned_round(), RATE);
         let (hertz, exact) = (5_000.0, 0.001);

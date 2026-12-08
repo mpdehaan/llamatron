@@ -13,10 +13,8 @@ static LOOP_POP_PLANS: [Share<PreChorusPlan>; 3] = [
     share(PreChorusPlan::ShortShortLong, 35.0),
     share(PreChorusPlan::ClimbingSteps, 20.0),
 ];
-static SIXTIES_POP_PLANS: [Share<PreChorusPlan>; 2] = [
-    share(PreChorusPlan::ShortShortLong, 60.0),
-    share(PreChorusPlan::LineAndLineRaised, 40.0),
-];
+static SIXTIES_POP_PLANS: [Share<PreChorusPlan>; 2] =
+    [share(PreChorusPlan::ShortShortLong, 60.0), share(PreChorusPlan::LineAndLineRaised, 40.0)];
 static ROCK_ANTHEM_PLANS: [Share<PreChorusPlan>; 3] = [
     share(PreChorusPlan::ClimbingSteps, 45.0),
     share(PreChorusPlan::OneNoteTightening, 30.0),
@@ -27,33 +25,23 @@ static RIFF_ROCK_PLANS: [Share<PreChorusPlan>; 3] = [
     share(PreChorusPlan::ClimbingSteps, 35.0),
     share(PreChorusPlan::ShortShortLong, 20.0),
 ];
-static POP_PUNK_PLANS: [Share<PreChorusPlan>; 2] = [
-    share(PreChorusPlan::LongRisingNotes, 55.0),
-    share(PreChorusPlan::ClimbingSteps, 45.0),
-];
+static POP_PUNK_PLANS: [Share<PreChorusPlan>; 2] =
+    [share(PreChorusPlan::LongRisingNotes, 55.0), share(PreChorusPlan::ClimbingSteps, 45.0)];
 static BALLAD_PLANS: [Share<PreChorusPlan>; 3] = [
     share(PreChorusPlan::LineAndLineRaised, 45.0),
     share(PreChorusPlan::ShortShortLong, 35.0),
     share(PreChorusPlan::LongRisingNotes, 20.0),
 ];
-static FUNK_AND_SOUL_PLANS: [Share<PreChorusPlan>; 2] = [
-    share(PreChorusPlan::OneNoteTightening, 60.0),
-    share(PreChorusPlan::LineAndLineRaised, 40.0),
-];
+static FUNK_AND_SOUL_PLANS: [Share<PreChorusPlan>; 2] =
+    [share(PreChorusPlan::OneNoteTightening, 60.0), share(PreChorusPlan::LineAndLineRaised, 40.0)];
 
 static NEW_CELLS: [Share<CellSource>; 1] = [share(CellSource::New, 100.0)];
-static VERSES_TAIL_CELLS: [Share<CellSource>; 2] = [
-    share(CellSource::VersesTail, 60.0),
-    share(CellSource::New, 40.0),
-];
-static NEW_OR_VERSES_TAIL_CELLS: [Share<CellSource>; 2] = [
-    share(CellSource::New, 50.0),
-    share(CellSource::VersesTail, 50.0),
-];
-static BAND_FIGURE_CELLS: [Share<CellSource>; 2] = [
-    share(CellSource::BandFigure, 70.0),
-    share(CellSource::New, 30.0),
-];
+static VERSES_TAIL_CELLS: [Share<CellSource>; 2] =
+    [share(CellSource::VersesTail, 60.0), share(CellSource::New, 40.0)];
+static NEW_OR_VERSES_TAIL_CELLS: [Share<CellSource>; 2] =
+    [share(CellSource::New, 50.0), share(CellSource::VersesTail, 50.0)];
+static BAND_FIGURE_CELLS: [Share<CellSource>; 2] =
+    [share(CellSource::BandFigure, 70.0), share(CellSource::New, 30.0)];
 
 /// Pop on a loop: usually the calmest section, long rising notes over a band that thins and rebuilds, cut short.
 pub static LOOP_POP: PreChorusStyle = PreChorusStyle {

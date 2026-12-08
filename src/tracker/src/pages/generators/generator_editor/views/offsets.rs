@@ -28,9 +28,8 @@ fn offsets_text(offsets: &[Option<i64>]) -> String {
 impl View for OffsetsView {
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let offsets = builder.settings().offsets();
-        let shown = offsets.map_or(marks::MSG_NONE_SHOWN.to_string(), |offsets| {
-            offsets_text(&offsets)
-        });
+        let shown =
+            offsets.map_or(marks::MSG_NONE_SHOWN.to_string(), |offsets| offsets_text(&offsets));
         let field = Field::opener(self.label, &shown);
         vec![field.with_clear(marks::MSG_NONE_SHOWN)]
     }

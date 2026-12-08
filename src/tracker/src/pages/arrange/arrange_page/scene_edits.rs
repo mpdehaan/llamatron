@@ -16,13 +16,8 @@ use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_
 
 impl ArrangePage {
     fn new_scene_name(app: &App) -> String {
-        let taken: Vec<String> = app
-            .document
-            .song()
-            .scenes()
-            .iter()
-            .filter_map(Scene::name)
-            .collect();
+        let taken: Vec<String> =
+            app.document.song().scenes().iter().filter_map(Scene::name).collect();
         new_name(names::MSG_NEW_SCENE_WORD, &taken)
     }
 
@@ -37,14 +32,8 @@ impl ArrangePage {
     pub(super) fn copy_scene(&self, app: &mut App) {
         let row = self.scene_index();
         let name = super::scene_name(&app.document.song().scenes()[row], row);
-        let title = named(
-            messages::MSG_COPY_SCENE_TITLE,
-            &[(fill::NAME, name.as_str().into())],
-        );
-        let copy_at = GridCursor {
-            row: GridRow::Scene(row + 1),
-            column: self.cursor.column,
-        };
+        let title = named(messages::MSG_COPY_SCENE_TITLE, &[(fill::NAME, name.as_str().into())]);
+        let copy_at = GridCursor { row: GridRow::Scene(row + 1), column: self.cursor.column };
         ask_how_patterns_copy(
             app,
             &title,
@@ -68,10 +57,7 @@ impl ArrangePage {
     pub(super) fn delete_scene(&self, app: &mut App) {
         if Self::scene_count(app) <= 1 {
             let lines = vec![errors::ERR_LAST_SCENE_SHOWN.to_string()];
-            app.show_dialog(Box::new(MessageDialog::new(
-                errors::ERR_CANT_DELETE_TITLE,
-                lines,
-            )));
+            app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
             return;
         }
         let row = self.scene_index();
@@ -79,10 +65,7 @@ impl ArrangePage {
         let count = scene.clip_slots().len();
         if count > 0 && app.transport.is_playing() {
             let lines = vec![errors::ERR_SCENE_PLAYING_SHOWN.to_string()];
-            app.show_dialog(Box::new(MessageDialog::new(
-                errors::ERR_CANT_DELETE_TITLE,
-                lines,
-            )));
+            app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
             return;
         }
         let question = named(
@@ -91,10 +74,7 @@ impl ArrangePage {
         );
         let mut lines = Vec::new();
         if count > 0 {
-            lines.push(named(
-                messages::MSG_ALSO_DELETES_CLIPS,
-                &[(fill::COUNT, count.into())],
-            ));
+            lines.push(named(messages::MSG_ALSO_DELETES_CLIPS, &[(fill::COUNT, count.into())]));
         }
         confirm_delete(
             app,

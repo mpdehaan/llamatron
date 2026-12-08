@@ -52,10 +52,7 @@ impl LineContext<'_> {
         until: usize,
         generator: &mut MersenneTwister,
     ) -> Drawn {
-        let mut drawn = Drawn {
-            steps: given.to_vec(),
-            bits: Vec::new(),
-        };
+        let mut drawn = Drawn { steps: given.to_vec(), bits: Vec::new() };
         while drawn.steps.len() < until.min(self.row.len()) {
             let (step, bits) = self.drawn_step(&drawn.steps, generator);
             drawn.steps.push(step);
@@ -80,11 +77,7 @@ impl LineContext<'_> {
         self.row
             .iter()
             .zip(steps)
-            .map(|((start, length), step)| TuneNote {
-                start: *start,
-                length: *length,
-                step: *step,
-            })
+            .map(|((start, length), step)| TuneNote { start: *start, length: *length, step: *step })
             .collect()
     }
 

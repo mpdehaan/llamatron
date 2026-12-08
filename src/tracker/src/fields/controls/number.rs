@@ -31,10 +31,7 @@ fn stride(strides: Strides, number: i64) -> i64 {
     if bounds.is_empty() {
         return longest;
     }
-    bounds
-        .iter()
-        .find(|(below, _)| number < *below)
-        .map_or(longest, |(_, stride)| *stride)
+    bounds.iter().find(|(below, _)| number < *below).map_or(longest, |(_, stride)| *stride)
 }
 
 /// A number moved some steps of a stride, landing on the stride's multiples: one between them goes to the next
@@ -84,11 +81,7 @@ impl Number {
     pub fn step(&self, offset: i64) -> Edit {
         let step = self.number.map_or(1, |number| stride(self.strides, number));
         let from = self.number.unwrap_or(self.start);
-        Edit::Number(clamp_number(
-            stepped_on_grid(from, offset, step),
-            self.lowest,
-            self.highest,
-        ))
+        Edit::Number(clamp_number(stepped_on_grid(from, offset, step), self.lowest, self.highest))
     }
 
     pub fn held_step(&self, offset: i64) -> Edit {
@@ -104,26 +97,13 @@ impl Number {
         let title = title.to_string();
         let value = self.number.unwrap_or(self.start);
         if let Some(range) = self.divided_range() {
-            return Question::Divided {
-                title,
-                value,
-                range,
-            };
+            return Question::Divided { title, value, range };
         }
-        Question::Number {
-            title,
-            value,
-            lowest: self.lowest,
-            highest: self.highest,
-        }
+        Question::Number { title, value, lowest: self.lowest, highest: self.highest }
     }
 
     fn divided_range(&self) -> Option<DividedRange> {
-        Some(DividedRange {
-            lowest: self.lowest?,
-            highest: self.highest?,
-            divisor: self.divisor?,
-        })
+        Some(DividedRange { lowest: self.lowest?, highest: self.highest?, divisor: self.divisor? })
     }
 }
 
@@ -202,19 +182,12 @@ mod tests {
         assert_eq!(number.step(up), Edit::Number(next_up));
         assert_eq!(number.step(down), Edit::Number(next_down));
         assert_eq!(number.shown(), between.to_string());
-        let on_the_grid = Number {
-            number: Some(next_up),
-            ..number.clone()
-        };
+        let on_the_grid = Number { number: Some(next_up), ..number.clone() };
         let (fives_up, fives_down) = (45, 35);
         assert_eq!(on_the_grid.step(up), Edit::Number(fives_up));
         assert_eq!(on_the_grid.step(down), Edit::Number(fives_down));
         let below_zero = -7;
-        let bipolar = Number {
-            number: Some(below_zero),
-            lowest: Some(lowest),
-            ..number
-        };
+        let bipolar = Number { number: Some(below_zero), lowest: Some(lowest), ..number };
         let (bipolar_up, bipolar_down) = (-5, -10);
         assert_eq!(bipolar.step(up), Edit::Number(bipolar_up));
         assert_eq!(bipolar.step(down), Edit::Number(bipolar_down));
@@ -239,10 +212,7 @@ mod tests {
         let stride_at_held = 5;
         let up = 1;
         let down = -1;
-        assert_eq!(
-            number.held_step(up),
-            Edit::Number(current + stride_at_held * HELD_PACE)
-        );
+        assert_eq!(number.held_step(up), Edit::Number(current + stride_at_held * HELD_PACE));
         let short = Number {
             lowest: Some(current),
             highest: Some(current + LONG_RANGE - 1),
@@ -251,16 +221,10 @@ mod tests {
         assert_eq!(short.held_step(up), short.step(up));
         assert_eq!(number.step(up), Edit::Number(current + stride_at_held));
         assert_eq!(number.step(down), Edit::Number(current - stride_at_held));
-        let empty = Number {
-            number: None,
-            ..number.clone()
-        };
+        let empty = Number { number: None, ..number.clone() };
         assert_eq!(empty.shown(), start.to_string());
         assert_eq!(empty.step(up), Edit::Number(start + 1));
-        let near_top = Number {
-            number: Some(highest - 1),
-            ..number
-        };
+        let near_top = Number { number: Some(highest - 1), ..number };
         assert_eq!(near_top.step(up), Edit::Number(highest));
     }
 

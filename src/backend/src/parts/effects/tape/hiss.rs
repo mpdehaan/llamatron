@@ -54,11 +54,7 @@ impl Hiss {
             return 0.0;
         }
         let heard = (input.abs() / FULL_FROM).min(1.0);
-        let share = if heard > self.followed {
-            self.attack_share
-        } else {
-            self.release_share
-        };
+        let share = if heard > self.followed { self.attack_share } else { self.release_share };
         self.followed += (heard - self.followed) * share;
         let noise = self.random.between(-1.0, 1.0);
         let bright = noise - self.last * BRIGHTNESS;

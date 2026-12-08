@@ -29,9 +29,7 @@ fn gain_of(sample: f64) -> f64 {
 #[inline]
 pub(super) fn to_word(sample: f64) -> i32 {
     let gain = gain_of(sample);
-    let step = (sample * gain * CONVERTER_TOP)
-        .round()
-        .clamp(-CONVERTER_TOP, CONVERTER_TOP - 1.0);
+    let step = (sample * gain * CONVERTER_TOP).round().clamp(-CONVERTER_TOP, CONVERTER_TOP - 1.0);
     let word = (step * WORDS_A_STEP / gain) as i32;
     word.clamp(WORD_BOTTOM, WORD_TOP)
 }
@@ -56,10 +54,7 @@ mod tests {
         let finest = 1.0 / (CONVERTER_TOP * GAINS[0]);
         assert!(error(quiet) < finest);
         assert!(error(loud) < 1.0 / CONVERTER_TOP);
-        assert_eq!(
-            to_word(over),
-            (CONVERTER_TOP as i32 - 1) * WORDS_A_STEP as i32
-        );
+        assert_eq!(to_word(over), (CONVERTER_TOP as i32 - 1) * WORDS_A_STEP as i32);
         assert_eq!(to_sample(to_word(0.0)), 0.0);
     }
 }

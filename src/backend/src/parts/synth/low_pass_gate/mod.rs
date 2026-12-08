@@ -21,13 +21,7 @@ pub static TRIGGER: Setting = Setting::new(
     spec::TRIGGER,
     texts::MSG_TRIGGER,
     Control::choice(
-        &[
-            spec::TRIGGER,
-            spec::GATE,
-            spec::ENV1,
-            spec::ENV2,
-            spec::ENV3,
-        ],
+        &[spec::TRIGGER, spec::GATE, spec::ENV1, spec::ENV2, spec::ENV3],
         &texts::MSG_TRIGGERS_IN_FILTER,
     ),
     Preset::Text(spec::TRIGGER),
@@ -45,19 +39,13 @@ pub static TRIGGER_TIME: Setting = Setting {
 pub static GATE_MODE: Setting = Setting::new(
     spec::GATE_MODE,
     texts::MSG_MODE,
-    Control::choice(
-        &[spec::BOTH, spec::LOWPASS],
-        &texts::MSG_GATE_MODES_IN_FILTER,
-    ),
+    Control::choice(&[spec::BOTH, spec::LOWPASS], &texts::MSG_GATE_MODES_IN_FILTER),
     Preset::Text(spec::BOTH),
 );
 pub static SIGNAL: Setting = Setting::new(
     spec::SIGNAL,
     texts::MSG_SIGNAL,
-    Control::choice(
-        &[spec::OSCILLATOR, spec::PING, spec::BOTH],
-        &texts::MSG_SIGNALS,
-    ),
+    Control::choice(&[spec::OSCILLATOR, spec::PING, spec::BOTH], &texts::MSG_SIGNALS),
     Preset::Text(spec::OSCILLATOR),
 );
 pub static PING_TIME: Setting = Setting {
@@ -127,20 +115,14 @@ pub static IN_FILTER: Part = Part {
 pub static TRIGGER_IN_AMP: Setting = Setting::new(
     spec::TRIGGER,
     texts::MSG_TRIGGER,
-    Control::choice(
-        &[spec::TRIGGER, spec::GATE, spec::ENV1],
-        &texts::MSG_TRIGGERS_IN_AMP,
-    ),
+    Control::choice(&[spec::TRIGGER, spec::GATE, spec::ENV1], &texts::MSG_TRIGGERS_IN_AMP),
     Preset::Text(spec::TRIGGER),
 );
 /// What the gate in the Amp's place shuts: its VCA, its lowpass or both.
 pub static GATE_MODE_IN_AMP: Setting = Setting::new(
     spec::GATE_MODE,
     texts::MSG_MODE,
-    Control::choice(
-        &[spec::BOTH, spec::LOWPASS, spec::VCA],
-        &texts::MSG_GATE_MODES_IN_AMP,
-    ),
+    Control::choice(&[spec::BOTH, spec::LOWPASS, spec::VCA], &texts::MSG_GATE_MODES_IN_AMP),
     Preset::Text(spec::BOTH),
 );
 
@@ -183,8 +165,5 @@ pub static IN_AMP: Part = Part {
     offers: Offers::NOTHING,
     // In the Amp's place the gate is the note's envelope: Env 1 opens no Amp after it, and Env 2 sweeps no filter
     // before it.
-    unhooks: &[
-        Unhook::always(spec::DISCONNECT_AMP),
-        Unhook::always(spec::DISCONNECT_FILTER),
-    ],
+    unhooks: &[Unhook::always(spec::DISCONNECT_AMP), Unhook::always(spec::DISCONNECT_FILTER)],
 };

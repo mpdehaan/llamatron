@@ -58,160 +58,64 @@ const VOICES_OCTAVE: i64 = 4;
 const BASS_OCTAVE: i64 = 2;
 
 static KEYS: [Share<&str>; 5] = [
-    Share {
-        value: NoteName::E,
-        weight: 30.0,
-    },
-    Share {
-        value: NoteName::A,
-        weight: 25.0,
-    },
-    Share {
-        value: NoteName::D,
-        weight: 20.0,
-    },
-    Share {
-        value: NoteName::G,
-        weight: 15.0,
-    },
-    Share {
-        value: NoteName::C,
-        weight: 10.0,
-    },
+    Share { value: NoteName::E, weight: 30.0 },
+    Share { value: NoteName::A, weight: 25.0 },
+    Share { value: NoteName::D, weight: 20.0 },
+    Share { value: NoteName::G, weight: 15.0 },
+    Share { value: NoteName::C, weight: 10.0 },
 ];
 
 static MAJOR_VERSE: [Share<ChordLoop>; 4] = [
-    Share {
-        value: &[I, FLAT_VII, IV, I],
-        weight: 30.0,
-    },
-    Share {
-        value: &[I, V, VI, IV],
-        weight: 20.0,
-    },
-    Share {
-        value: &[VI, IV, I, V],
-        weight: 25.0,
-    },
-    Share {
-        value: &[I, IV, VI, V],
-        weight: 25.0,
-    },
+    Share { value: &[I, FLAT_VII, IV, I], weight: 30.0 },
+    Share { value: &[I, V, VI, IV], weight: 20.0 },
+    Share { value: &[VI, IV, I, V], weight: 25.0 },
+    Share { value: &[I, IV, VI, V], weight: 25.0 },
 ];
 
 static MAJOR_PRE_CHORUS: [Share<ChordLoop>; 4] = [
-    Share {
-        value: &[IV, V, IV, V],
-        weight: 35.0,
-    },
-    Share {
-        value: &[II, II, V, V],
-        weight: 20.0,
-    },
-    Share {
-        value: &[VI, IV, V, V],
-        weight: 25.0,
-    },
-    Share {
-        value: &[IV, IV, V, V],
-        weight: 20.0,
-    },
+    Share { value: &[IV, V, IV, V], weight: 35.0 },
+    Share { value: &[II, II, V, V], weight: 20.0 },
+    Share { value: &[VI, IV, V, V], weight: 25.0 },
+    Share { value: &[IV, IV, V, V], weight: 20.0 },
 ];
 
 static MAJOR_CHORUS: [Share<ChordLoop>; 4] = [
-    Share {
-        value: &[I, V, VI, IV],
-        weight: 30.0,
-    },
-    Share {
-        value: &[I, FLAT_VII, IV, I],
-        weight: 25.0,
-    },
-    Share {
-        value: &[IV, I, V, VI],
-        weight: 20.0,
-    },
-    Share {
-        value: &[I, IV, VI, V],
-        weight: 25.0,
-    },
+    Share { value: &[I, V, VI, IV], weight: 30.0 },
+    Share { value: &[I, FLAT_VII, IV, I], weight: 25.0 },
+    Share { value: &[IV, I, V, VI], weight: 20.0 },
+    Share { value: &[I, IV, VI, V], weight: 25.0 },
 ];
 
 static MAJOR_BRIDGE: [Share<ChordLoop>; 3] = [
-    Share {
-        value: &[VI, IV, I, V],
-        weight: 35.0,
-    },
-    Share {
-        value: &[FLAT_VI, FLAT_VII, I, I],
-        weight: 30.0,
-    },
-    Share {
-        value: &[VI, V, IV, V],
-        weight: 35.0,
-    },
+    Share { value: &[VI, IV, I, V], weight: 35.0 },
+    Share { value: &[FLAT_VI, FLAT_VII, I, I], weight: 30.0 },
+    Share { value: &[VI, V, IV, V], weight: 35.0 },
 ];
 
 /// In a minor key every numeral is the minor scale's own chord: VI and VII are the major chords a step and a
 /// half and a whole step under the home chord.
 static MINOR_VERSE: [Share<ChordLoop>; 4] = [
-    Share {
-        value: &[I, VI, VII, I],
-        weight: 35.0,
-    },
-    Share {
-        value: &[I, VII, VI, VII],
-        weight: 25.0,
-    },
-    Share {
-        value: &[VI, VII, I, I],
-        weight: 20.0,
-    },
-    Share {
-        value: &[I, IV, VI, VII],
-        weight: 20.0,
-    },
+    Share { value: &[I, VI, VII, I], weight: 35.0 },
+    Share { value: &[I, VII, VI, VII], weight: 25.0 },
+    Share { value: &[VI, VII, I, I], weight: 20.0 },
+    Share { value: &[I, IV, VI, VII], weight: 20.0 },
 ];
 
 static MINOR_PRE_CHORUS: [Share<ChordLoop>; 3] = [
-    Share {
-        value: &[VI, VII, VI, VII],
-        weight: 40.0,
-    },
-    Share {
-        value: &[IV, IV, VII, VII],
-        weight: 30.0,
-    },
-    Share {
-        value: &[IV, VI, VII, VII],
-        weight: 30.0,
-    },
+    Share { value: &[VI, VII, VI, VII], weight: 40.0 },
+    Share { value: &[IV, IV, VII, VII], weight: 30.0 },
+    Share { value: &[IV, VI, VII, VII], weight: 30.0 },
 ];
 
 static MINOR_CHORUS: [Share<ChordLoop>; 3] = [
-    Share {
-        value: &[I, VII, VI, VII],
-        weight: 30.0,
-    },
-    Share {
-        value: &[VI, VII, I, I],
-        weight: 30.0,
-    },
-    Share {
-        value: &[I, VI, III, VII],
-        weight: 40.0,
-    },
+    Share { value: &[I, VII, VI, VII], weight: 30.0 },
+    Share { value: &[VI, VII, I, I], weight: 30.0 },
+    Share { value: &[I, VI, III, VII], weight: 40.0 },
 ];
 
 static MINOR_BRIDGE: [Share<ChordLoop>; 2] = [
-    Share {
-        value: &[IV, VI, VII, VII],
-        weight: 50.0,
-    },
-    Share {
-        value: &[VI, III, VII, VII],
-        weight: 50.0,
-    },
+    Share { value: &[IV, VI, VII, VII], weight: 50.0 },
+    Share { value: &[VI, III, VII, VII], weight: 50.0 },
 ];
 
 static HARMONY: [Share<ScaleHarmony>; 2] = [
@@ -282,33 +186,15 @@ static WITHOUT_A_PRE_CHORUS: [FormSection; 9] = [
 ];
 
 static FORMS: [Share<Form>; 3] = [
-    Share {
-        value: &WITH_A_SOLO,
-        weight: 40.0,
-    },
-    Share {
-        value: &WITH_A_BRIDGE,
-        weight: 35.0,
-    },
-    Share {
-        value: &WITHOUT_A_PRE_CHORUS,
-        weight: 25.0,
-    },
+    Share { value: &WITH_A_SOLO, weight: 40.0 },
+    Share { value: &WITH_A_BRIDGE, weight: 35.0 },
+    Share { value: &WITHOUT_A_PRE_CHORUS, weight: 25.0 },
 ];
 
 static ARCS: [Share<Arc>; 3] = [
-    Share {
-        value: Arc::RisingInSteps,
-        weight: 60.0,
-    },
-    Share {
-        value: Arc::LoudChoruses,
-        weight: 25.0,
-    },
-    Share {
-        value: Arc::OneLongClimb,
-        weight: 15.0,
-    },
+    Share { value: Arc::RisingInSteps, weight: 60.0 },
+    Share { value: Arc::LoudChoruses, weight: 25.0 },
+    Share { value: Arc::OneLongClimb, weight: 15.0 },
 ];
 
 /// The drummer: the hats closed in quarters, then in eighths, then the ride, then the hats half open on every beat;
@@ -415,9 +301,8 @@ static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
 };
 
 /// The bass: pumping eighths that lead into each next root once the song is strong (catalog 30).
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None] };
 
 static PLAYERS: [PlayerStyle; 5] = [
     PlayerStyle {
@@ -443,12 +328,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: BACKING_ORGAN,
         player_type: PlayerType::Anchors,
         octave: ORGAN_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [5, 6, 7, 9],
         accompaniment: Accompaniment::KeysBand(&ORGAN_FIGURES),
     },
@@ -512,18 +392,13 @@ static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 
 static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
 
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_PLANS: [Share<LinePlan>; 2] = [
-    share(LinePlan::VerseLineAndAnswer, 60.0),
-    share(LinePlan::VerseOneLineTurning, 40.0),
-];
+static VERSE_PLANS: [Share<LinePlan>; 2] =
+    [share(LinePlan::VerseLineAndAnswer, 60.0), share(LinePlan::VerseOneLineTurning, 40.0)];
 
 pub static ARENA_ROCK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: ARENA_ROCK,
-    tempo: TempoBand {
-        slowest: 110,
-        fastest: 145,
-    },
+    tempo: TempoBand { slowest: 110, fastest: 145 },
     keys: Shares::new(&KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

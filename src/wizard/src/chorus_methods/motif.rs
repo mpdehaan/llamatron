@@ -22,26 +22,11 @@ struct Cell {
 }
 
 const CELLS: [Cell; 5] = [
-    Cell {
-        rhythm: &[(0, 2), (2, 2), (4, 4)],
-        moves: &[1, 1],
-    },
-    Cell {
-        rhythm: &[(0, 1), (1, 1), (2, 2), (4, 4)],
-        moves: &[0, 1, -1],
-    },
-    Cell {
-        rhythm: &[(0, 3), (3, 3), (6, 2)],
-        moves: &[2, -1],
-    },
-    Cell {
-        rhythm: &[(1, 1), (2, 2), (4, 4)],
-        moves: &[-1, 2],
-    },
-    Cell {
-        rhythm: &[(0, 2), (2, 1), (3, 5)],
-        moves: &[0, 2],
-    },
+    Cell { rhythm: &[(0, 2), (2, 2), (4, 4)], moves: &[1, 1] },
+    Cell { rhythm: &[(0, 1), (1, 1), (2, 2), (4, 4)], moves: &[0, 1, -1] },
+    Cell { rhythm: &[(0, 3), (3, 3), (6, 2)], moves: &[2, -1] },
+    Cell { rhythm: &[(1, 1), (2, 2), (4, 4)], moves: &[-1, 2] },
+    Cell { rhythm: &[(0, 2), (2, 1), (3, 5)], moves: &[0, 2] },
 ];
 /// The degrees a hook may start on, the chord's tones in the singer's middle.
 const STARTING_DEGREES: [i64; 3] = [1, 3, 5];
@@ -78,11 +63,7 @@ fn said(cell: &Cell, from: i64, bar_start: usize) -> Vec<TuneNote> {
         if place > 0 {
             step += cell.moves[place - 1];
         }
-        notes.push(TuneNote {
-            start: bar_start + eighths(*start),
-            length: eighths(*length),
-            step,
-        });
+        notes.push(TuneNote { start: bar_start + eighths(*start), length: eighths(*length), step });
     }
     notes
 }
@@ -100,18 +81,11 @@ fn hook_of(cell: &Cell, first: i64, generator: &mut MersenneTwister) -> Vec<Tune
 
 /// The cell's first two notes said three times, each a step higher, within the line.
 fn fragment_of(cell: &Cell, first: i64) -> Vec<TuneNote> {
-    let span = cell
-        .rhythm
-        .get(1)
-        .map_or(TICKS_IN_A_BAR, |(start, length)| eighths(start + length));
+    let span = cell.rhythm.get(1).map_or(TICKS_IN_A_BAR, |(start, length)| eighths(start + length));
     let mut notes = Vec::new();
     for statement in 0..FRAGMENT_STATEMENTS {
         let climb = first + FRAGMENT_CLIMB * statement as i64;
-        notes.extend(
-            said(cell, climb, statement * span)
-                .into_iter()
-                .take(HEAD_NOTES),
-        );
+        notes.extend(said(cell, climb, statement * span).into_iter().take(HEAD_NOTES));
     }
     notes.retain(|note| note.start < LINE_TICKS);
     notes

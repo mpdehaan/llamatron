@@ -25,11 +25,8 @@ fn silence_past_fluidsynth(app: &mut App, track: &str) {
 
 impl ArrangePage {
     fn new_track_name(app: &App, drum: bool) -> String {
-        let word = if drum {
-            names::MSG_NEW_DRUM_TRACK_WORD
-        } else {
-            names::MSG_NEW_MAIN_TRACK_WORD
-        };
+        let word =
+            if drum { names::MSG_NEW_DRUM_TRACK_WORD } else { names::MSG_NEW_MAIN_TRACK_WORD };
         llamatron_model::objects::naming::new_track_name(word, &Self::tracks(app))
     }
 
@@ -70,20 +67,13 @@ impl ArrangePage {
 
     fn insert_track_of_kind(app: &mut App, kind: TrackKind, place: Option<usize>) {
         let name = Self::new_track_name(app, kind.is_drum());
-        let track = NewTrack {
-            name: &name,
-            place,
-            kind,
-        };
+        let track = NewTrack { name: &name, place, kind };
         if let Err(problem) = app.document.add_track(&track) {
             app.refuse(&problem);
             return;
         }
         if let Some(place) = Self::place_of(app, &name) {
-            let header = GridCursor {
-                row: GridRow::Header,
-                column: GridColumn::Place(place),
-            };
+            let header = GridCursor { row: GridRow::Header, column: GridColumn::Place(place) };
             app.cursor_to(&header.to_text());
         }
     }
@@ -92,14 +82,8 @@ impl ArrangePage {
         let Some(name) = self.cursor_track(app) else {
             return;
         };
-        let title = named(
-            messages::MSG_COPY_TRACK_TITLE,
-            &[(fill::NAME, name.as_str().into())],
-        );
-        let copy_at = GridCursor {
-            row: self.cursor.row,
-            column: self.cursor.column.right(),
-        };
+        let title = named(messages::MSG_COPY_TRACK_TITLE, &[(fill::NAME, name.as_str().into())]);
+        let copy_at = GridCursor { row: self.cursor.row, column: self.cursor.column.right() };
         ask_how_patterns_copy(
             app,
             &title,
@@ -131,17 +115,10 @@ impl ArrangePage {
             return;
         };
         let song = app.document.song();
-        let clips = song
-            .scenes()
-            .iter()
-            .filter(|scene| scene.clip_slot(&name).is_some())
-            .count();
+        let clips = song.scenes().iter().filter(|scene| scene.clip_slot(&name).is_some()).count();
         if clips > 0 && app.transport.is_playing() {
             let lines = vec![errors::ERR_TRACK_PLAYING_SHOWN.to_string()];
-            app.show_dialog(Box::new(MessageDialog::new(
-                errors::ERR_CANT_DELETE_TITLE,
-                lines,
-            )));
+            app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
             return;
         }
         let grabbing = song
@@ -150,31 +127,21 @@ impl ArrangePage {
             .flat_map(|scene| scene.clip_slots())
             .filter(|(_, clip)| clip.names_track(&name))
             .count();
-        let question = named(
-            messages::MSG_DELETE_TRACK_QUESTION,
-            &[(fill::NAME, name.as_str().into())],
-        );
+        let question =
+            named(messages::MSG_DELETE_TRACK_QUESTION, &[(fill::NAME, name.as_str().into())]);
         let mut lines = Vec::new();
         if clips > 0 {
-            lines.push(named(
-                messages::MSG_ALSO_DELETES_CLIPS,
-                &[(fill::COUNT, clips.into())],
-            ));
+            lines.push(named(messages::MSG_ALSO_DELETES_CLIPS, &[(fill::COUNT, clips.into())]));
         }
         if grabbing > 0 {
-            lines.push(named(
-                messages::MSG_GRABBERS_STOP,
-                &[(fill::COUNT, grabbing.into())],
-            ));
+            lines.push(named(messages::MSG_GRABBERS_STOP, &[(fill::COUNT, grabbing.into())]));
         }
         confirm_delete(
             app,
             &question,
             lines,
             Box::new(move |app: &mut App| {
-                ArrangePage::edited(app, |document| {
-                    document.delete_named(Section::TRACKS, &name)
-                })
+                ArrangePage::edited(app, |document| document.delete_named(Section::TRACKS, &name))
             }),
         );
     }

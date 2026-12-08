@@ -124,9 +124,8 @@ mod tests {
     fn a_mono_tone_comes_out_different_on_the_left_and_the_right_and_bounded() {
         let (hertz, half) = (220.0, 0.5);
         let mut chorus = StereoChorus::new(ChorusDepth::Deep, RATE);
-        let mut left: Vec<f32> = (0..TENTH_SECOND)
-            .map(|place| sine(hertz, half, place) as f32)
-            .collect();
+        let mut left: Vec<f32> =
+            (0..TENTH_SECOND).map(|place| sine(hertz, half, place) as f32).collect();
         let mut right = left.clone();
         chorus.process(&mut left, &mut right);
         let apart: Vec<f32> = left.iter().zip(&right).map(|(a, b)| a - b).collect();

@@ -21,10 +21,7 @@ pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &s
     let what = named(what, &[(fill::NAME, name.into())]);
     let uses = uses_of(app.document.setlist(), section, name);
     if !uses.is_empty() {
-        let mut lines = vec![named(
-            errors::ERR_STILL_USED,
-            &[(fill::WHAT, what.as_str().into())],
-        )];
+        let mut lines = vec![named(errors::ERR_STILL_USED, &[(fill::WHAT, what.as_str().into())])];
         lines.extend(uses.iter().take(MAX_LISTED_USES).cloned());
         if uses.len() > MAX_LISTED_USES {
             lines.push(named(
@@ -32,17 +29,11 @@ pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &s
                 &[(fill::COUNT, (uses.len() - MAX_LISTED_USES).into())],
             ));
         }
-        app.show_dialog(Box::new(MessageDialog::new(
-            errors::ERR_CANT_DELETE_TITLE,
-            lines,
-        )));
+        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
         return;
     }
     let name = name.to_string();
-    let question = named(
-        messages::MSG_DELETE_QUESTION,
-        &[(fill::WHAT, what.as_str().into())],
-    );
+    let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::Yes, TitleKind::Delete).then(
         Box::new(move |app: &mut App, _: &Answer| {
             if let Err(problem) = app.document.delete_named(section, &name) {
@@ -103,10 +94,7 @@ impl<L: Listing> ListPage<L> {
     fn copy(&mut self, app: &mut App, words: &ItemWords, name: &str) {
         match app.document.copy_named(words.section, name) {
             Ok(new) => {
-                app.say(&named(
-                    messages::MSG_COPIED_TO,
-                    &[(fill::NAME, new.as_str().into())],
-                ));
+                app.say(&named(messages::MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]));
                 self.put_cursor_on(app, &new);
             }
             Err(problem) => app.refuse(&problem),
@@ -154,8 +142,7 @@ impl<L: Listing> ListPage<L> {
     fn shown_name(&self, app: &App) -> String {
         let rows = self.listed_rows(app);
         let row = rows.get(self.list.row());
-        row.and_then(|row| row.cells.first().cloned())
-            .unwrap_or_default()
+        row.and_then(|row| row.cells.first().cloned()).unwrap_or_default()
     }
 }
 

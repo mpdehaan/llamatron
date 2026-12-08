@@ -20,11 +20,7 @@ pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
 /// A tempo scaled by a percentage, held to the tempos a set may hold.
 fn scaled_tempo(tempo: Rational, percent: Rational) -> Option<Rational> {
     let scaled = percent_of(tempo, percent);
-    Some(
-        scaled
-            .max(Rational::whole(MIN_TEMPO as i128))
-            .min(Rational::whole(MAX_TEMPO as i128)),
-    )
+    Some(scaled.max(Rational::whole(MIN_TEMPO as i128)).min(Rational::whole(MAX_TEMPO as i128)))
 }
 
 /// The tempo a scene plays at: the song's, scaled by its own percentage where it has one.
@@ -85,12 +81,8 @@ fn tempo_ramp(written: &WrittenRamp, base: Rational) -> Option<TempoRamp> {
         return None;
     }
     Some(TempoRamp {
-        start: start
-            .and_then(|start| scaled_tempo(base, start))
-            .map(|tempo| tempo.to_float()),
-        end: end
-            .and_then(|end| scaled_tempo(base, end))
-            .map(|tempo| tempo.to_float()),
+        start: start.and_then(|start| scaled_tempo(base, start)).map(|tempo| tempo.to_float()),
+        end: end.and_then(|end| scaled_tempo(base, end)).map(|tempo| tempo.to_float()),
         over: Rational::whole(i128::from(over)),
     })
 }
@@ -178,11 +170,7 @@ impl<'a> SongRealizer<'a> {
         let mut start = Rational::ZERO;
         let mut here = (Rational::ZERO, Rational::ZERO);
         let mut length = Rational::ZERO;
-        for written in self
-            .scenes
-            .iter()
-            .filter(|written| std::ptr::eq(written.scene, played))
-        {
+        for written in self.scenes.iter().filter(|written| std::ptr::eq(written.scene, played)) {
             let own = self.scene_length(written)?;
             if written.number == scene.number {
                 here = (start, start + own);
@@ -191,14 +179,8 @@ impl<'a> SongRealizer<'a> {
             length = length + own;
         }
         let bar = self.time_signature.bar_length();
-        let play = RampedPlay {
-            base,
-            ramp_in,
-            ramp_out,
-            length,
-            bar,
-            step: self.setlist.step_size(),
-        };
+        let play =
+            RampedPlay { base, ramp_in, ramp_out, length, bar, step: self.setlist.step_size() };
         let tempos = play.tempos();
         let (start, end) = here;
         let before = tempos

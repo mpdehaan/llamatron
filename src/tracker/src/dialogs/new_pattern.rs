@@ -54,9 +54,7 @@ impl NewPatternDialog {
     }
 
     fn lengths() -> Vec<Option<i64>> {
-        std::iter::once(None)
-            .chain((MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).map(Some))
-            .collect()
+        std::iter::once(None).chain((MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).map(Some)).collect()
     }
 
     fn can_step(&self, _app: &App) -> bool {
@@ -70,10 +68,7 @@ impl NewPatternDialog {
             return;
         }
         let lengths = Self::lengths();
-        let place = lengths
-            .iter()
-            .position(|length| *length == self.scale_length)
-            .unwrap_or(0);
+        let place = lengths.iter().position(|length| *length == self.scale_length).unwrap_or(0);
         self.scale_length = lengths[stepped_place(place, lengths.len(), step)];
     }
 
@@ -86,25 +81,14 @@ impl NewPatternDialog {
     fn values(&self) -> [String; FIELDS] {
         let length = self
             .scale_length
-            .map_or(marks::MSG_ANY_SCALE_LENGTH.to_string(), |length| {
-                length.to_string()
-            });
-        let shown = if self.kind.is_drum() {
-            marks::MSG_BLOCKED_CELL.to_string()
-        } else {
-            length
-        };
+            .map_or(marks::MSG_ANY_SCALE_LENGTH.to_string(), |length| length.to_string());
+        let shown = if self.kind.is_drum() { marks::MSG_BLOCKED_CELL.to_string() } else { length };
         [shown, kind_name(self.kind).to_string()]
     }
 
     fn lines(&self) -> Vec<Text> {
         let labels = [labels::MSG_SCALE_LENGTH_LABEL, labels::MSG_KIND_LABEL];
-        let width = labels
-            .iter()
-            .map(|label| cell_width(label))
-            .max()
-            .unwrap_or(0)
-            + LABEL_PADDING;
+        let width = labels.iter().map(|label| cell_width(label)).max().unwrap_or(0) + LABEL_PADDING;
         let mut lines = Vec::new();
         for (row, (label, value)) in labels.iter().zip(self.values()).enumerate() {
             let settable = if row == SCALE_LENGTH && self.kind.is_drum() {
@@ -167,11 +151,7 @@ impl Dialog for NewPatternDialog {
 static KEYS: KeyTable<NewPatternDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &Keys::CANCEL,
-            when: always,
-            action: |_, app, _| app.go_back(),
-        },
+        KeyEntry { binding: &Keys::CANCEL, when: always, action: |_, app, _| app.go_back() },
         KeyEntry {
             binding: &Keys::SELECT,
             when: always,

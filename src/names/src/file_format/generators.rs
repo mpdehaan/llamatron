@@ -50,9 +50,7 @@ impl GeneratorKind {
 
     /// The kind a word of a set's file names, or None for a word that names no kind.
     pub fn named(word: &str) -> Option<GeneratorKind> {
-        GeneratorKind::ALL
-            .into_iter()
-            .find(|kind| kind.word() == word)
+        GeneratorKind::ALL.into_iter().find(|kind| kind.word() == word)
     }
 }
 
@@ -128,14 +126,8 @@ impl SingleNotes {
     pub const DOUBLE_STOP: &'static str = "double_stop";
 }
 
-pub static SINGLE_NOTES: &[&str] = &[
-    "leave",
-    "power_chord",
-    "scale_chord",
-    "octave",
-    "third_above",
-    "double_stop",
-];
+pub static SINGLE_NOTES: &[&str] =
+    &["leave", "power_chord", "scale_chord", "octave", "third_above", "double_stop"];
 
 pub struct ChordColor;
 
@@ -248,17 +240,12 @@ impl Restart {
 
     /// The Restart a word of a set's file names, or None for a word that names none.
     pub fn named(word: &str) -> Option<Restart> {
-        Restart::ALL
-            .into_iter()
-            .find(|restart| restart.word() == word)
+        Restart::ALL.into_iter().find(|restart| restart.word() == word)
     }
 }
 
-pub static RESTARTS: &[&str] = &[
-    Restart::EveryClip.word(),
-    Restart::OnNewScene.word(),
-    Restart::WholeSong.word(),
-];
+pub static RESTARTS: &[&str] =
+    &[Restart::EveryClip.word(), Restart::OnNewScene.word(), Restart::WholeSong.word()];
 
 pub const GENERATOR_RESTART: &str = "restart";
 
@@ -359,9 +346,7 @@ impl AccompanimentStyle {
 
     /// The style a word of a set's file names, or None for a word that names none.
     pub fn named(word: &str) -> Option<AccompanimentStyle> {
-        AccompanimentStyle::ALL
-            .into_iter()
-            .find(|style| style.word() == word)
+        AccompanimentStyle::ALL.into_iter().find(|style| style.word() == word)
     }
 }
 

@@ -45,11 +45,7 @@ fn header_cells(lines: &[Vec<String>]) -> Vec<String> {
                 .map(|(column, cell)| fit(cell, widths[&column]))
                 .collect();
             padded.push(cells[cells.len() - 1].clone());
-            format!(
-                "{}{}",
-                marks::MSG_HEADER_INDENT,
-                padded.join(marks::MSG_HEADER_CELL_GAP)
-            )
+            format!("{}{}", marks::MSG_HEADER_INDENT, padded.join(marks::MSG_HEADER_CELL_GAP))
         })
         .collect()
 }
@@ -78,25 +74,18 @@ fn step_size_cell(pattern: &Pattern, step_size: Rational) -> String {
 }
 
 fn direction_cell(pattern: &Pattern) -> String {
-    let name = pattern
-        .direction()
-        .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
+    let name = pattern.direction().unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
     let direction = as_words(&name);
     let words = [(fill::DIRECTION, direction.as_str().into())];
     named(marks::MSG_DIRECTION_HEADER, &words)
 }
 
 fn time_signature_cell(app: &App, pattern: &Pattern) -> String {
-    let signature = pattern
-        .time_signature()
-        .unwrap_or_else(|| app.document.song().time_signature())
-        .to_text();
+    let signature =
+        pattern.time_signature().unwrap_or_else(|| app.document.song().time_signature()).to_text();
     let words = [
         (fill::SIGNATURE, signature.as_str().into()),
-        (
-            fill::WHOSE,
-            whose(pattern.own_time_signature().as_ref()).into(),
-        ),
+        (fill::WHOSE, whose(pattern.own_time_signature().as_ref()).into()),
     ];
     named(marks::MSG_TIME_SIGNATURE_SHOWN, &words)
 }
@@ -136,16 +125,8 @@ impl PatternEditor {
         if last - first >= count {
             return String::new();
         }
-        let before = if first > 0 {
-            marks::MSG_MORE_BEFORE
-        } else {
-            ""
-        };
-        let after = if last < count {
-            marks::MSG_MORE_AFTER
-        } else {
-            ""
-        };
+        let before = if first > 0 { marks::MSG_MORE_BEFORE } else { "" };
+        let after = if last < count { marks::MSG_MORE_AFTER } else { "" };
         named(
             marks::MSG_STEPS_SHOWN,
             &[
@@ -163,18 +144,14 @@ impl PatternEditor {
             return scale_text;
         };
         let scales = scales_of_pattern(roll.setlist, app.document.song(), &self.name);
-        let unsuited = scales
-            .iter()
-            .any(|scale| scale_half_steps(roll.setlist, scale).len() as i64 != length);
+        let unsuited =
+            scales.iter().any(|scale| scale_half_steps(roll.setlist, scale).len() as i64 != length);
         if !unsuited {
             return scale_text;
         }
         named(
             labels::MSG_WRITTEN_FOR,
-            &[
-                (fill::SCALE, scale_text.as_str().into()),
-                (fill::LENGTH, length.into()),
-            ],
+            &[(fill::SCALE, scale_text.as_str().into()), (fill::LENGTH, length.into())],
         )
     }
 
@@ -191,18 +168,9 @@ impl PatternEditor {
     }
 
     pub(super) fn header_lines(&self, app: &App, header: Header<'_>) -> Vec<Text> {
-        let Header {
-            roll,
-            width,
-            steps: (first, last),
-            extra,
-        } = header;
+        let Header { roll, width, steps: (first, last), extra } = header;
         let pattern = roll.pattern;
-        let drum = if pattern.is_drum() {
-            marks::MSG_DRUM_ON
-        } else {
-            marks::MSG_DRUM_OFF
-        };
+        let drum = if pattern.is_drum() { marks::MSG_DRUM_ON } else { marks::MSG_DRUM_OFF };
         let first_cells = vec![
             steps_cell(pattern),
             step_size_cell(pattern, roll.step_size),
@@ -220,14 +188,9 @@ impl PatternEditor {
     pub(super) fn roll_extra(&self, app: &App, roll: &Roll<'_>) -> Vec<String> {
         let pattern = roll.pattern;
         let pattern_entry = pattern.entry_length();
-        let entry_size = pattern_entry
-            .or_else(|| app.document.song().entry_length())
-            .unwrap_or(roll.step_size);
-        let entry_whose = if pattern_entry.is_some() {
-            ""
-        } else {
-            marks::MSG_FROM_SONG_SHOWN
-        };
+        let entry_size =
+            pattern_entry.or_else(|| app.document.song().entry_length()).unwrap_or(roll.step_size);
+        let entry_whose = if pattern_entry.is_some() { "" } else { marks::MSG_FROM_SONG_SHOWN };
         vec![
             self.scale_text(app, roll),
             named(
@@ -249,10 +212,7 @@ fn one_scale_heading(roll: &Roll<'_>, scale: &str) -> String {
     };
     let default = named(
         names::MSG_DEFAULT_SCALE_NAME,
-        &[
-            (fill::ROOT, root.as_str().into()),
-            (fill::KIND, kind.as_str().into()),
-        ],
+        &[(fill::ROOT, root.as_str().into()), (fill::KIND, kind.as_str().into())],
     );
     let legacy = named(
         names::MSG_LEGACY_SCALE_NAME,
@@ -271,10 +231,7 @@ fn one_scale_heading(roll: &Roll<'_>, scale: &str) -> String {
     let name = patterns::shown_scale_name(scale);
     let with_notes = named(
         marks::MSG_SCALE_SHOWN,
-        &[
-            (fill::NAME, name.as_str().into()),
-            (fill::NOTES, notes.as_str().into()),
-        ],
+        &[(fill::NAME, name.as_str().into()), (fill::NOTES, notes.as_str().into())],
     );
     shown::scale_heading(&with_notes)
 }

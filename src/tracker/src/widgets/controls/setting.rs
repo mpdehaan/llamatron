@@ -34,15 +34,8 @@ impl SettingLine {
     pub fn line(&self) -> Text {
         let mut line = Text::default();
         line.append_text(&cursor_text(self.has_cursor));
-        let label_role = if self.has_cursor {
-            Role::Chosen
-        } else {
-            Role::Label
-        };
-        line.append(
-            &text::padded(&self.label, self.label_width),
-            style_of(label_role),
-        );
+        let label_role = if self.has_cursor { Role::Chosen } else { Role::Label };
+        line.append(&text::padded(&self.label, self.label_width), style_of(label_role));
         let value_role = match self.settable {
             Settable::Yes => Role::Value,
             Settable::Not => Role::Remark,
@@ -57,10 +50,7 @@ impl SettingLine {
 
 impl Widget for SettingLine {
     fn measure(&self, _width: usize) -> Size {
-        Size {
-            width: self.line().cell_len(),
-            height: 1,
-        }
+        Size { width: self.line().cell_len(), height: 1 }
     }
 
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
@@ -95,10 +85,7 @@ mod tests {
             mark + label_width + cell_width(&padded(value)) + cell_width(marks::MSG_PICKER_MARK)
         );
         assert!(line.text().contains(&padded(value)));
-        let dim = SettingLine {
-            settable: Settable::Not,
-            ..setting.clone()
-        };
+        let dim = SettingLine { settable: Settable::Not, ..setting.clone() };
         assert_eq!(dim.line().text(), setting.line().text());
         assert_ne!(dim.line().segments(), setting.line().segments());
     }

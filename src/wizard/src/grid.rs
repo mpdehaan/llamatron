@@ -112,11 +112,7 @@ impl Grid {
             .map(|step| {
                 let time = step * written.len();
                 let on_a_written_step = time.is_multiple_of(steps);
-                written
-                    .get(time / steps)
-                    .copied()
-                    .flatten()
-                    .filter(|_| on_a_written_step)
+                written.get(time / steps).copied().flatten().filter(|_| on_a_written_step)
             })
             .collect()
     }
@@ -143,9 +139,6 @@ impl Grid {
 
     /// The eighth of a bar a step falls in, the last eighth starting at or before it.
     pub fn eighth_of_step(self, step: usize) -> usize {
-        (0..EIGHTHS_IN_A_BAR)
-            .rev()
-            .find(|eighth| self.step_of_eighth(*eighth) <= step)
-            .unwrap_or(0)
+        (0..EIGHTHS_IN_A_BAR).rev().find(|eighth| self.step_of_eighth(*eighth) <= step).unwrap_or(0)
     }
 }

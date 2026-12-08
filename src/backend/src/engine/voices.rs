@@ -159,9 +159,7 @@ impl Engine {
         });
         // A one-voice instrument struck again while its last note still sounds restrikes in place, from where it was.
         if voice.hit.is_none() && patch.voices == 1 {
-            let sounding = playing
-                .iter()
-                .position(|old| old.cut_at.is_none() && old.hit.is_none());
+            let sounding = playing.iter().position(|old| old.cut_at.is_none() && old.hit.is_none());
             if let Some(place) = sounding {
                 patch.begin(&mut voice);
                 voice.restrike_from(&playing[place]);
@@ -201,23 +199,15 @@ impl Engine {
     /// Every voice of every instrument, in the order they began, for a test to read.
     #[cfg(test)]
     pub(super) fn voices_in_order(&self) -> Vec<&Voice> {
-        let mut voices: Vec<&Voice> = self
-            .instruments
-            .iter()
-            .flatten()
-            .flat_map(|patch| patch.playing.iter())
-            .collect();
+        let mut voices: Vec<&Voice> =
+            self.instruments.iter().flatten().flat_map(|patch| patch.playing.iter()).collect();
         voices.sort_by_key(|voice| voice.id);
         voices
     }
 
     /// How many voices sound, every instrument's together.
     pub(super) fn voice_count(&self) -> usize {
-        self.instruments
-            .iter()
-            .flatten()
-            .map(|patch| patch.playing.len())
-            .sum()
+        self.instruments.iter().flatten().map(|patch| patch.playing.len()).sum()
     }
 
     /// An instrument's sounding voices, to change; none for a place with no instrument.
@@ -232,9 +222,8 @@ impl Engine {
     /// Stop every voice of an instrument at once, a drum's hits thrown away off the audio thread.
     pub(super) fn drop_voices(&mut self, number: usize) {
         loop {
-            let Some(hit) = self.instruments[number]
-                .as_mut()
-                .and_then(|patch| patch.playing.remove_newest())
+            let Some(hit) =
+                self.instruments[number].as_mut().and_then(|patch| patch.playing.remove_newest())
             else {
                 return;
             };
@@ -331,10 +320,7 @@ pub(super) fn is_busy(patch: &Patch) -> bool {
 /// The place of an instrument's oldest sounding voice, where it already sounds as many voices as it may, or None
 /// where it has a voice to spare.
 pub(super) fn oldest_busy_voice(playing: &VoiceList, most: usize) -> Option<usize> {
-    let sounding = playing
-        .iter()
-        .filter(|voice| voice.cut_at.is_none())
-        .count();
+    let sounding = playing.iter().filter(|voice| voice.cut_at.is_none()).count();
     if sounding < most {
         return None;
     }

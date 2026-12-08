@@ -35,10 +35,7 @@ const VERSE_AND_CHORUS: [FormSection; 6] = [
 fn a_refrain_form_keeps_no_chorus_and_has_three_verses_and_a_bridge_before_the_last() {
     let form = refrain_form(&VERSE_AND_CHORUS);
     let parts: Vec<Part> = form.iter().map(|each| each.part).collect();
-    assert!(
-        !parts.contains(&Part::Chorus) && !parts.contains(&Part::PreChorus),
-        "{parts:?}"
-    );
+    assert!(!parts.contains(&Part::Chorus) && !parts.contains(&Part::PreChorus), "{parts:?}");
     let verses = parts.iter().filter(|part| **part == Part::Verse).count();
     assert!(verses >= LEAST_VERSES, "{parts:?}");
     let last_verse = parts.iter().rposition(|part| *part == Part::Verse);
@@ -74,20 +71,10 @@ fn rhythm_of_line(tune: &[TuneNote], line: usize) -> Vec<(usize, usize)> {
 fn every_verse_of_a_refrain_song_states_the_refrain_and_ends_home() {
     for seed in SEEDS {
         let chart = baroque_chart(seed).expect("the wizard writes baroque pop");
-        let tune = chart
-            .chorus
-            .as_ref()
-            .expect("a refrain song has a main tune");
+        let tune = chart.chorus.as_ref().expect("a refrain song has a main tune");
         assert_eq!(tune.part, Part::Verse, "seed {seed}");
-        assert!(
-            chart.sections.iter().all(|each| each.part != Part::Chorus),
-            "seed {seed}"
-        );
-        for verse in chart
-            .sections
-            .iter()
-            .filter(|each| each.part == Part::Verse)
-        {
+        assert!(chart.sections.iter().all(|each| each.part != Part::Chorus), "seed {seed}");
+        for verse in chart.sections.iter().filter(|each| each.part == Part::Verse) {
             assert_refrain_stated(&verse.tune, &chart.main_idea.notes, tune.plan);
         }
     }
@@ -95,16 +82,10 @@ fn every_verse_of_a_refrain_song_states_the_refrain_and_ends_home() {
 
 /// Holds that a verse states the refrain's rhythm in every line its plan puts the refrain, and ends home.
 fn assert_refrain_stated(tune: &[TuneNote], refrain: &[TuneNote], plan: LinePlan) {
-    let rhythm: Vec<(usize, usize)> = refrain
-        .iter()
-        .map(|note| (note.start, note.length))
-        .collect();
+    let rhythm: Vec<(usize, usize)> =
+        refrain.iter().map(|note| (note.start, note.length)).collect();
     for line in refrain_lines(plan) {
         assert_eq!(rhythm_of_line(tune, line), rhythm, "{plan:?}, line {line}");
     }
-    assert_eq!(
-        tune.last().map(|note| note.degree()),
-        Some(HOME_DEGREE),
-        "{plan:?}"
-    );
+    assert_eq!(tune.last().map(|note| note.degree()), Some(HOME_DEGREE), "{plan:?}");
 }

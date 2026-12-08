@@ -52,10 +52,7 @@ fn checked_row<'d>(
             (fill::STEPS, (step_count as i64).into()),
             (fill::VALUE, values.into()),
         ];
-        return Err(InvalidValue::new(named(
-            errors::ERR_ROW_WRONG_LENGTH,
-            &words,
-        )));
+        return Err(InvalidValue::new(named(errors::ERR_ROW_WRONG_LENGTH, &words)));
     };
     for value in steps {
         check_step(row, value, ON_DRUMS).map_err(|problem| problem.within(row))?;
@@ -108,10 +105,8 @@ impl SoundHits {
 
     fn to_data(&self) -> Data {
         let velocities = self.row(|hit| Data::whole(hit.velocity), &Data::Null);
-        let mut pairs = vec![
-            (KitVoiceSetting::SOUND, Data::whole(self.sound)),
-            (Row::VELOCITY, velocities),
-        ];
+        let mut pairs =
+            vec![(KitVoiceSetting::SOUND, Data::whole(self.sound)), (Row::VELOCITY, velocities)];
         let hits = || self.steps.iter().flatten();
         if hits().any(|hit| hit.accent) {
             let accents = self.row(|hit| Data::Bool(hit.accent), &Data::Bool(false));
@@ -168,15 +163,9 @@ impl KitHits {
 
     /// Put a hit on a step of a pattern of so many steps, or take it out with None.
     pub(super) fn set(&mut self, place: HitPlace, hit: Option<KitHit>) {
-        let found = self
-            .sounds
-            .iter()
-            .position(|held| held.sound == place.sound);
+        let found = self.sounds.iter().position(|held| held.sound == place.sound);
         let index = found.unwrap_or_else(|| {
-            self.sounds.push(SoundHits {
-                sound: place.sound,
-                steps: vec![None; place.step_count],
-            });
+            self.sounds.push(SoundHits { sound: place.sound, steps: vec![None; place.step_count] });
             self.sounds.len() - 1
         });
         self.sounds[index].steps[place.step] = hit;

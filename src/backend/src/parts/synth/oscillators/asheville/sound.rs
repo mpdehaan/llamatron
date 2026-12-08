@@ -277,11 +277,8 @@ fn oscillator(spec: &Value, keys: &OscillatorKeys) -> Oscillator {
 /// panel's Noise, Ring, Snap, Drift and Feedback, the knobs as shares, Feedback none while it is off.
 pub fn compiled(spec: &Value) -> Asheville {
     let oscillators = std::array::from_fn(|place| oscillator(spec, &OSCILLATOR_KEYS[place]));
-    let feedback = if truth(spec, spec::FEEDBACK_ON, false) {
-        number(spec, spec::FEEDBACK, 0.0)
-    } else {
-        0.0
-    };
+    let feedback =
+        if truth(spec, spec::FEEDBACK_ON, false) { number(spec, spec::FEEDBACK, 0.0) } else { 0.0 };
     let character = match word(spec, spec::CHARACTER, spec::WARM) {
         spec::COLD_START => Character::ColdStart,
         spec::WORN => Character::Worn,
@@ -352,10 +349,7 @@ impl Asheville {
             *phase = crate::parts::synth::oscillators::free_phase(random, place);
             // A sub is its oscillator divided down, so that it switches only where its oscillator's cycle begins: it
             // starts where its own slower cycle stands when its oscillator's stands at this phase.
-            let octaves_down = self
-                .oscillators
-                .get(place)
-                .map_or(0, |oscillator| oscillator.sub);
+            let octaves_down = self.oscillators.get(place).map_or(0, |oscillator| oscillator.sub);
             state.sub_phases[place] = *phase / f64::from(1u32 << octaves_down);
         }
         state.noise_state = ((random + 1.0) * NOISE_SEED_SCALE) as u64 + 1;
@@ -371,10 +365,8 @@ impl Asheville {
             self.spread[place] =
                 2.0 * crate::parts::synth::oscillators::free_phase(seed, place) - 1.0;
             // Each wandering's phase a draw past the spreads', the first's past every spread, the second's past those.
-            let (first, second) = (
-                place + OSCILLATOR_COUNT,
-                place + OSCILLATOR_COUNT + OSCILLATOR_COUNT,
-            );
+            let (first, second) =
+                (place + OSCILLATOR_COUNT, place + OSCILLATOR_COUNT + OSCILLATOR_COUNT);
             self.wander_phases[place] = [
                 crate::parts::synth::oscillators::free_phase(seed, first),
                 crate::parts::synth::oscillators::free_phase(seed, second),
@@ -436,11 +428,7 @@ impl Asheville {
         // Every oscillator runs, sounding or not, so that each can be read by the Mod Matrix.
         for (place, oscillator) in self.oscillators.iter().enumerate() {
             let wandered = self.wander(place, pitch, clock, began, state.jitter[place]);
-            let tune = if self.snap {
-                snapped(oscillator.cents)
-            } else {
-                oscillator.cents
-            };
+            let tune = if self.snap { snapped(oscillator.cents) } else { oscillator.cents };
             let tuned = pitch
                 + oscillator.range
                 + (tune + wandered) / CENTS
@@ -508,12 +496,7 @@ mod tests {
 
     /// Asheville's settings as the page writes them.
     fn panel(settings: &[(&str, Value)]) -> Value {
-        Value::Map(
-            settings
-                .iter()
-                .map(|(key, value)| ((*key).into(), value.clone()))
-                .collect(),
-        )
+        Value::Map(settings.iter().map(|(key, value)| ((*key).into(), value.clone())).collect())
     }
 
     /// Every oscillator switched off, each at a footage.
@@ -544,9 +527,7 @@ mod tests {
         }
         let (lowest, highest) = sides
             .iter()
-            .fold((f64::MAX, f64::MIN), |(low, high), side| {
-                (low.min(*side), high.max(*side))
-            });
+            .fold((f64::MAX, f64::MIN), |(low, high), side| (low.min(*side), high.max(*side)));
         assert!(highest - lowest > 1.0, "Osc 3 swings for the matrix");
         let mut noisy = all_off(four_octaves_down);
         noisy.push((spec::NOISE_LEVEL, 1.0.into()));
@@ -634,11 +615,7 @@ mod tests {
             .iter()
             .zip(subs)
             .flat_map(|(keys, sub)| {
-                [
-                    (keys.wave, spec::SAW.into()),
-                    (keys.mix, 1.0.into()),
-                    (keys.sub, sub.into()),
-                ]
+                [(keys.wave, spec::SAW.into()), (keys.mix, 1.0.into()), (keys.sub, sub.into())]
             })
             .collect();
         let asheville = compiled(&panel(&settings));
@@ -650,10 +627,7 @@ mod tests {
             let octaves_down = asheville.oscillators[place].sub;
             let divided = state.sub_phases[place] * f64::from(1u32 << octaves_down);
             let tolerance = 1e-12;
-            assert!(
-                (divided - state.phases[place]).abs() < tolerance,
-                "oscillator {place}"
-            );
+            assert!((divided - state.phases[place]).abs() < tolerance, "oscillator {place}");
         }
     }
 }

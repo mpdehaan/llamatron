@@ -78,23 +78,14 @@ static SPARSE_SYNCOPATED: Way = Way {
 };
 
 /// The retired template's "plagal", "two chord vamp" and "three chord".
-static VERSE: [Share<ChordLoop>; 3] = [
-    share(&[I, I, IV, IV], 45.0),
-    share(TWO_CHORD_VAMP, 30.0),
-    share(THREE_CHORD, 25.0),
-];
+static VERSE: [Share<ChordLoop>; 3] =
+    [share(&[I, I, IV, IV], 45.0), share(TWO_CHORD_VAMP, 30.0), share(THREE_CHORD, 25.0)];
 
-static CHORUS: [Share<ChordLoop>; 3] = [
-    share(&[FLAT_VII, IV, I, I], 45.0),
-    share(TWO_CHORD_VAMP, 30.0),
-    share(THREE_CHORD, 25.0),
-];
+static CHORUS: [Share<ChordLoop>; 3] =
+    [share(&[FLAT_VII, IV, I, I], 45.0), share(TWO_CHORD_VAMP, 30.0), share(THREE_CHORD, 25.0)];
 
-static BRIDGE: [Share<ChordLoop>; 3] = [
-    share(&[V, V, IV, IV], 45.0),
-    share(TWO_CHORD_BRIDGE, 30.0),
-    share(THREE_CHORD_BRIDGE, 25.0),
-];
+static BRIDGE: [Share<ChordLoop>; 3] =
+    [share(&[V, V, IV, IV], 45.0), share(TWO_CHORD_BRIDGE, 30.0), share(THREE_CHORD_BRIDGE, 25.0)];
 
 static HARMONY: [Share<ScaleHarmony>; 1] = [share(
     ScaleHarmony {
@@ -158,10 +149,7 @@ static FORMS: [Share<Form>; 3] = [
     share(&VERSES_AND_A_BRIDGE, 20.0),
 ];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 60.0),
-    share(Arc::OneLongClimb, 40.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::OneLongClimb, 40.0)];
 
 /// The drummer: a side stick with the hats in quarters, then the snare with the hats in eighths, then the template's
 /// pushing kick, then the hats half open over it.
@@ -209,12 +197,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The guitarist: one chord rung, then the template's chops on two and four, then chops with a pickup, then
 /// half-note strums. The retired soul rhythm player's second level.
 static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(ONE_STRUM),
-        Some(CHOPS_TWO_FOUR),
-        Some(CHOPS_WITH_PICKUP),
-        Some(HALF_STRUMS),
-    ],
+    bars: [Some(ONE_STRUM), Some(CHOPS_TWO_FOUR), Some(CHOPS_WITH_PICKUP), Some(HALF_STRUMS)],
     spread: 12,
     loose_timing: 8,
 };
@@ -227,12 +210,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 7, 10],
         accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
@@ -315,10 +293,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static SOUTHERN_SOUL_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: SOUTHERN_SOUL,
-    tempo: TempoBand {
-        slowest: 96,
-        fastest: 112,
-    },
+    tempo: TempoBand { slowest: 96, fastest: 112 },
     keys: Shares::new(&HORN_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

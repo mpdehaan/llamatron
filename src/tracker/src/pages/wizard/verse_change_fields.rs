@@ -35,11 +35,7 @@ fn second_name(second: SecondChange) -> String {
 /// The second changes a person picks among: none, then each change.
 fn second_choices() -> Vec<SecondChange> {
     let mut choices = vec![SecondChange::Nothing];
-    choices.extend(
-        PICKED_CHANGES
-            .iter()
-            .map(|change| SecondChange::Also(*change)),
-    );
+    choices.extend(PICKED_CHANGES.iter().map(|change| SecondChange::Also(*change)));
     choices
 }
 
@@ -52,25 +48,18 @@ struct ReturningVerse {
 
 impl ReturningVerse {
     fn keep(&self, keep: impl FnOnce(&mut ChosenChanges)) {
-        self.state
-            .borrow_mut()
-            .change_section(self.place, |own| keep(&mut own.changes));
+        self.state.borrow_mut().change_section(self.place, |own| keep(&mut own.changes));
     }
 
     fn choose_first(&self, edit: &Edit) {
         let Edit::Choice(chosen) = edit else { return };
-        let picked = PICKED_CHANGES
-            .iter()
-            .copied()
-            .find(|change| change_name(*change) == *chosen);
+        let picked = PICKED_CHANGES.iter().copied().find(|change| change_name(*change) == *chosen);
         self.keep(|changes| changes.first = picked);
     }
 
     fn choose_second(&self, edit: &Edit) {
         let Edit::Choice(chosen) = edit else { return };
-        let picked = second_choices()
-            .into_iter()
-            .find(|second| second_name(*second) == *chosen);
+        let picked = second_choices().into_iter().find(|second| second_name(*second) == *chosen);
         self.keep(|changes| changes.second = picked);
     }
 
@@ -93,18 +82,14 @@ fn returns_changed(chart: &Chart, section: &Section) -> bool {
 /// The person's changes for the section at a place, as kept in the form.
 fn chosen_changes(state: &SharedState, place: usize) -> ChosenChanges {
     let choices = state.borrow().choices().clone();
-    let own = choices
-        .form()
-        .and_then(|form| form.get(place).map(|own| own.changes));
+    let own = choices.form().and_then(|form| form.get(place).map(|own| own.changes));
     own.unwrap_or_default()
 }
 
 fn first_field(verse: &ReturningVerse, drawn: &[VerseChange], chosen: ChosenChanges) -> Field {
     let given = drawn.first().copied().unwrap_or(VerseChange::NewPickups);
-    let values = PICKED_CHANGES
-        .iter()
-        .map(|change| (change_name(*change), change_name(*change)))
-        .collect();
+    let values =
+        PICKED_CHANGES.iter().map(|change| (change_name(*change), change_name(*change))).collect();
     let changed = verse.clone();
     let cleared = verse.clone();
     MarkedChoice {
@@ -121,9 +106,7 @@ fn first_field(verse: &ReturningVerse, drawn: &[VerseChange], chosen: ChosenChan
 }
 
 fn second_field(verse: &ReturningVerse, drawn: &[VerseChange], chosen: ChosenChanges) -> Field {
-    let given = drawn
-        .get(1)
-        .map_or(SecondChange::Nothing, |change| SecondChange::Also(*change));
+    let given = drawn.get(1).map_or(SecondChange::Nothing, |change| SecondChange::Also(*change));
     let values = second_choices()
         .into_iter()
         .map(|second| (second_name(second), second_name(second)))
@@ -153,12 +136,6 @@ pub(super) fn verse_change_fields(state: &SharedState, chart: &Chart, place: usi
     }
     let drawn = chart.verse_returns.drawn_of_verse(section.number);
     let chosen = chosen_changes(state, place);
-    let verse = ReturningVerse {
-        state: state.clone(),
-        place,
-    };
-    vec![
-        first_field(&verse, drawn, chosen),
-        second_field(&verse, drawn, chosen),
-    ]
+    let verse = ReturningVerse { state: state.clone(), place };
+    vec![first_field(&verse, drawn, chosen), second_field(&verse, drawn, chosen)]
 }

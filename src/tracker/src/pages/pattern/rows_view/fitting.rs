@@ -36,11 +36,7 @@ impl<'a> Rows<'a> {
 
     fn fixed_lines(&self) -> usize {
         let pinned = self.rows_height(&[RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)]);
-        let gauge = if self.has_gauge() {
-            self.visible_row_count()
-        } else {
-            0
-        };
+        let gauge = if self.has_gauge() { self.visible_row_count() } else { 0 };
         LINES_AROUND_GRID + pinned - gauge
     }
 
@@ -63,11 +59,7 @@ impl<'a> Rows<'a> {
     }
 
     fn scroll_room(&self, height: usize) -> usize {
-        let gauge = if self.has_gauge() {
-            self.visible_row_count()
-        } else {
-            0
-        };
+        let gauge = if self.has_gauge() { self.visible_row_count() } else { 0 };
         (height as i64 - self.fixed_lines() as i64 - gauge as i64).max(1) as usize
     }
 

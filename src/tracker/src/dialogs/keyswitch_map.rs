@@ -37,12 +37,7 @@ const OK: usize = 0;
 const NAME_CELL: usize = 0;
 const NOTE_CELL: usize = 1;
 const COLUMNS: [TableColumn<'static>; 2] = [
-    TableColumn {
-        heading: labels::Column::NAME,
-        width: None,
-        align: Align::Left,
-        picks: false,
-    },
+    TableColumn { heading: labels::Column::NAME, width: None, align: Align::Left, picks: false },
     TableColumn {
         heading: labels::Column::NOTE,
         width: Some(KEYSWITCH_NOTE_WIDTH),
@@ -84,11 +79,7 @@ fn move_octave(note: i64, key: &str) -> i64 {
 }
 
 fn suggest_note(keyswitches: &[Keyswitch]) -> i64 {
-    match keyswitches
-        .iter()
-        .filter_map(|keyswitch| keyswitch.note)
-        .max()
-    {
+    match keyswitches.iter().filter_map(|keyswitch| keyswitch.note).max() {
         Some(highest) => (highest + 1).min(MAX_MIDI_NUMBER),
         None => MIN_MIDI_NUMBER,
     }
@@ -134,10 +125,7 @@ impl KeyswitchMapDialog {
 
     fn rename(&self, app: &mut App) {
         let place = self.cursor;
-        let title = named(
-            messages::MSG_KEYSWITCH_NAME_PROMPT,
-            &[(fill::SLOT, place.into())],
-        );
+        let title = named(messages::MSG_KEYSWITCH_NAME_PROMPT, &[(fill::SLOT, place.into())]);
         let mut prompt = PromptDialog::new(&title, &self.current().name.unwrap_or_default());
         prompt.max_length = Some(MAX_NAME_LENGTH as usize);
         let keyswitches = self.keyswitches.clone();
@@ -158,28 +146,18 @@ impl KeyswitchMapDialog {
 
     fn slot_row(&self, app: &App, slot: usize) -> TableRow {
         let keyswitch = self.keyswitches.borrow()[slot].clone();
-        let shown_name = keyswitch
-            .name
-            .clone()
-            .unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
+        let shown_name =
+            keyswitch.name.clone().unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
         let note_text = Self::note_text(app, keyswitch.note);
-        let note = named(
-            marks::MSG_KEYSWITCH_NOTE_CELL,
-            &[(fill::NOTE, note_text.as_str().into())],
-        );
+        let note =
+            named(marks::MSG_KEYSWITCH_NOTE_CELL, &[(fill::NOTE, note_text.as_str().into())]);
         let dim_where = |missing: bool| if missing { Style::DIM } else { Style::PLAIN };
         TableRow {
             lead: named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, slot.into())]),
             lead_style: Style::PLAIN,
             cells: vec![
-                TableCell {
-                    text: shown_name,
-                    style: dim_where(keyswitch.name.is_none()),
-                },
-                TableCell {
-                    text: note,
-                    style: dim_where(keyswitch.note.is_none()),
-                },
+                TableCell { text: shown_name, style: dim_where(keyswitch.name.is_none()) },
+                TableCell { text: note, style: dim_where(keyswitch.note.is_none()) },
             ],
         }
     }
@@ -187,9 +165,7 @@ impl KeyswitchMapDialog {
     fn table(&self, app: &App) -> Table<'static> {
         Table {
             columns: &COLUMNS,
-            rows: (0..SLOT_COUNT)
-                .map(|slot| self.slot_row(app, slot))
-                .collect(),
+            rows: (0..SLOT_COUNT).map(|slot| self.slot_row(app, slot)).collect(),
             cursor: TableCursor::Cell(Some((self.cursor, self.cell))),
         }
     }
@@ -208,46 +184,29 @@ impl KeyswitchMapDialog {
         let picker_note = self.picker_note?;
         let keyswitch = self.current();
         let title = match &keyswitch.name {
-            None => named(
-                messages::MSG_KEYSWITCH_NOTE_TITLE,
-                &[(fill::SLOT, self.cursor.into())],
-            ),
+            None => named(messages::MSG_KEYSWITCH_NOTE_TITLE, &[(fill::SLOT, self.cursor.into())]),
             Some(name) => named(
                 messages::MSG_KEYSWITCH_NOTE_NAMED_TITLE,
-                &[
-                    (fill::SLOT, self.cursor.into()),
-                    (fill::NAME, name.as_str().into()),
-                ],
+                &[(fill::SLOT, self.cursor.into()), (fill::NAME, name.as_str().into())],
             ),
         };
-        let octave = shown_octave(
-            app.document.setlist(),
-            picker_note.div_euclid(HALF_STEPS_PER_OCTAVE),
-        );
+        let octave =
+            shown_octave(app.document.setlist(), picker_note.div_euclid(HALF_STEPS_PER_OCTAVE));
         let mut lines = vec![Text::styled(&title, Style::BOLD), Text::default()];
-        let keyboard = KeyboardView {
-            rows: one_octave_rows(picker_note.rem_euclid(HALF_STEPS_PER_OCTAVE)),
-        };
+        let keyboard =
+            KeyboardView { rows: one_octave_rows(picker_note.rem_euclid(HALF_STEPS_PER_OCTAVE)) };
         lines.extend(keyboard.draw(width, &mut Map::default()));
         lines.push(Text::default());
         lines.push(Text::plain(&named(
             messages::MSG_KEYSWITCH_PICKED_NOTE,
-            &[(
-                fill::NOTE,
-                Self::note_text(app, Some(picker_note)).as_str().into(),
-            )],
+            &[(fill::NOTE, Self::note_text(app, Some(picker_note)).as_str().into())],
         )));
         lines.push(Text::plain(&named(
             messages::MSG_KEYSWITCH_PICKED_OCTAVE,
             &[(fill::OCTAVE, octave.into())],
         )));
         lines.push(Text::default());
-        lines.extend(
-            Legend {
-                keys: &self.keys(app),
-            }
-            .lines(width),
-        );
+        lines.extend(Legend { keys: &self.keys(app) }.lines(width));
         Some(lines)
     }
 }
@@ -295,11 +254,7 @@ impl Dialog for KeyswitchMapDialog {
 static ROWS: KeyTable<KeyswitchMapDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &Keys::CANCEL,
-            when: always,
-            action: |_, app, _| app.go_back(),
-        },
+        KeyEntry { binding: &Keys::CANCEL, when: always, action: |_, app, _| app.go_back() },
         KeyEntry {
             binding: &Keys::MOVE,
             when: always,

@@ -21,27 +21,15 @@ impl<'a> TableColumn<'a> {
     /// Makes the column wide enough for every value it can show, so that it does not change size as
     /// values change (SP6 in UX_DRAWING.md).
     pub fn fitting(heading: &'a str, values: &[String], picks: bool) -> TableColumn<'a> {
-        let suffix = if picks {
-            cell_width(&picker_suffix())
-        } else {
-            0
-        };
+        let suffix = if picks { cell_width(&picker_suffix()) } else { 0 };
         let widest = values.iter().map(|value| cell_width(value) + suffix).max();
         let width = widest.unwrap_or(0).max(cell_width(heading));
-        TableColumn {
-            heading,
-            width: Some(width),
-            align: Align::Left,
-            picks,
-        }
+        TableColumn { heading, width: Some(width), align: Align::Left, picks }
     }
 }
 
 pub fn widths(columns: &[TableColumn<'_>]) -> Vec<usize> {
-    columns
-        .iter()
-        .map(|column| column.width.unwrap_or(0))
-        .collect()
+    columns.iter().map(|column| column.width.unwrap_or(0)).collect()
 }
 
 pub fn picker_suffix() -> String {
@@ -75,9 +63,7 @@ pub struct Table<'a> {
 
 impl Table<'_> {
     pub fn lines(&self, width: usize) -> Vec<Text> {
-        (0..self.rows.len())
-            .map(|row| self.row_line(row, width))
-            .collect()
+        (0..self.rows.len()).map(|row| self.row_line(row, width)).collect()
     }
 
     pub fn heading_line(&self, width: usize) -> Text {
@@ -94,10 +80,8 @@ impl Table<'_> {
             if column_index == last {
                 headings.push_str(column.heading);
             } else {
-                headings.push_str(&fit(
-                    column.heading,
-                    self.column_width(column_index, width, lead),
-                ));
+                headings
+                    .push_str(&fit(column.heading, self.column_width(column_index, width, lead)));
             }
         }
         line.append(&headings, Style::DIM);
@@ -146,11 +130,8 @@ impl Table<'_> {
 
     fn cell_text(&self, cell: &TableCell, room: usize, column_index: usize) -> Text {
         let picks = self.columns[column_index].picks;
-        let value_room = if picks {
-            room.saturating_sub(cell_width(marks::MSG_PICKER_MARK))
-        } else {
-            room
-        };
+        let value_room =
+            if picks { room.saturating_sub(cell_width(marks::MSG_PICKER_MARK)) } else { room };
         // Starts with empty text so that the mark does not take the value's style.
         let mut text = Text::default();
         let align = self.columns[column_index].align;
@@ -173,18 +154,8 @@ mod tests {
 
     const NOTE_WIDTH: usize = 12;
     const COLUMNS: [TableColumn<'static>; 2] = [
-        TableColumn {
-            heading: "NAME",
-            width: None,
-            align: Align::Left,
-            picks: false,
-        },
-        TableColumn {
-            heading: "NOTE",
-            width: Some(NOTE_WIDTH),
-            align: Align::Left,
-            picks: true,
-        },
+        TableColumn { heading: "NAME", width: None, align: Align::Left, picks: false },
+        TableColumn { heading: "NOTE", width: Some(NOTE_WIDTH), align: Align::Left, picks: true },
     ];
 
     fn row(lead: &str, name: &str, note: &str) -> TableRow {
@@ -192,14 +163,8 @@ mod tests {
             lead: lead.to_string(),
             lead_style: Style::PLAIN,
             cells: vec![
-                TableCell {
-                    text: name.to_string(),
-                    style: Style::PLAIN,
-                },
-                TableCell {
-                    text: note.to_string(),
-                    style: Style::DIM,
-                },
+                TableCell { text: name.to_string(), style: Style::PLAIN },
+                TableCell { text: note.to_string(), style: Style::DIM },
             ],
         }
     }
@@ -208,11 +173,7 @@ mod tests {
     fn a_tables_rows_keep_their_width_wherever_the_cursor_is() {
         let width = 40;
         let rows = vec![row(" 0  ", "Legato", "C0"), row(" 1  ", "Staccato", "C#0")];
-        let on_name = Table {
-            columns: &COLUMNS,
-            rows,
-            cursor: TableCursor::Cell(Some((0, 0))),
-        };
+        let on_name = Table { columns: &COLUMNS, rows, cursor: TableCursor::Cell(Some((0, 0))) };
         let lines = on_name.lines(width);
         assert_eq!(lines[0].cell_len(), lines[1].cell_len());
         assert_eq!(lines[0].cell_len(), width);
@@ -233,10 +194,7 @@ mod tests {
             TableColumn::fitting(narrow, &values, picks),
             TableColumn::fitting(heading, &[narrow.to_string()], does_not_pick),
         ];
-        let expected = [
-            cell_width(wide) + cell_width(&picker_suffix()),
-            cell_width(heading),
-        ];
+        let expected = [cell_width(wide) + cell_width(&picker_suffix()), cell_width(heading)];
         assert_eq!(widths(&columns), expected);
     }
 }

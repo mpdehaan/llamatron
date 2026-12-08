@@ -86,11 +86,7 @@ fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
     engine.set_instrument(instrument, patch);
     for (seconds, note) in notes {
         let pitch = *note as f64;
-        let struck = Struck {
-            instrument,
-            pitch,
-            velocity: VELOCITY,
-        };
+        let struck = Struck { instrument, pitch, velocity: VELOCITY };
         engine.schedule(Event {
             sample: (seconds * RATE) as i64,
             order: 0,
@@ -101,14 +97,8 @@ fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
             hit: hits.hit(&struck, RATE),
         });
     }
-    let mut heard = Heard {
-        left: vec![0.0; FRAMES * CHUNKS],
-        right: vec![0.0; FRAMES * CHUNKS],
-    };
-    let chunks = heard
-        .left
-        .chunks_mut(FRAMES)
-        .zip(heard.right.chunks_mut(FRAMES));
+    let mut heard = Heard { left: vec![0.0; FRAMES * CHUNKS], right: vec![0.0; FRAMES * CHUNKS] };
+    let chunks = heard.left.chunks_mut(FRAMES).zip(heard.right.chunks_mut(FRAMES));
     for (place, (left, right)) in chunks.enumerate() {
         engine.render((place * FRAMES) as i64, left, right);
     }
@@ -117,11 +107,7 @@ fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
 
 /// The kick twice and then the snare, which stops the kick where the two are of one choke group.
 fn kick_kick_snare(sound: &Data) -> Heard {
-    let notes = [
-        (FIRST, GmDrum::KICK),
-        (SECOND, GmDrum::KICK),
-        (THIRD, GmDrum::SNARE),
-    ];
+    let notes = [(FIRST, GmDrum::KICK), (SECOND, GmDrum::KICK), (THIRD, GmDrum::SNARE)];
     heard(sound, &notes)
 }
 
@@ -228,10 +214,7 @@ fn a_closed_hat_stops_an_open_one_and_leaves_the_kick() {
 /// How bright a played sound is: the power of its change from sample to sample against its own power, which a low-pass
 /// filter lowers.
 fn brightness(samples: &[f32]) -> f64 {
-    let power: f64 = samples
-        .iter()
-        .map(|sample| f64::from(sample * sample))
-        .sum();
+    let power: f64 = samples.iter().map(|sample| f64::from(sample * sample)).sum();
     let neighbors = 2;
     let change: f64 = samples
         .windows(neighbors)
@@ -248,10 +231,8 @@ fn drums_of(engine: &str, filter: Option<&str>) -> Data {
     let dark_cutoff = 300;
     let mut pairs = vec![(spec::ENGINE, Data::text(engine))];
     if let Some(kind) = filter {
-        let filtered = settings(&[
-            (spec::TYPE, Data::text(kind)),
-            (spec::CUTOFF, Data::Whole(dark_cutoff)),
-        ]);
+        let filtered =
+            settings(&[(spec::TYPE, Data::text(kind)), (spec::CUTOFF, Data::Whole(dark_cutoff))]);
         pairs.push((spec::FILTER, filtered));
     }
     settings(&pairs)
@@ -263,10 +244,7 @@ fn drums_of(engine: &str, filter: Option<&str>) -> Data {
 fn a_kits_and_a_drums_filter_darken_their_hits() {
     for engine in [spec::KIT, spec::DRUM] {
         let open = heard(&drums_of(engine, None), &[(FIRST, GmDrum::SNARE)]);
-        let filtered = heard(
-            &drums_of(engine, Some(spec::LADDER)),
-            &[(FIRST, GmDrum::SNARE)],
-        );
+        let filtered = heard(&drums_of(engine, Some(spec::LADDER)), &[(FIRST, GmDrum::SNARE)]);
         assert!(loudest(&open.left) > SILENT, "{engine} sounds");
         let (bright, dark) = (brightness(&open.left), brightness(&filtered.left));
         let darker = 0.5;
@@ -290,18 +268,12 @@ fn a_drums_first_envelope_cuts_its_hit_short() {
     let plain = drums_of(spec::DRUM, None);
     let enveloped = [
         (spec::ENGINE, Data::text(spec::DRUM)),
-        (
-            spec::ENVELOPES,
-            Data::List(vec![envelope, none.clone(), none]),
-        ),
+        (spec::ENVELOPES, Data::List(vec![envelope, none.clone(), none])),
     ];
     let whole = heard(&plain, &[(FIRST, GmDrum::KICK)]);
     let cut = heard(&settings(&enveloped), &[(FIRST, GmDrum::KICK)]);
     let tail = (SECOND * RATE) as usize;
-    assert!(
-        loudest(&whole.left[tail..]) > SILENT,
-        "the hit rings on its own"
-    );
+    assert!(loudest(&whole.left[tail..]) > SILENT, "the hit rings on its own");
     assert!(loudest(&cut.left[tail..]) < loudest(&whole.left[tail..]) / 2.0);
 }
 
@@ -311,27 +283,15 @@ fn a_drums_first_envelope_cuts_its_hit_short() {
 #[test]
 fn a_kits_amp_colors_the_whole_kit_at_once() {
     let driven_amp = settings(&[(spec::TYPE, Data::text(spec::TRANSISTOR))]);
-    let driven = settings(&[
-        (spec::ENGINE, Data::text(spec::KIT)),
-        (spec::AMP, driven_amp),
-    ]);
+    let driven = settings(&[(spec::ENGINE, Data::text(spec::KIT)), (spec::AMP, driven_amp)]);
     let kick = [(FIRST, GmDrum::KICK)];
     let snare = [(FIRST, GmDrum::SNARE)];
     let both = [(FIRST, GmDrum::KICK), (FIRST, GmDrum::SNARE)];
     let apart_added = |sound: &Data| {
         let (one, other) = (heard(sound, &kick), heard(sound, &snare));
-        let added: Vec<f32> = one
-            .left
-            .iter()
-            .zip(&other.left)
-            .map(|(a, b)| a + b)
-            .collect();
+        let added: Vec<f32> = one.left.iter().zip(&other.left).map(|(a, b)| a + b).collect();
         let together = heard(sound, &both);
-        let difference: Vec<f32> = added
-            .iter()
-            .zip(&together.left)
-            .map(|(a, b)| a - b)
-            .collect();
+        let difference: Vec<f32> = added.iter().zip(&together.left).map(|(a, b)| a - b).collect();
         loudest(&difference)
     };
     let clean_difference = apart_added(&a_kit());

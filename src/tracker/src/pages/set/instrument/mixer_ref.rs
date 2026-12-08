@@ -38,11 +38,9 @@ impl MixerRef {
     pub(in crate::pages::set) fn stored(self, app: &App) -> Option<Data> {
         let song = app.document.song();
         match self {
-            MixerRef::Submixer(index) => song
-                .mixers()
-                .and_then(Data::as_list)
-                .and_then(|mixers| mixers.get(index))
-                .cloned(),
+            MixerRef::Submixer(index) => {
+                song.mixers().and_then(Data::as_list).and_then(|mixers| mixers.get(index)).cloned()
+            }
             MixerRef::Master => song.master().cloned(),
         }
     }

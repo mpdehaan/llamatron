@@ -50,11 +50,7 @@ type SceneTrack = (i64, String);
 /// last round made.
 #[derive(Clone)]
 pub(crate) enum Guess {
-    Solo {
-        start: Values,
-        draws: Option<Box<DrawPlay>>,
-        chooser: Rc<RefCell<MersenneTwister>>,
-    },
+    Solo { start: Values, draws: Option<Box<DrawPlay>>, chooser: Rc<RefCell<MersenneTwister>> },
     Trial(Rc<Timeline>),
 }
 
@@ -112,37 +108,25 @@ impl DrawCache {
 
     /// A track's clip in a scene played to count what it draws, where played.
     pub(crate) fn counting_run(&self, scene: i64, track: &str) -> Option<CountingRun> {
-        self.counted
-            .borrow()
-            .get(&(scene, track.to_string()))
-            .cloned()
+        self.counted.borrow().get(&(scene, track.to_string())).cloned()
     }
 
     pub(crate) fn cache_counting_run(&self, scene: i64, track: &str, counted: CountingRun) {
-        self.counted
-            .borrow_mut()
-            .insert((scene, track.to_string()), counted);
+        self.counted.borrow_mut().insert((scene, track.to_string()), counted);
     }
 
     /// Evict every clip of a scene played to count what it draws, for a round of deciding it to play them again.
     pub(crate) fn evict_counting_runs(&self, scene: i64) {
-        self.counted
-            .borrow_mut()
-            .retain(|(cached_scene, _), _| *cached_scene != scene);
+        self.counted.borrow_mut().retain(|(cached_scene, _), _| *cached_scene != scene);
     }
 
     /// How long a track's clip that the draws can cut short lasts in a scene, where decided.
     pub(crate) fn decided_length(&self, scene: i64, track: &str) -> Option<Rational> {
-        self.decided
-            .borrow()
-            .get(&(scene, track.to_string()))
-            .copied()
+        self.decided.borrow().get(&(scene, track.to_string())).copied()
     }
 
     pub(crate) fn cache_decided_length(&self, scene: i64, track: &str, length: Rational) {
-        self.decided
-            .borrow_mut()
-            .insert((scene, track.to_string()), length);
+        self.decided.borrow_mut().insert((scene, track.to_string()), length);
     }
 
     /// Whether a scene is being settled, its clips reading a guess of the draws.
@@ -192,16 +176,11 @@ pub(crate) struct ClipCache {
 impl ClipCache {
     /// A track's finished clip in a scene, where played.
     pub(crate) fn clip(&self, scene: i64, track: &str) -> Option<Rc<Clip>> {
-        self.clips
-            .borrow()
-            .get(&(scene, track.to_string()))
-            .cloned()
+        self.clips.borrow().get(&(scene, track.to_string())).cloned()
     }
 
     pub(crate) fn cache_clip(&self, scene: i64, track: &str, clip: Rc<Clip>) {
-        self.clips
-            .borrow_mut()
-            .insert((scene, track.to_string()), clip);
+        self.clips.borrow_mut().insert((scene, track.to_string()), clip);
     }
 
     /// The state a generator left a track's clip in, in a scene, where it left one.
@@ -217,38 +196,26 @@ impl ClipCache {
 
     pub(crate) fn cache_end_state(&self, generator: GeneratorOfClip<'_>, state: EndState) {
         let GeneratorOfClip { scene, track, key } = generator;
-        self.end_states
-            .borrow_mut()
-            .insert((scene, track.to_string(), key), state);
+        self.end_states.borrow_mut().insert((scene, track.to_string(), key), state);
     }
 
     /// What a Hocket, by its name, deals out in a scene, where worked out.
     pub(crate) fn hocket_parts(&self, scene: i64, hocket: &str) -> Option<HocketParts> {
-        self.dealt
-            .borrow()
-            .get(&(scene, hocket.to_string()))
-            .cloned()
+        self.dealt.borrow().get(&(scene, hocket.to_string())).cloned()
     }
 
     pub(crate) fn cache_hocket_parts(&self, scene: i64, hocket: &str, dealt: HocketParts) {
-        self.dealt
-            .borrow_mut()
-            .insert((scene, hocket.to_string()), dealt);
+        self.dealt.borrow_mut().insert((scene, hocket.to_string()), dealt);
     }
 
     /// How many chords a track's finished clip holds in a scene, none where it has not finished one.
     pub(crate) fn chord_count(&self, scene: i64, track: &str) -> i64 {
         let counts = self.chord_counts.borrow();
-        counts
-            .get(&(scene, track.to_string()))
-            .copied()
-            .unwrap_or(0)
+        counts.get(&(scene, track.to_string())).copied().unwrap_or(0)
     }
 
     pub(crate) fn cache_chord_count(&self, scene: i64, track: &str, count: i64) {
-        self.chord_counts
-            .borrow_mut()
-            .insert((scene, track.to_string()), count);
+        self.chord_counts.borrow_mut().insert((scene, track.to_string()), count);
     }
 
     /// The chain a track's clip runs its notes through in a scene, where worked out.

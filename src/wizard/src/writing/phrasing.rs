@@ -18,9 +18,7 @@ pub fn tune_phrasing() -> Option<GeneratorSettings> {
     let mut phrasing = GeneratorSettings::of_kind(PHRASING)?;
     phrasing.set_line_bars(Some(TUNE_LINE_BARS)).ok()?;
     phrasing.set_breath(Some(Breath::Quick)).ok()?;
-    phrasing
-        .set_rise_and_fall(Some(RiseAndFall::ALittle))
-        .ok()?;
+    phrasing.set_rise_and_fall(Some(RiseAndFall::ALittle)).ok()?;
     phrasing.set_note_join(Some(NoteJoin::AsWritten)).ok()?;
     Some(phrasing)
 }

@@ -51,10 +51,7 @@ impl InstrumentEditor {
         let uses_this = |name: &&str| {
             *name != self.label() && song.instrument_owner(name) == Some(self.label())
         };
-        song.track_names()
-            .into_iter()
-            .find(uses_this)
-            .map(str::to_string)
+        song.track_names().into_iter().find(uses_this).map(str::to_string)
     }
 
     pub(super) fn kind(instrument: &Instrument) -> String {

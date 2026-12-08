@@ -16,11 +16,7 @@ pub struct Figure {
 }
 
 const fn figure(rhythm: &'static [(usize, usize)], rungs: &'static [i64], long: usize) -> Figure {
-    Figure {
-        rhythm,
-        rungs,
-        long,
-    }
+    Figure { rhythm, rungs, long }
 }
 
 /// Openers start a line, rising or holding, and end on a long 3, 5, 6 or upper home note, never the home note.
@@ -38,19 +34,11 @@ pub const OPENER_WEIGHTS: [f64; 7] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.5];
 /// Middles go on: back and forth, short notes; the departure line states one twice.
 pub const MIDDLES: [Figure; 6] = [
     figure(&[(0, 2), (2, 2), (4, 2), (6, 2)], &[3, 2, 3, 2], 3),
-    figure(
-        &[(0, 2), (2, 2), (4, 1), (5, 1), (6, 2)],
-        &[3, 2, 4, 3, 2],
-        4,
-    ),
+    figure(&[(0, 2), (2, 2), (4, 1), (5, 1), (6, 2)], &[3, 2, 4, 3, 2], 4),
     figure(&[(1, 1), (2, 1), (3, 1), (4, 4)], &[0, -1, 0, 1], 3),
     figure(&[(0, 3), (3, 3), (6, 2)], &[4, 3, 4], 0),
     figure(&[(1, 1), (2, 2), (4, 2), (6, 2)], &[4, 3, 2, 1], 3),
-    figure(
-        &[(0, 1), (1, 1), (2, 2), (4, 2), (6, 2)],
-        &[1, 2, 3, 2, 1],
-        4,
-    ),
+    figure(&[(0, 1), (1, 1), (2, 2), (4, 2), (6, 2)], &[1, 2, 3, 2, 1], 4),
 ];
 /// Open closers end the second bar of a line that goes on: long on 2 or 5, or on 3 as a softer open.
 pub const OPEN_CLOSERS: [Figure; 4] = [

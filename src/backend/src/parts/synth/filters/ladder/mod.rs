@@ -24,11 +24,8 @@ const DB_A_POLE: f64 = 6.0;
 /// The slope of all four poles, in decibels an octave.
 const FULL_SLOPE_DB: f64 = 24.0;
 
-pub(crate) static RULES: FilterRules = FilterRules {
-    modes: &[FilterMode::Low],
-    push: 1.0,
-    own_settings,
-};
+pub(crate) static RULES: FilterRules =
+    FilterRules { modes: &[FilterMode::Low], push: 1.0, own_settings };
 
 /// The Slope sets how many of its poles it runs, 6 dB a pole; and only the Ladder gives back the bass its Resonance
 /// thins.
@@ -54,15 +51,7 @@ const SLOPES: [&str; 4] = ["6", "12", "18", "24"];
 pub static LADDER: Part = Part {
     name: spec::LADDER,
     shown_name: texts::MSG_LADDER_NAME,
-    settings: &[
-        &CUTOFF,
-        &RESONANCE,
-        &SLOPE,
-        &ENV_AMOUNT,
-        &KEY_TRACK,
-        &DRIVE,
-        &BASS_COMPENSATION,
-    ],
+    settings: &[&CUTOFF, &RESONANCE, &SLOPE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE, &BASS_COMPENSATION],
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],

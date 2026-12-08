@@ -32,9 +32,7 @@ pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<Stri
         .filter_map(|(name, held)| Some((name, held.played_device()?)))
         .collect();
     if !outputs.fluidsynth_installed
-        && played
-            .iter()
-            .any(|(_, device)| *device == FLUIDSYNTH_DEVICE)
+        && played.iter().any(|(_, device)| *device == FLUIDSYNTH_DEVICE)
     {
         lines.push(errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string());
     }
@@ -43,10 +41,7 @@ pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<Stri
         if *device != FLUIDSYNTH_DEVICE && !is_connected {
             lines.push(named(
                 errors::ERR_DEVICE_WILL_NOT_SOUND,
-                &[
-                    (fill::INSTRUMENT, (*name).into()),
-                    (fill::DEVICE, (*device).into()),
-                ],
+                &[(fill::INSTRUMENT, (*name).into()), (fill::DEVICE, (*device).into())],
             ));
         }
     }
@@ -55,16 +50,11 @@ pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<Stri
 
 /// Tell in a dialog which of the open set's instruments will not sound here, if any.
 pub fn warn_of_silent_instruments(app: &mut App) {
-    let outputs = Outputs {
-        fluidsynth_installed: app.fluidsynth_installed,
-        connected: device_port_names(),
-    };
+    let outputs =
+        Outputs { fluidsynth_installed: app.fluidsynth_installed, connected: device_port_names() };
     let lines = silent_instrument_lines(app.document.setlist(), &outputs);
     if !lines.is_empty() {
-        app.show_dialog(Box::new(MessageDialog::new(
-            errors::ERR_SILENT_INSTRUMENTS_TITLE,
-            lines,
-        )));
+        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_SILENT_INSTRUMENTS_TITLE, lines)));
     }
 }
 
@@ -78,10 +68,8 @@ mod tests {
     fn only_instruments_that_cannot_sound_are_told() {
         let setlist = read_set("pages/silent_instruments.yml");
         let connected = vec!["a connected port".to_string()];
-        let without_fluidsynth = Outputs {
-            fluidsynth_installed: false,
-            connected: connected.clone(),
-        };
+        let without_fluidsynth =
+            Outputs { fluidsynth_installed: false, connected: connected.clone() };
         let lines = silent_instrument_lines(&setlist, &without_fluidsynth);
         let missing = named(
             errors::ERR_DEVICE_WILL_NOT_SOUND,
@@ -90,14 +78,8 @@ mod tests {
                 (fill::DEVICE, "another computer's port".into()),
             ],
         );
-        assert_eq!(
-            lines,
-            vec![errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string(), missing]
-        );
-        let with_fluidsynth = Outputs {
-            fluidsynth_installed: true,
-            connected,
-        };
+        assert_eq!(lines, vec![errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string(), missing]);
+        let with_fluidsynth = Outputs { fluidsynth_installed: true, connected };
         let told = silent_instrument_lines(&setlist, &with_fluidsynth);
         assert_eq!(told.len(), 1);
     }

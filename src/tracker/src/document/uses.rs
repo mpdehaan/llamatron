@@ -14,10 +14,7 @@ use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
 
 fn is_generator_section(section: &str) -> bool {
-    section == Section::CHAINS
-        || GENERATOR_REGISTRY
-            .iter()
-            .any(|entry| entry.section == section)
+    section == Section::CHAINS || GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
 }
 
 /// Whether a song names an item of a section: the scale it plays in, or the groove it plays with.
@@ -59,15 +56,10 @@ fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
 }
 
 pub fn scene_label(number: usize, scene: &Scene) -> String {
-    let scene_name = scene
-        .name()
-        .unwrap_or_else(|| names::MSG_DOCUMENT_UNNAMED_SCENE.to_string());
+    let scene_name = scene.name().unwrap_or_else(|| names::MSG_DOCUMENT_UNNAMED_SCENE.to_string());
     named(
         messages::MSG_USE_SCENE,
-        &[
-            (fill::NUMBER, number.into()),
-            (fill::NAME, scene_name.as_str().into()),
-        ],
+        &[(fill::NUMBER, number.into()), (fill::NAME, scene_name.as_str().into())],
     )
 }
 
@@ -75,11 +67,7 @@ pub fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String>
     setlist
         .song_names()
         .into_iter()
-        .filter(|song| {
-            setlist
-                .song(song)
-                .is_some_and(|song| song_mentions(song, section, name))
-        })
+        .filter(|song| setlist.song(song).is_some_and(|song| song_mentions(song, section, name)))
         .map(str::to_string)
         .collect()
 }
@@ -148,20 +136,13 @@ pub fn clip_slots_naming<'a>(
 }
 
 pub fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
-    let Some(entry) = GENERATOR_REGISTRY
-        .iter()
-        .find(|entry| entry.section == section)
-    else {
+    let Some(entry) = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section) else {
         return Vec::new();
     };
     let mut found = Vec::new();
     for (chain_name, item) in setlist.items(Section::CHAINS) {
         if let Item::Chain(chain) = item {
-            if chain
-                .steps()
-                .iter()
-                .any(|(kind, step)| kind == entry.name && step == name)
-            {
+            if chain.steps().iter().any(|(kind, step)| kind == entry.name && step == name) {
                 found.push(chain_name.clone());
             }
         }
@@ -172,10 +153,7 @@ pub fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String
 pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     let mut uses = Vec::new();
     for song in songs_naming(setlist, section, name) {
-        uses.push(named(
-            messages::MSG_USE_SONG,
-            &[(fill::NAME, song.as_str().into())],
-        ));
+        uses.push(named(messages::MSG_USE_SONG, &[(fill::NAME, song.as_str().into())]));
     }
     for (song, number, scene) in scenes_naming(setlist, section, name) {
         uses.push(named(
@@ -189,10 +167,7 @@ pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     for (song, track) in tracks_naming(setlist, section, name) {
         uses.push(named(
             messages::MSG_USE_SONG_TRACK,
-            &[
-                (fill::SONG, song.as_str().into()),
-                (fill::TRACK, track.as_str().into()),
-            ],
+            &[(fill::SONG, song.as_str().into()), (fill::TRACK, track.as_str().into())],
         ));
     }
     for (song, number, scene, track) in clip_slots_naming(setlist, section, name) {
@@ -207,19 +182,13 @@ pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
         ));
     }
     for chain in chains_naming(setlist, section, name) {
-        uses.push(named(
-            messages::MSG_USE_CHAIN,
-            &[(fill::NAME, chain.as_str().into())],
-        ));
+        uses.push(named(messages::MSG_USE_CHAIN, &[(fill::NAME, chain.as_str().into())]));
     }
     uses
 }
 
 pub fn counted(count: usize, words: &[&str]) -> String {
-    named(
-        if count == 1 { words[0] } else { words[1] },
-        &[(fill::COUNT, count.into())],
-    )
+    named(if count == 1 { words[0] } else { words[1] }, &[(fill::COUNT, count.into())])
 }
 
 pub fn join_in_sentence(parts: &[String]) -> String {

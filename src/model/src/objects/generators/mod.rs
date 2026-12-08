@@ -60,21 +60,12 @@ pub const DEFAULT_VOICING_HIGHEST_OCTAVE: i64 = 6;
 fn checked_voicing_range(data: &Data) -> Result<(), InvalidValue> {
     let octave =
         |name: &str, default: i64| data.get(name).and_then(Data::as_i64).unwrap_or(default);
-    let lowest = octave(
-        file_format::TrackSetting::LOWEST_OCTAVE,
-        DEFAULT_VOICING_LOWEST_OCTAVE,
-    );
-    let highest = octave(
-        file_format::TrackSetting::HIGHEST_OCTAVE,
-        DEFAULT_VOICING_HIGHEST_OCTAVE,
-    );
+    let lowest = octave(file_format::TrackSetting::LOWEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE);
+    let highest = octave(file_format::TrackSetting::HIGHEST_OCTAVE, DEFAULT_VOICING_HIGHEST_OCTAVE);
     if lowest > highest {
         return Err(InvalidValue::new(named(
             errors::ERR_VOICE_LEADING_RANGE,
-            &[
-                (spec::LOWEST, lowest.into()),
-                (spec::HIGHEST, highest.into()),
-            ],
+            &[(spec::LOWEST, lowest.into()), (spec::HIGHEST, highest.into())],
         )));
     }
     Ok(())
@@ -93,11 +84,7 @@ impl GeneratorSettings {
         table: &'static [Setting],
         data: &Data,
     ) -> Result<GeneratorSettings, InvalidValue> {
-        let data = if data.is_null() {
-            Data::Map(Vec::new())
-        } else {
-            data.clone()
-        };
+        let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(
                 errors::ERR_NOT_SETTINGS,
@@ -106,10 +93,7 @@ impl GeneratorSettings {
         }
         let data = passed_over(&data, &|name| in_table(table, name));
         for (key, value) in data.as_map().unwrap_or(&[]) {
-            if let Some(setting) = table
-                .iter()
-                .find(|setting| Some(setting.name) == key.as_str())
-            {
+            if let Some(setting) = table.iter().find(|setting| Some(setting.name) == key.as_str()) {
                 check(setting, value, None)?;
             }
         }
@@ -121,10 +105,7 @@ impl GeneratorSettings {
 
     /// A generator's settings from data its holder has read and checked already, such as a built-in generator's.
     pub(crate) fn of_checked(table: &'static [Setting], data: &Data) -> GeneratorSettings {
-        GeneratorSettings {
-            table,
-            data: data.clone(),
-        }
+        GeneratorSettings { table, data: data.clone() }
     }
 
     fn stored_value(&self, name: &str) -> Option<&Data> {
@@ -186,19 +167,15 @@ impl GeneratorSettings {
 
     /// A setting's value as text, where the generator writes one.
     fn written_text(&self, name: &str) -> Option<String> {
-        self.data
-            .get(name)
-            .filter(|value| !value.is_null())
-            .map(Data::as_written)
+        self.data.get(name).filter(|value| !value.is_null()).map(Data::as_written)
     }
 
     /// Stores a setting's value after the setting's own check, at its place where the generator writes it and at the
     /// end where it does not, or takes it out with None.
     fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        if let (Some(value), Some(setting)) = (
-            &value,
-            self.table.iter().find(|setting| setting.name == name),
-        ) {
+        if let (Some(value), Some(setting)) =
+            (&value, self.table.iter().find(|setting| setting.name == name))
+        {
             check(setting, value, None)?;
         }
         self.set_written(name, value);
@@ -225,8 +202,7 @@ impl GeneratorSettings {
             .collect();
         let pairs = self.data.as_map().unwrap_or(&[]);
         let is_written = |(name, _): &&(Data, Data)| {
-            name.as_str()
-                .is_none_or(|name| !left_out.iter().any(|out| out == name))
+            name.as_str().is_none_or(|name| !left_out.iter().any(|out| out == name))
         };
         Data::Map(pairs.iter().filter(is_written).cloned().collect())
     }

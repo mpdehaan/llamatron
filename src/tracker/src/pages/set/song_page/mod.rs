@@ -34,10 +34,7 @@ impl Named for SongPage {
 
 impl Identity for SongPage {
     fn crumbs(&self, app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::SONGS.to_string(),
-            app.document.current_song_name().to_string(),
-        ]
+        vec![labels::Crumb::SONGS.to_string(), app.document.current_song_name().to_string()]
     }
 
     fn caption(&self, app: &App) -> Option<String> {
@@ -84,15 +81,10 @@ impl SettingsPage for SongPage {
         };
         let descriptive = ColumnLayout {
             heading: None,
-            fields: vec![
-                FieldLayout::new(SongField::Genre),
-                FieldLayout::new(SongField::Subgenre),
-            ],
+            fields: vec![FieldLayout::new(SongField::Genre), FieldLayout::new(SongField::Subgenre)],
         };
-        let song = TabLayout::Columns {
-            label: labels::MSG_SONG_TAB,
-            columns: vec![musical, descriptive],
-        };
+        let song =
+            TabLayout::Columns { label: labels::MSG_SONG_TAB, columns: vec![musical, descriptive] };
         let export_button = ButtonLayout {
             face: field::Field::button(
                 labels::PageName::EXPORT,

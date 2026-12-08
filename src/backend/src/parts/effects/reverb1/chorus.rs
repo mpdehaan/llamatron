@@ -10,10 +10,8 @@ use super::settings::Settings;
 const VOICES: usize = 4;
 /// Where each voice stands, in samples after the pre-delay, and how long its swing takes.
 const PLACES: [[usize; VOICES]; HALVES] = [[211, 337, 463, 619], [241, 307, 499, 571]];
-const PERIODS: [[i32; VOICES]; HALVES] = [
-    [31_013, 41_017, 53_003, 67_003],
-    [33_013, 43_013, 49_003, 71_011],
-];
+const PERIODS: [[i32; VOICES]; HALVES] =
+    [[31_013, 41_017, 53_003, 67_003], [33_013, 43_013, 49_003, 71_011]];
 /// How far a voice swings at the most depth, in thirty-seconds of a sample.
 const MOST_SWING: f64 = 5_120.0;
 const SWING_SAMPLES: usize = 162;

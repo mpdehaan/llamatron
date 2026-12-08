@@ -43,12 +43,10 @@ impl OctaveLimit {
         match self.setting {
             GeneratorField::VoicingLowestOctave => (
                 lowest,
-                self.other_limit(written, GeneratorField::VoicingHighestOctave)
-                    .unwrap_or(highest),
+                self.other_limit(written, GeneratorField::VoicingHighestOctave).unwrap_or(highest),
             ),
             GeneratorField::VoicingHighestOctave => (
-                self.other_limit(written, GeneratorField::VoicingLowestOctave)
-                    .unwrap_or(lowest),
+                self.other_limit(written, GeneratorField::VoicingLowestOctave).unwrap_or(lowest),
                 highest,
             ),
             _ => (lowest, highest),

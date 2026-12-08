@@ -31,8 +31,6 @@ impl View for GuitarBarView {
         _kind: &'static str,
         generator_ref: GeneratorRef,
     ) -> Option<Box<dyn Page>> {
-        Some(Box::new(OneRowEditor::new(GuitarBarEditor {
-            generator_ref,
-        })))
+        Some(Box::new(OneRowEditor::new(GuitarBarEditor { generator_ref })))
     }
 }

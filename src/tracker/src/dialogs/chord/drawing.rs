@@ -70,9 +70,7 @@ impl ChordDialog {
         match list {
             QUALITY_LIST => self.options.quality_names[index].clone(),
             INVERSION_LIST => self.options.inversions[index]
-                .map_or(marks::MSG_NONE_SHOWN.to_string(), |inversion| {
-                    inversion.to_string()
-                }),
+                .map_or(marks::MSG_NONE_SHOWN.to_string(), |inversion| inversion.to_string()),
             DOUBLE_LIST => self.doublings[index]
                 .as_deref()
                 .map_or(marks::MSG_NONE_SHOWN.to_string(), |doubling| {
@@ -136,14 +134,7 @@ impl ChordDialog {
                 &format!("{}{heading}", " ".repeat(cell_width(cursor_mark(false)))),
                 LIST_WIDTHS[*list],
             );
-            line.append(
-                &text,
-                if *list == self.list {
-                    Style::BOLD
-                } else {
-                    Style::DIM
-                },
-            );
+            line.append(&text, if *list == self.list { Style::BOLD } else { Style::DIM });
             if index < self.lists.len() - 1 {
                 line.append(&" ".repeat(LIST_GAP), Style::PLAIN);
             }
@@ -164,34 +155,20 @@ impl ChordDialog {
         let most = self
             .lists
             .iter()
-            .map(|list| {
-                Legend {
-                    keys: &self.list_keys(*list),
-                }
-                .lines(width)
-                .len()
-            })
+            .map(|list| Legend { keys: &self.list_keys(*list) }.lines(width).len())
             .max()
             .unwrap_or(0);
-        pad_to_height(
-            Legend {
-                keys: &self.list_keys(self.list),
-            }
-            .lines(width),
-            most,
-        )
+        pad_to_height(Legend { keys: &self.list_keys(self.list) }.lines(width), most)
     }
 
     pub(super) fn preferred_width(&self) -> usize {
         self.lists
             .iter()
             .map(|list| {
-                Legend {
-                    keys: &self.list_keys(*list),
-                }
-                .lines(UNLIMITED_WIDTH)
-                .first()
-                .map_or(0, Text::cell_len)
+                Legend { keys: &self.list_keys(*list) }
+                    .lines(UNLIMITED_WIDTH)
+                    .first()
+                    .map_or(0, Text::cell_len)
             })
             .max()
             .unwrap_or(0)
@@ -232,11 +209,8 @@ impl ChordDialog {
     }
 
     pub(super) fn lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let columns: Vec<Vec<Text>> = self
-            .lists
-            .iter()
-            .map(|list| self.list_lines(*list))
-            .collect();
+        let columns: Vec<Vec<Text>> =
+            self.lists.iter().map(|list| self.list_lines(*list)).collect();
         let mut lines = vec![self.heading_line()];
         for row in 0..VISIBLE_ROWS {
             let mut line = Text::default();
@@ -266,22 +240,14 @@ impl ChordDialog {
         for (index, kind) in kinds.iter().enumerate() {
             let here = index == self.flyout_row;
             let mut line = cursor_text(here);
-            line.append(
-                &scale_type_name(kind),
-                if here { Style::BOLD } else { Style::PLAIN },
-            );
+            line.append(&scale_type_name(kind), if here { Style::BOLD } else { Style::PLAIN });
             lines.push(line);
         }
         // Keeps the sentences level with those of the dialog under the flyout.
         let mut lines = pad_to_height(lines, VISIBLE_ROWS + LINES_AROUND_LISTS);
         lines.extend(self.sentence_lines(app, width));
         lines.push(Text::default());
-        lines.extend(
-            Legend {
-                keys: &self.keys(app),
-            }
-            .lines(width),
-        );
+        lines.extend(Legend { keys: &self.keys(app) }.lines(width));
         Some(lines)
     }
 }

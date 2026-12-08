@@ -23,11 +23,7 @@ pub struct SwitchedSlots {
 impl SwitchedSlots {
     /// The same slots a time later, for a pass that starts there.
     pub fn moved_by(&self, time: Rational) -> SwitchedSlots {
-        SwitchedSlots {
-            start: self.start + time,
-            end: self.end + time,
-            slots: self.slots.clone(),
-        }
+        SwitchedSlots { start: self.start + time, end: self.end + time, slots: self.slots.clone() }
     }
 }
 

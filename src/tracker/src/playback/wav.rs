@@ -65,10 +65,7 @@ const RATE_BYTES: usize = 4;
 
 /// Where FluidSynth's program is: the Mac's own Homebrew's, else wherever PATH finds it.
 pub fn fluidsynth_path() -> Option<PathBuf> {
-    if let Some(found) = HOMEBREW_FLUIDSYNTHS
-        .iter()
-        .map(PathBuf::from)
-        .find(|path| path.is_file())
+    if let Some(found) = HOMEBREW_FLUIDSYNTHS.iter().map(PathBuf::from).find(|path| path.is_file())
     {
         return Some(found);
     }
@@ -131,11 +128,8 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
             built_in.push((spec, timed));
         }
     }
-    let (through_fluidsynth, _) = what_sounds(
-        !on_fluidsynth.is_empty(),
-        !built_in.is_empty(),
-        fluidsynth_installed(),
-    )?;
+    let (through_fluidsynth, _) =
+        what_sounds(!on_fluidsynth.is_empty(), !built_in.is_empty(), fluidsynth_installed())?;
     // The FluidSynth tracks take the channels, submixers and effects that playing the song gives them.
     let routes = routes(document);
     let fluid = if through_fluidsynth {
@@ -168,12 +162,7 @@ pub(crate) fn end_tail_gently(samples: &mut Vec<f64>, rate: u32, song_seconds: f
     let song_end = (song_seconds * f64::from(rate)).round() as usize * STEREO;
     let tail = (TAIL_SECONDS * f64::from(rate)) as usize * STEREO;
     let last_heard = samples.len().min(song_end + tail);
-    for (place, sample) in samples
-        .iter_mut()
-        .enumerate()
-        .take(last_heard)
-        .skip(song_end)
-    {
+    for (place, sample) in samples.iter_mut().enumerate().take(last_heard).skip(song_end) {
         let gone = (place - song_end) as f64 / tail as f64;
         *sample *= 0.5 * (1.0 + (std::f64::consts::PI * gone).cos());
     }
@@ -323,10 +312,7 @@ fn offline_messages(song: &OfflineSong, path: &Path) -> Vec<rmpv::Value> {
             Data::text(&soundfont_path().display().to_string()),
             Data::Float(FLUIDSYNTH_GAIN),
         ]));
-        messages.push(message(vec![
-            Data::text(wire::MIDI),
-            Data::List(fluid.midi.clone()),
-        ]));
+        messages.push(message(vec![Data::text(wire::MIDI), Data::List(fluid.midi.clone())]));
     }
     messages.push(message(vec![
         Data::text(command_names::RENDER),
@@ -341,10 +327,7 @@ fn offline_messages(song: &OfflineSong, path: &Path) -> Vec<rmpv::Value> {
 /// can; refused if the renderer answers that anything failed.
 fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
     let failed = |answer: &str| {
-        named(
-            errors::ERR_SYNTH_DAEMON_RENDER_FAILED,
-            &[(fill::ANSWER, answer.into())],
-        )
+        named(errors::ERR_SYNTH_DAEMON_RENDER_FAILED, &[(fill::ANSWER, answer.into())])
     };
     let (to_renderer, mut inbox) = std::sync::mpsc::channel::<rmpv::Value>();
     for message in offline_messages(song, path) {
@@ -360,15 +343,11 @@ fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
     });
     render(SAMPLE_RATE as f64, &output, &mut inbox);
     let answers = answers.lock().map(|held| held.clone()).unwrap_or_default();
-    if let Some(failure) = answers
-        .iter()
-        .find(|answer| answer_kind(answer) == Some(wire::FAILED))
-    {
+    if let Some(failure) = answers.iter().find(|answer| answer_kind(answer) == Some(wire::FAILED)) {
         return Err(failed(&failure.to_string()));
     }
-    let rendered = answers
-        .iter()
-        .any(|answer| answer_kind(answer) == Some(playback_names::RENDERED));
+    let rendered =
+        answers.iter().any(|answer| answer_kind(answer) == Some(playback_names::RENDERED));
     if !rendered {
         let said = answers.last().map(ToString::to_string).unwrap_or_default();
         return Err(failed(&said));
@@ -378,10 +357,7 @@ fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
 
 /// The kind an answer of the renderer names first.
 fn answer_kind(answer: &rmpv::Value) -> Option<&str> {
-    answer
-        .as_array()
-        .and_then(|items| items.first())
-        .and_then(rmpv::Value::as_str)
+    answer.as_array().and_then(|items| items.first()).and_then(rmpv::Value::as_str)
 }
 
 /// The order messages of one moment are sent to FluidSynth in: a clip's end before the next clip's start, a note's end
@@ -443,9 +419,7 @@ fn fluid_midi(
         }
     }
     midi.sort_by(|one, other| {
-        one.seconds
-            .total_cmp(&other.seconds)
-            .then(one.order().cmp(&other.order()))
+        one.seconds.total_cmp(&other.seconds).then(one.order().cmp(&other.order()))
     });
     Ok(midi.iter().map(TimedMidi::to_data).collect())
 }
@@ -470,11 +444,7 @@ fn track_midi(route: &Route, timed: &TimedTrack) -> Vec<TimedMidi> {
         }
     }
     for (seconds, pitch, velocity) in &timed.notes {
-        let kind = if *velocity == 0 {
-            NOTE_OFF_STATUS
-        } else {
-            NOTE_ON_STATUS
-        };
+        let kind = if *velocity == 0 { NOTE_OFF_STATUS } else { NOTE_ON_STATUS };
         midi.push(at(*seconds, kind, *pitch, *velocity));
     }
     for (seconds, number, value) in &timed.controls {
@@ -500,22 +470,14 @@ fn offline_notes(number: &Data, timed: &TimedTrack) -> Vec<Data> {
     };
     let song_start = 0.0;
     let mut notes = vec![note(song_start, PLAY_STARTED, 0, 0)];
-    notes.extend(
-        timed
-            .scene_starts
-            .iter()
-            .map(|when| note(*when, SCENE_STARTED, 0, 0)),
-    );
+    notes.extend(timed.scene_starts.iter().map(|when| note(*when, SCENE_STARTED, 0, 0)));
     for (when, pitch, velocity) in &timed.notes {
         let kind = if *velocity == 0 { NOTE_OFF } else { NOTE_ON };
         notes.push(note(*when, kind, *pitch, *velocity));
     }
     notes.extend(timed.endings.iter().map(|when| note(*when, ALL_OFF, 0, 0)));
     notes.extend(
-        timed
-            .controls
-            .iter()
-            .map(|(when, number, value)| note(*when, CONTROL, *number, *value)),
+        timed.controls.iter().map(|(when, number, value)| note(*when, CONTROL, *number, *value)),
     );
     for (when, tempo) in &timed.tempos {
         let (coarse, fine) = tempo_parts(*tempo);
@@ -529,10 +491,7 @@ fn offline_notes(number: &Data, timed: &TimedTrack) -> Vec<Data> {
 /// float, as llamatron-backend writes.
 pub fn read_wave(path: &Path) -> Result<(u32, Vec<f64>), String> {
     let data = std::fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
-    let find = |tag: &[u8]| {
-        data.windows(wav::CHUNK_ID_BYTES)
-            .position(|window| window == tag)
-    };
+    let find = |tag: &[u8]| data.windows(wav::CHUNK_ID_BYTES).position(|window| window == tag);
     let (Some(format), Some(body)) = (find(wav::FORMAT_CHUNK), find(wav::DATA_CHUNK)) else {
         return Err(named(
             errors::ERR_NOT_A_WAV_FILE,
@@ -569,10 +528,7 @@ pub fn read_wave(path: &Path) -> Result<(u32, Vec<f64>), String> {
     };
     // A mono file is spread to both sides, so that every part mixes as two channels.
     let samples = if channels == 1 {
-        samples
-            .iter()
-            .flat_map(|sample| [*sample, *sample])
-            .collect()
+        samples.iter().flat_map(|sample| [*sample, *sample]).collect()
     } else {
         samples
     };
@@ -583,34 +539,22 @@ pub fn read_wave(path: &Path) -> Result<(u32, Vec<f64>), String> {
 /// full scale: the whole file moves by one amount, so that its quiet and loud parts keep their difference.
 fn write_mix(path: &Path, parts: &[(u32, Vec<f64>)]) -> Result<(), String> {
     let rate = parts.first().map_or(SAMPLE_RATE, |(rate, _)| *rate);
-    let length = parts
-        .iter()
-        .map(|(_, samples)| samples.len())
-        .max()
-        .unwrap_or(0);
+    let length = parts.iter().map(|(_, samples)| samples.len()).max().unwrap_or(0);
     let mut mix = vec![0.0; length - length % STEREO];
     for (_, samples) in parts {
         for (place, sample) in samples.iter().enumerate().take(mix.len()) {
             mix[place] += sample;
         }
     }
-    let loudest = mix
-        .iter()
-        .fold(0.0f64, |most, sample| most.max(sample.abs()));
+    let loudest = mix.iter().fold(0.0f64, |most, sample| most.max(sample.abs()));
     if loudest > 1.0 {
         for sample in mix.iter_mut() {
             *sample /= loudest;
         }
     }
-    let whole: Vec<i16> = mix
-        .iter()
-        .map(|sample| (sample * HIGHEST_SAMPLE).round_ties_even() as i16)
-        .collect();
-    let peak = whole
-        .iter()
-        .map(|sample| (*sample as i32).abs())
-        .max()
-        .unwrap_or(0);
+    let whole: Vec<i16> =
+        mix.iter().map(|sample| (sample * HIGHEST_SAMPLE).round_ties_even() as i16).collect();
+    let peak = whole.iter().map(|sample| (*sample as i32).abs()).max().unwrap_or(0);
     let normalized: Vec<i16> = if peak == 0 {
         whole
     } else {
@@ -619,9 +563,8 @@ fn write_mix(path: &Path, parts: &[(u32, Vec<f64>)]) -> Result<(), String> {
         whole
             .iter()
             .map(|sample| {
-                (*sample as f64 * factor)
-                    .round_ties_even()
-                    .clamp(LOWEST_SAMPLE, HIGHEST_SAMPLE) as i16
+                (*sample as f64 * factor).round_ties_even().clamp(LOWEST_SAMPLE, HIGHEST_SAMPLE)
+                    as i16
             })
             .collect()
     };
@@ -664,10 +607,7 @@ mod tests {
     #[test]
     fn built_in_tracks_export_without_fluidsynth_and_its_tracks_stay_silent() {
         let (fluidsynth_tracks, built_in_tracks, installed) = (true, true, false);
-        assert_eq!(
-            what_sounds(fluidsynth_tracks, built_in_tracks, installed),
-            Ok((false, true))
-        );
+        assert_eq!(what_sounds(fluidsynth_tracks, built_in_tracks, installed), Ok((false, true)));
         let only_built_in = (false, true, false);
         assert_eq!(
             what_sounds(only_built_in.0, only_built_in.1, only_built_in.2),
@@ -678,24 +618,15 @@ mod tests {
     #[test]
     fn fluidsynth_tracks_sound_where_it_is_installed() {
         let (fluidsynth_tracks, built_in_tracks, installed) = (true, false, true);
-        assert_eq!(
-            what_sounds(fluidsynth_tracks, built_in_tracks, installed),
-            Ok((true, false))
-        );
+        assert_eq!(what_sounds(fluidsynth_tracks, built_in_tracks, installed), Ok((true, false)));
     }
 
     #[test]
     fn an_export_where_nothing_can_sound_is_refused_saying_why() {
         let only_fluidsynth_missing = what_sounds(true, false, false);
-        assert_eq!(
-            only_fluidsynth_missing,
-            Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string())
-        );
+        assert_eq!(only_fluidsynth_missing, Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string()));
         let no_instrument_sounds = what_sounds(false, false, true);
-        assert_eq!(
-            no_instrument_sounds,
-            Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string())
-        );
+        assert_eq!(no_instrument_sounds, Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string()));
     }
 
     /// A stereo sound at full level for a song of some seconds, ringing on for some seconds more.
@@ -720,18 +651,11 @@ mod tests {
         assert!(last.abs() < HEARD_LEVEL * 2.0, "it ends at {last}");
         let halfway = song_end + (longest - song_end) / 2;
         let (near, half_level) = (0.01, 0.5);
-        assert!(
-            (long[halfway] - half_level).abs() < near,
-            "{}",
-            long[halfway]
-        );
+        assert!((long[halfway] - half_level).abs() < near, "{}", long[halfway]);
         let rings_for = 2.0;
         let mut short = ringing(rate, song_seconds, rings_for);
         let stops = short.len();
-        short.extend(vec![
-            0.0;
-            (TAIL_SECONDS * f64::from(rate)) as usize * STEREO
-        ]);
+        short.extend(vec![0.0; (TAIL_SECONDS * f64::from(rate)) as usize * STEREO]);
         end_tail_gently(&mut short, rate, song_seconds);
         assert_eq!(short.len(), stops, "cut where the sound stops");
     }

@@ -103,14 +103,8 @@ static DEGREE_KEYS: [RowsViewKeyEntry; 7] = [
         action: |rows, place, pressed| rows.type_degree(place.step, pressed),
         shown: |rows, item| rows.degree_digits(item),
     },
-    RowsViewKeyEntry {
-        when: |rows, _| !rows.is_drum(),
-        ..LESS
-    },
-    RowsViewKeyEntry {
-        when: |rows, _| !rows.is_drum(),
-        ..MORE
-    },
+    RowsViewKeyEntry { when: |rows, _| !rows.is_drum(), ..LESS },
+    RowsViewKeyEntry { when: |rows, _| !rows.is_drum(), ..MORE },
     RowsViewKeyEntry {
         binding: &bindings::DegreeRow::TOGGLE_NOTE,
         when: |rows, _| !rows.is_drum(),
@@ -137,12 +131,8 @@ static OCTAVE_KEYS: [RowsViewKeyEntry; 4] = [
     clear_value(&bindings::OctaveRow::DEFAULT),
 ];
 
-static CYCLE_KEYS: [RowsViewKeyEntry; 4] = [
-    next_choice(&bindings::CycleRow::NEXT),
-    LESS,
-    MORE,
-    clear_value(&bindings::CycleRow::CLEAR),
-];
+static CYCLE_KEYS: [RowsViewKeyEntry; 4] =
+    [next_choice(&bindings::CycleRow::NEXT), LESS, MORE, clear_value(&bindings::CycleRow::CLEAR)];
 
 static TOGGLE_KEYS: [RowsViewKeyEntry; 2] = [
     RowsViewKeyEntry {
@@ -317,26 +307,10 @@ pub struct RowKey<'a> {
 
 impl<'a> Rows<'a> {
     pub(super) fn kind_of(name: &str) -> RowKind {
-        let draw_register = DRAW_NOTE_ROWS
-            .iter()
-            .chain(DRAW_VELOCITY_ROWS)
-            .any(|(_, row)| *row == name);
-        let toggled = [
-            Row::ACCENT,
-            Row::GLIDE,
-            Row::TIE,
-            Row::GRAB,
-            Row::SLIDE,
-            Row::BASS_OCTAVE,
-        ];
-        let cycled = [
-            Row::ACCIDENTAL,
-            Row::DOT,
-            Row::INVERSION,
-            Row::DOUBLE,
-            Row::OMIT,
-            Row::BASS,
-        ];
+        let draw_register =
+            DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name);
+        let toggled = [Row::ACCENT, Row::GLIDE, Row::TIE, Row::GRAB, Row::SLIDE, Row::BASS_OCTAVE];
+        let cycled = [Row::ACCIDENTAL, Row::DOT, Row::INVERSION, Row::DOUBLE, Row::OMIT, Row::BASS];
         let chords = [Row::CHORD, Row::TENSION, Row::CHORD_SCALE];
         match name {
             _ if name == Row::DEGREE => RowKind::Degree,
@@ -354,9 +328,7 @@ impl<'a> Rows<'a> {
 
     pub fn keys(&self, row: &RowName, step: usize) -> Vec<KeyItem> {
         let RowName::Row(name) = row else {
-            let RowName::Section(section) = row else {
-                unreachable!()
-            };
+            let RowName::Section(section) = row else { unreachable!() };
             return vec![self.section_key(section)];
         };
         if self.blocked(row, step) {
@@ -376,11 +348,7 @@ impl<'a> Rows<'a> {
 
     fn section_key(&self, section: &str) -> KeyItem {
         use bindings::SectionRow;
-        let opens = if self.is_open(section) {
-            &SectionRow::CLOSE
-        } else {
-            &SectionRow::OPEN
-        };
+        let opens = if self.is_open(section) { &SectionRow::CLOSE } else { &SectionRow::OPEN };
         KeyItem::of(&SectionRow::CLASS, opens)
     }
 
@@ -403,10 +371,7 @@ impl<'a> Rows<'a> {
         let (_, highest) = Self::octave_range();
         let label = named(
             legends::MSG_DIGITS_RANGE_LABEL,
-            &[
-                (fill::LOW, "0".into()),
-                (fill::HIGH, shown_octave(self.setlist, highest).into()),
-            ],
+            &[(fill::LOW, "0".into()), (fill::HIGH, shown_octave(self.setlist, highest).into())],
         );
         item.named(&label)
     }

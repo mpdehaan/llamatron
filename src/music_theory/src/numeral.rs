@@ -26,18 +26,12 @@ pub struct Numeral {
 impl Numeral {
     /// The key's own chord on a degree, 1 to 7.
     pub const fn diatonic(degree: i64) -> Numeral {
-        Numeral {
-            degree,
-            side: Side::Diatonic,
-        }
+        Numeral { degree, side: Side::Diatonic }
     }
 
     /// The chord on a degree of the minor key on the same root, such as bVII on degree 7.
     pub const fn borrowed(degree: i64) -> Numeral {
-        Numeral {
-            degree,
-            side: Side::BorrowedFromMinor,
-        }
+        Numeral { degree, side: Side::BorrowedFromMinor }
     }
 
     pub fn degree(self) -> i64 {
@@ -73,9 +67,7 @@ impl Numeral {
             .filter_map(|above| {
                 let place = (self.degree - 1 + above).rem_euclid(DEGREES_IN_A_SCALE) as usize;
                 let half_steps = steps[place];
-                let in_major = MAJOR_HALF_STEPS
-                    .iter()
-                    .position(|held| *held == half_steps)?;
+                let in_major = MAJOR_HALF_STEPS.iter().position(|held| *held == half_steps)?;
                 Some(in_major as i64 + 1)
             })
             .collect()

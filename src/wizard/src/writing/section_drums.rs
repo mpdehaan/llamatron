@@ -75,9 +75,7 @@ pub enum DrumShape {
 impl DrumShape {
     /// The shape of a section's drums: a person's where chosen, else the subgenre's.
     pub(crate) fn of(section: &Section, pre_chorus: PreChorusDrums) -> DrumShape {
-        section
-            .drums
-            .unwrap_or_else(|| DrumShape::given(section.part, section.bars(), pre_chorus))
+        section.drums.unwrap_or_else(|| DrumShape::given(section.part, section.bars(), pre_chorus))
     }
 
     /// The shape the subgenre gives a section's drums, by its part, its bars and, for a pre-chorus, how the song's
@@ -102,9 +100,7 @@ impl DrumShape {
 
     /// Each bar of a section of this shape, made from the state's bars, the first and the second taking turns.
     pub(crate) fn bars_of(self, state: &StateBars, bars: usize) -> Vec<SectionBar> {
-        (0..bars)
-            .map(|index| self.bar_at(state.at(index), index, bars))
-            .collect()
+        (0..bars).map(|index| self.bar_at(state.at(index), index, bars)).collect()
     }
 
     /// One bar of the section, by its place.
@@ -136,12 +132,9 @@ impl StateBars {
         let mut first = SectionBar::of(drums.bar_in(state), grid);
         first.loud = LOUD_STATES.contains(&state);
         let mut second = first.clone();
-        second.others.extend(
-            drums
-                .second_bar
-                .iter()
-                .map(|(drum, beats)| (*drum, grid.placed(beats))),
-        );
+        second
+            .others
+            .extend(drums.second_bar.iter().map(|(drum, beats)| (*drum, grid.placed(beats))));
         StateBars { first, second }
     }
 
@@ -191,11 +184,7 @@ impl SectionBar {
             kick: grid.placed(bar.kick),
             backbeat: (bar.backbeat, grid.placed(bar.backbeat_beats)),
             cymbal: (bar.cymbal, grid.placed(bar.cymbal_beats)),
-            others: bar
-                .others
-                .iter()
-                .map(|(drum, beats)| (*drum, grid.placed(beats)))
-                .collect(),
+            others: bar.others.iter().map(|(drum, beats)| (*drum, grid.placed(beats))).collect(),
         }
     }
 
@@ -352,9 +341,7 @@ impl SectionBar {
         let mut lifted = self.clone();
         let touch = self.cymbal.1[last].unwrap_or(Touch::Soft);
         lifted.cymbal.1[last] = None;
-        lifted
-            .others
-            .push((Drum::OpenHat, self.only_at(last, touch)));
+        lifted.others.push((Drum::OpenHat, self.only_at(last, touch)));
         lifted
     }
 
@@ -386,12 +373,7 @@ fn accent_at(place: usize, one_and_three: &[usize]) -> Touch {
 
 /// The touch of a piece's first stroke in a bar, or a plain one where it strikes nothing.
 fn first_touch(steps: &Steps) -> Touch {
-    steps
-        .iter()
-        .flatten()
-        .next()
-        .copied()
-        .unwrap_or(Touch::Plain)
+    steps.iter().flatten().next().copied().unwrap_or(Touch::Plain)
 }
 
 /// A piece struck on its steps of a bar.

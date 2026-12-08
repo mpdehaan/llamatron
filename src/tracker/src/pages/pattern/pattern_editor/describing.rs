@@ -39,11 +39,7 @@ impl PatternEditor {
         if !patterns::has_sound(roll.pattern, step) {
             let tied = value(roll.pattern, Row::TIE, step).is_some_and(Data::is_true);
             return named(
-                if tied {
-                    messages::MSG_DESCRIBE_TIED
-                } else {
-                    messages::MSG_DESCRIBE_EMPTY
-                },
+                if tied { messages::MSG_DESCRIBE_TIED } else { messages::MSG_DESCRIBE_EMPTY },
                 &[(fill::STEP, number.into())],
             );
         }
@@ -84,14 +80,9 @@ impl PatternEditor {
             }
         };
         let chord =
-            value(roll.pattern, Row::CHORD, step)
-                .map(data_text)
-                .map_or(String::new(), |chord| {
-                    named(
-                        messages::MSG_DESCRIBE_CHORD,
-                        &[(fill::CHORD, chord.as_str().into())],
-                    )
-                });
+            value(roll.pattern, Row::CHORD, step).map(data_text).map_or(String::new(), |chord| {
+                named(messages::MSG_DESCRIBE_CHORD, &[(fill::CHORD, chord.as_str().into())])
+            });
         let gate_now = value(roll.pattern, Row::GATE, step)
             .and_then(|gate| written_length(gate, Rational::whole(i128::from(MAX_GATE))).ok())
             .unwrap_or(roll.step_size);
@@ -101,10 +92,7 @@ impl PatternEditor {
             .map_or("", StepDot::shown_name);
         let mut gate = format!("{}{dot}", fraction(gate_now));
         let tied_after = step + 1 < roll.pattern.step_count() as usize
-            && matches!(
-                value(roll.pattern, Row::TIE, step + 1),
-                Some(Data::Bool(true))
-            );
+            && matches!(value(roll.pattern, Row::TIE, step + 1), Some(Data::Bool(true)));
         if value(roll.pattern, Row::GATE, step).is_some() && tied_after {
             gate.push_str(messages::MSG_DESCRIBE_GATE_OVERRIDDEN);
         }
@@ -121,9 +109,8 @@ impl PatternEditor {
 
     fn note_name(app: &App, roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String> {
         let degree = value(roll.pattern, Row::DEGREE, step)?;
-        let accidental = value(roll.pattern, Row::ACCIDENTAL, step)
-            .and_then(Data::as_str)
-            .unwrap_or("");
+        let accidental =
+            value(roll.pattern, Row::ACCIDENTAL, step).and_then(Data::as_str).unwrap_or("");
         let octave = value(roll.pattern, Row::OCTAVE, step).and_then(Data::as_i64);
         let setlist = app.document.setlist();
         let offset = if setlist.octave_labels() == file_format::OctaveLabels::LIVE {
@@ -133,11 +120,7 @@ impl PatternEditor {
         };
         if roll.pattern.is_drum() {
             let octave = octave.unwrap_or(setlist.default_drum_octave());
-            return Some(format!(
-                "{}{accidental}{}",
-                data_text(degree),
-                octave - offset
-            ));
+            return Some(format!("{}{accidental}{}", data_text(degree), octave - offset));
         }
         let scale = scale?;
         let octave = octave.unwrap_or(setlist.default_octave());
@@ -154,16 +137,11 @@ impl PatternEditor {
         };
         let moved = half_steps[place as usize] + octaves_up * HALF_STEPS_PER_OCTAVE + shift;
         let root = scale_root(setlist, scale);
-        let note = Note::new(
-            Spelling {
-                name: &root,
-                octave: REFERENCE_OCTAVE,
-            },
-            Expression::default(),
-        )
-        .ok()?
-        .half_step(moved)
-        .ok()?;
+        let note =
+            Note::new(Spelling { name: &root, octave: REFERENCE_OCTAVE }, Expression::default())
+                .ok()?
+                .half_step(moved)
+                .ok()?;
         Some(format!(
             "{}{}",
             note.name(),

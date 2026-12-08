@@ -30,10 +30,7 @@ impl ArrangePage {
             return CELL_WIDTH;
         };
         if Self::shows_details(app) {
-            let shown = Self::tracks(app)
-                .iter()
-                .position(|name| *name == track)
-                .unwrap_or(0);
+            let shown = Self::tracks(app).iter().position(|name| *name == track).unwrap_or(0);
             return layout.track_widths[shown];
         }
         match &self.opened {
@@ -83,11 +80,7 @@ impl ArrangePage {
                 SCENE_LINES + layout.scene_details[index].len()
             }
             Some(CellPlace::Clip(opened, track)) if *opened == index => {
-                SCENE_LINES
-                    + layout
-                        .clip_details
-                        .get(&(index, track.clone()))
-                        .map_or(0, Vec::len)
+                SCENE_LINES + layout.clip_details.get(&(index, track.clone())).map_or(0, Vec::len)
             }
             _ => SCENE_LINES,
         }

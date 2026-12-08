@@ -44,12 +44,7 @@ fn draw_add_mark(lines: &mut [Vec<Piece>], column: usize, width: usize) {
 
 impl ArrangePage {
     pub(super) fn dividers(&self, grid: GridDrawing<'_>) -> Piece {
-        let GridDrawing {
-            app,
-            layout,
-            window: (first, last),
-            ..
-        } = grid;
+        let GridDrawing { app, layout, window: (first, last), .. } = grid;
         let mut columns = Vec::new();
         for place in first + 1..=last {
             columns.push(self.cell_column(app, layout, place));
@@ -63,12 +58,7 @@ impl ArrangePage {
     }
 
     pub(super) fn grid_rule(&self, grid: GridDrawing<'_>, above: AboveRule) -> Piece {
-        let GridDrawing {
-            app,
-            layout,
-            window: (first, last),
-            ..
-        } = grid;
+        let GridDrawing { app, layout, window: (first, last), .. } = grid;
         let mut track_dividers = Vec::new();
         for place in first + 1..last {
             track_dividers.push(self.cell_column(app, layout, place));
@@ -104,21 +94,10 @@ impl ArrangePage {
         lines: &mut [Vec<Piece>],
         drawn: DetailsDrawn<'_>,
     ) {
-        let DetailsDrawn {
-            details,
-            column,
-            cursor_here,
-            max_width,
-        } = drawn;
-        let picked = if cursor_here {
-            self.picked_line(app)
-        } else {
-            None
-        };
+        let DetailsDrawn { details, column, cursor_here, max_width } = drawn;
+        let picked = if cursor_here { self.picked_line(app) } else { None };
         for (place, (line, detail)) in lines.iter_mut().zip(details).enumerate() {
-            let style = detail
-                .color()
-                .map_or_else(|| detail.kind.style().to_string(), text_style);
+            let style = detail.color().map_or_else(|| detail.kind.style().to_string(), text_style);
             line.push(Piece::Detail {
                 column,
                 text: detail.text.clone(),
@@ -130,12 +109,7 @@ impl ArrangePage {
     }
 
     fn draw_scene(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>], index: usize) {
-        let GridDrawing {
-            app,
-            layout,
-            window: (first, last),
-            ..
-        } = grid;
+        let GridDrawing { app, layout, window: (first, last), .. } = grid;
         let places = Self::places(app);
         let count = lines.len();
         let dividers = self.dividers(grid);
@@ -153,12 +127,7 @@ impl ArrangePage {
             };
             match Self::clip(app, index, track) {
                 Some(clip) => {
-                    let at = ClipCell {
-                        index,
-                        place,
-                        track,
-                        clip,
-                    };
+                    let at = ClipCell { index, place, track, clip };
                     self.draw_clip(grid, lines, at);
                 }
                 None if self.on_clip_cell(index, place) => {
@@ -211,18 +180,10 @@ impl ArrangePage {
             return None;
         }
         let line = header
-            + (shown.start..row)
-                .map(|index| self.scene_lines(app, layout, index))
-                .sum::<usize>();
+            + (shown.start..row).map(|index| self.scene_lines(app, layout, index)).sum::<usize>();
         let inside = self.scene_lines(app, layout, row) - 1 - LINES_UNDER_A_SCENE;
         if self.on_scene_name() {
-            return Some(CellFrame {
-                left: 0,
-                right: SCENE_FRAME_RIGHT,
-                top: line,
-                inside,
-                style,
-            });
+            return Some(CellFrame { left: 0, right: SCENE_FRAME_RIGHT, top: line, inside, style });
         }
         Some(around(self.track_place(), line, inside))
     }
@@ -234,18 +195,10 @@ impl ArrangePage {
         let window = self.visible_tracks(app, layout, width);
         let shown = self.visible_scenes(app, layout, height);
         let header = self.header_lines(app, layout);
-        let scenes: usize = shown
-            .clone()
-            .map(|index| self.scene_lines(app, layout, index))
-            .sum();
+        let scenes: usize = shown.clone().map(|index| self.scene_lines(app, layout, index)).sum();
         let total = header + scenes;
         let mut lines: Vec<Vec<Piece>> = (0..total).map(|_| Vec::new()).collect();
-        let grid_drawing = GridDrawing {
-            app,
-            layout,
-            lengths: &lengths,
-            window,
-        };
+        let grid_drawing = GridDrawing { app, layout, lengths: &lengths, window };
         self.draw_header(grid_drawing, &mut lines[..header]);
         let mut start = header;
         for index in shown.clone() {
@@ -258,16 +211,9 @@ impl ArrangePage {
         } else {
             self.frame(grid_drawing, &shown).into_iter().collect()
         };
-        let grid = ArrangeGrid {
-            lines: &lines,
-            frames: &frames,
-        };
+        let grid = ArrangeGrid { lines: &lines, frames: &frames };
         let drawn = grid.draw(width, &mut Map::default());
-        let page = PageSize {
-            header,
-            width,
-            height,
-        };
+        let page = PageSize { header, width, height };
         self.draw_visualizer(app, drawn, page)
     }
 }

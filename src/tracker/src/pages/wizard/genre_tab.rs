@@ -100,12 +100,7 @@ fn scale_field(view: &GenreView<'_>) -> Field {
     let choices = view.state.borrow().choices().clone();
     let values = ScaleType::seven_note_types()
         .iter()
-        .map(|scale| {
-            (
-                scale.file_name(),
-                ScaleType::shown_name_of(&scale.file_name()),
-            )
-        })
+        .map(|scale| (scale.file_name(), ScaleType::shown_name_of(&scale.file_name())))
         .collect();
     let changed = view.state.clone();
     let cleared = view.state.clone();
@@ -124,9 +119,8 @@ fn scale_field(view: &GenreView<'_>) -> Field {
 
 fn choose_scale(state: &SharedState, edit: &Edit) {
     let Edit::Choice(chosen) = edit else { return };
-    let scale = ScaleType::seven_note_types()
-        .into_iter()
-        .find(|scale| scale.file_name() == *chosen);
+    let scale =
+        ScaleType::seven_note_types().into_iter().find(|scale| scale.file_name() == *chosen);
     if scale.is_some() {
         state.borrow_mut().set_scale(scale);
     }
@@ -148,10 +142,7 @@ fn choose_tempo(state: &SharedState, edit: &Edit) {
 
 fn key_field(view: &GenreView<'_>) -> Field {
     let chosen = view.state.borrow().choices().key();
-    let values = ROOT_NAMES
-        .iter()
-        .map(|root| (root.to_string(), root.to_string()))
-        .collect();
+    let values = ROOT_NAMES.iter().map(|root| (root.to_string(), root.to_string())).collect();
     let changed = view.state.clone();
     let cleared = view.state.clone();
     MarkedChoice {
@@ -172,16 +163,10 @@ fn tempo_field(view: &GenreView<'_>) -> Field {
     let band = &choices.subgenre().tempo;
     let range = named(
         labels::MSG_WIZARD_TEMPO_RANGE,
-        &[
-            (fill::LOWEST, band.slowest.into()),
-            (fill::HIGHEST, band.fastest.into()),
-        ],
+        &[(fill::LOWEST, band.slowest.into()), (fill::HIGHEST, band.fastest.into())],
     );
     let drawn = view.drawn_key.tempo;
-    let shown = choices
-        .tempo()
-        .is_none()
-        .then(|| from(Above::Subgenre, &drawn.to_string()));
+    let shown = choices.tempo().is_none().then(|| from(Above::Subgenre, &drawn.to_string()));
     let changed = view.state.clone();
     let cleared = view.state.clone();
     Field::number(NumberField {
@@ -211,9 +196,6 @@ pub(super) fn genre_tab(view: &GenreView<'_>) -> Tab {
     song.blank_lines_above = LINES_BESIDE_HEADING;
     Tab::new(
         labels::MSG_WIZARD_GENRE_TAB,
-        vec![
-            TabColumn::panel(labels::MSG_WIZARD_GENRE_HEADING, style),
-            song,
-        ],
+        vec![TabColumn::panel(labels::MSG_WIZARD_GENRE_HEADING, style), song],
     )
 }

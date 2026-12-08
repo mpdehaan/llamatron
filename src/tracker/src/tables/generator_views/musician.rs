@@ -24,14 +24,10 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                     default: Plain::Text("rhythm guitarist"),
                 }),
                 SettingView::When(WhenView {
-                    view: &SettingView::Track(TrackView {
-                        setting: GeneratorField::ChordsFrom,
-                    }),
+                    view: &SettingView::Track(TrackView { setting: GeneratorField::ChordsFrom }),
                     when: generator_names::PLAYS_PITCHES,
                 }),
-                SettingView::Track(TrackView {
-                    setting: GeneratorField::TuneFrom,
-                }),
+                SettingView::Track(TrackView { setting: GeneratorField::TuneFrom }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Activity,
                     default: Plain::Text("as written"),

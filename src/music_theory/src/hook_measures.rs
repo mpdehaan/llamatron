@@ -56,9 +56,8 @@ pub fn short_into_long(notes: &[TuneNote]) -> f64 {
 /// One leap, recovered by a step the other way; no leap at all is plain, and more than one is hard to sing.
 pub fn recovered_leap(notes: &[TuneNote]) -> f64 {
     let moves = moves_of(notes);
-    let leaps: Vec<usize> = (0..moves.len())
-        .filter(|place| moves[*place].abs() > LEAP_STEPS)
-        .collect();
+    let leaps: Vec<usize> =
+        (0..moves.len()).filter(|place| moves[*place].abs() > LEAP_STEPS).collect();
     match leaps.as_slice() {
         [] => HALF,
         [place] => match moves.get(place + 1) {
@@ -88,15 +87,9 @@ pub fn single_peak_on_stress(notes: &[TuneNote]) -> f64 {
 
 /// A plain contour: one turn of direction or none.
 pub fn plain_contour(notes: &[TuneNote]) -> f64 {
-    let directions: Vec<i64> = moves_of(notes)
-        .into_iter()
-        .map(i64::signum)
-        .filter(|way| *way != 0)
-        .collect();
-    let turns = directions
-        .windows(PAIR)
-        .filter(|pair| pair[0] != pair[1])
-        .count();
+    let directions: Vec<i64> =
+        moves_of(notes).into_iter().map(i64::signum).filter(|way| *way != 0).collect();
+    let turns = directions.windows(PAIR).filter(|pair| pair[0] != pair[1]).count();
     match turns {
         0..=MOST_TURNS_PLAIN => FULL,
         MOST_TURNS_FOR_HALF => HALF,
@@ -124,9 +117,8 @@ pub fn compact_range(notes: &[TuneNote]) -> f64 {
 
 /// The strong beats holding the longer notes: the notes on beats 1 and 3 last longer, on average, than the rest.
 pub fn stresses_agree(notes: &[TuneNote]) -> f64 {
-    let (strong, weak): (Vec<&TuneNote>, Vec<&TuneNote>) = notes
-        .iter()
-        .partition(|note| note.start.is_multiple_of(TICKS_IN_A_STRONG_BEAT));
+    let (strong, weak): (Vec<&TuneNote>, Vec<&TuneNote>) =
+        notes.iter().partition(|note| note.start.is_multiple_of(TICKS_IN_A_STRONG_BEAT));
     if strong.is_empty() {
         return NONE;
     }
@@ -156,10 +148,7 @@ pub fn longest_note(notes: &[TuneNote]) -> Option<TuneNote> {
 
 /// Each move from one note to the next, in scale steps.
 fn moves_of(notes: &[TuneNote]) -> Vec<i64> {
-    notes
-        .windows(PAIR)
-        .map(|pair| pair[1].step - pair[0].step)
-        .collect()
+    notes.windows(PAIR).map(|pair| pair[1].step - pair[0].step).collect()
 }
 
 /// The typical note's length: the middle length, the shorter of the two middle ones where the count is even.

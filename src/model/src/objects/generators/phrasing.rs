@@ -28,11 +28,8 @@ pub enum LineLength {
 
 impl LineLength {
     /// Every line length, in the order a page lists them.
-    pub const ALL: [LineLength; 3] = [
-        LineLength::OneBar,
-        LineLength::TwoBars,
-        LineLength::FourBars,
-    ];
+    pub const ALL: [LineLength; 3] =
+        [LineLength::OneBar, LineLength::TwoBars, LineLength::FourBars];
 
     pub fn bars(self) -> i64 {
         match self {
@@ -53,9 +50,7 @@ impl LineLength {
 
     /// The line length of a number of bars; None for a number no line length has.
     pub fn of_bars(bars: i64) -> Option<LineLength> {
-        LineLength::ALL
-            .into_iter()
-            .find(|length| length.bars() == bars)
+        LineLength::ALL.into_iter().find(|length| length.bars() == bars)
     }
 }
 
@@ -213,8 +208,7 @@ pub trait PhrasingSettings {
 
 impl PhrasingSettings for GeneratorSettings {
     fn own_line_bars(&self) -> Option<i64> {
-        self.stored_value(generator_names::LINE_BARS)
-            .and_then(Data::as_i64)
+        self.stored_value(generator_names::LINE_BARS).and_then(Data::as_i64)
     }
 
     fn line_bars(&self) -> i64 {
@@ -226,8 +220,7 @@ impl PhrasingSettings for GeneratorSettings {
     }
 
     fn own_breath(&self) -> Option<Breath> {
-        self.written_text(generator_names::BREATH)
-            .map(|word| Breath::of_word(&word))
+        self.written_text(generator_names::BREATH).map(|word| Breath::of_word(&word))
     }
 
     fn breath(&self) -> Breath {
@@ -240,8 +233,7 @@ impl PhrasingSettings for GeneratorSettings {
     }
 
     fn own_rise_and_fall(&self) -> Option<RiseAndFall> {
-        self.written_text(generator_names::RISE_AND_FALL)
-            .map(|word| RiseAndFall::of_word(&word))
+        self.written_text(generator_names::RISE_AND_FALL).map(|word| RiseAndFall::of_word(&word))
     }
 
     fn rise_and_fall(&self) -> RiseAndFall {
@@ -254,8 +246,7 @@ impl PhrasingSettings for GeneratorSettings {
     }
 
     fn own_note_join(&self) -> Option<NoteJoin> {
-        self.written_text(SetlistSetting::NOTES)
-            .map(|word| NoteJoin::of_word(&word))
+        self.written_text(SetlistSetting::NOTES).map(|word| NoteJoin::of_word(&word))
     }
 
     fn note_join(&self) -> NoteJoin {
