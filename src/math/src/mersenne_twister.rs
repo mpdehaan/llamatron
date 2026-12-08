@@ -6,8 +6,6 @@
 //! algorithm of each call llamatron's generators make (random, getrandbits, randrange, randint, choice, shuffle, uniform,
 //! choices, sample, gauss), so that a seeded render here draws the very numbers the frozen answers were made with.
 
-use std::f64::consts::PI;
-
 use crate::number::floor_divided;
 use crate::sha512::sha512;
 
@@ -17,8 +15,6 @@ const MATRIX: u32 = 0x9908_b0df;
 const UPPER: u32 = 0x8000_0000;
 const LOWER: u32 = 0x7fff_ffff;
 const SEED_START: u32 = 19_650_218;
-/// The size of the set sample switches to past, as CPython's sample chooses between its two ways.
-const SAMPLE_SET_SIZE: usize = 21;
 /// MT19937's seeding: the multiplier of its whole-number seed and the shift it mixes each word by, and the multipliers by
 /// which it folds in a key and then mixes the state.
 const SEED_MULTIPLIER: u32 = 1_812_433_253;
@@ -37,11 +33,6 @@ const LOW_SHIFT: u32 = 6;
 const LOW_SPAN: f64 = 67_108_864.0;
 const FLOAT_SPAN: f64 = 9_007_199_254_740_992.0;
 const PROCESS_ID_SHIFT: u32 = 64;
-/// CPython's sample: up to five items it never grows its set's size, past them by a power of four of three times the
-/// count.
-const SMALL_SAMPLE: usize = 5;
-const SAMPLE_GROWTH: f64 = 3.0;
-const SAMPLE_BASE: usize = 4;
 
 /// A seed as Python takes one.
 #[derive(Clone, Copy)]
@@ -58,7 +49,6 @@ pub enum Seed<'a> {
 pub struct MersenneTwister {
     state: [u32; SIZE],
     place: usize,
-    gauss_next: Option<f64>,
 }
 
 impl MersenneTwister {
@@ -75,7 +65,6 @@ impl MersenneTwister {
         let mut generator = MersenneTwister {
             state: [0; SIZE],
             place: SIZE,
-            gauss_next: None,
         };
         generator.seed_by_array(&key);
         generator
@@ -285,51 +274,6 @@ impl MersenneTwister {
                     .collect()
             }
         }
-    }
-
-    /// The places of k items chosen without replacement from a population, as `sample` picks them.
-    pub fn sample_places(&mut self, length: usize, k: usize) -> Vec<usize> {
-        assert!(k <= length, "a sample cannot be larger than its population");
-        let mut set_size = SAMPLE_SET_SIZE;
-        if k > SMALL_SAMPLE {
-            let exponent =
-                ((SAMPLE_GROWTH * k as f64).ln() / (SAMPLE_BASE as f64).ln()).ceil() as u32;
-            set_size += SAMPLE_BASE.pow(exponent);
-        }
-        let mut chosen = Vec::with_capacity(k);
-        if length <= set_size {
-            let mut pool: Vec<usize> = (0..length).collect();
-            for place in 0..k {
-                let picked = self.randbelow((length - place) as u128) as usize;
-                chosen.push(pool[picked]);
-                pool[picked] = pool[length - place - 1];
-            }
-        } else {
-            let mut taken = std::collections::HashSet::new();
-            for _ in 0..k {
-                let mut picked = self.randbelow(length as u128) as usize;
-                while taken.contains(&picked) {
-                    picked = self.randbelow(length as u128) as usize;
-                }
-                taken.insert(picked);
-                chosen.push(picked);
-            }
-        }
-        chosen
-    }
-
-    /// A normal draw of a mean and spread, two at a time, as `gauss` makes them.
-    pub fn gauss(&mut self, mean: f64, spread: f64) -> f64 {
-        let drawn = match self.gauss_next.take() {
-            Some(kept) => kept,
-            None => {
-                let angle = self.random() * 2.0 * PI;
-                let radius = (-2.0 * (1.0 - self.random()).ln()).sqrt();
-                self.gauss_next = Some(angle.sin() * radius);
-                angle.cos() * radius
-            }
-        };
-        mean + drawn * spread
     }
 }
 

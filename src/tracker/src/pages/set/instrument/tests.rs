@@ -12,7 +12,7 @@ use llamatron_backend::parts::effects::texts::MSG_EFFECT_MIX_LABEL;
 use llamatron_backend::parts::effects::{self, tilt_eq, REGISTRY};
 use llamatron_backend::parts::synth::filters::texts::MSG_CUTOFF;
 use llamatron_backend::parts::synth::matrix::texts::{MSG_DESTINATION, MSG_SOURCE};
-use llamatron_backend::parts::synth::speeds as lfo_speed;
+use llamatron_backend::parts::synth::{modulators, oscillators, speeds as lfo_speed};
 use llamatron_backend::parts::{Condition, Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
@@ -726,7 +726,7 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
         (spec::SPEED, Data::text(spec::MEDIUM)),
         (spec::RATE_PERCENT, Data::Whole(percent.into())),
     ]);
-    let rate = labeled(&medium, synths::MSG_LFO_RATE_LABEL).expect("a Rate");
+    let rate = labeled(&medium, modulators::texts::MSG_RATE).expect("a Rate");
     let shown = named(
         synths::MSG_LFO_RATE_SHOWN,
         &[
@@ -741,7 +741,7 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
     );
     assert!(rate.value().ends_with(&shown), "{}", rate.value());
     assert!(
-        labeled(&medium, synths::MSG_LFO_KEY_LABEL).is_none(),
+        labeled(&medium, modulators::texts::MSG_KEY).is_none(),
         "no Key below Very High"
     );
     let twice = "2:1";
@@ -751,8 +751,8 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
         (spec::KEY, Data::Bool(true)),
         (spec::RATIO, Data::text(twice)),
     ]);
-    assert!(labeled(&keyed, synths::MSG_LFO_KEY_LABEL).is_some());
-    let ratio = labeled(&keyed, synths::MSG_LFO_RATIO_LABEL).expect("a ratio in the Rate's place");
+    assert!(labeled(&keyed, modulators::texts::MSG_KEY).is_some());
+    let ratio = labeled(&keyed, modulators::texts::MSG_RATIO).expect("a ratio in the Rate's place");
     assert_eq!(ratio.value(), twice);
 }
 
@@ -838,7 +838,10 @@ fn basics_tab_shows_its_one_oscillator_alone() {
         .iter()
         .map(|column| column.heading.clone())
         .collect();
-    let first = named(synths::MSG_OSCILLATOR_LABEL, &[(fill::NUMBER, 1.into())]);
+    let first = named(
+        oscillators::texts::MSG_OSCILLATOR_HEADING,
+        &[(fill::NUMBER, 1.into())],
+    );
     assert_eq!(headings, [Some(first)]);
 }
 

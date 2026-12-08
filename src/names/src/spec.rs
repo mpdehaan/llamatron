@@ -209,7 +209,6 @@ pub const KIT_VOICES: &str = "voices";
 pub const KNOBS: &str = "knobs";
 pub const LADDER: &str = "ladder";
 pub const LEVEL: &str = "level";
-pub const LEVELS: &str = "levels";
 pub const LEVEL_DIRECTION: &str = "level_direction";
 pub const LEVEL_PACE: &str = "level_pace";
 pub const LFO1: &str = "lfo1";
