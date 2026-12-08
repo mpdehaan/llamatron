@@ -173,7 +173,7 @@ impl Instrument {
 
     /// The settings the file writes, and last the preview pattern and its scale, if it has them.
     pub fn to_data(&self) -> Data {
-        let mut pairs: Vec<(Data, Data)> = self.settings.written();
+        let mut pairs: Vec<(Data, Data)> = self.settings.written_without(&self.names_at_default());
         pairs.retain(|(key, _)| !key.as_str().is_some_and(|key| HELD_APART.contains(&key)));
         if let Some(preview) = &self.preview {
             pairs.push((Data::text(InstrumentSetting::PREVIEW), preview.to_data()));
@@ -504,6 +504,22 @@ mod tests {
     }
 }
 
+/// Every field of the instrument, in the order the enum lists them.
+const EVERY_FIELD: [InstrumentField; 12] = [
+    InstrumentField::Accent,
+    InstrumentField::Channel,
+    InstrumentField::DefaultVelocity,
+    InstrumentField::Device,
+    InstrumentField::Glides,
+    InstrumentField::GmSound,
+    InstrumentField::KeyswitchLead,
+    InstrumentField::Latency,
+    InstrumentField::Mixer,
+    InstrumentField::Pan,
+    InstrumentField::Track,
+    InstrumentField::Velocity,
+];
+
 /// A typed key for each of the instrument's settings that its page writes one at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InstrumentField {
@@ -581,5 +597,22 @@ impl InstrumentField {
             InstrumentField::Track => InstrumentSetting::TRACK,
             InstrumentField::Velocity => InstrumentSetting::VELOCITY,
         }
+    }
+}
+
+impl Instrument {
+    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
+    /// its settings alone, whose defaults its children do not change.
+    fn names_at_default(&self) -> Vec<&'static str> {
+        let settings_only = Instrument {
+            settings: self.settings.clone(),
+            preview: None,
+            preview_scale: None,
+        };
+        EVERY_FIELD
+            .iter()
+            .filter(|field| field.value().is_at_default(&settings_only))
+            .map(|field| field.file_name())
+            .collect()
     }
 }

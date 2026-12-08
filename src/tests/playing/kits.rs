@@ -59,5 +59,5 @@ fn a_saved_set_has_every_hit() {
     let setlist = read_set(A_KIT_PATTERN);
     let written = dump_file_layout(&as_file_layout(&setlist.to_data()));
     let read = Setlist::read_text(&written).expect("a saved set reads");
-    assert_eq!(read, setlist);
+    assert_eq!(read.to_data(), setlist.to_data());
 }

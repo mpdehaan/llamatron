@@ -343,14 +343,14 @@ songs:
     scenes:
       - name: arpeggios
         clips:
-          - { track: arp, pattern: arp 1, repeat: 1 }
+          - { track: arp, pattern: arp 1 }
       - name: bass joins
         clips:
-          - { track: arp, pattern: arp 1, repeat: 1 }
+          - { track: arp, pattern: arp 1 }
           - { track: bass, pattern: bass 1, loop: true }
       - name: first strain
         clips:
-          - { track: pulse, pattern: pulse 1, repeat: 1 }
+          - { track: pulse, pattern: pulse 1 }
           - { track: arp, pattern: arp 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
@@ -358,14 +358,14 @@ songs:
           - { track: hat, pattern: hat 1, loop: true }
       - name: noise break
         clips:
-          - { track: kick, pattern: kick 2, repeat: 1 }
+          - { track: kick, pattern: kick 2 }
           - { track: snare, pattern: snare 2, loop: true }
       - name: level up
         clips:
-          - { track: pulse, pattern: pulse 2, repeat: 1 }
+          - { track: pulse, pattern: pulse 2 }
       - name: second strain
         clips:
-          - { track: pulse, pattern: pulse 3, repeat: 1 }
+          - { track: pulse, pattern: pulse 3 }
           - { track: second pulse, pattern: second pulse 1, loop: true }
           - { track: arp, pattern: arp 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -374,7 +374,7 @@ songs:
           - { track: hat, pattern: hat 1, loop: true }
       - name: bass and arpeggios
         clips:
-          - { track: second pulse, pattern: second pulse 2, repeat: 1 }
+          - { track: second pulse, pattern: second pulse 2 }
           - { track: arp, pattern: arp 4, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: kick, pattern: kick 3, loop: true }
@@ -382,7 +382,7 @@ songs:
           - { track: hat, pattern: hat 2, loop: true }
       - name: the bass has it
         clips:
-          - { track: pulse, pattern: pulse 4, repeat: 1 }
+          - { track: pulse, pattern: pulse 4 }
           - { track: arp, pattern: arp 5, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: kick, pattern: kick 4, loop: true }
@@ -390,14 +390,14 @@ songs:
           - { track: hat, pattern: hat 3, loop: true }
       - name: noise break again
         clips:
-          - { track: kick, pattern: kick 2, repeat: 1 }
+          - { track: kick, pattern: kick 2 }
           - { track: snare, pattern: snare 2, loop: true }
       - name: level up again
         clips:
-          - { track: pulse, pattern: pulse 5, repeat: 1 }
+          - { track: pulse, pattern: pulse 5 }
       - name: "first strain, higher"
         clips:
-          - { track: pulse, pattern: pulse 6, repeat: 1 }
+          - { track: pulse, pattern: pulse 6 }
           - { track: second pulse, pattern: second pulse 3, loop: true }
           - { track: arp, pattern: arp 6, loop: true }
           - { track: bass, pattern: bass 6, loop: true }
@@ -406,5 +406,5 @@ songs:
           - { track: hat, pattern: hat 1, loop: true }
       - name: game over
         clips:
-          - { track: second pulse, pattern: second pulse 4, repeat: 1 }
+          - { track: second pulse, pattern: second pulse 4 }
           - { track: arp, pattern: arp 1, loop: true }

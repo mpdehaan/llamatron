@@ -109,7 +109,6 @@ generators:
 
 songs:
   - name: spy_hunting
-    tempo: 120
     scale: G Minor
     genre: TV Theme
 

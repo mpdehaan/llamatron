@@ -142,7 +142,7 @@ songs:
     scenes:
       - name: hook alone
         clips:
-          - { track: lead, pattern: hook, repeat: 1 }
+          - { track: lead, pattern: hook }
       - name: drums
         clips:
           - { track: kick, pattern: kick, repeat: 8 }

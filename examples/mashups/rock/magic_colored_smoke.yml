@@ -801,7 +801,7 @@ songs:
     scenes:
       - name: riff
         clips:
-          - { track: lead, pattern: lead 1, repeat: 1 }
+          - { track: lead, pattern: lead 1 }
           - { track: rhythm, pattern: rhythm 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
@@ -813,7 +813,7 @@ songs:
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: theme
         clips:
-          - { track: lead, pattern: lead 2, repeat: 1 }
+          - { track: lead, pattern: lead 2 }
           - { track: rhythm, pattern: rhythm 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
@@ -825,7 +825,7 @@ songs:
           - { track: tom low, pattern: tom low 2, loop: true }
       - name: "theme, second half"
         clips:
-          - { track: lead, pattern: lead 3, repeat: 1 }
+          - { track: lead, pattern: lead 3 }
           - { track: organ lead, pattern: organ lead 1, loop: true }
           - { track: rhythm, pattern: rhythm 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -838,7 +838,7 @@ songs:
           - { track: tom low, pattern: tom low 2, loop: true }
       - name: riff again
         clips:
-          - { track: organ lead, pattern: organ lead 2, repeat: 1 }
+          - { track: organ lead, pattern: organ lead 2 }
           - { track: rhythm, pattern: rhythm 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
@@ -850,7 +850,7 @@ songs:
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: theme on the organ
         clips:
-          - { track: lead, pattern: lead 4, repeat: 1 }
+          - { track: lead, pattern: lead 4 }
           - { track: organ lead, pattern: organ lead 3, loop: true }
           - { track: rhythm, pattern: rhythm 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -862,7 +862,7 @@ songs:
           - { track: tom low, pattern: tom low 2, loop: true }
       - name: jam
         clips:
-          - { track: lead, pattern: lead 5, repeat: 1 }
+          - { track: lead, pattern: lead 5 }
           - { track: rhythm, pattern: rhythm 4, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: organ, pattern: organ 1, loop: true }
@@ -874,7 +874,7 @@ songs:
           - { track: tom low, pattern: tom low 3, loop: true }
       - name: drums
         clips:
-          - { track: kick, pattern: kick 5, repeat: 1 }
+          - { track: kick, pattern: kick 5 }
           - { track: snare, pattern: snare 5, loop: true }
           - { track: hat, pattern: hat 3, loop: true }
           - { track: crash, pattern: crash 1, loop: true }
@@ -882,7 +882,7 @@ songs:
           - { track: tom low, pattern: tom low 4, loop: true }
       - name: half time
         clips:
-          - { track: lead, pattern: lead 6, repeat: 1 }
+          - { track: lead, pattern: lead 6 }
           - { track: rhythm, pattern: rhythm 5, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: organ, pattern: organ 2, loop: true }
@@ -894,7 +894,7 @@ songs:
           - { track: tom low, pattern: tom low 2, loop: true }
       - name: quiet
         clips:
-          - { track: lead, pattern: lead 2, repeat: 1 }
+          - { track: lead, pattern: lead 2 }
           - { track: bass, pattern: bass 6, loop: true }
           - { track: organ, pattern: organ 3, loop: true }
           - { track: kick, pattern: kick 7, loop: true }
@@ -905,7 +905,7 @@ songs:
           - { track: tom low, pattern: tom low 2, loop: true }
       - name: build
         clips:
-          - { track: organ lead, pattern: organ lead 2, repeat: 1 }
+          - { track: organ lead, pattern: organ lead 2 }
           - { track: rhythm, pattern: rhythm 6, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 8, loop: true }
@@ -915,7 +915,7 @@ songs:
           - { track: tom low, pattern: tom low 5, loop: true }
       - name: solo
         clips:
-          - { track: lead, pattern: lead 7, repeat: 1 }
+          - { track: lead, pattern: lead 7 }
           - { track: rhythm, pattern: rhythm 7, loop: true }
           - { track: bass, pattern: bass 7, loop: true }
           - { track: kick, pattern: kick 9, loop: true }
@@ -928,7 +928,7 @@ songs:
           - { track: tom low, pattern: tom low 3, loop: true }
       - name: "theme, higher"
         clips:
-          - { track: lead, pattern: lead 8, repeat: 1 }
+          - { track: lead, pattern: lead 8 }
           - { track: organ lead, pattern: organ lead 4, loop: true }
           - { track: rhythm, pattern: rhythm 8, loop: true }
           - { track: bass, pattern: bass 8, loop: true }
@@ -941,7 +941,7 @@ songs:
           - { track: tom low, pattern: tom low 2, loop: true }
       - name: last theme
         clips:
-          - { track: lead, pattern: lead 9, repeat: 1 }
+          - { track: lead, pattern: lead 9 }
           - { track: organ lead, pattern: organ lead 5, loop: true }
           - { track: rhythm, pattern: rhythm 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -955,7 +955,7 @@ songs:
           - { track: tom low, pattern: tom low 2, loop: true }
       - name: ending
         clips:
-          - { track: lead, pattern: lead 10, repeat: 1 }
+          - { track: lead, pattern: lead 10 }
           - { track: rhythm, pattern: rhythm 9, loop: true }
           - { track: bass, pattern: bass 9, loop: true }
           - { track: kick, pattern: kick 10, loop: true }

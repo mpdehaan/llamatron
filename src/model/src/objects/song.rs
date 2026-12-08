@@ -626,7 +626,7 @@ impl Song {
     }
 
     pub fn to_data(&self) -> Data {
-        let mut pairs = self.settings.written();
+        let mut pairs = self.settings.written_without(&self.names_at_default());
         if let Some(draws) = &self.draws {
             pairs.push((
                 Data::text(Section::DRAWS),
@@ -1113,6 +1113,20 @@ impl Song {
     }
 }
 
+/// Every field of the song, in the order the enum lists them.
+const EVERY_FIELD: [SongField; 10] = [
+    SongField::EntrySize,
+    SongField::Genre,
+    SongField::Groove,
+    SongField::LiveResponsiveness,
+    SongField::PreviewInstrument,
+    SongField::Scale,
+    SongField::Subgenre,
+    SongField::Tempo,
+    SongField::TimeSignature,
+    SongField::Visualizer,
+];
+
 /// A typed key for each of the song's settings that a page shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SongField {
@@ -1173,5 +1187,23 @@ impl SongField {
             SongField::TimeSignature => SongSetting::TIME_SIGNATURE,
             SongField::Visualizer => SongSetting::VISUALIZER,
         }
+    }
+}
+
+impl Song {
+    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
+    /// its settings alone, whose defaults its children do not change.
+    fn names_at_default(&self) -> Vec<&'static str> {
+        let settings_only = Song {
+            settings: self.settings.clone(),
+            draws: None,
+            tracks: None,
+            scenes: None,
+        };
+        EVERY_FIELD
+            .iter()
+            .filter(|field| field.value().is_at_default(&settings_only))
+            .map(|field| field.file_name())
+            .collect()
     }
 }

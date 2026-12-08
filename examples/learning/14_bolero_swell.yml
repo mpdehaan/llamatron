@@ -192,7 +192,7 @@ songs:
           - { track: brass, pattern: chords, loop: true }
       - name: the final chords
         clips:
-          - { track: snare, pattern: final_snare, repeat: 1 }
+          - { track: snare, pattern: final_snare }
           - { track: strings, pattern: final_chords, loop: true }
           - { track: brass, pattern: final_chords, loop: true }
           - { track: bass, pattern: final_bass, loop: true }

@@ -305,7 +305,7 @@ songs:
           - { track: bells, pattern: theme bells, loop: true }
       - name: the theme
         clips:
-          - { track: recorder, pattern: theme, repeat: 1 }
+          - { track: recorder, pattern: theme }
           - { track: harp, pattern: harp, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 7, 1, 7, 5, 1] } } }
           - { track: strings, pattern: pedal, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 7, 1, 7, 5, 1] } } }
       - name: the tavern

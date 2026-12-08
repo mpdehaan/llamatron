@@ -122,7 +122,7 @@ impl ClipSlot {
     pub fn to_data(&self) -> Data {
         let pairs = self
             .settings
-            .written()
+            .written_without(&self.names_at_default())
             .into_iter()
             .map(|(key, value)| match (&value, key.as_str()) {
                 (Data::List(items), Some(ClipSlotSetting::PATTERNS)) if items.len() == 1 => {
@@ -668,6 +668,38 @@ impl ClipSlot {
     }
 }
 
+/// Every field of the clip, in the order the enum lists them.
+const EVERY_FIELD: [ClipField; 28] = [
+    ClipField::Name,
+    ClipField::Patterns,
+    ClipField::Chains,
+    ClipField::Loop,
+    ClipField::PatternOrder,
+    ClipField::Repeat,
+    ClipField::Direction,
+    ClipField::MorphTo,
+    ClipField::MorphStyle,
+    ClipField::GrabTrack,
+    ClipField::FollowAction,
+    ClipField::Scale,
+    ClipField::Velocity,
+    ClipField::VelocityInStart,
+    ClipField::VelocityInEnd,
+    ClipField::VelocityInOver,
+    ClipField::VelocityOutStart,
+    ClipField::VelocityOutEnd,
+    ClipField::VelocityOutOver,
+    ClipField::DensityStart,
+    ClipField::DensityEnd,
+    ClipField::DensityOver,
+    ClipField::DensityThen,
+    ClipField::ArticulateStart,
+    ClipField::ArticulateEnd,
+    ClipField::ArticulateOver,
+    ClipField::ArticulateThen,
+    ClipField::ResetDraws,
+];
+
 /// Each of a clip's settings a page names: a typed key, never the setting's name in the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClipField {
@@ -863,5 +895,20 @@ impl ClipField {
             ClipField::ArticulateThen => ClipSlotSetting::ARTICULATE_THEN,
             ClipField::ResetDraws => ClipSlotSetting::RESET_DRAWS,
         }
+    }
+}
+
+impl ClipSlot {
+    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
+    /// its settings alone, whose defaults its children do not change.
+    fn names_at_default(&self) -> Vec<&'static str> {
+        let settings_only = ClipSlot {
+            settings: self.settings.clone(),
+        };
+        EVERY_FIELD
+            .iter()
+            .filter(|field| field.value().is_at_default(&settings_only))
+            .map(|field| field.file_name())
+            .collect()
     }
 }

@@ -378,7 +378,7 @@ songs:
           - { track: woodblock, pattern: woodblock, loop: true }
       - name: build
         clips:
-          - { track: snare, pattern: roll, repeat: 1 }
+          - { track: snare, pattern: roll }
           - { track: pad, pattern: pad, generators: [{ name: rise swell }], loop: true }
           - { track: vibes, pattern: fish, loop: true }
           - { track: sub, pattern: sub, generators: [{ name: rise swell }], loop: true }

@@ -238,7 +238,7 @@ songs:
     scenes:
       - name: fill
         clips:
-          - { track: snare, pattern: fill, repeat: 1 }
+          - { track: snare, pattern: fill }
           - { track: toms, pattern: fill toms, loop: true }
       - name: hook
         clips:
@@ -271,7 +271,7 @@ songs:
           - { track: lead, pattern: build tune, loop: true }
       - name: stop
         clips:
-          - { track: snare, pattern: fill, repeat: 1 }
+          - { track: snare, pattern: fill }
           - { track: toms, pattern: fill toms, loop: true }
           - { track: lead, pattern: chorus pickup, loop: true }
       - name: chorus
@@ -307,7 +307,7 @@ songs:
           - { track: lead, pattern: build tune, loop: true }
       - name: stop 2
         clips:
-          - { track: snare, pattern: fill, repeat: 1 }
+          - { track: snare, pattern: fill }
           - { track: toms, pattern: fill toms, loop: true }
           - { track: lead, pattern: chorus pickup, loop: true }
       - name: chorus 2

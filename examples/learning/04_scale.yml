@@ -109,7 +109,6 @@ patterns:
 
 songs:
   - name: scale
-    tempo: 120
     scale: D Major / Ionian
     genre: Exercise
 

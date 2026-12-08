@@ -598,7 +598,7 @@ impl Setlist {
 
     /// The set's data as the objects write it: its settings, then each section the file had.
     pub fn to_data(&self) -> Data {
-        let mut pairs = self.settings.written();
+        let mut pairs = self.settings.written_without(&self.names_at_default());
         for section in &self.sections {
             if let Some(items) = &section.items {
                 pairs.push((
@@ -928,6 +928,22 @@ impl Setlist {
 /// The step size a set falls back on where its own cannot be read, a sixteenth.
 const FALLBACK_STEP_DENOMINATOR: i128 = 16;
 
+/// Every field of the setlist, in the order the enum lists them.
+const EVERY_FIELD: [SetField; 12] = [
+    SetField::Author,
+    SetField::DefaultDrumOctave,
+    SetField::DefaultFollowAction,
+    SetField::DefaultOctave,
+    SetField::Description,
+    SetField::HiddenVisualizers,
+    SetField::Notes,
+    SetField::OctaveLabels,
+    SetField::Protected,
+    SetField::StepSize,
+    SetField::Title,
+    SetField::Visualizer,
+];
+
 /// A typed key for each of the set's settings that the File page shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SetField {
@@ -1012,5 +1028,21 @@ impl SetField {
             SetField::Title => SetlistSetting::TITLE,
             SetField::Visualizer => SetlistSetting::VISUALIZER,
         }
+    }
+}
+
+impl Setlist {
+    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
+    /// its settings alone, whose defaults its children do not change.
+    fn names_at_default(&self) -> Vec<&'static str> {
+        let settings_only = Setlist {
+            settings: self.settings.clone(),
+            sections: Vec::new(),
+        };
+        EVERY_FIELD
+            .iter()
+            .filter(|field| field.value().is_at_default(&settings_only))
+            .map(|field| field.file_name())
+            .collect()
     }
 }

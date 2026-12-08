@@ -174,6 +174,13 @@ impl Holder {
             .collect()
     }
 
+    /// The settings a file writes but those named, each left out at its default.
+    pub(crate) fn written_without(&self, left_out: &[&str]) -> Vec<(Data, Data)> {
+        let mut pairs = self.written();
+        pairs.retain(|(name, _)| name.as_str().is_none_or(|name| !left_out.contains(&name)));
+        pairs
+    }
+
     /// The settings a file writes, as a mapping.
     pub fn to_data(&self) -> Data {
         Data::Map(self.written())

@@ -482,13 +482,13 @@ songs:
     scenes:
       - name: drums
         clips:
-          - { track: ride, pattern: ride 1, repeat: 1 }
+          - { track: ride, pattern: ride 1 }
           - { track: hat, pattern: hat 1, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
           - { track: snare, pattern: snare 1, loop: true }
       - name: head
         clips:
-          - { track: alto, pattern: alto 1, repeat: 1 }
+          - { track: alto, pattern: alto 1 }
           - { track: trumpet, pattern: trumpet 1, loop: true }
           - { track: piano, pattern: piano 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
@@ -499,7 +499,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: "head, second half"
         clips:
-          - { track: alto, pattern: alto 2, repeat: 1 }
+          - { track: alto, pattern: alto 2 }
           - { track: trumpet, pattern: trumpet 2, loop: true }
           - { track: piano, pattern: piano 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -510,7 +510,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: alto
         clips:
-          - { track: alto, pattern: alto 3, repeat: 1 }
+          - { track: alto, pattern: alto 3 }
           - { track: piano, pattern: piano 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
           - { track: ride, pattern: ride 2, loop: true }
@@ -520,7 +520,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: trumpet
         clips:
-          - { track: trumpet, pattern: trumpet 3, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 3 }
           - { track: piano, pattern: piano 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
           - { track: ride, pattern: ride 2, loop: true }
@@ -530,13 +530,13 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: the bass walks
         clips:
-          - { track: bass, pattern: bass 4, repeat: 1 }
+          - { track: bass, pattern: bass 4 }
           - { track: ride, pattern: ride 3, loop: true }
           - { track: hat, pattern: hat 3, loop: true }
           - { track: crash, pattern: crash 2, loop: true }
       - name: "alto, four bars"
         clips:
-          - { track: alto, pattern: alto 4, repeat: 1 }
+          - { track: alto, pattern: alto 4 }
           - { track: piano, pattern: piano 4, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: ride, pattern: ride 1, loop: true }
@@ -546,13 +546,13 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: "drums, four bars"
         clips:
-          - { track: hat, pattern: hat 1, repeat: 1 }
+          - { track: hat, pattern: hat 1 }
           - { track: kick, pattern: kick 3, loop: true }
           - { track: snare, pattern: snare 3, loop: true }
           - { track: crash, pattern: crash 4, loop: true }
       - name: "trumpet, four bars"
         clips:
-          - { track: trumpet, pattern: trumpet 4, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 4 }
           - { track: piano, pattern: piano 4, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: ride, pattern: ride 1, loop: true }
@@ -562,19 +562,19 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: "drums, four more"
         clips:
-          - { track: hat, pattern: hat 1, repeat: 1 }
+          - { track: hat, pattern: hat 1 }
           - { track: kick, pattern: kick 4, loop: true }
           - { track: snare, pattern: snare 4, loop: true }
           - { track: crash, pattern: crash 5, loop: true }
       - name: drum solo
         clips:
-          - { track: hat, pattern: hat 3, repeat: 1 }
+          - { track: hat, pattern: hat 3 }
           - { track: kick, pattern: kick 5, loop: true }
           - { track: snare, pattern: snare 5, loop: true }
           - { track: crash, pattern: crash 6, loop: true }
       - name: head out
         clips:
-          - { track: alto, pattern: alto 1, repeat: 1 }
+          - { track: alto, pattern: alto 1 }
           - { track: trumpet, pattern: trumpet 1, loop: true }
           - { track: piano, pattern: piano 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
@@ -585,7 +585,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: "head out, second half"
         clips:
-          - { track: alto, pattern: alto 2, repeat: 1 }
+          - { track: alto, pattern: alto 2 }
           - { track: trumpet, pattern: trumpet 2, loop: true }
           - { track: piano, pattern: piano 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -596,7 +596,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: tag
         clips:
-          - { track: alto, pattern: alto 5, repeat: 1 }
+          - { track: alto, pattern: alto 5 }
           - { track: piano, pattern: piano 5, loop: true }
           - { track: bass, pattern: bass 6, loop: true }
           - { track: ride, pattern: ride 4, loop: true }

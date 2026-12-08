@@ -337,7 +337,7 @@ songs:
     scenes:
       - name: start
         clips:
-          - { track: hat, pattern: hat, repeat: 1 }
+          - { track: hat, pattern: hat }
           - { track: bass, pattern: bounce, loop: true }
       - name: world one
         clips:
@@ -364,7 +364,7 @@ songs:
           - { track: harmony, pattern: world one harmony, loop: true }
       - name: pipe
         clips:
-          - { track: lead, pattern: pipe, repeat: 1 }
+          - { track: lead, pattern: pipe }
       - name: "world two, underground"
         scale: E Minor
         clips:
@@ -380,19 +380,19 @@ songs:
       - name: pipe again
         scale: E Minor
         clips:
-          - { track: riff high, pattern: pipe, repeat: 1 }
+          - { track: riff high, pattern: pipe }
       - name: "world three, under water"
         scale: D Major
         tempo: 120
         clips:
-          - { track: box, pattern: waltz, repeat: 1 }
+          - { track: box, pattern: waltz }
           - { track: waltz bass, pattern: oom, loop: true }
           - { track: harp, pattern: pah, loop: true }
       - name: "world three, deeper"
         scale: D Major
         tempo: 120
         clips:
-          - { track: box, pattern: waltz, repeat: 1 }
+          - { track: box, pattern: waltz }
           - { track: bells, pattern: waltz high, loop: true }
           - { track: waltz bass, pattern: oom, loop: true }
           - { track: harp, pattern: harp, loop: true }
@@ -401,7 +401,7 @@ songs:
         scale: A Minor
         tempo: 132
         clips:
-          - { track: box, pattern: pipe, repeat: 1 }
+          - { track: box, pattern: pipe }
       - name: the castle
         scale: A Minor
         tempo: 132
@@ -430,7 +430,7 @@ songs:
       - name: the last chord
         tempo: 120
         clips:
-          - { track: brass, pattern: last, repeat: 1 }
+          - { track: brass, pattern: last }
           - { track: bells, pattern: last, loop: true }
           - { track: bass, pattern: last bass, loop: true }
           - { track: crash, pattern: crash, loop: true }
