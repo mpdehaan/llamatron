@@ -540,12 +540,7 @@ impl<'a> SongRealizer<'a> {
                 .map(|pattern| self.setlist.pattern_step_size(pattern))
                 .unwrap_or(self.setlist.step_size());
             let offset = self.run_offset(scene, step.restart())?;
-            rows.extend(MovingRow::of(
-                step.settings.written_data(),
-                pattern_step,
-                bar,
-                offset,
-            )?);
+            rows.extend(MovingRow::of(&step.settings, pattern_step, bar, offset)?);
         }
         Ok((!rows.is_empty()).then_some(NudgePlan { rows }))
     }

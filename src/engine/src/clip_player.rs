@@ -276,7 +276,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             GeneratorKind::Timing => {
                 let continuation = self.continuation_of(step, key)?;
                 let timing = TimingGenerator::of(
-                    step.settings.written_data(),
+                    &step.settings,
                     self.pattern_step()?,
                     bar,
                     continuation.offset,

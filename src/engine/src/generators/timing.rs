@@ -7,21 +7,13 @@
 //! lit steps early or late after every chain has run, on top of the groove.
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
-use llamatron_model::schema::validation::{number, time_length, TimeLength};
-use llamatron_names::{file_format, generator_names, name_templates};
+use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
+use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::schema::validation::TimeLength;
 
 use crate::clip::Clip;
-use crate::error::{RenderError, Rendered};
+use crate::error::Rendered;
 use crate::sound::{NoteSound, Sound};
-use crate::units::PERCENT;
-
-/// The glide where the generator names none, a hundred and twenty-eighth note; the share a Shorten row keeps where it
-/// names none, in percent; and the percent a Rush row and a Drag row move a note by where they name none.
-const DEFAULT_GLIDE_DIVISOR: i128 = 128;
-const DEFAULT_SHORTEN: i128 = 70;
-const DEFAULT_RUSH: i128 = 15;
-const DEFAULT_DRAG: i128 = 20;
 
 /// A part's row of steps, on or off, and how long each step is.
 struct StepRow {
@@ -31,34 +23,21 @@ struct StepRow {
 
 impl StepRow {
     fn of(
-        settings: &Data,
-        part: &str,
+        settings: &GeneratorSettings,
+        part: TimingPart,
         pattern_step: Rational,
         bar: Rational,
-    ) -> Rendered<Option<StepRow>> {
-        let steps: Vec<bool> = settings
-            .get(&name_templates::timing_part_steps(part))
-            .and_then(Data::as_list)
-            .unwrap_or(&[])
-            .iter()
-            .map(|step| step.is_true())
-            .collect();
+    ) -> Option<StepRow> {
+        let steps = settings.part_steps(part);
         if !steps.iter().any(|step| *step) {
-            return Ok(None);
+            return None;
         }
-        let step = match settings
-            .get(&name_templates::timing_part_step(part))
-            .filter(|step| !step.is_null())
-        {
+        let step = match settings.part_step(part) {
             None => pattern_step,
-            Some(written) => match time_length(written)
-                .map_err(|problem| RenderError::Refused(problem.message))?
-            {
-                TimeLength::Bars(count) => bar * Rational::whole(count as i128),
-                TimeLength::Length(length) => length,
-            },
+            Some(TimeLength::Bars(count)) => bar * Rational::whole(count as i128),
+            Some(TimeLength::Length(length)) => length,
         };
-        Ok(Some(StepRow { steps, step }))
+        Some(StepRow { steps, step })
     }
 
     /// Whether the step a time from the clip's start falls in is on, the row carried on from offset into its run.
@@ -67,12 +46,6 @@ impl StepRow {
             .floor()
             .rem_euclid(self.steps.len() as i128) as usize]
     }
-}
-
-fn amount<'a>(settings: &'a Data, part: &str) -> Option<&'a Data> {
-    settings
-        .get(&name_templates::timing_part_amount(part))
-        .filter(|amount| !amount.is_null())
 }
 
 enum Change {
@@ -88,26 +61,18 @@ pub struct TimingGenerator {
 
 impl TimingGenerator {
     pub fn of(
-        settings: &Data,
+        settings: &GeneratorSettings,
         pattern_step: Rational,
         bar: Rational,
         offset: Rational,
     ) -> Rendered<TimingGenerator> {
         let mut rows = Vec::new();
-        if let Some(row) = StepRow::of(settings, file_format::Row::GLIDE, pattern_step, bar)? {
-            let glide = match amount(settings, file_format::Row::GLIDE) {
-                Some(written) => {
-                    number(written).map_err(|problem| RenderError::Refused(problem.message))?
-                }
-                None => Rational::new(1, DEFAULT_GLIDE_DIVISOR),
-            };
-            rows.push((row, Change::Glide(glide)));
+        if let Some(row) = StepRow::of(settings, TimingPart::Glide, pattern_step, bar) {
+            rows.push((row, Change::Glide(settings.glide_amount())));
         }
-        if let Some(row) = StepRow::of(settings, generator_names::SHORTEN, pattern_step, bar)? {
-            let shorten = amount(settings, generator_names::SHORTEN)
-                .and_then(Data::as_whole)
-                .unwrap_or(DEFAULT_SHORTEN);
-            rows.push((row, Change::Shorten(Rational::new(shorten, PERCENT))));
+        if let Some(row) = StepRow::of(settings, TimingPart::Shorten, pattern_step, bar) {
+            let shorten = settings.part_share(TimingPart::Shorten);
+            rows.push((row, Change::Shorten(shorten)));
         }
         Ok(TimingGenerator { rows, offset })
     }
@@ -189,25 +154,17 @@ pub struct MovingRow {
 impl MovingRow {
     /// A Timing generator's lit Rush and Drag rows, carried on from offset into their run.
     pub fn of(
-        settings: &Data,
+        settings: &GeneratorSettings,
         pattern_step: Rational,
         bar: Rational,
         offset: Rational,
     ) -> Rendered<Vec<MovingRow>> {
         let mut rows = Vec::new();
-        for (part, default, later) in [
-            (generator_names::RUSH, DEFAULT_RUSH, false),
-            (generator_names::DRAG, DEFAULT_DRAG, true),
-        ] {
-            let Some(row) = StepRow::of(settings, part, pattern_step, bar)? else {
+        for (part, later) in [(TimingPart::Rush, false), (TimingPart::Drag, true)] {
+            let Some(row) = StepRow::of(settings, part, pattern_step, bar) else {
                 continue;
             };
-            let share = Rational::new(
-                amount(settings, part)
-                    .and_then(Data::as_whole)
-                    .unwrap_or(default),
-                PERCENT,
-            );
+            let share = settings.part_share(part);
             let amount = if later { share } else { Rational::ZERO - share };
             rows.push(MovingRow {
                 steps: row.steps,
