@@ -6,6 +6,7 @@
 
 use std::rc::Rc;
 
+use llamatron_description::control::Control;
 use llamatron_description::format::Format;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -15,6 +16,7 @@ use llamatron_strings::{labels, marks};
 
 use crate::dialogs::rename::{ask_new_name, ask_rename, SongRename};
 use crate::document::settings::sorted_names;
+use crate::fields::controls::number::TypedWith;
 use crate::fields::field::{self, ChoiceField, Edit, NumberField, Steps};
 use crate::fields::field_page::Node;
 use crate::fields::handlers::{OnEdit, OnEvent};
@@ -187,12 +189,13 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         ))
     }
 
-    /// The names the setting is chosen from where its row lists them and its schema does not, else where its spec
-    /// finds them; None for a setting chosen otherwise.
+    /// The names the setting is picked from where its row picks a name from the set's items, else where its spec finds
+    /// them; None for a setting chosen otherwise.
     fn listed_names(&self) -> Option<Vec<String>> {
-        let is_schema_choice = matches!(self.schema, Some(Described::Choice { .. }));
-        let from_row = self.facts.as_ref().and_then(RowFacts::choice_values);
-        if let Some(names) = from_row.filter(|_| !is_schema_choice) {
+        let facts = self.facts.as_ref();
+        let is_picked = facts.is_some_and(|facts| facts.control == Control::Picked);
+        let from_row = facts.and_then(RowFacts::choice_values);
+        if let Some(names) = from_row.filter(|_| is_picked) {
             return Some(names);
         }
         let find_names = self.spec().choices?;
@@ -223,8 +226,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             };
             return from_above.shown();
         }
-        let reset = spec.reset;
-        reset.map_or("", |reset| reset.option).to_string()
+        match spec.reset {
+            Some(reset) => reset.option.to_string(),
+            None => self.shown_name(&self.default_text()),
+        }
     }
 
     fn attach_reset(&self, field: &mut field::Field) {
@@ -261,6 +266,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             highest: highest.map(numbered),
             start: numbered(default.or(lowest).unwrap_or(0)),
             shown: held.map(|held| shown_number(&format, held, setlist)),
+            typed_with: self.typed_with(),
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
@@ -269,6 +275,14 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             field.handlers.clear = Some(self.writer.on_event(None));
         }
         field
+    }
+
+    /// The key that types the number: none for a row only stepped.
+    fn typed_with(&self) -> TypedWith {
+        match self.facts.as_ref().map(|facts| facts.control) {
+            Some(Control::StepOnly) => TypedWith::NoKey,
+            _ => TypedWith::Enter,
+        }
     }
 
     fn choice_field(&self, choices: Vec<String>) -> field::Field {
@@ -425,6 +439,12 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         }
         if let Some(names) = self.listed_names() {
             return self.named_field(&names);
+        }
+        if let Some(choices) = self.facts.as_ref().and_then(RowFacts::choice_values) {
+            return match spec.reset {
+                Some(reset) => self.picker_field(&choices, reset),
+                None => self.choice_field(choices),
+            };
         }
         match self.schema {
             Some(Described::Flag { .. }) => self.toggle_field(),

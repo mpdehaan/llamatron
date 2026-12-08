@@ -4,13 +4,12 @@
 //! Specs for the settings of the set.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::{SetField, Setlist};
+use llamatron_model::objects::setlist::SetField;
 use llamatron_names::characters;
 use llamatron_strings::{marks, messages};
 
-use crate::document::settings::{mode_name, shown_octave};
-use crate::fields::controls::number::TypedWith;
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::document::settings::mode_name;
+use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
@@ -37,18 +36,9 @@ pub static SETTINGS: &[SettingSpec<TheSet>] = &[
         ..SettingSpec::hints(SetField::HiddenVisualizers)
     },
     SettingSpec::hints(SetField::DefaultFollowAction),
-    SettingSpec {
-        build_with: Some(default_drum_octave_field),
-        ..SettingSpec::hints(SetField::DefaultDrumOctave)
-    },
-    SettingSpec {
-        build_with: Some(default_octave_field),
-        ..SettingSpec::hints(SetField::DefaultOctave)
-    },
-    SettingSpec {
-        build_with: Some(step_size_field),
-        ..SettingSpec::hints(SetField::StepSize)
-    },
+    SettingSpec::hints(SetField::DefaultDrumOctave),
+    SettingSpec::hints(SetField::DefaultOctave),
+    SettingSpec::hints(SetField::StepSize),
 ];
 
 fn open_notes(app: &mut App) {
@@ -154,72 +144,6 @@ fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
         .on_change(change_hidden_visualizers)
 }
 
-#[derive(Clone, Copy)]
-struct DefaultOctave {
-    setting: SetField,
-    held: fn(&Setlist) -> i64,
-}
-
-fn change_default_octave(app: &mut App, octave: DefaultOctave, change: &Edit) {
-    let Edit::Number(shown) = change else {
-        return;
-    };
-    let octave_number = shown - shown_octave(app.document.setlist(), 0);
-    TheSet.write(app, octave.setting, Some(Data::whole(octave_number)));
-}
-
-impl DefaultOctave {
-    fn field(self, app: &App) -> Field {
-        let setlist = app.document.setlist();
-        let facts = facts_of(app, self.setting);
-        let shown = |octave| shown_octave(setlist, octave);
-        let held = (self.held)(setlist);
-        let (lowest, highest) = facts.range.unwrap_or_default();
-        let default = whole_of(facts.default.as_ref()).unwrap_or(held);
-        let made = NumberField {
-            label: facts.label,
-            number: Some(shown(held)),
-            lowest: Some(shown(lowest)),
-            highest: Some(shown(highest)),
-            start: shown(default),
-            typed_with: TypedWith::NoKey,
-            ..NumberField::default()
-        };
-        Field::number(made).on_change(move |app, change| change_default_octave(app, self, change))
-    }
-}
-
-fn default_drum_octave_field(app: &App, _set: &TheSet) -> Field {
-    let octave = DefaultOctave {
-        setting: SetField::DefaultDrumOctave,
-        held: Setlist::default_drum_octave,
-    };
-    octave.field(app)
-}
-
-fn default_octave_field(app: &App, _set: &TheSet) -> Field {
-    let octave = DefaultOctave {
-        setting: SetField::DefaultOctave,
-        held: Setlist::default_octave,
-    };
-    octave.field(app)
-}
-
-fn step_size_field(app: &App, _set: &TheSet) -> Field {
-    let setlist = app.document.setlist();
-    let step_size = setlist.step_size_name();
-    let facts = facts_of(app, SetField::StepSize);
-    let choices = facts.choice_values().unwrap_or_default();
-    let made = ChoiceField {
-        label: facts.label,
-        choices,
-        current: &step_size,
-        ..ChoiceField::default()
-    };
-    Field::choice(made)
-}
-
-/// What the set's own row says of a field.
 fn facts_of(app: &App, field: SetField) -> RowFacts {
     let set = app.document.setlist();
     RowFacts::of(&field.row(), set, &(), &set.with_settings_only())
@@ -228,12 +152,4 @@ fn facts_of(app: &App, field: SetField) -> RowFacts {
 /// A field's label on the set's page.
 fn label_of(field: SetField) -> &'static str {
     field.row().label
-}
-
-/// A plain value's whole number; None for a value that is not one.
-fn whole_of(value: Option<&llamatron_description::plain::Plain>) -> Option<i64> {
-    match value? {
-        llamatron_description::plain::Plain::Whole(whole) => Some(*whole),
-        _ => None,
-    }
 }

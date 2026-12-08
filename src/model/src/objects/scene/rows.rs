@@ -56,7 +56,7 @@ impl SceneField {
             SceneField::Scale => (
                 labels::MSG_SCALE_LABEL,
                 Allowed::OneOf(scales),
-                Control::Chosen,
+                Control::Picked,
             ),
             SceneField::Groove => (
                 labels::MSG_GROOVE_LABEL,
