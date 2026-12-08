@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Reconfigure dialog and its edits, which change a pattern's settings or load another pattern over it.
 
+use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::file_format::{Section, DIRECTIONS};
-use llamatron_names::{file_format, fill, page_names};
+use llamatron_names::{fill, page_names};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
@@ -176,21 +176,9 @@ fn ask_length(
     });
 }
 
-fn written(app: &App, name: &str, setting: &str) -> String {
-    app.document
-        .setlist()
-        .pattern(name)
-        .and_then(|pattern| pattern.stored_value(setting))
-        .map(|value| {
-            value
-                .as_str()
-                .map_or_else(|| value.as_written(), str::to_string)
-        })
-        .unwrap_or_default()
-}
-
 fn ask_step_size(app: &mut App, name: &str) {
-    let current = written(app, name, file_format::SetlistSetting::STEP_SIZE);
+    let pattern = app.document.setlist().pattern(name);
+    let current = pattern.and_then(Pattern::own_step_size).unwrap_or_default();
     let name = name.to_string();
     let prompt = LengthPrompt {
         title: messages::MSG_STEP_SIZE_PROMPT,
@@ -198,16 +186,17 @@ fn ask_step_size(app: &mut App, name: &str) {
         most: Rational::whole(MAX_STEP_SIZE as i128),
     };
     ask_length(app, prompt, move |app, length| {
-        let value = length.map(|length| Data::text(&length));
         change_pattern(app, &name, |pattern| {
-            pattern.set_written(file_format::SetlistSetting::STEP_SIZE, value);
-            Ok(())
+            pattern.set_step_size(length).map_err(Refusal::into_message)
         });
     });
 }
 
 fn ask_time_signature(app: &mut App, name: &str) {
-    let current = written(app, name, file_format::SongSetting::TIME_SIGNATURE);
+    let pattern = app.document.setlist().pattern(name);
+    let current = pattern
+        .and_then(Pattern::own_time_signature)
+        .unwrap_or_default();
     let name = name.to_string();
     ask_text(
         app,
@@ -218,7 +207,7 @@ fn ask_time_signature(app: &mut App, name: &str) {
             let value = if text.is_empty() {
                 None
             } else if TimeSignature::from_text(text).is_ok() {
-                Some(Data::text(text))
+                Some(text.to_string())
             } else {
                 use llamatron_model::values::tables::time_signature::{
                     MAX_BEATS, MIN_BEATS, UNITS_LISTED,
@@ -235,8 +224,9 @@ fn ask_time_signature(app: &mut App, name: &str) {
                 return;
             };
             change_pattern(app, &name, |pattern| {
-                pattern.set_written(file_format::SongSetting::TIME_SIGNATURE, value);
-                Ok(())
+                pattern
+                    .set_time_signature(value)
+                    .map_err(Refusal::into_message)
             });
         },
     );
@@ -279,10 +269,8 @@ fn pick_direction(app: &mut App, name: &str) {
         .document
         .setlist()
         .pattern(name)
-        .and_then(|pattern| pattern.stored_value(file_format::ClipSlotSetting::DIRECTION))
-        .and_then(Data::as_str)
-        .unwrap_or(DIRECTIONS[0])
-        .to_string();
+        .and_then(Pattern::direction)
+        .unwrap_or_else(|| DIRECTIONS[0].to_string());
     let index = DIRECTIONS
         .iter()
         .position(|each| *each == current)
@@ -312,10 +300,9 @@ fn pick_scale_length(app: &mut App, name: &str) {
         .document
         .setlist()
         .pattern(name)
-        .and_then(|pattern| pattern.stored_value(file_format::PatternSetting::SCALE_LENGTH))
-        .and_then(Data::as_whole);
+        .and_then(Pattern::scale_length);
     let index = current
-        .and_then(|current| lengths.iter().position(|length| *length as i128 == current))
+        .and_then(|current| lengths.iter().position(|length| *length == current))
         .map_or(0, |index| index + 1);
     let any_length: Option<i64> = None;
     let mut picks = vec![Pick::of(marks::MSG_ANY_SCALE_LENGTH, any_length)];
@@ -328,10 +315,11 @@ fn pick_scale_length(app: &mut App, name: &str) {
         picks,
         index,
         move |app: &mut App, length: &Option<i64>| {
-            let value = length.map(Data::whole);
+            let length = *length;
             change_pattern(app, &name, |pattern| {
-                pattern.set_written(file_format::PatternSetting::SCALE_LENGTH, value);
-                Ok(())
+                pattern
+                    .set_scale_length(length)
+                    .map_err(Refusal::into_message)
             });
         },
     );

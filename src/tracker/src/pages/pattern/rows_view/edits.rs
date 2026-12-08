@@ -8,8 +8,8 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_DEGREE};
 use llamatron_model::schema::validation::plain_data;
 use llamatron_names::file_format::{Row, CHORD_SYMBOLS, GATE_LENGTH_CHOICES};
+use llamatron_names::fill;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
-use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, messages, named};
 
 use super::keys::{RowCell, RowKey};
@@ -439,12 +439,11 @@ impl<'a> Rows<'a> {
     }
 
     fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
-        let own = self
-            .pattern
-            .stored_value(file_format::SetlistSetting::STEP_SIZE);
-        let written = match own {
-            Some(value) => value.as_str().map(str::to_string),
-            None => self.setlist.own_step_size(),
+        // A pattern with a step size of its own starts a blank gate from it only when it writes a fraction.
+        let written = if self.pattern.step_size().is_some() {
+            self.pattern.step_size_fraction()
+        } else {
+            self.setlist.step_size_fraction()
         };
         let step = written
             .and_then(|text| Rational::parse(&text).ok())

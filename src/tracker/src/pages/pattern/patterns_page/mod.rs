@@ -9,11 +9,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_engine::units::seconds_at;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{PatternSetting, Section};
+use llamatron_names::file_format::Section;
 use llamatron_names::{file_format, page_names};
 use llamatron_strings::{labels, legends, marks, messages};
 
@@ -87,10 +87,7 @@ pub struct PatternsPage {
 
 fn group_of(item: &Item) -> Option<String> {
     match item {
-        Item::Pattern(pattern) => pattern
-            .stored_value(PatternSetting::GROUP)
-            .and_then(Data::as_str)
-            .map(str::to_string),
+        Item::Pattern(pattern) => pattern.group(),
         _ => None,
     }
 }
@@ -197,9 +194,7 @@ impl PatternsPage {
         app.document
             .setlist()
             .pattern(name)
-            .and_then(|pattern| pattern.stored_value(PatternSetting::GROUP))
-            .and_then(Data::as_str)
-            .map(str::to_string)
+            .and_then(Pattern::group)
     }
 
     fn on_a_pattern(&self, _app: &App, row: Option<&str>) -> bool {

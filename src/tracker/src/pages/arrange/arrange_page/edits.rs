@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::edits::new_clip;
 use llamatron_model::objects::setlist::Item;
@@ -12,7 +11,7 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
 use llamatron_names::file_format::Section;
-use llamatron_names::{file_format, fill};
+use llamatron_names::fill;
 use llamatron_strings::{labels, messages, named};
 
 use super::grid_cursor::GridCursor;
@@ -123,10 +122,8 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
             let pattern = name.clone();
             app.document.change_set(|setlist| {
                 if let Some(held) = setlist.pattern_mut(&pattern) {
-                    held.set_written(
-                        file_format::PatternSetting::SCALE_LENGTH,
-                        Some(Data::whole(length)),
-                    );
+                    // The length is held within the scale lengths a pattern takes.
+                    let _ = held.set_scale_length(Some(length));
                 }
             });
         }

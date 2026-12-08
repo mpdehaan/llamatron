@@ -6,7 +6,7 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_names::file_format::{PatternSetting, Row};
+use llamatron_names::file_format::Row;
 use llamatron_names::fill;
 use llamatron_strings::{errors, labels, marks, messages, named};
 
@@ -159,12 +159,12 @@ impl PatternEditor {
         let covering = roll.covering.get(&step).copied();
         let note_under_cursor = covering.filter(|start| roll.pitch_of(*start) == Some(pitch));
         let (degree, octave, accidental) = roll.note_at(pitch);
-        let written = |data: Option<&Data>| {
-            data.and_then(Data::as_str)
-                .and_then(|text| Rational::parse(text).ok())
-        };
-        let entry_size = written(roll.pattern.stored_value(PatternSetting::ENTRY_SIZE))
-            .or_else(|| written(app.document.song().entry_size().map(Data::Text).as_ref()))
+        let parsed = |text: String| Rational::parse(&text).ok();
+        let entry_size = roll
+            .pattern
+            .own_entry_size()
+            .and_then(parsed)
+            .or_else(|| app.document.song().entry_size().and_then(parsed))
             .unwrap_or(roll.step_size);
         let grabs = note_under_cursor.is_some_and(|start| {
             value(roll.pattern, Row::GRAB, start).is_some_and(|grab| grab.is_true())
@@ -466,9 +466,7 @@ impl PatternEditor {
             .document
             .setlist()
             .pattern(&self.name)
-            .and_then(|pattern| pattern.stored_value(PatternSetting::ENTRY_SIZE))
-            .and_then(Data::as_str)
-            .map(str::to_string);
+            .and_then(Pattern::own_entry_size);
         let from_song: Option<&'static str> = None;
         let mut picks = vec![Pick::of(labels::MSG_SONG_ENTRY_SIZE_CHOICE, from_song)];
         for choice in STEP_SIZE_CHOICES {
@@ -488,11 +486,12 @@ impl PatternEditor {
             picks,
             current,
             move |app: &mut App, size: &Option<&'static str>| {
-                let chosen = size.map(Data::text);
+                let chosen = size.map(str::to_string);
                 let name = name.clone();
                 app.document.change_set(|setlist| {
                     if let Some(pattern) = setlist.pattern_mut(&name) {
-                        pattern.set_written(PatternSetting::ENTRY_SIZE, chosen);
+                        // The entry sizes offered are the setting's own choices.
+                        let _ = pattern.set_entry_size(chosen);
                     }
                 });
             },

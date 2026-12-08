@@ -6,7 +6,6 @@
 use std::cell::RefCell;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
@@ -453,8 +452,7 @@ fn invert_melody(app: &mut App, target: &PatternTarget) {
         .document
         .setlist()
         .pattern(&target.name)
-        .and_then(|pattern| pattern.stored_value(file_format::PatternSetting::SCALE_LENGTH))
-        .and_then(Data::as_i64);
+        .and_then(Pattern::scale_length);
     let Some(size) = target.scale_size.or(written) else {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
         return;

@@ -449,10 +449,8 @@ fn pattern_copy(
     };
     let scale = scales.first().cloned();
     let direction = held
-        .stored_value(file_format::ClipSlotSetting::DIRECTION)
-        .and_then(Data::as_str)
-        .unwrap_or(file_format::Direction::FORWARD)
-        .to_string();
+        .direction()
+        .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
     let passes = passes_to_come_round(held.step_count() as usize, &direction);
     let tracks: Vec<&str> = document.song().track_names();
     let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);

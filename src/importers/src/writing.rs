@@ -659,9 +659,7 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
 
 /// Whether a pattern of the set is in no group.
 fn is_ungrouped(setlist: &Setlist, name: &str) -> bool {
-    setlist.pattern(name).is_some_and(|pattern| {
-        pattern
-            .stored_value(file_format::PatternSetting::GROUP)
-            .is_none_or(Data::is_null)
-    })
+    setlist
+        .pattern(name)
+        .is_some_and(|pattern| pattern.group().is_none())
 }

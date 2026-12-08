@@ -534,14 +534,22 @@ impl Setlist {
         Some(track.own_instrument())
     }
 
-    /// How long each step of a pattern is, as the set holds it; None where the file leaves it out.
+    /// How long each step of a pattern is, as the set writes it; None where the file leaves it out.
     pub fn own_step_size(&self) -> Option<String> {
         self.text(SetlistSetting::STEP_SIZE)
     }
 
-    /// How long each step of a pattern is, written as the File page shows it: the set's own, else the default.
+    /// The set's step size where the file writes it as a fraction's text; None where it leaves it out or writes a
+    /// whole number.
+    pub fn step_size_fraction(&self) -> Option<String> {
+        self.stored_value(SetlistSetting::STEP_SIZE)
+            .and_then(Data::as_str)
+            .map(str::to_string)
+    }
+
+    /// How long each step of a pattern is, as the File page shows it: the set's fraction, else the default.
     pub fn step_size_name(&self) -> String {
-        self.own_step_size()
+        self.step_size_fraction()
             .unwrap_or_else(|| defaults::DEFAULT_STEP_SIZE.to_string())
     }
 
@@ -550,7 +558,10 @@ impl Setlist {
     }
 
     pub fn step_size(&self) -> Rational {
-        let written = Data::Text(self.step_size_name());
+        let written = self
+            .stored_value(SetlistSetting::STEP_SIZE)
+            .cloned()
+            .unwrap_or(Data::text(defaults::DEFAULT_STEP_SIZE));
         written_length(&written, Rational::whole(MAX_STEP_SIZE as i128))
             .unwrap_or(Rational::new(1, FALLBACK_STEP_DENOMINATOR))
     }
