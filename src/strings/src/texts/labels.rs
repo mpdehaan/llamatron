@@ -579,9 +579,7 @@ pub const MSG_SCALE_GROUP_INDIA: &str = "INDIA";
 pub static MSG_GM_SOUNDS: &[&str] = &["Acoustic Grand Piano", "Bright Acoustic Piano", "Electric Grand Piano", "Honky-tonk Piano", "Electric Piano 1", "Electric Piano 2", "Harpsichord", "Clavinet", "Celesta", "Glockenspiel", "Music Box", "Vibraphone", "Marimba", "Xylophone", "Tubular Bells", "Dulcimer", "Drawbar Organ", "Percussive Organ", "Rock Organ", "Church Organ", "Reed Organ", "Accordion", "Harmonica", "Tango Accordion", "Acoustic Guitar (nylon)", "Acoustic Guitar (steel)", "Electric Guitar (jazz)", "Electric Guitar (clean)", "Electric Guitar (muted)", "Overdriven Guitar", "Distortion Guitar", "Guitar Harmonics", "Acoustic Bass", "Electric Bass (finger)", "Electric Bass (pick)", "Fretless Bass", "Slap Bass 1", "Slap Bass 2", "Synth Bass 1", "Synth Bass 2", "Violin", "Viola", "Cello", "Contrabass", "Tremolo Strings", "Pizzicato Strings", "Orchestral Harp", "Timpani", "String Ensemble 1", "String Ensemble 2", "Synth Strings 1", "Synth Strings 2", "Choir Aahs", "Voice Oohs", "Synth Voice", "Orchestra Hit", "Trumpet", "Trombone", "Tuba", "Muted Trumpet", "French Horn", "Brass Section", "Synth Brass 1", "Synth Brass 2", "Soprano Sax", "Alto Sax", "Tenor Sax", "Baritone Sax", "Oboe", "English Horn", "Bassoon", "Clarinet", "Piccolo", "Flute", "Recorder", "Pan Flute", "Blown Bottle", "Shakuhachi", "Whistle", "Ocarina", "Lead 1 (square)", "Lead 2 (sawtooth)", "Lead 3 (calliope)", "Lead 4 (chiff)", "Lead 5 (charang)", "Lead 6 (voice)", "Lead 7 (fifths)", "Lead 8 (bass and lead)", "Pad 1 (new age)", "Pad 2 (warm)", "Pad 3 (polysynth)", "Pad 4 (choir)", "Pad 5 (bowed)", "Pad 6 (metallic)", "Pad 7 (halo)", "Pad 8 (sweep)", "FX 1 (rain)", "FX 2 (soundtrack)", "FX 3 (crystal)", "FX 4 (atmosphere)", "FX 5 (brightness)", "FX 6 (goblins)", "FX 7 (echoes)", "FX 8 (sci-fi)", "Sitar", "Banjo", "Shamisen", "Koto", "Kalimba", "Bagpipe", "Fiddle", "Shanai", "Tinkle Bell", "Agogo", "Steel Drums", "Woodblock", "Taiko Drum", "Melodic Tom", "Synth Drum", "Reverse Cymbal", "Guitar Fret Noise", "Breath Noise", "Seashore", "Bird Tweet", "Telephone Ring", "Helicopter", "Applause", "Gunshot"];
 pub static MSG_GM_FAMILIES: &[&str] = &["Piano", "Chromatic Percussion", "Organ", "Guitar", "Bass", "Strings", "Ensemble", "Brass", "Reed", "Pipe", "Synth Lead", "Synth Pad", "Synth Effects", "Ethnic", "Percussive", "Sound Effects"];
 /// The engines an instrument may be played by, as the Engine tab shows them.
-pub static MSG_ENGINE_KIND_NAMES: &[(&str, &str)] = &[(file_format::InstrumentKind::OFF, "Off"), (file_format::InstrumentKind::MIDI, "MIDI"), (page_names::FLUIDSYNTH, "Sampled (FluidSynth)"), (page_names::BUILT_IN_SYNTH, "Synth"), (file_format::InstrumentKind::OTHER_TRACK, "Use from other track")];
 /// The heading over the Settings tab's column of what an instrument's Engine adds; Off adds nothing and has none.
-pub static MSG_ENGINE_HEADINGS: &[(&str, &str)] = &[(file_format::InstrumentKind::MIDI, "MIDI"), (page_names::FLUIDSYNTH, "FLUIDSYNTH"), (page_names::BUILT_IN_SYNTH, "SYNTH"), (file_format::InstrumentKind::OTHER_TRACK, "OTHER TRACK")];
 pub const MSG_SIDES_LABEL: &str = "Sides";
 pub const MSG_TRACK_SIDE: &str = "Track";
 pub const MSG_INSTRUMENT_SIDE: &str = "Instrument";
@@ -595,8 +593,6 @@ pub static MSG_MATRIX_DESTINATION_NAMES: &[(&str, &str)] = &[(file_format::Matri
 use llamatron_names::{
     edit_names, file_format, generator_names, label_keys, page_names, spec,
 };
-pub static MSG_LFO_SHOWN_LABELS: &[(&str, &str)] = &[("LFO {number} on", "On"), ("LFO {number} type", "Type"), ("LFO {number} slow", "A"), ("LFO {number} slower", "B"), ("LFO {number} slow speed", "Slow speed"), ("LFO {number} slower speed", "Slower speed"), ("LFO {number} slowest speed", "Slowest speed"), ("LFO {number} sync", "Sync"), ("LFO {number} fade in", "Fade in"), ("LFO {number} division", "Rate"), ("LFO {number} shape", "Shape"), ("LFO {number} speed", "Speed"), ("LFO {number} rate", "Rate"), ("LFO {number} ratio", "Rate"), ("LFO {number} key", "Key"), ("LFO {number} restart", "Restart")];
-pub static MSG_SID_WAVE_NAMES: &[(&str, &str)] = &[(file_format::Waveform::TRIANGLE, "Triangle"), (file_format::AcidWave::SAW, "Saw"), (file_format::Waveform::PULSE, "Pulse"), (file_format::PartSetting::NOISE, "Noise")];
 pub const MSG_DEFAULT_VELOCITY_LABEL: &str = "Default velocity";
 pub const MSG_LISTED_GENERATOR: &str = "{kind} ({name})";
 pub const MSG_GENERATORS_FIELD_LABEL: &str = "Generators";
@@ -672,3 +668,13 @@ pub const MSG_DOTTED_SIXTEENTH_NAME: &str = "dotted 1/16";
 pub const MSG_EIGHTH_TRIPLET_NAME: &str = "1/8 triplet";
 pub const MSG_DOTTED_EIGHTH_NAME: &str = "dotted 1/8";
 pub const MSG_QUARTER_TRIPLET_NAME: &str = "1/4 triplet";
+pub const MSG_OFF_ENGINE: &str = "Off";
+pub const MSG_MIDI_ENGINE: &str = "MIDI";
+pub const MSG_MIDI_ENGINE_HEADING: &str = "MIDI";
+pub const MSG_FLUIDSYNTH_ENGINE: &str = "Sampled (FluidSynth)";
+pub const MSG_FLUIDSYNTH_ENGINE_HEADING: &str = "FLUIDSYNTH";
+pub const MSG_BUILT_IN_SYNTH_ENGINE: &str = "Synth";
+pub const MSG_BUILT_IN_SYNTH_ENGINE_HEADING: &str = "SYNTH";
+pub const MSG_OTHER_TRACK_ENGINE: &str = "Use from other track";
+pub const MSG_OTHER_TRACK_ENGINE_HEADING: &str = "OTHER TRACK";
+pub const MSG_LFO_TYPE_SHOWN_LABEL: &str = "Type";

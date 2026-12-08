@@ -13,7 +13,6 @@ use super::slots::Slot;
 use super::values::{sorted_by_name, text, type_choice};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
-use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::Sound;
@@ -23,10 +22,9 @@ impl InstrumentEditor {
         let label = named(synths::MSG_LFO_TYPE_LABEL, &[(fill::NUMBER, number.into())]);
         let current = text(&sound.lfo_setting(number, spec::TYPE));
         let field = type_choice(&label, modulator_types(), &current);
-        let shown_label = named_in(labels::MSG_LFO_SHOWN_LABELS, synths::MSG_LFO_TYPE_LABEL);
         wiring.connected(
             Write::Item(spec::LFOS, number, spec::TYPE),
-            field.with_label_override(&shown_label),
+            field.with_label_override(labels::MSG_LFO_TYPE_SHOWN_LABEL),
         )
     }
 
