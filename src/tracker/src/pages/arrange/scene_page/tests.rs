@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the scene page.
 
+use llamatron_model::file::data::Data;
 use llamatron_names::{label_keys, test_names};
 use llamatron_strings::shown::percent;
 use llamatron_strings::{legends, marks};
@@ -122,7 +123,7 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
     let holder = GeneratorHolder::Scene(SceneRef { index: 0 });
     let listed = Data::List(vec![Data::text(label_keys::FILLS)]);
-    holder.write(&mut tracker.app, holder.chains_setting(), Some(listed));
+    holder.set_chains(&mut tracker.app, Some(listed));
     tracker
         .app
         .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
@@ -136,8 +137,7 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     );
     go_down_to(&mut tracker, labels::MSG_GENERATORS_FIELD_LABEL);
     press(&mut tracker, &FieldKeys::CLEAR);
-    let song = tracker.app.document.song();
-    assert_eq!(holder.written(song, holder.chains_setting()), None);
+    assert_eq!(holder.chains(&tracker.app.document), None);
 }
 
 #[test]
@@ -160,8 +160,6 @@ fn a_scene_that_cannot_play_says_why() {
 #[test]
 fn the_velocity_tab_stores_its_level_in_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
-    let holder = GeneratorHolder::Scene(SceneRef { index: 0 });
-    let velocity = file_format::TrackSetting::VELOCITY;
     tracker
         .app
         .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
@@ -173,10 +171,10 @@ fn the_velocity_tab_stores_its_level_in_the_scene() {
     );
     go_down_to(&mut tracker, labels::MSG_VELOCITY_PERCENT_LABEL);
     press(&mut tracker, &ValueKeys::MORE);
-    let stepped = Data::whole(AS_WRITTEN + 1);
-    let song = tracker.app.document.song();
-    assert_eq!(holder.written(song, velocity), Some(&stepped));
+    let stepped = AS_WRITTEN + 1;
+    let scene_velocity =
+        |tracker: &Tracker| tracker.app.document.song().scenes()[0].velocity_percent();
+    assert_eq!(scene_velocity(&tracker), Some(stepped));
     press(&mut tracker, &ValueKeys::CLEAR);
-    let song = tracker.app.document.song();
-    assert_eq!(holder.written(song, velocity), None);
+    assert_eq!(scene_velocity(&tracker), None);
 }

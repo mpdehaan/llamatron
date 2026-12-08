@@ -5,19 +5,20 @@
 
 use std::collections::HashMap;
 
+use llamatron_engine::shapes::{ShapeParts, WrittenRampParts, WrittenVelocity};
 use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::scene::{GrooveChoice, Scene};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
+use llamatron_model::objects::song::{ClipSlot, Song, Track};
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{
-    ClipSlotSetting, SceneSetting, Section, SetlistSetting, SongSetting, TrackSetting,
-    PLACED_SHAPES, TEMPO_RAMP_SETTINGS, VELOCITY_SETTINGS,
+    ClipSlotSetting, Section, SetlistSetting, SongSetting, TrackSetting, PLACED_SHAPES,
 };
+use llamatron_names::fill;
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_names::{file_format, fill, name_templates};
 use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{labels, marks, named, shown};
 
@@ -107,7 +108,12 @@ fn text(value: Option<&Data>) -> Option<String> {
 }
 
 fn chain_lines(chains: Option<&Data>) -> Vec<DetailLine> {
-    let mut lines: Vec<DetailLine> = chain_names(chains)
+    chain_names_lines(chain_names(chains))
+}
+
+/// A line for each chain named, then the line that adds one.
+fn chain_names_lines(names: Vec<String>) -> Vec<DetailLine> {
+    let mut lines: Vec<DetailLine> = names
         .into_iter()
         .enumerate()
         .map(|(place, name)| {
@@ -138,60 +144,60 @@ fn chain_lines(chains: Option<&Data>) -> Vec<DetailLine> {
     lines
 }
 
-fn velocity_lines(written: &dyn Fn(&str) -> Option<Data>) -> Vec<DetailLine> {
-    if VELOCITY_SETTINGS.iter().all(|name| written(name).is_none()) {
+/// A percentage as a whole number, as the details show it.
+fn whole_percent(percent: Option<Rational>) -> i64 {
+    percent.map_or(UNCHANGED_PERCENT, |percent| percent.floor() as i64)
+}
+
+/// Whether a loudness ramp sets anything.
+fn sets_a_ramp(ramp: &WrittenRampParts) -> bool {
+    ramp.start.is_some() || ramp.end.is_some() || ramp.over.is_some()
+}
+
+fn velocity_lines(velocity: &WrittenVelocity) -> Vec<DetailLine> {
+    let ramps = sets_a_ramp(&velocity.ramp_in) || sets_a_ramp(&velocity.ramp_out);
+    if velocity.level.is_none() && !ramps {
         return Vec::new();
     }
-    let level = written(VELOCITY_SETTINGS[0])
-        .as_ref()
-        .and_then(Data::as_i64)
-        .unwrap_or(UNCHANGED_PERCENT);
-    let ramps = VELOCITY_SETTINGS[1..]
-        .iter()
-        .any(|name| written(name).is_some());
     let line = if ramps {
         marks::MSG_DETAILS_VELOCITY_RAMPS
     } else {
         marks::MSG_DETAILS_VELOCITY
     };
-    let percent = shown::percent(level);
+    let percent = shown::percent(whole_percent(velocity.level));
     vec![plain(named(
         line,
         &[(fill::PERCENT, percent.as_str().into())],
     ))]
 }
 
-fn shape_lines(written: &dyn Fn(&str) -> Option<Data>) -> Vec<DetailLine> {
+/// A line for each shape that sets a start or an end, each shape with its parts.
+fn shape_lines(shapes: &[(&str, ShapeParts)]) -> Vec<DetailLine> {
     let mut lines = Vec::new();
-    for shape in PLACED_SHAPES {
-        let start = written(&named(
-            name_templates::SHAPE_START_SETTING,
-            &[(fill::SHAPE, (shape).to_string().into())],
-        ));
-        let end = written(&named(
-            name_templates::SHAPE_END_SETTING,
-            &[(fill::SHAPE, (shape).to_string().into())],
-        ));
-        if start.is_none() && end.is_none() {
+    for (shape, parts) in shapes {
+        if parts.start.is_none() && parts.end.is_none() {
             continue;
         }
-        let value = |value: Option<Data>| {
-            value
-                .as_ref()
-                .and_then(Data::as_i64)
-                .unwrap_or(UNCHANGED_PERCENT)
-        };
         let shape_name = named_in(marks::MSG_DETAILS_SHAPE_NAMES, shape);
         lines.push(plain(named(
             marks::MSG_DETAILS_SHAPE,
             &[
                 (fill::SHAPE, shape_name.as_str().into()),
-                (fill::START, value(start).into()),
-                (fill::END, value(end).into()),
+                (fill::START, whole_percent(parts.start).into()),
+                (fill::END, whole_percent(parts.end).into()),
             ],
         )));
     }
     lines
+}
+
+/// A scene's groove as the details show it.
+fn scene_groove_lines(choice: Option<GrooveChoice>) -> Vec<DetailLine> {
+    let written = choice.map(|choice| match choice {
+        GrooveChoice::Named(name) => Data::text(&name),
+        GrooveChoice::Without => Data::Bool(false),
+    });
+    groove_lines(written.as_ref())
 }
 
 fn groove_lines(choice: Option<&Data>) -> Vec<DetailLine> {
@@ -283,8 +289,12 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
             )));
         }
     }
-    lines.extend(velocity_lines(&written));
-    lines.extend(shape_lines(&written));
+    lines.extend(velocity_lines(&WrittenVelocity::from_written(&written)));
+    let shapes: Vec<(&str, ShapeParts)> = PLACED_SHAPES
+        .iter()
+        .map(|shape| (*shape, ShapeParts::from_written(&written, shape)))
+        .collect();
+    lines.extend(shape_lines(&shapes));
     lines
 }
 
@@ -303,34 +313,13 @@ fn tempo_text(tempo: Rational) -> String {
 }
 
 fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
-    let written = |name: &str| {
-        scene
-            .stored_value(name)
-            .filter(|value| !value.is_null())
-            .cloned()
-    };
-    let mut lines = chain_lines(scene.stored_value(SceneSetting::CHAINS));
-    lines.extend(scale_lines(
-        song,
-        text(scene.stored_value(SceneSetting::SCALE)),
-    ));
+    let mut lines = chain_names_lines(scene.chains());
+    lines.extend(scale_lines(song, scene.scale_name()));
     let song_tempo =
         rational(song.stored_value(SongSetting::TEMPO)).unwrap_or(Rational::whole(DEFAULT_TEMPO));
-    let own = rational(scene.stored_value(SceneSetting::TEMPO));
+    let own = scene.tempo_percent();
     let tempo = tempo_text(own.map_or(song_tempo, |percent| percent_of(song_tempo, percent)));
-    let ramp = |way: &str, part: &str| {
-        TEMPO_RAMP_SETTINGS
-            .iter()
-            .find(|(key, _)| key[0] == way && key[1] == part)
-            .and_then(|(_, setting)| written(setting))
-    };
-    let ramps = [file_format::RampWay::IN, file_format::RampWay::OUT]
-        .iter()
-        .any(|way| {
-            ramp(way, file_format::RampPart::OVER).is_some()
-                && (ramp(way, file_format::RampPart::START).is_some()
-                    || ramp(way, file_format::RampPart::END).is_some())
-        });
+    let ramps = ramps_tempo_in(scene) || ramps_tempo_out(scene);
     if ramps {
         lines.push(plain(named(
             marks::MSG_DETAILS_TEMPO_RAMPS,
@@ -342,10 +331,26 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
             &[(fill::TEMPO, tempo.as_str().into())],
         )));
     }
-    lines.extend(groove_lines(scene.stored_value(SceneSetting::GROOVE)));
-    lines.extend(velocity_lines(&written));
-    lines.extend(shape_lines(&written));
+    lines.extend(scene_groove_lines(scene.groove()));
+    lines.extend(velocity_lines(&WrittenVelocity::of_scene(scene)));
+    let shapes: Vec<(&str, ShapeParts)> = PLACED_SHAPES
+        .iter()
+        .map(|shape| (*shape, ShapeParts::of_scene(scene, shape)))
+        .collect();
+    lines.extend(shape_lines(&shapes));
     lines
+}
+
+/// Whether the scene's tempo ramp in has its bars and an end.
+fn ramps_tempo_in(scene: &Scene) -> bool {
+    scene.tempo_in_over().is_some()
+        && (scene.tempo_in_start().is_some() || scene.tempo_in_end().is_some())
+}
+
+/// Whether the scene's tempo ramp out has its bars and an end.
+fn ramps_tempo_out(scene: &Scene) -> bool {
+    scene.tempo_out_over().is_some()
+        && (scene.tempo_out_start().is_some() || scene.tempo_out_end().is_some())
 }
 
 pub fn track_lines(track: &Track) -> Vec<DetailLine> {

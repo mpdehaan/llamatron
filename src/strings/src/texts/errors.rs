@@ -114,6 +114,8 @@ pub const ERR_PATTERN_NOT_TRUE_OR_FALSE: &str = "must be true or false";
 pub const ERR_WHERE_IN_ROW: &str = "{where}, {row}";
 pub const ERR_BAD_VALUE: &str = "{name} must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_SCENE_EXPECTED_SETTINGS: &str = "expected scene settings";
+/// A value of another kind than its setting holds, handed to the setting's row.
+pub const ERR_WRONG_KIND_OF_VALUE: &str = "expected a value of the setting's own kind";
 pub const ERR_NO_SUCH_TRACK: &str = "no track called ({track})";
 pub const ERR_SCENE_NO_SUCH_SCALE: &str = "no scale called ({scale})";
 pub const ERR_BAD_RAMP_BARS: &str = "a ramp's bars must be an integer from {lowest} to {highest}, got {value!r}";

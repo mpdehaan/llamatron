@@ -22,7 +22,6 @@ use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
 use crate::fields::field_page::{Form, Node};
-use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::app::App;
@@ -155,12 +154,12 @@ impl Form for GeneratorEditor {
 }
 
 fn add_missing_offsets(app: &mut App, generator_ref: &GeneratorRef, setting: &str) {
-    let written = generator_ref.stored_value(&app.document, setting);
+    let written = generator_ref.stored_named(&app.document, setting);
     if written.is_some_and(|value| !value.is_null()) {
         return;
     }
     let row = Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS]);
-    generator_ref.write(app, setting, Some(row));
+    generator_ref.write_named(app, setting, Some(row));
 }
 
 impl GeneratorEditor {

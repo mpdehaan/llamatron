@@ -63,7 +63,11 @@ impl<'a> GeneratorFieldBuilder<'a> {
         let mut fields = vec![heading];
         for (part, field) in parts {
             let labeled = field.with_label_override(&named_in(labels::MSG_SHAPE_PART_LABELS, part));
-            fields.push(labeled.store_in_setting(target, &shape_setting(shape, part)));
+            let stored = match target.shape_key(shape, part) {
+                Some(key) => labeled.store_in_setting(target, key),
+                None => labeled,
+            };
+            fields.push(stored);
         }
         fields
     }

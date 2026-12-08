@@ -4,6 +4,8 @@
 //! Picks a line of a cell's details on Arrange, and opens, adds or removes what it names.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::song::Song;
 use llamatron_names::file_format::{ClipSlotSetting, SceneSetting};
 
 use super::{ArrangePage, CELL_PADDING};
@@ -79,6 +81,27 @@ impl ArrangePage {
         ask_to_add(app, holder, moves_cursor);
     }
 
+    /// Takes a chain out of a scene's chains, by its place, through the scene's own setter.
+    fn remove_scene_chain(&self, app: &mut App, index: usize, place: usize) {
+        let song_name = app.document.current_song_name().to_string();
+        let Some(mut names) = app.document.song().scenes().get(index).map(Scene::chains) else {
+            return;
+        };
+        if place >= names.len() {
+            return;
+        }
+        names.remove(place);
+        app.document.change_set(|setlist| {
+            let scene = setlist
+                .song_mut(&song_name)
+                .and_then(|song| song.scene_mut(index));
+            if let Some(scene) = scene {
+                // The chains kept are names the scene held, so the scene's check passes them.
+                let _ = scene.set_chains(Some(names));
+            }
+        });
+    }
+
     pub(super) fn remove_cell_chain(&self, app: &mut App, place: usize) {
         use llamatron_names::file_format::TrackSetting;
         let Some(cell) = self.cursor_cell(app) else {
@@ -95,10 +118,10 @@ impl ArrangePage {
             CellPlace::Track(name) => song
                 .track(name)
                 .and_then(|track| track.stored_value(setting)),
-            CellPlace::Scene(index) => song
-                .scenes()
-                .get(*index)
-                .and_then(|scene| scene.stored_value(setting)),
+            CellPlace::Scene(index) => {
+                self.remove_scene_chain(app, *index, place);
+                return;
+            }
             CellPlace::Clip(index, track) => {
                 Self::clip(app, *index, track).and_then(|clip| clip.stored_value(setting))
             }
@@ -112,13 +135,7 @@ impl ArrangePage {
             (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
         app.document.change_set(|setlist| {
             if let Some(song) = setlist.song_mut(&song_name) {
-                match &cell {
-                    CellPlace::Track(name) => song.set_track_written(name, setting, value),
-                    CellPlace::Scene(index) => song.set_scene_written(*index, setting, value),
-                    CellPlace::Clip(index, track) => {
-                        song.set_clip_written(*index, track, setting, value);
-                    }
-                }
+                store_cell_chains(song, &cell, setting, value);
             }
         });
     }
@@ -168,5 +185,21 @@ impl ArrangePage {
         self.details_at_cursor(app, &layout)
             .get(place)
             .and_then(|line| line.target.clone())
+    }
+}
+
+/// A track's or a clip's chains stored in the song; a scene's are stored through its own setter.
+fn store_cell_chains(song: &mut Song, cell: &CellPlace, setting: &str, value: Option<Data>) {
+    match cell {
+        CellPlace::Track(name) => song.set_track_written(name, setting, value),
+        CellPlace::Scene(_) => {}
+        CellPlace::Clip(index, track) => {
+            let clip = song
+                .scene_mut(*index)
+                .and_then(|scene| scene.clip_slot_mut(track));
+            if let Some(clip) = clip {
+                clip.set_written(setting, value);
+            }
+        }
     }
 }

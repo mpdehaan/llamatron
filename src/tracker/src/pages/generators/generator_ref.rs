@@ -7,7 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::generator_setting_table;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_model::schema::tables::settings::Setting;
+use llamatron_model::schema::tables::settings::{Described, Setting};
 use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{labels, named};
@@ -16,7 +16,9 @@ use crate::document::history::Renames;
 use crate::document::settings::{named_in, with_inner_setting};
 use crate::document::Document;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{EditedSet, GeneratorHolder, SettingsTarget, TrackRef};
+use crate::fields::settings_target::{
+    shape_setting, static_key, EditedSet, GeneratorHolder, SettingsTarget, TrackRef,
+};
 use crate::page_core::app::App;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
@@ -108,16 +110,59 @@ impl GeneratorRef {
 }
 
 impl SettingsTarget for GeneratorRef {
-    fn schema(&self) -> &'static [Setting] {
-        let table = self.kind().and_then(generator_setting_table);
-        table.unwrap_or(&[])
+    type Key = &'static str;
+
+    fn described(&self, setting: &'static str) -> Option<&'static Described> {
+        let found = self.schema().iter().find(|each| each.name == setting)?;
+        Some(&found.described)
+    }
+
+    fn shape_key(&self, shape: &str, part: &str) -> Option<&'static str> {
+        static_key(self.schema(), &shape_setting(shape, part))
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<GeneratorRef>] {
         &[]
     }
 
-    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
+        self.stored_in(document, setting).cloned()
+    }
+
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
+        self.write_in_place(edited, setting, value);
+    }
+
+    fn exists(&self, document: &Document) -> bool {
+        self.exists_in(document)
+    }
+}
+
+impl GeneratorRef {
+    /// The generator's table of settings; empty for a kind no table describes.
+    fn schema(&self) -> &'static [Setting] {
+        self.kind().and_then(generator_setting_table).unwrap_or(&[])
+    }
+
+    /// A setting's name as the generator's table holds it, for a name composed at run time.
+    pub(crate) fn key_named(&self, name: &str) -> Option<&'static str> {
+        static_key(self.schema(), name)
+    }
+
+    /// The value of a setting named at run time, through the name the generator's table gives it.
+    pub(crate) fn stored_named(&self, document: &Document, name: &str) -> Option<Data> {
+        let key = self.key_named(name)?;
+        self.stored_value(document, key)
+    }
+
+    /// Stores a value for a setting named at run time, through the name the generator's table gives it.
+    pub(crate) fn write_named(&self, app: &mut App, name: &str, value: Option<Data>) {
+        if let Some(key) = self.key_named(name) {
+            self.write(app, key, value);
+        }
+    }
+
+    fn stored_in<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
         match self {
             GeneratorRef::Named { section, name } => {
                 let settings = document.setlist().generator(section, name)?;
@@ -130,7 +175,7 @@ impl SettingsTarget for GeneratorRef {
         }
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+    fn write_in_place(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
         match self {
             GeneratorRef::Named { section, name } => {
                 if let Some(settings) = edited.setlist.generator_mut(section, name) {
@@ -138,20 +183,17 @@ impl SettingsTarget for GeneratorRef {
                 }
             }
             GeneratorRef::BuiltIn { holder, kind, .. } => {
-                let Some(built_in_setting) = holder.built_in_setting() else {
-                    return;
-                };
                 let Some(song) = edited.song() else {
                     return;
                 };
                 let built_ins = built_ins_in(song, holder);
                 let changed = with_inner_setting(built_ins, kind, setting, value);
-                holder.write_in(edited, built_in_setting, changed);
+                holder.write_built_ins_in(edited, changed);
             }
         }
     }
 
-    fn exists(&self, document: &Document) -> bool {
+    fn exists_in(&self, document: &Document) -> bool {
         match self {
             GeneratorRef::Named { section, name } => {
                 document.setlist().generator(section, name).is_some()
@@ -169,7 +211,7 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
 }
 
 fn built_ins_in<'a>(song: &'a Song, holder: &GeneratorHolder) -> Option<&'a Data> {
-    holder.written(song, holder.built_in_setting()?)
+    holder.built_ins(song)
 }
 
 struct HolderDisplay {

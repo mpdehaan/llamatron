@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_model::schema::validation::plain_data;
-use llamatron_names::file_format::{SceneSetting, SECTION_KINDS};
+use llamatron_names::file_format::SECTION_KINDS;
 use llamatron_names::generator_names;
 use llamatron_names::pairs::lookup;
 use llamatron_strings::marks;
@@ -26,8 +26,7 @@ use crate::widgets::panels::table::{widths, TableColumn};
 fn used_kinds(app: &App) -> Vec<String> {
     let mut kinds = Vec::new();
     for scene in app.document.song().scenes() {
-        let written = scene.stored_value(SceneSetting::SECTION);
-        kinds.extend(written.and_then(Data::as_str).map(str::to_string));
+        kinds.extend(scene.section_kind());
     }
     kinds
 }
@@ -46,7 +45,7 @@ impl SectionSettings {
         let by_section = self
             .generator_ref
             .stored_value(&app.document, generator_names::BY_SECTION);
-        let changed = with_inner_setting(by_section, self.kind, setting, written);
+        let changed = with_inner_setting(by_section.as_ref(), self.kind, setting, written);
         self.generator_ref
             .write(app, generator_names::BY_SECTION, changed);
     }

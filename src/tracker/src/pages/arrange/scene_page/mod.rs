@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a scene.
 
+use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::Scene;
+use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_TEMPO_PERCENT, MIN_RAMP_BARS, MIN_TEMPO_PERCENT,
 };
-use llamatron_names::file_format::{SceneSetting, RAMP_WAYS, TEMPO_RAMP_SETTINGS};
+use llamatron_names::file_format::RAMP_WAYS;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, shown};
 
@@ -19,7 +19,7 @@ use crate::document::settings::named_in;
 use crate::fields::field::{self, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::setting_specs::scene::{
-    percent_and_tempo, percent_text, played_tempo, rational, scene_name,
+    percent_and_tempo, percent_text, played_tempo, scene_name,
 };
 use crate::fields::settings_target::{GeneratorHolder, SceneRef};
 use crate::fields::tab_box::{self, columns_of_sections};
@@ -68,8 +68,7 @@ struct TempoRamps<'a> {
 
 impl TempoRamps<'_> {
     fn fields(&self, way: &str) -> Vec<field::Field> {
-        let over_setting = find_for_ramp(TEMPO_RAMP_SETTINGS, way, file_format::RampPart::OVER);
-        let over = self.scene.stored_value(over_setting).and_then(Data::as_i64);
+        let over = self.whole(way, file_format::RampPart::OVER);
         let ends = [file_format::RampPart::START, file_format::RampPart::END];
         let has_an_end = ends.iter().any(|part| self.percent(way, part).is_some());
         let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
@@ -81,11 +80,26 @@ impl TempoRamps<'_> {
         ]
     }
 
+    /// One part of the scene's tempo ramp, as the scene holds it.
+    fn own(&self, way: &str, part: &str) -> Plain {
+        SceneField::tempo_ramp(way, part)
+            .map_or(Plain::Nothing, |field| field.value().own(self.scene))
+    }
+
     fn percent(&self, way: &str, part: &str) -> Option<Rational> {
-        rational(
-            self.scene
-                .stored_value(find_for_ramp(TEMPO_RAMP_SETTINGS, way, part)),
-        )
+        Rational::from_plain(&self.own(way, part))
+    }
+
+    fn whole(&self, way: &str, part: &str) -> Option<i64> {
+        i64::from_plain(&self.own(way, part))
+    }
+
+    /// A tempo ramp's field stored through the scene's own key for its part.
+    fn stored(&self, field: field::Field, way: &str, part: &str) -> field::Field {
+        match SceneField::tempo_ramp(way, part) {
+            Some(key) => field.store_in_setting(&self.target, key),
+            None => field,
+        }
     }
 
     fn end_field(&self, way: &str, part: &str) -> field::Field {
@@ -97,7 +111,7 @@ impl TempoRamps<'_> {
                 percent_and_tempo(&percent_text(percent), percent_of(self.played, percent))
             }
         };
-        field::Field::number(NumberField {
+        let field = field::Field::number(NumberField {
             label: find_for_ramp(labels::MSG_TEMPO_RAMP_LABELS, way, part),
             number: number.map(|percent| percent.to_float().round() as i64),
             lowest: Some(MIN_TEMPO_PERCENT),
@@ -107,13 +121,13 @@ impl TempoRamps<'_> {
             ..NumberField::default()
         })
         .with_clear(&blank)
-        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .store_in_setting(&self.target, find_for_ramp(TEMPO_RAMP_SETTINGS, way, part))
+        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part));
+        self.stored(field, way, part)
     }
 
     fn bars_field(&self, way: &str, over: Option<i64>) -> field::Field {
         let part = file_format::RampPart::OVER;
-        field::Field::number(NumberField {
+        let field = field::Field::number(NumberField {
             label: find_for_ramp(labels::MSG_TEMPO_RAMP_LABELS, way, part),
             number: over,
             lowest: Some(MIN_RAMP_BARS),
@@ -123,8 +137,8 @@ impl TempoRamps<'_> {
             ..NumberField::default()
         })
         .with_clear(marks::MSG_NONE_SHOWN)
-        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .store_in_setting(&self.target, find_for_ramp(TEMPO_RAMP_SETTINGS, way, part))
+        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part));
+        self.stored(field, way, part)
     }
 }
 
@@ -199,11 +213,11 @@ impl SettingsPage for ScenePage {
             TabLayout::Custom(velocity.build()),
             TabLayout::Custom(self.tempo_ramps_tab(app, scene)),
             TabLayout::Custom(arrange_tabs::shapes_tab(app, &data, &target)),
-            TabLayout::Custom(arrange_tabs::reset_draws_tab(app.document.song(), &holder)),
+            TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
             TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)),
         ];
         PageLayout {
-            name: Some(NameLayout::Setting(SceneSetting::NAME)),
+            name: Some(NameLayout::Setting(SceneField::Name)),
             tabs,
             ..PageLayout::default()
         }
@@ -220,14 +234,14 @@ impl SettingsPage for ScenePage {
     }
 }
 
-fn playing_column() -> ColumnLayout {
+fn playing_column() -> ColumnLayout<SceneField> {
     let fields = vec![
-        FieldLayout::new(SceneSetting::SECTION),
-        FieldLayout::new(SceneSetting::REPEAT),
-        FieldLayout::new(SceneSetting::LAUNCH_TOGETHER),
-        FieldLayout::new(SceneSetting::SCALE),
-        FieldLayout::new(SceneSetting::GROOVE),
-        FieldLayout::new(SceneSetting::TEMPO),
+        FieldLayout::new(SceneField::Section),
+        FieldLayout::new(SceneField::Repeat),
+        FieldLayout::new(SceneField::LaunchTogether),
+        FieldLayout::new(SceneField::Scale),
+        FieldLayout::new(SceneField::Groove),
+        FieldLayout::new(SceneField::Tempo),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_PLAYING_HEADING),

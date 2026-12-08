@@ -14,6 +14,7 @@ pub(crate) mod handlers;
 pub mod layout;
 pub mod name_list;
 pub mod pickers;
+pub(crate) mod plain_data;
 pub mod question;
 pub mod setting_spec;
 pub mod setting_specs;

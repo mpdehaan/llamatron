@@ -34,7 +34,7 @@ pub struct StepRowEditor {
 impl StepRowEditor {
     fn steps(&self, app: &App) -> Vec<bool> {
         let written = self.generator_ref.stored_value(&app.document, self.setting);
-        match written.and_then(Data::as_list) {
+        match written.as_ref().and_then(Data::as_list) {
             Some(steps) => steps.iter().map(Data::is_true).collect(),
             None => vec![false; DEFAULT_STEP_COUNT],
         }

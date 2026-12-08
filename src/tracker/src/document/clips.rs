@@ -123,7 +123,12 @@ impl Document {
                 return;
             };
             for (setting, value) in settings {
-                song.set_clip_written(index, track, setting, value);
+                if let Some(clip) = song
+                    .scene_mut(index)
+                    .and_then(|scene| scene.clip_slot_mut(track))
+                {
+                    clip.set_written(setting, value);
+                }
             }
         });
     }

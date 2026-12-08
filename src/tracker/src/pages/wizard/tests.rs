@@ -5,11 +5,11 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::song::{Scene, Song};
+use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::song::Song;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::{Row, SectionKind, TrackSetting, VelocitySetting};
+use llamatron_names::file_format::{Row, SectionKind, TrackSetting};
 use llamatron_names::generator_names::{ACTIVITY, MUSICIAN};
 use llamatron_names::{fill, keys};
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
@@ -942,17 +942,13 @@ fn a_section_picked_to_fade_out_ramps_its_scene_to_quiet_over_its_bars() {
         .iter()
         .find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))
         .expect("the first verse's scene");
-    let start = verse
-        .stored_value(VelocitySetting::OUT_START)
-        .and_then(Data::as_i64);
-    let end = verse
-        .stored_value(VelocitySetting::OUT_END)
-        .and_then(Data::as_i64);
+    let start = verse.velocity_out_start();
+    let end = verse.velocity_out_end();
     assert!(start > end, "{start:?} falls to {end:?}");
     let other = song
         .scenes()
         .iter()
         .find(|scene| scene.name().as_deref() != Some(scene_name.as_str()))
         .expect("another scene");
-    assert_eq!(other.stored_value(VelocitySetting::OUT_START), None);
+    assert_eq!(other.velocity_out_start(), None);
 }

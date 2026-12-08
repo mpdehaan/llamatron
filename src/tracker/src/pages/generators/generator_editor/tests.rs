@@ -44,7 +44,7 @@ fn stored(tracker: &Tracker, generator: &str, kind: &'static str, setting: &str)
     };
     let document = &tracker.app.document;
     let generator_ref = editor.generator_ref();
-    generator_ref.stored_value(document, setting).cloned()
+    generator_ref.stored_named(document, setting)
 }
 
 fn cursor_row_shows(tracker: &Tracker, text: &str) -> bool {

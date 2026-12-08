@@ -21,19 +21,19 @@ pub mod section_drums;
 pub mod timing;
 pub mod tune;
 
+use llamatron_description::refusal::Refusal;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits::NewTrack;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{GeneratorSettings, NamedScale};
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_names::file_format::{
-    SceneSetting, Section as SetSection, SongSetting, TrackSetting, VelocitySetting,
-};
+use llamatron_names::file_format::{Section as SetSection, SongSetting, TrackSetting};
 use llamatron_names::generator_names::{
     ACCOMPANIMENT, BACKING_ORGAN, CHORDS_FROM, DRUMMER, LEAD_ORGAN, LOOSENESS, MUSICIAN, PHRASING,
     TIMING, TUNE_FROM,
@@ -197,44 +197,32 @@ impl SongWriter<'_> {
     }
 
     /// The raised key's scale on a scene from the last chorus on, where the song changes key.
-    fn raise_key_from_the_last_chorus(&mut self, place: usize, index: usize) {
+    fn raise_key_from_the_last_chorus(&mut self, place: usize, index: usize) -> Result<(), String> {
         let from = last_chorus_place(&self.chart.sections);
         let Some(raised) = self
             .raised_scale
             .clone()
             .filter(|_| from.is_some_and(|last| place >= last))
         else {
-            return;
+            return Ok(());
         };
-        self.builder
-            .set_scene_value(index, SceneSetting::SCALE, Some(Data::text(&raised)));
+        let Some(scene) = self.builder.scene_mut(index) else {
+            return Ok(());
+        };
+        scene.set_scale(Some(raised)).map_err(Refusal::into_message)
     }
 
     /// A fading section's scene: its loudness ramped from quiet to full over its bars, or from full to quiet.
-    fn fade_scene(&mut self, section: &Section, index: usize) {
-        let (start, end, over) = match section.fade {
-            Fade::Not => return,
-            Fade::In => (
-                VelocitySetting::IN_START,
-                VelocitySetting::IN_END,
-                VelocitySetting::IN_OVER,
-            ),
-            Fade::Out => (
-                VelocitySetting::OUT_START,
-                VelocitySetting::OUT_END,
-                VelocitySetting::OUT_OVER,
-            ),
+    fn fade_scene(&mut self, section: &Section, index: usize) -> Result<(), String> {
+        let bars = Some(section.bars() as i64);
+        let Some(scene) = self.builder.scene_mut(index) else {
+            return Ok(());
         };
-        let (from, to) = match section.fade {
-            Fade::Out => (FULL_LOUDNESS, FADED_LOUDNESS),
-            _ => (FADED_LOUDNESS, FULL_LOUDNESS),
-        };
-        let bars = Data::whole(section.bars() as i64);
-        self.builder
-            .set_scene_value(index, start, Some(Data::whole(from)));
-        self.builder
-            .set_scene_value(index, end, Some(Data::whole(to)));
-        self.builder.set_scene_value(index, over, Some(bars));
+        match section.fade {
+            Fade::Not => Ok(()),
+            Fade::In => fade_in(scene, bars).map_err(Refusal::into_message),
+            Fade::Out => fade_out(scene, bars).map_err(Refusal::into_message),
+        }
     }
 
     /// The guide track, muted, the tune's track, the band's tracks in order, then the drum tracks.
@@ -383,8 +371,8 @@ impl SongWriter<'_> {
         ];
         let scene = named(MSG_WIZARD_SCENE, &fills);
         let index = self.builder.add_scene(&scene, Some(kind))?;
-        self.raise_key_from_the_last_chorus(place, index);
-        self.fade_scene(section, index);
+        self.raise_key_from_the_last_chorus(place, index)?;
+        self.fade_scene(section, index)?;
         let spot = SceneSpot {
             index,
             scene: &scene,
@@ -899,6 +887,20 @@ pub fn subgenre_entry(chart: &Chart, place: usize) -> Option<Entry> {
 /// A scene's loudness, as a percentage of its clips', at full and where a fade starts or ends (judgment).
 const FULL_LOUDNESS: i64 = 100;
 const FADED_LOUDNESS: i64 = 15;
+
+/// A scene's fade-in, from quiet to full over its bars.
+fn fade_in(scene: &mut Scene, bars: Option<i64>) -> Result<(), Refusal> {
+    scene.set_velocity_in_start(Some(FADED_LOUDNESS))?;
+    scene.set_velocity_in_end(Some(FULL_LOUDNESS))?;
+    scene.set_velocity_in_over(bars)
+}
+
+/// A scene's fade-out, from full to quiet over its bars.
+fn fade_out(scene: &mut Scene, bars: Option<i64>) -> Result<(), Refusal> {
+    scene.set_velocity_out_start(Some(FULL_LOUDNESS))?;
+    scene.set_velocity_out_end(Some(FADED_LOUDNESS))?;
+    scene.set_velocity_out_over(bars)
+}
 
 /// The drummer's bars through the section at a place, in its shape, building through its last bars where the next
 /// section enters on a build.

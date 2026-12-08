@@ -4,20 +4,25 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
+use llamatron_model::objects::song::{ClipSlot, Song, Track};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::{
-    Described, Setting, CLIP_SLOT, INSTRUMENT, NAMED_SCALE, SCENE, SETLIST, SONG, TRACK,
+    Described, Setting, CLIP_SLOT, INSTRUMENT, NAMED_SCALE, SETLIST, SONG, TRACK,
 };
-use llamatron_names::file_format::{ClipSlotSetting, SceneSetting, Section, TrackSetting};
+use llamatron_names::file_format::{
+    ClipSlotSetting, Section, TrackSetting, VELOCITY_RAMP_SETTINGS,
+};
 
 use crate::document::history::Renames;
 use crate::document::Document;
+use crate::fields::plain_data::{data_of, plain_of};
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
 use crate::page_core::app::App;
 use crate::page_core::page::follow_name;
+use crate::pages::arrange::arrange_tabs::find_for_ramp;
 
 pub struct EditedSet<'a> {
     pub setlist: &'a mut Setlist,
@@ -31,32 +36,43 @@ impl EditedSet<'_> {
 }
 
 pub trait SettingsTarget: Clone + 'static {
-    fn schema(&self) -> &'static [Setting];
+    /// How the target's settings are named: a moved object's typed key, else the setting's name in the file.
+    type Key: Copy + PartialEq + std::fmt::Debug + 'static;
 
     fn setting_specs(&self) -> &'static [SettingSpec<Self>];
 
-    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data>;
+    fn stored_value(&self, document: &Document, setting: Self::Key) -> Option<Data>;
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>);
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: Self::Key, value: Option<Data>);
 
     fn exists(&self, document: &Document) -> bool;
 
-    fn described(&self, setting: &str) -> Option<&'static Described> {
-        let found = self.schema().iter().find(|each| each.name == setting)?;
-        Some(&found.described)
+    fn described(&self, setting: Self::Key) -> Option<&'static Described>;
+
+    /// The key of the target's loudness level, or of one part of its loudness ramp in or out (by the file format's way
+    /// and part); None for a target with no loudness.
+    fn loudness_key(&self, _ramp: Option<(&str, &str)>) -> Option<Self::Key> {
+        None
     }
 
-    fn setting_spec(&self, setting: &'static str) -> SettingSpec<Self> {
+    /// The key of one part of one of the target's shapes, by the file format's shape and part; None for a target with
+    /// no shapes.
+    fn shape_key(&self, _shape: &str, _part: &str) -> Option<Self::Key> {
+        None
+    }
+
+    /// The description of how a setting is shown: its own, else a plain one labelled by its key's text.
+    fn setting_spec(&self, setting: Self::Key) -> SettingSpec<Self> {
         let entries = self.setting_specs().iter();
         let found = entries.copied().find(|each| each.setting == setting);
-        found.unwrap_or(SettingSpec::new(setting, setting))
+        found.unwrap_or(SettingSpec::new(setting, ""))
     }
 
-    fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
+    fn write(&self, app: &mut App, setting: Self::Key, value: Option<Data>) {
         self.write_all(app, vec![(setting, value)]);
     }
 
-    fn write_all(&self, app: &mut App, written: Vec<(&str, Option<Data>)>) {
+    fn write_all(&self, app: &mut App, written: Vec<(Self::Key, Option<Data>)>) {
         let song = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
             let mut edited = EditedSet {
@@ -68,6 +84,33 @@ pub trait SettingsTarget: Clone + 'static {
             }
         });
     }
+}
+
+/// The name of a loudness setting in the file: the level, or one part of a ramp in or out.
+fn named_loudness_key(ramp: Option<(&str, &str)>) -> &'static str {
+    match ramp {
+        None => TrackSetting::VELOCITY,
+        Some((way, part)) => find_for_ramp(VELOCITY_RAMP_SETTINGS, way, part),
+    }
+}
+
+/// A setting's name as its schema holds it, for a name composed at run time; None where the schema has no such setting.
+pub(crate) fn static_key(schema: &'static [Setting], name: &str) -> Option<&'static str> {
+    schema
+        .iter()
+        .find(|setting| setting.name == name)
+        .map(|setting| setting.name)
+}
+
+/// The name in the file of one part of a shape.
+pub(crate) fn shape_setting(shape: &str, part: &str) -> String {
+    format!("{shape}_{part}")
+}
+
+/// A setting's description in a schema, by its name in the file.
+fn described_in(schema: &'static [Setting], setting: &str) -> Option<&'static Described> {
+    let found = schema.iter().find(|each| each.name == setting)?;
+    Some(&found.described)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,19 +178,21 @@ impl ClipRef {
 }
 
 impl SettingsTarget for TheSet {
-    fn schema(&self) -> &'static [Setting] {
-        SETLIST
+    type Key = &'static str;
+
+    fn described(&self, setting: &'static str) -> Option<&'static Described> {
+        described_in(SETLIST, setting)
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<TheSet>] {
         setting_specs::set::SETTINGS
     }
 
-    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        document.setlist().stored_value(setting)
+    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
+        document.setlist().stored_value(setting).cloned()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
         edited.setlist.set_written(setting, value);
     }
 
@@ -157,20 +202,22 @@ impl SettingsTarget for TheSet {
 }
 
 impl SettingsTarget for ScaleRef {
-    fn schema(&self) -> &'static [Setting] {
-        NAMED_SCALE
+    type Key = &'static str;
+
+    fn described(&self, setting: &'static str) -> Option<&'static Described> {
+        described_in(NAMED_SCALE, setting)
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<ScaleRef>] {
         setting_specs::scale::SETTINGS
     }
 
-    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
         let scale = document.setlist().named_scale(&self.name)?;
-        scale.stored_value(setting)
+        scale.stored_value(setting).cloned()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
         if let Some(scale) = edited.setlist.named_scale_mut(&self.name) {
             scale.set_written(setting, value);
         }
@@ -182,20 +229,22 @@ impl SettingsTarget for ScaleRef {
 }
 
 impl SettingsTarget for InstrumentRef {
-    fn schema(&self) -> &'static [Setting] {
-        INSTRUMENT
+    type Key = &'static str;
+
+    fn described(&self, setting: &'static str) -> Option<&'static Described> {
+        described_in(INSTRUMENT, setting)
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<InstrumentRef>] {
         &[]
     }
 
-    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
         let instrument = document.setlist().instrument(&self.name)?;
-        instrument.stored_value(setting)
+        instrument.stored_value(setting).cloned()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
         if let Some(instrument) = edited.setlist.instrument_mut(&self.name) {
             instrument.set_written(setting, value);
         }
@@ -207,19 +256,21 @@ impl SettingsTarget for InstrumentRef {
 }
 
 impl SettingsTarget for CurrentSong {
-    fn schema(&self) -> &'static [Setting] {
-        SONG
+    type Key = &'static str;
+
+    fn described(&self, setting: &'static str) -> Option<&'static Described> {
+        described_in(SONG, setting)
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<CurrentSong>] {
         setting_specs::song::SETTINGS
     }
 
-    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        document.song().stored_value(setting)
+    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
+        document.song().stored_value(setting).cloned()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
         if let Some(song) = edited.song() {
             song.set_written(setting, value);
         }
@@ -231,19 +282,27 @@ impl SettingsTarget for CurrentSong {
 }
 
 impl SettingsTarget for TrackRef {
-    fn schema(&self) -> &'static [Setting] {
-        TRACK
+    type Key = &'static str;
+
+    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<&'static str> {
+        Some(named_loudness_key(ramp))
+    }
+
+    fn described(&self, setting: &'static str) -> Option<&'static Described> {
+        described_in(TRACK, setting)
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<TrackRef>] {
         setting_specs::track::SETTINGS
     }
 
-    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        self.track_in(document.song())?.stored_value(setting)
+    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
+        self.track_in(document.song())?
+            .stored_value(setting)
+            .cloned()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
         if let Some(song) = edited.song() {
             song.set_track_written(&self.name, setting, value);
         }
@@ -255,45 +314,75 @@ impl SettingsTarget for TrackRef {
 }
 
 impl SettingsTarget for SceneRef {
-    fn schema(&self) -> &'static [Setting] {
-        SCENE
-    }
+    type Key = SceneField;
 
     fn setting_specs(&self) -> &'static [SettingSpec<SceneRef>] {
         setting_specs::scene::SETTINGS
     }
 
-    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        self.scene_in(document.song())?.stored_value(setting)
+    fn stored_value(&self, document: &Document, setting: SceneField) -> Option<Data> {
+        let scene = self.scene_in(document.song())?;
+        data_of(setting.value().own(scene))
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
-        if let Some(song) = edited.song() {
-            song.set_scene_written(self.index, setting, value);
-        }
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: SceneField, value: Option<Data>) {
+        let Some(scene) = edited.song().and_then(|song| song.scene_mut(self.index)) else {
+            return;
+        };
+        // A page's controls offer only values the setting holds, so the scene's check passes them.
+        let _ = setting.value().store(scene, &plain_of(value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
         self.scene_in(document.song()).is_some()
     }
+
+    fn described(&self, setting: SceneField) -> Option<&'static Described> {
+        Some(setting.described())
+    }
+
+    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<SceneField> {
+        SceneField::loudness(ramp)
+    }
+
+    fn shape_key(&self, shape: &str, part: &str) -> Option<SceneField> {
+        SceneField::shape(shape, part)
+    }
 }
 
 impl SettingsTarget for ClipRef {
-    fn schema(&self) -> &'static [Setting] {
-        CLIP_SLOT
+    type Key = &'static str;
+
+    fn shape_key(&self, shape: &str, part: &str) -> Option<&'static str> {
+        static_key(CLIP_SLOT, &shape_setting(shape, part))
+    }
+
+    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<&'static str> {
+        Some(named_loudness_key(ramp))
+    }
+
+    fn described(&self, setting: &'static str) -> Option<&'static Described> {
+        described_in(CLIP_SLOT, setting)
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<ClipRef>] {
         setting_specs::clip::SETTINGS
     }
 
-    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        self.clip_in(document.song())?.stored_value(setting)
+    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
+        self.clip_in(document.song())?
+            .stored_value(setting)
+            .cloned()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
         if let Some(song) = edited.song() {
-            song.set_clip_written(self.scene, &self.track, setting, value);
+            if let Some(clip) = song
+                .scene_mut(self.scene)
+                .and_then(|scene| scene.clip_slot_mut(&self.track))
+            {
+                clip.set_written(setting, value);
+            }
         }
     }
 
@@ -310,27 +399,69 @@ pub enum GeneratorHolder {
 }
 
 impl GeneratorHolder {
-    pub fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
+    /// The chains the holder lists, as the settings library holds them.
+    pub fn chains(&self, document: &Document) -> Option<Data> {
         match self {
-            GeneratorHolder::Track(track) => track.track_in(song)?.stored_value(setting),
-            GeneratorHolder::Scene(scene) => scene.scene_in(song)?.stored_value(setting),
-            GeneratorHolder::Clip(clip) => clip.clip_in(song)?.stored_value(setting),
+            GeneratorHolder::Track(track) => track.stored_value(document, TrackSetting::CHAINS),
+            GeneratorHolder::Scene(scene) => scene.stored_value(document, SceneField::Chains),
+            GeneratorHolder::Clip(clip) => clip.stored_value(document, ClipSlotSetting::CHAINS),
         }
     }
 
-    pub fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
+    pub fn set_chains(&self, app: &mut App, chains: Option<Data>) {
         match self {
-            GeneratorHolder::Track(track) => track.write(app, setting, value),
-            GeneratorHolder::Scene(scene) => scene.write(app, setting, value),
-            GeneratorHolder::Clip(clip) => clip.write(app, setting, value),
+            GeneratorHolder::Track(track) => track.write(app, TrackSetting::CHAINS, chains),
+            GeneratorHolder::Scene(scene) => scene.write(app, SceneField::Chains, chains),
+            GeneratorHolder::Clip(clip) => clip.write(app, ClipSlotSetting::CHAINS, chains),
         }
     }
 
-    pub fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+    /// The draws the holder starts again, where the holder can; None for a track.
+    pub fn draws_reset(&self, document: &Document) -> Option<Data> {
         match self {
-            GeneratorHolder::Track(track) => track.write_in(edited, setting, value),
-            GeneratorHolder::Scene(scene) => scene.write_in(edited, setting, value),
-            GeneratorHolder::Clip(clip) => clip.write_in(edited, setting, value),
+            GeneratorHolder::Track(_) => None,
+            GeneratorHolder::Scene(scene) => scene.stored_value(document, SceneField::ResetDraws),
+            GeneratorHolder::Clip(clip) => {
+                clip.stored_value(document, ClipSlotSetting::RESET_DRAWS)
+            }
+        }
+    }
+
+    /// Whether the holder can start draws again: a scene or a clip.
+    pub fn resets_draws(&self) -> bool {
+        !matches!(self, GeneratorHolder::Track(_))
+    }
+
+    pub fn set_draws_reset(&self, app: &mut App, draws: Option<Data>) {
+        match self {
+            GeneratorHolder::Track(_) => {}
+            GeneratorHolder::Scene(scene) => scene.write(app, SceneField::ResetDraws, draws),
+            GeneratorHolder::Clip(clip) => clip.write(app, ClipSlotSetting::RESET_DRAWS, draws),
+        }
+    }
+
+    /// The built-in generators the holder holds, where it can; None for a scene.
+    pub fn built_ins<'a>(&self, song: &'a Song) -> Option<&'a Data> {
+        match self {
+            GeneratorHolder::Track(track) => {
+                track.track_in(song)?.stored_value(TrackSetting::BUILT_IN)
+            }
+            GeneratorHolder::Scene(_) => None,
+            GeneratorHolder::Clip(clip) => {
+                clip.clip_in(song)?.stored_value(ClipSlotSetting::BUILT_IN)
+            }
+        }
+    }
+
+    pub fn write_built_ins_in(&self, edited: &mut EditedSet<'_>, built_ins: Option<Data>) {
+        match self {
+            GeneratorHolder::Track(track) => {
+                track.write_in(edited, TrackSetting::BUILT_IN, built_ins);
+            }
+            GeneratorHolder::Scene(_) => {}
+            GeneratorHolder::Clip(clip) => {
+                clip.write_in(edited, ClipSlotSetting::BUILT_IN, built_ins);
+            }
         }
     }
 
@@ -363,29 +494,5 @@ impl GeneratorHolder {
             GeneratorHolder::Scene(_) => None,
         };
         track.map_or(TrackKind::Normal, Track::kind)
-    }
-
-    pub fn chains_setting(&self) -> &'static str {
-        match self {
-            GeneratorHolder::Track(_) => TrackSetting::CHAINS,
-            GeneratorHolder::Scene(_) => SceneSetting::CHAINS,
-            GeneratorHolder::Clip(_) => ClipSlotSetting::CHAINS,
-        }
-    }
-
-    pub fn reset_setting(&self) -> Option<&'static str> {
-        match self {
-            GeneratorHolder::Track(_) => None,
-            GeneratorHolder::Scene(_) => Some(SceneSetting::RESET_DRAWS),
-            GeneratorHolder::Clip(_) => Some(ClipSlotSetting::RESET_DRAWS),
-        }
-    }
-
-    pub fn built_in_setting(&self) -> Option<&'static str> {
-        match self {
-            GeneratorHolder::Track(_) => Some(TrackSetting::BUILT_IN),
-            GeneratorHolder::Scene(_) => None,
-            GeneratorHolder::Clip(_) => Some(ClipSlotSetting::BUILT_IN),
-        }
     }
 }

@@ -193,7 +193,7 @@ impl InstrumentEditor {
         self.write_value(app, &sound, FieldWrite { write, value });
     }
 
-    fn write_setting(&self, app: &mut App, setting: &str, value: Option<Data>) {
+    fn write_setting(&self, app: &mut App, setting: &'static str, value: Option<Data>) {
         self.target().write(app, setting, value);
     }
 

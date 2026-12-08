@@ -13,6 +13,7 @@ publish = false
 llamatron-names = { path = "../names" }
 llamatron-math = { path = "../math" }
 llamatron-strings = { path = "../strings" }
+llamatron-description = { path = "../description" }
 yaml-rust2 = "0.10"
 
 [lints]

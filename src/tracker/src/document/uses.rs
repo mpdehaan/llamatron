@@ -4,23 +4,18 @@
 //! Finds what uses an item of the set, and describes it.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
+use llamatron_model::objects::song::{ClipSlot, Song, Track};
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{
-    ClipSlotSetting, SceneSetting, Section, SongSetting, TrackSetting,
-};
+use llamatron_names::file_format::{ClipSlotSetting, Section, SongSetting, TrackSetting};
 use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
 
 const SONG_REFERENCES: &[(&str, &[&str])] = &[
     (Section::SCALES, &[SongSetting::SCALE]),
     (Section::GROOVES, &[SongSetting::GROOVE]),
-];
-const SCENE_REFERENCES: &[(&str, &[&str])] = &[
-    (Section::SCALES, &[SceneSetting::SCALE]),
-    (Section::GROOVES, &[SceneSetting::GROOVE]),
 ];
 const TRACK_REFERENCES: &[(&str, &[&str])] = &[(Section::GROOVES, &[TrackSetting::GROOVE])];
 const CLIP_REFERENCES: &[(&str, &[&str])] = &[
@@ -94,13 +89,14 @@ fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
     song.mentions_item(section, name)
 }
 
+/// Whether a scene names an item of a section: a scale or a groove by its own settings, a chain or a generator in its
+/// chains.
 fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
-    let scene = ReferenceSource {
-        get: &|setting| scene.stored_value(setting).cloned(),
-        references: SCENE_REFERENCES,
-        chains: Some(SceneSetting::CHAINS),
-    };
-    scene.mentions_item(section, name)
+    match section {
+        Section::SCALES => scene.names_scale(name),
+        Section::GROOVES => scene.names_groove(name),
+        _ => is_generator_section(section) && scene.names_in_chains(name),
+    }
 }
 
 fn track_mentions(track: &Track, section: &str, name: &str) -> bool {

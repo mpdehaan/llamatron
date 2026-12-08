@@ -105,6 +105,19 @@ impl Holder {
         self.get(name).is_some_and(Data::is_true)
     }
 
+    /// Store a value after the setting's own check, or nothing to leave the setting out; refused, and nothing stored,
+    /// where the check refuses the value.
+    pub fn put_checked(&mut self, name: &str, value: Option<Data>) -> Result<(), InvalidValue> {
+        let Some(place) = self.table.iter().position(|setting| setting.name == name) else {
+            return Ok(());
+        };
+        if let Some(value) = &value {
+            check(&self.table[place], value, None)?;
+        }
+        self.values[place] = value;
+        Ok(())
+    }
+
     /// Store a value, or nothing to leave the setting out, without checking: the caller has.
     pub fn put(&mut self, name: &str, value: Option<Data>) {
         if let Some(place) = self.table.iter().position(|setting| setting.name == name) {

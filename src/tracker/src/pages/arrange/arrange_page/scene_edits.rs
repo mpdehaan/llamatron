@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Inserts, copies and deletes scenes on Arrange.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::new_name;
-use llamatron_names::{file_format, fill};
+use llamatron_model::objects::scene::Scene;
+use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named, names};
 
 use super::grid_cursor::{GridCursor, GridRow};
@@ -21,12 +21,7 @@ impl ArrangePage {
             .song()
             .scenes()
             .iter()
-            .filter_map(|scene| {
-                scene
-                    .stored_value(file_format::FileLayout::NAME)
-                    .and_then(Data::as_str)
-                    .map(str::to_string)
-            })
+            .filter_map(Scene::name)
             .collect();
         new_name(names::MSG_NEW_SCENE_WORD, &taken)
     }

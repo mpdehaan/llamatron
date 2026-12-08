@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the headings of Arrange's tracks and scenes.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_names::file_format::{SceneSetting, TrackSetting};
+use llamatron_names::file_format::TrackSetting;
 use llamatron_names::{characters, fill};
 use llamatron_strings::{marks, named, shown};
 
@@ -39,10 +38,7 @@ impl ArrangePage {
             name.push(characters::SPACE);
             name.push_str(&shown::repeat_mark(scene.repeat()));
         }
-        if matches!(
-            scene.stored_value(SceneSetting::LAUNCH_TOGETHER),
-            Some(Data::Bool(false))
-        ) {
+        if !scene.launches_together() {
             name.push(characters::SPACE);
             name.push_str(marks::MSG_LAUNCH_APART_MARK);
         }

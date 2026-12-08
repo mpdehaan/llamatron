@@ -12,7 +12,7 @@ use llamatron_model::schema::tables::limits::{
     MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::file_format::{SceneSetting, SongSetting, TrackSetting};
+use llamatron_names::file_format::{SongSetting, TrackSetting};
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};
@@ -112,8 +112,7 @@ pub(crate) fn kind_name(kind: TrackKind) -> &'static str {
 fn scenes_choose_grooves(song: &Song) -> bool {
     let mut any = false;
     for scene in song.scenes() {
-        let value = scene.stored_value(SceneSetting::GROOVE);
-        any = any || value.is_some_and(|value| !value.is_null());
+        any = any || scene.groove().is_some();
     }
     any
 }
@@ -144,7 +143,7 @@ fn track_groove_question(app: &App, track: &TrackRef) -> Question {
         app,
         messages::MSG_TRACK_GROOVE_TITLE,
         marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN,
-        current,
+        current.as_ref(),
     )
 }
 
@@ -335,7 +334,10 @@ fn accent_field(app: &App, track: &TrackRef) -> Field {
 
 fn velocity_field(app: &App, track: &TrackRef) -> Field {
     let value = track.stored_value(&app.document, TrackSetting::VELOCITY);
-    let percent = value.and_then(Data::as_i64).unwrap_or(UNCHANGED_PERCENT);
+    let percent = value
+        .as_ref()
+        .and_then(Data::as_i64)
+        .unwrap_or(UNCHANGED_PERCENT);
     let made = NumberField {
         label: labels::MSG_VELOCITY_PERCENT_LABEL,
         number: Some(percent),

@@ -5,7 +5,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::song::{ClipSlot, Scene};
+use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;

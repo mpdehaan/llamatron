@@ -271,15 +271,14 @@ fn set_cc_lane(written: Option<&Data>, lane: usize, number: Option<i64>) -> Opti
         .then_some(Data::List(lanes))
 }
 
-fn write_track(app: &mut App, track: &str, setting: &str, value: Option<Data>) {
+fn write_track(app: &mut App, track: &str, setting: &'static str, value: Option<Data>) {
     TrackRef::named(track).write(app, setting, value);
 }
 
-fn track_written(app: &App, track: &str, setting: &str) -> Option<Data> {
+fn track_written(app: &App, track: &str, setting: &'static str) -> Option<Data> {
     TrackRef::named(track)
         .stored_value(&app.document, setting)
         .filter(|value| !value.is_null())
-        .cloned()
 }
 
 fn write_cc_lane(app: &mut App, track: &str, lane: usize, number: Option<i64>) {

@@ -38,7 +38,7 @@ pub(crate) struct TargetContext<'a, T> {
 }
 
 #[derive(Clone)]
-struct SettingWriter<T> {
+struct SettingWriter<T: SettingsTarget> {
     target: T,
     spec: SettingSpec<T>,
     omitted_default: Option<Data>,
@@ -82,7 +82,7 @@ impl<T: SettingsTarget> SettingWriter<T> {
     }
 }
 
-struct BoundSetting<'a, T> {
+struct BoundSetting<'a, T: SettingsTarget> {
     context: &'a TargetContext<'a, T>,
     writer: SettingWriter<T>,
     schema: Option<&'static Described>,
@@ -116,7 +116,7 @@ fn stored_choices(choices: &[Plain]) -> Vec<String> {
 }
 
 impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
-    fn of(field: &FieldLayout, context: &'a TargetContext<'a, T>) -> BoundSetting<'a, T> {
+    fn of(field: &FieldLayout<T::Key>, context: &'a TargetContext<'a, T>) -> BoundSetting<'a, T> {
         let spec = context.target.setting_spec(field.setting);
         let schema = context.target.described(field.setting);
         let default = spec.omitted_default.or(schema_default(schema));
@@ -130,10 +130,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             context,
             writer,
             schema,
-            current: context
-                .target
-                .stored_value(document, field.setting)
-                .cloned(),
+            current: context.target.stored_value(document, field.setting),
         }
     }
 
@@ -380,7 +377,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 }
 
-pub(crate) enum RenameAction<T> {
+pub(crate) enum RenameAction<T: SettingsTarget> {
     Setting(Box<NamePrompt<T>>),
     Listed {
         section: &'static str,
@@ -423,7 +420,7 @@ impl<T: SettingsTarget> RenameAction<T> {
     }
 }
 
-pub(crate) struct NamePrompt<T> {
+pub(crate) struct NamePrompt<T: SettingsTarget> {
     prompt: &'static str,
     name: String,
     most: usize,
@@ -432,7 +429,7 @@ pub(crate) struct NamePrompt<T> {
 }
 
 impl<T: SettingsTarget> NamePrompt<T> {
-    fn of(name: &FieldLayout, context: &TargetContext<'_, T>) -> NamePrompt<T> {
+    fn of(name: &FieldLayout<T::Key>, context: &TargetContext<'_, T>) -> NamePrompt<T> {
         let bound = BoundSetting::of(name, context);
         let spec = bound.spec();
         let prompt_initial = spec.prompt_initial;
@@ -463,7 +460,7 @@ impl<T: SettingsTarget> NamePrompt<T> {
 }
 
 fn build_column<T: SettingsTarget>(
-    column: &ColumnLayout,
+    column: &ColumnLayout<T::Key>,
     context: &TargetContext<'_, T>,
 ) -> TabColumn {
     let mut fields = Vec::new();
@@ -473,7 +470,10 @@ fn build_column<T: SettingsTarget>(
     TabColumn::new(column.heading, fields)
 }
 
-fn build_tab<T: SettingsTarget>(tab: TabLayout, context: &TargetContext<'_, T>) -> tab_box::Tab {
+fn build_tab<T: SettingsTarget>(
+    tab: TabLayout<T::Key>,
+    context: &TargetContext<'_, T>,
+) -> tab_box::Tab {
     match tab {
         TabLayout::Custom(tab) => tab,
         TabLayout::Columns { label, columns } => {
@@ -506,7 +506,7 @@ fn name_field<T: SettingsTarget>(
 ) -> Option<field::Field> {
     match layout.name.as_ref()? {
         NameLayout::Setting(setting) => {
-            Some(BoundSetting::of(&FieldLayout::new(setting), context).name_field())
+            Some(BoundSetting::of(&FieldLayout::new(*setting), context).name_field())
         }
         NameLayout::Listed { name, .. } => Some(field::Field::name(name)),
     }

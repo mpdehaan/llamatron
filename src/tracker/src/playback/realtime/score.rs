@@ -16,10 +16,11 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{Scene, Song};
-use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_LAUNCH_TOGETHER};
-use llamatron_names::file_format::{ClipSlotSetting, FollowAction, SceneSetting, SetlistSetting};
+use llamatron_model::objects::song::Song;
+use llamatron_model::schema::tables::defaults::DEFAULT_FOLLOW_ACTION;
+use llamatron_names::file_format::{ClipSlotSetting, FollowAction, SetlistSetting};
 #[cfg(test)]
 use llamatron_names::spec;
 
@@ -103,14 +104,7 @@ impl Score {
             .to_string();
         let mut song_start = 0.0;
         for (index, scene) in song.scenes().iter().enumerate() {
-            let together = scene
-                .stored_value(SceneSetting::LAUNCH_TOGETHER)
-                .and_then(|value| match value {
-                    Data::Bool(on) => Some(*on),
-                    _ => None,
-                })
-                .unwrap_or(DEFAULT_LAUNCH_TOGETHER);
-            score.launches_together.push(together);
+            score.launches_together.push(scene.launches_together());
             score.scene_starts.push(song_start);
             score.rows.push(Vec::new());
             score.draw_lights.push(Vec::new());
