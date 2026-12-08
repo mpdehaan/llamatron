@@ -14,7 +14,7 @@ use llamatron_strings::{errors, labels, messages, named};
 
 use super::keys::{RowCell, RowKey};
 use super::statements::StatementQuestion;
-use super::{data_text, described, Rows, DEFAULT_STEP_DIVISOR, DRUM_GRAB_NOTE};
+use super::{data_text, described, Rows, DRUM_GRAB_NOTE};
 use crate::document::settings::{named_in, shown_octave};
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::value;
@@ -439,15 +439,7 @@ impl<'a> Rows<'a> {
     }
 
     fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
-        // A pattern with a step size of its own starts a blank gate from it only when it writes a fraction.
-        let written = if self.pattern.step_size().is_some() {
-            self.pattern.step_size_fraction()
-        } else {
-            self.setlist.step_size_fraction()
-        };
-        let step = written
-            .and_then(|text| Rational::parse(&text).ok())
-            .unwrap_or_else(|| Rational::new(1, DEFAULT_STEP_DIVISOR));
+        let step = self.setlist.pattern_step_size(self.pattern);
         let now = held
             .and_then(Data::as_str)
             .and_then(|text| Rational::parse(text).ok())
