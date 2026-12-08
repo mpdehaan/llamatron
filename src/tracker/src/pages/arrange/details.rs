@@ -9,8 +9,11 @@ use llamatron_engine::shapes::{ShapeParts, WrittenRampParts, WrittenVelocity};
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::follow_action::FollowAction;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
+use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -21,7 +24,7 @@ use llamatron_names::file_format::{Section, TrackSetting, PLACED_SHAPES};
 use llamatron_names::fill;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::fill::shortest_float;
-use llamatron_strings::{labels, marks, named, shown};
+use llamatron_strings::{marks, named, shown};
 
 use crate::document::settings::named_in;
 use crate::page_core::app::App;
@@ -243,13 +246,11 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
         )));
     }
     if let Some(direction) = clip.direction() {
-        if let Some((_, shown)) = marks::MSG_DETAILS_DIRECTION_NAMES
-            .iter()
-            .find(|(found, _)| *found == direction)
-        {
+        let named_direction = StepDirection::named(&direction);
+        if let Some(shown) = named_direction.filter(|named| *named != StepDirection::Forward) {
             lines.push(plain(named(
                 marks::MSG_DETAILS_DIRECTION,
-                &[(fill::DIRECTION, (*shown).into())],
+                &[(fill::DIRECTION, shown.shown_name().into())],
             )));
         }
     }
@@ -262,10 +263,10 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
     if let Some(action) = clip.follow_action() {
         let default = setlist.default_follow_action();
         if action != default {
-            let shown = named_in(labels::MSG_FOLLOW_ACTION_NAMES, &action);
+            let shown = shown_name_of::<FollowAction>(&action).unwrap_or(&action);
             lines.push(plain(named(
                 marks::MSG_DETAILS_ADVANCE,
-                &[(fill::ACTION, shown.as_str().into())],
+                &[(fill::ACTION, shown.into())],
             )));
         }
     }

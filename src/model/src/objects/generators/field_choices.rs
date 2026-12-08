@@ -13,7 +13,7 @@ use super::arp::OctaveJump;
 use super::chords::{AutoChordKind, ChordsMode};
 use super::field::GeneratorField;
 use super::phrasing::LineLength;
-use crate::objects::named_choice::NamedChoice;
+use crate::objects::named_choice::{shown_name_of, NamedChoice};
 use crate::schema::tables::generator_choices::{
     ACTIVITY_CHOICES, ARP_ORDER_CHOICES, BREATH_CHOICES, DRIFT_PATH_CHOICES, GIVES_WAY_CHOICES,
     GLIDE_AMOUNT_CHOICES, MUSICIAN_ACCENTS_CHOICES, MUSICIAN_NOTES_CHOICES, NOTE_JOIN_CHOICES,
@@ -27,11 +27,6 @@ fn words_of<T: NamedChoice>() -> Vec<Plain> {
         .iter()
         .map(|value| Plain::Text(value.word()))
         .collect()
-}
-
-/// The name a word of a closed set shows by; None for a word no value has.
-fn name_of<T: NamedChoice>(word: &str) -> Option<&'static str> {
-    T::named(word).map(T::shown_name)
 }
 
 impl GeneratorField {
@@ -77,16 +72,16 @@ impl GeneratorField {
     /// The name a choice of the field shows by, by its word in the file; None where it shows as written.
     pub fn choice_name(self, word: &str) -> Option<&'static str> {
         match self {
-            GeneratorField::Style => name_of::<AccompanimentStyle>(word),
-            GeneratorField::StrumDirection => name_of::<StrumOrder>(word),
-            GeneratorField::Tuning => name_of::<GuitarTuning>(word),
-            GeneratorField::SingleNotes => name_of::<SingleNoteHandling>(word),
-            GeneratorField::Color => name_of::<ChordColoring>(word),
-            GeneratorField::Approach => name_of::<ApproachNote>(word),
-            GeneratorField::AccompanimentMode => name_of::<AccompanimentMode>(word),
-            GeneratorField::OctaveJump => name_of::<OctaveJump>(word),
-            GeneratorField::AutoChord => name_of::<AutoChordKind>(word),
-            GeneratorField::ChordsMode => name_of::<ChordsMode>(word),
+            GeneratorField::Style => shown_name_of::<AccompanimentStyle>(word),
+            GeneratorField::StrumDirection => shown_name_of::<StrumOrder>(word),
+            GeneratorField::Tuning => shown_name_of::<GuitarTuning>(word),
+            GeneratorField::SingleNotes => shown_name_of::<SingleNoteHandling>(word),
+            GeneratorField::Color => shown_name_of::<ChordColoring>(word),
+            GeneratorField::Approach => shown_name_of::<ApproachNote>(word),
+            GeneratorField::AccompanimentMode => shown_name_of::<AccompanimentMode>(word),
+            GeneratorField::OctaveJump => shown_name_of::<OctaveJump>(word),
+            GeneratorField::AutoChord => shown_name_of::<AutoChordKind>(word),
+            GeneratorField::ChordsMode => shown_name_of::<ChordsMode>(word),
             GeneratorField::LineBars => {
                 let bars = word.parse().ok()?;
                 LineLength::of_bars(bars).map(LineLength::shown_name)

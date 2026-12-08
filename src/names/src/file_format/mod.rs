@@ -56,7 +56,7 @@ pub use scene::{
 };
 pub use set::{
     FileLayout, OctaveLabels, Section, SetlistSetting, LIVE_OCTAVE_OFFSET, OCTAVE_LABEL_CHOICES,
-    OCTAVE_LABEL_OFFSETS, OPEN_GENERATOR_TYPES,
+    OPEN_GENERATOR_TYPES,
 };
 pub use song::{
     LiveResponsiveness, MixerSetting, SongSetting, BARS_WRITTEN, LIVE_RESPONSIVENESSES,

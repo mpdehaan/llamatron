@@ -49,8 +49,6 @@ pub static OCTAVE_LABEL_CHOICES: &[&str] = &["live", "llamatron"];
 
 pub const LIVE_OCTAVE_OFFSET: i64 = 2;
 
-pub static OCTAVE_LABEL_OFFSETS: &[(&str, i64)] = &[("live", 2), ("llamatron", 0)];
-
 pub struct FileLayout;
 
 impl FileLayout {

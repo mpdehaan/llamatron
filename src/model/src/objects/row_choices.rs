@@ -6,7 +6,6 @@
 
 use llamatron_description::allowed::{Allowed, Choice};
 use llamatron_description::plain::Plain;
-use llamatron_names::pairs::lookup;
 use llamatron_strings::spoken::as_words;
 
 use crate::schema::tables::settings::{self as tables, Described};
@@ -16,7 +15,7 @@ use crate::schema::tables::settings::{self as tables, Described};
 pub(crate) enum Names {
     AsWritten,
     Words,
-    Table(&'static [(&'static str, &'static str)]),
+    Named(fn(&str) -> Option<&'static str>),
 }
 
 impl Names {
@@ -24,9 +23,7 @@ impl Names {
         match self {
             Names::AsWritten => word.to_string(),
             Names::Words => as_words(word),
-            Names::Table(table) => {
-                lookup(table, &word).map_or(word.to_string(), |name| name.to_string())
-            }
+            Names::Named(name_of) => name_of(word).map_or(word.to_string(), str::to_string),
         }
     }
 }

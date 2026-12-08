@@ -5,24 +5,24 @@
 
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::octave_labels::OctaveLabels;
+use llamatron_model::objects::choices::visualizer::Visualizer;
+use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::OCTAVE_LABEL_OFFSETS;
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::fill::shortest_float;
-use llamatron_strings::labels;
 
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     let labels = setlist.octave_labels();
-    octave - lookup(OCTAVE_LABEL_OFFSETS, &labels).copied().unwrap_or(0)
+    let numbering = OctaveLabels::named(&labels);
+    octave - numbering.map_or(0, OctaveLabels::octave_offset)
 }
 
 pub fn mode_name(name: &str) -> String {
-    lookup(labels::MSG_VISUALIZER_MODE_NAMES, &name)
-        .copied()
-        .unwrap_or(name)
-        .to_string()
+    let shown = shown_name_of::<Visualizer>(name);
+    shown.unwrap_or(name).to_string()
 }
 
 pub fn named_in(names: &[(&str, &str)], value: &str) -> String {

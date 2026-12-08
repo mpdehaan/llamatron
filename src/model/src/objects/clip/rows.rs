@@ -14,6 +14,9 @@ use llamatron_names::file_format::{Direction, Section};
 use llamatron_strings::{labels, messages};
 
 use super::{ClipField, ClipSlot};
+use crate::objects::choices::follow_action::FollowAction;
+use crate::objects::choices::pattern_order::PatternOrder;
+use crate::objects::named_choice::shown_name_of;
 use crate::objects::row_choices::{described_choices, described_range, plain_choices, Names};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
@@ -102,7 +105,7 @@ impl ClipField {
 fn pattern_orders(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
     described_choices(
         ClipField::PatternOrder.described(),
-        Names::Table(labels::MSG_PATTERN_ORDER_NAMES),
+        Names::Named(shown_name_of::<PatternOrder>),
     )
 }
 
@@ -117,7 +120,7 @@ fn morph_styles(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice>
 fn follow_actions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
     described_choices(
         ClipField::FollowAction.described(),
-        Names::Table(labels::MSG_FOLLOW_ACTION_NAMES),
+        Names::Named(shown_name_of::<FollowAction>),
     )
 }
 
