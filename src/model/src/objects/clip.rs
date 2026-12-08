@@ -18,6 +18,7 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
+use crate::objects::named::{generator_setting_table, GeneratorSettings};
 use crate::objects::rename::Rename;
 use crate::objects::song::{built_ins_passed_over, is_switched_on};
 use crate::objects::track::Track;
@@ -179,7 +180,7 @@ impl ClipSlot {
 
     /// The built-in generators the clip plays through on its track, in the order their tabs run, each its kind and
     /// its settings: of each kind the clip's own where it is switched on, otherwise the track's where that is.
-    pub fn built_ins_played<'s>(&'s self, track: &'s Track) -> Vec<(&'static str, &'s Data)> {
+    pub fn built_ins_played(&self, track: &Track) -> Vec<(&'static str, GeneratorSettings)> {
         let mut kinds: Vec<_> = GENERATOR_REGISTRY
             .iter()
             .filter(|entry| entry.built_in_place.is_some())
@@ -188,6 +189,10 @@ impl ClipSlot {
         kinds
             .into_iter()
             .filter_map(|entry| self.built_in_played(track, entry.name))
+            .filter_map(|(kind, data)| {
+                let table = generator_setting_table(kind)?;
+                Some((kind, GeneratorSettings::of_checked(table, data)))
+            })
             .collect()
     }
 

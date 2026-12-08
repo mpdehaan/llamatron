@@ -13,6 +13,7 @@ use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{AccompanimentSetting, Omission, Row, Stroke};
@@ -87,7 +88,11 @@ fn holds(pattern: &Pattern, row: &str, step: usize, text: &str) -> bool {
 /// The built-in generators a track's clip in a scene plays through, in the order they run, each its kind and its
 /// settings.
 #[cfg(test)]
-fn generators_of<'s>(set: &'s Setlist, scene: usize, track: &str) -> Vec<(&'static str, &'s Data)> {
+fn generators_of(
+    set: &Setlist,
+    scene: usize,
+    track: &str,
+) -> Vec<(&'static str, GeneratorSettings)> {
     let clip = ClipPlace {
         song: SONG,
         scene,
@@ -113,6 +118,7 @@ fn strokes_of(set: &Setlist, scene: usize, track: &str) -> Vec<String> {
         return Vec::new();
     };
     settings
+        .written_data()
         .get(AccompanimentSetting::BAR)
         .and_then(|bar| bar.as_list())
         .unwrap_or(&[])

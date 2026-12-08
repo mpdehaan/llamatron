@@ -257,7 +257,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let bar = self.realizer.time_signature().bar_length();
         let generator = match step.kind {
             GeneratorKind::Chords => {
-                let settings = ChordsSettings::of(&step.settings)?;
+                let settings = ChordsSettings::of(step.settings.written_data())?;
                 let restart = settings.restart();
                 let continuation = self.realizer.continuation(self.clip_at(), key, restart)?;
                 let followed = match settings.mode().as_str() {
@@ -276,7 +276,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             GeneratorKind::Timing => {
                 let continuation = self.continuation_of(step, key)?;
                 let timing = TimingGenerator::of(
-                    &step.settings,
+                    step.settings.written_data(),
                     self.pattern_step()?,
                     bar,
                     continuation.offset,
@@ -303,7 +303,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     seed,
                 };
                 Generator::Arp(Box::new(Arp::of(
-                    &step.settings,
+                    step.settings.written_data(),
                     self.pattern_step()?,
                     &place,
                     continuation.state,
@@ -323,7 +323,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         key: &GeneratorKey,
     ) -> Rendered<Generator> {
         let signature = self.realizer.time_signature();
-        let generator = match Technique::of(&step.settings) {
+        let generator = match Technique::of(step.settings.written_data()) {
             Technique::Strum => Generator::Unchanged,
             Technique::Guitar => self.guitar_of(step, index, key)?,
             Technique::KeysBand => {
@@ -333,7 +333,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     seed: None,
                 };
                 let chords = self.chords_named_by(step)?;
-                Generator::KeysBand(KeysBand::of(&step.settings, &place, chords))
+                Generator::KeysBand(KeysBand::of(step.settings.written_data(), &place, chords))
             }
         };
         Ok(generator)
@@ -347,7 +347,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .chain_step_seed(self.scene, self.track_name, index as i128)?;
         let continuation = self.continuation_of(step, key)?;
         let guitar = Guitar::of(
-            &step.settings,
+            step.settings.written_data(),
             self.realizer.time_signature().bar_length(),
             self.tempo(),
             seed,
@@ -366,6 +366,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         }
         let chords_from = step
             .settings
+            .written_data()
             .get(generator_names::CHORDS_FROM)
             .filter(|name| !name.is_null())
             .map(Data::as_written);
@@ -378,11 +379,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     fn musician_of(&self, step: &ChainStep, index: usize, bar: Rational) -> Rendered<Generator> {
         let chords_from = step
             .settings
+            .written_data()
             .get(generator_names::CHORDS_FROM)
             .filter(|name| !name.is_null())
             .map(Data::as_written);
         let tune_from = step
             .settings
+            .written_data()
             .get(generator_names::TUNE_FROM)
             .filter(|name| !name.is_null())
             .map(Data::as_written);
@@ -410,7 +413,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             seed,
         };
         Ok(Generator::Musician(Box::new(Musician::of(
-            &step.settings,
+            step.settings.written_data(),
             &place,
             surroundings,
         ))))
@@ -442,13 +445,16 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
             for shape in SHAPES {
                 if shape_values(
-                    ShapeParts::from_written(&|name| step.settings.get(name).cloned(), shape),
+                    ShapeParts::from_written(
+                        &|name| step.settings.written_data().get(name).cloned(),
+                        shape,
+                    ),
                     0,
                     bar,
                 )
                 .is_some()
                 {
-                    named.insert(shape, step.settings.clone());
+                    named.insert(shape, step.settings.written_data().clone());
                 }
             }
         }

@@ -388,6 +388,7 @@ impl<'a> SongRealizer<'a> {
         }
         let source = step
             .settings
+            .written_data()
             .get(file_format::MatrixSetting::SOURCE)
             .filter(|source| !source.is_null())
             .map(Data::as_written)
@@ -466,7 +467,7 @@ impl<'a> SongRealizer<'a> {
         let mut found = None;
         for step in self.chains_of(scene, track)?.iter() {
             if step.kind == GeneratorKind::Accompaniment {
-                if let Some(values) = strum_values(&step.settings) {
+                if let Some(values) = strum_values(step.settings.written_data()) {
                     found = Some((values, step.restart()));
                 }
             }
@@ -539,7 +540,12 @@ impl<'a> SongRealizer<'a> {
                 .map(|pattern| self.setlist.pattern_step_size(pattern))
                 .unwrap_or(self.setlist.step_size());
             let offset = self.run_offset(scene, step.restart())?;
-            rows.extend(MovingRow::of(&step.settings, pattern_step, bar, offset)?);
+            rows.extend(MovingRow::of(
+                step.settings.written_data(),
+                pattern_step,
+                bar,
+                offset,
+            )?);
         }
         Ok((!rows.is_empty()).then_some(NudgePlan { rows }))
     }
