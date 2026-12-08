@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds and writes a generator's settings, whether it is the set's or is built into a track or a clip.
 
+use llamatron_description::refusal::Refusal;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::named::{generator_setting_table, GeneratorSettings};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{Described, Setting};
@@ -14,10 +16,9 @@ use llamatron_strings::{labels, named};
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::document::Document;
+use crate::fields::plain_data::{data_of, plain_of};
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{
-    shape_setting, static_key, EditedSet, GeneratorHolder, SettingsTarget, TrackRef,
-};
+use crate::fields::settings_target::{EditedSet, GeneratorHolder, SettingsTarget, TrackRef};
 use crate::page_core::app::App;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
@@ -41,23 +42,37 @@ impl GeneratorRef {
         matches!(self, GeneratorRef::BuiltIn { .. })
     }
 
-    pub fn data(&self, app: &App) -> Data {
-        let written = match self {
-            GeneratorRef::Named { section, name } => app
-                .document
-                .setlist()
-                .generator(section, name)
-                .map(|settings| settings.written_data().clone()),
+    /// The generator's settings; None where the set holds no such named generator. A holder's built-in generator
+    /// that is not there yet reads as its kind's settings with nothing written.
+    pub fn settings(&self, document: &Document) -> Option<GeneratorSettings> {
+        match self {
+            GeneratorRef::Named { section, name } => {
+                document.setlist().generator(section, name).cloned()
+            }
             GeneratorRef::BuiltIn { holder, kind, .. } => holder
-                .built_in(app.document.song(), kind)
-                .map(|settings| settings.written_data().clone()),
-        };
-        written.unwrap_or_else(|| Data::Map(Vec::new()))
+                .built_in(document.song(), kind)
+                .or_else(|| GeneratorSettings::of_kind(kind)),
+        }
+    }
+
+    /// Changes the generator's settings through their own setters, as one step of the set's history.
+    pub fn change(
+        &self,
+        app: &mut App,
+        change: impl FnOnce(&mut GeneratorSettings) -> Result<(), Refusal>,
+    ) {
+        let song = app.document.current_song_name().to_string();
+        app.document.change_set(|setlist| {
+            let mut edited = EditedSet {
+                setlist,
+                song: &song,
+            };
+            self.change_in(&mut edited, change);
+        });
     }
 
     pub fn mode(&self, app: &App, kind: &'static str) -> Option<String> {
-        let data = self.data(app);
-        GeneratorFieldBuilder::of(app, kind, &data, self)?.mode()
+        GeneratorFieldBuilder::of(app, kind, self)?.mode()
     }
 
     fn kind(&self) -> Option<&'static str> {
@@ -108,27 +123,29 @@ impl GeneratorRef {
 }
 
 impl SettingsTarget for GeneratorRef {
-    type Key = &'static str;
+    type Key = GeneratorField;
 
-    fn described(&self, setting: &'static str) -> Option<&'static Described> {
-        let found = self.schema().iter().find(|each| each.name == setting)?;
-        Some(&found.described)
+    fn described(&self, field: GeneratorField) -> Option<&'static Described> {
+        field.described_in(self.schema())
     }
 
-    fn shape_key(&self, shape: &str, part: &str) -> Option<&'static str> {
-        static_key(self.schema(), &shape_setting(shape, part))
+    fn shape_key(&self, shape: &str, part: &str) -> Option<GeneratorField> {
+        GeneratorField::shape(shape, part)
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<GeneratorRef>] {
         &[]
     }
 
-    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
-        self.stored_in(document, setting)
+    fn stored_value(&self, document: &Document, field: GeneratorField) -> Option<Data> {
+        let settings = self.settings(document)?;
+        data_of(field.value().own(&settings))
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
-        self.write_in_place(edited, setting, value);
+    fn write_in(&self, edited: &mut EditedSet<'_>, field: GeneratorField, value: Option<Data>) {
+        let plain = plain_of(value.as_ref());
+        // A page's controls offer only values the setting holds, so the generator's check passes them.
+        self.change_in(edited, |settings| field.value().store(settings, &plain));
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -142,39 +159,20 @@ impl GeneratorRef {
         self.kind().and_then(generator_setting_table).unwrap_or(&[])
     }
 
-    /// A setting's name as the generator's table holds it, for a name composed at run time.
-    pub(crate) fn key_named(&self, name: &str) -> Option<&'static str> {
-        static_key(self.schema(), name)
-    }
-
-    /// The value of a setting named at run time, through the name the generator's table gives it.
-    pub(crate) fn stored_named(&self, document: &Document, name: &str) -> Option<Data> {
-        let key = self.key_named(name)?;
-        self.stored_value(document, key)
-    }
-
-    /// Stores a value for a setting named at run time, through the name the generator's table gives it.
-    pub(crate) fn write_named(&self, app: &mut App, name: &str, value: Option<Data>) {
-        if let Some(key) = self.key_named(name) {
-            self.write(app, key, value);
-        }
-    }
-
-    fn stored_in(&self, document: &Document, setting: &str) -> Option<Data> {
-        let settings = match self {
-            GeneratorRef::Named { section, name } => {
-                document.setlist().generator(section, name)?.clone()
-            }
-            GeneratorRef::BuiltIn { holder, kind, .. } => holder.built_in(document.song(), kind)?,
-        };
-        settings.stored_value(setting).cloned()
-    }
-
-    fn write_in_place(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+    /// Changes the generator's settings in the set being edited; a refused change leaves them as they were.
+    fn change_in(
+        &self,
+        edited: &mut EditedSet<'_>,
+        change: impl FnOnce(&mut GeneratorSettings) -> Result<(), Refusal>,
+    ) {
         match self {
             GeneratorRef::Named { section, name } => {
-                if let Some(settings) = edited.setlist.generator_mut(section, name) {
-                    settings.set_written(setting, value);
+                let Some(settings) = edited.setlist.generator_mut(section, name) else {
+                    return;
+                };
+                let mut changed = settings.clone();
+                if change(&mut changed).is_ok() {
+                    *settings = changed;
                 }
             }
             GeneratorRef::BuiltIn { holder, kind, .. } => {
@@ -182,13 +180,15 @@ impl GeneratorRef {
                     return;
                 };
                 let held = holder.built_in(song, kind);
-                let Some(mut settings) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
+                let Some(before) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
                     return;
                 };
-                // A built-in's changed setting moves to the end of its settings, as the saved file shows it.
-                settings.set_written(setting, None);
-                settings.set_written(setting, value);
-                holder.write_built_in_in(edited, kind, Some(&settings));
+                let mut changed = before.clone();
+                if change(&mut changed).is_err() {
+                    return;
+                }
+                let written = changed.with_changes_last(&before);
+                holder.write_built_in_in(edited, kind, Some(&written));
             }
         }
     }

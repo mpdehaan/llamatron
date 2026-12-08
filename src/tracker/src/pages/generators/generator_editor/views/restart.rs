@@ -4,7 +4,8 @@
 //! A field that chooses when a generator restarts.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::{GENERATOR_RESTART, RESTARTS};
+use llamatron_model::objects::generators::field::GeneratorField;
+use llamatron_names::file_format::RESTARTS;
 use llamatron_strings::labels;
 
 use crate::document::settings::named_in;
@@ -16,8 +17,8 @@ use crate::tables::generator_views::RestartView;
 
 impl View for RestartView {
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let written = builder.stored_value(GENERATOR_RESTART);
-        let current = written.map_or(RESTARTS[0].to_string(), data_text);
+        let written = builder.own_value(GeneratorField::Restart);
+        let current = written.map_or(RESTARTS[0].to_string(), |value| data_text(&value));
         let mut choices = Vec::new();
         let mut names = Vec::new();
         for choice in RESTARTS {
@@ -40,6 +41,9 @@ impl View for RestartView {
             return None;
         };
         let is_first = chosen == RESTARTS[0];
-        Some((GENERATOR_RESTART, (!is_first).then(|| Data::text(chosen))))
+        Some((
+            GeneratorField::Restart,
+            (!is_first).then(|| Data::text(chosen)),
+        ))
     }
 }

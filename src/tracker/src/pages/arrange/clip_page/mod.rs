@@ -99,7 +99,7 @@ impl SettingsPage for ClipPage {
         let mut tabs = vec![
             settings,
             TabLayout::Custom(velocity.build()),
-            TabLayout::Custom(arrange_tabs::shapes_tab(app, &clip.to_data(), &target)),
+            TabLayout::Custom(arrange_tabs::shapes_tab(app, &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
         ];
         for kind in built_in_kinds(kind) {

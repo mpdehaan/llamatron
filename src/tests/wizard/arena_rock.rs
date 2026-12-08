@@ -13,10 +13,11 @@ use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
 use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::{AccompanimentSetting, Omission, Row, Stroke};
+use llamatron_names::file_format::{Omission, Row, Stroke};
 use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, TIMING};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::spec;
@@ -117,14 +118,7 @@ fn strokes_of(set: &Setlist, scene: usize, track: &str) -> Vec<String> {
     let Some((_, settings)) = generators.iter().find(|(kind, _)| *kind == ACCOMPANIMENT) else {
         return Vec::new();
     };
-    settings
-        .written_data()
-        .get(AccompanimentSetting::BAR)
-        .and_then(|bar| bar.as_list())
-        .unwrap_or(&[])
-        .iter()
-        .filter_map(|stroke| stroke.as_text())
-        .collect()
+    settings.own_bar().unwrap_or_default()
 }
 
 /// The mean length of a bar's strokes, in eighths: a muted stroke half an eighth, any other ringing until the next.

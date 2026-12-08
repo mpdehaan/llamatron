@@ -18,7 +18,7 @@ use crate::tables::generator_views::GuitarBarView;
 
 impl View for GuitarBarView {
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let bar = GuitarBar::of(&|setting| builder.stored_value(setting).cloned());
+        let bar = GuitarBar::of(builder.settings());
         let name = match bar.ready_name() {
             Some(ready) => named_in(labels::MSG_READY_BAR_NAMES, ready),
             None => labels::MSG_OWN_BAR.to_string(),

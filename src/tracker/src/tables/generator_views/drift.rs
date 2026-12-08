@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of a drift: its columns and what each of its settings shows.
 
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, generator_names};
+use llamatron_names::file_format;
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, DriftValuesView, GeneratorView, NumberView, PageLayout, RestartView,
@@ -17,19 +18,19 @@ pub static DRIFT: GeneratorView = GeneratorView {
         heading: None,
         settings: &[
             SettingView::Time(TimeView {
-                setting: generator_names::EVERY,
+                setting: GeneratorField::DriftEvery,
                 label: "Every",
                 first: Some("1 bar"),
             }),
             SettingView::Number(NumberView {
-                setting: generator_names::STEPS_TO_B,
+                setting: GeneratorField::StepsToB,
                 label: "Steps to B",
                 default: Some(Plain::Whole(16)),
                 shown: None,
                 zero_shown: None,
             }),
             SettingView::Choice(ChoiceView {
-                setting: file_format::ClipSlotSetting::DIRECTION,
+                setting: GeneratorField::DriftPath,
                 label: "Direction",
                 choices: &[
                     Plain::Text(file_format::Direction::FORWARD),

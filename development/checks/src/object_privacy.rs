@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that an object's settings stay inside it (.claude/rules/RUST.md, OB8): no object of the model offers a
 //! public door that reads or writes a setting by its name, and no file outside the model goes through such a door. The
-//! objects not yet moved onto typed getters and setters, and the files that still use their doors, are listed here, and
-//! the lists only shrink.
+//! objects whose doors are still public are listed here, and the list only shrinks.
 //!
 //! Run with no arguments, it reads every Rust file of `src/` and `development/`; with files named, each of them. It
 //! prints each door it finds, and fails where it prints any.
@@ -24,27 +23,6 @@ const MODEL_INSIDE: &str = "/src/model/";
 /// The objects whose settings are still read and written by name: a generator's settings.
 const NOT_YET_MOVED_TYPES: [&str; 1] = ["GeneratorSettings"];
 /// The files outside the model that still use a generator's by-name doors.
-const NOT_YET_MOVED_FILES: [&str; 19] = [
-    "src/tracker/src/pages/generators/chords_editor/mod.rs",
-    "src/tracker/src/pages/generators/generator_editor/generator_fields.rs",
-    "src/tracker/src/pages/generators/generator_editor/tables.rs",
-    "src/tracker/src/pages/generators/generator_editor/view_fields.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/choice.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/gauge.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/guitar_bar.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/inherited_choice.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/number.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/octave.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/offsets.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/progression.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/restart.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/section.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/sections.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/toggle.rs",
-    "src/tracker/src/pages/generators/generator_editor/views/track.rs",
-    "src/tracker/src/pages/generators/generator_ref.rs",
-    "src/wizard/src/writing/mod.rs",
-];
 /// The arguments of each door: a read takes the setting's name, a write its name and its data. A method of the same
 /// name that takes other arguments, such as the settings library's read of a page's target, is not a door.
 const READ_ARGUMENTS: usize = 1;
@@ -134,10 +112,9 @@ fn doors_of(path: &str) -> Result<Vec<(usize, &'static str)>, String> {
     Ok(doors.found)
 }
 
-/// Whether the check reads a file: a Rust file that is neither a sample nor listed as not yet moved.
+/// Whether the check reads a file: a Rust file that is not a sample.
 fn is_read(path: &str) -> bool {
-    let listed = NOT_YET_MOVED_FILES.contains(&path);
-    path.ends_with(RUST_SUFFIX) && !path.starts_with(SAMPLES) && !listed
+    path.ends_with(RUST_SUFFIX) && !path.starts_with(SAMPLES)
 }
 
 /// Report every door outside its object, and fail where there is one or a file cannot be read.

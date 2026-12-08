@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a generator's row of steps, each on or off.
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
 use llamatron_strings::{labels, marks};
 
@@ -26,23 +26,22 @@ const DEFAULT_STEP_COUNT: usize = 4;
 pub struct StepRowEditor {
     pub kind: &'static str,
     pub generator_ref: GeneratorRef,
-    pub setting: &'static str,
+    pub part: TimingPart,
     pub row_name: &'static str,
     pub note: &'static str,
 }
 
 impl StepRowEditor {
     fn steps(&self, app: &App) -> Vec<bool> {
-        let written = self.generator_ref.stored_value(&app.document, self.setting);
-        match written.as_ref().and_then(Data::as_list) {
-            Some(steps) => steps.iter().map(Data::is_true).collect(),
-            None => vec![false; DEFAULT_STEP_COUNT],
-        }
+        let settings = self.generator_ref.settings(&app.document);
+        let written = settings.and_then(|settings| settings.own_part_steps(self.part));
+        written.unwrap_or_else(|| vec![false; DEFAULT_STEP_COUNT])
     }
 
     fn store(&self, app: &mut App, steps: Vec<bool>) {
-        let row = Data::List(steps.into_iter().map(Data::Bool).collect());
-        self.generator_ref.write(app, self.setting, Some(row));
+        let part = self.part;
+        self.generator_ref
+            .change(app, |settings| settings.set_part_steps(part, Some(steps)));
     }
 }
 

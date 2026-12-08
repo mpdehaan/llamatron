@@ -5,12 +5,14 @@
 //! the path it takes between them, and each drifting value's two versions. Each getter gives the setting's default where
 //! the generator leaves it out.
 
+use llamatron_description::plain::{AsPlain, Plain};
+use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{ClipSlotSetting, Direction, DriftDirection, DriftVersion};
 use llamatron_names::generator_names;
 
 use crate::file::data::Data;
 use crate::objects::named::GeneratorSettings;
-use crate::schema::tables::settings as tables;
+use crate::schema::tables::settings::{self as tables, Described};
 use crate::schema::validation::{time_length, TimeLength};
 
 /// How many triggers a drift takes from A to B where it names none, or names nothing.
@@ -27,6 +29,15 @@ pub enum DriftPath {
 
 impl DriftPath {
     /// The path a word of the file names; brownian for any word that is none of the others.
+    fn word(self) -> &'static str {
+        match self {
+            DriftPath::Forward => DriftDirection::FORWARD,
+            DriftPath::Loop => DriftDirection::LOOP,
+            DriftPath::Pendulum => DriftDirection::PENDULUM,
+            DriftPath::Brownian => DriftDirection::BROWNIAN,
+        }
+    }
+
     fn of_word(word: &str) -> DriftPath {
         match word {
             Direction::FORWARD => DriftPath::Forward,
@@ -42,13 +53,57 @@ fn version_name(letter: &str, value: &str) -> String {
     [letter, "_", value].concat()
 }
 
+/// The whole numbers one version of a drifting value may take, by the Drift's table; None for a value that is not a
+/// number.
+pub fn version_limits(letter: &str, value: &str) -> Option<(i64, i64)> {
+    let name = version_name(letter, value);
+    let setting = tables::DRIFT_SETTINGS
+        .iter()
+        .find(|setting| setting.name == name)?;
+    match setting.described {
+        Described::WholeNumber {
+            lowest, highest, ..
+        } => Some((lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX))),
+        _ => None,
+    }
+}
+
 /// A drift with every setting at its default, for a drift a clip hears that the set does not hold.
 pub fn drift_at_defaults() -> GeneratorSettings {
     GeneratorSettings::of_checked(tables::DRIFT_SETTINGS, &Data::Map(Vec::new()))
 }
 
+/// The DriftPath as a page shows and edits it: its word in the file, and only a word one of its values has.
+impl AsPlain for DriftPath {
+    fn to_plain(&self) -> Plain {
+        Plain::Text(self.word().to_string())
+    }
+
+    fn from_plain(plain: &Plain) -> Option<DriftPath> {
+        let Plain::Text(word) = plain else {
+            return None;
+        };
+        [
+            DriftPath::Forward,
+            DriftPath::Loop,
+            DriftPath::Pendulum,
+            DriftPath::Brownian,
+        ]
+        .into_iter()
+        .find(|value| value.word() == word)
+    }
+}
+
 /// A Drift's settings, through its generator's settings.
 pub trait DriftSettings {
+    /// How long one trigger lasts, as written; None where it takes a bar.
+    fn own_every(&self) -> Option<String>;
+    /// Stores how long one trigger lasts, written as the file writes a length, such as 1/4.
+    fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal>;
+    fn own_steps_to_b(&self) -> Option<i64>;
+    fn set_steps_to_b(&mut self, steps: Option<i64>) -> Result<(), Refusal>;
+    fn own_path(&self) -> Option<DriftPath>;
+    fn set_path(&mut self, path: Option<DriftPath>) -> Result<(), Refusal>;
     /// How long one trigger lasts; None where the drift takes a bar.
     fn every(&self) -> Option<TimeLength>;
     /// How many triggers it takes from A to B.
@@ -59,9 +114,52 @@ pub trait DriftSettings {
     fn version_numbers(&self, value: &str) -> (i128, i128);
     /// A drifting scale's or root's versions A and B, as written; None where one is not.
     fn version_texts(&self, value: &str) -> (Option<String>, Option<String>);
+    /// One version of a drifting number, by its letter; None where it is not written.
+    fn own_version_number(&self, letter: &str, value: &str) -> Option<i64>;
+    fn set_version_number(
+        &mut self,
+        letter: &str,
+        value: &str,
+        number: Option<i64>,
+    ) -> Result<(), Refusal>;
+    /// One version of a drifting scale or root, by its letter; None where it is not written.
+    fn own_version_text(&self, letter: &str, value: &str) -> Option<String>;
+    fn set_version_text(
+        &mut self,
+        letter: &str,
+        value: &str,
+        text: Option<String>,
+    ) -> Result<(), Refusal>;
 }
 
 impl DriftSettings for GeneratorSettings {
+    fn own_every(&self) -> Option<String> {
+        self.written_text(generator_names::EVERY)
+    }
+
+    fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal> {
+        self.put(generator_names::EVERY, Data::optional_text(length))
+    }
+
+    fn own_steps_to_b(&self) -> Option<i64> {
+        self.stored_value(generator_names::STEPS_TO_B)
+            .and_then(Data::as_i64)
+    }
+
+    fn set_steps_to_b(&mut self, steps: Option<i64>) -> Result<(), Refusal> {
+        self.put(generator_names::STEPS_TO_B, Data::optional_whole(steps))
+    }
+
+    fn own_path(&self) -> Option<DriftPath> {
+        let word = self.written_text(ClipSlotSetting::DIRECTION)?;
+        DriftPath::from_plain(&Plain::Text(word))
+    }
+
+    fn set_path(&mut self, path: Option<DriftPath>) -> Result<(), Refusal> {
+        let word = path.map(|path| Data::text(path.word()));
+        self.put(ClipSlotSetting::DIRECTION, word)
+    }
+
     fn every(&self) -> Option<TimeLength> {
         let written = self.stored_value(generator_names::EVERY)?;
         if written.is_null() {
@@ -96,5 +194,32 @@ impl DriftSettings for GeneratorSettings {
     fn version_texts(&self, value: &str) -> (Option<String>, Option<String>) {
         let text = |letter: &str| self.written_text(&version_name(letter, value));
         (text(DriftVersion::A), text(DriftVersion::B))
+    }
+
+    fn own_version_number(&self, letter: &str, value: &str) -> Option<i64> {
+        self.stored_value(&version_name(letter, value))
+            .and_then(Data::as_i64)
+    }
+
+    fn set_version_number(
+        &mut self,
+        letter: &str,
+        value: &str,
+        number: Option<i64>,
+    ) -> Result<(), Refusal> {
+        self.put(&version_name(letter, value), Data::optional_whole(number))
+    }
+
+    fn own_version_text(&self, letter: &str, value: &str) -> Option<String> {
+        self.written_text(&version_name(letter, value))
+    }
+
+    fn set_version_text(
+        &mut self,
+        letter: &str,
+        value: &str,
+        text: Option<String>,
+    ) -> Result<(), Refusal> {
+        self.put(&version_name(letter, value), Data::optional_text(text))
     }
 }

@@ -6,7 +6,8 @@
 
 use std::rc::Rc;
 
-use llamatron_model::file::data::Data;
+use llamatron_description::plain::Plain;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::SongBuilder;
 use llamatron_model::values::scale::ScaleType;
@@ -182,7 +183,12 @@ impl WizardState {
     }
 
     /// Sets one of a player's Musician touch settings, or gives it back to the player's type with None.
-    pub(super) fn set_touch(&mut self, player: usize, setting: &'static str, value: Option<Data>) {
+    pub(super) fn set_touch(
+        &mut self,
+        player: usize,
+        setting: GeneratorField,
+        value: Option<Plain>,
+    ) {
         self.change_player(player, |choice| choice.set_touch(setting, value));
     }
 

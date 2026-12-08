@@ -182,11 +182,12 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
     }
 }
 
-pub fn shapes_tab<T: SettingsTarget>(app: &App, data: &Data, target: &T) -> Tab {
-    let mut made = GeneratorFieldBuilder::for_shapes(app, data);
+pub fn shapes_tab<T: SettingsTarget>(app: &App, target: &T) -> Tab {
     let mut fields = Vec::new();
-    for shape in PLACED_SHAPES {
-        fields.extend(made.shape_fields(shape, target));
+    if let Some(mut made) = GeneratorFieldBuilder::for_shapes(app) {
+        for shape in PLACED_SHAPES {
+            fields.extend(made.shape_fields(shape, target));
+        }
     }
     Tab::new(labels::MSG_SHAPES_TAB, columns_of_sections(fields))
 }
@@ -309,8 +310,7 @@ pub fn is_built_in_on(settings: Option<GeneratorSettings>) -> bool {
 }
 
 pub fn built_in_tab(app: &App, generator_ref: &GeneratorRef, kind: &'static str) -> Option<Tab> {
-    let data = generator_ref.data(app);
-    let mut made = GeneratorFieldBuilder::of(app, kind, &data, generator_ref)?;
+    let mut made = GeneratorFieldBuilder::of(app, kind, generator_ref)?;
     Some(made.tab(&tab_label_of(kind)))
 }
 

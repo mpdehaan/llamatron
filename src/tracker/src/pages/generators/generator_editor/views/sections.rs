@@ -3,21 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The table of what a musician plays in each kind of song section.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::settings::Plain;
-use llamatron_model::schema::validation::plain_data;
+use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_names::file_format::SECTION_KINDS;
-use llamatron_names::generator_names;
-use llamatron_names::pairs::lookup;
 use llamatron_strings::marks;
 
-use crate::document::settings::with_inner_setting;
 use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::views::View;
-use crate::pages::generators::generator_editor::writing::{data_text, plain_text};
+use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::tables::generator_views::SectionsView;
@@ -31,40 +25,42 @@ fn used_kinds(app: &App) -> Vec<String> {
     kinds
 }
 
+/// One kind of section's row of a Musician's sections table: the Musician, the kind, and each column's default, which
+/// is left out of the file.
 #[derive(Clone)]
 struct SectionSettings {
     generator_ref: GeneratorRef,
     kind: &'static str,
-    defaults: &'static [(&'static str, Plain)],
+    plays_default: bool,
+    played_default: &'static str,
 }
 
 impl SectionSettings {
-    fn write(&self, app: &mut App, setting: &str, value: Data) {
-        let default = lookup(self.defaults, &setting).map(plain_data);
-        let written = (default.as_ref() != Some(&value)).then_some(value);
-        let by_section = self
-            .generator_ref
-            .stored_value(&app.document, generator_names::BY_SECTION);
-        let changed = with_inner_setting(by_section.as_ref(), self.kind, setting, written);
+    fn write_plays(&self, app: &mut App, plays: bool) {
+        let written = (plays != self.plays_default).then_some(plays);
+        let kind = self.kind;
         self.generator_ref
-            .write(app, generator_names::BY_SECTION, changed);
+            .change(app, |settings| settings.set_plays_in_section(kind, written));
+    }
+
+    fn write_played(&self, app: &mut App, played: &str) {
+        let written = (played != self.played_default).then(|| played.to_string());
+        let kind = self.kind;
+        self.generator_ref.change(app, |settings| {
+            settings.set_played_in_section(kind, written)
+        });
     }
 }
 
 impl SectionsView {
-    fn own(&self, builder: &GeneratorFieldBuilder<'_>, kind: &str, setting: &str) -> Option<Data> {
-        let by_section = builder.stored_value(generator_names::BY_SECTION)?;
-        let value = by_section.get(kind)?.get(setting)?;
-        (!value.is_null()).then(|| value.clone())
-    }
-
     fn kinds(&self, builder: &GeneratorFieldBuilder<'_>) -> Vec<&'static str> {
         let used = used_kinds(builder.app);
         let mut kinds = Vec::new();
         for kind in SECTION_KINDS {
             let is_used = used.iter().any(|each| each == kind);
-            let plays = self.own(builder, kind, self.plays);
-            let played = self.own(builder, kind, self.played);
+            let settings = builder.settings();
+            let plays = settings.own_plays_in_section(kind);
+            let played = settings.own_played_in_section(kind);
             if is_used || plays.is_some() || played.is_some() {
                 kinds.push(*kind);
             }
@@ -87,27 +83,26 @@ impl SectionsView {
     }
 
     fn cells(&'static self, builder: &GeneratorFieldBuilder<'_>, kind: &'static str) -> Vec<Field> {
-        let plays = self.own(builder, kind, self.plays);
-        let on = plays.is_none_or(|value| value.is_true());
+        let plays = builder.settings().own_plays_in_section(kind);
+        let on = plays.unwrap_or(self.plays_default);
         let Some(generator_ref) = builder.generator_ref.clone() else {
             return Vec::new();
         };
         let section = SectionSettings {
             generator_ref,
             kind,
-            defaults: self.defaults,
+            plays_default: self.plays_default,
+            played_default: self.played_default,
         };
         let switched = section.clone();
-        let toggle = Field::toggle(self.plays_label, on)
-            .on_press(move |app| switched.write(app, self.plays, Data::Bool(!on)));
+        let toggle =
+            Field::toggle(self.plays_label, on).on_press(move |app| switched.write_plays(app, !on));
         if !on {
             let sits_out = Field::fixed(self.played_label, marks::MSG_SITS_OUT_SHOWN);
             return vec![toggle, sits_out];
         }
-        let played = self.own(builder, kind, self.played);
-        let current = played.map_or(generator_names::WHOLE.to_string(), |value| {
-            data_text(&value)
-        });
+        let played = builder.settings().own_played_in_section(kind);
+        let current = played.unwrap_or(self.played_default.to_string());
         let mut choices = Vec::new();
         for choice in self.played_choices {
             choices.push(plain_text(choice));
@@ -120,7 +115,7 @@ impl SectionsView {
         });
         let how_much = how_much.on_change(move |app, edit| {
             if let Edit::Choice(chosen) = edit {
-                section.write(app, self.played, Data::text(chosen));
+                section.write_played(app, chosen);
             }
         });
         vec![toggle, how_much]

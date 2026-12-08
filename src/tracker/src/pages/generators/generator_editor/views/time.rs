@@ -4,6 +4,7 @@
 //! A field that chooses a length of time.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_strings::marks;
 
 use crate::fields::field::{Edit, Field};
@@ -12,13 +13,14 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::TimeView;
 
 impl View for TimeView {
-    fn setting(&self) -> Option<&'static str> {
+    fn setting(&self) -> Option<GeneratorField> {
         Some(self.setting)
     }
 
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let first = self.first.unwrap_or(marks::MSG_PATTERN_STEP_SHOWN);
-        vec![builder.time_field(self.label, self.setting, first)]
+        let written = builder.own_value(self.setting);
+        vec![builder.time_field(self.label, written, first)]
     }
 
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {

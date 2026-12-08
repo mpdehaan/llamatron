@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of an arpeggiator: its columns and what each of its settings shows.
 
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, generator_names};
 
@@ -17,12 +18,12 @@ pub static ARP: GeneratorView = GeneratorView {
         heading: Some("Notes"),
         settings: &[
             SettingView::Time(TimeView {
-                setting: generator_names::STEP,
+                setting: GeneratorField::ArpStep,
                 label: "Step",
                 first: None,
             }),
             SettingView::Choice(ChoiceView {
-                setting: generator_names::ORDER,
+                setting: GeneratorField::ArpOrder,
                 label: "Order",
                 choices: &[
                     Plain::Text(file_format::ChipDirection::UP),
@@ -35,14 +36,14 @@ pub static ARP: GeneratorView = GeneratorView {
                 names: None,
             }),
             SettingView::Number(NumberView {
-                setting: generator_names::OCTAVE_RANGE,
+                setting: GeneratorField::OctaveRange,
                 label: "Octave range",
                 default: Some(Plain::Whole(1)),
                 shown: None,
                 zero_shown: None,
             }),
             SettingView::Choice(ChoiceView {
-                setting: generator_names::OCTAVE_JUMP,
+                setting: GeneratorField::OctaveJump,
                 label: "Octave jump",
                 choices: &[
                     Plain::Text(generator_names::AFTER_CHORD),
@@ -57,10 +58,7 @@ pub static ARP: GeneratorView = GeneratorView {
                     ),
                 ]),
             }),
-            SettingView::Offsets(OffsetsView {
-                setting: generator_names::OFFSETS,
-                label: "Offsets",
-            }),
+            SettingView::Offsets(OffsetsView { label: "Offsets" }),
             SettingView::Restart(RestartView),
         ],
         modes: &[],

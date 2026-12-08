@@ -34,7 +34,7 @@ pub enum TimingPart {
 
 impl TimingPart {
     /// The word the part's settings' names begin with in the file.
-    fn word(self) -> &'static str {
+    pub(crate) fn word(self) -> &'static str {
         match self {
             TimingPart::Glide => Row::GLIDE,
             TimingPart::Shorten => generator_names::SHORTEN,
@@ -56,6 +56,14 @@ impl TimingPart {
 
 /// A Timing's settings, through its generator's settings.
 pub trait TimingSettings {
+    /// A part's row of steps, one true for each lit step; None where the Timing writes none.
+    fn own_part_steps(&self, part: TimingPart) -> Option<Vec<bool>>;
+    /// How long a part's step lasts, as written; None where it is the pattern's step.
+    fn own_part_step(&self, part: TimingPart) -> Option<String>;
+    /// How far a lit Glide step glides, as written; None where the Timing names none.
+    fn own_glide_amount(&self) -> Option<String>;
+    /// Stores how far a lit Glide step glides, written as the file writes a length, such as 1/32.
+    fn set_glide_amount(&mut self, length: Option<String>) -> Result<(), Refusal>;
     /// A part's row of steps, each lit or not; empty where the Timing leaves the row out.
     fn part_steps(&self, part: TimingPart) -> Vec<bool>;
     fn set_part_steps(&mut self, part: TimingPart, steps: Option<Vec<bool>>)
@@ -76,6 +84,27 @@ pub trait TimingSettings {
 }
 
 impl TimingSettings for GeneratorSettings {
+    fn own_part_steps(&self, part: TimingPart) -> Option<Vec<bool>> {
+        let name = name_templates::timing_part_steps(part.word());
+        let steps = self.stored_value(&name).and_then(Data::as_list)?;
+        Some(steps.iter().map(Data::is_true).collect())
+    }
+
+    fn own_part_step(&self, part: TimingPart) -> Option<String> {
+        self.written_text(&name_templates::timing_part_step(part.word()))
+    }
+
+    fn own_glide_amount(&self) -> Option<String> {
+        self.written_text(&name_templates::timing_part_amount(
+            TimingPart::Glide.word(),
+        ))
+    }
+
+    fn set_glide_amount(&mut self, length: Option<String>) -> Result<(), Refusal> {
+        let name = name_templates::timing_part_amount(TimingPart::Glide.word());
+        self.put(&name, Data::optional_text(length))
+    }
+
     fn part_steps(&self, part: TimingPart) -> Vec<bool> {
         let name = name_templates::timing_part_steps(part.word());
         let steps = self.stored_value(&name).and_then(Data::as_list);

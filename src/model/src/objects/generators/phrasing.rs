@@ -5,6 +5,7 @@
 //! and whether its notes run together or apart. Each getter gives the setting's default where the generator leaves it
 //! out.
 
+use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::SetlistSetting;
 use llamatron_names::generator_names;
@@ -93,6 +94,54 @@ impl NoteJoin {
             NoteJoin::AsWritten => generator_names::AS_WRITTEN,
             NoteJoin::Flowing => generator_names::FLOWING,
         }
+    }
+}
+
+/// The Breath as a page shows and edits it: its word in the file, and only a word one of its values has.
+impl AsPlain for Breath {
+    fn to_plain(&self) -> Plain {
+        Plain::Text(self.word().to_string())
+    }
+
+    fn from_plain(plain: &Plain) -> Option<Breath> {
+        let Plain::Text(word) = plain else {
+            return None;
+        };
+        [Breath::NoBreath, Breath::Quick, Breath::Deep]
+            .into_iter()
+            .find(|value| value.word() == word)
+    }
+}
+
+/// The RiseAndFall as a page shows and edits it: its word in the file, and only a word one of its values has.
+impl AsPlain for RiseAndFall {
+    fn to_plain(&self) -> Plain {
+        Plain::Text(self.word().to_string())
+    }
+
+    fn from_plain(plain: &Plain) -> Option<RiseAndFall> {
+        let Plain::Text(word) = plain else {
+            return None;
+        };
+        [RiseAndFall::Flat, RiseAndFall::ALittle, RiseAndFall::ALot]
+            .into_iter()
+            .find(|value| value.word() == word)
+    }
+}
+
+/// The NoteJoin as a page shows and edits it: its word in the file, and only a word one of its values has.
+impl AsPlain for NoteJoin {
+    fn to_plain(&self) -> Plain {
+        Plain::Text(self.word().to_string())
+    }
+
+    fn from_plain(plain: &Plain) -> Option<NoteJoin> {
+        let Plain::Text(word) = plain else {
+            return None;
+        };
+        [NoteJoin::Choppy, NoteJoin::AsWritten, NoteJoin::Flowing]
+            .into_iter()
+            .find(|value| value.word() == word)
     }
 }
 

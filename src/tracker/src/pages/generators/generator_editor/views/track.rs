@@ -4,6 +4,7 @@
 //! A field that chooses a track of the song, or none.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_strings::marks;
 
 use crate::document::settings::sorted_names;
@@ -14,14 +15,14 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::TrackView;
 
 impl View for TrackView {
-    fn setting(&self) -> Option<&'static str> {
+    fn setting(&self) -> Option<GeneratorField> {
         Some(self.setting)
     }
 
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let none = marks::MSG_NONE_SHOWN;
-        let written = builder.stored_value(self.setting);
-        let current = written.map_or(none.to_string(), data_text);
+        let written = builder.own_value(self.setting);
+        let current = written.map_or(none.to_string(), |value| data_text(&value));
         let mut tracks = Vec::new();
         for track in builder.app.document.song().track_names() {
             tracks.push(track.to_string());

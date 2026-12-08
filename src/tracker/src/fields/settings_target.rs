@@ -12,7 +12,7 @@ use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::{Song, SongField};
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::settings::{Described, Setting};
+use llamatron_model::schema::tables::settings::Described;
 use llamatron_names::file_format::Section;
 
 use crate::document::history::Renames;
@@ -83,19 +83,6 @@ pub trait SettingsTarget: Clone + 'static {
             }
         });
     }
-}
-
-/// A setting's name as its schema holds it, for a name composed at run time; None where the schema has no such setting.
-pub(crate) fn static_key(schema: &'static [Setting], name: &str) -> Option<&'static str> {
-    schema
-        .iter()
-        .find(|setting| setting.name == name)
-        .map(|setting| setting.name)
-}
-
-/// The name in the file of one part of a shape.
-pub(crate) fn shape_setting(shape: &str, part: &str) -> String {
-    format!("{shape}_{part}")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

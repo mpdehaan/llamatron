@@ -4,6 +4,7 @@
 //! A number within its setting's limits.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::validation::plain_data;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
@@ -30,12 +31,15 @@ impl NumberView {
 }
 
 impl View for NumberView {
-    fn setting(&self) -> Option<&'static str> {
+    fn setting(&self) -> Option<GeneratorField> {
         Some(self.setting)
     }
 
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let written = builder.stored_value(self.setting).and_then(Data::as_i64);
+        let written = builder
+            .own_value(self.setting)
+            .as_ref()
+            .and_then(Data::as_i64);
         let (lowest, highest) = builder.limits_of(self.setting);
         let default = self.default_number();
         let none = marks::MSG_NONE_SHOWN.to_string();

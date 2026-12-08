@@ -8,34 +8,11 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::OCTAVE_LABEL_OFFSETS;
-use llamatron_names::pairs::{lookup, put};
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::fill::shortest_float;
 
 use crate::tables::choices::visualizers::VISUALIZER_MODE_NAMES;
-
-pub fn with_inner_setting(
-    groups: Option<&Data>,
-    group: &str,
-    setting: &str,
-    value: Option<Data>,
-) -> Option<Data> {
-    let mut groups: Vec<(Data, Data)> = groups
-        .and_then(Data::as_map)
-        .map(<[(Data, Data)]>::to_vec)
-        .unwrap_or_default();
-    let group = Data::text(group);
-    let setting = Data::text(setting);
-    let mut settings: Vec<(Data, Data)> = lookup(&groups, &group)
-        .and_then(Data::as_map)
-        .map(<[(Data, Data)]>::to_vec)
-        .unwrap_or_default();
-    settings.retain(|(found, _)| *found != setting);
-    settings.extend(value.map(|value| (setting, value)));
-    put(&mut groups, group, Data::Map(settings));
-    groups.retain(|(_, inner)| inner.as_map().is_some_and(|pairs| !pairs.is_empty()));
-    (!groups.is_empty()).then_some(Data::Map(groups))
-}
 
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     let labels = setlist.octave_labels();

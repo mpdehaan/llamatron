@@ -7,11 +7,11 @@
 
 use std::thread::{spawn, JoinHandle};
 
+use llamatron_description::plain::Plain;
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::generator_names::LOOSENESS;
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_tracker::document::Document;
 use llamatron_wizard::chart::{Chart, Choices, OwnSection, Part};
@@ -127,18 +127,20 @@ fn a_musician_setting_a_person_sets_comes_over_the_players_type() {
     let mut choices = choices_of(SEEDS[0]);
     let player = 0;
     if let Some(choice) = choices.player_mut(player) {
-        choice.set_touch(LOOSENESS, Some(Data::whole(LOOSE)));
+        choice.set_touch(GeneratorField::Looseness, Some(Plain::Whole(LOOSE)));
     }
-    let chosen = choices.players()[player].touch_of(LOOSENESS).cloned();
-    assert_eq!(chosen, Some(Data::whole(LOOSE)));
+    let chosen = choices.players()[player]
+        .touch_of(GeneratorField::Looseness)
+        .cloned();
+    assert_eq!(chosen, Some(Plain::Whole(LOOSE)));
     let chart = Chart::write(&choices);
-    let played: Vec<&Data> = chart.band[player]
+    let played: Vec<&Plain> = chart.band[player]
         .touch
         .iter()
-        .filter(|(setting, _)| *setting == LOOSENESS)
+        .filter(|(setting, _)| *setting == GeneratorField::Looseness)
         .map(|(_, value)| value)
         .collect();
-    assert_eq!(played, vec![&Data::whole(LOOSE)]);
+    assert_eq!(played, vec![&Plain::Whole(LOOSE)]);
 }
 
 #[test]

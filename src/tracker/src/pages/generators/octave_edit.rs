@@ -4,7 +4,7 @@
 //! Edits the lowest or the highest octave of a generator's range, and stops the two from crossing.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::TrackSetting;
+use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::document::settings::shown_octave;
 use crate::fields::field::Edit;
@@ -16,7 +16,7 @@ use crate::tables::generator_views::view_of;
 
 pub struct OctaveLimit {
     pub kind: &'static str,
-    pub setting: &'static str,
+    pub setting: GeneratorField,
     pub label: &'static str,
     pub default: i64,
 }
@@ -38,16 +38,16 @@ pub fn edit_octave(
 }
 
 impl OctaveLimit {
-    pub fn range(&self, written: &dyn Fn(&str) -> Option<i64>) -> (i64, i64) {
+    pub fn range(&self, written: &dyn Fn(GeneratorField) -> Option<i64>) -> (i64, i64) {
         let (lowest, highest) = octave_limits(self.kind, self.setting);
         match self.setting {
-            TrackSetting::LOWEST_OCTAVE => (
+            GeneratorField::VoicingLowestOctave => (
                 lowest,
-                self.other_limit(written, TrackSetting::HIGHEST_OCTAVE)
+                self.other_limit(written, GeneratorField::VoicingHighestOctave)
                     .unwrap_or(highest),
             ),
-            TrackSetting::HIGHEST_OCTAVE => (
-                self.other_limit(written, TrackSetting::LOWEST_OCTAVE)
+            GeneratorField::VoicingHighestOctave => (
+                self.other_limit(written, GeneratorField::VoicingLowestOctave)
                     .unwrap_or(lowest),
                 highest,
             ),
@@ -55,7 +55,11 @@ impl OctaveLimit {
         }
     }
 
-    fn other_limit(&self, written: &dyn Fn(&str) -> Option<i64>, other: &str) -> Option<i64> {
+    fn other_limit(
+        &self,
+        written: &dyn Fn(GeneratorField) -> Option<i64>,
+        other: GeneratorField,
+    ) -> Option<i64> {
         for view in view_of(self.kind)?.every_setting() {
             let end = view_behavior(view).octave_limit(self.kind);
             if let Some(end) = end.filter(|end| end.setting == other) {

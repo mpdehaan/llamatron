@@ -5,13 +5,11 @@
 //! plays, the player's type, its sound, and any of its Musician's touch settings, which come over what the type sets.
 //! The band as played is the subgenre's players with these choices laid over them.
 
-use llamatron_model::file::data::Data;
-use llamatron_names::file_format::{AccompanimentSetting, SetlistSetting};
+use llamatron_description::plain::Plain;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_names::generator_names::{
-    ACTIVITY, AS_WRITTEN, BUSY, DOWNBEAT, GIVES_WAY, HIGH, LIGHT, LOOSENESS, OFFBEATS, OFTEN,
-    VERY_BUSY,
+    AS_WRITTEN, BUSY, DOWNBEAT, HIGH, LIGHT, OFFBEATS, OFTEN, VERY_BUSY,
 };
-use llamatron_names::spec::RANGE;
 
 use crate::band::{PlayerStyle, PlayerType};
 use crate::last_chorus::LeadDouble;
@@ -19,8 +17,8 @@ use crate::last_chorus::LeadDouble;
 /// How loose the player who shows off plays, on the Musician's Looseness.
 const SHOWING_OFF_LOOSENESS: i64 = 2;
 
-/// A Musician's setting, by its name, and the value it is set to.
-pub type TouchSetting = (&'static str, Data);
+/// A Musician's setting, by its field, and the value it is set to.
+pub type TouchSetting = (GeneratorField, Plain);
 
 /// A person's choices about one player, each None until made.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,17 +33,17 @@ pub struct PlayerChoice {
 }
 
 impl PlayerChoice {
-    /// The touch setting a person set, by the setting's name.
-    pub fn touch_of(&self, setting: &str) -> Option<&Data> {
+    /// The touch setting a person set, by the setting's field.
+    pub fn touch_of(&self, setting: GeneratorField) -> Option<&Plain> {
         self.touch
             .iter()
-            .find(|(name, _)| *name == setting)
+            .find(|(field, _)| *field == setting)
             .map(|(_, value)| value)
     }
 
     /// The choice with one touch setting set, or given back to the type with None.
-    pub fn set_touch(&mut self, setting: &'static str, value: Option<Data>) {
-        self.touch.retain(|(name, _)| *name != setting);
+    pub fn set_touch(&mut self, setting: GeneratorField, value: Option<Plain>) {
+        self.touch.retain(|(field, _)| *field != setting);
         if let Some(value) = value {
             self.touch.push((setting, value));
         }
@@ -71,8 +69,8 @@ impl BandMember {
         let player_type = choice.player_type.unwrap_or(style.player_type);
         let mut touch = player_type.touch();
         for (setting, value) in &choice.touch {
-            touch.retain(|(name, _)| name != setting);
-            touch.push((setting, value.clone()));
+            touch.retain(|(field, _)| field != setting);
+            touch.push((*setting, value.clone()));
         }
         BandMember {
             style,
@@ -85,31 +83,38 @@ impl BandMember {
     }
 }
 
+/// A Musician's setting that takes a word, set to a word.
+fn word_of(setting: GeneratorField, word: &str) -> TouchSetting {
+    (setting, Plain::Text(word.to_string()))
+}
+
+fn activity(word: &str) -> TouchSetting {
+    word_of(GeneratorField::Activity, word)
+}
+
+fn accents(word: &str) -> TouchSetting {
+    word_of(GeneratorField::MusicianAccents, word)
+}
+
 impl PlayerType {
     /// The Musician settings the type plays by.
     pub fn touch(self) -> Vec<TouchSetting> {
         match self {
-            PlayerType::Anchors => vec![
-                (ACTIVITY, Data::text(AS_WRITTEN)),
-                (AccompanimentSetting::ACCENTS, Data::text(DOWNBEAT)),
-            ],
-            PlayerType::Busy => vec![
-                (ACTIVITY, Data::text(BUSY)),
-                (AccompanimentSetting::ACCENTS, Data::text(OFFBEATS)),
-            ],
+            PlayerType::Anchors => vec![activity(AS_WRITTEN), accents(DOWNBEAT)],
+            PlayerType::Busy => vec![activity(BUSY), accents(OFFBEATS)],
             PlayerType::Melodic => vec![
-                (RANGE, Data::text(HIGH)),
-                (SetlistSetting::NOTES, Data::text(AS_WRITTEN)),
+                word_of(GeneratorField::Range, HIGH),
+                word_of(GeneratorField::MusicianNotes, AS_WRITTEN),
             ],
             PlayerType::LeavesMostOut => {
-                vec![
-                    (ACTIVITY, Data::text(LIGHT)),
-                    (GIVES_WAY, Data::text(OFTEN)),
-                ]
+                vec![activity(LIGHT), word_of(GeneratorField::GivesWay, OFTEN)]
             }
             PlayerType::ShowsOff => vec![
-                (ACTIVITY, Data::text(VERY_BUSY)),
-                (LOOSENESS, Data::whole(SHOWING_OFF_LOOSENESS)),
+                activity(VERY_BUSY),
+                (
+                    GeneratorField::Looseness,
+                    Plain::Whole(SHOWING_OFF_LOOSENESS),
+                ),
             ],
         }
     }

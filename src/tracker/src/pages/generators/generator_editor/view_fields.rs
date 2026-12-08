@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Builds a field for a length of time, and a generator's Enabled field.
 
+use llamatron_model::file::data::Data;
 use llamatron_names::file_format::TIME_CHOICES;
 use llamatron_strings::labels;
 
@@ -13,15 +14,14 @@ use crate::fields::field::{ChoiceField, Field};
 use crate::pages::generators::view_edit::switch_enabled;
 
 impl<'a> GeneratorFieldBuilder<'a> {
-    pub(super) fn time_field(&mut self, label: &str, setting: &str, first: &str) -> Field {
+    /// A field that chooses a length from the plain lengths, showing the length written, else the first choice.
+    pub(super) fn time_field(&mut self, label: &str, written: Option<Data>, first: &str) -> Field {
         let mut times: Vec<String> = TIME_CHOICES
             .iter()
             .filter(|time| **time != first)
             .map(|time| time.to_string())
             .collect();
-        let current = self
-            .stored_value(setting)
-            .map_or(first.to_string(), data_text);
+        let current = written.map_or(first.to_string(), |value| data_text(&value));
         if current != first && !times.contains(&current) {
             times.push(current.clone());
         }

@@ -4,6 +4,7 @@
 //! A field that chooses one of a setting's values.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::validation::plain_data;
 
 use crate::fields::field::{ChoiceField, Edit, Field};
@@ -34,8 +35,8 @@ impl ChoiceView {
         builder: &GeneratorFieldBuilder<'_>,
         order: ChoiceOrder,
     ) -> Field {
-        let written = builder.stored_value(self.setting);
-        let current = written.map_or_else(|| plain_text(&self.default), data_text);
+        let written = builder.own_value(self.setting);
+        let current = written.map_or_else(|| plain_text(&self.default), |value| data_text(&value));
         let mut named: Vec<(String, String)> = self
             .choices
             .iter()
@@ -61,7 +62,7 @@ impl ChoiceView {
 }
 
 impl View for ChoiceView {
-    fn setting(&self) -> Option<&'static str> {
+    fn setting(&self) -> Option<GeneratorField> {
         Some(self.setting)
     }
 

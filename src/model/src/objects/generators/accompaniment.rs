@@ -4,6 +4,7 @@
 //! The Accompaniment generator's settings: its Mode and keys/band style, and its guitar's bar of strokes, accents, cell,
 //! strings, capo, tuning, hand and strum. Each getter gives the setting's default where the generator leaves it out.
 
+use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{
     AccompanimentSetting, Approach, ChordColor, SingleNotes, Stroke, StrumDirection, Tuning,
@@ -46,7 +47,7 @@ pub enum AccompanimentMode {
 }
 
 impl AccompanimentMode {
-    fn word(self) -> &'static str {
+    pub(crate) fn word(self) -> &'static str {
         match self {
             AccompanimentMode::Guitar => generator_names::GUITAR,
             AccompanimentMode::Strum => generator_names::STRUM,
@@ -55,14 +56,64 @@ impl AccompanimentMode {
     }
 }
 
+/// The AccompanimentMode as a page shows and edits it: its word in the file, and only a word one of its values has.
+impl AsPlain for AccompanimentMode {
+    fn to_plain(&self) -> Plain {
+        Plain::Text(self.word().to_string())
+    }
+
+    fn from_plain(plain: &Plain) -> Option<AccompanimentMode> {
+        let Plain::Text(word) = plain else {
+            return None;
+        };
+        [
+            AccompanimentMode::Guitar,
+            AccompanimentMode::Strum,
+            AccompanimentMode::KeysBand,
+        ]
+        .into_iter()
+        .find(|value| value.word() == word)
+    }
+}
+
 /// An Accompaniment's settings, through its generator's settings.
 pub trait AccompanimentSettings {
+    fn own_mode(&self) -> Option<AccompanimentMode>;
+    /// How long each stroke lasts, as written; None where it is an eighth.
+    fn own_cell(&self) -> Option<String>;
+    fn own_strum_direction(&self) -> Option<String>;
+    fn set_strum_direction(&mut self, value: Option<String>) -> Result<(), Refusal>;
+    fn own_tuning(&self) -> Option<String>;
+    fn set_tuning(&mut self, value: Option<String>) -> Result<(), Refusal>;
+    fn own_single_notes(&self) -> Option<String>;
+    fn set_single_notes(&mut self, value: Option<String>) -> Result<(), Refusal>;
+    fn own_color(&self) -> Option<String>;
+    fn set_color(&mut self, value: Option<String>) -> Result<(), Refusal>;
+    fn own_approach(&self) -> Option<String>;
+    fn set_approach(&mut self, value: Option<String>) -> Result<(), Refusal>;
+    fn own_position(&self) -> Option<i64>;
+    fn set_position(&mut self, value: Option<i64>) -> Result<(), Refusal>;
+    fn own_capo(&self) -> Option<i64>;
+    fn set_capo(&mut self, value: Option<i64>) -> Result<(), Refusal>;
+    fn own_strings(&self) -> Option<i64>;
+    fn set_strings(&mut self, value: Option<i64>) -> Result<(), Refusal>;
+    fn own_fade(&self) -> Option<i64>;
+    fn set_fade(&mut self, value: Option<i64>) -> Result<(), Refusal>;
+    fn own_upstroke(&self) -> Option<i64>;
+    fn set_upstroke(&mut self, value: Option<i64>) -> Result<(), Refusal>;
+    fn own_spread(&self) -> Option<i64>;
+    fn own_loose_timing(&self) -> Option<i64>;
+    fn own_holds_shape(&self) -> Option<bool>;
+    fn own_strikes(&self) -> Option<bool>;
+    fn own_lets_ring(&self) -> Option<bool>;
     /// How it plays, a fretted and struck guitar where it says nothing.
     fn mode(&self) -> AccompanimentMode;
     /// Its keys/band style, as written; None where it names none.
     fn style_word(&self) -> Option<String>;
     /// Its guitar's bar of strokes, by name.
     fn bar(&self) -> Vec<String>;
+    /// Its guitar's bar of strokes as written; None where it writes none.
+    fn own_bar(&self) -> Option<Vec<String>>;
     /// Which of the bar's strokes are accented, one for each stroke.
     fn accents(&self) -> Vec<bool>;
     /// How long each stroke lasts, or why it cannot be read.
@@ -92,6 +143,8 @@ pub trait AccompanimentSettings {
     fn set_holds_shape(&mut self, holds: Option<bool>) -> Result<(), Refusal>;
     fn set_strikes(&mut self, strikes: Option<bool>) -> Result<(), Refusal>;
     fn set_bar(&mut self, strokes: Option<Vec<String>>) -> Result<(), Refusal>;
+    /// Stores which of the bar's strokes are accented, one for each stroke.
+    fn set_bar_accents(&mut self, accents: Option<Vec<bool>>) -> Result<(), Refusal>;
     /// Stores how long each stroke lasts, written as the file writes a length, such as 1/8.
     fn set_cell(&mut self, length: Option<String>) -> Result<(), Refusal>;
     fn set_lets_ring(&mut self, rings: Option<bool>) -> Result<(), Refusal>;
@@ -127,6 +180,118 @@ fn written_bar(settings: &GeneratorSettings) -> Option<&[Data]> {
 }
 
 impl AccompanimentSettings for GeneratorSettings {
+    fn own_mode(&self) -> Option<AccompanimentMode> {
+        let word = self.written_text(AccompanimentSetting::MODE)?;
+        AccompanimentMode::from_plain(&Plain::Text(word))
+    }
+
+    fn own_cell(&self) -> Option<String> {
+        self.written_text(AccompanimentSetting::CELL)
+    }
+
+    fn own_strum_direction(&self) -> Option<String> {
+        self.written_text(AccompanimentSetting::DIRECTION)
+    }
+
+    fn set_strum_direction(&mut self, value: Option<String>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::DIRECTION, Data::optional_text(value))
+    }
+
+    fn own_tuning(&self) -> Option<String> {
+        self.written_text(AccompanimentSetting::TUNING)
+    }
+
+    fn set_tuning(&mut self, value: Option<String>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::TUNING, Data::optional_text(value))
+    }
+
+    fn own_single_notes(&self) -> Option<String> {
+        self.written_text(AccompanimentSetting::SINGLE_NOTES)
+    }
+
+    fn set_single_notes(&mut self, value: Option<String>) -> Result<(), Refusal> {
+        self.put(
+            AccompanimentSetting::SINGLE_NOTES,
+            Data::optional_text(value),
+        )
+    }
+
+    fn own_color(&self) -> Option<String> {
+        self.written_text(AccompanimentSetting::COLOR)
+    }
+
+    fn set_color(&mut self, value: Option<String>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::COLOR, Data::optional_text(value))
+    }
+
+    fn own_approach(&self) -> Option<String> {
+        self.written_text(AccompanimentSetting::APPROACH)
+    }
+
+    fn set_approach(&mut self, value: Option<String>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::APPROACH, Data::optional_text(value))
+    }
+
+    fn own_position(&self) -> Option<i64> {
+        written(self, AccompanimentSetting::POSITION).and_then(Data::as_i64)
+    }
+
+    fn set_position(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::POSITION, Data::optional_whole(value))
+    }
+
+    fn own_capo(&self) -> Option<i64> {
+        written(self, AccompanimentSetting::CAPO).and_then(Data::as_i64)
+    }
+
+    fn set_capo(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::CAPO, Data::optional_whole(value))
+    }
+
+    fn own_strings(&self) -> Option<i64> {
+        written(self, AccompanimentSetting::STRINGS).and_then(Data::as_i64)
+    }
+
+    fn set_strings(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::STRINGS, Data::optional_whole(value))
+    }
+
+    fn own_fade(&self) -> Option<i64> {
+        written(self, AccompanimentSetting::FADE).and_then(Data::as_i64)
+    }
+
+    fn set_fade(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::FADE, Data::optional_whole(value))
+    }
+
+    fn own_upstroke(&self) -> Option<i64> {
+        written(self, AccompanimentSetting::UPSTROKE).and_then(Data::as_i64)
+    }
+
+    fn set_upstroke(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::UPSTROKE, Data::optional_whole(value))
+    }
+
+    fn own_spread(&self) -> Option<i64> {
+        written(self, AccompanimentSetting::SPREAD).and_then(Data::as_i64)
+    }
+
+    fn own_loose_timing(&self) -> Option<i64> {
+        written(self, AccompanimentSetting::LOOSE_TIMING).and_then(Data::as_i64)
+    }
+
+    fn own_holds_shape(&self) -> Option<bool> {
+        written(self, AccompanimentSetting::SHAPE).map(Data::is_true)
+    }
+
+    fn own_strikes(&self) -> Option<bool> {
+        written(self, AccompanimentSetting::STROKES).map(Data::is_true)
+    }
+
+    fn own_lets_ring(&self) -> Option<bool> {
+        written(self, AccompanimentSetting::LET_RING).map(Data::is_true)
+    }
+
     fn mode(&self) -> AccompanimentMode {
         match self.written_text(AccompanimentSetting::MODE).as_deref() {
             Some(generator_names::KEYS_BAND) => AccompanimentMode::KeysBand,
@@ -147,6 +312,11 @@ impl AccompanimentSettings for GeneratorSettings {
                 .map(|stroke| stroke.to_string())
                 .collect(),
         }
+    }
+
+    fn own_bar(&self) -> Option<Vec<String>> {
+        let bar = written(self, AccompanimentSetting::BAR).and_then(Data::as_list)?;
+        Some(bar.iter().map(Data::as_written).collect())
     }
 
     fn accents(&self) -> Vec<bool> {
@@ -262,6 +432,12 @@ impl AccompanimentSettings for GeneratorSettings {
         let listed =
             strokes.map(|strokes| Data::List(strokes.into_iter().map(Data::Text).collect()));
         self.put(AccompanimentSetting::BAR, listed)
+    }
+
+    fn set_bar_accents(&mut self, accents: Option<Vec<bool>>) -> Result<(), Refusal> {
+        let listed =
+            accents.map(|accents| Data::List(accents.into_iter().map(Data::Bool).collect()));
+        self.put(AccompanimentSetting::ACCENTS, listed)
     }
 
     fn set_cell(&mut self, length: Option<String>) -> Result<(), Refusal> {

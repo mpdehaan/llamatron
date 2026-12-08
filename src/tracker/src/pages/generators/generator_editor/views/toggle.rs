@@ -4,6 +4,7 @@
 //! A toggle, whose default can depend on the generator's mode.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::fields::field::{Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
@@ -22,15 +23,15 @@ impl ToggleView {
 }
 
 impl View for ToggleView {
-    fn setting(&self) -> Option<&'static str> {
+    fn setting(&self) -> Option<GeneratorField> {
         Some(self.setting)
     }
 
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let mode = builder.mode();
         let unwritten = self.default_in_mode(mode.as_deref());
-        let written = builder.stored_value(self.setting);
-        let on = written.map_or(unwritten, Data::is_true);
+        let written = builder.own_value(self.setting);
+        let on = written.map_or(unwritten, |value| value.is_true());
         vec![Field::toggle(self.label, on)]
     }
 

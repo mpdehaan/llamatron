@@ -5,6 +5,7 @@
 //! chord's accidental, inversion, scale, tensions and quality, and what its Auto chord builds. Each getter gives the
 //! setting's default where the generator leaves it out; a progression's row gives one value for each of its chords.
 
+use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{PartSetting, Row, Section, TrackSetting, ONE_BAR_WRITTEN};
 use llamatron_names::generator_names;
 
@@ -43,6 +44,31 @@ impl ChordsMode {
 
 /// A Chords generator's settings, through its generator's settings.
 pub trait ChordsSettings {
+    fn set_progression_chords(&mut self, chords: Option<Vec<i64>>) -> Result<(), Refusal>;
+    /// Stores each chord's accidental, None for a chord with none; None takes the row out.
+    fn set_accidentals(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal>;
+    fn set_inversions(&mut self, row: Option<Vec<Option<i64>>>) -> Result<(), Refusal>;
+    fn set_scale_names(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal>;
+    fn set_qualities(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal>;
+    fn set_tensions(&mut self, row: Option<Vec<Option<Vec<String>>>>) -> Result<(), Refusal>;
+    /// The Mode as written; None where the generator names none.
+    fn own_mode_word(&self) -> Option<String>;
+    fn set_mode_word(&mut self, mode: Option<String>) -> Result<(), Refusal>;
+    /// How long each chord of the progression lasts, as written; None where it lasts a bar.
+    fn own_every(&self) -> Option<String>;
+    /// Stores how long each chord lasts, written as the file writes a length, such as 1/2.
+    fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal>;
+    fn own_auto_chord(&self) -> Option<String>;
+    fn set_auto_chord(&mut self, chord: Option<String>) -> Result<(), Refusal>;
+    fn own_note_on_top(&self) -> Option<bool>;
+    fn set_note_on_top(&mut self, on_top: Option<bool>) -> Result<(), Refusal>;
+    fn set_voice_leading(&mut self, leading: Option<bool>) -> Result<(), Refusal>;
+    fn own_voicing_lowest_octave(&self) -> Option<i64>;
+    fn set_voicing_lowest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal>;
+    fn own_voicing_highest_octave(&self) -> Option<i64>;
+    fn set_voicing_highest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal>;
+    fn own_root_in_bass(&self) -> Option<bool>;
+    fn set_root_in_bass(&mut self, in_bass: Option<bool>) -> Result<(), Refusal>;
     /// The Mode as written, Voicing where the generator names none.
     fn mode_word(&self) -> String;
     /// The Mode; None where its word names no mode.
@@ -51,6 +77,8 @@ pub trait ChordsSettings {
     fn voice_leading(&self) -> Option<bool>;
     /// The progression's chords, by degree; the first degree alone where it names none.
     fn progression_chords(&self) -> Vec<i64>;
+    /// The progression's chords as written, by degree; None where it writes none.
+    fn own_progression_chords(&self) -> Option<Vec<i64>>;
     /// How long each chord of the progression lasts, a bar where it names none.
     fn every(&self) -> TimeLength;
     /// Each chord's accidental, by its name; None for a chord with none.
@@ -90,7 +118,108 @@ fn chord_row<'s>(
         .collect()
 }
 
+/// A progression's row as the file writes it: one value for each chord, nothing for a chord the row leaves out.
+fn row_data<T>(row: Option<Vec<Option<T>>>, value: impl Fn(T) -> Data) -> Option<Data> {
+    let row = row?;
+    let values = row.into_iter().map(|each| each.map_or(Data::Null, &value));
+    Some(Data::List(values.collect()))
+}
+
+/// A chord's tensions as the file writes them, a list of names.
+fn tension_names(tensions: Vec<String>) -> Data {
+    Data::List(tensions.into_iter().map(Data::Text).collect())
+}
+
 impl ChordsSettings for GeneratorSettings {
+    fn set_progression_chords(&mut self, chords: Option<Vec<i64>>) -> Result<(), Refusal> {
+        let listed = chords.map(|chords| Data::List(chords.into_iter().map(Data::whole).collect()));
+        self.put(generator_names::CHORDS, listed)
+    }
+
+    fn set_accidentals(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
+        self.put(generator_names::ACCIDENTALS, row_data(row, Data::Text))
+    }
+
+    fn set_inversions(&mut self, row: Option<Vec<Option<i64>>>) -> Result<(), Refusal> {
+        self.put(generator_names::INVERSIONS, row_data(row, Data::whole))
+    }
+
+    fn set_scale_names(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
+        self.put(Section::SCALES, row_data(row, Data::Text))
+    }
+
+    fn set_qualities(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
+        self.put(generator_names::QUALITIES, row_data(row, Data::Text))
+    }
+
+    fn set_tensions(&mut self, row: Option<Vec<Option<Vec<String>>>>) -> Result<(), Refusal> {
+        self.put(generator_names::TENSIONS, row_data(row, tension_names))
+    }
+
+    fn own_mode_word(&self) -> Option<String> {
+        self.written_text(PartSetting::MODE)
+    }
+
+    fn set_mode_word(&mut self, mode: Option<String>) -> Result<(), Refusal> {
+        self.put(PartSetting::MODE, Data::optional_text(mode))
+    }
+
+    fn own_every(&self) -> Option<String> {
+        self.written_text(generator_names::EVERY)
+    }
+
+    fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal> {
+        self.put(generator_names::EVERY, Data::optional_text(length))
+    }
+
+    fn own_auto_chord(&self) -> Option<String> {
+        self.written_text(Row::CHORD)
+    }
+
+    fn set_auto_chord(&mut self, chord: Option<String>) -> Result<(), Refusal> {
+        self.put(Row::CHORD, Data::optional_text(chord))
+    }
+
+    fn own_note_on_top(&self) -> Option<bool> {
+        self.stored_value(generator_names::NOTE_ON_TOP)
+            .map(Data::is_true)
+    }
+
+    fn set_note_on_top(&mut self, on_top: Option<bool>) -> Result<(), Refusal> {
+        self.put(generator_names::NOTE_ON_TOP, on_top.map(Data::Bool))
+    }
+
+    fn set_voice_leading(&mut self, leading: Option<bool>) -> Result<(), Refusal> {
+        self.put(generator_names::VOICE_LEADING, leading.map(Data::Bool))
+    }
+
+    fn own_voicing_lowest_octave(&self) -> Option<i64> {
+        self.stored_value(TrackSetting::LOWEST_OCTAVE)
+            .and_then(Data::as_i64)
+    }
+
+    fn set_voicing_lowest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
+        self.put(TrackSetting::LOWEST_OCTAVE, Data::optional_whole(octave))
+    }
+
+    fn own_voicing_highest_octave(&self) -> Option<i64> {
+        self.stored_value(TrackSetting::HIGHEST_OCTAVE)
+            .and_then(Data::as_i64)
+    }
+
+    fn set_voicing_highest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
+        self.put(TrackSetting::HIGHEST_OCTAVE, Data::optional_whole(octave))
+    }
+
+    fn own_root_in_bass(&self) -> Option<bool> {
+        self.stored_value(generator_names::ROOT_IN_BASS)
+            .map(Data::is_true)
+    }
+
+    fn set_root_in_bass(&mut self, in_bass: Option<bool>) -> Result<(), Refusal> {
+        self.put(generator_names::ROOT_IN_BASS, in_bass.map(Data::Bool))
+    }
+
     fn mode_word(&self) -> String {
         self.written_text(PartSetting::MODE)
             .unwrap_or_else(|| generator_names::VOICING.to_string())
@@ -106,6 +235,12 @@ impl ChordsSettings for GeneratorSettings {
             Data::Bool(on) => Some(*on),
             _ => Some(true),
         }
+    }
+
+    fn own_progression_chords(&self) -> Option<Vec<i64>> {
+        let written = self.stored_value(generator_names::CHORDS)?.as_list()?;
+        let chords = written.iter().filter_map(Data::as_whole);
+        Some(chords.map(|chord| chord as i64).collect())
     }
 
     fn progression_chords(&self) -> Vec<i64> {
