@@ -5,12 +5,12 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
+use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_names::fill;
-use llamatron_strings::{errors, labels, named};
+use llamatron_strings::{errors, named};
 
 use super::PatternEditor;
 use crate::dialogs::{typed_integer, typed_length, Answer, ChoiceDialog, Pick, PromptDialog, Then};
-use crate::document::settings::named_in;
 use crate::keybindings::SectionRow;
 use crate::keys::shown::KeyItem;
 use crate::page_core::app::App;
@@ -171,7 +171,7 @@ impl PatternEditor {
                 lowest,
                 highest,
             } => {
-                let label = named_in(labels::MSG_ROW_LABELS, &row);
+                let label = row_label(&row).to_string();
                 let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
                     let Answer::Typed(text) = answer else {
                         return;

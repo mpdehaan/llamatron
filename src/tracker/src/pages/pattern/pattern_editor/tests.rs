@@ -4,12 +4,12 @@
 //! Tests the pattern editor.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_names::file_format::{DrumMachine, Row, SectionKind};
 use llamatron_names::test_names::BEAT;
 use llamatron_names::{keys, label_keys, test_names};
 
 use super::*;
-use crate::document::settings::named_in;
 use crate::keybindings::{ChoiceDialog, DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
@@ -103,7 +103,7 @@ fn a_number_typed_over_the_digit_a_cell_holds_is_an_undo_step_of_its_own() {
     let held = 1;
     let typed = 12;
     press(&mut tracker, &EditorKeys::TO_EDITOR);
-    let velocity = named_in(labels::MSG_ROW_LABELS, Row::VELOCITY);
+    let velocity = row_label(Row::VELOCITY).to_string();
     go_down_to_line(&mut tracker, &velocity);
     tracker.press(one);
     assert_eq!(first_velocity(&tracker), Some(held));

@@ -6,16 +6,17 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_DEGREE};
+use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_model::schema::validation::plain_data;
 use llamatron_names::file_format::{Row, CHORD_SYMBOLS, GATE_LENGTH_CHOICES};
 use llamatron_names::fill;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
-use llamatron_strings::{errors, labels, messages, named};
+use llamatron_strings::{errors, messages, named};
 
 use super::keys::{RowCell, RowKey};
 use super::statements::StatementQuestion;
 use super::{data_text, described, Rows, DRUM_GRAB_NOTE};
-use crate::document::settings::{named_in, shown_octave};
+use crate::document::settings::shown_octave;
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::value;
 use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
@@ -275,7 +276,7 @@ impl<'a> Rows<'a> {
     pub(super) fn number_prompt(&self, place: RowCell<'_>) -> RowEdit {
         let row = place.row;
         let (lowest, highest) = number_range(row);
-        let label = named_in(labels::MSG_ROW_LABELS, row);
+        let label = row_label(row).to_string();
         let title = named(
             messages::MSG_NUMBER_PROMPT,
             &[

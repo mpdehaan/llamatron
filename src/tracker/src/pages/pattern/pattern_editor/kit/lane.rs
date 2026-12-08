@@ -5,11 +5,10 @@
 
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::schema::tables::limits::{MAX_PROBABILITY, MIN_PROBABILITY};
+use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_names::file_format::Row;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::{labels, marks, messages, shown};
-
-use crate::document::settings::named_in;
 
 const VELOCITY_STRIDE: i64 = 5;
 
@@ -29,8 +28,8 @@ impl Lane {
 
     pub(super) fn label(self) -> String {
         match self {
-            Lane::Velocity => named_in(labels::MSG_ROW_LABELS, Row::VELOCITY),
-            Lane::Accent => named_in(labels::MSG_ROW_LABELS, Row::ACCENT),
+            Lane::Velocity => row_label(Row::VELOCITY).to_string(),
+            Lane::Accent => row_label(Row::ACCENT).to_string(),
             Lane::Chance => labels::MSG_CHANCE_LANE.to_string(),
         }
     }
