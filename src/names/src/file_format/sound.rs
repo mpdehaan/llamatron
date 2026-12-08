@@ -14,9 +14,7 @@ impl SoundSetting {
     pub const LEGATO: &'static str = "legato";
     pub const OSCILLATORS: &'static str = "oscillators";
     pub const FILTER: &'static str = "filter";
-    pub const LFOS: &'static str = "lfos";
     pub const EFFECTS: &'static str = "effects";
-    pub const MATRIX: &'static str = "matrix";
 }
 
 pub struct SoundPart;
@@ -30,64 +28,29 @@ impl SoundPart {
 pub struct PartSetting;
 
 impl PartSetting {
-    pub const WAVE: &'static str = "wave";
     pub const PULSE_WIDTH: &'static str = "pulse_width";
     pub const INTERVAL: &'static str = "interval";
-    pub const ARPEGGIO: &'static str = "arpeggio";
-    pub const CHIP_VOICE: &'static str = "chip_voice";
-    pub const WAVE_SHAPE: &'static str = "wave_shape";
-    pub const NOISE: &'static str = "noise";
-    pub const SWEEP_PACE: &'static str = "sweep_pace";
-    pub const SWEEP_DIRECTION: &'static str = "sweep_direction";
-    pub const SWEEP_STEP: &'static str = "sweep_step";
     pub const MACHINE: &'static str = "machine";
-    pub const ATTACK: &'static str = "attack";
-    pub const ATTACK_CURVE: &'static str = "attack_curve";
     pub const HOLD: &'static str = "hold";
-    pub const SUSTAIN: &'static str = "sustain";
-    pub const RELEASE: &'static str = "release";
-    pub const MEMORY: &'static str = "memory";
-    pub const ACCENT_THRESHOLD: &'static str = "accent_threshold";
-    pub const AMP_DECAY: &'static str = "amp_decay";
-    pub const SOFT_ATTACK: &'static str = "soft_attack";
-    pub const START_LEVEL: &'static str = "start_level";
-    pub const LEVEL_PACE: &'static str = "level_pace";
-    pub const LEVEL_DIRECTION: &'static str = "level_direction";
     pub const CUTOFF: &'static str = "cutoff";
     pub const RESONANCE: &'static str = "resonance";
     pub const MODE: &'static str = "mode";
-    pub const GATE_MODE: &'static str = "gate_mode";
     pub const OPEN: &'static str = "open";
-    pub const SIGNAL: &'static str = "signal";
-    pub const PING_TIME: &'static str = "ping_time";
 }
 
 pub struct OscillatorType;
 
 impl OscillatorType {
-    pub const BASIC: &'static str = "basic";
-    pub const ASHEVILLE: &'static str = "asheville";
-    pub const SID: &'static str = "sid";
-    pub const POCKET: &'static str = "pocket";
     pub const OH3: &'static str = "oh3";
 }
 
 pub struct EnvelopeType;
 
-impl EnvelopeType {
-    pub const ADSR: &'static str = "adsr";
-    pub const AR: &'static str = "ar";
-    pub const ASR: &'static str = "asr";
-    pub const VACTROL: &'static str = "vactrol";
-    pub const ACID_GATE: &'static str = "acid_gate";
-    pub const CHIP_STEPS: &'static str = "chip_steps";
-}
+impl EnvelopeType {}
 
 pub struct VactrolCell;
 
-impl VactrolCell {
-    pub const SLOW: &'static str = "slow";
-}
+impl VactrolCell {}
 
 pub struct VactrolLight;
 
@@ -115,15 +78,11 @@ pub static GLIDE_SHAPES: &[&str] =
 
 pub struct GateMode;
 
-impl GateMode {
-    pub const LOWPASS: &'static str = "lowpass";
-}
+impl GateMode {}
 
 pub struct GateInput;
 
-impl GateInput {
-    pub const PING: &'static str = "ping";
-}
+impl GateInput {}
 
 pub struct MatrixSetting;
 
@@ -223,10 +182,7 @@ impl LfoShape {}
 
 pub struct FilterType;
 
-impl FilterType {
-    pub const DIODE: &'static str = "diode";
-    pub const LOW_PASS_GATE: &'static str = "low_pass_gate";
-}
+impl FilterType {}
 
 pub struct FilterMode;
 
