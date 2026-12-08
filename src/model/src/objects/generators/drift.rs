@@ -11,7 +11,7 @@ use llamatron_names::file_format::{ClipSlotSetting, Direction, DriftDirection, D
 use llamatron_names::generator_names;
 
 use crate::file::data::Data;
-use crate::objects::named::GeneratorSettings;
+use crate::objects::generators::GeneratorSettings;
 use crate::schema::tables::settings::{self as tables, Described};
 use crate::schema::validation::{time_length, TimeLength};
 

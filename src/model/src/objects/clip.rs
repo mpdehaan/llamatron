@@ -18,8 +18,8 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::built_ins::{built_in_of, with_built_in};
+use crate::objects::generators::GeneratorSettings;
 use crate::objects::holder::{in_table, passed_over, Holder};
-use crate::objects::named::GeneratorSettings;
 use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track::Track;

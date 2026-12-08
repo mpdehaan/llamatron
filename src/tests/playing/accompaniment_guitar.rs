@@ -7,7 +7,7 @@
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_names::generator_names::ACCOMPANIMENT;
 use llamatron_names::spec;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;

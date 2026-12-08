@@ -9,7 +9,7 @@ use std::cell::RefCell;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings, OctaveJump};
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;

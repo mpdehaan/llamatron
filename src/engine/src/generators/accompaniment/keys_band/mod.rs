@@ -10,7 +10,7 @@ mod figures;
 
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;

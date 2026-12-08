@@ -8,7 +8,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 
 use crate::clip::Clip;

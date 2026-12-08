@@ -8,7 +8,7 @@
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_names::file_format::Stroke;
 use llamatron_names::generator_names::ACCOMPANIMENT;
 

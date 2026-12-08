@@ -11,7 +11,7 @@ use llamatron_names::file_format::SetlistSetting;
 use llamatron_names::generator_names;
 
 use crate::file::data::Data;
-use crate::objects::named::GeneratorSettings;
+use crate::objects::generators::GeneratorSettings;
 
 /// How many bars a line lasts where the Phrasing names none.
 const DEFAULT_LINE_BARS: i64 = 2;

@@ -11,7 +11,7 @@ use llamatron_names::file_format::{ChipDirection, Direction, StrumDirection};
 use llamatron_names::generator_names;
 
 use crate::file::data::Data;
-use crate::objects::named::GeneratorSettings;
+use crate::objects::generators::GeneratorSettings;
 use crate::schema::validation::{time_length, TimeLength};
 
 /// One step's offset as the file writes it: its number, or nothing for a step left where it is.

@@ -228,7 +228,9 @@ fn tables() -> Vec<(Place, &'static [Setting])> {
         (Place::Instrument, INSTRUMENT),
     ];
     for entry in GENERATOR_REGISTRY {
-        if let Some(table) = llamatron_model::objects::named::generator_setting_table(entry.name) {
+        if let Some(table) =
+            llamatron_model::objects::generators::generator_setting_table(entry.name)
+        {
             tables.push((Place::Generator(entry.name), table));
         }
     }

@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::named::generator_setting_table;
+use llamatron_model::objects::generators::generator_setting_table;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::settings::{Described, Plain};
 

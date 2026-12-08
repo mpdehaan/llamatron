@@ -12,7 +12,7 @@
 use llamatron_math::Rational;
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_names::file_format::{Restart, ACCIDENTALS, TENSIONS};

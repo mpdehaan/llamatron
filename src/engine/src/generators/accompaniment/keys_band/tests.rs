@@ -6,7 +6,7 @@
 //! next root.
 
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::NoteName;

@@ -11,7 +11,7 @@
 use llamatron_math::Rational;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::validation::TimeLength;

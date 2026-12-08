@@ -8,7 +8,7 @@ mod picking;
 mod shown;
 
 use llamatron_model::objects::generators::chords::ChordsSettings;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
 };

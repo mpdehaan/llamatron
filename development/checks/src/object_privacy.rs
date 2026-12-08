@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that an object's settings stay inside it (.claude/rules/RUST.md, OB8): no object of the model offers a
-//! public door that reads or writes a setting by its name, and no file outside the model goes through such a door. The
-//! objects whose doors are still public are listed here, and the list only shrinks.
+//! public door that reads or writes a setting by its name, and no file outside the model goes through such a door.
 //!
 //! Run with no arguments, it reads every Rust file of `src/` and `development/`; with files named, each of them. It
 //! prints each door it finds, and fails where it prints any.
@@ -14,14 +13,13 @@ use llamatron_checks::{
     every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
 use syn::visit::Visit;
-use syn::{ExprMethodCall, ImplItem, ItemImpl, Type, Visibility};
+use syn::{ExprMethodCall, ImplItem, ItemImpl, Visibility};
 
 /// The model's crate, whose objects' own files hold their doors: from the top folder, or deeper, as a test's sample of
 /// the model stands.
 const MODEL: &str = "src/model/";
 const MODEL_INSIDE: &str = "/src/model/";
 /// The objects whose settings are still read and written by name: a generator's settings.
-const NOT_YET_MOVED_TYPES: [&str; 1] = ["GeneratorSettings"];
 /// The files outside the model that still use a generator's by-name doors.
 /// The arguments of each door: a read takes the setting's name, a write its name and its data. A method of the same
 /// name that takes other arguments, such as the settings library's read of a page's target, is not a door.
@@ -45,24 +43,8 @@ fn is_door(name: &str, arguments: usize) -> bool {
         || (name == rust_names::SET_WRITTEN && arguments == WRITE_ARGUMENTS)
 }
 
-/// The name of the type an impl block is for, where it is a plain path.
-fn type_name(implemented: &ItemImpl) -> Option<String> {
-    let Type::Path(path) = implemented.self_ty.as_ref() else {
-        return None;
-    };
-    path.path
-        .segments
-        .last()
-        .map(|segment| segment.ident.to_string())
-}
-
-/// The line of each public door an impl block offers, for a type already moved.
+/// The line of each public door an impl block offers.
 fn offered_doors(implemented: &ItemImpl) -> Vec<usize> {
-    let moved =
-        type_name(implemented).is_none_or(|name| !NOT_YET_MOVED_TYPES.contains(&name.as_str()));
-    if !moved {
-        return Vec::new();
-    }
     let mut lines = Vec::new();
     for item in &implemented.items {
         let ImplItem::Fn(function) = item else {

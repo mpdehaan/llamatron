@@ -9,7 +9,7 @@
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, PAIR};
 use llamatron_names::{file_format, generator_names};
 

@@ -21,7 +21,7 @@ use llamatron_strings::{errors, messages, named, names};
 
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
-use crate::objects::named::generator_setting_table;
+use crate::objects::generators::generator_setting_table;
 use crate::objects::step_checks::{check_step, nearest_step};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::settings::{

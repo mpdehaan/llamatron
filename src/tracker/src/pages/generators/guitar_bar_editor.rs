@@ -4,7 +4,7 @@
 //! The page that edits the bar of strokes of an Accompaniment generator.
 
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_names::file_format::{Stroke, STROKES};
 use llamatron_names::{fill, generator_names};
 use llamatron_strings::{labels, marks, messages, named};

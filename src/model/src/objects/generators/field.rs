@@ -20,7 +20,7 @@ use crate::objects::generators::musician::MusicianSettings;
 use crate::objects::generators::phrasing::PhrasingSettings;
 use crate::objects::generators::shapes::{part_name, ShapesSettings};
 use crate::objects::generators::timing::{TimingPart, TimingSettings};
-use crate::objects::named::GeneratorSettings;
+use crate::objects::generators::GeneratorSettings;
 use crate::schema::tables::settings::{Described, Setting};
 
 /// One field of a generator's page.

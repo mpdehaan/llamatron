@@ -12,7 +12,7 @@ use llamatron_names::file_format::{
 use llamatron_names::generator_names;
 
 use crate::file::data::Data;
-use crate::objects::named::GeneratorSettings;
+use crate::objects::generators::GeneratorSettings;
 use crate::schema::validation::{time_length, InvalidValue, TimeLength};
 
 /// A guitar's strings, and how many the Accompaniment plays where it names none.

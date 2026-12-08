@@ -6,7 +6,7 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::named::{generator_setting_table, GeneratorSettings};
+use llamatron_model::objects::generators::{generator_setting_table, GeneratorSettings};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{Described, Setting};
 use llamatron_names::file_format::Section;

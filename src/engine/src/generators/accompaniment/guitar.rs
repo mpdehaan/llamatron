@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
 use llamatron_model::objects::generators::accompaniment::{AccompanimentSettings, GUITAR_STRINGS};
-use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::{Approach, ChordColor, SingleNotes, Stroke, Tuning};
