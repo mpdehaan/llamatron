@@ -9,9 +9,10 @@
 mod figures;
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use self::figures::{figure_of, BarFigure, Figure, Tone, Voice, EIGHTH};
@@ -60,11 +61,14 @@ pub struct KeysBand {
 
 impl KeysBand {
     /// A keys/band Accompaniment from its settings at a place, playing over the chords another track plays, if any.
-    pub fn of(settings: &Data, place: &GeneratorPlace, chords: Option<ChordSource>) -> KeysBand {
+    pub fn of(
+        settings: &GeneratorSettings,
+        place: &GeneratorPlace,
+        chords: Option<ChordSource>,
+    ) -> KeysBand {
         let style = settings
-            .get(AccompanimentSetting::STYLE)
-            .filter(|word| !word.is_null())
-            .and_then(|word| AccompanimentStyle::named(&word.as_written()))
+            .style_word()
+            .and_then(|word| AccompanimentStyle::named(&word))
             .unwrap_or(DEFAULT_STYLE);
         KeysBand {
             figure: figure_of(style),

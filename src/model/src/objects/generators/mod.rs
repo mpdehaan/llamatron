@@ -4,6 +4,7 @@
 //! Each generator kind's settings, as getters and setters on a generator's settings: the one checked form the
 //! Generators page, the song wizard, the set file and the engine all use. Each kind is a file of its own.
 
+pub mod accompaniment;
 pub mod arp;
 pub mod chords;
 pub mod drift;

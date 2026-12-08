@@ -24,7 +24,7 @@ use llamatron_strings::errors;
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, Control};
 use crate::error::{refused, Rendered};
-use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar};
+use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
 use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
 use crate::generators::arp::Arp;
@@ -326,7 +326,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         key: &GeneratorKey,
     ) -> Rendered<Generator> {
         let signature = self.realizer.time_signature();
-        let generator = match Technique::of(step.settings.written_data()) {
+        let generator = match Technique::of(&step.settings) {
             Technique::Strum => Generator::Unchanged,
             Technique::Guitar => self.guitar_of(step, index, key)?,
             Technique::KeysBand => {
@@ -336,7 +336,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     seed: None,
                 };
                 let chords = self.chords_named_by(step)?;
-                Generator::KeysBand(KeysBand::of(step.settings.written_data(), &place, chords))
+                Generator::KeysBand(KeysBand::of(&step.settings, &place, chords))
             }
         };
         Ok(generator)
@@ -349,13 +349,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .realizer
             .chain_step_seed(self.scene, self.track_name, index as i128)?;
         let continuation = self.continuation_of(step, key)?;
-        let guitar = Guitar::of(
-            step.settings.written_data(),
-            self.realizer.time_signature().bar_length(),
-            self.tempo(),
+        let place = GuitarPlace {
+            bar_length: self.realizer.time_signature().bar_length(),
+            tempo: self.tempo(),
             seed,
-            continuation.offset,
-        )?;
+            offset: continuation.offset,
+        };
+        let guitar = Guitar::of(&step.settings, &place)?;
         Ok(Generator::Guitar(ChordedGuitar {
             guitar,
             chords: self.chords_named_by(step)?,

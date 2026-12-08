@@ -12,13 +12,11 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
-use llamatron_model::file::data::Data;
-use llamatron_model::schema::validation::{time_length, TimeLength};
+use llamatron_model::objects::generators::accompaniment::{AccompanimentSettings, GUITAR_STRINGS};
+use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format;
-use llamatron_names::file_format::{
-    AccompanimentSetting, Approach, ChordColor, SingleNotes, Stroke, Tuning, GENERATOR_ENABLED,
-};
+use llamatron_names::file_format::{Approach, ChordColor, SingleNotes, Stroke, Tuning};
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -46,18 +44,13 @@ const SQUEAL_ABOVE: i64 = 24;
 const FOURTH_BELOW: i64 = 5;
 const NINTH_ABOVE: i64 = 14;
 /// The strings a guitar has, and their open notes in each tuning, lowest first.
-const STRINGS: usize = 6;
-const STANDARD_TUNING: [i64; STRINGS] = [40, 45, 50, 55, 59, 64];
-const DROP_D_TUNING: [i64; STRINGS] = [38, 45, 50, 55, 59, 64];
-const OPEN_G_TUNING: [i64; STRINGS] = [38, 43, 50, 55, 59, 62];
-const OPEN_D_TUNING: [i64; STRINGS] = [38, 45, 50, 54, 57, 62];
-const DADGAD_TUNING: [i64; STRINGS] = [38, 45, 50, 55, 57, 62];
+const STANDARD_TUNING: [i64; GUITAR_STRINGS] = [40, 45, 50, 55, 59, 64];
+const DROP_D_TUNING: [i64; GUITAR_STRINGS] = [38, 45, 50, 55, 59, 64];
+const OPEN_G_TUNING: [i64; GUITAR_STRINGS] = [38, 43, 50, 55, 59, 62];
+const OPEN_D_TUNING: [i64; GUITAR_STRINGS] = [38, 45, 50, 54, 57, 62];
+const DADGAD_TUNING: [i64; GUITAR_STRINGS] = [38, 45, 50, 55, 57, 62];
 /// What a guitar takes where its settings name none: its strum's spread between strings in milliseconds, its upstroke, its
 /// fade across the strings in percent and its loose timing in percent.
-const DEFAULT_SPREAD: i64 = 8;
-const DEFAULT_UPSTROKE: i64 = 4;
-const DEFAULT_FADE: i64 = 20;
-const DEFAULT_LOOSE_TIMING: i64 = 10;
 /// The share of a cell a mute rings and a stab rings; how long an approach's fret away lasts at most, a sixteenth, or
 /// half the chord's time; the fewest strings a strum spreads; how wide a strum's spread may be, half its room; and the
 /// share of loudness a mute, and an unaccented stroke, keeps.
@@ -68,19 +61,6 @@ const FEWEST_SPREAD: usize = 2;
 const MUTE_SHARE_DIVISOR: i128 = 2;
 const UNACCENTED_SHARE: (i128, i128) = (4, 5);
 const STRUM_TICKS: i128 = 19_200;
-/// The folk strum, the bar a guitar plays unless its own is written: its cell, strokes and accents.
-const DEFAULT_CELL: &str = "1/8";
-const DEFAULT_BAR: &[&str] = &[
-    Stroke::DOWN,
-    Stroke::NOTHING,
-    Stroke::DOWN,
-    Stroke::UP,
-    Stroke::NOTHING,
-    Stroke::UP,
-    Stroke::DOWN,
-    Stroke::UP,
-];
-const DEFAULT_ACCENTS: &[bool] = &[true, false, false, false, false, false, true, false];
 
 /// A chord as a hand is asked to hold it: the open strings, the hand's position, the chord's pitch classes and its root.
 type ChordToHold = (Vec<i64>, i64, Vec<i64>, i64);
@@ -95,7 +75,7 @@ thread_local! {
 }
 
 /// The open strings' notes of a tuning, lowest first.
-fn open_strings(tuning: &str) -> [i64; STRINGS] {
+fn open_strings(tuning: &str) -> [i64; GUITAR_STRINGS] {
     match tuning {
         Tuning::DROP_D => DROP_D_TUNING,
         Tuning::OPEN_G => OPEN_G_TUNING,
@@ -156,87 +136,57 @@ fn moved(note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
         .ok_or_else(|| RenderError::Refused(errors::ERR_GUITAR_NOTE_LEAVES_MIDI_RANGE.to_string()))
 }
 
+/// Where a guitar plays: its song's bar and tempo, the seed of its place in the clip's chains, and how far into its
+/// run the clip starts.
+#[derive(Clone, Copy)]
+pub struct GuitarPlace {
+    pub bar_length: Rational,
+    pub tempo: Number,
+    pub seed: Option<i128>,
+    pub offset: Rational,
+}
+
 impl Guitar {
     /// A guitar from an Accompaniment's settings at a clip's place, or why its settings cannot be played.
-    pub fn of(
-        settings: &Data,
-        bar_length: Rational,
-        tempo: Number,
-        seed: Option<i128>,
-        offset: Rational,
-    ) -> Rendered<Guitar> {
-        let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
-        let text = |name: &str, default: &str| {
-            written(name)
-                .map(Data::as_written)
-                .filter(|value| !value.is_empty())
-                .unwrap_or(default.to_string())
-        };
-        let whole =
-            |name: &str, default: i64| written(name).and_then(Data::as_i64).unwrap_or(default);
-        let _ = GENERATOR_ENABLED;
-        let bar_written = written(AccompanimentSetting::BAR)
-            .and_then(Data::as_list)
-            .filter(|bar| !bar.is_empty());
-        let bar: Vec<String> = match bar_written {
-            Some(bar) => bar.iter().map(Data::as_written).collect(),
-            None => DEFAULT_BAR
-                .iter()
-                .map(|stroke| stroke.to_string())
-                .collect(),
-        };
-        let accents: Vec<bool> =
-            if bar_written.is_none() && written(AccompanimentSetting::ACCENTS).is_none() {
-                DEFAULT_ACCENTS.to_vec()
-            } else {
-                let listed: Vec<bool> = written(AccompanimentSetting::ACCENTS)
-                    .and_then(Data::as_list)
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(|accent| accent.is_true())
-                    .collect();
-                (0..bar.len())
-                    .map(|place| listed.get(place).copied().unwrap_or(false))
-                    .collect()
-            };
-        let cell_text = written(AccompanimentSetting::CELL)
-            .filter(|cell| cell.as_str() != Some(""))
-            .cloned()
-            .unwrap_or(Data::text(DEFAULT_CELL));
-        let cell = match time_length(&cell_text)
+    pub fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
+        let GuitarPlace {
+            bar_length,
+            tempo,
+            seed,
+            offset,
+        } = *place;
+        let bar = settings.bar();
+        let cell = match settings
+            .cell()
             .map_err(|problem| RenderError::Refused(problem.message))?
         {
             TimeLength::Bars(count) => bar_length * Rational::whole(count as i128),
             TimeLength::Length(length) => length,
         };
-        let strings = whole(AccompanimentSetting::STRINGS, STRINGS as i64) as usize;
-        let capo = whole(AccompanimentSetting::CAPO, 0);
-        let tuned = open_strings(&text(AccompanimentSetting::TUNING, Tuning::STANDARD));
-        let open: Vec<i64> = tuned[STRINGS - strings.min(STRINGS)..]
+        let strings = settings.strings() as usize;
+        let capo = settings.capo();
+        let tuned = open_strings(&settings.tuning());
+        let open: Vec<i64> = tuned[GUITAR_STRINGS - strings.min(GUITAR_STRINGS)..]
             .iter()
             .map(|pitch| pitch + capo)
             .collect();
-        let gap = milliseconds_as_whole_notes(
-            whole(AccompanimentSetting::SPREAD, DEFAULT_SPREAD),
-            tempo.to_rational(),
-        );
-        let upstroke = whole(AccompanimentSetting::UPSTROKE, DEFAULT_UPSTROKE);
+        let gap = milliseconds_as_whole_notes(settings.spread(), tempo.to_rational());
+        let upstroke = settings.upstroke();
         Ok(Guitar {
-            shape: written(AccompanimentSetting::SHAPE) != Some(&Data::Bool(false)),
+            shape: settings.holds_shape(),
             open,
-            position: whole(AccompanimentSetting::POSITION, 0),
-            single_notes: text(AccompanimentSetting::SINGLE_NOTES, SingleNotes::LEAVE),
-            color: text(AccompanimentSetting::COLOR, ChordColor::AS_WRITTEN),
-            approach: text(AccompanimentSetting::APPROACH, Approach::OFF),
-            strokes: written(AccompanimentSetting::STROKES) != Some(&Data::Bool(false))
-                && !bar.is_empty(),
+            position: settings.position(),
+            single_notes: settings.single_notes(),
+            color: settings.color(),
+            approach: settings.approach(),
+            strokes: settings.strikes() && !bar.is_empty(),
+            accents: settings.accents(),
             bar,
-            accents,
             cell,
-            let_ring: written(AccompanimentSetting::LET_RING).is_some_and(Data::is_true),
+            let_ring: settings.lets_ring(),
             gap,
-            fade: whole(AccompanimentSetting::FADE, DEFAULT_FADE),
-            loose_timing: whole(AccompanimentSetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING),
+            fade: settings.fade(),
+            loose_timing: settings.loose_timing(),
             upstroke: (upstroke != 0).then_some(upstroke),
             seed,
             offset,
@@ -1013,22 +963,16 @@ pub struct StrumValues {
 }
 
 /// How an Accompaniment strums a clip's chords, or None for one that does not strum.
-pub fn strum_values(settings: &Data) -> Option<StrumValues> {
+pub fn strum_values(settings: &GeneratorSettings) -> Option<StrumValues> {
     if Technique::of(settings) != Technique::Strum {
         return None;
     }
-    let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
-    let whole = |name: &str, default: i64| written(name).and_then(Data::as_i64).unwrap_or(default);
-    let direction = written(AccompanimentSetting::DIRECTION)
-        .map(Data::as_written)
-        .filter(|direction| !direction.is_empty())
-        .unwrap_or(file_format::StrumDirection::BY_THE_BEAT.to_string());
-    let upstroke = whole(AccompanimentSetting::UPSTROKE, DEFAULT_UPSTROKE);
+    let upstroke = settings.upstroke();
     Some(StrumValues {
-        direction,
-        spread: whole(AccompanimentSetting::SPREAD, DEFAULT_SPREAD),
-        fade: whole(AccompanimentSetting::FADE, DEFAULT_FADE),
-        loose_timing: whole(AccompanimentSetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING),
+        direction: settings.strum_direction(),
+        spread: settings.spread(),
+        fade: settings.fade(),
+        loose_timing: settings.loose_timing(),
         upstroke_count: (upstroke != 0).then_some(upstroke),
     })
 }
