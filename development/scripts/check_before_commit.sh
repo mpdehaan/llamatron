@@ -45,7 +45,7 @@ if [ -n "$changed" ]; then
         [ "$failed" = 0 ] || exit 1
     }
     # Every value with a meaning is named: no line of the program types a number or a name in place, read from each
-    # file's syntax tree (.claude/rules/STYLE.md).
+    # file's syntax tree (.claude/rules/RUST.md).
     cargo build --manifest-path src/Cargo.toml --profile commit-check --quiet -p llamatron-checks
     "$built/check-named-values" --everything
     # Each module's use lines in three blocks, std's, other crates' and this crate's (.claude/rules/RUST.md).
@@ -57,9 +57,9 @@ if [ -n "$changed" ]; then
     "$built/check-retired-names"
     # The shape lints' limits in each crate's clippy.toml only go down (.claude/rules/RUST.md, RU5).
     "$built/check-lint-limits"
-    # Every function the change touches meets S4's and S8's numbers whole (.claude/rules/STYLE.md, S2).
+    # Every function the change touches meets S4's and S8's numbers whole (.claude/rules/RUST.md, S2).
     "$built/check-touched-functions"
-    # Every key that does the same job on many pages is written once in the key table (.claude/rules/STYLE.md, S19).
+    # Every key that does the same job on many pages is written once in the key table (.claude/rules/RUST.md, S19).
     "$built/check-shared-keys"
     # No public constant, function or type that nothing names: the compiler warns only of private ones (S14).
     "$built/check-unused-items"

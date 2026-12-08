@@ -6,12 +6,12 @@
 The program's Rust is read by its own check, `development/checks` (`check-named-values`), which reads each file's syntax tree;
 this script reads what is left of the Python, until those tools are replaced.
 
-Two kinds of value are caught, in code and tests alike (.claude/rules/STYLE.md, "Every value with a meaning is
+Two kinds of value are caught, in code and tests alike (.claude/rules/RUST.md, "Every value with a meaning is
 named"): a number other than 0 and 1, and a string literal that is a name used as a value, such as "osc2_pitch" or
 "type". A line that defines a constant or a named `let` is where a value gets its name, and is passed over. The files
 that define names, and the texts the program shows, are passed over too.
 
-The program's Rust and the Python of its tools and tests are read alike (.claude/rules/STYLE.md: every tool and test is
+The program's Rust and the Python of its tools and tests are read alike (.claude/rules/RUST.md: every tool and test is
 held to the program's standard). The lines read are those the working tree adds to the last commit, and every line
 of a file git does not track yet, so that nothing new breaks the rule while older lines are cleaned area by area. With --everything it reads every
 line of the program instead.
@@ -183,7 +183,7 @@ def main() -> int:
             continue
         found = breakages(line, python)
         if found:
-            failures.append(f"{path}:{number}: {', '.join(found)} typed in place: name it (.claude/rules/STYLE.md)")
+            failures.append(f"{path}:{number}: {', '.join(found)} typed in place: name it (.claude/rules/RUST.md)")
     for failure in failures:
         print(failure)
     if EVERYTHING in sys.argv[1:]:

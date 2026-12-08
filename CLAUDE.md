@@ -73,7 +73,7 @@ is in `development/py_legacy/`, read-only beside its frozen answers (`developmen
 ## Where everything is
 
 `.claude/COMPLIANCE.md` is imported below. Claude Code loads `.claude/rules/` itself: `COMMUNICATION.md`,
-`STYLE.md`, `TESTING.md`, `PRINCIPLES.md`, `UX.md` and `RUST.md` always; `UX_DRAWING.md` for the tracker,
+`TESTING.md`, `PRINCIPLES.md`, `UX.md` and `RUST.md` always; `UX_DRAWING.md` for the tracker,
 `SYNTHS.md` for the backend and the synthesis notes, `DOCS.md` for the documents. The rest is read when the work
 needs it:
 

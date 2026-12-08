@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of named values' reader of Rust (.claude/rules/STYLE.md, "Every value with a meaning is named"): each file
+//! The check of named values' reader of Rust (.claude/rules/RUST.md, "Every value with a meaning is named"): each file
 //! named on the command line is parsed into its syntax tree, and every literal typed in place is printed, one a line,
 //! as `path:line: literal`. A number other than 0 and 1, and a text that is a name (lowercase words joined by
 //! underscores, such as `osc2_pitch`), and a single character that is no punctuation, are typed in place unless they
@@ -70,7 +70,7 @@ const SECOND_PLACE: usize = 1;
 const THIRD_PLACE: usize = 2;
 /// The comma between the literals one line types in place.
 const LITERALS_JOIN: &str = ", ";
-const TYPED_IN_PLACE: &str = "typed in place: name it (.claude/rules/STYLE.md)";
+const TYPED_IN_PLACE: &str = "typed in place: name it (.claude/rules/RUST.md)";
 const COUNTED: &str = "lines type a value in place";
 /// The flag that reads every line, the folder read, a Rust file's suffix, built output, and the places where names
 /// are defined or shown text lives, never read.
@@ -503,7 +503,7 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
 }
 
 /// The subtree of the synth and effect parts, and the files of a part's folder that define its own names and texts,
-/// as the names and the strings crates do for the rest (.claude/rules/STYLE.md).
+/// as the names and the strings crates do for the rest (.claude/rules/RUST.md).
 const PARTS_FOLDER: &str = "src/backend/src/parts/";
 const PART_DEFINING_FILES: [&str; 2] = ["/names.rs", "/texts.rs"];
 
