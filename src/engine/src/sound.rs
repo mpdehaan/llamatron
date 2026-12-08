@@ -202,41 +202,110 @@ fn spelled(name: &str) -> &'static str {
     NOTE_NAMES.iter().copied().find(|known| *known == name).unwrap_or(NoteName::C)
 }
 
-/// The note a degree of a scale plays, as the render makes it: its root's MIDI number, moved by
-/// the scale's steps, some scale notes and half steps, spelled with flats where the root is; or what is wrong with a note
-/// outside the MIDI range.
-pub fn scale_sound(
-    scale: &llamatron_model::values::scale::Scale,
+/// A degree of a scale as a note is to play it: the degree, moved by some scale notes and half steps, and for how long,
+/// how hard and whether it glides.
+#[derive(Clone, Copy)]
+pub struct ScaleNote {
     degree: i64,
     scale_notes: i64,
     half_steps: i64,
     length: Option<Rational>,
     velocity: Option<i64>,
     glide: bool,
-) -> Result<NoteSound, OutOfRange> {
-    let steps = scale.scale_type().shape();
-    let size = steps.len() as i64;
-    let moved = degree - llamatron_model::values::tables::note::FIRST_DEGREE + scale_notes;
-    let (octaves, index) = (moved.div_euclid(size), moved.rem_euclid(size));
-    let root = scale.root();
-    let midi =
-        root.midi_number() + octaves * HALF_STEPS_PER_OCTAVE + steps[index as usize] + half_steps;
-    if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
-        return Err(llamatron_strings::out_of_line(|| {
-            OutOfRange(named(
-                errors::ERR_DEGREE_LEAVES_MIDI_RANGE,
-                &[(fill::DEGREE, (degree).to_string().into())],
-            ))
-        }));
+}
+
+impl ScaleNote {
+    /// A degree moved by some scale notes and half steps, for so long, with no velocity of its own and no glide.
+    pub fn new(
+        degree: i64,
+        scale_notes: i64,
+        half_steps: i64,
+        length: Option<Rational>,
+    ) -> ScaleNote {
+        ScaleNote { degree, scale_notes, half_steps, length, velocity: None, glide: false }
     }
-    let names = if root.name().ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
-    Ok(NoteSound {
-        length,
-        midi,
-        velocity,
-        glide,
-        name: names[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
-    })
+
+    /// The same note played as hard as a velocity says.
+    pub fn with_velocity(self, velocity: Option<i64>) -> ScaleNote {
+        ScaleNote { velocity, ..self }
+    }
+
+    /// The same note gliding to the next where glide is on.
+    pub fn with_glide(self, glide: bool) -> ScaleNote {
+        ScaleNote { glide, ..self }
+    }
+
+    /// The note it plays in a scale, as the render makes it: the root's MIDI number, moved by the scale's steps, the
+    /// scale notes and the half steps, spelled with flats where the root is; or what is wrong with a note outside the
+    /// MIDI range.
+    pub fn sound_in(
+        &self,
+        scale: &llamatron_model::values::scale::Scale,
+    ) -> Result<NoteSound, OutOfRange> {
+        let steps = scale.scale_type().shape();
+        let size = steps.len() as i64;
+        let moved =
+            self.degree - llamatron_model::values::tables::note::FIRST_DEGREE + self.scale_notes;
+        let (octaves, index) = (moved.div_euclid(size), moved.rem_euclid(size));
+        let root = scale.root();
+        let midi = root.midi_number()
+            + octaves * HALF_STEPS_PER_OCTAVE
+            + steps[index as usize]
+            + self.half_steps;
+        if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
+            return Err(llamatron_strings::out_of_line(|| {
+                OutOfRange(named(
+                    errors::ERR_DEGREE_LEAVES_MIDI_RANGE,
+                    &[(fill::DEGREE, (self.degree).to_string().into())],
+                ))
+            }));
+        }
+        let names = if root.name().ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
+        Ok(NoteSound {
+            length: self.length,
+            midi,
+            velocity: self.velocity,
+            glide: self.glide,
+            name: names[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
+        })
+    }
+}
+
+/// Each note, chord or degree a run of sounds strikes before an end, with when it strikes, from the run's start; the
+/// first struck at each time is kept. A held sound strikes what it holds, and a phrase each of its parts in turn.
+pub fn struck_sounds(sounds: &[Sound], end: Rational) -> Vec<(Rational, &Sound)> {
+    let mut struck = Vec::new();
+    let mut start = Rational::ZERO;
+    for sound in sounds {
+        strike(sound, start, end, &mut struck);
+        start = start + sound.place();
+    }
+    struck
+}
+
+/// What one sound strikes from a start before an end, added to what is struck already.
+fn strike<'a>(
+    sound: &'a Sound,
+    start: Rational,
+    end: Rational,
+    struck: &mut Vec<(Rational, &'a Sound)>,
+) {
+    match sound {
+        Sound::Held { sound, .. } => strike(sound, start, end, struck),
+        Sound::Phrase { parts, .. } => {
+            let mut start = start;
+            for part in parts {
+                strike(part, start, end, struck);
+                start = start + part.place();
+            }
+        }
+        Sound::Rest(_) => {}
+        other => {
+            if start < end && !struck.iter().any(|(time, _)| *time == start) {
+                struck.push((start, other));
+            }
+        }
+    }
 }
 
 impl Sound {

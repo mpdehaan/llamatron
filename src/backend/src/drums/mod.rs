@@ -265,23 +265,25 @@ fn click(body: &mut [f64], rate: f64, level: f64) {
     }
 }
 
-/// A burst of noise added to a hit: falling over a decay, at a level, band-passed around a center.
-fn noise_burst(
-    body: &mut [f64],
-    noise: &mut Random,
-    rate: f64,
+/// A burst of noise added to a hit: its level, the seconds it falls over, and the hertz it is band-passed around.
+#[derive(Clone, Copy)]
+struct NoiseBurst {
     level: f64,
     decay: f64,
     center: f64,
-) {
+}
+
+/// A burst of noise added to a hit's body at a rate.
+fn noise_burst(body: &mut [f64], noise: &mut Random, rate: f64, burst: NoiseBurst) {
+    let NoiseBurst { level, decay, center } = burst;
     if level <= 0.0 {
         return;
     }
-    let mut burst: Vec<f64> = (0..body.len())
+    let mut sounded: Vec<f64> = (0..body.len())
         .map(|place| noise.normal() * (-(place as f64 / rate) / decay).exp() * level)
         .collect();
-    dsp::filtered(&mut band_pass_pair(center, BURST_Q, rate), &mut burst);
-    for (sample, added) in body.iter_mut().zip(burst) {
+    dsp::filtered(&mut band_pass_pair(center, BURST_Q, rate), &mut sounded);
+    for (sample, added) in body.iter_mut().zip(sounded) {
         *sample += added;
     }
 }

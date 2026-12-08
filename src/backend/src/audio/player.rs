@@ -244,7 +244,8 @@ impl Player {
             right: vec![0.0; MOST_FRAMES],
             channels,
         };
-        let stream = open_stream(&device, &config, format, callback, statistics.clone())?;
+        let output = Output { device: &device, config: &config, format };
+        let stream = open_stream(output, callback, statistics.clone())?;
         stream.play().map_err(|problem| StartProblem::Stream(problem.to_string()))?;
         let latency = wait_for_first_chunk(&statistics)?;
         let running = Arc::new(AtomicBool::new(true));
@@ -302,13 +303,20 @@ fn start_housekeeper(
     })
 }
 
-fn open_stream(
-    device: &cpal::Device,
-    config: &cpal::StreamConfig,
+/// The sound output a stream is opened on: the device, its stream's settings, and its sample format.
+#[derive(Clone, Copy)]
+struct Output<'d> {
+    device: &'d cpal::Device,
+    config: &'d cpal::StreamConfig,
     format: cpal::SampleFormat,
+}
+
+fn open_stream(
+    output: Output<'_>,
     mut callback: Callback,
     statistics: Arc<Statistics>,
 ) -> Result<cpal::Stream, StartProblem> {
+    let Output { device, config, format } = output;
     let on_error = move |problem: cpal::StreamError| {
         statistics.stream_errors.fetch_add(1, Ordering::Relaxed);
         log::warn!("sound output stream: {problem}");

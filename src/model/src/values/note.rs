@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Notes, rests and degrees: the immutable sounds a clip is made of.
+//! Notes and rests: the immutable sounds a clip is made of.
 //!
 //! A note is a spelled pitch, `C#4`, with a length in whole notes or none (the clip's note length then applies), a velocity
 //! or none, and whether it glides into the next; enharmonic spellings compare equal, as do notes whatever their velocity or
-//! glide, by their MIDI number and length alone. A degree is a place in whatever scale applies when it is played.
+//! glide, by their MIDI number and length alone.
 
 use llamatron_math::Number;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY};
@@ -15,9 +15,7 @@ use llamatron_names::{file_format, fill, problem_keys, spec};
 use llamatron_strings::{errors, named, reprs, Value};
 
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use crate::values::tables::note::{
-    FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES,
-};
+use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES};
 use crate::ValueError;
 
 /// A number as Python's repr writes it, for a message.
@@ -66,63 +64,6 @@ impl Rest {
 
     pub fn length(&self) -> Number {
         self.length
-    }
-}
-
-/// A place in whichever scale applies when it is played: numbered from 1, the root, past the top of the scale, moved by
-/// octaves, scale notes and half steps, and with a length or none.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Degree {
-    number: i64,
-    length: Option<Number>,
-    octave: i64,
-    scale_notes: i64,
-    half_steps: i64,
-}
-
-impl Degree {
-    pub fn new(
-        number: i64,
-        length: Option<Number>,
-        octave: i64,
-        scale_notes: i64,
-        half_steps: i64,
-    ) -> Result<Degree, ValueError> {
-        if number < FIRST_DEGREE {
-            return Err(ValueError(named(
-                errors::ERR_BAD_DEGREE,
-                &[
-                    (file_format::StatementPart::VALUE, number.into()),
-                    (spec::LOWEST, FIRST_DEGREE.into()),
-                ],
-            )));
-        }
-        let length = length.map(checked_length).transpose()?;
-        Ok(Degree { number, length, octave, scale_notes, half_steps })
-    }
-
-    pub fn number(&self) -> i64 {
-        self.number
-    }
-
-    pub fn length(&self) -> Option<Number> {
-        self.length
-    }
-
-    pub fn octave(&self) -> i64 {
-        self.octave
-    }
-
-    pub fn scale_notes(&self) -> i64 {
-        self.scale_notes
-    }
-
-    pub fn half_steps(&self) -> i64 {
-        self.half_steps
-    }
-
-    pub fn with_length(&self, length: Option<Number>) -> Result<Degree, ValueError> {
-        Degree::new(self.number, length, self.octave, self.scale_notes, self.half_steps)
     }
 }
 

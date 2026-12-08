@@ -14,7 +14,7 @@ use llamatron_names::file_format::{GmDrum, KitVoiceSetting};
 use llamatron_names::spec;
 use llamatron_names::wire::event;
 use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
-use llamatron_tracker::playback::instrument_sound::{PartList, Sound};
+use llamatron_tracker::playback::instrument_sound::{ListItem, PartList, Sound};
 use llamatron_tracker::playback::msgpack::value_of;
 use llamatron_tracker::playback::sound_spec::synth_spec;
 
@@ -71,7 +71,7 @@ fn setting_of(item: &LayoutItem) -> Option<&'static Setting> {
 /// A kit's sound with one setting of a voice changed.
 fn with_setting(sound: &Data, voice: usize, key: &str, value: Data) -> Data {
     let sound = Sound::of(&built_in(sound.clone()));
-    sound.with_list_item(&voices(&sound), voice, key, value)
+    sound.with_list_item(ListItem { list: &voices(&sound), number: voice }, key, value)
 }
 
 /// What a kit plays of notes, each a moment and a MIDI note.

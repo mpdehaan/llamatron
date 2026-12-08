@@ -190,7 +190,9 @@ fn fixed_half_steps(symbol: Option<&str>) -> Option<&'static [i64]> {
     symbol.and_then(|symbol| lookup(FIXED_CHORDS, &symbol)).copied()
 }
 
-fn own_half_steps(
+/// The half steps above its root of a chord's own notes, past the root: a fixed chord's, else its symbol's scale notes
+/// above its degree, or above its own degree where it has one.
+pub fn own_half_steps(
     scale: Option<&ChordScale>,
     degree: i64,
     symbol: Option<&str>,
@@ -209,14 +211,8 @@ fn own_half_steps(
     scale_chord_half_steps(scale, own_degree.unwrap_or(degree), &places)
 }
 
-pub fn chord_half_steps(
-    scale: Option<&ChordScale>,
-    degree: i64,
-    symbol: Option<&str>,
-    tensions: &[String],
-    own_degree: Option<i64>,
-) -> Vec<i64> {
-    let mut half_steps = own_half_steps(scale, degree, symbol, own_degree);
+/// A chord's half steps with the tensions written on it added, each once.
+pub fn with_tensions(mut half_steps: Vec<i64>, tensions: &[String]) -> Vec<i64> {
     for tension in tensions {
         if let Some((_, added)) = TENSIONS.iter().find(|(found, _)| found == tension) {
             if !half_steps.contains(added) {

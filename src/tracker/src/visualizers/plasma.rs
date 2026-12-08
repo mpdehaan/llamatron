@@ -15,7 +15,7 @@ use std::f64::consts::TAU;
 
 use llamatron_names::visualizer_names;
 
-use super::color::{note_color, Energy, Limiter, TRACK_COLORS};
+use super::color::{note_color, Brightness, Energy, Limiter, TRACK_COLORS};
 use super::picture::{Color, Painter, Picture, CHANNELS};
 use super::{squared, FrameInput, HALF, MAX_VELOCITY};
 /// The fewest colors a palette blends between.
@@ -67,11 +67,13 @@ const EDGE_BOOST: f64 = 0.6;
 /// The colors it glows in before any track plays.
 const QUIET_COLORS: [Color; 3] = [TRACK_COLORS[1], TRACK_COLORS[4], TRACK_COLORS[5]];
 /// The limiter: bright, and still never flashing.
-const MEAN_LEVEL: f64 = 130.0;
-const CEILING: i32 = 235;
-const MEAN_RISE_PER_SECOND: f64 = 40.0;
-const MEAN_FALL_PER_SECOND: f64 = 40.0;
-const MOST_GAIN: f64 = 1.2;
+const BRIGHTNESS: Brightness = Brightness {
+    mean_level: 130.0,
+    ceiling: 235,
+    rise_per_second: 40.0,
+    fall_per_second: 40.0,
+    most_gain: 1.2,
+};
 /// The sextants of the hue wheel.
 const SEXTANTS: f64 = 6.0;
 
@@ -154,13 +156,7 @@ impl Plasma {
             energy: Energy::new(ENERGY_PER_NOTE, ENERGY_RISE_PER_SECOND, ENERGY_KEPT_PER_SECOND),
             colors: BTreeMap::new(),
             palette: palette_of(&QUIET_COLORS),
-            limiter: Limiter::new(
-                MEAN_LEVEL,
-                CEILING,
-                MEAN_RISE_PER_SECOND,
-                MEAN_FALL_PER_SECOND,
-                MOST_GAIN,
-            ),
+            limiter: Limiter::new(BRIGHTNESS),
         }
     }
 

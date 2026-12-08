@@ -7,9 +7,9 @@ use llamatron_names::spec;
 
 use crate::dsp::{OCTAVE, PERCENT, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
 use crate::parts::synth::oscillators::{
-    blep, frequency_of, list, number, word, Moves, OscillatorPart, OscillatorState, Partial, Value,
-    Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS, MOST_STEP,
-    NARROWEST, PULSE_MIDDLE, WIDEST,
+    blep, frequency_of, list, number, word, OscillatorPart, OscillatorState, Partial, SampledNote,
+    Value, Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS,
+    MOST_STEP, NARROWEST, PULSE_MIDDLE, WIDEST,
 };
 use crate::parts::Setting;
 /// The cents of an octave.
@@ -37,10 +37,9 @@ pub fn compiled(spec: &Value) -> OscillatorPart {
 pub(crate) fn basic_sample(
     partials: &[Partial],
     state: &mut OscillatorState,
-    pitch: f64,
-    moves: Moves,
-    rate: f64,
+    note: SampledNote,
 ) -> f64 {
+    let SampledNote { pitch, moves, rate, .. } = note;
     let mut out = 0.0;
     let wanted = pitch + moves.pitch;
     if state.speeds_for != wanted || state.speeds[0] == 0.0 {

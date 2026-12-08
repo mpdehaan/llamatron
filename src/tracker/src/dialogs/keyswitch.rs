@@ -39,24 +39,20 @@ pub struct KeyswitchDialog {
     then: Box<SlotsChosen>,
 }
 
+/// What the keyswitch dialog offers: its title, the line that names the instrument, each slot's name and note, and the
+/// slots picked when it opens.
+pub struct KeyswitchChoice {
+    pub title: String,
+    pub instrument_text: String,
+    pub names: Vec<String>,
+    pub notes: Vec<String>,
+    pub picked: Vec<usize>,
+}
+
 impl KeyswitchDialog {
-    pub fn new(
-        title: &str,
-        instrument_text: &str,
-        names: Vec<String>,
-        notes: Vec<String>,
-        picked: Vec<usize>,
-        then: Box<SlotsChosen>,
-    ) -> KeyswitchDialog {
-        KeyswitchDialog {
-            title: title.to_string(),
-            instrument_text: instrument_text.to_string(),
-            names,
-            notes,
-            picked,
-            cursor: 0,
-            then,
-        }
+    pub fn new(choice: KeyswitchChoice, then: Box<SlotsChosen>) -> KeyswitchDialog {
+        let KeyswitchChoice { title, instrument_text, names, notes, picked } = choice;
+        KeyswitchDialog { title, instrument_text, names, notes, picked, cursor: 0, then }
     }
 
     fn toggle_slot(&mut self, slot: usize) {

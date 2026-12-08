@@ -9,7 +9,7 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::sound::Sound;
+use crate::sound::{struck_sounds, Sound};
 use crate::timing::degree_note;
 
 /// A chord as a follower hears it: its root's MIDI number, and its notes within an octave.
@@ -38,10 +38,8 @@ impl ChordSource {
         let sounds = clip.resolved_sounds()?;
         let end = clip.total_length()?;
         let mut chords: Vec<(Rational, HeardChord)> = Vec::new();
-        let mut start = Rational::ZERO;
-        for sound in &sounds {
-            place_chord(sound, start, end, clip.scale.as_ref(), &mut chords)?;
-            start = start + sound.place();
+        for (time, sound) in struck_sounds(&sounds, end) {
+            chords.push((time, chord_of(sound, clip.scale.as_ref())?));
         }
         chords.sort_by_key(|(time, _)| *time);
         Ok(ChordSource { chords })
@@ -57,33 +55,6 @@ impl ChordSource {
     pub fn chord_after(&self, time: Rational) -> Option<(Rational, &HeardChord)> {
         let started = self.chords.partition_point(|(start, _)| *start <= time);
         self.chords.get(started).map(|(start, chord)| (*start, chord))
-    }
-}
-
-fn place_chord(
-    sound: &Sound,
-    start: Rational,
-    end: Rational,
-    scale: Option<&Scale>,
-    chords: &mut Vec<(Rational, HeardChord)>,
-) -> Rendered<()> {
-    match sound {
-        Sound::Held { sound, .. } => place_chord(sound, start, end, scale, chords),
-        Sound::Phrase { parts, .. } => {
-            let mut start = start;
-            for part in parts {
-                place_chord(part, start, end, scale, chords)?;
-                start = start + part.place();
-            }
-            Ok(())
-        }
-        Sound::Rest(_) => Ok(()),
-        other => {
-            if start < end && !chords.iter().any(|(time, _)| *time == start) {
-                chords.push((start, chord_of(other, scale)?));
-            }
-            Ok(())
-        }
     }
 }
 

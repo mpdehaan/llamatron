@@ -8,9 +8,7 @@ use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_strings::spoken::as_words;
 
 use super::{ChordsEditor, Rows, FIGURE_DEGREE, MAX_CELL_TEXT};
-use crate::music::chord_text::{
-    borrowed, chord_half_steps, in_title_case, ChordInWords, ChordScale,
-};
+use crate::music::chord_text::{borrowed, in_title_case, own_half_steps, ChordInWords, ChordScale};
 use crate::music::patterns::scale_root;
 use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
 use crate::prelude::*;
@@ -76,7 +74,7 @@ impl ChordsEditor {
             if accidental.is_some() && quality.is_none() { Some(FIGURE_DEGREE) } else { None };
         let scale = Self::scale(app);
         let drawn_from = borrowed(scale.as_ref(), rows.scales[index].as_deref());
-        let own = chord_half_steps(drawn_from.as_ref(), degree, quality, &[], own_degree);
+        let own = own_half_steps(drawn_from.as_ref(), degree, quality, own_degree);
         let mut numeral = ROMAN_NUMERALS
             [(degree - 1).rem_euclid(ROMAN_NUMERALS.len() as i64) as usize]
             .to_string();

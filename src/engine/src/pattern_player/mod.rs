@@ -49,21 +49,14 @@ use crate::pattern_player::kit::{HitPlay, KitNotes};
 use crate::pattern_player::pass::{PassPlan, PassSoFar, StepEnd, StepNow};
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence};
-use crate::registers::Registers;
+use crate::registers::{Registers, StepDraws};
 use crate::render_cache::PatternCache;
-use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
+use crate::sound::{along_scale, NoteSound, OutOfRange, ScaleNote, Sound};
 use crate::tables::fixed_chord;
 use crate::units::DRAW_COUNT;
 
 /// How many octaves away a moved note may go to find one that fits the MIDI range.
 const MAX_OCTAVE_CHANGE: i64 = 10;
-
-/// What one step does to the song's draws, before its statements read the values: the draws it resets, then those it takes.
-#[derive(Clone, Debug, Default)]
-struct StepDraws {
-    resets: Vec<usize>,
-    drawn: Vec<usize>,
-}
 
 /// One pass through a pattern: its sounds, how long the ties at its start last, and how long the pass lasts.
 #[derive(Clone, Debug)]
@@ -682,7 +675,10 @@ impl<'a> PatternPlayer<'a> {
         let half_steps = values.accidental_half_steps();
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let at = |degree: i64| {
-            scale_sound(&scale, degree, shift, half_steps, Some(length), Some(velocity), glide)
+            ScaleNote::new(degree, shift, half_steps, Some(length))
+                .with_velocity(Some(velocity))
+                .with_glide(glide)
+                .sound_in(&scale)
         };
         let symbol = values.chord.as_deref();
         if let Some(symbol) = symbol.filter(|symbol| fixed_chord(symbol).is_none()) {

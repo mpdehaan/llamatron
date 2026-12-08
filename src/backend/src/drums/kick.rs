@@ -4,7 +4,8 @@
 //! The sine kick: a resonator swept down, its harmonics, click and noise by Color, driven at the top.
 
 use super::{
-    click, clip, length, noise_burst, Phase, Strike, SECOND_HARMONIC, T60, THIRD_HARMONIC,
+    click, clip, length, noise_burst, NoiseBurst, Phase, Strike, SECOND_HARMONIC, T60,
+    THIRD_HARMONIC,
 };
 use crate::dsp::{Random, HALF, OCTAVE, SQUARED};
 
@@ -58,7 +59,9 @@ pub(super) fn kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     );
     let noise_level =
         ((strike.color - KICK_NOISE_FROM) / KICK_NOISE_SPAN).clamp(0.0, 1.0) * KICK_NOISE_LEVEL;
-    noise_burst(&mut body, noise, rate, noise_level, KICK_NOISE_DECAY, KICK_NOISE_HERTZ);
+    let burst =
+        NoiseBurst { level: noise_level, decay: KICK_NOISE_DECAY, center: KICK_NOISE_HERTZ };
+    noise_burst(&mut body, noise, rate, burst);
     // At Shape 0 the kick is left unclipped, so that with Color 0 it is the pure decaying sine of the classic sine kick.
     if strike.shape > 0.0 {
         clip(&mut body, 1.0 + KICK_MOST_DRIVE * strike.shape.powi(SQUARED));

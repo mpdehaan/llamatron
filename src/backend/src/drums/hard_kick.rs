@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The hard kick: a held, driven sine with a tick and a breath of noise.
 
-use super::{clip, length, noise_burst, Phase, Strike, T60};
+use super::{clip, length, noise_burst, NoiseBurst, Phase, Strike, T60};
 use crate::dsp::{Random, HALF, SQUARED};
 
 /// The hard kick's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; the
@@ -49,7 +49,12 @@ pub(super) fn hard_kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         })
         .collect();
     let noise_level = HARD_KICK_NOISE_LEVEL + HARD_KICK_NOISE_COLOR * strike.color;
-    noise_burst(&mut body, noise, rate, noise_level, HARD_KICK_NOISE_DECAY, HARD_KICK_NOISE_HERTZ);
+    let burst = NoiseBurst {
+        level: noise_level,
+        decay: HARD_KICK_NOISE_DECAY,
+        center: HARD_KICK_NOISE_HERTZ,
+    };
+    noise_burst(&mut body, noise, rate, burst);
     clip(&mut body, HARD_KICK_DRIVE);
     body
 }

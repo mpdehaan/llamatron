@@ -11,8 +11,7 @@ use crate::keyswitch::SwitchedSlots;
 use crate::order::DrawnWhenAsked;
 use crate::pattern_player::step_values::{PatternSteps, StatementKind, StepValues};
 use crate::pattern_player::ties::tied;
-use crate::pattern_player::StepDraws;
-use crate::registers::{holds, Registers, Values};
+use crate::registers::{holds, Registers, StepDraws, Values};
 use crate::sound::Sound;
 use crate::units::DRAW_COUNT;
 
@@ -87,9 +86,8 @@ impl PassPlan<'_> {
         let Some(drawing) = self.step_draws.as_ref().map(|steps| &steps[now.step]) else {
             return;
         };
-        if !drawing.drawn.is_empty() || !drawing.resets.is_empty() {
-            let first = now.is_first();
-            self.registers.before_statements(now.moment, &drawing.drawn, &drawing.resets, first);
+        if !drawing.is_empty() {
+            self.registers.before_statements(now.moment, drawing, now.is_first());
         }
     }
 

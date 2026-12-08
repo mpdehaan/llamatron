@@ -177,14 +177,10 @@ impl Track {
         }
     }
 
-    /// A track named name, playing events in order on a channel and ending at a tick, a program sent first where given.
-    fn of(
-        name: &str,
-        mut events: Vec<MidiEvent>,
-        end: i128,
-        channel: u8,
-        opening: Opening,
-    ) -> Vec<u8> {
+    /// A track named name, playing events in order on its opening's channel and ending at a tick, its opening sent
+    /// first.
+    fn of(name: &str, mut events: Vec<MidiEvent>, end: i128, opening: Opening) -> Vec<u8> {
+        let channel = opening.channel;
         let mut track = Track::new(name);
         if let Some(program) = opening.program {
             track.channel(0, &[midi::PROGRAM_CHANGE | channel, program]);
@@ -203,10 +199,11 @@ impl Track {
     }
 }
 
-/// What a track sends before its events: the program change giving it its sound, and the pan CC placing it, each where
-/// set.
+/// The channel a track plays on, and what it sends there before its events: the program change giving it its sound,
+/// and the pan CC placing it, each where set.
 #[derive(Clone, Copy, Default)]
 struct Opening {
+    channel: u8,
     program: Option<u8>,
     pan: Option<u8>,
 }
@@ -443,7 +440,6 @@ fn clip_file(
         filename.trim_end_matches(".mid"),
         events,
         ticks(clip_length),
-        0,
         Opening::default(),
     );
     let file = midi_file(SINGLE_TRACK_FILE, vec![track]);
@@ -546,7 +542,7 @@ pub fn song_file_of(
     let starts = file_row_starts(grid)?;
     let end = ticks(starts[starts.len() - 1]);
     let mut tracks =
-        vec![Track::of(name, conductor_events(grid, &starts), end, 0, Opening::default())];
+        vec![Track::of(name, conductor_events(grid, &starts), end, Opening::default())];
     let mut melodic = 0;
     for column in sounding(grid) {
         if !kept(column) {
@@ -563,14 +559,9 @@ pub fn song_file_of(
             melodic += 1;
             (channel, column.gm_sound.map(|sound| (sound - 1) as u8))
         };
-        let opening = Opening { program, pan };
-        tracks.push(Track::of(
-            &column.name,
-            track_events(grid, column, &starts, keyswitches)?,
-            end,
-            channel,
-            opening,
-        ));
+        let opening = Opening { channel, program, pan };
+        let events = track_events(grid, column, &starts, keyswitches)?;
+        tracks.push(Track::of(&column.name, events, end, opening));
     }
     let filename = if general_midi {
         named(name_templates::MIDI_GM_FILE, &[(fill::NAME, (name).to_string().into())])
@@ -611,7 +602,7 @@ pub fn stems(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
             filename,
             midi_file(
                 SINGLE_TRACK_FILE,
-                vec![Track::of(&column.name, events, end, 0, Opening::default())],
+                vec![Track::of(&column.name, events, end, Opening::default())],
             ),
         ));
     }

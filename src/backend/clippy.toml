@@ -2,7 +2,7 @@
 # rule's own number where the crate is already inside it, and only ever lowered (check-lint-limits).
 too-many-lines-threshold = 88
 excessive-nesting-threshold = 5
-too-many-arguments-threshold = 6
+too-many-arguments-threshold = 4
 # Tests may unwrap, expect and panic: a failure there is the test's report.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true

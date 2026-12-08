@@ -8,8 +8,8 @@ use llamatron_names::{file_format, spec};
 
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::parts::synth::oscillators::{
-    frequency_of, number, read, tables, word, wrapped, ChipVoice, Moves, OscillatorPart,
-    OscillatorState, Value, CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH,
+    frequency_of, number, read, tables, word, wrapped, ChipVoice, OscillatorPart, OscillatorState,
+    SampledNote, Value, CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH,
     NOISE_STEPS_PER_CYCLE, PERIODS, SWEEP_TICKS, TABLE_SIZE,
 };
 
@@ -63,10 +63,9 @@ impl OscillatorPart {
     pub(crate) fn pocket_sample(
         &self,
         state: &mut OscillatorState,
-        seconds: f64,
-        moves: Moves,
-        rate: f64,
+        note: SampledNote,
     ) -> (f64, bool) {
+        let SampledNote { seconds, moves, rate, .. } = note;
         let OscillatorPart::Pocket { tables, noise, sweep_pace, sweep_up, sweep_step, .. } = self
         else {
             return (0.0, false);

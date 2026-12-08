@@ -68,20 +68,33 @@ const DC_HERTZ: f64 = 10.0;
 // filter is evaluated at the clock's exact tick times between the host's samples, so that it also does the change of
 // rate. Our implementation re-derives the tick-time stepping from the paper's sums, and holds each host sample steady
 // over its length going in, as the output holds each stage, so that the input's gain is the same wherever a tick falls.
-const INPUT_CUTOFF: f64 = 9900.0;
-const OUTPUT_CUTOFF: f64 = 9500.0;
-const INPUT_RESIDUES: [(f64, f64); POLES] = [
-    (-10329.2715, -329.848),
-    (-10329.2715, 329.848),
-    (366.990557, -1811.4318),
-    (366.990557, 1811.4318),
-];
-const INPUT_POLES: [(f64, f64); POLES] =
-    [(-55482.0, -25082.0), (-55482.0, 25082.0), (-26292.0, -59437.0), (-26292.0, 59437.0)];
-const OUTPUT_RESIDUES: [(f64, f64); POLES] =
-    [(-11256.0, -99566.0), (-11256.0, 99566.0), (-13802.0, -24606.0), (-13802.0, 24606.0)];
-const OUTPUT_POLES: [(f64, f64); POLES] =
-    [(-51468.0, -21437.0), (-51468.0, 21437.0), (-26276.0, -59699.0), (-26276.0, 59699.0)];
+const INPUT_FILTER: FilterDesign = FilterDesign {
+    residues: [
+        (-10329.2715, -329.848),
+        (-10329.2715, 329.848),
+        (366.990557, -1811.4318),
+        (366.990557, 1811.4318),
+    ],
+    poles: [(-55482.0, -25082.0), (-55482.0, 25082.0), (-26292.0, -59437.0), (-26292.0, 59437.0)],
+    cutoff: 9900.0,
+};
+const OUTPUT_FILTER: FilterDesign = FilterDesign {
+    residues: [
+        (-11256.0, -99566.0),
+        (-11256.0, 99566.0),
+        (-13802.0, -24606.0),
+        (-13802.0, 24606.0),
+    ],
+    poles: [(-51468.0, -21437.0), (-51468.0, 21437.0), (-26276.0, -59699.0), (-26276.0, 59699.0)],
+    cutoff: 9500.0,
+};
+
+/// A filter as the paper gives it: its residues and poles, each a complex number, at its own cutoff in hertz.
+struct FilterDesign {
+    residues: [(f64, f64); POLES],
+    poles: [(f64, f64); POLES],
+    cutoff: f64,
+}
 
 /// A complex number, as the filters' one-poles need.
 #[derive(Clone, Copy, Default)]
@@ -140,17 +153,11 @@ struct Filter {
 }
 
 impl Filter {
-    /// A filter from its residues and poles, moved from its own cutoff to another, at the host's rate.
-    fn new(
-        residues: [(f64, f64); POLES],
-        poles: [(f64, f64); POLES],
-        own_cutoff: f64,
-        cutoff: f64,
-        rate: f64,
-    ) -> Filter {
-        let factor = cutoff / own_cutoff;
-        let poles = poles.map(|pole| Complex::of(pole).scaled(factor));
-        let residues = residues.map(|residue| Complex::of(residue).scaled(factor));
+    /// A filter of a design, moved from the design's own cutoff to another, at the host's rate.
+    fn new(design: &FilterDesign, cutoff: f64, rate: f64) -> Filter {
+        let factor = cutoff / design.cutoff;
+        let poles = design.poles.map(|pole| Complex::of(pole).scaled(factor));
+        let residues = design.residues.map(|residue| Complex::of(residue).scaled(factor));
         let period = 1.0 / rate;
         let still_gain =
             -(0..POLES).map(|place| residues[place].over(poles[place]).re).sum::<f64>();
@@ -527,10 +534,8 @@ impl BucketBrigade {
 fn filters(count: usize, longest: f64, rate: f64) -> (Filter, Filter) {
     let stage_rate = count as f64 / longest.max(1.0 / rate);
     let limit = FILTER_SHARE * stage_rate;
-    let input =
-        Filter::new(INPUT_RESIDUES, INPUT_POLES, INPUT_CUTOFF, INPUT_CUTOFF.min(limit), rate);
-    let output =
-        Filter::new(OUTPUT_RESIDUES, OUTPUT_POLES, OUTPUT_CUTOFF, OUTPUT_CUTOFF.min(limit), rate);
+    let input = Filter::new(&INPUT_FILTER, INPUT_FILTER.cutoff.min(limit), rate);
+    let output = Filter::new(&OUTPUT_FILTER, OUTPUT_FILTER.cutoff.min(limit), rate);
     (input, output)
 }
 

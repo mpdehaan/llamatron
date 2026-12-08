@@ -15,7 +15,7 @@ use llamatron_names::file_format::{Accidental, Row, BASS_NOTES, OMITTED_ROLES, S
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
-use crate::music::chord_text::{borrowed, chord_half_steps, ChordScale};
+use crate::music::chord_text::{borrowed, own_half_steps, with_tensions, ChordScale};
 use crate::music::patterns::value;
 use crate::tables::choices::doubled_notes::{doubled_notes, DoubledNotes};
 
@@ -202,8 +202,9 @@ fn tones_outside_scale(
             + accidental_steps(accidental.as_deref())
     };
     let root_steps = at(&source.shape);
-    let own = chord_half_steps(Some(&source), degree, Some(symbol), &[], None).len();
-    let mut above: Vec<i64> = chord_half_steps(Some(&source), degree, Some(symbol), tensions, None)
+    let own_steps = own_half_steps(Some(&source), degree, Some(symbol), None);
+    let own = own_steps.len();
+    let mut above: Vec<i64> = with_tensions(own_steps, tensions)
         .into_iter()
         .enumerate()
         .filter(|(place, steps)| {

@@ -618,23 +618,21 @@ impl OscillatorPart {
 
     #[inline]
     pub fn sample(&self, state: &mut OscillatorState, note: SampledNote) -> OscillatorSample {
-        let SampledNote { pitch, seconds, moves, rate } = note;
+        let SampledNote { pitch, moves, rate, .. } = note;
         match self {
             OscillatorPart::Basic { partials } => {
-                OscillatorSample::mono(basic::basic_sample(partials, state, pitch, moves, rate))
+                OscillatorSample::mono(basic::basic_sample(partials, state, note))
             }
-            OscillatorPart::Sid { .. } => {
-                OscillatorSample::mono(self.sid_sample(state, pitch, seconds, moves, rate))
-            }
+            OscillatorPart::Sid { .. } => OscillatorSample::mono(self.sid_sample(state, note)),
             OscillatorPart::Pocket { .. } => {
-                OscillatorSample::ending(self.pocket_sample(state, seconds, moves, rate))
+                OscillatorSample::ending(self.pocket_sample(state, note))
             }
             OscillatorPart::Acid { tables, tuning, .. } => {
                 let sounded = pitch + tuning + moves.pitch;
                 OscillatorSample::mono(oh3::acid_sample(tables, state, sounded, rate))
             }
             OscillatorPart::Asheville(asheville) => {
-                OscillatorSample::mono(asheville.sample(state, pitch, seconds, moves, rate))
+                OscillatorSample::mono(asheville.sample(state, note))
             }
             OscillatorPart::GlitchComputer(computer) => {
                 OscillatorSample::mono(computer.sample(state, pitch, moves))
@@ -668,6 +666,11 @@ impl SampledNote {
             moves: Moves::default(),
             rate: crate::dsp::testing::RATE,
         }
+    }
+    /// The same note, seconds into it.
+    #[cfg(test)]
+    pub(crate) fn at(self, seconds: f64) -> SampledNote {
+        SampledNote { seconds, ..self }
     }
 }
 
@@ -737,10 +740,10 @@ mod tests {
     #[test]
     fn a_synced_saw_is_smoothed_at_its_jumps() {
         let mut state = OscillatorState::default();
-        let (slave, master, width) = (3_100.0, 440.0, 0.5);
-        let values: Vec<f64> = (0..TENTH_SECOND)
-            .map(|_| sid::sid_synced(SidWave::Saw, &mut state, slave, master, width, RATE))
-            .collect();
+        let (frequency, master, width) = (3_100.0, 440.0, 0.5);
+        let synced = sid::SyncedWave { wave: SidWave::Saw, width, frequency, master };
+        let values: Vec<f64> =
+            (0..TENTH_SECOND).map(|_| sid::sid_synced(&mut state, synced, RATE)).collect();
         let pair = 2;
         let most_leap =
             values.windows(pair).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f64::max);

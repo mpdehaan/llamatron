@@ -25,8 +25,9 @@ use crate::chord_source::{ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::auto_chord::AutoChord;
-use crate::sound::{along_scale, scale_place, scale_sound, NoteSound, OutOfRange, Sound};
+use crate::sound::{along_scale, scale_place, NoteSound, OutOfRange, Sound};
 use crate::tables::fixed_chord;
+use crate::timing::degree_note;
 use crate::units::{
     MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH, MINOR_SIXTH, MINOR_THIRD,
     PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
@@ -392,25 +393,12 @@ impl Progression {
     }
 }
 
-/// A degree made the note it plays in a scale; any other sound as it is.
+/// A degree made the note it plays in a scale; any other sound, or a degree with no scale, as it is.
 pub(crate) fn resolve_degree(sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
-    let (Sound::Degree { length, number, octave, scale_notes, half_steps }, Some(scale)) =
-        (sound, scale)
-    else {
+    if scale.is_none() {
         return Ok(sound.clone());
-    };
-    let glide = false;
-    scale_sound(
-        scale,
-        *number,
-        *scale_notes,
-        octave * HALF_STEPS_PER_OCTAVE + half_steps,
-        *length,
-        None,
-        glide,
-    )
-    .map(Sound::Note)
-    .map_err(|problem| RenderError::Refused(problem.0))
+    }
+    Ok(degree_note(sound, scale)?.map_or_else(|| sound.clone(), Sound::Note))
 }
 
 /// Which note of a scale's octave, counted from 0, a MIDI number is at or just above, and how many half steps above it.

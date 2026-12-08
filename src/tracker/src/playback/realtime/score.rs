@@ -42,6 +42,15 @@ pub struct ScoreRow {
     pub clock: RowClock,
 }
 
+/// A clip's events played again from a moment: the moment, in seconds, the tag they carry, and the moment before
+/// which they are left out.
+#[derive(Clone, Copy)]
+pub struct Replay<'t> {
+    pub start: f64,
+    pub tag: &'t ClipTag,
+    pub after: f64,
+}
+
 /// What the player knows about a song: each scene's length and launch settings, and each clip's events from its
 /// scene's start.
 pub struct Score {
@@ -245,16 +254,10 @@ impl Score {
         self.events.get(&(scene, track.to_string())).map_or(&[], Vec::as_slice)
     }
 
-    /// A clip's events played from a moment, start, tagged with tag, leaving out those before after and the note offs of
-    /// notes that started before it, for a clip whose notes change while it plays.
-    pub fn events_from(
-        &self,
-        scene: usize,
-        track: &str,
-        start: f64,
-        tag: &ClipTag,
-        after: f64,
-    ) -> Vec<Playing> {
+    /// A clip's events as a replay plays them, leaving out those before its after and the note offs of notes that
+    /// started before it, for a clip whose notes change while it plays.
+    pub fn events_from(&self, scene: usize, track: &str, replay: Replay<'_>) -> Vec<Playing> {
+        let Replay { start, tag, after } = replay;
         let mut events = Vec::new();
         let mut started_before: Vec<(String, i64, i64)> = Vec::new();
         for event in self.clip_events(scene, track) {

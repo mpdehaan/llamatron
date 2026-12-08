@@ -22,7 +22,7 @@ use crate::document::settings::named_in;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{gauge, hertz_text, strided_gauge};
 use crate::fields::tab_box::TabColumn;
-use crate::playback::instrument_sound::Sound;
+use crate::playback::instrument_sound::{ListItem, Sound};
 use crate::prelude::*;
 use crate::tables::sounds::Control;
 use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge, TextGauge};
@@ -118,7 +118,7 @@ impl InstrumentEditor {
                     LayoutItem::When(..) | LayoutItem::Row(_) => None,
                 })
                 .map(|setting| {
-                    let value = sound.list_item(&part_list, number, setting);
+                    let value = sound.list_item(ListItem { list: &part_list, number }, setting);
                     let write = Write::ListItem(part, number, setting.key);
                     let label = numbered(setting.label);
                     let place = ControlContext { setting, label: &label, value: &value, write };

@@ -83,24 +83,38 @@ pub struct SceneSpan {
     pub step_size: Rational,
 }
 
+impl SceneSpan {
+    /// When one of the span's steps starts, counted from the song's start.
+    fn time_of(&self, step: i64) -> Rational {
+        self.step_size * Rational::whole(step as i128)
+    }
+}
+
+/// A note as a step writes it: its degree, its sharp or flat, and its octave.
+struct WrittenNote {
+    degree: StepDegree,
+    accidental: Option<&'static str>,
+    octave: i64,
+}
+
 /// A voice's steps over a scene's span, in a key.
 pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSteps {
     let SceneSpan { start, end, step_size } = span;
-    let mut steps = held_on_steps(voice, start, end, step_size);
+    let mut steps = held_on_steps(voice, span);
     let mut gated = Vec::new();
     let (mut lengths_changed, mut too_low) = (0, 0);
-    let at = |step: i64| step_size * Rational::whole(step as i128);
-    for played in voice.played_between(at(start), at(end)) {
+    for played in voice.played_between(span.time_of(start), span.time_of(end)) {
         let first = played.start / step_size;
         let place = rational_floor(first) - start;
-        let written = if voice.drum {
-            let (letter, accidental, octave) = drum_note_of(played.pitches[0]);
-            Some((StepDegree::Letter(letter), accidental, octave))
-        } else {
-            degree_of(played.written_pitch(), key).map(|(degree, accidental, octave)| {
-                (StepDegree::Number(degree), accidental, octave)
-            })
-        };
+        let written =
+            if voice.drum {
+                let (letter, accidental, octave) = drum_note_of(played.pitches[0]);
+                Some(WrittenNote { degree: StepDegree::Letter(letter), accidental, octave })
+            } else {
+                degree_of(played.written_pitch(), key).map(|(degree, accidental, octave)| {
+                    WrittenNote { degree: StepDegree::Number(degree), accidental, octave }
+                })
+            };
         let Some(written) = written else {
             too_low += 1;
             continue;
@@ -115,7 +129,8 @@ pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSte
                 lengths_changed += 1;
             }
         }
-        steps[place as usize] = Some(note_step(played, written, gate, key, voice.drum));
+        let bass = if voice.drum { None } else { bass_note_of(played, key) };
+        steps[place as usize] = Some(note_step(played, written, gate, bass));
         if gate.is_none() {
             let last = (place + rational_floor(length).max(1)).min(steps.len() as i64);
             for tied in place + 1..last {
@@ -123,27 +138,21 @@ pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSte
             }
         }
     }
-    let lanes: Vec<Vec<Option<i64>>> = voice
-        .lanes
-        .iter()
-        .map(|number| lane_values(voice, *number, start, end, step_size))
-        .collect();
-    let before_it = true;
+    let lanes: Vec<Vec<Option<i64>>> =
+        voice.lanes.iter().map(|number| lane_values(voice, *number, span)).collect();
     let changes = voice.lanes.iter().zip(&lanes).any(|(number, values)| {
-        lane_changes(values, value_in_force(voice, *number, at(start), before_it))
+        lane_changes(values, value_before(voice, *number, span.time_of(start)))
     });
     SceneSteps { steps, gated, lanes, changes, lengths_changed, too_low }
 }
 
 fn note_step(
     played: &Played,
-    written: (StepDegree, Option<&'static str>, i64),
+    written: WrittenNote,
     gate: Option<Rational>,
-    key: &MusicalKey,
-    drum: bool,
+    bass: Option<&'static str>,
 ) -> Step {
-    let (degree, accidental, octave) = written;
-    let bass = if drum { None } else { bass_note_of(played, key) };
+    let WrittenNote { degree, accidental, octave } = written;
     Step::Note(Box::new(NoteStep {
         degree,
         accidental,
@@ -180,9 +189,10 @@ fn bass_note_of(played: &Played, key: &MusicalKey) -> Option<&'static str> {
 }
 
 /// The steps a note carried into a scene from before holds, as ties.
-fn held_on_steps(voice: &Voice, start: i64, end: i64, step_size: Rational) -> Steps {
+fn held_on_steps(voice: &Voice, span: SceneSpan) -> Steps {
+    let SceneSpan { start, end, step_size } = span;
     let mut steps: Steps = vec![None; (end - start) as usize];
-    if let Some(carried) = voice.carried_into(step_size * Rational::whole(start as i128)) {
+    if let Some(carried) = voice.carried_into(span.time_of(start)) {
         let reach = ((carried.end / step_size).ceil() as i64).min(end) - start;
         for tied in 0..reach.max(0) {
             steps[tied as usize] = Some(Step::Tied);
@@ -198,11 +208,11 @@ fn lane_changes(values: &[Option<i64>], before: Option<i64>) -> bool {
         .any(|(earlier, later)| earlier != *later)
 }
 
-/// The value of a CC number in force at a time, or just before it.
-fn value_in_force(voice: &Voice, number: i64, time: Rational, before: bool) -> Option<i64> {
+/// The value of a CC number in force just before a time.
+fn value_before(voice: &Voice, number: i64, time: Rational) -> Option<i64> {
     let mut value = None;
     for control in &voice.controls {
-        if control.time > time || (before && control.time == time) {
+        if control.time >= time {
             break;
         }
         if control.number == number {
@@ -212,17 +222,11 @@ fn value_in_force(voice: &Voice, number: i64, time: Rational, before: bool) -> O
     value
 }
 
-fn lane_values(
-    voice: &Voice,
-    number: i64,
-    start: i64,
-    end: i64,
-    step_size: Rational,
-) -> Vec<Option<i64>> {
+fn lane_values(voice: &Voice, number: i64, span: SceneSpan) -> Vec<Option<i64>> {
     let sent: Vec<_> = voice.controls.iter().filter(|control| control.number == number).collect();
-    (start..end)
+    (span.start..span.end)
         .map(|step| {
-            let time = step_size * Rational::whole(step as i128);
+            let time = span.time_of(step);
             let place = sent.partition_point(|control| control.time <= time);
             (place > 0).then(|| sent[place - 1].value)
         })
@@ -363,7 +367,6 @@ fn on_the_line(begin: usize, end: usize, values: &[Option<i64>], step: usize) ->
     values[step] == Some(whole)
 }
 
-/// The value a slide passes through at a time, rounded, as an export sends it.
 /// A slide from a value at a start to a target at an end, as a step's slide sends it.
 struct Slide {
     start: Rational,
@@ -379,35 +382,38 @@ impl Slide {
         let mut now = self.start + step;
         while now < self.end {
             let found = times.partition_point(|time| *time <= now);
-            let on_the_way = value_on_the_way(self.start, self.value, self.end, self.target, now);
-            if found == 0 || values[found - 1] != on_the_way {
+            if found == 0 || values[found - 1] != self.value_at(now) {
                 return true;
             }
             now = now + step;
         }
         false
     }
+
+    /// The value the slide passes through at a time, rounded, as an export sends it.
+    fn value_at(&self, now: Rational) -> i64 {
+        (Rational::whole(self.value as i128)
+            + Rational::whole((self.target - self.value) as i128) * (now - self.start)
+                / (self.end - self.start))
+            .round() as i64
+    }
 }
 
-fn value_on_the_way(start: Rational, value: i64, end: Rational, target: i64, now: Rational) -> i64 {
-    (Rational::whole(value as i128)
-        + Rational::whole((target - value) as i128) * (now - start) / (end - start))
-        .round() as i64
+/// A CC value a voice sends, as the pattern's steps place it: its lane, its place in steps, and its value.
+struct PlacedControl {
+    lane: usize,
+    place: Rational,
+    value: i64,
 }
 
 const SLIDE_STEP: (i128, i128) = (1, 64);
 
 /// How many of a voice's CC messages from start to end a pattern's CC steps don't send where and as the file does.
-pub fn controls_between_steps(
-    voice: &Voice,
-    start: i64,
-    end: i64,
-    step_size: Rational,
-    controls: &ControlSteps,
-) -> i64 {
+pub fn controls_between_steps(voice: &Voice, span: SceneSpan, controls: &ControlSteps) -> i64 {
+    let step_size = span.step_size;
     let length = controls.len() as i128;
-    let begin = step_size * Rational::whole(start as i128);
-    let finish = step_size * Rational::whole(end as i128);
+    let begin = span.time_of(span.start);
+    let finish = span.time_of(span.end);
     let mut count = 0;
     for control in &voice.controls {
         if !(begin <= control.time && control.time < finish) {
@@ -419,20 +425,16 @@ pub fn controls_between_steps(
         }
         let place = offset - Rational::whole(offset.floor().div_euclid(length) * length);
         let lane = voice.lanes.iter().position(|number| *number == control.number).unwrap_or(0);
-        if !on_a_slide(controls, lane, place, control.value, step_size) {
+        let sent = PlacedControl { lane, place, value: control.value };
+        if !on_a_slide(controls, &sent, step_size) {
             count += 1;
         }
     }
-    count + slides_astray(voice, start, end, step_size, controls)
+    count + slides_astray(voice, span, controls)
 }
 
-fn slides_astray(
-    voice: &Voice,
-    start: i64,
-    end: i64,
-    step_size: Rational,
-    controls: &ControlSteps,
-) -> i64 {
+fn slides_astray(voice: &Voice, span: SceneSpan, controls: &ControlSteps) -> i64 {
+    let SceneSpan { start, end, .. } = span;
     let length = controls.len();
     let held: Vec<(Vec<Rational>, Vec<i64>)> = voice
         .lanes
@@ -450,25 +452,9 @@ fn slides_astray(
     let mut count = 0;
     let mut pass_start = start;
     while pass_start < end {
-        for (place, step) in controls.iter().enumerate() {
-            let Some(step) = step.as_ref().filter(|step| step.slide) else {
-                continue;
-            };
-            for (lane, value) in step.values.iter().enumerate() {
-                let following = (place + 1..length).find(|later| {
-                    controls[*later].as_ref().is_some_and(|step| step.values[lane].is_some())
-                });
-                let (Some(value), Some(following)) = (value, following) else {
-                    continue;
-                };
-                let begin = step_size * Rational::whole((pass_start + place as i64) as i128);
-                let finish = step_size * Rational::whole((pass_start + following as i64) as i128);
-                let target =
-                    controls[following].as_ref().and_then(|step| step.values[lane]).unwrap_or(0);
-                let slide = Slide { start: begin, value: *value, end: finish, target };
-                if slide.strays_from(&held[lane], slide_step) {
-                    count += 1;
-                }
+        for (lane, slide) in pass_slides(controls, span, pass_start) {
+            if slide.strays_from(&held[lane], slide_step) {
+                count += 1;
             }
         }
         pass_start += length as i64;
@@ -476,20 +462,41 @@ fn slides_astray(
     count
 }
 
+/// Each slide a pass of a pattern's CC steps sends, from its first step at a step of the span, with its lane.
+fn pass_slides(controls: &ControlSteps, span: SceneSpan, pass_start: i64) -> Vec<(usize, Slide)> {
+    let lane_value =
+        |step: usize, lane: usize| controls[step].as_ref().and_then(|step| step.values[lane]);
+    let mut slides = Vec::new();
+    for (place, step) in controls.iter().enumerate() {
+        let Some(step) = step.as_ref().filter(|step| step.slide) else {
+            continue;
+        };
+        for (lane, value) in step.values.iter().enumerate() {
+            let following =
+                (place + 1..controls.len()).find(|later| lane_value(*later, lane).is_some());
+            let (Some(value), Some(following)) = (value, following) else {
+                continue;
+            };
+            let slide = Slide {
+                start: span.time_of(pass_start + place as i64),
+                value: *value,
+                end: span.time_of(pass_start + following as i64),
+                target: lane_value(following, lane).unwrap_or(0),
+            };
+            slides.push((lane, slide));
+        }
+    }
+    slides
+}
+
 /// How far the file's CC values stray from what a scene's steps send, the most of any message.
-pub fn control_error(
-    voice: &Voice,
-    start: i64,
-    end: i64,
-    step_size: Rational,
-    found: &SceneSteps,
-) -> i64 {
-    let begin = step_size * Rational::whole(start as i128);
-    let finish = step_size * Rational::whole(end as i128);
+pub fn control_error(voice: &Voice, span: SceneSpan, found: &SceneSteps) -> i64 {
+    let begin = span.time_of(span.start);
+    let finish = span.time_of(span.end);
     let mut error = 0;
     for control in &voice.controls {
         if begin <= control.time && control.time < finish {
-            let step = ((control.time - begin) / step_size).floor() as usize;
+            let step = ((control.time - begin) / span.step_size).floor() as usize;
             let lane = voice.lanes.iter().position(|number| *number == control.number).unwrap_or(0);
             let held = found.lanes[lane][step].unwrap_or(control.value);
             error = error.max((control.value - held).abs());
@@ -498,13 +505,9 @@ pub fn control_error(
     error
 }
 
-fn on_a_slide(
-    controls: &ControlSteps,
-    lane: usize,
-    place: Rational,
-    value: i64,
-    step_size: Rational,
-) -> bool {
+/// Whether a CC value the voice sends lies on a slide of the pattern's CC steps, as the slide sends it.
+fn on_a_slide(controls: &ControlSteps, sent: &PlacedControl, step_size: Rational) -> bool {
+    let PlacedControl { lane, place, value } = *sent;
     let first = place.floor() as usize;
     let holds =
         |step: usize| controls[step].as_ref().is_some_and(|step| step.values[lane].is_some());
@@ -523,13 +526,13 @@ fn on_a_slide(
     }
     let lane_value =
         |step: usize| controls[step].as_ref().and_then(|step| step.values[lane]).unwrap_or(0);
-    value_on_the_way(
-        Rational::ZERO,
-        lane_value(start),
-        Rational::whole((end - start) as i128) * step_size,
-        lane_value(end),
-        time,
-    ) == value
+    let slide = Slide {
+        start: Rational::ZERO,
+        value: lane_value(start),
+        end: Rational::whole((end - start) as i128) * step_size,
+        target: lane_value(end),
+    };
+    slide.value_at(time) == value
 }
 
 fn leading_ties_cleared(steps: &[Option<Step>]) -> Steps {
