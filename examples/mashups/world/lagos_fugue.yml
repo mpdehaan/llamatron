@@ -535,13 +535,13 @@ songs:
     scenes:
       - name: percussion
         clips:
-          - { track: shaker, pattern: shaker 1, repeat: 1 }
+          - { track: shaker, pattern: shaker 1 }
           - { track: claves, pattern: claves 1, loop: true }
           - { track: conga high, pattern: conga high 1, loop: true }
           - { track: conga low, pattern: conga low 1, loop: true }
       - name: bass
         clips:
-          - { track: bass, pattern: bass 1, repeat: 1 }
+          - { track: bass, pattern: bass 1 }
           - { track: kick, pattern: kick 1, loop: true }
           - { track: shaker, pattern: shaker 1, loop: true }
           - { track: claves, pattern: claves 1, loop: true }
@@ -550,7 +550,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: guitars
         clips:
-          - { track: guitar, pattern: guitar 1, repeat: 1 }
+          - { track: guitar, pattern: guitar 1 }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
           - { track: snare, pattern: snare 1, loop: true }
@@ -563,7 +563,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: horn riff
         clips:
-          - { track: trumpet, pattern: trumpet 1, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 1 }
           - { track: sax, pattern: sax 1, loop: true }
           - { track: guitar, pattern: guitar 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -579,7 +579,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: subject
         clips:
-          - { track: trumpet, pattern: trumpet 2, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 2 }
           - { track: sax, pattern: sax 2, loop: true }
           - { track: guitar, pattern: guitar 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -594,7 +594,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: answer
         clips:
-          - { track: trumpet, pattern: trumpet 3, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 3 }
           - { track: sax, pattern: sax 3, loop: true }
           - { track: guitar, pattern: guitar 4, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
@@ -609,7 +609,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: groove
         clips:
-          - { track: guitar, pattern: guitar 1, repeat: 1 }
+          - { track: guitar, pattern: guitar 1 }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: organ, pattern: organ 2, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
@@ -623,7 +623,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: saxophone
         clips:
-          - { track: sax, pattern: sax 4, repeat: 1 }
+          - { track: sax, pattern: sax 4 }
           - { track: guitar, pattern: guitar 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: organ, pattern: organ 1, loop: true }
@@ -638,14 +638,14 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: congas
         clips:
-          - { track: shaker, pattern: shaker 3, repeat: 1 }
+          - { track: shaker, pattern: shaker 3 }
           - { track: claves, pattern: claves 1, loop: true }
           - { track: conga high, pattern: conga high 4, loop: true }
           - { track: conga low, pattern: conga low 3, loop: true }
           - { track: crash, pattern: crash 1, loop: true }
       - name: "subject, both horns"
         clips:
-          - { track: trumpet, pattern: trumpet 2, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 2 }
           - { track: sax, pattern: sax 5, loop: true }
           - { track: guitar, pattern: guitar 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -660,7 +660,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: subject in the bass
         clips:
-          - { track: trumpet, pattern: trumpet 3, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 3 }
           - { track: guitar, pattern: guitar 5, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: kick, pattern: kick 3, loop: true }
@@ -671,7 +671,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: horn riff again
         clips:
-          - { track: trumpet, pattern: trumpet 4, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 4 }
           - { track: sax, pattern: sax 6, loop: true }
           - { track: guitar, pattern: guitar 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
@@ -686,7 +686,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: "subject, higher"
         clips:
-          - { track: trumpet, pattern: trumpet 5, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 5 }
           - { track: sax, pattern: sax 7, loop: true }
           - { track: guitar, pattern: guitar 6, loop: true }
           - { track: bass, pattern: bass 6, loop: true }
@@ -702,7 +702,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: "groove, out"
         clips:
-          - { track: trumpet, pattern: trumpet 1, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 1 }
           - { track: guitar, pattern: guitar 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: organ, pattern: organ 1, loop: true }

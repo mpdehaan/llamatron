@@ -123,7 +123,6 @@ patterns:
 
 songs:
   - name: pattern lists
-    tempo: 120
     scale: E Minor
     genre: Exercise
 

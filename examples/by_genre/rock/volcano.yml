@@ -170,21 +170,21 @@ songs:
     scenes:
       - name: hit
         clips:
-          - { track: kick, pattern: hit kick, repeat: 1 }
+          - { track: kick, pattern: hit kick }
           - { track: crash, pattern: hit crash, loop: true }
           - { track: rhythm, pattern: hit chord, loop: true }
           - { track: bass, pattern: hit bass, loop: true }
       - name: picking
         tempo: 132
         clips:
-          - { track: guitar, pattern: run, repeat: 1 }
+          - { track: guitar, pattern: run }
       - name: bends
         tempo: 80
         clips:
-          - { track: guitar, pattern: bends, repeat: 1 }
+          - { track: guitar, pattern: bends }
       - name: dive
         clips:
-          - { track: guitar, pattern: dive, repeat: 1 }
+          - { track: guitar, pattern: dive }
       - name: tremolo
         tempo: 138
         clips:
@@ -204,10 +204,10 @@ songs:
       - name: picking again
         tempo: 138
         clips:
-          - { track: guitar, pattern: run, repeat: 1 }
+          - { track: guitar, pattern: run }
       - name: last dive
         clips:
-          - { track: guitar, pattern: dive, repeat: 1 }
+          - { track: guitar, pattern: dive }
       - name: last chord
         tempo: 80
         clips:

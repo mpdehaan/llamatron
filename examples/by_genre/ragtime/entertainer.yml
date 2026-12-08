@@ -28,10 +28,6 @@ notes: |
   the eight-bar phrases that line up with the sheet music. The patterns were cut from
   examples/midi/entertainer.mid by the MIDI import, which tests/data/demo_sources/make_demos.py
   runs; running it overwrites changes made by hand, so improve the import instead.
-step_size: 1/16
-default_octave: 5
-default_drum_octave: 3
-octave_labels: live
 real_time: true
 protected: true
 

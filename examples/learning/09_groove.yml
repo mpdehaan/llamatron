@@ -42,8 +42,6 @@ notes: |
   dragged scene has something to drag behind. The grooves section should keep at least one
   groove of the set's own in use. The tune is original, so it can change freely as long as it
   stays a shuffle with off-beat eighths for the swing to move.
-default_octave: 5
-default_drum_octave: 3
 real_time: true
 protected: true
 

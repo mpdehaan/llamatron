@@ -76,7 +76,7 @@ impl Scene {
     }
 
     pub fn to_data(&self) -> Data {
-        let mut pairs = self.settings.written();
+        let mut pairs = self.settings.written_without(&self.names_at_default());
         if let Some(clip_slots) = &self.clip_slots {
             pairs.push((
                 Data::text(OBJECT_SCENE_TRACKS),
@@ -602,6 +602,40 @@ impl Scene {
     }
 }
 
+/// Every field of the scene, in the order the enum lists them.
+const EVERY_FIELD: [SceneField; 30] = [
+    SceneField::Name,
+    SceneField::Section,
+    SceneField::Repeat,
+    SceneField::LaunchTogether,
+    SceneField::Scale,
+    SceneField::Groove,
+    SceneField::Tempo,
+    SceneField::TempoInStart,
+    SceneField::TempoInEnd,
+    SceneField::TempoInOver,
+    SceneField::TempoOutStart,
+    SceneField::TempoOutEnd,
+    SceneField::TempoOutOver,
+    SceneField::Velocity,
+    SceneField::VelocityInStart,
+    SceneField::VelocityInEnd,
+    SceneField::VelocityInOver,
+    SceneField::VelocityOutStart,
+    SceneField::VelocityOutEnd,
+    SceneField::VelocityOutOver,
+    SceneField::DensityStart,
+    SceneField::DensityEnd,
+    SceneField::DensityOver,
+    SceneField::DensityThen,
+    SceneField::ArticulateStart,
+    SceneField::ArticulateEnd,
+    SceneField::ArticulateOver,
+    SceneField::ArticulateThen,
+    SceneField::Chains,
+    SceneField::ResetDraws,
+];
+
 /// Each of a scene's settings, by which a page names it: a typed key, never the setting's name in the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SceneField {
@@ -821,5 +855,21 @@ impl SceneField {
             SceneField::Chains => SceneSetting::CHAINS,
             SceneField::ResetDraws => SceneSetting::RESET_DRAWS,
         }
+    }
+}
+
+impl Scene {
+    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
+    /// its settings alone, whose defaults its children do not change.
+    fn names_at_default(&self) -> Vec<&'static str> {
+        let settings_only = Scene {
+            settings: self.settings.clone(),
+            clip_slots: None,
+        };
+        EVERY_FIELD
+            .iter()
+            .filter(|field| field.value().is_at_default(&settings_only))
+            .map(|field| field.file_name())
+            .collect()
     }
 }

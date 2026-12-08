@@ -166,7 +166,6 @@ patterns:
 
 songs:
   - name: spot_over_there
-    tempo: 120
     scale: A Major
     genre: Rock
 

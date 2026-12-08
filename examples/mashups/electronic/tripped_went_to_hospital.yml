@@ -443,13 +443,13 @@ songs:
     scenes:
       - name: the break
         clips:
-          - { track: kick, pattern: kick 1, repeat: 1 }
+          - { track: kick, pattern: kick 1 }
           - { track: snare, pattern: snare 1, loop: true }
           - { track: hat, pattern: hat 1, loop: true }
           - { track: rim, pattern: rim 1, loop: true }
       - name: bass comes in
         clips:
-          - { track: vibes, pattern: vibes 1, repeat: 1 }
+          - { track: vibes, pattern: vibes 1 }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
           - { track: snare, pattern: snare 2, loop: true }
@@ -458,7 +458,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: the sample
         clips:
-          - { track: trumpet, pattern: trumpet 1, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 1 }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
           - { track: snare, pattern: snare 2, loop: true }
@@ -467,7 +467,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: tune
         clips:
-          - { track: trumpet, pattern: trumpet 2, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 2 }
           - { track: vibes, pattern: vibes 2, loop: true }
           - { track: keys, pattern: keys 1, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -478,7 +478,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: drums and bass
         clips:
-          - { track: bass, pattern: bass 1, repeat: 1 }
+          - { track: bass, pattern: bass 1 }
           - { track: kick, pattern: kick 2, loop: true }
           - { track: snare, pattern: snare 2, loop: true }
           - { track: hat, pattern: hat 1, loop: true }
@@ -486,7 +486,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: second half
         clips:
-          - { track: trumpet, pattern: trumpet 3, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 3 }
           - { track: vibes, pattern: vibes 3, loop: true }
           - { track: keys, pattern: keys 1, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -498,7 +498,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: dub
         clips:
-          - { track: vibes, pattern: vibes 4, repeat: 1 }
+          - { track: vibes, pattern: vibes 4 }
           - { track: keys, pattern: keys 2, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: kick, pattern: kick 4, loop: true }
@@ -506,7 +506,7 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: tune in the bass
         clips:
-          - { track: trumpet, pattern: trumpet 4, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 4 }
           - { track: keys, pattern: keys 1, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: strings, pattern: strings 1, loop: true }
@@ -517,14 +517,14 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: the break again
         clips:
-          - { track: kick, pattern: kick 6, repeat: 1 }
+          - { track: kick, pattern: kick 6 }
           - { track: snare, pattern: snare 5, loop: true }
           - { track: hat, pattern: hat 4, loop: true }
           - { track: rim, pattern: rim 6, loop: true }
           - { track: crash, pattern: crash 4, loop: true }
       - name: last tune
         clips:
-          - { track: trumpet, pattern: trumpet 2, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 2 }
           - { track: vibes, pattern: vibes 5, loop: true }
           - { track: keys, pattern: keys 1, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -536,7 +536,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: "the break, out"
         clips:
-          - { track: kick, pattern: kick 7, repeat: 1 }
+          - { track: kick, pattern: kick 7 }
           - { track: snare, pattern: snare 6, loop: true }
           - { track: hat, pattern: hat 1, loop: true }
           - { track: rim, pattern: rim 2, loop: true }

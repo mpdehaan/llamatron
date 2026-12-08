@@ -621,12 +621,12 @@ songs:
       - name: drums to the graveyard
         tempo: 39
         clips:
-          - { track: kick, pattern: kick 1, repeat: 1 }
+          - { track: kick, pattern: kick 1 }
           - { track: snare, pattern: snare 1, loop: true }
       - name: dirge
         tempo: 39
         clips:
-          - { track: trumpet, pattern: trumpet 1, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 1 }
           - { track: trombone, pattern: trombone 1, loop: true }
           - { track: saxes, pattern: saxes 1, loop: true }
           - { track: sousaphone, pattern: sousaphone 1, loop: true }
@@ -636,7 +636,7 @@ songs:
       - name: "dirge, both horns"
         tempo: 39
         clips:
-          - { track: trumpet, pattern: trumpet 2, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 2 }
           - { track: trombone, pattern: trombone 2, loop: true }
           - { track: saxes, pattern: saxes 2, loop: true }
           - { track: sousaphone, pattern: sousaphone 2, loop: true }
@@ -646,13 +646,13 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: cut loose
         clips:
-          - { track: kick, pattern: kick 4, repeat: 1 }
+          - { track: kick, pattern: kick 4 }
           - { track: snare, pattern: snare 4, loop: true }
           - { track: crash, pattern: crash 2, loop: true }
           - { track: cowbell, pattern: cowbell 1, loop: true }
       - name: second line
         clips:
-          - { track: trumpet, pattern: trumpet 3, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 3 }
           - { track: saxes, pattern: saxes 3, loop: true }
           - { track: sousaphone, pattern: sousaphone 3, loop: true }
           - { track: kick, pattern: kick 5, loop: true }
@@ -662,7 +662,7 @@ songs:
           - { track: tamb, pattern: tamb 1, loop: true }
       - name: the march in the major
         clips:
-          - { track: trumpet, pattern: trumpet 4, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 4 }
           - { track: trombone, pattern: trombone 3, loop: true }
           - { track: saxes, pattern: saxes 4, loop: true }
           - { track: sousaphone, pattern: sousaphone 4, loop: true }
@@ -673,7 +673,7 @@ songs:
           - { track: tamb, pattern: tamb 2, loop: true }
       - name: trumpet shouts
         clips:
-          - { track: trumpet, pattern: trumpet 5, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 5 }
           - { track: saxes, pattern: saxes 3, loop: true }
           - { track: sousaphone, pattern: sousaphone 3, loop: true }
           - { track: kick, pattern: kick 5, loop: true }
@@ -683,7 +683,7 @@ songs:
           - { track: tamb, pattern: tamb 1, loop: true }
       - name: drums and sousaphone
         clips:
-          - { track: trumpet, pattern: trumpet 6, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 6 }
           - { track: sousaphone, pattern: sousaphone 5, loop: true }
           - { track: kick, pattern: kick 7, loop: true }
           - { track: snare, pattern: snare 7, loop: true }
@@ -691,7 +691,7 @@ songs:
           - { track: cowbell, pattern: cowbell 4, loop: true }
       - name: trombone
         clips:
-          - { track: trombone, pattern: trombone 4, repeat: 1 }
+          - { track: trombone, pattern: trombone 4 }
           - { track: saxes, pattern: saxes 3, loop: true }
           - { track: sousaphone, pattern: sousaphone 6, loop: true }
           - { track: kick, pattern: kick 5, loop: true }
@@ -701,7 +701,7 @@ songs:
           - { track: tamb, pattern: tamb 1, loop: true }
       - name: everybody
         clips:
-          - { track: trumpet, pattern: trumpet 7, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 7 }
           - { track: trombone, pattern: trombone 5, loop: true }
           - { track: saxes, pattern: saxes 5, loop: true }
           - { track: sousaphone, pattern: sousaphone 7, loop: true }
@@ -713,13 +713,13 @@ songs:
           - { track: tamb, pattern: tamb 2, loop: true }
       - name: street beat
         clips:
-          - { track: kick, pattern: kick 8, repeat: 1 }
+          - { track: kick, pattern: kick 8 }
           - { track: snare, pattern: snare 8, loop: true }
           - { track: crash, pattern: crash 2, loop: true }
           - { track: cowbell, pattern: cowbell 5, loop: true }
       - name: out chorus
         clips:
-          - { track: trumpet, pattern: trumpet 8, repeat: 1 }
+          - { track: trumpet, pattern: trumpet 8 }
           - { track: trombone, pattern: trombone 6, loop: true }
           - { track: saxes, pattern: saxes 6, loop: true }
           - { track: sousaphone, pattern: sousaphone 8, loop: true }
@@ -730,7 +730,7 @@ songs:
           - { track: tamb, pattern: tamb 1, loop: true }
       - name: ending
         clips:
-          - { track: trombone, pattern: trombone 7, repeat: 1 }
+          - { track: trombone, pattern: trombone 7 }
           - { track: saxes, pattern: saxes 7, loop: true }
           - { track: sousaphone, pattern: sousaphone 9, loop: true }
           - { track: kick, pattern: kick 9, loop: true }

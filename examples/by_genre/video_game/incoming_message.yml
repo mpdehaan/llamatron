@@ -458,7 +458,7 @@ songs:
       - name: to stage_1
         scale: G Minor
         clips:
-          - { track: snare, pattern: fill snare, repeat: 1 }
+          - { track: snare, pattern: fill snare }
           - { track: kick, pattern: fill kick, loop: true }
           - { track: chip, pattern: rise, loop: true }
       - name: "stage_1, the first boss"
@@ -486,7 +486,7 @@ songs:
       - name: to stage_2
         scale: A Minor
         clips:
-          - { track: snare, pattern: fill snare, repeat: 1 }
+          - { track: snare, pattern: fill snare }
           - { track: kick, pattern: fill kick, loop: true }
           - { track: chip, pattern: rise, loop: true }
       - name: "stage_2, the sky fortress"
@@ -513,7 +513,7 @@ songs:
       - name: to stage_3
         scale: C Minor
         clips:
-          - { track: snare, pattern: fill snare, repeat: 1 }
+          - { track: snare, pattern: fill snare }
           - { track: kick, pattern: fill kick, loop: true }
           - { track: chip, pattern: rise, loop: true }
       - name: "stage_3, the machine works"
@@ -541,7 +541,7 @@ songs:
       - name: to stage_4
         scale: D Minor
         clips:
-          - { track: snare, pattern: fill snare, repeat: 1 }
+          - { track: snare, pattern: fill snare }
           - { track: kick, pattern: fill kick, loop: true }
           - { track: chip, pattern: rise, loop: true }
       - name: "stage_4, the bubble lake"
@@ -568,7 +568,7 @@ songs:
       - name: to stage_5
         scale: F# Minor
         clips:
-          - { track: snare, pattern: fill snare, repeat: 1 }
+          - { track: snare, pattern: fill snare }
           - { track: kick, pattern: fill kick, loop: true }
           - { track: chip, pattern: rise, loop: true }
       - name: "stage_5, the forest of wires"
@@ -596,7 +596,7 @@ songs:
       - name: to stage_6
         scale: B Minor
         clips:
-          - { track: snare, pattern: fill snare, repeat: 1 }
+          - { track: snare, pattern: fill snare }
           - { track: kick, pattern: fill kick, loop: true }
           - { track: chip, pattern: rise, loop: true }
       - name: "stage_6, the frozen gate"
@@ -623,7 +623,7 @@ songs:
       - name: to stage_7
         scale: F Minor
         clips:
-          - { track: snare, pattern: fill snare, repeat: 1 }
+          - { track: snare, pattern: fill snare }
           - { track: kick, pattern: fill kick, loop: true }
           - { track: chip, pattern: rise, loop: true }
       - name: "stage_7, the deep vault"
@@ -651,7 +651,7 @@ songs:
       - name: to stage_8
         scale: C# Minor
         clips:
-          - { track: snare, pattern: fill snare, repeat: 1 }
+          - { track: snare, pattern: fill snare }
           - { track: kick, pattern: fill kick, loop: true }
           - { track: chip, pattern: rise, loop: true }
       - name: "stage_8, the last climb"
@@ -678,7 +678,7 @@ songs:
       - name: to stage_9
         scale: E Minor
         clips:
-          - { track: snare, pattern: fill snare, repeat: 1 }
+          - { track: snare, pattern: fill snare }
           - { track: kick, pattern: fill kick, loop: true }
           - { track: chip, pattern: rise, loop: true }
       - name: "stage_9, dawn again"

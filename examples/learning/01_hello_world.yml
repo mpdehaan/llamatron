@@ -37,7 +37,6 @@ patterns:
 
 songs:
   - name: hello_world
-    tempo: 120
     scale: C Major
     genre: Exercise
 

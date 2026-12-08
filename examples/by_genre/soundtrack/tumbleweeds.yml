@@ -183,7 +183,7 @@ songs:
     scenes:
       - name: bell
         clips:
-          - { track: bell, pattern: bell, repeat: 1 }
+          - { track: bell, pattern: bell }
           - { track: toms, pattern: gallop soft, loop: true }
       - name: call
         clips:
@@ -242,6 +242,6 @@ songs:
           - { track: voices, pattern: answer, loop: true }
       - name: ending
         clips:
-          - { track: bell, pattern: bell, repeat: 1 }
+          - { track: bell, pattern: bell }
           - { track: toms, pattern: gallop soft, loop: true }
           - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }

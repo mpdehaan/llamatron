@@ -237,4 +237,4 @@ songs:
         tempo: 47
         clips:
           - { track: basses, pattern: cell slow, loop: true }
-          - { track: cymbal, pattern: cymbal, repeat: 1 }
+          - { track: cymbal, pattern: cymbal }

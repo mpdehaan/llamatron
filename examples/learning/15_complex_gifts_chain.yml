@@ -19,12 +19,7 @@ notes: |
   Keep it to one track, with chains doing the work, a plain workout of the feature rather
   than a song that leaves the tune. Morphing and directions have their own demos, so they
   don't belong here.
-step_size: 1/16
-default_octave: 5
-default_drum_octave: 3
-octave_labels: live
 real_time: true
-protected: false
 
 scales:
   - { name: A Major, root: A, type: major }
@@ -68,7 +63,6 @@ generators:
 
 songs:
   - name: complex_gifts_chain
-    tempo: 120
     scale: A Major
     genre: Folk
 

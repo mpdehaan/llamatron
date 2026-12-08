@@ -584,14 +584,14 @@ songs:
     scenes:
       - name: tom-toms
         clips:
-          - { track: kick, pattern: kick 1, repeat: 1 }
+          - { track: kick, pattern: kick 1 }
           - { track: snare, pattern: snare 1, loop: true }
           - { track: crash, pattern: crash 1, loop: true }
           - { track: tom low, pattern: tom low 1, loop: true }
           - { track: tom high, pattern: tom high 1, loop: true }
       - name: riff
         clips:
-          - { track: lead, pattern: lead 1, repeat: 1 }
+          - { track: lead, pattern: lead 1 }
           - { track: rhythm, pattern: rhythm 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
@@ -600,7 +600,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: theme
         clips:
-          - { track: lead, pattern: lead 2, repeat: 1 }
+          - { track: lead, pattern: lead 2 }
           - { track: rhythm, pattern: rhythm 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
@@ -609,7 +609,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: middle theme
         clips:
-          - { track: lead, pattern: lead 3, repeat: 1 }
+          - { track: lead, pattern: lead 3 }
           - { track: sax, pattern: sax 1, loop: true }
           - { track: rhythm, pattern: rhythm 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -619,7 +619,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: "riff, saxophone"
         clips:
-          - { track: sax, pattern: sax 2, repeat: 1 }
+          - { track: sax, pattern: sax 2 }
           - { track: rhythm, pattern: rhythm 4, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
@@ -628,7 +628,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: "theme, both"
         clips:
-          - { track: lead, pattern: lead 2, repeat: 1 }
+          - { track: lead, pattern: lead 2 }
           - { track: sax, pattern: sax 3, loop: true }
           - { track: rhythm, pattern: rhythm 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -638,14 +638,14 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: drums
         clips:
-          - { track: kick, pattern: kick 1, repeat: 1 }
+          - { track: kick, pattern: kick 1 }
           - { track: snare, pattern: snare 4, loop: true }
           - { track: crash, pattern: crash 1, loop: true }
           - { track: tom low, pattern: tom low 2, loop: true }
           - { track: tom high, pattern: tom high 2, loop: true }
       - name: half time
         clips:
-          - { track: lead, pattern: lead 4, repeat: 1 }
+          - { track: lead, pattern: lead 4 }
           - { track: rhythm, pattern: rhythm 5, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: kick, pattern: kick 3, loop: true }
@@ -654,7 +654,7 @@ songs:
           - { track: tom low, pattern: tom low 3, loop: true }
       - name: quiet
         clips:
-          - { track: lead, pattern: lead 2, repeat: 1 }
+          - { track: lead, pattern: lead 2 }
           - { track: bass, pattern: bass 6, loop: true }
           - { track: organ, pattern: organ 1, loop: true }
           - { track: kick, pattern: kick 4, loop: true }
@@ -663,7 +663,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: build
         clips:
-          - { track: sax, pattern: sax 4, repeat: 1 }
+          - { track: sax, pattern: sax 4 }
           - { track: rhythm, pattern: rhythm 6, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 5, loop: true }
@@ -671,7 +671,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: solo
         clips:
-          - { track: lead, pattern: lead 5, repeat: 1 }
+          - { track: lead, pattern: lead 5 }
           - { track: rhythm, pattern: rhythm 7, loop: true }
           - { track: bass, pattern: bass 7, loop: true }
           - { track: kick, pattern: kick 6, loop: true }
@@ -680,7 +680,7 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: "theme, higher"
         clips:
-          - { track: lead, pattern: lead 6, repeat: 1 }
+          - { track: lead, pattern: lead 6 }
           - { track: sax, pattern: sax 5, loop: true }
           - { track: rhythm, pattern: rhythm 8, loop: true }
           - { track: bass, pattern: bass 8, loop: true }
@@ -690,7 +690,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: "middle theme, higher"
         clips:
-          - { track: lead, pattern: lead 7, repeat: 1 }
+          - { track: lead, pattern: lead 7 }
           - { track: sax, pattern: sax 6, loop: true }
           - { track: rhythm, pattern: rhythm 9, loop: true }
           - { track: bass, pattern: bass 9, loop: true }
@@ -700,7 +700,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: riff once more
         clips:
-          - { track: lead, pattern: lead 1, repeat: 1 }
+          - { track: lead, pattern: lead 1 }
           - { track: rhythm, pattern: rhythm 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
@@ -709,7 +709,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: last theme
         clips:
-          - { track: lead, pattern: lead 2, repeat: 1 }
+          - { track: lead, pattern: lead 2 }
           - { track: sax, pattern: sax 3, loop: true }
           - { track: rhythm, pattern: rhythm 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -720,7 +720,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: ending
         clips:
-          - { track: sax, pattern: sax 4, repeat: 1 }
+          - { track: sax, pattern: sax 4 }
           - { track: rhythm, pattern: rhythm 6, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 1, loop: true }

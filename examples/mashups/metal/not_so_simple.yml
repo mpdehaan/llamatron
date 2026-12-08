@@ -791,10 +791,10 @@ songs:
     scenes:
       - name: simple
         clips:
-          - { track: clean, pattern: clean 1, repeat: 1 }
+          - { track: clean, pattern: clean 1 }
       - name: second strain
         clips:
-          - { track: clean, pattern: clean 2, repeat: 1 }
+          - { track: clean, pattern: clean 2 }
           - { track: piano, pattern: piano 1, loop: true }
           - { track: strings, pattern: strings 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
@@ -807,7 +807,7 @@ songs:
       - name: the riff
         tempo: 138
         clips:
-          - { track: lead, pattern: lead 1, repeat: 1 }
+          - { track: lead, pattern: lead 1 }
           - { track: keys, pattern: keys 1, loop: true }
           - { track: rhythm, pattern: rhythm 1, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -820,7 +820,7 @@ songs:
       - name: the tune over the riff
         tempo: 138
         clips:
-          - { track: lead, pattern: lead 2, repeat: 1 }
+          - { track: lead, pattern: lead 2 }
           - { track: keys, pattern: keys 2, loop: true }
           - { track: rhythm, pattern: rhythm 1, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -833,7 +833,7 @@ songs:
       - name: twice as fast
         tempo: 150
         clips:
-          - { track: lead, pattern: lead 3, repeat: 1 }
+          - { track: lead, pattern: lead 3 }
           - { track: keys, pattern: lead 3, loop: true }
           - { track: rhythm, pattern: rhythm 2, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -846,7 +846,7 @@ songs:
       - name: "guitar solo, keys solo"
         tempo: 150
         clips:
-          - { track: lead, pattern: lead 4, repeat: 1 }
+          - { track: lead, pattern: lead 4 }
           - { track: keys, pattern: keys 3, loop: true }
           - { track: rhythm, pattern: rhythm 3, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
@@ -859,7 +859,7 @@ songs:
       - name: trading
         tempo: 150
         clips:
-          - { track: lead, pattern: lead 5, repeat: 1 }
+          - { track: lead, pattern: lead 5 }
           - { track: keys, pattern: keys 4, loop: true }
           - { track: rhythm, pattern: rhythm 3, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
@@ -872,7 +872,7 @@ songs:
       - name: breakdown
         tempo: 150
         clips:
-          - { track: keys, pattern: keys 5, repeat: 1 }
+          - { track: keys, pattern: keys 5 }
           - { track: rhythm, pattern: rhythm 4, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: kick, pattern: kick 6, loop: true }
@@ -884,7 +884,7 @@ songs:
       - name: drums
         tempo: 150
         clips:
-          - { track: kick, pattern: kick 7, repeat: 1 }
+          - { track: kick, pattern: kick 7 }
           - { track: snare, pattern: snare 7, loop: true }
           - { track: ride, pattern: ride 4, loop: true }
           - { track: toms, pattern: toms 5, loop: true }
@@ -893,7 +893,7 @@ songs:
       - name: in a new key
         tempo: 150
         clips:
-          - { track: lead, pattern: lead 6, repeat: 1 }
+          - { track: lead, pattern: lead 6 }
           - { track: keys, pattern: keys 6, loop: true }
           - { track: rhythm, pattern: rhythm 5, loop: true }
           - { track: bass, pattern: bass 6, loop: true }
@@ -906,7 +906,7 @@ songs:
       - name: unison
         tempo: 150
         clips:
-          - { track: lead, pattern: lead 7, repeat: 1 }
+          - { track: lead, pattern: lead 7 }
           - { track: keys, pattern: keys 7, loop: true }
           - { track: rhythm, pattern: rhythm 6, loop: true }
           - { track: bass, pattern: bass 7, loop: true }
@@ -916,7 +916,7 @@ songs:
       - name: grand
         tempo: 112
         clips:
-          - { track: lead, pattern: lead 8, repeat: 1 }
+          - { track: lead, pattern: lead 8 }
           - { track: keys, pattern: keys 8, loop: true }
           - { track: rhythm, pattern: rhythm 7, loop: true }
           - { track: strings, pattern: strings 2, loop: true }
@@ -930,7 +930,7 @@ songs:
       - name: runs over the tune
         tempo: 138
         clips:
-          - { track: lead, pattern: lead 9, repeat: 1 }
+          - { track: lead, pattern: lead 9 }
           - { track: keys, pattern: keys 9, loop: true }
           - { track: rhythm, pattern: rhythm 8, loop: true }
           - { track: bass, pattern: bass 9, loop: true }
@@ -942,5 +942,5 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: simple again
         clips:
-          - { track: clean, pattern: clean 3, repeat: 1 }
+          - { track: clean, pattern: clean 3 }
           - { track: piano, pattern: piano 2, loop: true }

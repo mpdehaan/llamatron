@@ -4,7 +4,6 @@
 //! A generator's setting that a page shows as one field, named for what it is: its value through the generator's own
 //! getters and setters, and its description in the generator's table.
 
-use llamatron_description::plain::Plain;
 use llamatron_description::value::Value;
 use llamatron_names::file_format::{
     AccompanimentSetting, ClipSlotSetting, MatrixSetting, PartSetting, RampPart, Row,
@@ -251,19 +250,7 @@ impl GeneratorField {
     /// Whether a generator writes the field at the value it plays with the field left out, so that the file need not
     /// write it.
     pub(super) fn is_at_default(self, settings: &GeneratorSettings) -> bool {
-        if !self.is_of(settings.table()) {
-            return false;
-        }
-        let value = self.value();
-        let own = value.own(settings);
-        if own == Plain::Nothing {
-            return false;
-        }
-        let mut left_out = settings.clone();
-        if value.store(&mut left_out, &Plain::Nothing).is_err() {
-            return false;
-        }
-        value.played(&left_out) == own
+        self.is_of(settings.table()) && self.value().is_at_default(settings)
     }
 
     /// Whether the field is one of the generator kind's whose table this is.

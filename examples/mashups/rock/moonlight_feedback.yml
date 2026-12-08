@@ -404,11 +404,11 @@ songs:
     scenes:
       - name: wall
         clips:
-          - { track: wall, pattern: wall 1, repeat: 1 }
+          - { track: wall, pattern: wall 1 }
           - { track: bass, pattern: bass 1, loop: true }
       - name: drums arrive
         clips:
-          - { track: guitar, pattern: guitar 1, repeat: 1 }
+          - { track: guitar, pattern: guitar 1 }
           - { track: wall, pattern: wall 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
@@ -417,7 +417,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: "tune, buried"
         clips:
-          - { track: voice, pattern: voice 1, repeat: 1 }
+          - { track: voice, pattern: voice 1 }
           - { track: wall, pattern: wall 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
           - { track: pad, pattern: pad 1, loop: true }
@@ -427,7 +427,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: the chords carry
         clips:
-          - { track: guitar, pattern: guitar 2, repeat: 1 }
+          - { track: guitar, pattern: guitar 2 }
           - { track: wall, pattern: wall 4, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: pad, pattern: pad 2, loop: true }
@@ -437,7 +437,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: "tune, second part"
         clips:
-          - { track: guitar, pattern: guitar 3, repeat: 1 }
+          - { track: guitar, pattern: guitar 3 }
           - { track: wall, pattern: wall 5, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
@@ -446,12 +446,12 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: drop
         clips:
-          - { track: guitar, pattern: guitar 4, repeat: 1 }
+          - { track: guitar, pattern: guitar 4 }
           - { track: bass, pattern: bass 6, loop: true }
           - { track: pad, pattern: pad 3, loop: true }
       - name: the wall returns
         clips:
-          - { track: voice, pattern: voice 2, repeat: 1 }
+          - { track: voice, pattern: voice 2 }
           - { track: guitar, pattern: guitar 5, loop: true }
           - { track: wall, pattern: wall 6, loop: true }
           - { track: bass, pattern: bass 7, loop: true }
@@ -462,7 +462,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: "second part, louder"
         clips:
-          - { track: voice, pattern: voice 3, repeat: 1 }
+          - { track: voice, pattern: voice 3 }
           - { track: guitar, pattern: guitar 3, loop: true }
           - { track: wall, pattern: wall 7, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
@@ -473,7 +473,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: feedback
         clips:
-          - { track: guitar, pattern: guitar 6, repeat: 1 }
+          - { track: guitar, pattern: guitar 6 }
           - { track: wall, pattern: wall 8, loop: true }
           - { track: bass, pattern: bass 8, loop: true }
           - { track: hat, pattern: hat 3, loop: true }

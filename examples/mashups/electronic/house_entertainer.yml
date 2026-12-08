@@ -399,18 +399,18 @@ songs:
     scenes:
       - name: kick
         clips:
-          - { track: kick, pattern: kick 1, repeat: 1 }
+          - { track: kick, pattern: kick 1 }
           - { track: shaker, pattern: shaker 1, loop: true }
       - name: hats and bass
         clips:
-          - { track: bass, pattern: bass 1, repeat: 1 }
+          - { track: bass, pattern: bass 1 }
           - { track: kick, pattern: kick 1, loop: true }
           - { track: open, pattern: open 1, loop: true }
           - { track: shaker, pattern: shaker 1, loop: true }
           - { track: crash, pattern: crash 1, loop: true }
       - name: piano chords
         clips:
-          - { track: organ, pattern: organ 1, repeat: 1 }
+          - { track: organ, pattern: organ 1 }
           - { track: chords, pattern: chords 1, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
@@ -421,7 +421,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: rag
         clips:
-          - { track: piano, pattern: piano 1, repeat: 1 }
+          - { track: piano, pattern: piano 1 }
           - { track: chords, pattern: chords 2, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
           - { track: kick, pattern: kick 3, loop: true }
@@ -432,7 +432,7 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: organ
         clips:
-          - { track: organ, pattern: organ 2, repeat: 1 }
+          - { track: organ, pattern: organ 2 }
           - { track: chords, pattern: chords 1, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
@@ -443,17 +443,17 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: breakdown
         clips:
-          - { track: piano, pattern: piano 2, repeat: 1 }
+          - { track: piano, pattern: piano 2 }
           - { track: strings, pattern: strings 1, loop: true }
       - name: roll
         clips:
-          - { track: chords, pattern: chords 3, repeat: 1 }
+          - { track: chords, pattern: chords 3 }
           - { track: kick, pattern: kick 1, loop: true }
           - { track: snare, pattern: snare 3, loop: true }
           - { track: crash, pattern: crash 1, loop: true }
       - name: drop
         clips:
-          - { track: piano, pattern: piano 3, repeat: 1 }
+          - { track: piano, pattern: piano 3 }
           - { track: organ, pattern: organ 3, loop: true }
           - { track: chords, pattern: chords 4, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
@@ -465,7 +465,7 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: piano chords again
         clips:
-          - { track: piano, pattern: piano 4, repeat: 1 }
+          - { track: piano, pattern: piano 4 }
           - { track: chords, pattern: chords 1, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
@@ -476,7 +476,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: "rag, higher"
         clips:
-          - { track: piano, pattern: piano 5, repeat: 1 }
+          - { track: piano, pattern: piano 5 }
           - { track: organ, pattern: organ 4, loop: true }
           - { track: chords, pattern: chords 5, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
@@ -489,7 +489,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: "bass and drums, out"
         clips:
-          - { track: bass, pattern: bass 2, repeat: 1 }
+          - { track: bass, pattern: bass 2 }
           - { track: kick, pattern: kick 2, loop: true }
           - { track: open, pattern: open 2, loop: true }
           - { track: shaker, pattern: shaker 2, loop: true }

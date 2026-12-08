@@ -20,8 +20,6 @@ notes: |
   Keep it to patterns, tracks and scenes, with no chains, grabs or ratchets. Pattern names
   say what each part does. It was meant to be Ravel's Bolero, but no transcription of its
   melody could be checked, so it's the Canon instead until one can.
-default_octave: 5
-default_drum_octave: 3
 real_time: true
 protected: true
 

@@ -252,7 +252,7 @@ songs:
     scenes:
       - name: fanfare
         clips:
-          - { track: lead, pattern: fanfare, repeat: 1 }
+          - { track: lead, pattern: fanfare }
           - { track: harmony, pattern: fanfare low, loop: true }
           - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], accidentals: [~, b, b, ~] } } }
           - { track: bass, pattern: low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], accidentals: [~, b, b, ~] } } }
@@ -293,7 +293,7 @@ songs:
       - name: down the stairs
         scale: D Minor
         clips:
-          - { track: lead, pattern: stairs, repeat: 1 }
+          - { track: lead, pattern: stairs }
       - name: dungeon
         scale: D Minor
         tempo: 86
@@ -321,7 +321,7 @@ songs:
       - name: up the stairs
         tempo: 86
         clips:
-          - { track: lead, pattern: climb, repeat: 1 }
+          - { track: lead, pattern: climb }
       - name: daylight
         clips:
           - { track: kick, pattern: kick, repeat: 8 }
@@ -351,7 +351,7 @@ songs:
           - { track: crash, pattern: crash, loop: true }
       - name: ending
         clips:
-          - { track: lead, pattern: last, repeat: 1 }
+          - { track: lead, pattern: last }
           - { track: bass, pattern: last bass, loop: true }
           - { track: crash, pattern: crash, loop: true }
           - { track: kick, pattern: kick, loop: true }

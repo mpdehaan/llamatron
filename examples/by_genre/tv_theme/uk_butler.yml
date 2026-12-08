@@ -135,7 +135,6 @@ patterns:
 
 songs:
   - name: uk_butler
-    tempo: 120
     scale: D Major
     groove: 8th swing 66
     genre: TV Theme

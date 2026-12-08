@@ -643,11 +643,11 @@ songs:
     scenes:
       - name: arpeggios
         clips:
-          - { track: organ, pattern: organ 1, repeat: 1 }
+          - { track: organ, pattern: organ 1 }
           - { track: choir, pattern: choir 1, loop: true }
       - name: riff
         clips:
-          - { track: guitar, pattern: guitar 1, repeat: 1 }
+          - { track: guitar, pattern: guitar 1 }
           - { track: bells, pattern: bells 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
@@ -658,7 +658,7 @@ songs:
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: theme
         clips:
-          - { track: organ, pattern: organ 2, repeat: 1 }
+          - { track: organ, pattern: organ 2 }
           - { track: bells, pattern: bells 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 1, loop: true }
@@ -669,7 +669,7 @@ songs:
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: in sevens
         clips:
-          - { track: guitar, pattern: guitar 2, repeat: 1 }
+          - { track: guitar, pattern: guitar 2 }
           - { track: bells, pattern: bells 1, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
           - { track: kick, pattern: kick 2, loop: true }
@@ -680,7 +680,7 @@ songs:
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: second theme
         clips:
-          - { track: organ, pattern: organ 3, repeat: 1 }
+          - { track: organ, pattern: organ 3 }
           - { track: guitar, pattern: guitar 3, loop: true }
           - { track: bells, pattern: bells 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -692,7 +692,7 @@ songs:
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: organ
         clips:
-          - { track: organ, pattern: organ 4, repeat: 1 }
+          - { track: organ, pattern: organ 4 }
           - { track: bells, pattern: bells 3, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: kick, pattern: kick 3, loop: true }
@@ -701,14 +701,14 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: drums answer
         clips:
-          - { track: kick, pattern: kick 4, repeat: 1 }
+          - { track: kick, pattern: kick 4 }
           - { track: snare, pattern: snare 4, loop: true }
           - { track: crash, pattern: crash 2, loop: true }
           - { track: tom high, pattern: tom high 2, loop: true }
           - { track: tom low, pattern: tom low 2, loop: true }
       - name: organ again
         clips:
-          - { track: organ, pattern: organ 5, repeat: 1 }
+          - { track: organ, pattern: organ 5 }
           - { track: bells, pattern: bells 3, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: kick, pattern: kick 3, loop: true }
@@ -717,18 +717,18 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: drums again
         clips:
-          - { track: kick, pattern: kick 4, repeat: 1 }
+          - { track: kick, pattern: kick 4 }
           - { track: snare, pattern: snare 4, loop: true }
           - { track: crash, pattern: crash 2, loop: true }
           - { track: tom high, pattern: tom high 2, loop: true }
           - { track: tom low, pattern: tom low 2, loop: true }
       - name: music box
         clips:
-          - { track: organ, pattern: organ 6, repeat: 1 }
+          - { track: organ, pattern: organ 6 }
           - { track: bells, pattern: bells 2, loop: true }
       - name: build
         clips:
-          - { track: guitar, pattern: guitar 4, repeat: 1 }
+          - { track: guitar, pattern: guitar 4 }
           - { track: bells, pattern: bells 4, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
           - { track: kick, pattern: kick 5, loop: true }
@@ -738,7 +738,7 @@ songs:
           - { track: tom low, pattern: tom low 3, loop: true }
       - name: "solo, in sevens"
         clips:
-          - { track: organ, pattern: organ 7, repeat: 1 }
+          - { track: organ, pattern: organ 7 }
           - { track: bells, pattern: bells 5, loop: true }
           - { track: bass, pattern: bass 6, loop: true }
           - { track: kick, pattern: kick 6, loop: true }
@@ -749,7 +749,7 @@ songs:
           - { track: tom low, pattern: tom low 4, loop: true }
       - name: "theme, higher"
         clips:
-          - { track: organ, pattern: organ 8, repeat: 1 }
+          - { track: organ, pattern: organ 8 }
           - { track: guitar, pattern: guitar 5, loop: true }
           - { track: bells, pattern: bells 6, loop: true }
           - { track: bass, pattern: bass 7, loop: true }
@@ -762,7 +762,7 @@ songs:
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: "second theme, higher"
         clips:
-          - { track: organ, pattern: organ 9, repeat: 1 }
+          - { track: organ, pattern: organ 9 }
           - { track: guitar, pattern: guitar 6, loop: true }
           - { track: bells, pattern: bells 6, loop: true }
           - { track: bass, pattern: bass 7, loop: true }
@@ -774,7 +774,7 @@ songs:
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: finale
         clips:
-          - { track: organ, pattern: organ 2, repeat: 1 }
+          - { track: organ, pattern: organ 2 }
           - { track: guitar, pattern: guitar 7, loop: true }
           - { track: bells, pattern: bells 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
@@ -787,7 +787,7 @@ songs:
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: ending
         clips:
-          - { track: organ, pattern: organ 10, repeat: 1 }
+          - { track: organ, pattern: organ 10 }
           - { track: guitar, pattern: guitar 8, loop: true }
           - { track: bells, pattern: bells 7, loop: true }
           - { track: bass, pattern: bass 8, loop: true }

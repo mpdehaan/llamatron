@@ -581,17 +581,17 @@ songs:
     scenes:
       - name: dawn
         clips:
-          - { track: flute, pattern: flute 1, repeat: 1 }
+          - { track: flute, pattern: flute 1 }
           - { track: pad, pattern: pad 1, loop: true }
       - name: the break arrives
         clips:
-          - { track: kick, pattern: kick 1, repeat: 1 }
+          - { track: kick, pattern: kick 1 }
           - { track: snare, pattern: snare 1, loop: true }
           - { track: hat, pattern: hat 1, loop: true }
           - { track: open, pattern: open 1, loop: true }
       - name: drop
         clips:
-          - { track: flute, pattern: flute 2, repeat: 1 }
+          - { track: flute, pattern: flute 2 }
           - { track: piano, pattern: piano 1, loop: true }
           - { track: stabs, pattern: stabs 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
@@ -602,13 +602,13 @@ songs:
           - { track: open, pattern: open 2, loop: true }
       - name: "break, re-cut"
         clips:
-          - { track: kick, pattern: kick 3, repeat: 1 }
+          - { track: kick, pattern: kick 3 }
           - { track: snare, pattern: snare 3, loop: true }
           - { track: ride, pattern: ride 1, loop: true }
           - { track: crash, pattern: crash 2, loop: true }
       - name: bass and breaks
         clips:
-          - { track: piano, pattern: piano 2, repeat: 1 }
+          - { track: piano, pattern: piano 2 }
           - { track: stabs, pattern: stabs 2, loop: true }
           - { track: bass, pattern: bass 2, loop: true }
           - { track: kick, pattern: kick 4, loop: true }
@@ -619,7 +619,7 @@ songs:
           - { track: open, pattern: open 3, loop: true }
       - name: the tune a third higher
         clips:
-          - { track: flute, pattern: flute 3, repeat: 1 }
+          - { track: flute, pattern: flute 3 }
           - { track: piano, pattern: piano 3, loop: true }
           - { track: stabs, pattern: stabs 3, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
@@ -631,17 +631,17 @@ songs:
           - { track: open, pattern: open 2, loop: true }
       - name: breakdown
         clips:
-          - { track: piano, pattern: piano 4, repeat: 1 }
+          - { track: piano, pattern: piano 4 }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: pad, pattern: pad 1, loop: true }
       - name: snare roll
         clips:
-          - { track: kick, pattern: kick 5, repeat: 1 }
+          - { track: kick, pattern: kick 5 }
           - { track: snare, pattern: snare 5, loop: true }
           - { track: crash, pattern: crash 2, loop: true }
       - name: second drop
         clips:
-          - { track: flute, pattern: flute 2, repeat: 1 }
+          - { track: flute, pattern: flute 2 }
           - { track: piano, pattern: piano 1, loop: true }
           - { track: stabs, pattern: stabs 1, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
@@ -653,7 +653,7 @@ songs:
           - { track: open, pattern: open 2, loop: true }
       - name: chopped
         clips:
-          - { track: piano, pattern: piano 5, repeat: 1 }
+          - { track: piano, pattern: piano 5 }
           - { track: stabs, pattern: stabs 2, loop: true }
           - { track: bass, pattern: bass 6, loop: true }
           - { track: kick, pattern: kick 7, loop: true }
@@ -662,7 +662,7 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: higher
         clips:
-          - { track: flute, pattern: flute 4, repeat: 1 }
+          - { track: flute, pattern: flute 4 }
           - { track: piano, pattern: piano 6, loop: true }
           - { track: stabs, pattern: stabs 4, loop: true }
           - { track: bass, pattern: bass 7, loop: true }
@@ -674,7 +674,7 @@ songs:
           - { track: open, pattern: open 2, loop: true }
       - name: drums alone
         clips:
-          - { track: kick, pattern: kick 8, repeat: 1 }
+          - { track: kick, pattern: kick 8 }
           - { track: snare, pattern: snare 8, loop: true }
           - { track: hat, pattern: hat 5, loop: true }
           - { track: ride, pattern: ride 5, loop: true }
@@ -682,7 +682,7 @@ songs:
           - { track: open, pattern: open 1, loop: true }
       - name: last drop
         clips:
-          - { track: flute, pattern: flute 1, repeat: 1 }
+          - { track: flute, pattern: flute 1 }
           - { track: piano, pattern: piano 4, loop: true }
           - { track: stabs, pattern: stabs 5, loop: true }
           - { track: bass, pattern: bass 8, loop: true }
@@ -694,7 +694,7 @@ songs:
           - { track: open, pattern: open 3, loop: true }
       - name: sunrise
         clips:
-          - { track: flute, pattern: flute 1, repeat: 1 }
+          - { track: flute, pattern: flute 1 }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: pad, pattern: pad 1, loop: true }
           - { track: hat, pattern: hat 6, loop: true }

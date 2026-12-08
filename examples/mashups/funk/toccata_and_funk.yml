@@ -1395,18 +1395,18 @@ songs:
       - name: toccata
         tempo: 80
         clips:
-          - { track: organ, pattern: organ 1, repeat: 1 }
+          - { track: organ, pattern: organ 1 }
           - { track: organ low, pattern: organ low 1, loop: true }
       - name: count in
         clips:
-          - { track: kick, pattern: kick 1, repeat: 1 }
+          - { track: kick, pattern: kick 1 }
           - { track: snare, pattern: snare 1, loop: true }
           - { track: hats, pattern: hats 1, loop: true }
           - { track: toms, pattern: toms 1, loop: true }
           - { track: tom low, pattern: tom low 1, loop: true }
       - name: groove
         clips:
-          - { track: bass, pattern: bass 1, repeat: 1 }
+          - { track: bass, pattern: bass 1 }
           - { track: kick, pattern: kick 2, loop: true }
           - { track: snare, pattern: snare 2, loop: true }
           - { track: rim, pattern: rim 1, loop: true }
@@ -1416,7 +1416,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: groove and clavinet
         clips:
-          - { track: clav, pattern: clav 1, repeat: 1 }
+          - { track: clav, pattern: clav 1 }
           - { track: clav 2, pattern: clav 2 1, loop: true }
           - { track: bass, pattern: bass 1, loop: true }
           - { track: kick, pattern: kick 3, loop: true }
@@ -1428,7 +1428,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: flourishes
         clips:
-          - { track: lead, pattern: lead 1, repeat: 1 }
+          - { track: lead, pattern: lead 1 }
           - { track: clav, pattern: clav 1, loop: true }
           - { track: clav 2, pattern: clav 2 1, loop: true }
           - { track: organ, pattern: organ 3, loop: true }
@@ -1443,7 +1443,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: the chord
         clips:
-          - { track: lead, pattern: lead 2, repeat: 1 }
+          - { track: lead, pattern: lead 2 }
           - { track: lead 2, pattern: lead 2 1, loop: true }
           - { track: clav, pattern: clav 3, loop: true }
           - { track: clav 2, pattern: clav 2 2, loop: true }
@@ -1459,7 +1459,7 @@ songs:
           - { track: crash, pattern: crash 2, loop: true }
       - name: subject and answer
         clips:
-          - { track: lead, pattern: lead 4, repeat: 1 }
+          - { track: lead, pattern: lead 4 }
           - { track: clav, pattern: clav 5, loop: true }
           - { track: bass, pattern: bass 3, loop: true }
           - { track: kick, pattern: kick 5, loop: true }
@@ -1472,7 +1472,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: episode
         clips:
-          - { track: lead, pattern: lead 5, repeat: 1 }
+          - { track: lead, pattern: lead 5 }
           - { track: clav, pattern: clav 6, loop: true }
           - { track: bass, pattern: bass 4, loop: true }
           - { track: kick, pattern: kick 3, loop: true }
@@ -1484,7 +1484,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: third entry
         clips:
-          - { track: lead, pattern: lead 6, repeat: 1 }
+          - { track: lead, pattern: lead 6 }
           - { track: clav, pattern: clav 7, loop: true }
           - { track: clav 2, pattern: clav 2 3, loop: true }
           - { track: bass, pattern: bass 5, loop: true }
@@ -1495,7 +1495,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: sequence
         clips:
-          - { track: lead, pattern: lead 7, repeat: 1 }
+          - { track: lead, pattern: lead 7 }
           - { track: clav, pattern: clav 9, loop: true }
           - { track: clav 2, pattern: clav 2 4, loop: true }
           - { track: bass, pattern: bass 6, loop: true }
@@ -1508,7 +1508,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: counterpoint
         clips:
-          - { track: lead, pattern: lead 8, repeat: 1 }
+          - { track: lead, pattern: lead 8 }
           - { track: lead 2, pattern: lead 2 2, loop: true }
           - { track: clav, pattern: clav 11, loop: true }
           - { track: clav 2, pattern: clav 2 5, loop: true }
@@ -1522,7 +1522,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: pedal entry
         clips:
-          - { track: lead, pattern: lead 10, repeat: 1 }
+          - { track: lead, pattern: lead 10 }
           - { track: lead 2, pattern: lead 2 3, loop: true }
           - { track: clav, pattern: clav 13, loop: true }
           - { track: bass, pattern: bass 8, loop: true }
@@ -1533,7 +1533,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: cadence in F
         clips:
-          - { track: lead, pattern: lead 12, repeat: 1 }
+          - { track: lead, pattern: lead 12 }
           - { track: lead 2, pattern: lead 2 4, loop: true }
           - { track: clav, pattern: clav 14, loop: true }
           - { track: bass, pattern: bass 9, loop: true }
@@ -1544,14 +1544,14 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: give the drummer some
         clips:
-          - { track: kick, pattern: kick 8, repeat: 1 }
+          - { track: kick, pattern: kick 8 }
           - { track: snare, pattern: snare 8, loop: true }
           - { track: hats, pattern: hats 8, loop: true }
           - { track: open, pattern: open 6, loop: true }
           - { track: crash, pattern: crash 4, loop: true }
       - name: bass and clavinet
         clips:
-          - { track: clav, pattern: clav 15, repeat: 1 }
+          - { track: clav, pattern: clav 15 }
           - { track: clav 2, pattern: clav 2 6, loop: true }
           - { track: bass, pattern: bass 10, loop: true }
           - { track: kick, pattern: kick 9, loop: true }
@@ -1562,7 +1562,7 @@ songs:
           - { track: tom low, pattern: tom low 3, loop: true }
       - name: before the break
         clips:
-          - { track: lead, pattern: lead 14, repeat: 1 }
+          - { track: lead, pattern: lead 14 }
           - { track: clav, pattern: clav 17, loop: true }
           - { track: bass, pattern: bass 11, loop: true }
           - { track: kick, pattern: kick 10, loop: true }
@@ -1572,7 +1572,7 @@ songs:
           - { track: crash, pattern: crash 4, loop: true }
       - name: bass alone
         clips:
-          - { track: lead, pattern: lead 15, repeat: 1 }
+          - { track: lead, pattern: lead 15 }
           - { track: clav, pattern: clav 18, loop: true }
           - { track: bass, pattern: bass 12, loop: true }
           - { track: kick, pattern: kick 11, loop: true }
@@ -1580,7 +1580,7 @@ songs:
           - { track: hats, pattern: hats 11, loop: true }
       - name: the band again
         clips:
-          - { track: lead, pattern: lead 16, repeat: 1 }
+          - { track: lead, pattern: lead 16 }
           - { track: clav, pattern: clav 19, loop: true }
           - { track: bass, pattern: bass 13, loop: true }
           - { track: kick, pattern: kick 12, loop: true }
@@ -1592,7 +1592,7 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: over the pedal
         clips:
-          - { track: lead, pattern: lead 17, repeat: 1 }
+          - { track: lead, pattern: lead 17 }
           - { track: clav, pattern: clav 20, loop: true }
           - { track: bass, pattern: bass 14, loop: true }
           - { track: kick, pattern: kick 13, loop: true }
@@ -1604,7 +1604,7 @@ songs:
           - { track: crash, pattern: crash 5, loop: true }
       - name: pedal runs
         clips:
-          - { track: lead, pattern: lead 18, repeat: 1 }
+          - { track: lead, pattern: lead 18 }
           - { track: lead 2, pattern: lead 2 5, loop: true }
           - { track: clav, pattern: clav 21, loop: true }
           - { track: bass, pattern: bass 15, loop: true }
@@ -1617,7 +1617,7 @@ songs:
           - { track: crash, pattern: crash 1, loop: true }
       - name: to the cadence
         clips:
-          - { track: lead, pattern: lead 20, repeat: 1 }
+          - { track: lead, pattern: lead 20 }
           - { track: lead 2, pattern: lead 2 6, loop: true }
           - { track: clav, pattern: clav 22, loop: true }
           - { track: organ, pattern: organ 7, loop: true }
@@ -1631,7 +1631,7 @@ songs:
           - { track: crash, pattern: crash 3, loop: true }
       - name: false cadence
         clips:
-          - { track: lead, pattern: lead 22, repeat: 1 }
+          - { track: lead, pattern: lead 22 }
           - { track: lead 2, pattern: lead 2 7, loop: true }
           - { track: clav, pattern: clav 23, loop: true }
           - { track: clav 2, pattern: clav 2 7, loop: true }
@@ -1643,7 +1643,7 @@ songs:
       - name: last chords
         tempo: 88
         clips:
-          - { track: organ, pattern: organ 10, repeat: 1 }
+          - { track: organ, pattern: organ 10 }
           - { track: organ 2, pattern: organ 2 1, loop: true }
           - { track: organ 3, pattern: organ 3 1, loop: true }
           - { track: bass, pattern: bass 18, loop: true }
@@ -1652,7 +1652,7 @@ songs:
       - name: the end
         tempo: 80
         clips:
-          - { track: organ, pattern: organ 13, repeat: 1 }
+          - { track: organ, pattern: organ 13 }
           - { track: organ 2, pattern: organ 2 2, loop: true }
           - { track: organ low, pattern: organ low 5, loop: true }
           - { track: bass, pattern: bass 19, loop: true }

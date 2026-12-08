@@ -50,6 +50,23 @@ impl<O: 'static> Value<O> {
         }
     }
 
+    /// Whether the object holds the value it plays with the setting left out, so that a file need not write it; never
+    /// for a setting whose value comes from elsewhere when it is left out, which plays what it holds.
+    pub fn is_at_default(&self, object: &O) -> bool
+    where
+        O: Clone,
+    {
+        let own = self.own(object);
+        if own == Plain::Nothing {
+            return false;
+        }
+        let mut left_out = object.clone();
+        if self.store(&mut left_out, &Plain::Nothing).is_err() {
+            return false;
+        }
+        self.played(&left_out) == own
+    }
+
     /// What the object itself holds; nothing where it holds nothing.
     pub fn own(&self, object: &O) -> Plain {
         (self.own)(object)

@@ -169,7 +169,7 @@ songs:
           - { track: second, pattern: a low, loop: true }
       - name: alone
         clips:
-          - { track: lead, pattern: a, repeat: 1 }
+          - { track: lead, pattern: a }
           - { track: block, pattern: block, loop: true }
       - name: A 3
         clips:

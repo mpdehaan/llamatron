@@ -98,7 +98,7 @@ impl Track {
 
     /// The settings the file writes, and the instrument last, unless it is off with nothing else set.
     pub fn to_data(&self) -> Data {
-        let mut pairs = self.settings.written();
+        let mut pairs = self.settings.written_without(&self.names_at_default());
         if self.instrument != Instrument::off() {
             let instrument = self.instrument.to_data();
             pairs.push((Data::text(TrackSetting::INSTRUMENT), instrument));
@@ -354,6 +354,22 @@ impl Track {
     }
 }
 
+/// Every field of the track, in the order the enum lists them.
+const EVERY_FIELD: [TrackField; 12] = [
+    TrackField::Accent,
+    TrackField::Chains,
+    TrackField::DefaultVelocity,
+    TrackField::Drum,
+    TrackField::Groove,
+    TrackField::HighestOctave,
+    TrackField::Kit,
+    TrackField::LowestOctave,
+    TrackField::Mute,
+    TrackField::Solo,
+    TrackField::Transpose,
+    TrackField::Velocity,
+];
+
 /// Each of a track's settings a page names: a typed key, never the setting's name in the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TrackField {
@@ -425,5 +441,21 @@ impl TrackField {
             TrackField::Transpose => TrackSetting::TRANSPOSE,
             TrackField::Velocity => TrackSetting::VELOCITY,
         }
+    }
+}
+
+impl Track {
+    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
+    /// its settings alone, whose defaults its children do not change.
+    fn names_at_default(&self) -> Vec<&'static str> {
+        let settings_only = Track {
+            settings: self.settings.clone(),
+            instrument: Instrument::off(),
+        };
+        EVERY_FIELD
+            .iter()
+            .filter(|field| field.value().is_at_default(&settings_only))
+            .map(|field| field.file_name())
+            .collect()
     }
 }
