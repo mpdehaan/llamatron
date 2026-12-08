@@ -6,8 +6,10 @@
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
 use llamatron_names::pairs::lookup;
-use llamatron_names::{characters, fill, xml_entities};
+use llamatron_names::{characters, fill};
 use llamatron_strings::{errors, named};
+
+use crate::names::xml_entities;
 
 /// The mark that opens an XML tag.
 const TAG_OPENING: char = '<';
