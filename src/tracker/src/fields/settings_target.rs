@@ -6,12 +6,13 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
+use llamatron_model::objects::named::ScaleField;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::{Song, SongField};
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::settings::{Described, Setting, NAMED_SCALE};
+use llamatron_model::schema::tables::settings::{Described, Setting};
 use llamatron_names::file_format::Section;
 
 use crate::document::history::Renames;
@@ -95,12 +96,6 @@ pub(crate) fn static_key(schema: &'static [Setting], name: &str) -> Option<&'sta
 /// The name in the file of one part of a shape.
 pub(crate) fn shape_setting(shape: &str, part: &str) -> String {
     format!("{shape}_{part}")
-}
-
-/// A setting's description in a schema, by its name in the file.
-fn described_in(schema: &'static [Setting], setting: &str) -> Option<&'static Described> {
-    let found = schema.iter().find(|each| each.name == setting)?;
-    Some(&found.described)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -203,24 +198,25 @@ impl SettingsTarget for TheSet {
 }
 
 impl SettingsTarget for ScaleRef {
-    type Key = &'static str;
+    type Key = ScaleField;
 
-    fn described(&self, setting: &'static str) -> Option<&'static Described> {
-        described_in(NAMED_SCALE, setting)
+    fn described(&self, setting: ScaleField) -> Option<&'static Described> {
+        Some(setting.described())
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<ScaleRef>] {
         setting_specs::scale::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
+    fn stored_value(&self, document: &Document, setting: ScaleField) -> Option<Data> {
         let scale = document.setlist().named_scale(&self.name)?;
-        scale.stored_value(setting).cloned()
+        data_of(setting.value().own(scale))
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: ScaleField, value: Option<Data>) {
         if let Some(scale) = edited.setlist.named_scale_mut(&self.name) {
-            scale.set_written(setting, value);
+            // A page's controls offer only values the setting holds, so the scale's check passes them.
+            let _ = setting.value().store(scale, &plain_of(value.as_ref()));
         }
     }
 
