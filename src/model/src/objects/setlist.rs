@@ -20,6 +20,7 @@ use crate::file::data::Data;
 use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
+use crate::objects::fracturing::Fracturing;
 use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::instrument::Instrument;
 use crate::objects::instrument_keys::HoldingTrack;
@@ -395,6 +396,35 @@ impl Setlist {
                 .get_or_insert_with(Vec::new)
                 .push((name.to_string(), item));
         }
+    }
+
+    /// Checks every setting that names another item, as reading the set does, after a change that may name one the set
+    /// no longer holds; the refusal's text where one does.
+    pub fn check_references(&self) -> Result<(), String> {
+        Setlist::from_data(&self.to_data())
+            .map(|_| ())
+            .map_err(|problem| problem.message)
+    }
+
+    /// Gives every clip of a song a pattern of its own, and names the copies made: the first clip to play a pattern,
+    /// reading the scenes from the top and each scene's tracks in the file's order, keeps it, and every later clip that
+    /// plays it plays a copy, named as a duplicate is and kept in the pattern's group. A pattern a clip names twice in its
+    /// own list stays one pattern there.
+    pub fn fracture(&mut self, song: &str) -> Vec<String> {
+        let taken = self
+            .items(Section::PATTERNS)
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect();
+        let mut fracturing = Fracturing::of(taken);
+        if let Some(held) = self.song_mut(song) {
+            held.fracture_clips(&mut fracturing);
+        }
+        let copies = fracturing.copies();
+        for (old, new) in &copies {
+            self.copy_item(Section::PATTERNS, old, new);
+        }
+        copies.into_iter().map(|(_, new)| new).collect()
     }
 
     /// Renames an item of one of the set's sections, keeping its place, and everything that names it follows: the

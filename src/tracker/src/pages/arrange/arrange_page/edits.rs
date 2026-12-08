@@ -4,7 +4,6 @@
 //! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::edits::new_clip;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -109,7 +108,7 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
         return None;
     }
     if !ArrangePage::edited(app, |document| {
-        document.put_clip(row, track, &new_clip(&name))
+        document.put_clip(row, track, ClipSlot::playing(&name))
     }) {
         return None;
     }
@@ -208,8 +207,8 @@ impl ArrangePage {
                     }
                     return;
                 };
-                let clip = new_clip(pattern);
-                ArrangePage::edited(app, |document| document.put_clip(row, &track, &clip));
+                let clip = ClipSlot::playing(pattern);
+                ArrangePage::edited(app, |document| document.put_clip(row, &track, clip));
             },
         );
         app.show_dialog(Box::new(dialog));
@@ -240,9 +239,7 @@ impl ArrangePage {
             // Taking a grab out is always allowed.
             let _ = clip.set_grab_track(None);
         }
-        if Self::edited(app, |document| {
-            document.put_clip(row, &track, &clip.to_data())
-        }) {
+        if Self::edited(app, |document| document.put_clip(row, &track, clip)) {
             if let Some(other) = dropped {
                 app.say(&named(
                     messages::MSG_PASTED_WITHOUT_GRAB,

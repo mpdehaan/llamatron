@@ -151,6 +151,16 @@ impl Scene {
         Some(clips.remove(place).1)
     }
 
+    /// Puts a clip in the scene's cell on a track in place of the one there, or after the scene's others where there is
+    /// none.
+    pub(crate) fn replace_or_add_clip(&mut self, track: &str, clip: ClipSlot) {
+        let clips = self.clip_slots.get_or_insert_with(Vec::new);
+        match clips.iter_mut().find(|(found, _)| found == track) {
+            Some((_, held)) => *held = clip,
+            None => clips.push((track.to_string(), clip)),
+        }
+    }
+
     /// Puts a clip in the scene's cell on a track, its clips kept in the order of the song's tracks.
     pub fn put_clip(&mut self, track: &str, clip: ClipSlot, order: &[String]) {
         let clips = self.clip_slots.get_or_insert_with(Vec::new);

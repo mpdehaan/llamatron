@@ -190,7 +190,6 @@ pub(super) fn song_edits(
     data: &Data,
     song: &str,
 ) -> Vec<Data> {
-    use llamatron_model::objects::edits::fractured;
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
     let Some(tracks) = data
@@ -251,7 +250,9 @@ pub(super) fn song_edits(
         edit_names::FRACTURE,
         song,
         "",
-        fractured(data, song).0,
+        changed_copy(setlist, |copy| {
+            copy.fracture(song);
+        }),
     ));
     results.extend(scene_edits(setlist, song));
     results

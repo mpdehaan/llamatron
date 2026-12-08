@@ -17,6 +17,7 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
 use crate::objects::clip::ClipSlot;
+use crate::objects::fracturing::Fracturing;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
@@ -435,6 +436,14 @@ impl Song {
     }
 
     /// Put a clip in a cell, by its scene's place and its track, the scene's clips kept in the order of the song's tracks.
+    /// Puts a clip in a cell, by its scene's place and its track, in place of the one there, or after the scene's others
+    /// where there is none.
+    pub fn replace_or_add_clip(&mut self, index: usize, track: &str, clip: ClipSlot) {
+        if let Some(scene) = self.scene_mut(index) {
+            scene.replace_or_add_clip(track, clip);
+        }
+    }
+
     pub fn put_clip(&mut self, index: usize, track: &str, clip: ClipSlot) {
         let order: Vec<String> = self
             .tracks
@@ -772,6 +781,18 @@ impl Song {
         }
         for scene in self.scenes.iter_mut().flatten() {
             scene.forget_generator(name);
+        }
+    }
+
+    /// Gives each clip patterns of its own, reading the scenes from the top and each scene's tracks in the file's order.
+    pub(crate) fn fracture_clips(&mut self, fracturing: &mut Fracturing) {
+        let tracks: Vec<String> = self.tracks().iter().map(|(name, _)| name.clone()).collect();
+        for scene in self.scenes.iter_mut().flatten() {
+            for track in &tracks {
+                if let Some(clip) = scene.clip_slot_mut(track) {
+                    fracturing.give_own_patterns(clip);
+                }
+            }
         }
     }
 
