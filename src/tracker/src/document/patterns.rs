@@ -52,10 +52,10 @@ impl Document {
     pub fn give_own_patterns(&mut self, clips: &[(usize, String)]) -> Result<(), String> {
         let mut copies: Vec<(String, String)> = Vec::new();
         for (index, track) in clips {
-            let Some(clip) = self.clip_data(*index, track) else {
+            let Some(clip) = self.clip(*index, track) else {
                 continue;
             };
-            for name in edits::clip_patterns(&clip) {
+            for name in clip.pattern_names() {
                 if !copies.iter().any(|(old, _)| *old == name) {
                     let new = self.copy_named(Section::PATTERNS, &name)?;
                     copies.push((name, new));
@@ -63,7 +63,7 @@ impl Document {
             }
         }
         for (index, track) in clips {
-            let Some(clip) = self.clip_data(*index, track) else {
+            let Some(mut clip) = self.clip(*index, track) else {
                 continue;
             };
             let renamed = |name: &str| {
@@ -72,8 +72,8 @@ impl Document {
                     .find(|(old, _)| old == name)
                     .map_or(name.to_string(), |(_, new)| new.clone())
             };
-            let playing = edits::clip_playing(&clip, &renamed);
-            self.put_clip(*index, track, &playing)?;
+            clip.play_renamed_patterns(&renamed);
+            self.put_clip(*index, track, clip)?;
         }
         Ok(())
     }

@@ -6,6 +6,7 @@
 pub mod clip;
 pub mod edits;
 pub mod fluidsynth_tracks;
+pub mod fracturing;
 pub mod groove_choice;
 pub mod holder;
 pub mod instrument;

@@ -134,6 +134,26 @@ impl ClipSlot {
 }
 
 impl ClipSlot {
+    /// A new clip playing one pattern once.
+    pub fn playing(pattern: &str) -> ClipSlot {
+        let mut settings = Holder::empty(CLIP_SLOT);
+        let patterns = Data::List(vec![Data::text(pattern)]);
+        settings.put(ClipSlotSetting::PATTERNS, Some(patterns));
+        ClipSlot { settings }
+    }
+
+    /// Plays other patterns in place of its own, each its new name; the pattern it morphs into stays.
+    pub fn play_renamed_patterns(&mut self, renamed: &dyn Fn(&str) -> String) {
+        let Some(Data::List(names)) = self.settings.value_mut(ClipSlotSetting::PATTERNS) else {
+            return;
+        };
+        for name in names.iter_mut() {
+            if let Some(held) = name.as_str() {
+                *name = Data::text(&renamed(held));
+            }
+        }
+    }
+
     pub fn pattern_names(&self) -> Vec<String> {
         self.stored_value(ClipSlotSetting::PATTERNS)
             .and_then(Data::as_list)

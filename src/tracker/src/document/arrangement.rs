@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Changes the scenes, tracks and clips of the current song.
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::copy_name;
 use llamatron_model::objects::scene::Scene;
@@ -16,9 +16,10 @@ use crate::document::Document;
 impl Document {
     pub fn fracture(&mut self) -> Result<Vec<String>, String> {
         let song = self.current_song_name().to_string();
-        let (changed, copies) = edits::fractured(&self.setlist().to_data(), &song);
+        let mut changed = self.setlist().clone();
+        let copies = changed.fracture(&song);
         if !copies.is_empty() {
-            self.edit_data(|_| changed)?;
+            self.change_set(|setlist| *setlist = changed);
         }
         Ok(copies)
     }
@@ -89,14 +90,17 @@ impl Document {
         true
     }
 
-    pub fn put_clip(&mut self, index: usize, track: &str, clip: &Data) -> Result<(), String> {
+    /// Puts a clip in a cell in place of the one there, or after the scene's others where there is none; refused, and
+    /// nothing changed, where the clip names something the set does not hold.
+    pub fn put_clip(&mut self, index: usize, track: &str, clip: ClipSlot) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        let spot = edits::ClipSpot {
-            song: &song,
-            index,
-            track,
-        };
-        self.edit_data(|data| edits::put_clip(data, &spot, clip))
+        let mut changed = self.setlist().clone();
+        if let Some(held) = changed.song_mut(&song) {
+            held.replace_or_add_clip(index, track, clip);
+        }
+        changed.check_references()?;
+        self.change_set(|setlist| *setlist = changed);
+        Ok(())
     }
 
     pub fn remove_clip(&mut self, index: usize, track: &str) -> Result<(), String> {
@@ -109,11 +113,7 @@ impl Document {
         Ok(())
     }
 
-    pub(super) fn clip_data(&self, index: usize, track: &str) -> Option<Data> {
-        self.song()
-            .scenes()
-            .get(index)?
-            .clip_slot(track)
-            .map(|clip| clip.to_data())
+    pub(super) fn clip(&self, index: usize, track: &str) -> Option<ClipSlot> {
+        self.song().scenes().get(index)?.clip_slot(track).cloned()
     }
 }

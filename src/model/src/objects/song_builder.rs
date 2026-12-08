@@ -4,12 +4,14 @@
 //! A whole song added to a set through the model's own edits and objects, as the tracker's pages add each part of one:
 //! the song, its scales, tracks, scenes, patterns, generators and clips, in turn, checked as the set reads each step.
 
-use llamatron_names::file_format::{ClipSlotSetting, Section, GENERATOR_ENABLED};
+use llamatron_description::refusal::Refusal;
+use llamatron_names::file_format::{Section, GENERATOR_ENABLED};
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
-use crate::objects::edits::{self, ClipSpot, NewTrack};
+use crate::objects::clip::ClipSlot;
+use crate::objects::edits::{self, NewTrack};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::{Chain, GeneratorSettings, Groove, NamedScale};
 use crate::objects::naming::{is_taken, unique_name};
@@ -48,22 +50,22 @@ impl<'c> NewClip<'c> {
     pub fn with_built_ins(self, built_ins: &'c [(&'c str, &'c GeneratorSettings)]) -> NewClip<'c> {
         NewClip { built_ins, ..self }
     }
-    /// The clip as the set holds it.
-    fn to_data(&self) -> Data {
-        let mut clip = edits::new_clip(self.pattern);
-        clip.set(ClipSlotSetting::REPEAT, Data::whole(self.repeat));
+    /// The clip, built through its own setters; refused where a setting refuses its value.
+    fn clip(&self) -> Result<ClipSlot, Refusal> {
+        let mut clip = ClipSlot::playing(self.pattern);
+        clip.set_repeat(Some(self.repeat))?;
         if !self.chains.is_empty() {
-            let chains = self.chains.iter().map(|name| Data::text(name)).collect();
-            clip.set(ClipSlotSetting::CHAINS, Data::List(chains));
+            let chains = self.chains.iter().map(|name| name.to_string()).collect();
+            clip.set_chains(Some(chains))?;
         }
         if !self.built_ins.is_empty() {
             let mut built_ins = Data::map_of(Vec::new());
             for (kind, settings) in self.built_ins {
                 built_ins.set(kind, switched_on(settings));
             }
-            clip.set(ClipSlotSetting::BUILT_IN, built_ins);
+            clip.set_built_ins(Some(built_ins))?;
         }
-        clip
+        Ok(clip)
     }
 }
 
@@ -188,14 +190,11 @@ impl SongBuilder {
         track: &str,
         clip: &NewClip<'_>,
     ) -> Result<(), String> {
-        let spot = ClipSpot {
-            song: &self.song,
-            index,
-            track,
-        };
-        let data = edits::put_clip(&self.set.to_data(), &spot, &clip.to_data());
-        self.set = read(&data)?;
-        Ok(())
+        let clip = clip.clip().map_err(Refusal::into_message)?;
+        if let Some(song) = self.set.song_mut(&self.song) {
+            song.replace_or_add_clip(index, track, clip);
+        }
+        self.set.check_references()
     }
 
     /// The scene at a place in the song being added, to change through its own setters.
