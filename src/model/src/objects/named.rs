@@ -3,19 +3,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The small things a set names: a scale, a groove and a chain of generators.
 
+use llamatron_description::allowed::{Allowed, Choice};
+use llamatron_description::control::Control;
 use llamatron_description::refusal::Refusal;
+use llamatron_description::row::Row;
+use llamatron_description::shown::Shown;
 use llamatron_description::value::Value;
 use llamatron_names::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use llamatron_names::{characters, fill, spec};
-use llamatron_strings::{errors, named};
+use llamatron_strings::{errors, labels, named};
 
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;
+use crate::objects::row_choices::{choice_of, Names};
 use crate::schema::tables::settings::{self as tables, Described, TEXT_DESCRIBED};
 use crate::schema::validation::{check, InvalidValue};
 use crate::values::note::{Expression, Note, Spelling};
 use crate::values::scale::{Scale, ScaleType};
+use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use crate::ValueError;
 
 /// A scale the set names: a root and a kind.
@@ -133,6 +139,23 @@ impl ScaleField {
         }
     }
 
+    /// The field's row on the scale's page: its root among the note names, or its type among the scale types. A scale
+    /// stands on its own, so its rows need nothing around it.
+    pub fn row(self) -> Row<NamedScale, ()> {
+        let (label, allowed): (&'static str, Allowed<NamedScale, ()>) = match self {
+            ScaleField::Root => (labels::MSG_ROOT_LABEL, Allowed::OneOf(root_names)),
+            ScaleField::Kind => (labels::MSG_KIND_LABEL, Allowed::OneOf(scale_types)),
+        };
+        Row {
+            label,
+            value: self.value(),
+            allowed,
+            control: Control::Chosen,
+            shown: Shown::Always,
+            above: None,
+        }
+    }
+
     /// What the schema says of the setting: its kind, its limits and its choices.
     pub fn described(self) -> &'static Described {
         let name = match self {
@@ -144,6 +167,24 @@ impl ScaleField {
             .find(|setting| setting.name == name);
         found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
     }
+}
+
+/// The notes a scale may start on, spelled with sharps, then those spelled with flats.
+fn root_names(_scale: &NamedScale, _around: &()) -> Vec<Choice> {
+    let flats = FLAT_NAMES.iter().filter(|name| !SHARP_NAMES.contains(name));
+    let names = SHARP_NAMES.iter().chain(flats);
+    names
+        .map(|name| choice_of(name, Names::AsWritten))
+        .collect()
+}
+
+/// The scale types, by their names in the file, each shown in words.
+fn scale_types(_scale: &NamedScale, _around: &()) -> Vec<Choice> {
+    let kinds = ScaleType::file_names();
+    kinds
+        .iter()
+        .map(|kind| choice_of(kind, Names::Words))
+        .collect()
 }
 
 /// A groove: its cells, and how long each is, or nothing for the default.
