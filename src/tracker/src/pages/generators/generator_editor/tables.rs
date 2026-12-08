@@ -4,8 +4,10 @@
 //! Finds a musician's default settings, and builds the fields of a shape.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
 use llamatron_names::file_format::{SHAPE_PARTS, SHAPE_THENS};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};
@@ -14,7 +16,6 @@ use llamatron_strings::{labels, legends, marks, named};
 use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::data_text;
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
-use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::settings_target::SettingsTarget;
 use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_KINDS};
@@ -53,7 +54,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         let end = stored(file_format::RampPart::END);
         let over = stored(file_format::RampPart::OVER);
         let then = stored(file_format::ShapePart::THEN);
-        let heading = Field::heading(&named_in(labels::MSG_SHAPE_NAMES, shape), is_set);
+        let heading = Field::heading(shown_name_or_word::<Shape>(shape), is_set);
         let parts = [
             (
                 file_format::RampPart::START,
@@ -71,7 +72,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         ];
         let mut fields = vec![heading];
         for (part, field) in parts {
-            let labeled = field.with_label_override(&named_in(labels::MSG_SHAPE_PART_LABELS, part));
+            let labeled = field.with_label_override(shown_name_or_word::<ShapePart>(part));
             let stored = match target.shape_key(shape, part) {
                 Some(key) => labeled.store_in_setting(target, key),
                 None => labeled,
@@ -117,9 +118,9 @@ fn shape_then_field(shape: &str, stored: Option<Data>) -> Field {
 }
 
 fn shape_label(shape: &str, part: &str) -> String {
-    let name = named_in(labels::MSG_SHAPE_NAMES, shape);
+    let name = shown_name_or_word::<Shape>(shape).to_string();
     named(
-        &named_in(labels::MSG_SHAPE_FIELD_LABELS, part),
+        ShapePart::named(part).map_or(part, |known| known.field_label()),
         &[(fill::SHAPE, name.as_str().into())],
     )
 }

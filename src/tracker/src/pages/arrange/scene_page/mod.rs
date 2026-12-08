@@ -6,6 +6,8 @@
 use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
+use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
+use llamatron_model::objects::named_choice::shown_name_or_word;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_TEMPO_PERCENT, MIN_RAMP_BARS, MIN_TEMPO_PERCENT,
@@ -15,7 +17,6 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, shown};
 
 use crate::document::history::Renames;
-use crate::document::settings::named_in;
 use crate::fields::field::{self, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::setting_specs::scene::{
@@ -71,9 +72,9 @@ impl TempoRamps<'_> {
         let over = self.whole(way, file_format::RampPart::OVER);
         let ends = [file_format::RampPart::START, file_format::RampPart::END];
         let has_an_end = ends.iter().any(|part| self.percent(way, part).is_some());
-        let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
+        let heading = shown_name_or_word::<RampWay>(way);
         vec![
-            field::Field::heading(&heading, over.is_some() && has_an_end),
+            field::Field::heading(heading, over.is_some() && has_an_end),
             self.end_field(way, file_format::RampPart::START),
             self.end_field(way, file_format::RampPart::END),
             self.bars_field(way, over),
@@ -121,7 +122,7 @@ impl TempoRamps<'_> {
             ..NumberField::default()
         })
         .with_clear(&blank)
-        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part));
+        .with_label_override(shown_name_or_word::<RampPart>(part));
         self.stored(field, way, part)
     }
 
@@ -137,7 +138,7 @@ impl TempoRamps<'_> {
             ..NumberField::default()
         })
         .with_clear(marks::MSG_NONE_SHOWN)
-        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part));
+        .with_label_override(shown_name_or_word::<RampPart>(part));
         self.stored(field, way, part)
     }
 }
