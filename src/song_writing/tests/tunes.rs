@@ -5,10 +5,10 @@
 //! note lands on the home degree, the verse stays a third or more under the main idea's peak, the main idea's long note stands on a tone
 //! of the chord under it, and different seeds give different main ideas.
 
+use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_model::values::tables::note::{NoteName, SEMITONES_ABOVE_C};
 use llamatron_music_theory::hook_measures::longest_note;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
-use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::pairs::lookup;
 use llamatron_song_writing::chart::{Chart, Choices, Part, Section};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;

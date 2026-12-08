@@ -337,16 +337,16 @@ mod tests {
         let moving = KeyItem::of(&GridKeys::CLASS, &GridKeys::MOVE);
         let choosing = KeyItem::of(&GridKeys::CLASS, &GridKeys::CHOOSE);
         let second = 1;
-        grid.press(&moving, llamatron_names::keys::RIGHT);
+        grid.press(&moving, crate::keys::names::keys::RIGHT);
         assert_eq!(
-            grid.press(&choosing, llamatron_names::keys::ENTER),
+            grid.press(&choosing, crate::keys::names::keys::ENTER),
             PressOutcome::Chosen(second)
         );
-        grid.press(&moving, llamatron_names::keys::RIGHT);
+        grid.press(&moving, crate::keys::names::keys::RIGHT);
         let second_page_place = 1;
         assert_eq!(grid.page, second_page_place);
         assert_eq!(
-            grid.press(&choosing, llamatron_names::keys::ENTER),
+            grid.press(&choosing, crate::keys::names::keys::ENTER),
             PressOutcome::Chosen(third)
         );
     }

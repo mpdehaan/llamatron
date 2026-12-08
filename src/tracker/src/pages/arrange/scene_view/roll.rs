@@ -4,7 +4,6 @@
 //! Draws Scene View, except for its sidebar.
 
 use llamatron_names::characters::{DECIMAL_RADIX, SPACE};
-use llamatron_names::style_names;
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, PAIR};
 use llamatron_strings::texts::visualizers;
 
@@ -21,6 +20,7 @@ use crate::music::heard_chords::{beat_chords, SoundingNote};
 use crate::music::scene_notes::{chord_scale, effective_values, Effective, SceneNote, SceneNotes};
 use crate::prelude::*;
 use crate::screen::drawing::{fit, BoxCharacters, Style as Styles, DASHED_BAR, LINE_CHARACTER};
+use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;

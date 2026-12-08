@@ -7,8 +7,8 @@
 //! song's chorus is a chant over its bass groove.
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
+use llamatron_model::schema::tables::names::genre_names::{FUNK, FUNK_GENRE, HARD_ROCK, ROCK};
 use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
-use llamatron_names::genre_names::{FUNK, FUNK_GENRE, HARD_ROCK, ROCK};
 use llamatron_song_writing::band::{Job, Tone};
 use llamatron_song_writing::chart::{Chart, Choices, Part};
 use llamatron_song_writing::chorus_methods::plans::LinePlan;

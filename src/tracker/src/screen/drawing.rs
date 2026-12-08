@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Styles, box characters and helpers for fitting text, used wherever something is drawn.
 
-use llamatron_names::{characters, style_names};
+use llamatron_names::characters;
 
 use crate::prelude::*;
+use crate::screen::names::style_names;
 use crate::screen::style::Style as RichStyle;
 use crate::screen::text::cell_width;
 

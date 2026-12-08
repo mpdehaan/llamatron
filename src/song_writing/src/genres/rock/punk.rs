@@ -9,10 +9,10 @@
 //! the shares, the drummer's states and the tempo band are judgment, the band narrowed from the retired template's 170
 //! to 200 toward mid-tempo pop punk.
 
+use llamatron_model::schema::tables::names::genre_names::{PUNK, ROCK};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI};
 use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{BASSIST, RHYTHM_GUITARIST};
-use llamatron_names::genre_names::{PUNK, ROCK};
 use llamatron_strings::song_wizard::{MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK};
 
 use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};

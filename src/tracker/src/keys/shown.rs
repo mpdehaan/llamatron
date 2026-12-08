@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Key bindings as a page or dialog offers them, with the text that the legend shows.
 
-use llamatron_names::keys;
 use llamatron_strings::legends;
 
 use crate::keybindings::{Binding, KeyClass, Keys};
+use crate::keys::names::keys;
 use crate::keys::stepping::Step;
 
 #[derive(Clone, Debug)]

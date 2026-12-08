@@ -19,6 +19,7 @@ use std::rc::Rc;
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::names::problem_keys;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -32,10 +33,10 @@ use llamatron_model::values::note::Spelling;
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::file_format::{Direction, SCALE_CHORDS};
+use llamatron_names::fill;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{fill, problem_keys};
 use llamatron_strings::{errors, named};
 
 use crate::clip::Control;

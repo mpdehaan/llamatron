@@ -68,7 +68,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
         keyswitch_hint: String::new(),
     };
     let item = KeyItem::of(&StatementRow::CLASS, &StatementRow::CHOOSE);
-    let pressed = RowKey { item: &item, key: llamatron_names::keys::ENTER, typed: "" };
+    let pressed = RowKey { item: &item, key: crate::keys::names::keys::ENTER, typed: "" };
     let first_step = 0;
     let edit = rows.edit(row, first_step, &pressed);
     let Some(RowQuestion::Statement(question)) = edit.question else {

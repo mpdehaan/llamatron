@@ -7,10 +7,10 @@
 //! note (genres/ROCK.md) says only tight songs, sung harmonies and chords richer than three; every state, share and
 //! the minor key's absence are judgment.
 
+use llamatron_model::schema::tables::names::genre_names::{BRITISH_INVASION, ROCK};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VII, I, II, III, IV, V, VI};
 use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{BACKUP_SINGERS, BASSIST, LEAD_GUITARIST, RHYTHM_GUITARIST};
-use llamatron_names::genre_names::{BRITISH_INVASION, ROCK};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_VOICES_TRACK,
 };

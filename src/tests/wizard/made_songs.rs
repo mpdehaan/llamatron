@@ -10,9 +10,11 @@ use std::thread::{spawn, JoinHandle};
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::schema::tables::names::genre_names::{
+    ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL,
+};
 use llamatron_names::file_format::Section;
 use llamatron_names::generator_names::TIMING;
-use llamatron_names::genre_names::{ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL};
 use llamatron_song_writing::chart::{Chart, Choices};
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::make_song;

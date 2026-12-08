@@ -133,10 +133,9 @@ impl ListCursor {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::keys;
-
     use super::*;
     use crate::keybindings::ListPage as PageKeys;
+    use crate::keys::names::keys;
 
     fn names() -> Vec<String> {
         let (bass, bassline, drums, lead) = ("bass", "bassline", "drums", "lead");

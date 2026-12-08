@@ -7,10 +7,10 @@
 //! gives fast, swung, horns riffing behind the singer. The band and the drums play on triplets, swung; the
 //! turnaround's two chords a bar are not written yet. Every state and share is judgment.
 
+use llamatron_model::schema::tables::names::genre_names::{BLUES, JUMP_BLUES};
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{ANSWERING_PLAYER, BASSIST, HORN_SECTION};
-use llamatron_names::genre_names::{BLUES, JUMP_BLUES};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_LEAD_TRACK,
 };

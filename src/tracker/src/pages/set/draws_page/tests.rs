@@ -26,11 +26,11 @@ fn space_types_into_a_slot_as_enter_does() {
         tracker.press(if heading {
             first_key(&FieldKeys::ENTER)
         } else {
-            llamatron_names::keys::DOWN
+            crate::keys::names::keys::DOWN
         });
     }
     assert!(on_strip(&tracker), "the cursor reaches the strip");
     let pages = tracker.depth();
-    tracker.press(llamatron_names::keys::SPACE);
+    tracker.press(crate::keys::names::keys::SPACE);
     assert_eq!(tracker.depth(), pages + 1, "Space opens the prompt");
 }

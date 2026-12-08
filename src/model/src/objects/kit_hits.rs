@@ -6,10 +6,11 @@
 
 use llamatron_names::file_format::{KitVoiceSetting, Row};
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::{fill, problem_keys, spec};
+use llamatron_names::{fill, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::names::problem_keys;
 use crate::objects::step_checks::check_step;
 use crate::schema::validation::InvalidValue;
 

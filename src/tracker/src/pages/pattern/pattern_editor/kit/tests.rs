@@ -4,13 +4,13 @@
 //! Tests the pattern editor's view of a kit pattern.
 
 use llamatron_names::file_format::{GmDrum, SectionKind};
-use llamatron_names::keys;
 use llamatron_names::spec::DRUMS;
 use llamatron_names::units::PAIR;
 use llamatron_strings::legends;
 
 use super::*;
 use crate::keybindings::{KitGrid as Keys, Page as PageKeys};
+use crate::keys::names::keys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, Screen};

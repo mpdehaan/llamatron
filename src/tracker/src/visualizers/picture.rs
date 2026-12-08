@@ -8,11 +8,10 @@
 //!
 //! Runs of one color along a line are one piece of text, since a frame draws thousands of pixels many times a second.
 
-use llamatron_names::style_names;
-
 use super::{FrameClock, FrameInput, Mode};
 use crate::prelude::*;
 use crate::screen::drawing::SPACE;
+use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::widgets::geometry::Size;
 

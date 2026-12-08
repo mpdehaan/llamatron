@@ -9,6 +9,7 @@ pub const ASSERT_EQ: &str = "assert_eq";
 pub const ASSERT_NE: &str = "assert_ne";
 pub const CHARS: &str = "chars";
 pub const CORE: &str = "core";
+pub const COUNT: &str = "count";
 pub const CRATE: &str = "crate";
 pub const DEBUG_ASSERT: &str = "debug_assert";
 pub const DEBUG_ASSERT_EQ: &str = "debug_assert_eq";

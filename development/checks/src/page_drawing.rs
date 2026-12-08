@@ -15,7 +15,6 @@ use std::process::ExitCode;
 use llamatron_checks::{
     every_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
-use llamatron_names::problem_keys;
 use proc_macro2::{Span, TokenTree};
 use syn::visit::Visit;
 use syn::{Expr, ExprMethodCall, Lit, Macro};
@@ -102,7 +101,7 @@ impl Finder {
 
 impl<'tree> Visit<'tree> for Finder {
     fn visit_expr_method_call(&mut self, call: &'tree ExprMethodCall) {
-        let counts = call.method == problem_keys::COUNT
+        let counts = call.method == rust_names::COUNT
             && matches!(&*call.receiver, Expr::MethodCall(inner) if inner.method == rust_names::CHARS);
         if counts {
             self.note(call.method.span(), COUNTS_CHARACTERS);

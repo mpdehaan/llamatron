@@ -25,11 +25,11 @@ fn up_from_the_first_pattern_reaches_the_tabs_and_down_enters_the_next_group() {
     let screen = Screen::of(&tracker);
     assert_eq!(screen.chosen_tab().as_deref(), Some(bass));
     assert!(screen.cursor_row().is_some_and(|row| row.contains(low)));
-    tracker.press(llamatron_names::keys::UP);
+    tracker.press(crate::keys::names::keys::UP);
     assert_eq!(tracker.screen_drawn().map.place(), page_names::TABS);
-    tracker.press(llamatron_names::keys::RIGHT);
+    tracker.press(crate::keys::names::keys::RIGHT);
     assert_eq!(Screen::of(&tracker).chosen_tab().as_deref(), Some(leads));
-    tracker.press(llamatron_names::keys::DOWN);
+    tracker.press(crate::keys::names::keys::DOWN);
     let screen = Screen::of(&tracker);
     assert!(screen.cursor_row().is_some_and(|row| row.contains(hook)));
     assert!(screen.has_key(&SharedKeys::TO_TABS), "under the tabs, Tab goes up to them");

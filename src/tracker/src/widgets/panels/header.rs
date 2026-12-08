@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the header at the top of every page.
 
-use llamatron_names::{characters, file_format, style_names};
+use llamatron_names::{characters, file_format};
 
 use crate::prelude::*;
 use crate::screen::drawing::{fit, Style};
+use crate::screen::names::style_names;
 use crate::screen::style::Style as RichStyle;
 use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};

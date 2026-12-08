@@ -6,10 +6,10 @@
 use std::f64::consts::{PI, TAU};
 
 use llamatron_names::characters::SPACE;
-use llamatron_names::style_names;
 use llamatron_strings::texts::about;
 
 use crate::prelude::*;
+use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::screen::text::{cell_width, centered_start};
 use crate::visualizers::picture::CHANNELS;

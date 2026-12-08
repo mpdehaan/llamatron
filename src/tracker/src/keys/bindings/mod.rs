@@ -8,9 +8,10 @@
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-use llamatron_names::keys;
 use llamatron_strings::labels::PageName;
 use llamatron_strings::legends::{self, KeyName, What};
+
+use crate::keys::names::keys;
 
 mod arrange;
 mod dialogs;

@@ -4,9 +4,9 @@
 //! Tests a list page's Move mode.
 
 use llamatron_names::file_format::Section;
-use llamatron_names::keys;
 
 use crate::keybindings::{ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys};
+use crate::keys::names::keys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press};

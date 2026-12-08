@@ -105,7 +105,7 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_SCENE_SECTION_LABEL]);
     press(&mut tracker, &FieldKeys::TO_TABS);
-    turn_to_tab(&mut tracker, llamatron_names::keys::RIGHT, labels::MSG_USER_TAB);
+    turn_to_tab(&mut tracker, crate::keys::names::keys::RIGHT, labels::MSG_USER_TAB);
     go_down_to(&mut tracker, labels::MSG_GENERATORS_FIELD_LABEL);
     press(&mut tracker, &FieldKeys::CLEAR);
     assert_eq!(holder.chains(&tracker.app.document), None);
@@ -130,7 +130,7 @@ fn the_velocity_tab_stores_its_level_in_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
     tracker.app.show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
     tracker.process_requests();
-    turn_to_tab(&mut tracker, llamatron_names::keys::RIGHT, labels::MSG_VELOCITY_TAB);
+    turn_to_tab(&mut tracker, crate::keys::names::keys::RIGHT, labels::MSG_VELOCITY_TAB);
     go_down_to(&mut tracker, labels::MSG_VELOCITY_PERCENT_LABEL);
     press(&mut tracker, &ValueKeys::MORE);
     let stepped = AS_WRITTEN + 1;

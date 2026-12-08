@@ -405,7 +405,7 @@ impl Tracker {
 }
 
 fn typed_character(key: &str) -> Option<char> {
-    if key == llamatron_names::keys::SPACE {
+    if key == crate::keys::names::keys::SPACE {
         return Some(characters::SPACE);
     }
     let mut characters = key.chars();

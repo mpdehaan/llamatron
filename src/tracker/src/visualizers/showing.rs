@@ -6,10 +6,9 @@
 
 use std::time::{Duration, Instant};
 
-use llamatron_names::style_names;
-
 use super::{made, Mode};
 use crate::prelude::*;
+use crate::screen::names::style_names;
 use crate::widgets::geometry::Size;
 
 /// How long a mode's name shows when it changes.

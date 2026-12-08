@@ -6,8 +6,8 @@
 //! and a chorus loop that starts at home better than one that does not; and in arena rock songs with a chorus, more
 //! choruses start on the home chord than the subgenre's own weights alone would give.
 
+use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::numeral::{Numeral, FLAT_VII, I, IV, V, VI};
-use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_song_writing::chart::{Chart, Choices, Part};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::harmony::{chorus_fit, pre_chorus_fit, verse_fit};

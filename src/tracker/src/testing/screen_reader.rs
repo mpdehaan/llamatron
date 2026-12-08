@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Reads the drawn screen and presses keys for tests, as a person would.
 
-use llamatron_names::{characters, keys};
+use llamatron_names::characters;
 use llamatron_strings::legends;
 
 use crate::keys::bindings::Binding;
+use crate::keys::names::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;

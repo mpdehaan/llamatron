@@ -15,7 +15,7 @@ use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_names::file_format::{AccompanimentStyle, SECTION_KINDS};
-use llamatron_names::{file_format, generator_names, keys};
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::generator_texts::{accompaniment, chords};
 use llamatron_strings::shown;
 
@@ -24,6 +24,7 @@ use super::*;
 use crate::keybindings::{
     ChoiceDialog as ChoiceKeys, GeneratorsPage as ListKeys, TreeView as TreeKeys,
 };
+use crate::keys::names::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::tables::generator_views::accompaniment::ACCOMPANIMENT;

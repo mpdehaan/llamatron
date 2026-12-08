@@ -15,7 +15,6 @@ use llamatron_names::characters::SPACE;
 use llamatron_names::file_format::LIVE_OCTAVE_OFFSET;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::pairs::lookup;
-use llamatron_names::style_names;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::texts::visualizers;
 
@@ -23,6 +22,7 @@ use super::picture::{Color, CHANNEL_TOP};
 use super::{FrameClock, FrameInput, Mode, REFERENCE_SECONDS_PER_BEAT};
 use crate::prelude::*;
 use crate::screen::drawing::LINE_CHARACTER;
+use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::widgets::geometry::Size;
 
