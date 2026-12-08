@@ -198,7 +198,7 @@ the file format. Its values are the musical words the rest of the program
 speaks, a note, a chord, a scale, a time signature, none of which can change
 once made (`src/model/src/values/`). Its objects are what the file stores: the
 set (`src/model/src/objects/setlist/mod.rs`), each song with its tracks, scenes
-and clips (`src/model/src/objects/song.rs`), the patterns
+and clips (`src/model/src/objects/song/mod.rs`), the patterns
 (`src/model/src/objects/pattern.rs`), and the named scales, generators,
 chains, grooves and instruments. The set owns the shared sections and the
 songs, and a song owns its tracks, scenes and draws, so a rename in either

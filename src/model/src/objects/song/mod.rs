@@ -4,6 +4,8 @@
 //! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order
 //! (each scene in `scene.rs`), each scene's clips by track.
 
+pub mod rows;
+
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
@@ -1189,15 +1191,21 @@ impl SongField {
 }
 
 impl Song {
-    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
-    /// its settings alone, whose defaults its children do not change.
-    fn names_at_default(&self) -> Vec<&'static str> {
-        let settings_only = Song {
+    /// A copy holding only the song's own settings, none of its draws, tracks or scenes, for working out what its
+    /// settings play: no setting's default depends on what it holds.
+    pub fn with_settings_only(&self) -> Song {
+        Song {
             settings: self.settings.clone(),
             draws: None,
             tracks: None,
             scenes: None,
-        };
+        }
+    }
+
+    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
+    /// its settings alone, whose defaults its children do not change.
+    fn names_at_default(&self) -> Vec<&'static str> {
+        let settings_only = self.with_settings_only();
         EVERY_FIELD
             .iter()
             .filter(|field| field.value().is_at_default(&settings_only))
