@@ -201,9 +201,13 @@ impl SettingsTarget for TheSet {
     }
 
     fn row_facts(&self, document: &Document, setting: SetField) -> Option<RowFacts> {
-        let row = setting.row()?;
         let set = document.setlist();
-        Some(RowFacts::of(&row, set, &(), &set.with_settings_only()))
+        Some(RowFacts::of(
+            &setting.row(),
+            set,
+            &(),
+            &set.with_settings_only(),
+        ))
     }
 }
 

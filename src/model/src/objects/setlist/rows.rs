@@ -8,15 +8,15 @@ use llamatron_description::allowed::{Allowed, Choice};
 use llamatron_description::control::Control;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
+use llamatron_names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use llamatron_strings::labels;
 
 use super::{SetField, Setlist};
-use crate::objects::row_choices::{described_choices, Names};
+use crate::objects::row_choices::{choice_of, described_choices, described_range, Names};
 
 impl SetField {
-    /// The field's row on the set's page; None for a field its page draws in its own way, its notes, its visualizers,
-    /// its default octaves and its step size.
-    pub fn row(self) -> Option<Row<Setlist, ()>> {
+    /// The field's row on the set's page.
+    pub fn row(self) -> Row<Setlist, ()> {
         let (label, allowed, control) = match self {
             SetField::Title => (labels::MSG_TITLE_LABEL, Allowed::Text, Control::Typed),
             SetField::Author => (labels::MSG_AUTHOR_LABEL, Allowed::Text, Control::Typed),
@@ -36,17 +36,56 @@ impl SetField {
                 Allowed::OneOf(follow_actions),
                 Control::Chosen,
             ),
-            _ => return None,
+            SetField::Notes => (labels::MSG_NOTES_LABEL, Allowed::Text, Control::Typed),
+            SetField::Visualizer => (
+                labels::MSG_VISUALIZER_LABEL,
+                Allowed::OneOf(visualizers),
+                Control::Chosen,
+            ),
+            SetField::HiddenVisualizers => (
+                labels::MSG_HIDE_VISUALIZERS_LABEL,
+                Allowed::OneOf(visualizers),
+                Control::Chosen,
+            ),
+            SetField::DefaultDrumOctave => (
+                labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
+                described_range(SetField::DefaultDrumOctave.described()),
+                Control::Stepped,
+            ),
+            SetField::DefaultOctave => (
+                labels::MSG_DEFAULT_OCTAVE_LABEL,
+                described_range(SetField::DefaultOctave.described()),
+                Control::Stepped,
+            ),
+            SetField::StepSize => (
+                labels::MSG_STEP_SIZE_LABEL,
+                Allowed::OneOf(step_sizes),
+                Control::Chosen,
+            ),
         };
-        Some(Row {
+        Row {
             label,
             value: self.value(),
             allowed,
             control,
             shown: Shown::Always,
             above: None,
-        })
+        }
     }
+}
+
+fn visualizers(_set: &Setlist, _around: &()) -> Vec<Choice> {
+    VISUALIZER_NAMES
+        .iter()
+        .map(|name| choice_of(name, Names::AsWritten))
+        .collect()
+}
+
+fn step_sizes(_set: &Setlist, _around: &()) -> Vec<Choice> {
+    STEP_SIZE_CHOICES
+        .iter()
+        .map(|size| choice_of(size, Names::AsWritten))
+        .collect()
 }
 
 fn octave_labels(_set: &Setlist, _around: &()) -> Vec<Choice> {
