@@ -245,7 +245,7 @@ pub(super) fn song_edits(
         );
     });
     results.push(edit_of(edit_names::SORT, song, first, sorted));
-    results.extend(track_additions(data, song));
+    results.extend(track_additions(setlist, song));
     results.push(edit_of(
         edit_names::FRACTURE,
         song,
@@ -259,8 +259,9 @@ pub(super) fn song_edits(
 }
 
 /// A song's data with a track added at the end, and with one added first.
-fn track_additions(data: &Data, song: &str) -> Vec<Data> {
-    use llamatron_model::objects::edits::{added_track, NewTrack};
+fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &str) -> Vec<Data> {
+    use llamatron_model::objects::instrument::Instrument;
+    use llamatron_model::objects::song::NewTrack;
     use llamatron_model::objects::track_kind::TrackKind;
     let at_the_end = NewTrack {
         name: edit_names::ADDED,
@@ -276,7 +277,9 @@ fn track_additions(data: &Data, song: &str) -> Vec<Data> {
             edit_names::ADD_TRACK,
             song,
             edit_names::ADDED,
-            added_track(data, song, &track, None),
+            changed_copy(setlist, |copy| {
+                change_song(copy, song, |held| held.add_track(&track, Instrument::off()));
+            }),
         )
     };
     vec![added(at_the_end), added(at_the_start)]

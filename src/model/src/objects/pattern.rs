@@ -19,7 +19,6 @@ use llamatron_names::{file_format, fill, generator_names, problem_keys, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
-use crate::objects::edits::blank_pattern;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
 use crate::objects::step_checks::check_step;
@@ -764,6 +763,27 @@ impl Pattern {
     }
 }
 
+/// A blank pattern's data, as the file writes it: its steps, its group, what marks its kind, and the scale length it is
+/// written for.
+fn blank_data(steps: i64, group: Option<&str>, kind: TrackKind, scale_length: Option<i64>) -> Data {
+    let mut pairs = vec![(Data::text(PatternSetting::STEPS), Data::whole(steps))];
+    if let Some(group) = group {
+        pairs.push((Data::text(PatternSetting::GROUP), Data::text(group)));
+    }
+    match kind {
+        TrackKind::Normal => {}
+        TrackKind::Drum => pairs.push((Data::text(PatternSetting::DRUM), Data::Bool(true))),
+        TrackKind::Kit => pairs.push((Data::text(PatternSetting::KIT), Data::Bool(true))),
+    }
+    if let Some(length) = scale_length.filter(|_| !kind.is_drum()) {
+        pairs.push((
+            Data::text(PatternSetting::SCALE_LENGTH),
+            Data::whole(length),
+        ));
+    }
+    Data::Map(pairs)
+}
+
 /// A number, whole or not, as a float, 0 for anything else.
 fn number(value: &Data) -> f64 {
     match value {
@@ -806,13 +826,24 @@ impl Pattern {
 
 impl Pattern {
     /// A pattern of blank steps, of a kind, in a group where one is given, each step a length of a whole note.
+    /// A blank pattern of a number of steps, in a group or none, for a kind of track, written for a scale of a number of
+    /// notes where one is given and the pattern is not for drums.
+    pub fn blank_for_scale(
+        steps: i64,
+        group: Option<&str>,
+        kind: TrackKind,
+        scale_length: Option<i64>,
+    ) -> Result<Pattern, InvalidValue> {
+        Pattern::from_data(&blank_data(steps, group, kind, scale_length))
+    }
+
     pub fn blank(
         steps: i64,
         group: Option<&str>,
         kind: TrackKind,
         step_size: Rational,
     ) -> Result<Pattern, InvalidValue> {
-        let mut pattern = Pattern::from_data(&blank_pattern(steps, group, kind, None))?;
+        let mut pattern = Pattern::blank_for_scale(steps, group, kind, None)?;
         pattern
             .settings
             .put(PatternSetting::STEP_SIZE, Some(fraction_data(step_size)));

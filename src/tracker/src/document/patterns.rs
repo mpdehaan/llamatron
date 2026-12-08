@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds, copies, groups, replaces and splits patterns.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::edits;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::Pattern;
@@ -34,19 +32,13 @@ impl Document {
             kind,
             scale_length,
         } = *blank;
-        let pattern = edits::blank_pattern(steps, group, kind, scale_length);
-        self.edit_data(|data| {
-            let mut data = data.clone();
-            let mut patterns = data
-                .get(Section::PATTERNS)
-                .cloned()
-                .unwrap_or(Data::Map(Vec::new()));
-            if let Data::Map(pairs) = &mut patterns {
-                pairs.push((Data::text(name), pattern));
-            }
-            data.set(Section::PATTERNS, patterns);
-            data
-        })
+        let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)
+            .map_err(|problem| problem.message)?;
+        let mut changed = self.setlist().clone();
+        changed.add_item(Section::PATTERNS, name, Item::Pattern(pattern));
+        changed.check_references()?;
+        self.change_set(|setlist| *setlist = changed);
+        Ok(())
     }
 
     pub fn give_own_patterns(&mut self, clips: &[(usize, String)]) -> Result<(), String> {
