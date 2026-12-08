@@ -201,7 +201,7 @@ generators:
   - { name: chorus, kind: chords, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] }
   - { name: ballad, kind: chords, mode: progression, chords: [6, 1, 5, 1, 6, 5, 4, 1] }
   - { name: last, kind: chords, mode: progression, chords: [4, 6] }
-  - { name: near, kind: chords, lowest_octave: 4, highest_octave: 5 }
+  - { name: near, kind: chords, highest_octave: 5 }
   - { name: verse keys, kind: chain, generators: [{ name: verse }, { name: near }] }
   - { name: verse end keys, kind: chain, generators: [{ name: verse end }, { name: near }] }
   - { name: chorus keys, kind: chain, generators: [{ name: chorus }, { name: near }] }

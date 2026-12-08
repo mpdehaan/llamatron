@@ -55,11 +55,11 @@ patterns:
     chord: [3, 3, 3, ~, 3, 3, 3, 3, 3, 3, 3, ~, 3, 3, 3, ~, 3, 3, 3, ~, 3, ~, 3, ~, 3, ~, 3, 3, 3, 3, 3, ~, 3, ~, 3, ~, 3, 3, 3, 3, 3, 3, 3, ~, 3, 3, 3, ~, 3, 3, 3, ~, 3, ~, 3, ~, 3, 3, 3, ~, 3, 3, 3, ~]
 
 generators:
-  - { name: octave_sparkle, kind: arp, step: 1/16, order: up, octave_range: 2 }
-  - { name: trill_in_thirds, kind: arp, step: 1/16, order: up, offsets: [0, 2] }
-  - { name: triad_up, kind: arp, step: 1/16, order: up }
+  - { name: octave_sparkle, kind: arp, step: 1/16, octave_range: 2 }
+  - { name: trill_in_thirds, kind: arp, step: 1/16, offsets: [0, 2] }
+  - { name: triad_up, kind: arp, step: 1/16 }
   - { name: triad_wide, kind: arp, step: 1/16, order: up_down, octave_range: 2 }
-  - { name: shred_up, kind: arp, step: 1/32, order: up, offsets: [0, 2, 4, 7] }
+  - { name: shred_up, kind: arp, step: 1/32, offsets: [0, 2, 4, 7] }
   - { name: octave_sparkle arp, kind: chain, generators: [{ name: octave_sparkle }] }
   - { name: trill_in_thirds arp, kind: chain, generators: [{ name: trill_in_thirds }] }
   - { name: shred, kind: chain, generators: [{ name: shred_up }] }

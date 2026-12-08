@@ -22,6 +22,7 @@ use llamatron_names::{file_format, fill, generator_names, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::objects::generators::field::EVERY_FIELD;
 use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;
 use crate::schema::tables::settings::{self as tables, Setting};
@@ -214,7 +215,18 @@ impl GeneratorSettings {
         }
     }
 
+    /// The settings as the file writes them, each field written at the value it plays with nothing written left out.
     pub fn to_data(&self) -> Data {
-        self.data.clone()
+        let left_out: Vec<String> = EVERY_FIELD
+            .iter()
+            .filter(|field| field.is_at_default(self))
+            .map(|field| field.file_name())
+            .collect();
+        let pairs = self.data.as_map().unwrap_or(&[]);
+        let is_written = |(name, _): &&(Data, Data)| {
+            name.as_str()
+                .is_none_or(|name| !left_out.iter().any(|out| out == name))
+        };
+        Data::Map(pairs.iter().filter(is_written).cloned().collect())
     }
 }
