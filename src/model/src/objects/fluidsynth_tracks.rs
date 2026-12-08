@@ -4,21 +4,17 @@
 //! How many melodic tracks of a song play through FluidSynth, which has a channel for 15; its drum tracks share one
 //! channel more. A muted track takes no channel.
 
-use llamatron_names::file_format::TrackSetting;
 use llamatron_names::midi::MELODIC_CHANNELS;
 
-use crate::file::data::Data;
 use crate::objects::instrument::Instrument;
-use crate::objects::song::{Song, Track};
+use crate::objects::song::Song;
+use crate::objects::track::Track;
 
 /// The most melodic tracks of a song that FluidSynth plays.
 pub const MOST_FLUIDSYNTH_TRACKS: usize = MELODIC_CHANNELS.len();
 
 fn is_heard_melody(track: &Track) -> bool {
-    let is_muted = track
-        .stored_value(TrackSetting::MUTE)
-        .is_some_and(Data::is_true);
-    !track.is_drum() && !is_muted
+    !track.is_drum() && !track.is_muted()
 }
 
 impl Song {

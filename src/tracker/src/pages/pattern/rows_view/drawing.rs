@@ -5,10 +5,10 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_names::file_format::{
-    RegisterUse, Row, Section, TrackSetting, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS,
+    RegisterUse, Row, Section, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
 use llamatron_names::{characters, fill};
 use llamatron_strings::spoken::{as_title, as_words};
@@ -177,14 +177,8 @@ impl<'a> Rows<'a> {
                 .setlist
                 .song(&song)
                 .and_then(|song| song.track(&track))
-                .and_then(|track| {
-                    track
-                        .stored_value(TrackSetting::CC)
-                        .and_then(Data::as_list)
-                        .and_then(|lanes| lanes.get(lane))
-                        .and_then(Data::as_whole)
-                })
-                .map(|whole| whole as i64);
+                .and_then(Track::cc_numbers)
+                .and_then(|lanes| lanes.get(lane).copied().flatten());
             if !numbers.contains(&number) {
                 numbers.push(number);
             }

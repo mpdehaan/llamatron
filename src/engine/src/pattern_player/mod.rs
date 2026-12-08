@@ -21,7 +21,8 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{Song, Track};
+use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
 use llamatron_model::schema::tables::limits::{
     MAX_GATE, MAX_OCTAVE, MAX_PROBABILITY, MIN_OCTAVE, MIN_PROBABILITY,

@@ -5,7 +5,8 @@
 
 use llamatron_math::Rational;
 use llamatron_model::objects::kit_hits::KitHit;
-use llamatron_model::objects::song::{Song, Track};
+use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MAX_PROBABILITY;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};

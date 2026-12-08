@@ -17,7 +17,8 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::song::{Song, Track};
+use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MIN_GM_SOUND};
 use llamatron_names::file_format::{
@@ -766,12 +767,7 @@ pub fn routes(document: &Document) -> Vec<(String, Route)> {
         }
     }
     let is_drum = |track: &str| song.track(track).is_some_and(|held| held.is_drum());
-    let is_muted = |track: &str| {
-        song.track(track).is_some_and(|held| {
-            held.stored_value(TrackSetting::MUTE)
-                .is_some_and(Data::is_true)
-        })
-    };
+    let is_muted = |track: &str| song.track(track).is_some_and(Track::is_muted);
     let mut melodic = 0;
     let mut channels: Vec<(String, i64)> = Vec::new();
     for (track, held) in &midi {

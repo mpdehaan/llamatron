@@ -6,10 +6,11 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{ClipSlot, Song, Track};
+use llamatron_model::objects::song::{ClipSlot, Song};
+use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::{
-    Described, Setting, CLIP_SLOT, INSTRUMENT, NAMED_SCALE, SETLIST, SONG, TRACK,
+    Described, Setting, CLIP_SLOT, INSTRUMENT, NAMED_SCALE, SETLIST, SONG,
 };
 use llamatron_names::file_format::{
     ClipSlotSetting, Section, TrackSetting, VELOCITY_RAMP_SETTINGS,
@@ -146,6 +147,14 @@ pub struct ClipRef {
 }
 
 impl TrackRef {
+    /// Stores the track's built-in generators, which are handed over whole until the generators move (OTH-109).
+    pub fn write_built_ins_in(&self, edited: &mut EditedSet<'_>, built_ins: Option<Data>) {
+        if let Some(track) = edited.song().and_then(|song| song.track_mut(&self.name)) {
+            // The built-ins come from the track's own, changed by one generator's setting, which the track's check holds.
+            let _ = track.set_built_ins(built_ins);
+        }
+    }
+
     pub fn named(name: &str) -> TrackRef {
         TrackRef {
             name: name.to_string(),
@@ -282,34 +291,35 @@ impl SettingsTarget for CurrentSong {
 }
 
 impl SettingsTarget for TrackRef {
-    type Key = &'static str;
-
-    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<&'static str> {
-        Some(named_loudness_key(ramp))
-    }
-
-    fn described(&self, setting: &'static str) -> Option<&'static Described> {
-        described_in(TRACK, setting)
-    }
+    type Key = TrackField;
 
     fn setting_specs(&self) -> &'static [SettingSpec<TrackRef>] {
         setting_specs::track::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
-        self.track_in(document.song())?
-            .stored_value(setting)
-            .cloned()
+    fn stored_value(&self, document: &Document, setting: TrackField) -> Option<Data> {
+        let track = self.track_in(document.song())?;
+        data_of(setting.value().own(track))
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
-        if let Some(song) = edited.song() {
-            song.set_track_written(&self.name, setting, value);
-        }
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: TrackField, value: Option<Data>) {
+        let Some(track) = edited.song().and_then(|song| song.track_mut(&self.name)) else {
+            return;
+        };
+        // A page's controls offer only values the setting holds, so the track's check passes them.
+        let _ = setting.value().store(track, &plain_of(value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
         self.track_in(document.song()).is_some()
+    }
+
+    fn described(&self, setting: TrackField) -> Option<&'static Described> {
+        Some(setting.described())
+    }
+
+    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<TrackField> {
+        TrackField::loudness(ramp)
     }
 }
 
@@ -402,7 +412,7 @@ impl GeneratorHolder {
     /// The chains the holder lists, as the settings library holds them.
     pub fn chains(&self, document: &Document) -> Option<Data> {
         match self {
-            GeneratorHolder::Track(track) => track.stored_value(document, TrackSetting::CHAINS),
+            GeneratorHolder::Track(track) => track.stored_value(document, TrackField::Chains),
             GeneratorHolder::Scene(scene) => scene.stored_value(document, SceneField::Chains),
             GeneratorHolder::Clip(clip) => clip.stored_value(document, ClipSlotSetting::CHAINS),
         }
@@ -410,7 +420,7 @@ impl GeneratorHolder {
 
     pub fn set_chains(&self, app: &mut App, chains: Option<Data>) {
         match self {
-            GeneratorHolder::Track(track) => track.write(app, TrackSetting::CHAINS, chains),
+            GeneratorHolder::Track(track) => track.write(app, TrackField::Chains, chains),
             GeneratorHolder::Scene(scene) => scene.write(app, SceneField::Chains, chains),
             GeneratorHolder::Clip(clip) => clip.write(app, ClipSlotSetting::CHAINS, chains),
         }
@@ -443,9 +453,7 @@ impl GeneratorHolder {
     /// The built-in generators the holder holds, where it can; None for a scene.
     pub fn built_ins<'a>(&self, song: &'a Song) -> Option<&'a Data> {
         match self {
-            GeneratorHolder::Track(track) => {
-                track.track_in(song)?.stored_value(TrackSetting::BUILT_IN)
-            }
+            GeneratorHolder::Track(track) => track.track_in(song)?.built_ins(),
             GeneratorHolder::Scene(_) => None,
             GeneratorHolder::Clip(clip) => {
                 clip.clip_in(song)?.stored_value(ClipSlotSetting::BUILT_IN)
@@ -455,9 +463,7 @@ impl GeneratorHolder {
 
     pub fn write_built_ins_in(&self, edited: &mut EditedSet<'_>, built_ins: Option<Data>) {
         match self {
-            GeneratorHolder::Track(track) => {
-                track.write_in(edited, TrackSetting::BUILT_IN, built_ins);
-            }
+            GeneratorHolder::Track(track) => track.write_built_ins_in(edited, built_ins),
             GeneratorHolder::Scene(_) => {}
             GeneratorHolder::Clip(clip) => {
                 clip.write_in(edited, ClipSlotSetting::BUILT_IN, built_ins);

@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a track.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::Track;
+use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_names::file_format::{Section, TrackSetting, CC_ROWS};
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
@@ -15,7 +14,7 @@ use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::field_page::{FormKeyEntry, Sides};
-use crate::fields::settings_target::{GeneratorHolder, SettingsTarget, TrackRef};
+use crate::fields::settings_target::{GeneratorHolder, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, ColumnLayout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
@@ -40,14 +39,10 @@ impl TrackEditor {
     }
 
     fn cc_tab(&self, track: &Track) -> Tab {
-        let lanes = track
-            .stored_value(TrackSetting::CC)
-            .and_then(Data::as_list)
-            .map(<[Data]>::to_vec)
-            .unwrap_or_default();
+        let lanes = track.cc_numbers().unwrap_or_default();
         let fields = (0..CC_ROWS.len())
             .map(|lane| {
-                let number = lanes.get(lane).and_then(Data::as_i64);
+                let number = lanes.get(lane).copied().flatten();
                 let shown = number.map_or(marks::MSG_NONE_SHOWN.to_string(), |number| {
                     number.to_string()
                 });
@@ -231,11 +226,11 @@ static OWN_KEYS: &[FormKeyEntry<TrackEditor>] = &[FormKeyEntry {
     },
 }];
 
-fn routing_column() -> ColumnLayout {
+fn routing_column() -> ColumnLayout<TrackField> {
     let fields = vec![
-        layout::FieldLayout::new(TrackSetting::DRUM),
-        layout::FieldLayout::new(TrackSetting::MUTE),
-        layout::FieldLayout::new(TrackSetting::GROOVE),
+        layout::FieldLayout::new(TrackField::Drum),
+        layout::FieldLayout::new(TrackField::Mute),
+        layout::FieldLayout::new(TrackField::Groove),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_ROUTING_HEADING),
@@ -243,14 +238,14 @@ fn routing_column() -> ColumnLayout {
     }
 }
 
-fn notes_column() -> ColumnLayout {
+fn notes_column() -> ColumnLayout<TrackField> {
     let fields = vec![
-        layout::FieldLayout::new(TrackSetting::TRANSPOSE),
-        layout::FieldLayout::new(TrackSetting::LOWEST_OCTAVE),
-        layout::FieldLayout::new(TrackSetting::HIGHEST_OCTAVE),
-        layout::FieldLayout::new(TrackSetting::DEFAULT_VELOCITY),
-        layout::FieldLayout::new(TrackSetting::ACCENT),
-        layout::FieldLayout::new(TrackSetting::VELOCITY),
+        layout::FieldLayout::new(TrackField::Transpose),
+        layout::FieldLayout::new(TrackField::LowestOctave),
+        layout::FieldLayout::new(TrackField::HighestOctave),
+        layout::FieldLayout::new(TrackField::DefaultVelocity),
+        layout::FieldLayout::new(TrackField::Accent),
+        layout::FieldLayout::new(TrackField::Velocity),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_NOTES_HEADING),
@@ -258,33 +253,31 @@ fn notes_column() -> ColumnLayout {
     }
 }
 
-fn set_cc_lane(written: Option<&Data>, lane: usize, number: Option<i64>) -> Option<Data> {
-    let mut lanes: Vec<Data> = written
-        .and_then(Data::as_list)
-        .map(<[Data]>::to_vec)
-        .unwrap_or_default();
-    lanes.resize(CC_LANES, Data::Null);
-    lanes[lane] = number.map_or(Data::Null, Data::whole);
-    lanes
-        .iter()
-        .any(|lane| !lane.is_null())
-        .then_some(Data::List(lanes))
-}
-
-fn write_track(app: &mut App, track: &str, setting: &'static str, value: Option<Data>) {
-    TrackRef::named(track).write(app, setting, value);
-}
-
-fn track_written(app: &App, track: &str, setting: &'static str) -> Option<Data> {
-    TrackRef::named(track)
-        .stored_value(&app.document, setting)
-        .filter(|value| !value.is_null())
+/// A track's CC numbers with one lane's set or cleared; None where no lane sends a number.
+fn set_cc_lane(
+    written: Option<Vec<Option<i64>>>,
+    lane: usize,
+    number: Option<i64>,
+) -> Option<Vec<Option<i64>>> {
+    let mut lanes = written.unwrap_or_default();
+    lanes.resize(CC_LANES, None);
+    lanes[lane] = number;
+    lanes.iter().any(Option::is_some).then_some(lanes)
 }
 
 fn write_cc_lane(app: &mut App, track: &str, lane: usize, number: Option<i64>) {
-    let written = track_written(app, track, TrackSetting::CC);
-    let value = set_cc_lane(written.as_ref(), lane, number);
-    write_track(app, track, TrackSetting::CC, value);
+    let written = app.document.song().track(track).and_then(Track::cc_numbers);
+    let lanes = set_cc_lane(written, lane, number);
+    let song_name = app.document.current_song_name().to_string();
+    app.document.change_set(|setlist| {
+        let held = setlist
+            .song_mut(&song_name)
+            .and_then(|song| song.track_mut(track));
+        if let Some(held) = held {
+            // The lanes hold numbers the CC fields allow, so the track's check passes them.
+            let _ = held.set_cc_numbers(lanes);
+        }
+    });
 }
 
 fn with_cc_handlers(field: Field, track: &str, lane: usize) -> Field {

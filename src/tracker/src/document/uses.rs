@@ -6,10 +6,11 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::{ClipSlot, Song, Track};
+use llamatron_model::objects::song::{ClipSlot, Song};
+use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{ClipSlotSetting, Section, SongSetting, TrackSetting};
+use llamatron_names::file_format::{ClipSlotSetting, Section, SongSetting};
 use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
 
@@ -17,7 +18,6 @@ const SONG_REFERENCES: &[(&str, &[&str])] = &[
     (Section::SCALES, &[SongSetting::SCALE]),
     (Section::GROOVES, &[SongSetting::GROOVE]),
 ];
-const TRACK_REFERENCES: &[(&str, &[&str])] = &[(Section::GROOVES, &[TrackSetting::GROOVE])];
 const CLIP_REFERENCES: &[(&str, &[&str])] = &[
     (
         Section::PATTERNS,
@@ -99,13 +99,12 @@ fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
     }
 }
 
+/// Whether a track names an item of a section: a groove by its own setting, a chain or a generator in its chains.
 fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
-    let track = ReferenceSource {
-        get: &|setting| track.stored_value(setting).cloned(),
-        references: TRACK_REFERENCES,
-        chains: Some(TrackSetting::CHAINS),
-    };
-    track.mentions_item(section, name)
+    match section {
+        Section::GROOVES => track.names_groove(name),
+        _ => is_generator_section(section) && track.names_in_chains(name),
+    }
 }
 
 fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {

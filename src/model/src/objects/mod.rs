@@ -5,6 +5,7 @@
 
 pub mod edits;
 pub mod fluidsynth_tracks;
+pub mod groove_choice;
 pub mod holder;
 pub mod instrument;
 pub mod instrument_keys;
@@ -18,4 +19,5 @@ pub mod setlist;
 pub mod song;
 pub mod song_builder;
 pub mod step_checks;
+pub mod track;
 pub mod track_kind;

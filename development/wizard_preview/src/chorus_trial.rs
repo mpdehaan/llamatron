@@ -10,12 +10,10 @@
 use std::path::Path;
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::characters::NEWLINE;
-use llamatron_names::file_format::TrackSetting;
 use llamatron_names::fill;
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
@@ -171,19 +169,14 @@ fn trial_section(base: &Section, place: usize, trial: &Trial) -> Section {
 /// The set with the guide track unmuted, so that its chords are heard as one held chord, an octave down and softer,
 /// under the tune and out of its register.
 fn with_guide_heard(mut set: Setlist) -> Setlist {
-    if let Some(song) = set.song_mut(CHORUS_TRIAL_SONG) {
-        let guide = MSG_WIZARD_CHORDS_TRACK;
-        song.set_track_written(guide, TrackSetting::MUTE, Some(Data::Bool(false)));
-        song.set_track_written(
-            guide,
-            TrackSetting::TRANSPOSE,
-            Some(Data::whole(GUIDE_OCTAVE_DOWN)),
-        );
-        song.set_track_written(
-            guide,
-            TrackSetting::VELOCITY,
-            Some(Data::whole(GUIDE_LOUDNESS)),
-        );
+    let guide = set
+        .song_mut(CHORUS_TRIAL_SONG)
+        .and_then(|song| song.track_mut(MSG_WIZARD_CHORDS_TRACK));
+    if let Some(guide) = guide {
+        // Unmuted, an octave down and softer are values every track's settings allow.
+        let _ = guide.set_mute(Some(false));
+        let _ = guide.set_transpose(Some(GUIDE_OCTAVE_DOWN));
+        let _ = guide.set_velocity_percent(Some(GUIDE_LOUDNESS));
     }
     set
 }

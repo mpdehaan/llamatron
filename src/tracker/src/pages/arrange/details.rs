@@ -9,9 +9,11 @@ use llamatron_engine::shapes::{ShapeParts, WrittenRampParts, WrittenVelocity};
 use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::scene::{GrooveChoice, Scene};
+use llamatron_model::objects::groove_choice::GrooveChoice;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{ClipSlot, Song, Track};
+use llamatron_model::objects::song::{ClipSlot, Song};
+use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{
@@ -191,8 +193,8 @@ fn shape_lines(shapes: &[(&str, ShapeParts)]) -> Vec<DetailLine> {
     lines
 }
 
-/// A scene's groove as the details show it.
-fn scene_groove_lines(choice: Option<GrooveChoice>) -> Vec<DetailLine> {
+/// A scene's or a track's groove as the details show it.
+fn choice_groove_lines(choice: Option<GrooveChoice>) -> Vec<DetailLine> {
     let written = choice.map(|choice| match choice {
         GrooveChoice::Named(name) => Data::text(&name),
         GrooveChoice::Without => Data::Bool(false),
@@ -331,7 +333,7 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
             &[(fill::TEMPO, tempo.as_str().into())],
         )));
     }
-    lines.extend(scene_groove_lines(scene.groove()));
+    lines.extend(choice_groove_lines(scene.groove()));
     lines.extend(velocity_lines(&WrittenVelocity::of_scene(scene)));
     let shapes: Vec<(&str, ShapeParts)> = PLACED_SHAPES
         .iter()
@@ -354,7 +356,7 @@ fn ramps_tempo_out(scene: &Scene) -> bool {
 }
 
 pub fn track_lines(track: &Track) -> Vec<DetailLine> {
-    let mut lines = chain_lines(track.stored_value(TrackSetting::CHAINS));
+    let mut lines = chain_names_lines(track.own_chains().unwrap_or_default());
     if let Some(other_track) = track.own_instrument().other_track() {
         let shown = named(
             marks::MSG_DETAILS_INSTRUMENT,
@@ -370,21 +372,15 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
             }),
         ));
     }
-    let transpose = track
-        .stored_value(TrackSetting::TRANSPOSE)
-        .and_then(Data::as_i64)
-        .unwrap_or(0);
+    let transpose = track.own_transpose().unwrap_or(0);
     if transpose != 0 {
         lines.push(plain(named(
             marks::MSG_DETAILS_TRANSPOSE,
             &[(fill::AMOUNT, transpose.into())],
         )));
     }
-    lines.extend(groove_lines(track.stored_value(TrackSetting::GROOVE)));
-    if matches!(
-        track.stored_value(TrackSetting::MUTE),
-        Some(Data::Bool(true))
-    ) {
+    lines.extend(choice_groove_lines(track.groove()));
+    if track.is_muted() {
         lines.push(plain(marks::MSG_DETAILS_MUTED.to_string()));
     }
     lines

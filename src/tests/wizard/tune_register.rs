@@ -6,7 +6,7 @@
 //! an octave up on an overdriven guitar.
 
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::TrackSetting;
+use llamatron_model::objects::track::Track;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 use llamatron_wizard::chart::{Chart, Choices};
 use llamatron_wizard::genres::SUBGENRES;
@@ -48,7 +48,7 @@ fn the_tune_sounds_in_a_singers_register() {
             let tune = set
                 .song(SONG)
                 .and_then(|song| song.track(MSG_WIZARD_TUNE_TRACK));
-            let transpose = tune.and_then(|track| track.stored_value(TrackSetting::TRANSPOSE));
+            let transpose = tune.and_then(Track::own_transpose);
             assert_eq!(transpose, None, "{}, seed {seed}", subgenre.name);
         }
     }

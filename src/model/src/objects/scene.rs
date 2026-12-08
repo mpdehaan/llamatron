@@ -6,7 +6,6 @@
 //! with its text (rules OB2, OB3); and its clips by track. Only this file knows the file's names for its settings
 //! (OB8).
 
-use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
@@ -18,6 +17,7 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
+use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::song::ClipSlot;
 use crate::schema::tables::defaults::{self, DEFAULT_LAUNCH_TOGETHER};
@@ -166,13 +166,6 @@ impl Scene {
     }
 }
 
-/// A scene's or a track's choice of groove: one of the set's grooves by its name, or no groove at all.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GrooveChoice {
-    Named(String),
-    Without,
-}
-
 /// A text stored as the file holds it, or nothing.
 fn text_data(text: Option<String>) -> Option<Data> {
     text.map(|text| Data::text(&text))
@@ -255,18 +248,11 @@ impl Scene {
 
     /// The groove the scene plays with: a groove by its name, or none; None where it plays the song's.
     pub fn groove(&self) -> Option<GrooveChoice> {
-        match self.stored_value(SceneSetting::GROOVE)? {
-            Data::Bool(false) => Some(GrooveChoice::Without),
-            value => value.as_text().map(GrooveChoice::Named),
-        }
+        GrooveChoice::from_data(self.stored_value(SceneSetting::GROOVE)?)
     }
 
     pub fn set_groove(&mut self, groove: Option<GrooveChoice>) -> Result<(), Refusal> {
-        let value = groove.map(|groove| match groove {
-            GrooveChoice::Named(name) => Data::text(&name),
-            GrooveChoice::Without => Data::Bool(false),
-        });
-        self.put(SceneSetting::GROOVE, value)
+        self.put(SceneSetting::GROOVE, groove.map(|groove| groove.to_data()))
     }
 
     /// The scene's tempo as a percentage of the song's; None where it plays at the song's.
@@ -774,24 +760,6 @@ impl SceneField {
             SceneField::ArticulateThen => SceneSetting::ARTICULATE_THEN,
             SceneField::Chains => SceneSetting::CHAINS,
             SceneField::ResetDraws => SceneSetting::RESET_DRAWS,
-        }
-    }
-}
-
-/// A scene's groove as a page shows and edits it: a groove's name, or no groove as false.
-impl AsPlain for GrooveChoice {
-    fn to_plain(&self) -> Plain {
-        match self {
-            GrooveChoice::Named(name) => Plain::Text(name.clone()),
-            GrooveChoice::Without => Plain::Flag(false),
-        }
-    }
-
-    fn from_plain(plain: &Plain) -> Option<GrooveChoice> {
-        match plain {
-            Plain::Text(name) => Some(GrooveChoice::Named(name.clone())),
-            Plain::Flag(false) => Some(GrooveChoice::Without),
-            _ => None,
         }
     }
 }
