@@ -5,7 +5,8 @@
 
 use std::collections::VecDeque;
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::{SetField, Setlist};
+use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::pairs::lookup;
 use llamatron_names::{file_format, fill, generator_names, spec};
@@ -16,9 +17,10 @@ use crate::document::settings::named_in;
 pub const HISTORY_DEPTH: usize = 100;
 const FIRST_SCENE_NUMBER: usize = 1;
 
+/// A step of the history: a copy of the set's objects, and the song open.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Snapshot {
-    pub data: Data,
+    pub set: Setlist,
     pub song: String,
 }
 
@@ -44,23 +46,29 @@ const SETLIST_SECTIONS: [&str; 14] = [
     file_format::Section::GROOVES,
     file_format::Section::SONGS,
 ];
-const SONG_SECTIONS: [&str; 2] = [file_format::Section::DRAWS, file_format::Section::TRACKS];
-const SET_SETTINGS: [&str; 9] = [
-    file_format::SetlistSetting::TITLE,
-    file_format::SetlistSetting::AUTHOR,
-    file_format::SetlistSetting::DESCRIPTION,
-    file_format::SetlistSetting::NOTES,
-    file_format::SetlistSetting::STEP_SIZE,
-    file_format::SetlistSetting::DEFAULT_OCTAVE,
-    file_format::SetlistSetting::DEFAULT_DRUM_OCTAVE,
-    file_format::SetlistSetting::OCTAVE_LABELS,
-    file_format::SetlistSetting::PROTECTED,
-];
-const SONG_SETTINGS: [&str; 4] = [
-    file_format::SongSetting::TEMPO,
-    file_format::SongSetting::TIME_SIGNATURE,
-    file_format::SongSetting::SCALE,
-    file_format::SongSetting::GROOVE,
+/// The set's settings an undo names, each with the word its message says.
+const SET_SETTINGS: [(SetField, &str); 9] = [
+    (SetField::Title, file_format::SetlistSetting::TITLE),
+    (SetField::Author, file_format::SetlistSetting::AUTHOR),
+    (
+        SetField::Description,
+        file_format::SetlistSetting::DESCRIPTION,
+    ),
+    (SetField::Notes, file_format::SetlistSetting::NOTES),
+    (SetField::StepSize, file_format::SetlistSetting::STEP_SIZE),
+    (
+        SetField::DefaultOctave,
+        file_format::SetlistSetting::DEFAULT_OCTAVE,
+    ),
+    (
+        SetField::DefaultDrumOctave,
+        file_format::SetlistSetting::DEFAULT_DRUM_OCTAVE,
+    ),
+    (
+        SetField::OctaveLabels,
+        file_format::SetlistSetting::OCTAVE_LABELS,
+    ),
+    (SetField::Protected, file_format::SetlistSetting::PROTECTED),
 ];
 
 impl History {
@@ -140,53 +148,68 @@ fn changed_word(section: &str) -> String {
     word.to_string()
 }
 
-fn named_items(data: &Data, section: &str) -> Vec<(String, Data)> {
-    match data.get(section) {
-        Some(Data::Map(pairs)) => pairs
-            .iter()
-            .map(|(name, item)| (name.as_str().unwrap_or("").to_string(), item.clone()))
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
-fn differing_name(section: &str, leaving: &Data, arriving: &Data) -> Option<String> {
-    let before = named_items(leaving, section);
-    let after = named_items(arriving, section);
-    let of = |items: &[(String, Data)], name: &str| lookup(items, name).cloned();
+/// The first name whose item differs between two lists of named items: changed, added or taken out.
+fn differing_name<T: PartialEq>(before: &[(String, T)], after: &[(String, T)]) -> Option<String> {
     before
         .iter()
-        .chain(after.iter())
-        .map(|(name, _)| name.clone())
-        .find(|name| of(&before, name) != of(&after, name))
+        .chain(after)
+        .map(|(name, _)| name)
+        .find(|name| lookup(before, name.as_str()) != lookup(after, name.as_str()))
+        .cloned()
 }
 
-fn song_change(leaving: Option<&Data>, arriving: Option<&Data>) -> String {
+/// The word of the first of the song's settings an undo names that differs between two copies of the song.
+fn changed_song_setting(leaving: &Song, arriving: &Song) -> Option<&'static str> {
+    let changes = [
+        (
+            file_format::SongSetting::TEMPO,
+            leaving.own_tempo() != arriving.own_tempo(),
+        ),
+        (
+            file_format::SongSetting::TIME_SIGNATURE,
+            leaving.own_time_signature() != arriving.own_time_signature(),
+        ),
+        (
+            file_format::SongSetting::SCALE,
+            leaving.scale_name() != arriving.scale_name(),
+        ),
+        (
+            file_format::SongSetting::GROOVE,
+            leaving.own_groove() != arriving.own_groove(),
+        ),
+    ];
+    changes
+        .into_iter()
+        .find(|(_, changed)| *changed)
+        .map(|(word, _)| word)
+}
+
+/// A named item's change, as an undo says it: its kind's word and its name.
+fn changed_named(section: &str, name: &str) -> String {
+    named(
+        messages::MSG_CHANGED_NAMED,
+        &[
+            (fill::KIND, changed_word(section).as_str().into()),
+            (fill::NAME, name.into()),
+        ],
+    )
+}
+
+fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
     let (Some(leaving), Some(arriving)) = (leaving, arriving) else {
         return named_in(messages::MSG_CHANGED_WORDS, file_format::Section::SONGS);
     };
-    for section in SONG_SECTIONS {
-        if let Some(name) = differing_name(section, leaving, arriving) {
-            return named(
-                messages::MSG_CHANGED_NAMED,
-                &[
-                    (fill::KIND, changed_word(section).as_str().into()),
-                    (fill::NAME, name.as_str().into()),
-                ],
-            );
-        }
+    if let Some(name) = differing_name(leaving.draws(), arriving.draws()) {
+        return changed_named(file_format::Section::DRAWS, &name);
     }
-    let scenes = |data: &Data| {
-        data.get(file_format::Section::SCENES)
-            .and_then(Data::as_list)
-            .map(<[Data]>::to_vec)
-            .unwrap_or_default()
-    };
-    let (before, after) = (scenes(leaving), scenes(arriving));
+    if let Some(name) = differing_name(leaving.tracks(), arriving.tracks()) {
+        return changed_named(file_format::Section::TRACKS, &name);
+    }
+    let (before, after) = (leaving.scenes(), arriving.scenes());
     if before != after {
         let first = before
             .iter()
-            .zip(&after)
+            .zip(after)
             .position(|(one, other)| one != other)
             .unwrap_or(before.len().min(after.len()));
         return named(
@@ -194,48 +217,37 @@ fn song_change(leaving: Option<&Data>, arriving: Option<&Data>) -> String {
             &[(fill::NUMBER, (first + FIRST_SCENE_NUMBER).into())],
         );
     }
-    for setting in SONG_SETTINGS {
-        if leaving.get(setting) != arriving.get(setting) {
-            return named_in(messages::MSG_CHANGED_WORDS, setting);
-        }
-    }
-    named_in(messages::MSG_CHANGED_WORDS, file_format::Section::SONGS)
+    let word = changed_song_setting(leaving, arriving).unwrap_or(file_format::Section::SONGS);
+    named_in(messages::MSG_CHANGED_WORDS, word)
 }
 
+/// What an undo or a redo changes, as its message says it: the first item that differs, in the order the set holds
+/// its sections, else the first of the set's settings, compared object by object.
 pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
+    let (before, after) = (&leaving.set, &arriving.set);
     for section in SETLIST_SECTIONS {
-        let Some(name) = differing_name(section, &leaving.data, &arriving.data) else {
+        let Some(name) = differing_name(before.items(section), after.items(section)) else {
             continue;
         };
-        if section == file_format::Section::SONGS {
-            let of = |data: &Data| {
-                data.get(file_format::Section::SONGS)
-                    .and_then(|songs| songs.get(&name))
-                    .cloned()
-            };
-            let what = song_change(of(&leaving.data).as_ref(), of(&arriving.data).as_ref());
-            return named(
-                messages::MSG_CHANGED_IN_SONG,
-                &[
-                    (fill::SONG, name.as_str().into()),
-                    (fill::WHAT, what.as_str().into()),
-                ],
-            );
+        if section != file_format::Section::SONGS {
+            return changed_named(section, &name);
         }
+        let what = song_change(before.song(&name), after.song(&name));
         return named(
-            messages::MSG_CHANGED_NAMED,
+            messages::MSG_CHANGED_IN_SONG,
             &[
-                (fill::KIND, changed_word(section).as_str().into()),
-                (fill::NAME, name.as_str().into()),
+                (fill::SONG, name.as_str().into()),
+                (fill::WHAT, what.as_str().into()),
             ],
         );
     }
-    for setting in SET_SETTINGS {
-        if leaving.data.get(setting) != arriving.data.get(setting) {
-            return named_in(messages::MSG_CHANGED_WORDS, setting);
-        }
+    let changed = SET_SETTINGS
+        .iter()
+        .find(|(field, _)| field.value().own(before) != field.value().own(after));
+    match changed {
+        Some((_, word)) => named_in(messages::MSG_CHANGED_WORDS, word),
+        None => messages::MSG_CHANGED_THE_SET.to_string(),
     }
-    messages::MSG_CHANGED_THE_SET.to_string()
 }
 
 #[derive(Clone, Debug, Default)]
@@ -271,58 +283,40 @@ impl Renames {
 pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
     let mut renames = Renames::default();
     for section in SETLIST_SECTIONS {
-        add_renames(
-            &mut renames,
-            section,
-            leaving.data.get(section),
-            arriving.data.get(section),
-        );
+        let before = leaving.set.items(section);
+        let after = arriving.set.items(section);
+        add_renames(&mut renames, section, before, after);
     }
-    let song_of = |data: &Data| {
-        data.get(file_format::Section::SONGS)
-            .and_then(|songs| songs.get(&arriving.song))
-            .cloned()
-    };
-    if let (Some(before), Some(after)) = (song_of(&leaving.data), song_of(&arriving.data)) {
-        add_renames(
-            &mut renames,
-            file_format::Section::TRACKS,
-            before.get(file_format::Section::TRACKS),
-            after.get(file_format::Section::TRACKS),
-        );
-        renames.moved_scenes = moved_scenes(
-            before.get(file_format::Section::SCENES),
-            after.get(file_format::Section::SCENES),
-        );
+    let before = leaving.set.song(&arriving.song);
+    let after = arriving.set.song(&arriving.song);
+    if let (Some(before), Some(after)) = (before, after) {
+        let section = file_format::Section::TRACKS;
+        add_renames(&mut renames, section, before.tracks(), after.tracks());
+        renames.moved_scenes = moved_scenes(before.scenes(), after.scenes());
     }
     renames
 }
 
-fn add_renames(
+/// The items renamed between two lists of the same length: those that kept their place and their content.
+fn add_renames<T: PartialEq>(
     renames: &mut Renames,
     section: &str,
-    leaving: Option<&Data>,
-    arriving: Option<&Data>,
+    before: &[(String, T)],
+    after: &[(String, T)],
 ) {
-    let before = leaving.and_then(Data::as_map).unwrap_or(&[]);
-    let after = arriving.and_then(Data::as_map).unwrap_or(&[]);
     if before.len() != after.len() {
         return;
     }
     for ((old, old_item), (new, new_item)) in before.iter().zip(after) {
-        if let (Some(old), Some(new)) = (old.as_str(), new.as_str()) {
-            if old != new && old_item == new_item {
-                renames
-                    .named
-                    .push((section.to_string(), old.to_string(), new.to_string()));
-            }
+        if old != new && old_item == new_item {
+            renames
+                .named
+                .push((section.to_string(), old.clone(), new.clone()));
         }
     }
 }
 
-fn moved_scenes(leaving: Option<&Data>, arriving: Option<&Data>) -> Vec<usize> {
-    let before = leaving.and_then(Data::as_list).unwrap_or(&[]);
-    let after = arriving.and_then(Data::as_list).unwrap_or(&[]);
+fn moved_scenes<T: PartialEq>(before: &[T], after: &[T]) -> Vec<usize> {
     if before == after || before.len() != after.len() {
         return Vec::new();
     }
