@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Engine tab, which chooses what plays the instrument.
 
+use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
+use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{
     FIRST_SUBMIXER, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_INSTRUMENT_LATENCY,
@@ -11,13 +13,12 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_names::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
-use llamatron_names::pairs::lookup;
 use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};
 
 use super::gm_sounds::gm_sound_text;
 use super::plays::ENGINES;
-use super::values::{chosen, named_choice, names_in};
+use super::values::{chosen, named_choice};
 use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
 use crate::fields::field::{ChoiceField, Field, NumberField};
@@ -53,6 +54,12 @@ fn fields_labeled(sending: &[Field], labels: &[&str]) -> Vec<Field> {
         .collect()
 }
 
+/// The name the Engine field shows an engine's word by.
+fn engine_name(word: &str) -> String {
+    let name = shown_name_of::<InstrumentEngine>(word);
+    name.unwrap_or(word).to_string()
+}
+
 impl InstrumentEditor {
     /// The Engine field, which chooses what makes the instrument's sound.
     pub(super) fn engine_field(
@@ -62,7 +69,7 @@ impl InstrumentEditor {
         wiring: &mut Wiring,
     ) -> Field {
         let engine = Self::engine_of(instrument);
-        let engine_names = names_in(labels::MSG_ENGINE_KIND_NAMES, ENGINES);
+        let engine_names: Vec<String> = ENGINES.iter().map(|engine| engine_name(engine)).collect();
         let engines = ChoiceField {
             unavailable: self.unavailable_engines(app),
             ..named_choice(synths::MSG_ENGINE_LABEL, ENGINES, &engine_names, engine)
@@ -108,7 +115,7 @@ impl InstrumentEditor {
             }
             _ => Vec::new(),
         };
-        let heading = lookup(labels::MSG_ENGINE_HEADINGS, &engine).copied();
+        let heading = InstrumentEngine::named(engine).and_then(InstrumentEngine::heading);
         let mut column = TabColumn::new(heading, fields);
         let longest = [
             MIDI_LABELS.len() + GLIDE_SWITCH,

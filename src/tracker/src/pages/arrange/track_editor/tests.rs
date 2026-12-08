@@ -4,7 +4,9 @@
 //! Tests the track page.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::generators::arp::ArpSettings;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
@@ -113,9 +115,8 @@ fn an_engine_used_from_another_track_names_it_and_hides_the_other_tabs() {
     press(&mut tracker, &FieldKeys::MORE);
     let screen = Screen::of(&tracker);
     let shown = screen.value_at_cursor(label).unwrap_or_default();
-    let other_track = file_format::InstrumentKind::OTHER_TRACK;
-    let engine = named_in(labels::MSG_ENGINE_KIND_NAMES, other_track);
-    assert!(shown.starts_with(&engine), "{shown}");
+    let engine = InstrumentEngine::OtherTrack.shown_name();
+    assert!(shown.starts_with(engine), "{shown}");
     assert!(!screen.shows(synths::MSG_OSCILLATORS_TAB));
     let song = tracker.app.document.song();
     assert_eq!(song.instrument_owner(OWN_SYNTH_TRACK), Some(LEAD));
@@ -154,23 +155,19 @@ fn on_full_engine(track: &str) -> Tracker {
 
 #[test]
 fn a_melodic_track_past_the_last_fluidsynth_channel_steps_over_fluidsynth() {
-    use llamatron_names::page_names::FLUIDSYNTH;
     let mut tracker = on_full_engine("silent melody");
-    let fluidsynth = named_in(labels::MSG_ENGINE_KIND_NAMES, FLUIDSYNTH);
-    let midi = named_in(
-        labels::MSG_ENGINE_KIND_NAMES,
-        file_format::InstrumentKind::MIDI,
-    );
+    let fluidsynth = InstrumentEngine::Fluidsynth.shown_name();
+    let midi = InstrumentEngine::Midi.shown_name();
     let engine = |tracker: &Tracker| {
         let shown = Screen::of(tracker).value_at_cursor(synths::MSG_ENGINE_LABEL);
         shown.unwrap_or_default()
     };
     press(&mut tracker, &FieldKeys::MORE);
-    assert!(engine(&tracker).starts_with(&midi), "{}", engine(&tracker));
+    assert!(engine(&tracker).starts_with(midi), "{}", engine(&tracker));
     press(&mut tracker, &FieldKeys::MORE);
-    assert!(!engine(&tracker).starts_with(&fluidsynth));
+    assert!(!engine(&tracker).starts_with(fluidsynth));
     press(&mut tracker, &FieldKeys::ENTER);
-    assert!(Screen::of(&tracker).shows(&fluidsynth), "dim in the picker");
+    assert!(Screen::of(&tracker).shows(fluidsynth), "dim in the picker");
 }
 
 #[test]
