@@ -9,9 +9,55 @@ use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::SetlistSetting;
 use llamatron_names::generator_names;
+use llamatron_strings::generator_texts::phrasing;
 
 use crate::file::data::Data;
 use crate::objects::generators::GeneratorSettings;
+
+/// The bars a two-bar and a four-bar line last.
+const TWO_BARS: i64 = 2;
+const FOUR_BARS: i64 = 4;
+
+/// How many bars a Phrasing's line lasts, as a page offers it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineLength {
+    OneBar,
+    TwoBars,
+    FourBars,
+}
+
+impl LineLength {
+    /// Every line length, in the order a page lists them.
+    pub const ALL: [LineLength; 3] = [
+        LineLength::OneBar,
+        LineLength::TwoBars,
+        LineLength::FourBars,
+    ];
+
+    pub fn bars(self) -> i64 {
+        match self {
+            LineLength::OneBar => 1,
+            LineLength::TwoBars => TWO_BARS,
+            LineLength::FourBars => FOUR_BARS,
+        }
+    }
+
+    /// The name a page shows the line length by.
+    pub fn shown_name(self) -> &'static str {
+        match self {
+            LineLength::OneBar => phrasing::MSG_N_1_BAR_NAME,
+            LineLength::TwoBars => phrasing::MSG_N_2_BARS_NAME,
+            LineLength::FourBars => phrasing::MSG_N_4_BARS_NAME,
+        }
+    }
+
+    /// The line length of a number of bars; None for a number no line length has.
+    pub fn of_bars(bars: i64) -> Option<LineLength> {
+        LineLength::ALL
+            .into_iter()
+            .find(|length| length.bars() == bars)
+    }
+}
 
 /// How many bars a line lasts where the Phrasing names none.
 const DEFAULT_LINE_BARS: i64 = 2;

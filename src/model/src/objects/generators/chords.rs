@@ -7,12 +7,14 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{PartSetting, Row, Section, TrackSetting, ONE_BAR_WRITTEN};
-use llamatron_names::generator_names;
+use llamatron_names::{file_format, generator_names};
+use llamatron_strings::generator_texts::chords;
 
 use crate::file::data::Data;
 use crate::objects::generators::{
     GeneratorSettings, DEFAULT_VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE,
 };
+use crate::objects::named_choice::NamedChoice;
 use crate::schema::validation::{time_length, TimeLength};
 
 /// The degree a progression plays where it names no chord.
@@ -38,6 +40,81 @@ impl ChordsMode {
             generator_names::FOLLOW_PROGRESSION => Some(ChordsMode::FollowProgression),
             generator_names::AUTO_CHORD => Some(ChordsMode::AutoChord),
             _ => None,
+        }
+    }
+}
+
+/// The chord an Auto chord builds on each note.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AutoChordKind {
+    FromScale,
+    Major,
+    Minor,
+    Augmented,
+    Diminished,
+    Power,
+}
+
+impl NamedChoice for AutoChordKind {
+    fn every() -> &'static [AutoChordKind] {
+        &[
+            AutoChordKind::FromScale,
+            AutoChordKind::Major,
+            AutoChordKind::Minor,
+            AutoChordKind::Augmented,
+            AutoChordKind::Diminished,
+            AutoChordKind::Power,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            AutoChordKind::FromScale => generator_names::FROM_SCALE,
+            AutoChordKind::Major => file_format::Quality::MAJOR,
+            AutoChordKind::Minor => file_format::NamedProgression::MINOR,
+            AutoChordKind::Augmented => file_format::Quality::AUGMENTED,
+            AutoChordKind::Diminished => file_format::Quality::DIMINISHED,
+            AutoChordKind::Power => generator_names::POWER,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            AutoChordKind::FromScale => chords::MSG_FROM_SCALE_NAME,
+            AutoChordKind::Major => chords::MSG_MAJOR_NAME,
+            AutoChordKind::Minor => chords::MSG_MINOR_NAME,
+            AutoChordKind::Augmented => chords::MSG_AUGMENTED_NAME,
+            AutoChordKind::Diminished => chords::MSG_DIMINISHED_NAME,
+            AutoChordKind::Power => chords::MSG_POWER_NAME,
+        }
+    }
+}
+
+impl NamedChoice for ChordsMode {
+    fn every() -> &'static [ChordsMode] {
+        &[
+            ChordsMode::Voicing,
+            ChordsMode::Progression,
+            ChordsMode::FollowProgression,
+            ChordsMode::AutoChord,
+        ]
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            ChordsMode::Voicing => generator_names::VOICING,
+            ChordsMode::Progression => generator_names::PROGRESSION,
+            ChordsMode::FollowProgression => generator_names::FOLLOW_PROGRESSION,
+            ChordsMode::AutoChord => generator_names::AUTO_CHORD,
+        }
+    }
+
+    fn shown_name(self) -> &'static str {
+        match self {
+            ChordsMode::Voicing => chords::MSG_VOICING_NAME,
+            ChordsMode::Progression => chords::MSG_PROGRESSION_NAME,
+            ChordsMode::FollowProgression => chords::MSG_FOLLOW_PROGRESSION_NAME,
+            ChordsMode::AutoChord => chords::MSG_AUTOCHORD_NAME,
         }
     }
 }

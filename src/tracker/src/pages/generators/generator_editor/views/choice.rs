@@ -22,12 +22,8 @@ pub(crate) enum ChoiceOrder {
 
 impl ChoiceView {
     fn name_of(&self, choice: &str) -> String {
-        self.setting
-            .choice_names()
-            .unwrap_or(&[])
-            .iter()
-            .find(|(named, _)| plain_text(named) == choice)
-            .map_or(choice.to_string(), |(_, name)| name.to_string())
+        let name = self.setting.choice_name(choice);
+        name.map_or(choice.to_string(), str::to_string)
     }
 
     /// The field that chooses the setting's value, its choices in an order.
@@ -54,9 +50,12 @@ impl ChoiceView {
         let parts = ChoiceField {
             label: label_of(self.setting),
             choices,
-            names: self.setting.choice_names().map(|_| names),
+            names: self.setting.has_choice_names().then_some(names),
             current: &current,
-            shown: self.setting.choice_names().map(|_| self.name_of(&current)),
+            shown: self
+                .setting
+                .has_choice_names()
+                .then(|| self.name_of(&current)),
             ..ChoiceField::default()
         };
         Field::choice(parts)

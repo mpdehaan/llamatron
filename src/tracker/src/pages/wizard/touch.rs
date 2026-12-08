@@ -36,7 +36,7 @@ enum TouchValues {
 
 /// A choice's values and the one it has where nothing sets it.
 struct ChoiceValues {
-    choices: &'static [Plain],
+    choices: Vec<Plain>,
     default: String,
 }
 
