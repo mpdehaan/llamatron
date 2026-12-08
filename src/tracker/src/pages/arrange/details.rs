@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use llamatron_engine::shapes::{ShapeParts, WrittenRampParts, WrittenVelocity};
-use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
+use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
@@ -17,9 +17,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{
-    Section, SetlistSetting, SongSetting, TrackSetting, PLACED_SHAPES,
-};
+use llamatron_names::file_format::{Section, SetlistSetting, TrackSetting, PLACED_SHAPES};
 use llamatron_names::fill;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::fill::shortest_float;
@@ -288,12 +286,6 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
     lines
 }
 
-fn rational(value: Option<&Data>) -> Option<Rational> {
-    value
-        .filter(|value| !value.is_null())
-        .and_then(|value| llamatron_model::schema::validation::number(value).ok())
-}
-
 fn tempo_text(tempo: Rational) -> String {
     if tempo.denominator() == 1 {
         tempo.numerator().to_string()
@@ -305,8 +297,7 @@ fn tempo_text(tempo: Rational) -> String {
 fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
     let mut lines = chain_names_lines(scene.chains());
     lines.extend(scale_lines(song, scene.scale_name()));
-    let song_tempo =
-        rational(song.stored_value(SongSetting::TEMPO)).unwrap_or(Rational::whole(DEFAULT_TEMPO));
+    let song_tempo = song.tempo();
     let own = scene.tempo_percent();
     let tempo = tempo_text(own.map_or(song_tempo, |percent| percent_of(song_tempo, percent)));
     let ramps = ramps_tempo_in(scene) || ramps_tempo_out(scene);

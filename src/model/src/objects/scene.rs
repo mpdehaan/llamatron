@@ -166,39 +166,11 @@ impl Scene {
     }
 }
 
-/// A text stored as the file holds it, or nothing.
-fn text_data(text: Option<String>) -> Option<Data> {
-    text.map(|text| Data::text(&text))
-}
-
-/// An exact number stored as the file holds it: a whole number where it is whole, else a decimal; or nothing.
-fn exact_data(exact: Option<Rational>) -> Option<Data> {
-    exact.map(|exact| {
-        if exact.is_whole() {
-            Data::Whole(exact.numerator())
-        } else {
-            Data::Float(exact.to_float())
-        }
-    })
-}
-
 /// A length as the file holds it: a whole count of bars as a number, any other length as written.
 fn length_data(length: &str) -> Data {
     length
         .parse::<i64>()
         .map_or_else(|_| Data::text(length), Data::whole)
-}
-
-/// Names stored as a list, or nothing where there are none.
-fn names_data(names: Option<Vec<String>>) -> Option<Data> {
-    names
-        .filter(|names| !names.is_empty())
-        .map(|names| Data::List(names.iter().map(|name| Data::text(name)).collect()))
-}
-
-/// A whole number stored as the file holds it, or nothing.
-fn whole_data(whole: Option<i64>) -> Option<Data> {
-    whole.map(Data::whole)
 }
 
 impl Scene {
@@ -221,15 +193,15 @@ impl Scene {
     }
 
     pub fn set_name(&mut self, name: Option<String>) -> Result<(), Refusal> {
-        self.put(SceneSetting::NAME, text_data(name))
+        self.put(SceneSetting::NAME, Data::optional_text(name))
     }
 
     pub fn set_section(&mut self, section: Option<String>) -> Result<(), Refusal> {
-        self.put(SceneSetting::SECTION, text_data(section))
+        self.put(SceneSetting::SECTION, Data::optional_text(section))
     }
 
     pub fn set_repeat(&mut self, repeat: Option<i64>) -> Result<(), Refusal> {
-        self.put(SceneSetting::REPEAT, whole_data(repeat))
+        self.put(SceneSetting::REPEAT, Data::optional_whole(repeat))
     }
 
     /// Whether the scene's clips launch together: they do where the file leaves it out.
@@ -243,7 +215,7 @@ impl Scene {
     }
 
     pub fn set_scale(&mut self, scale: Option<String>) -> Result<(), Refusal> {
-        self.put(SceneSetting::SCALE, text_data(scale))
+        self.put(SceneSetting::SCALE, Data::optional_text(scale))
     }
 
     /// The groove the scene plays with: a groove by its name, or none; None where it plays the song's.
@@ -261,7 +233,7 @@ impl Scene {
     }
 
     pub fn set_tempo_percent(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SceneSetting::TEMPO, exact_data(percent))
+        self.put(SceneSetting::TEMPO, Data::optional_exact(percent))
     }
 
     /// Where the scene's tempo ramp in starts, as a percentage of the song's tempo; None where blank.
@@ -270,7 +242,7 @@ impl Scene {
     }
 
     pub fn set_tempo_in_start(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SceneSetting::TEMPO_IN_START, exact_data(percent))
+        self.put(SceneSetting::TEMPO_IN_START, Data::optional_exact(percent))
     }
 
     /// Where the scene's tempo ramp in ends, as a percentage of the song's tempo; None where blank.
@@ -279,7 +251,7 @@ impl Scene {
     }
 
     pub fn set_tempo_in_end(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SceneSetting::TEMPO_IN_END, exact_data(percent))
+        self.put(SceneSetting::TEMPO_IN_END, Data::optional_exact(percent))
     }
 
     /// The bars the scene's tempo ramp in takes; None where the scene has no such ramp.
@@ -288,7 +260,7 @@ impl Scene {
     }
 
     pub fn set_tempo_in_over(&mut self, bars: Option<i64>) -> Result<(), Refusal> {
-        self.put(SceneSetting::TEMPO_IN_OVER, whole_data(bars))
+        self.put(SceneSetting::TEMPO_IN_OVER, Data::optional_whole(bars))
     }
 
     /// Where the scene's tempo ramp out starts, as a percentage of the song's tempo; None where blank.
@@ -297,7 +269,7 @@ impl Scene {
     }
 
     pub fn set_tempo_out_start(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SceneSetting::TEMPO_OUT_START, exact_data(percent))
+        self.put(SceneSetting::TEMPO_OUT_START, Data::optional_exact(percent))
     }
 
     /// Where the scene's tempo ramp out ends, as a percentage of the song's tempo; None where blank.
@@ -306,7 +278,7 @@ impl Scene {
     }
 
     pub fn set_tempo_out_end(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SceneSetting::TEMPO_OUT_END, exact_data(percent))
+        self.put(SceneSetting::TEMPO_OUT_END, Data::optional_exact(percent))
     }
 
     /// The bars the scene's tempo ramp out takes; None where the scene has no such ramp.
@@ -315,7 +287,7 @@ impl Scene {
     }
 
     pub fn set_tempo_out_over(&mut self, bars: Option<i64>) -> Result<(), Refusal> {
-        self.put(SceneSetting::TEMPO_OUT_OVER, whole_data(bars))
+        self.put(SceneSetting::TEMPO_OUT_OVER, Data::optional_whole(bars))
     }
 
     /// Names written as a list in a setting, in order; none where the file leaves the setting out.
@@ -339,7 +311,7 @@ impl Scene {
     }
 
     pub fn set_chains(&mut self, chains: Option<Vec<String>>) -> Result<(), Refusal> {
-        self.put(SceneSetting::CHAINS, names_data(chains))
+        self.put(SceneSetting::CHAINS, Data::listed(chains))
     }
 
     /// The draws the scene starts again the first time it plays, by their names.
@@ -353,7 +325,7 @@ impl Scene {
     }
 
     pub fn set_draws_reset(&mut self, draws: Option<Vec<String>>) -> Result<(), Refusal> {
-        self.put(SceneSetting::RESET_DRAWS, names_data(draws))
+        self.put(SceneSetting::RESET_DRAWS, Data::listed(draws))
     }
 
     /// Where the scene's density shape starts, as a percentage; None where blank.
@@ -362,7 +334,7 @@ impl Scene {
     }
 
     pub fn set_density_start(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SceneSetting::DENSITY_START, exact_data(percent))
+        self.put(SceneSetting::DENSITY_START, Data::optional_exact(percent))
     }
 
     /// Where the scene's density shape ends, as a percentage; None where blank.
@@ -371,7 +343,7 @@ impl Scene {
     }
 
     pub fn set_density_end(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SceneSetting::DENSITY_END, exact_data(percent))
+        self.put(SceneSetting::DENSITY_END, Data::optional_exact(percent))
     }
 
     /// How long the scene's density shape takes to go from start to end; None where it takes the whole scene.
@@ -387,7 +359,7 @@ impl Scene {
     }
 
     pub fn set_density_then(&mut self, then: Option<String>) -> Result<(), Refusal> {
-        self.put(SceneSetting::DENSITY_THEN, text_data(then))
+        self.put(SceneSetting::DENSITY_THEN, Data::optional_text(then))
     }
 
     /// Where the scene's articulate shape starts, as a percentage; None where blank.
@@ -396,7 +368,10 @@ impl Scene {
     }
 
     pub fn set_articulate_start(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SceneSetting::ARTICULATE_START, exact_data(percent))
+        self.put(
+            SceneSetting::ARTICULATE_START,
+            Data::optional_exact(percent),
+        )
     }
 
     /// Where the scene's articulate shape ends, as a percentage; None where blank.
@@ -405,7 +380,7 @@ impl Scene {
     }
 
     pub fn set_articulate_end(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SceneSetting::ARTICULATE_END, exact_data(percent))
+        self.put(SceneSetting::ARTICULATE_END, Data::optional_exact(percent))
     }
 
     /// How long the scene's articulate shape takes to go from start to end; None where it takes the whole scene.
@@ -421,7 +396,7 @@ impl Scene {
     }
 
     pub fn set_articulate_then(&mut self, then: Option<String>) -> Result<(), Refusal> {
-        self.put(SceneSetting::ARTICULATE_THEN, text_data(then))
+        self.put(SceneSetting::ARTICULATE_THEN, Data::optional_text(then))
     }
 
     /// Whether the scene plays in one of the set's scales, by its name.
@@ -486,7 +461,7 @@ impl Scene {
     }
 
     pub fn set_velocity_percent(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackSetting::VELOCITY, whole_data(percent))
+        self.put(TrackSetting::VELOCITY, Data::optional_whole(percent))
     }
 
     /// Where the scene's fade-in starts, as a percentage of its loudness; None where it does not fade in.
@@ -495,7 +470,7 @@ impl Scene {
     }
 
     pub fn set_velocity_in_start(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::IN_START, whole_data(percent))
+        self.put(VelocitySetting::IN_START, Data::optional_whole(percent))
     }
 
     pub fn velocity_in_end(&self) -> Option<i64> {
@@ -503,7 +478,7 @@ impl Scene {
     }
 
     pub fn set_velocity_in_end(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::IN_END, whole_data(percent))
+        self.put(VelocitySetting::IN_END, Data::optional_whole(percent))
     }
 
     /// The bars the fade-in takes.
@@ -512,7 +487,7 @@ impl Scene {
     }
 
     pub fn set_velocity_in_over(&mut self, bars: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::IN_OVER, whole_data(bars))
+        self.put(VelocitySetting::IN_OVER, Data::optional_whole(bars))
     }
 
     /// Where the scene's fade-out starts, as a percentage of its loudness; None where it does not fade out.
@@ -521,7 +496,7 @@ impl Scene {
     }
 
     pub fn set_velocity_out_start(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::OUT_START, whole_data(percent))
+        self.put(VelocitySetting::OUT_START, Data::optional_whole(percent))
     }
 
     pub fn velocity_out_end(&self) -> Option<i64> {
@@ -529,7 +504,7 @@ impl Scene {
     }
 
     pub fn set_velocity_out_end(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::OUT_END, whole_data(percent))
+        self.put(VelocitySetting::OUT_END, Data::optional_whole(percent))
     }
 
     /// The bars the fade-out takes, counted back from the scene's end.
@@ -538,7 +513,7 @@ impl Scene {
     }
 
     pub fn set_velocity_out_over(&mut self, bars: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::OUT_OVER, whole_data(bars))
+        self.put(VelocitySetting::OUT_OVER, Data::optional_whole(bars))
     }
 }
 

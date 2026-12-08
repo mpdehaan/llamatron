@@ -109,18 +109,6 @@ impl Track {
     }
 }
 
-/// A whole number stored as the file holds it, or nothing.
-fn whole_data(whole: Option<i64>) -> Option<Data> {
-    whole.map(Data::whole)
-}
-
-/// Names stored as a list, or nothing where there are none.
-fn names_data(names: Option<Vec<String>>) -> Option<Data> {
-    names
-        .filter(|names| !names.is_empty())
-        .map(|names| Data::List(names.iter().map(|name| Data::text(name)).collect()))
-}
-
 impl Track {
     fn whole(&self, name: &str) -> Option<i64> {
         self.stored_value(name).and_then(Data::as_i64)
@@ -145,7 +133,7 @@ impl Track {
     }
 
     pub fn set_accent(&mut self, accent: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackSetting::ACCENT, whole_data(accent))
+        self.put(TrackSetting::ACCENT, Data::optional_whole(accent))
     }
 
     /// The track's built-in generators, by kind, each its settings; None where it has none. The generators are
@@ -190,11 +178,14 @@ impl Track {
     }
 
     pub fn set_chains(&mut self, chains: Option<Vec<String>>) -> Result<(), Refusal> {
-        self.put(TrackSetting::CHAINS, names_data(chains))
+        self.put(TrackSetting::CHAINS, Data::listed(chains))
     }
 
     pub fn set_default_velocity(&mut self, velocity: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackSetting::DEFAULT_VELOCITY, whole_data(velocity))
+        self.put(
+            TrackSetting::DEFAULT_VELOCITY,
+            Data::optional_whole(velocity),
+        )
     }
 
     /// Whether the track holds that it plays one drum; None where the file leaves it out.
@@ -247,7 +238,7 @@ impl Track {
     /// One end of the octaves stored, given back where the two ends no longer stand in order.
     fn put_octave(&mut self, name: &str, octave: Option<i64>) -> Result<(), Refusal> {
         let before = self.settings.clone();
-        self.put(name, whole_data(octave))?;
+        self.put(name, Data::optional_whole(octave))?;
         if let Err(problem) = checked_octave_order(&self.settings) {
             self.settings = before;
             return Err(Refusal::from(problem));
@@ -287,7 +278,7 @@ impl Track {
     }
 
     pub fn set_transpose(&mut self, transpose: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackSetting::TRANSPOSE, whole_data(transpose))
+        self.put(TrackSetting::TRANSPOSE, Data::optional_whole(transpose))
     }
 
     /// Whether the track plays with one of the set's grooves, by its name.
@@ -309,7 +300,7 @@ impl Track {
     }
 
     pub fn set_velocity_percent(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackSetting::VELOCITY, whole_data(percent))
+        self.put(TrackSetting::VELOCITY, Data::optional_whole(percent))
     }
 }
 

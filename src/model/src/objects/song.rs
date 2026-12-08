@@ -4,6 +4,9 @@
 //! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order
 //! (each scene in `scene.rs`), each scene's clips by track.
 
+use llamatron_description::refusal::Refusal;
+use llamatron_description::value::Value;
+use llamatron_math::rational::Rational;
 use llamatron_names::file_format::{
     DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, GENERATOR_ENABLED,
     VISUALIZER_NAMES,
@@ -22,9 +25,9 @@ use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
-use crate::schema::tables::settings::{DRAW, SONG};
+use crate::schema::tables::settings::{Described, DRAW, SONG, TEXT_DESCRIBED};
 use crate::schema::tables::{defaults, limits};
-use crate::schema::validation::{time_signature, Context, InvalidValue};
+use crate::schema::validation::{number, time_signature, Context, InvalidValue};
 use crate::values::time_signature::TimeSignature;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
@@ -110,7 +113,7 @@ impl Context for Names<'_> {
     }
 }
 
-/// A visualizer setting made sensible: a mode's name as it is, anything else nothing.
+/// A visualizer as stored: the value where it names a visualizer, else nothing.
 pub fn sensible_visualizer(value: Option<Data>) -> Option<Data> {
     value.filter(|value| {
         value
@@ -302,19 +305,6 @@ impl Song {
         Ok(())
     }
 
-    /// Write one of the song's own settings as a file holds it, or take it out with None.
-    pub fn set_written(&mut self, name: &str, value: Option<Data>) {
-        self.settings.put(name, value);
-    }
-
-    /// Write the song's genre and subgenre together, the subgenre kept only where it fits the genre.
-    pub fn set_style(&mut self, genre: Option<&Data>, subgenre: Option<&Data>) {
-        let (genre, subgenre) = sensible_style(genre, subgenre);
-        self.settings.put(SongSetting::GENRE, genre.map(Data::text));
-        self.settings
-            .put(SongSetting::SUBGENRE, subgenre.map(Data::text));
-    }
-
     /// Move a scene one place up or down, as Move mode carries it; false where it would leave the list.
     pub fn move_scene(&mut self, index: usize, offset: i64) -> bool {
         let Some(scenes) = self.scenes.as_mut() else {
@@ -422,7 +412,7 @@ impl Song {
         })
     }
 
-    pub fn stored_value(&self, name: &str) -> Option<&Data> {
+    fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -569,10 +559,166 @@ fn checked_other_track(track: &Track, tracks: &[(String, Track)]) -> Result<(), 
 }
 
 impl Song {
-    pub fn tempo(&self) -> Data {
+    /// The song's tempo in beats a minute; None where the file leaves it out.
+    pub fn own_tempo(&self) -> Option<Rational> {
         self.stored_value(SongSetting::TEMPO)
-            .cloned()
-            .unwrap_or(Data::whole(defaults::DEFAULT_TEMPO))
+            .and_then(|value| number(value).ok())
+    }
+
+    /// The tempo the song plays at: its own, else the default.
+    pub fn tempo(&self) -> Rational {
+        self.own_tempo()
+            .unwrap_or(Rational::whole(i128::from(defaults::DEFAULT_TEMPO)))
+    }
+
+    pub fn set_tempo(&mut self, tempo: Option<Rational>) -> Result<(), Refusal> {
+        self.put(SongSetting::TEMPO, Data::optional_exact(tempo))
+    }
+
+    /// The time signature as the file writes it; None where the file leaves it out.
+    pub fn own_time_signature(&self) -> Option<String> {
+        self.text(SongSetting::TIME_SIGNATURE)
+    }
+
+    pub fn set_time_signature(&mut self, signature: Option<String>) -> Result<(), Refusal> {
+        self.put(SongSetting::TIME_SIGNATURE, Data::optional_text(signature))
+    }
+
+    /// How far the pattern editor's cursor moves after a note is entered; None for one step.
+    pub fn entry_size(&self) -> Option<String> {
+        self.text(SongSetting::ENTRY_SIZE)
+    }
+
+    pub fn set_entry_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
+        self.put(SongSetting::ENTRY_SIZE, Data::optional_text(size))
+    }
+
+    pub fn set_scale(&mut self, scale: Option<String>) -> Result<(), Refusal> {
+        self.put(SongSetting::SCALE, Data::optional_text(scale))
+    }
+
+    /// The song's groove by name; None where the file leaves it out.
+    pub fn own_groove(&self) -> Option<String> {
+        self.text(SongSetting::GROOVE)
+    }
+
+    /// The groove the song plays with: its own, else no groove.
+    pub fn groove(&self) -> String {
+        self.own_groove()
+            .unwrap_or_else(|| defaults::DEFAULT_GROOVE.to_string())
+    }
+
+    pub fn set_groove(&mut self, groove: Option<String>) -> Result<(), Refusal> {
+        self.put(SongSetting::GROOVE, Data::optional_text(groove))
+    }
+
+    /// Whether the song plays with one of the set's grooves, by its name.
+    pub fn names_groove(&self, name: &str) -> bool {
+        self.groove() == name
+    }
+
+    /// Whether the song plays in one of the set's scales, by its name.
+    pub fn names_scale(&self, name: &str) -> bool {
+        self.scale_name().as_deref() == Some(name)
+    }
+
+    pub fn genre(&self) -> Option<String> {
+        self.text(SongSetting::GENRE)
+    }
+
+    /// Stores the genre, as the program writes it, or nothing where it names no known genre; the subgenre stays only
+    /// where it belongs to the genre, and a genre written as a subgenre's mashup becomes the mashup genre and that
+    /// subgenre.
+    pub fn set_genre(&mut self, genre: Option<String>) -> Result<(), Refusal> {
+        let subgenre = self.subgenre();
+        self.put_style(genre, subgenre);
+        Ok(())
+    }
+
+    pub fn subgenre(&self) -> Option<String> {
+        self.text(SongSetting::SUBGENRE)
+    }
+
+    /// Stores the subgenre, as the program writes it, or nothing where the genre has no such subgenre.
+    pub fn set_subgenre(&mut self, subgenre: Option<String>) -> Result<(), Refusal> {
+        let genre = self.genre();
+        self.put_style(genre, subgenre);
+        Ok(())
+    }
+
+    fn put_style(&mut self, genre: Option<String>, subgenre: Option<String>) {
+        let genre = genre.map(Data::Text);
+        let subgenre = subgenre.map(Data::Text);
+        let (genre, subgenre) = sensible_style(genre.as_ref(), subgenre.as_ref());
+        self.settings.put(SongSetting::GENRE, genre.map(Data::text));
+        self.settings
+            .put(SongSetting::SUBGENRE, subgenre.map(Data::text));
+    }
+
+    /// When a clip launched during play starts; None where the file leaves it out.
+    pub fn own_live_responsiveness(&self) -> Option<String> {
+        self.text(SongSetting::LIVE_RESPONSIVENESS)
+    }
+
+    /// When a clip launched during play starts: the song's own choice, else at the next bar.
+    pub fn live_responsiveness(&self) -> String {
+        self.own_live_responsiveness()
+            .unwrap_or_else(|| defaults::DEFAULT_LIVE_RESPONSIVENESS.to_string())
+    }
+
+    pub fn set_live_responsiveness(&mut self, response: Option<String>) -> Result<(), Refusal> {
+        self.put(
+            SongSetting::LIVE_RESPONSIVENESS,
+            Data::optional_text(response),
+        )
+    }
+
+    /// The visualizer Arrange shows for the song; None where the set's is shown.
+    pub fn visualizer(&self) -> Option<String> {
+        self.text(SongSetting::VISUALIZER)
+    }
+
+    /// Stores a visualizer by its name, or nothing where the name is not a visualizer's.
+    pub fn set_visualizer(&mut self, visualizer: Option<String>) -> Result<(), Refusal> {
+        let known = sensible_visualizer(Data::optional_text(visualizer));
+        self.put(SongSetting::VISUALIZER, known)
+    }
+
+    /// The track whose instrument plays the notes a page previews; None where the page chooses.
+    pub fn preview_instrument(&self) -> Option<String> {
+        self.text(SongSetting::PREVIEW_INSTRUMENT)
+    }
+
+    pub fn set_preview_instrument(&mut self, track: Option<String>) -> Result<(), Refusal> {
+        self.put(SongSetting::PREVIEW_INSTRUMENT, Data::optional_text(track))
+    }
+
+    /// The song's mixers, handed over whole until the mixers are objects of their own.
+    pub fn mixers(&self) -> Option<&Data> {
+        self.stored_value(SongSetting::MIXERS)
+    }
+
+    pub fn set_mixers(&mut self, mixers: Option<Data>) -> Result<(), Refusal> {
+        self.put(SongSetting::MIXERS, mixers)
+    }
+
+    /// The song's master mixer, handed over whole until the mixers are objects of their own.
+    pub fn master(&self) -> Option<&Data> {
+        self.stored_value(SongSetting::MASTER)
+    }
+
+    pub fn set_master(&mut self, master: Option<Data>) -> Result<(), Refusal> {
+        self.put(SongSetting::MASTER, master)
+    }
+
+    fn text(&self, name: &str) -> Option<String> {
+        self.stored_value(name).and_then(Data::as_text)
+    }
+
+    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
+        self.settings
+            .put_checked(name, value)
+            .map_err(Refusal::from)
     }
 
     pub fn time_signature(&self) -> TimeSignature {
@@ -682,5 +828,68 @@ impl Song {
     /// The instrument that a track, by its name, plays through.
     pub fn track_instrument<'a>(&'a self, track: &str) -> Option<&'a Instrument> {
         self.instrument_of(self.track(track)?)
+    }
+}
+
+/// A typed key for each of the song's settings that a page shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SongField {
+    EntrySize,
+    Genre,
+    Groove,
+    LiveResponsiveness,
+    PreviewInstrument,
+    Scale,
+    Subgenre,
+    Tempo,
+    TimeSignature,
+    Visualizer,
+}
+
+impl SongField {
+    /// The setting's value through the song's own getters and setter.
+    pub fn value(self) -> Value<Song> {
+        match self {
+            SongField::EntrySize => Value::held(Song::entry_size, Song::set_entry_size),
+            SongField::Genre => Value::held(Song::genre, Song::set_genre),
+            SongField::Groove => Value::of(Song::own_groove, Song::set_groove, Song::groove),
+            SongField::LiveResponsiveness => Value::of(
+                Song::own_live_responsiveness,
+                Song::set_live_responsiveness,
+                Song::live_responsiveness,
+            ),
+            SongField::PreviewInstrument => {
+                Value::held(Song::preview_instrument, Song::set_preview_instrument)
+            }
+            SongField::Scale => Value::held(Song::scale_name, Song::set_scale),
+            SongField::Subgenre => Value::held(Song::subgenre, Song::set_subgenre),
+            SongField::Tempo => Value::of(Song::own_tempo, Song::set_tempo, Song::tempo),
+            SongField::TimeSignature => {
+                Value::held(Song::own_time_signature, Song::set_time_signature)
+            }
+            SongField::Visualizer => Value::held(Song::visualizer, Song::set_visualizer),
+        }
+    }
+
+    /// What the schema says of the setting: its kind, its limits and its choices.
+    pub fn described(self) -> &'static Described {
+        let name = self.file_name();
+        let found = SONG.iter().find(|setting| setting.name == name);
+        found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
+    }
+
+    fn file_name(self) -> &'static str {
+        match self {
+            SongField::EntrySize => SongSetting::ENTRY_SIZE,
+            SongField::Genre => SongSetting::GENRE,
+            SongField::Groove => SongSetting::GROOVE,
+            SongField::LiveResponsiveness => SongSetting::LIVE_RESPONSIVENESS,
+            SongField::PreviewInstrument => SongSetting::PREVIEW_INSTRUMENT,
+            SongField::Scale => SongSetting::SCALE,
+            SongField::Subgenre => SongSetting::SUBGENRE,
+            SongField::Tempo => SongSetting::TEMPO,
+            SongField::TimeSignature => SongSetting::TIME_SIGNATURE,
+            SongField::Visualizer => SongSetting::VISUALIZER,
+        }
     }
 }

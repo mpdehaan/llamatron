@@ -8,8 +8,7 @@ mod edits;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use llamatron_engine::units::{seconds_at, DEFAULT_TEMPO};
-use llamatron_math::Rational;
+use llamatron_engine::units::seconds_at;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Item;
@@ -163,8 +162,7 @@ impl PatternsPage {
     fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<Row> {
         let setlist = app.document.setlist();
         let song = app.document.song();
-        let tempo = llamatron_model::schema::validation::number(&song.tempo())
-            .unwrap_or(Rational::whole(DEFAULT_TEMPO));
+        let tempo = song.tempo();
         let mut rows = Vec::new();
         for name in self.patterns_in(app, group) {
             let Some(pattern) = setlist.pattern(&name) else {

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of a scene.
 
-use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
+use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::groove_choice::GrooveChoice;
@@ -13,8 +13,8 @@ use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_model::schema::validation::number;
-use llamatron_names::file_format::{Section, SongSetting};
-use llamatron_names::{file_format, fill};
+use llamatron_names::file_format::Section;
+use llamatron_names::fill;
 use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{labels, legends, marks, messages, named, names, shown};
 
@@ -103,10 +103,9 @@ fn scales(app: &App, _scene: &SceneRef) -> Vec<String> {
 fn groove_text(song: &Song, scene: &Scene) -> String {
     match scene.groove() {
         None => {
-            let value = song.stored_value(SongSetting::GROOVE);
-            let song_groove = value.and_then(Data::as_str);
+            let song_groove = song.groove();
             let from_song = FromAbove {
-                value: song_groove.unwrap_or(file_format::MatrixSource::NONE),
+                value: &song_groove,
                 above: Above::Song,
             };
             from_song.shown()
@@ -166,8 +165,7 @@ pub(crate) fn percent_text(percent: Rational) -> String {
 }
 
 fn song_tempo(app: &App) -> Rational {
-    let value = app.document.song().stored_value(SongSetting::TEMPO);
-    rational(value).unwrap_or(Rational::whole(DEFAULT_TEMPO))
+    app.document.song().tempo()
 }
 
 pub(crate) fn played_tempo(app: &App, scene: &Scene) -> Rational {

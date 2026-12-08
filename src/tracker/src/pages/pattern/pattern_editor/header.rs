@@ -234,15 +234,12 @@ impl PatternEditor {
 
     pub(super) fn roll_extra(&self, app: &App, roll: &Roll<'_>) -> Vec<String> {
         let pattern = roll.pattern;
-        let entry = app
-            .document
-            .song()
-            .stored_value(file_format::SongSetting::ENTRY_SIZE);
+        let entry = app.document.song().entry_size().map(Data::Text);
         let pattern_entry = pattern
             .stored_value(PatternSetting::ENTRY_SIZE)
             .filter(|value| !value.is_null());
         let entry_size = pattern_entry
-            .or(entry)
+            .or(entry.as_ref())
             .and_then(|value| written_length(value, Rational::whole(i128::from(MAX_GATE))).ok())
             .unwrap_or(roll.step_size);
         let entry_whose = if pattern_entry.is_some() {

@@ -15,10 +15,9 @@ use llamatron_model::schema::tables::limits::{
     MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::file_format::SongSetting;
+use llamatron_names::fill;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, legends, marks, messages, named, shown};
 
 use crate::document::settings::shown_octave;
@@ -121,10 +120,9 @@ fn groove_text(song: &Song, track: &Track) -> String {
     match track.groove() {
         None if scenes_choose_grooves(song) => marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string(),
         None => {
-            let value = song.stored_value(SongSetting::GROOVE);
-            let song_groove = value.and_then(Data::as_str);
+            let song_groove = song.groove();
             let from_song = FromAbove {
-                value: song_groove.unwrap_or(file_format::MatrixSource::NONE),
+                value: &song_groove,
                 above: Above::Song,
             };
             from_song.shown()

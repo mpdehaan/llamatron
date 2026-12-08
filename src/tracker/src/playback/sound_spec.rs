@@ -13,7 +13,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
-use llamatron_names::file_format::{MatrixSetting, MixerSetting, SongSetting};
+use llamatron_names::file_format::{MatrixSetting, MixerSetting};
 use llamatron_names::spec;
 
 use crate::playback::effect_blocks::blocks_spec;
@@ -124,11 +124,8 @@ pub fn instrument_effects(instrument: &Instrument) -> Data {
 /// fraction, its Character as an Amp's spec and its effect blocks; a mixer the song does not hold changes nothing. With
 /// them, the submixer and the effect blocks of each FluidSynth channel.
 pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Data {
-    let stored = song
-        .stored_value(SongSetting::MIXERS)
-        .and_then(Data::as_list)
-        .unwrap_or_default();
-    let master = song.stored_value(SongSetting::MASTER);
+    let stored = song.mixers().and_then(Data::as_list).unwrap_or_default();
+    let master = song.master();
     let submixers = (0..SUBMIXERS)
         .map(|place| mixer_spec(stored.get(place)))
         .collect();

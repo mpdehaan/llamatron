@@ -7,11 +7,11 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{Song, SongField};
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::{
-    Described, Setting, INSTRUMENT, NAMED_SCALE, SETLIST, SONG,
+    Described, Setting, INSTRUMENT, NAMED_SCALE, SETLIST,
 };
 use llamatron_names::file_format::Section;
 
@@ -255,23 +255,24 @@ impl SettingsTarget for InstrumentRef {
 }
 
 impl SettingsTarget for CurrentSong {
-    type Key = &'static str;
+    type Key = SongField;
 
-    fn described(&self, setting: &'static str) -> Option<&'static Described> {
-        described_in(SONG, setting)
+    fn described(&self, setting: SongField) -> Option<&'static Described> {
+        Some(setting.described())
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<CurrentSong>] {
         setting_specs::song::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
-        document.song().stored_value(setting).cloned()
+    fn stored_value(&self, document: &Document, setting: SongField) -> Option<Data> {
+        data_of(setting.value().own(document.song()))
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: SongField, value: Option<Data>) {
         if let Some(song) = edited.song() {
-            song.set_written(setting, value);
+            // A page's controls offer only values the setting holds, so the song's check passes them.
+            let _ = setting.value().store(song, &plain_of(value.as_ref()));
         }
     }
 

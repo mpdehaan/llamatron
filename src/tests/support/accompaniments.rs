@@ -16,7 +16,7 @@ use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_names::file_format::{AccompanimentSetting, Quality, Row, SongSetting};
+use llamatron_names::file_format::{AccompanimentSetting, Quality, Row};
 use llamatron_names::generator_names::{
     ACCOMPANIMENT, ACCOMPANIMENTS, CHORDS_FROM, KEYS_BAND, MUSICIAN, STRUM,
 };
@@ -125,7 +125,10 @@ fn song_of_two_tracks(written: Written, octave: i64) -> SongBuilder {
     let scale = NamedScale::of(NoteName::C, Quality::MAJOR).expect("C major");
     song.add_scale(test_names::C_MAJOR, scale)
         .expect("the scale");
-    song.set_song_value(SongSetting::SCALE, Some(Data::text(test_names::C_MAJOR)));
+    song.song_mut()
+        .expect("the song being added")
+        .set_scale(Some(test_names::C_MAJOR.to_string()))
+        .expect("the scale just added");
     for track in [CHORDS_TRACK, PLAYER_TRACK] {
         let new_track = NewTrack {
             name: track,

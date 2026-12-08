@@ -8,6 +8,8 @@
 //! 1.1's, so that llamatron reads every set as llamatron reads it: `on`, `yes` and `True` are true, `010` is eight, `1:30`
 //! is ninety, `1.5` and `1.0e+3` are floats, `1e3` and `1/4` are text, and `~`, `null` or nothing is nothing.
 
+use llamatron_math::rational::Rational;
+
 pub mod json;
 pub mod loading;
 pub mod written;
@@ -106,6 +108,37 @@ impl Data {
     /// A whole number as a stored value.
     pub fn whole(value: i64) -> Data {
         Data::Whole(i128::from(value))
+    }
+
+    /// An exact number as the file holds it: a whole number when it is whole, else a decimal.
+    pub fn exact(value: Rational) -> Data {
+        if value.is_whole() {
+            Data::Whole(value.numerator())
+        } else {
+            Data::Float(value.to_float())
+        }
+    }
+
+    /// A setting's text as stored, or nothing.
+    pub fn optional_text(text: Option<String>) -> Option<Data> {
+        text.map(Data::Text)
+    }
+
+    /// A setting's whole number as stored, or nothing.
+    pub fn optional_whole(whole: Option<i64>) -> Option<Data> {
+        whole.map(Data::whole)
+    }
+
+    /// A setting's exact number as stored, or nothing.
+    pub fn optional_exact(exact: Option<Rational>) -> Option<Data> {
+        exact.map(Data::exact)
+    }
+
+    /// A setting's names stored as a list, or nothing when there are none.
+    pub fn listed(names: Option<Vec<String>>) -> Option<Data> {
+        names
+            .filter(|names| !names.is_empty())
+            .map(|names| Data::List(names.into_iter().map(Data::Text).collect()))
     }
 
     /// A mapping of text keys to values, in the order given.

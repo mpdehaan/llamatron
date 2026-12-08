@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the current song's settings.
 
-use llamatron_names::file_format::{Section, SongSetting};
+use llamatron_model::objects::song::SongField;
+use llamatron_names::file_format::Section;
 use llamatron_strings::{labels, messages};
 
 use crate::document::settings::named_in;
@@ -70,21 +71,21 @@ impl SettingsPage for SongPage {
         let musical = ColumnLayout {
             heading: None,
             fields: vec![
-                FieldLayout::new(SongSetting::TEMPO),
-                FieldLayout::new(SongSetting::TIME_SIGNATURE),
-                FieldLayout::new(SongSetting::ENTRY_SIZE),
-                FieldLayout::new(SongSetting::SCALE),
-                FieldLayout::new(SongSetting::GROOVE),
-                FieldLayout::new(SongSetting::LIVE_RESPONSIVENESS),
-                FieldLayout::new(SongSetting::PREVIEW_INSTRUMENT),
-                FieldLayout::new(SongSetting::VISUALIZER),
+                FieldLayout::new(SongField::Tempo),
+                FieldLayout::new(SongField::TimeSignature),
+                FieldLayout::new(SongField::EntrySize),
+                FieldLayout::new(SongField::Scale),
+                FieldLayout::new(SongField::Groove),
+                FieldLayout::new(SongField::LiveResponsiveness),
+                FieldLayout::new(SongField::PreviewInstrument),
+                FieldLayout::new(SongField::Visualizer),
             ],
         };
         let descriptive = ColumnLayout {
             heading: None,
             fields: vec![
-                FieldLayout::new(SongSetting::GENRE),
-                FieldLayout::new(SongSetting::SUBGENRE),
+                FieldLayout::new(SongField::Genre),
+                FieldLayout::new(SongField::Subgenre),
             ],
         };
         let song = TabLayout::Columns {

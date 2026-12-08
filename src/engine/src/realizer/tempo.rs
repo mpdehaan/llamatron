@@ -4,7 +4,6 @@
 //! The tempo a scene plays at: its own or the song's, and the ramps into and out of it across its whole play.
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
@@ -13,14 +12,9 @@ use crate::error::Rendered;
 use crate::realizer::{SongRealizer, WrittenScene};
 use crate::units::{percent_of, DEFAULT_TEMPO};
 
-/// A tempo or a percentage read as an exact number.
-pub(super) fn exact(value: &Data) -> Option<Rational> {
-    llamatron_model::schema::validation::number(value).ok()
-}
-
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
 pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
-    scaled_tempo(exact(&song.tempo())?, scene.tempo_percent()?)
+    scaled_tempo(song.tempo(), scene.tempo_percent()?)
 }
 
 /// A tempo scaled by a percentage, held to the tempos a set may hold.
@@ -35,9 +29,7 @@ fn scaled_tempo(tempo: Rational, percent: Rational) -> Option<Rational> {
 
 /// The tempo a scene plays at: the song's, scaled by its own percentage where it has one.
 pub fn tempo_in(scene: &Scene, song: &Song) -> Rational {
-    own_tempo(scene, song)
-        .or_else(|| exact(&song.tempo()))
-        .unwrap_or(Rational::whole(DEFAULT_TEMPO))
+    own_tempo(scene, song).unwrap_or_else(|| song.tempo())
 }
 
 /// A number rounded to some decimal places, as Python's round(number, places) rounds a float.
@@ -160,7 +152,7 @@ const TEMPO_PLACES: usize = 4;
 impl<'a> SongRealizer<'a> {
     /// The song's tempo, or the tempo a song with none plays at.
     pub(super) fn song_tempo(&self) -> Rational {
-        exact(&self.song.tempo()).unwrap_or(Rational::whole(DEFAULT_TEMPO))
+        self.song.tempo()
     }
 
     /// The tempo a written-out scene plays at: its own, or the song's where it sets none.

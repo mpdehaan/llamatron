@@ -3,22 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds what uses an item of the set, and describes it.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
-use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{Section, SongSetting};
+use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
-
-const SONG_REFERENCES: &[(&str, &[&str])] = &[
-    (Section::SCALES, &[SongSetting::SCALE]),
-    (Section::GROOVES, &[SongSetting::GROOVE]),
-];
 
 fn is_generator_section(section: &str) -> bool {
     section == Section::CHAINS
@@ -27,59 +20,13 @@ fn is_generator_section(section: &str) -> bool {
             .any(|entry| entry.section == section)
 }
 
-fn mentions(value: Option<&Data>, name: &str) -> bool {
-    match value {
-        Some(Data::List(items)) => items.iter().any(|item| item.as_str() == Some(name)),
-        Some(Data::Text(text)) => text == name,
+/// Whether a song names an item of a section: the scale it plays in, or the groove it plays with.
+fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
+    match section {
+        Section::SCALES => song.names_scale(name),
+        Section::GROOVES => song.names_groove(name),
         _ => false,
     }
-}
-
-struct ReferenceSource<'a> {
-    get: &'a dyn Fn(&str) -> Option<Data>,
-    references: &'a [(&'a str, &'a [&'a str])],
-    chains: Option<&'a str>,
-}
-
-impl ReferenceSource<'_> {
-    fn setting_mentions(&self, setting: &str, name: &str) -> bool {
-        mentions((self.get)(setting).as_ref(), name)
-    }
-
-    fn mentions_item(&self, section: &str, name: &str) -> bool {
-        for (found, settings) in self.references {
-            if *found != section {
-                continue;
-            }
-            if settings
-                .iter()
-                .any(|setting| self.setting_mentions(setting, name))
-            {
-                return true;
-            }
-        }
-        let is_generator = is_generator_section(section);
-        is_generator
-            && self
-                .chains
-                .is_some_and(|setting| self.setting_mentions(setting, name))
-    }
-}
-
-fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
-    if section == Section::GROOVES {
-        let groove = song
-            .stored_value(SongSetting::GROOVE)
-            .and_then(Data::as_str)
-            .unwrap_or(defaults::DEFAULT_GROOVE);
-        return groove == name;
-    }
-    let song = ReferenceSource {
-        get: &|setting| song.stored_value(setting).cloned(),
-        references: SONG_REFERENCES,
-        chains: None,
-    };
-    song.mentions_item(section, name)
 }
 
 /// Whether a scene names an item of a section: a scale or a groove by its own settings, a chain or a generator in its

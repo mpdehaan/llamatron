@@ -33,7 +33,7 @@ use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_names::file_format::{Section as SetSection, SongSetting};
+use llamatron_names::file_format::Section as SetSection;
 use llamatron_names::generator_names::{
     ACCOMPANIMENT, BACKING_ORGAN, CHORDS_FROM, DRUMMER, LEAD_ORGAN, LOOSENESS, MUSICIAN, PHRASING,
     TIMING, TUNE_FROM,
@@ -147,8 +147,10 @@ impl SongWriter<'_> {
     fn add_scale(&mut self) -> Result<(), String> {
         let frame = self.chart.frame;
         let scale_name = self.add_key_scale(frame.key)?;
-        self.builder
-            .set_song_value(SongSetting::SCALE, Some(Data::text(&scale_name)));
+        if let Some(song) = self.builder.song_mut() {
+            // The scale was just added to the set, so the song's check passes it.
+            let _ = song.set_scale(Some(scale_name));
+        }
         if let Some(raised) = frame.raised_key {
             self.raised_scale = Some(self.add_key_scale(raised)?);
         }
@@ -160,7 +162,11 @@ impl SongWriter<'_> {
         self.add_scale()?;
         self.add_swing()?;
         let subgenre = self.chart.subgenre;
-        self.builder.set_style(subgenre.genre, subgenre.name);
+        if let Some(song) = self.builder.song_mut() {
+            // A genre and subgenre are stored as the song makes them sensible, and never refused.
+            let _ = song.set_genre(Some(subgenre.genre.to_string()));
+            let _ = song.set_subgenre(Some(subgenre.name.to_string()));
+        }
         Ok(())
     }
 
@@ -179,8 +185,10 @@ impl SongWriter<'_> {
             name = self.builder.free_name(SetSection::GROOVES, &name);
             self.builder.add_groove(&name, groove)?;
         }
-        self.builder
-            .set_song_value(SongSetting::GROOVE, Some(Data::text(&name)));
+        if let Some(song) = self.builder.song_mut() {
+            // The groove is a factory groove or one just added to the set, so the song's check passes it.
+            let _ = song.set_groove(Some(name));
+        }
         Ok(())
     }
 

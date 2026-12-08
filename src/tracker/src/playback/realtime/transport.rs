@@ -19,11 +19,8 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
-use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MIN_GM_SOUND};
-use llamatron_names::file_format::{
-    InstrumentSetting, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
-};
+use llamatron_names::file_format::{InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{
     BUILT_IN_PORT_PREFIX, DRUM_CHANNEL, FLUIDSYNTH_PORT_PREFIX, MELODIC_CHANNELS, MIN_CHANNEL,
 };
@@ -367,11 +364,7 @@ impl Transport {
         let (old_scenes, old_tracks) = (&following.scenes, &following.tracks);
         let scene_map = |old: usize| scene_after_edit(old, old_scenes, &new_scenes);
         let track_map = |old: &str| track_after_edit(old, old_tracks, &new_tracks);
-        let responsiveness = song
-            .stored_value(SongSetting::LIVE_RESPONSIVENESS)
-            .and_then(Data::as_str)
-            .unwrap_or(defaults::DEFAULT_LIVE_RESPONSIVENESS)
-            .to_string();
+        let responsiveness = song.live_responsiveness();
         let update = ScoreUpdate {
             score,
             responsiveness: &responsiveness,

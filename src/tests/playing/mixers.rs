@@ -10,7 +10,6 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::FIRST_SUBMIXER;
-use llamatron_names::file_format::SongSetting;
 use llamatron_names::{scenario, spec};
 use llamatron_tests::read_set;
 use llamatron_tracker::document::Document;
@@ -35,18 +34,12 @@ fn a_saved_set_keeps_its_songs_mixers() {
     let setlist = read_set(MIXERS_SET);
     let written = dump_file_layout(&as_file_layout(&setlist.to_data()));
     let read = Setlist::read_text(&written).expect("a saved set reads");
-    let song = |setlist: &Setlist, setting: &str| {
-        setlist
-            .song(spec::SONG)
-            .and_then(|song| song.stored_value(setting).cloned())
-    };
-    for setting in [SongSetting::MIXERS, SongSetting::MASTER] {
-        assert!(
-            song(&setlist, setting).is_some(),
-            "the scenario has {setting}"
-        );
-        assert_eq!(song(&read, setting), song(&setlist, setting), "{setting}");
-    }
+    let song = |setlist: &Setlist| setlist.song(spec::SONG).cloned().expect("the song");
+    let (before, after) = (song(&setlist), song(&read));
+    assert!(before.mixers().is_some(), "the scenario has submixers");
+    assert!(before.master().is_some(), "the scenario has a master");
+    assert_eq!(after.mixers(), before.mixers(), "the submixers");
+    assert_eq!(after.master(), before.master(), "the master");
 }
 
 #[test]

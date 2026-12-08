@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Reads the set's settings, with their defaults.
 
+use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults;
 use llamatron_names::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS, VISUALIZER_NAMES};
 use llamatron_names::pairs::{lookup, put};
@@ -101,23 +101,21 @@ pub fn named_in(names: &[(&str, &str)], value: &str) -> String {
 }
 
 pub fn number_text(value: &Data) -> String {
-    match llamatron_model::schema::validation::number(value) {
-        Ok(rational) if rational.denominator() == 1 => rational.numerator().to_string(),
-        Ok(rational) => shortest_float(rational.to_float()),
-        Err(_) => String::new(),
+    llamatron_model::schema::validation::number(value).map_or(String::new(), exact_text)
+}
+
+/// An exact number as a page shows it: a whole number plainly, else its shortest decimal.
+pub fn exact_text(value: Rational) -> String {
+    if value.is_whole() {
+        return value.numerator().to_string();
     }
+    shortest_float(value.to_float())
 }
 
 pub fn sorted_names(names: &[String]) -> Vec<String> {
     let mut sorted = names.to_vec();
     sorted.sort_by_key(|name| name_order(name));
     sorted
-}
-
-pub fn song_text(song: &Song, name: &str) -> Option<String> {
-    song.stored_value(name)
-        .and_then(Data::as_str)
-        .map(str::to_string)
 }
 
 pub fn drums_from(setlist: &Setlist) -> i64 {

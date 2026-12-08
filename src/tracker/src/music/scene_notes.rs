@@ -12,7 +12,6 @@ use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE;
 use llamatron_names::file_format::{SceneSetting, SongSetting, TrackSetting, STATEMENT_OF_ROW};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::fill::shortest_float;
@@ -274,13 +273,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
         marks::MSG_SCENE_VIEW_FROM_SONG
     };
     let (groove, groove_source) = match scene.groove() {
-        None => (
-            song.stored_value(SongSetting::GROOVE)
-                .and_then(Data::as_str)
-                .unwrap_or(DEFAULT_GROOVE)
-                .to_string(),
-            marks::MSG_SCENE_VIEW_FROM_SONG,
-        ),
+        None => (song.groove(), marks::MSG_SCENE_VIEW_FROM_SONG),
         Some(GrooveChoice::Without) => (
             marks::MSG_SCENE_VIEW_NO_GROOVE.to_string(),
             marks::MSG_SCENE_VIEW_FROM_SCENE,
