@@ -22,7 +22,8 @@ pub(crate) enum ChoiceOrder {
 
 impl ChoiceView {
     fn name_of(&self, choice: &str) -> String {
-        self.names
+        self.setting
+            .choice_names()
             .unwrap_or(&[])
             .iter()
             .find(|(named, _)| plain_text(named) == choice)
@@ -38,7 +39,8 @@ impl ChoiceView {
         let written = builder.own_value(self.setting);
         let current = written.map_or_else(|| plain_text(&self.default), |value| data_text(&value));
         let mut named: Vec<(String, String)> = self
-            .choices
+            .setting
+            .choices()
             .iter()
             .map(|choice| {
                 let choice = plain_text(choice);
@@ -52,9 +54,9 @@ impl ChoiceView {
         let parts = ChoiceField {
             label: label_of(self.setting),
             choices,
-            names: self.names.map(|_| names),
+            names: self.setting.choice_names().map(|_| names),
             current: &current,
-            shown: self.names.map(|_| self.name_of(&current)),
+            shown: self.setting.choice_names().map(|_| self.name_of(&current)),
             ..ChoiceField::default()
         };
         Field::choice(parts)
@@ -75,7 +77,8 @@ impl View for ChoiceView {
             return None;
         };
         let value = self
-            .choices
+            .setting
+            .choices()
             .iter()
             .find(|choice| plain_text(choice) == *chosen)
             .map_or_else(|| Data::text(chosen), plain_data);

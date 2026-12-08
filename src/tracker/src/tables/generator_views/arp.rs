@@ -24,15 +24,7 @@ pub static ARP: GeneratorView = GeneratorView {
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::ArpOrder,
-                choices: &[
-                    Plain::Text(file_format::ChipDirection::UP),
-                    Plain::Text(file_format::ChipDirection::DOWN),
-                    Plain::Text(generator_names::UP_DOWN),
-                    Plain::Text(file_format::StrumDirection::DOWN_UP),
-                    Plain::Text(file_format::Direction::RANDOM),
-                ],
                 default: Plain::Text(file_format::ChipDirection::UP),
-                names: None,
             }),
             SettingView::Number(NumberView {
                 setting: GeneratorField::OctaveRange,
@@ -42,21 +34,7 @@ pub static ARP: GeneratorView = GeneratorView {
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::OctaveJump,
-                choices: &[
-                    Plain::Text(generator_names::AFTER_CHORD),
-                    Plain::Text(generator_names::AFTER_EACH_NOTE),
-                ],
                 default: Plain::Text(generator_names::AFTER_CHORD),
-                names: Some(&[
-                    (
-                        Plain::Text(generator_names::AFTER_CHORD),
-                        arp::MSG_AFTER_CHORD_NAME,
-                    ),
-                    (
-                        Plain::Text(generator_names::AFTER_EACH_NOTE),
-                        arp::MSG_AFTER_EACH_NOTE_NAME,
-                    ),
-                ]),
             }),
             SettingView::Offsets(OffsetsView {
                 label: arp::MSG_OFFSETS_LABEL,

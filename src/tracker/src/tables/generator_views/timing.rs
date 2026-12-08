@@ -90,16 +90,7 @@ pub static TIMING: GeneratorView = GeneratorView {
                     }),
                     SettingView::Choice(ChoiceView {
                         setting: GeneratorField::GlideAmount,
-                        choices: &[
-                            Plain::Text("1/256"),
-                            Plain::Text("1/128"),
-                            Plain::Text("1/64"),
-                            Plain::Text("1/32"),
-                            Plain::Text("1/16"),
-                        ],
-                        default: Plain::Text("1/128"),
-                        names: None,
-                    }),
+                        default: Plain::Text("1/128"),}),
                     SettingView::Steps(StepsView {
                         part: TimingPart::Glide,
                         label: timing::MSG_GLIDE_STEPS_LABEL,

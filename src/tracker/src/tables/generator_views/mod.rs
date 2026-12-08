@@ -40,9 +40,7 @@ pub fn label_of(field: GeneratorField) -> &'static str {
 #[derive(Debug)]
 pub struct ChoiceView {
     pub setting: GeneratorField,
-    pub choices: &'static [Plain],
     pub default: Plain,
-    pub names: Option<&'static [(Plain, &'static str)]>,
 }
 
 /// A number within its setting's bounds: its setting and label, its default, how it is shown, and how nothing is.
@@ -67,7 +65,6 @@ pub struct ToggleView {
 #[derive(Debug)]
 pub struct InheritedChoiceView {
     pub setting: GeneratorField,
-    pub choices: &'static [Plain],
     pub inherited_choice: &'static str,
     pub inherited_shown: &'static str,
     pub inherited_what: &'static str,
