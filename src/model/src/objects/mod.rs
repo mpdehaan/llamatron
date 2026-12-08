@@ -19,6 +19,7 @@ pub mod named_list;
 pub mod naming;
 pub mod pattern;
 pub mod rename;
+pub(crate) mod row_choices;
 pub mod scene;
 pub mod setlist;
 pub mod song;
