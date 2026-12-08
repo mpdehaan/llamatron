@@ -6,6 +6,7 @@
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::schema::tables::settings::Plain;
+use llamatron_strings::generator_texts::timing;
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, NumberView, PageLayout, RestartView, SectionView,
@@ -18,85 +19,85 @@ pub static TIMING: GeneratorView = GeneratorView {
         heading: None,
         settings: &[
             SettingView::Section(SectionView {
-                heading: "Rush",
+                heading: timing::MSG_RUSH_HEADING,
                 settings: &[
                     SettingView::Time(TimeView {
                         setting: GeneratorField::RushStep,
-                        label: "Rush step",
+                        label: timing::MSG_RUSH_STEP_LABEL,
                         first: None,
                     }),
                     SettingView::Number(NumberView {
                         setting: GeneratorField::RushAmount,
-                        label: "Rush amount",
+                        label: timing::MSG_RUSH_AMOUNT_LABEL,
                         default: Some(Plain::Whole(15)),
                         shown: None,
                         zero_shown: None,
                     }),
                     SettingView::Steps(StepsView {
                         part: TimingPart::Rush,
-                        label: "Rush steps",
-                        row_name: "Rush",
-                        note: "a note starting on a step that is on plays early",
+                        label: timing::MSG_RUSH_STEPS_LABEL,
+                        row_name: timing::MSG_RUSH_ROW_NAME,
+                        note: timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_EARLY_NOTE,
                     }),
                 ],
             }),
             SettingView::Section(SectionView {
-                heading: "Drag",
+                heading: timing::MSG_DRAG_HEADING,
                 settings: &[
                     SettingView::Time(TimeView {
                         setting: GeneratorField::DragStep,
-                        label: "Drag step",
+                        label: timing::MSG_DRAG_STEP_LABEL,
                         first: None,
                     }),
                     SettingView::Number(NumberView {
                         setting: GeneratorField::DragAmount,
-                        label: "Drag amount",
+                        label: timing::MSG_DRAG_AMOUNT_LABEL,
                         default: Some(Plain::Whole(20)),
                         shown: None,
                         zero_shown: None,
                     }),
                     SettingView::Steps(StepsView {
                         part: TimingPart::Drag,
-                        label: "Drag steps",
-                        row_name: "Drag",
-                        note: "a note starting on a step that is on plays late",
+                        label: timing::MSG_DRAG_STEPS_LABEL,
+                        row_name: timing::MSG_DRAG_ROW_NAME,
+                        note: timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_LATE_NOTE,
                     }),
                 ],
             }),
             SettingView::Section(SectionView {
-                heading: "Shorten",
+                heading: timing::MSG_SHORTEN_HEADING,
                 settings: &[
                     SettingView::Time(TimeView {
                         setting: GeneratorField::ShortenStep,
-                        label: "Shorten step",
+                        label: timing::MSG_SHORTEN_STEP_LABEL,
                         first: None,
                     }),
                     SettingView::Number(NumberView {
                         setting: GeneratorField::ShortenAmount,
-                        label: "Shorten amount",
+                        label: timing::MSG_SHORTEN_AMOUNT_LABEL,
                         default: Some(Plain::Whole(70)),
                         shown: None,
                         zero_shown: None,
                     }),
                     SettingView::Steps(StepsView {
                         part: TimingPart::Shorten,
-                        label: "Shorten steps",
-                        row_name: "Shorten",
-                        note: "a note starting on a step that is on plays short",
+                        label: timing::MSG_SHORTEN_STEPS_LABEL,
+                        row_name: timing::MSG_SHORTEN_ROW_NAME,
+                        note: timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_SHORT_NOTE,
                     }),
                 ],
             }),
             SettingView::Section(SectionView {
-                heading: "Glide",
+                heading: timing::MSG_GLIDE_HEADING,
                 settings: &[
                     SettingView::Time(TimeView {
                         setting: GeneratorField::GlideStep,
-                        label: "Glide step",
+                        label: timing::MSG_GLIDE_STEP_LABEL,
                         first: None,
                     }),
                     SettingView::Choice(ChoiceView {
                         setting: GeneratorField::GlideAmount,
-                        label: "Glide amount",
+                        label: timing::MSG_GLIDE_AMOUNT_LABEL,
                         choices: &[
                             Plain::Text("1/256"),
                             Plain::Text("1/128"),
@@ -109,9 +110,9 @@ pub static TIMING: GeneratorView = GeneratorView {
                     }),
                     SettingView::Steps(StepsView {
                         part: TimingPart::Glide,
-                        label: "Glide steps",
-                        row_name: "Glide",
-                        note: "a note starting on a step that is on glides into the next note",
+                        label: timing::MSG_GLIDE_STEPS_LABEL,
+                        row_name: timing::MSG_GLIDE_ROW_NAME,
+                        note: timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_GLIDES_INTO_THE_NEXT_NOTE_NOTE,
                     }),
                 ],
             }),

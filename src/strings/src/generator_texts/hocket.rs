@@ -9,3 +9,4 @@ use llamatron_names::generator_names;
 pub const MSG_LABEL: &str = "Hocket";
 pub const MSG_CAPTION_WORD: &str = generator_names::HOCKET;
 pub const MSG_CHANGED_WORD: &str = "Hocket";
+pub const MSG_SOURCE_TRACK_LABEL: &str = "Source track";

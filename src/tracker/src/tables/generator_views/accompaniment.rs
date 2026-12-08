@@ -113,11 +113,11 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
             under: false,
         },
         ColumnView {
-            heading: Some("Strum"),
+            heading: Some(accompaniment::MSG_STRUM_HEADING),
             settings: &[
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::StrumDirection,
-                    label: "Direction",
+                    label: accompaniment::MSG_DIRECTION_LABEL,
                     choices: &[
                         Plain::Text(file_format::StrumDirection::BY_THE_BEAT),
                         Plain::Text(file_format::ChipDirection::DOWN),
@@ -128,7 +128,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     names: Some(&[
                         (
                             Plain::Text(file_format::StrumDirection::BY_THE_BEAT),
-                            "by the beat",
+                            accompaniment::MSG_BY_THE_BEAT_NAME,
                         ),
                         (
                             Plain::Text(file_format::ChipDirection::DOWN),
@@ -138,33 +138,36 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                             Plain::Text(file_format::ChipDirection::UP),
                             file_format::ChipDirection::UP,
                         ),
-                        (Plain::Text(file_format::StrumDirection::DOWN_UP), "down up"),
+                        (
+                            Plain::Text(file_format::StrumDirection::DOWN_UP),
+                            accompaniment::MSG_DOWN_UP_NAME,
+                        ),
                     ]),
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Spread,
-                    label: "Spread",
+                    label: accompaniment::MSG_SPREAD_LABEL,
                     default: Some(Plain::Whole(8)),
-                    shown: Some("{number} ms"),
+                    shown: Some(accompaniment::MSG_NUMBER_MS_SHOWN),
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Fade,
-                    label: "Fade",
+                    label: accompaniment::MSG_FADE_LABEL,
                     default: Some(Plain::Whole(20)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::LooseTiming,
-                    label: "Loose timing",
+                    label: accompaniment::MSG_LOOSE_TIMING_LABEL,
                     default: Some(Plain::Whole(10)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Upstroke,
-                    label: "Upstroke strings",
+                    label: accompaniment::MSG_UPSTROKE_STRINGS_LABEL,
                     default: Some(Plain::Whole(4)),
                     shown: None,
                     zero_shown: Some(generator_names::ALL),
@@ -183,13 +186,13 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 }),
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::HoldsShape,
-                    label: "Shape chords",
+                    label: accompaniment::MSG_SHAPE_CHORDS_LABEL,
                     default: true,
                     by_mode: None,
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Tuning,
-                    label: "Tuning",
+                    label: accompaniment::MSG_TUNING_LABEL,
                     choices: &[
                         Plain::Text(file_format::Tuning::STANDARD),
                         Plain::Text(file_format::Tuning::DROP_D),
@@ -203,36 +206,48 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                             Plain::Text(file_format::Tuning::STANDARD),
                             file_format::Tuning::STANDARD,
                         ),
-                        (Plain::Text(file_format::Tuning::DROP_D), "drop D"),
-                        (Plain::Text(file_format::Tuning::OPEN_G), "open G"),
-                        (Plain::Text(file_format::Tuning::OPEN_D), "open D"),
-                        (Plain::Text(file_format::Tuning::DADGAD), "DADGAD"),
+                        (
+                            Plain::Text(file_format::Tuning::DROP_D),
+                            accompaniment::MSG_DROP_D_NAME,
+                        ),
+                        (
+                            Plain::Text(file_format::Tuning::OPEN_G),
+                            accompaniment::MSG_OPEN_G_NAME,
+                        ),
+                        (
+                            Plain::Text(file_format::Tuning::OPEN_D),
+                            accompaniment::MSG_OPEN_D_NAME,
+                        ),
+                        (
+                            Plain::Text(file_format::Tuning::DADGAD),
+                            accompaniment::MSG_DADGAD_NAME,
+                        ),
                     ]),
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Position,
-                    label: "Position",
+                    label: accompaniment::MSG_POSITION_LABEL,
                     default: Some(Plain::Whole(0)),
-                    shown: Some("fret {number}"),
+                    shown: Some(accompaniment::MSG_FRET_NUMBER_SHOWN),
                     zero_shown: Some(file_format::PartSetting::OPEN),
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Capo,
-                    label: "Capo",
+                    label: accompaniment::MSG_CAPO_LABEL,
                     default: Some(Plain::Whole(0)),
-                    shown: Some("fret {number}"),
-                    zero_shown: Some("(none)"),
+                    shown: Some(accompaniment::MSG_FRET_NUMBER_SHOWN),
+                    zero_shown: Some(accompaniment::MSG_NONE_SHOWN),
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Strings,
-                    label: "Strings",
+                    label: accompaniment::MSG_STRINGS_LABEL,
                     default: Some(Plain::Whole(6)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::SingleNotes,
-                    label: "Single notes",
+                    label: accompaniment::MSG_SINGLE_NOTES_LABEL,
                     choices: &[
                         Plain::Text(file_format::SingleNotes::LEAVE),
                         Plain::Text(file_format::SingleNotes::POWER_CHORD),
@@ -249,11 +264,11 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                         ),
                         (
                             Plain::Text(file_format::SingleNotes::POWER_CHORD),
-                            "power chord",
+                            accompaniment::MSG_POWER_CHORD_NAME,
                         ),
                         (
                             Plain::Text(file_format::SingleNotes::SCALE_CHORD),
-                            "scale chord",
+                            accompaniment::MSG_SCALE_CHORD_NAME,
                         ),
                         (
                             Plain::Text(file_format::Row::OCTAVE),
@@ -261,17 +276,17 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                         ),
                         (
                             Plain::Text(file_format::SingleNotes::THIRD_ABOVE),
-                            "third above",
+                            accompaniment::MSG_THIRD_ABOVE_NAME,
                         ),
                         (
                             Plain::Text(file_format::SingleNotes::DOUBLE_STOP),
-                            "double stop",
+                            accompaniment::MSG_DOUBLE_STOP_NAME,
                         ),
                     ]),
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Color,
-                    label: "Color",
+                    label: accompaniment::MSG_COLOR_LABEL,
                     choices: &[
                         Plain::Text(file_format::ChordColor::AS_WRITTEN),
                         Plain::Text(file_format::ChordColor::ADD_9),
@@ -283,12 +298,24 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     names: Some(&[
                         (
                             Plain::Text(file_format::ChordColor::AS_WRITTEN),
-                            "as written",
+                            accompaniment::MSG_AS_WRITTEN_NAME,
                         ),
-                        (Plain::Text(file_format::ChordColor::ADD_9), "add 9"),
-                        (Plain::Text(file_format::ChordColor::SUS_2), "sus 2"),
-                        (Plain::Text(file_format::ChordColor::SUS_4), "sus 4"),
-                        (Plain::Text(file_format::ChordColor::NO_THIRD), "no third"),
+                        (
+                            Plain::Text(file_format::ChordColor::ADD_9),
+                            accompaniment::MSG_ADD_9_NAME,
+                        ),
+                        (
+                            Plain::Text(file_format::ChordColor::SUS_2),
+                            accompaniment::MSG_SUS_2_NAME,
+                        ),
+                        (
+                            Plain::Text(file_format::ChordColor::SUS_4),
+                            accompaniment::MSG_SUS_4_NAME,
+                        ),
+                        (
+                            Plain::Text(file_format::ChordColor::NO_THIRD),
+                            accompaniment::MSG_NO_THIRD_NAME,
+                        ),
                     ]),
                 }),
             ],
@@ -300,48 +327,50 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
             settings: &[
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::Strikes,
-                    label: "Play strokes",
+                    label: accompaniment::MSG_PLAY_STROKES_LABEL,
                     default: true,
                     by_mode: None,
                 }),
-                SettingView::GuitarBar(GuitarBarView { label: "Bar" }),
+                SettingView::GuitarBar(GuitarBarView {
+                    label: accompaniment::MSG_BAR_LABEL,
+                }),
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::LetsRing,
-                    label: "Let ring",
+                    label: accompaniment::MSG_LET_RING_LABEL,
                     default: false,
                     by_mode: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Spread,
-                    label: "Spread",
+                    label: accompaniment::MSG_SPREAD_LABEL,
                     default: Some(Plain::Whole(8)),
-                    shown: Some("{number} ms"),
+                    shown: Some(accompaniment::MSG_NUMBER_MS_SHOWN),
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Fade,
-                    label: "Fade",
+                    label: accompaniment::MSG_FADE_LABEL,
                     default: Some(Plain::Whole(20)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::LooseTiming,
-                    label: "Loose timing",
+                    label: accompaniment::MSG_LOOSE_TIMING_LABEL,
                     default: Some(Plain::Whole(10)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Upstroke,
-                    label: "Upstroke strings",
+                    label: accompaniment::MSG_UPSTROKE_STRINGS_LABEL,
                     default: Some(Plain::Whole(4)),
                     shown: None,
                     zero_shown: Some(generator_names::ALL),
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Approach,
-                    label: "Approach",
+                    label: accompaniment::MSG_APPROACH_LABEL,
                     choices: &[
                         Plain::Text(file_format::InstrumentKind::OFF),
                         Plain::Text(file_format::Approach::FROM_BELOW),
@@ -353,8 +382,14 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                             Plain::Text(file_format::InstrumentKind::OFF),
                             file_format::InstrumentKind::OFF,
                         ),
-                        (Plain::Text(file_format::Approach::FROM_BELOW), "from below"),
-                        (Plain::Text(file_format::Approach::FROM_ABOVE), "from above"),
+                        (
+                            Plain::Text(file_format::Approach::FROM_BELOW),
+                            accompaniment::MSG_FROM_BELOW_NAME,
+                        ),
+                        (
+                            Plain::Text(file_format::Approach::FROM_ABOVE),
+                            accompaniment::MSG_FROM_ABOVE_NAME,
+                        ),
                     ]),
                 }),
                 SettingView::Restart(RestartView),
