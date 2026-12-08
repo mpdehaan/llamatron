@@ -6,10 +6,9 @@
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::rational::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::{copy_name, new_name};
-use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::Section;
 use llamatron_strings::errors;
@@ -65,13 +64,6 @@ impl Document {
 
     pub fn new_name(&self, section: &str, word: &str) -> String {
         new_name(word, &self.names_taken(section))
-    }
-
-    pub(super) fn edit_data(&mut self, change: impl FnOnce(&Data) -> Data) -> Result<(), String> {
-        let changed = change(&self.setlist().to_data());
-        let setlist = Setlist::from_data(&changed).map_err(|error| error.message)?;
-        self.change_set(|held| *held = setlist);
-        Ok(())
     }
 
     pub fn rename_named(&mut self, section: &str, old: &str, new: &str) -> Result<(), String> {
@@ -176,22 +168,4 @@ fn is_generator_section(section: &str) -> bool {
         || GENERATOR_REGISTRY
             .iter()
             .any(|entry| entry.section == section)
-}
-
-pub(super) fn with_item(data: &Data, section: &str, name: &str, item: Data) -> Data {
-    let mut data = data.clone();
-    if let Data::Map(pairs) = &mut data {
-        match pairs
-            .iter_mut()
-            .find(|(key, _)| key.as_str() == Some(section))
-        {
-            Some((_, Data::Map(items))) => items.push((Data::text(name), item)),
-            Some(pair) => pair.1 = Data::Map(vec![(Data::text(name), item)]),
-            None => pairs.push((
-                Data::text(section),
-                Data::Map(vec![(Data::text(name), item)]),
-            )),
-        }
-    }
-    data
 }

@@ -3,20 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds generators, songs, scales and grooves to the set.
 
+use llamatron_description::refusal::Refusal;
 use llamatron_importers::writing::{add_imported, ImportedSong};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, Groove, NamedScale};
 use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::song::{NewTrack, Song};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{Quality, Section};
-use llamatron_names::{file_format, fill, generator_names};
+use llamatron_names::{fill, generator_names};
 use llamatron_strings::{errors, named, names};
 
-use crate::document::named::with_item;
 use crate::document::new_instrument::new_instrument;
 use crate::document::Document;
 
@@ -52,51 +53,28 @@ impl Document {
         Ok(())
     }
 
+    /// Adds a new song at the default tempo, in the set's first scale where it has one, with a main track and a first
+    /// scene, and turns to it.
     pub fn add_song(&mut self, name: &str) -> Result<(), String> {
-        use llamatron_names::file_format::TrackSetting;
         let scale = self.names_of(Section::SCALES).first().cloned();
-        let mut song = vec![(
-            Data::text(file_format::SongSetting::TEMPO),
-            Data::whole(DEFAULT_TEMPO),
-        )];
-        if let Some(scale) = scale {
-            song.push((
-                Data::text(file_format::SongSetting::SCALE),
-                Data::text(&scale),
-            ));
-        }
-        let numbered_name = |word: &str| {
-            named(
-                names::MSG_JOINED_NUMBERED_NAME,
-                &[
-                    (fill::BASE, word.into()),
-                    (fill::NUMBER, FIRST_NUMBER.into()),
-                ],
-            )
-        };
-        let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
-        let main_track = Data::map_of(vec![(
-            TrackSetting::INSTRUMENT,
-            new_instrument(TrackKind::Normal),
-        )]);
+        let instrument = Instrument::from_data(&new_instrument(TrackKind::Normal))
+            .map_err(|problem| problem.message)?;
         let scene = named(
             names::MSG_NEW_SCENE_NAME,
             &[(fill::NUMBER, FIRST_NUMBER.into())],
         );
-        song.push((Data::text(Section::DRAWS), Data::Map(Vec::new())));
-        song.push((
-            Data::text(Section::TRACKS),
-            Data::Map(vec![(Data::text(&main), main_track)]),
-        ));
-        song.push((
-            Data::text(Section::SCENES),
-            Data::List(vec![Data::Map(vec![(
-                Data::text(file_format::FileLayout::NAME),
-                Data::text(&scene),
-            )])]),
-        ));
-        let song = Data::Map(song);
-        self.edit_data(|data| with_item(data, Section::SONGS, name, song))?;
+        let mut song = Song::blank(DEFAULT_TEMPO, &scene);
+        song.set_scale(scale).map_err(Refusal::into_message)?;
+        let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
+        let track = NewTrack {
+            name: &main,
+            place: None,
+            kind: TrackKind::Normal,
+        };
+        song.add_track(&track, instrument);
+        self.change_set(|setlist| {
+            setlist.add_item(Section::SONGS, name, Item::Song(Box::new(song)));
+        });
         self.select_song(name);
         Ok(())
     }
@@ -120,4 +98,15 @@ impl Document {
         self.change_set(|setlist| setlist.add_item(Section::GROOVES, name, Item::Groove(groove)));
         Ok(())
     }
+}
+
+/// A name made of a word and the first number, such as main-1.
+fn numbered_name(word: &str) -> String {
+    named(
+        names::MSG_JOINED_NUMBERED_NAME,
+        &[
+            (fill::BASE, word.into()),
+            (fill::NUMBER, FIRST_NUMBER.into()),
+        ],
+    )
 }
