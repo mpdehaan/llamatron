@@ -5,7 +5,7 @@
 //! the refusal of a scene that could not play.
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::{fill, problem_keys};
@@ -54,11 +54,7 @@ fn grab_circle(scene: &Scene) -> Option<Vec<String>> {
         let mut path = vec![start.to_string()];
         loop {
             let last = path.last().cloned().unwrap_or_default();
-            let following = scene
-                .clip_slot(&last)
-                .and_then(|clip| clip.stored_value(ClipSlotSetting::GRAB_TRACK))
-                .and_then(Data::as_str)
-                .map(str::to_string);
+            let following = scene.clip_slot(&last).and_then(ClipSlot::grab_track);
             let Some(following) = following else { break };
             if scene.clip_slot(&following).is_none() || path[1..].contains(&following) {
                 break;
@@ -75,10 +71,7 @@ fn grab_circle(scene: &Scene) -> Option<Vec<String>> {
 
 impl<'a> SongRealizer<'a> {
     /// How long one pass through a clip's patterns lasts.
-    fn one_pass_length(
-        &self,
-        clip_slot: &llamatron_model::objects::song::ClipSlot,
-    ) -> Rendered<Rational> {
+    fn one_pass_length(&self, clip_slot: &ClipSlot) -> Rendered<Rational> {
         let mut one_pass = Rational::ZERO;
         for name in clip_slot.pattern_names() {
             let pattern = self.setlist.pattern(&name).ok_or_else(|| {
@@ -127,12 +120,7 @@ impl<'a> SongRealizer<'a> {
                 continue;
             };
             let mut names = clip.pattern_names();
-            if let Some(target) = clip
-                .stored_value(ClipSlotSetting::MORPH_TO)
-                .and_then(Data::as_str)
-            {
-                names.push(target.to_string());
-            }
+            names.extend(clip.morph_to());
             let has_scale = clip.scale_name().is_some() || scene.scale_name.is_some();
             for name in names {
                 let Some(pattern) = self.setlist.pattern(&name) else {

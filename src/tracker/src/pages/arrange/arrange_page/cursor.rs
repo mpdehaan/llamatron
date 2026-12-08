@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Moves Arrange's cursor, and finds what it is on.
 
-use llamatron_model::objects::song::ClipSlot;
+use llamatron_model::objects::clip::ClipSlot;
 
 use super::grid_cursor::{GridColumn, GridRow};
 use super::{ArrangePage, Place};

@@ -261,6 +261,17 @@ impl Document {
         }
     }
 
+    /// Records a step whose set is the data given, which may be a set that cannot be read: only a damaged history
+    /// could hold one, since every object refuses what a set cannot hold. For the tests of undo's refusal.
+    #[cfg(test)]
+    pub(crate) fn record_step_of(&mut self, data: Data) {
+        let snapshot = Snapshot {
+            data,
+            song: self.current.clone(),
+        };
+        self.history.record(snapshot);
+    }
+
     pub fn record_edit(&mut self) -> bool {
         let snapshot = self.snapshot();
         if std::mem::take(&mut self.continues_last_step) {

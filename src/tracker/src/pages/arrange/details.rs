@@ -9,15 +9,16 @@ use llamatron_engine::shapes::{ShapeParts, WrittenRampParts, WrittenVelocity};
 use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{ClipSlot, Song};
+use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{
-    ClipSlotSetting, Section, SetlistSetting, SongSetting, TrackSetting, PLACED_SHAPES,
+    Section, SetlistSetting, SongSetting, TrackSetting, PLACED_SHAPES,
 };
 use llamatron_names::fill;
 use llamatron_names::units::UNCHANGED_PERCENT;
@@ -27,7 +28,6 @@ use llamatron_strings::{labels, marks, named, shown};
 use crate::document::settings::named_in;
 use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::shown_name;
-use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
@@ -107,10 +107,6 @@ fn text(value: Option<&Data>) -> Option<String> {
         .filter(|value| !value.is_null())
         .and_then(Data::as_str)
         .map(str::to_string)
-}
-
-fn chain_lines(chains: Option<&Data>) -> Vec<DetailLine> {
-    chain_names_lines(chain_names(chains))
 }
 
 /// A line for each chain named, then the line that adds one.
@@ -247,23 +243,15 @@ fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
 }
 
 pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<DetailLine> {
-    let written = |name: &str| {
-        clip.stored_value(name)
-            .filter(|value| !value.is_null())
-            .cloned()
-    };
-    let mut lines = chain_lines(clip.stored_value(ClipSlotSetting::CHAINS));
-    lines.extend(scale_lines(
-        song,
-        text(clip.stored_value(ClipSlotSetting::SCALE)),
-    ));
-    if let Some(pattern) = text(clip.stored_value(ClipSlotSetting::MORPH_TO)) {
+    let mut lines = chain_names_lines(clip.own_chains().unwrap_or_default());
+    lines.extend(scale_lines(song, clip.scale_name()));
+    if let Some(pattern) = clip.morph_to() {
         lines.push(plain(named(
             marks::MSG_DETAILS_MORPH,
             &[(fill::PATTERN, pattern.as_str().into())],
         )));
     }
-    if let Some(direction) = text(clip.stored_value(ClipSlotSetting::DIRECTION)) {
+    if let Some(direction) = clip.direction() {
         if let Some((_, shown)) = marks::MSG_DETAILS_DIRECTION_NAMES
             .iter()
             .find(|(found, _)| *found == direction)
@@ -274,13 +262,13 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
             )));
         }
     }
-    if let Some(track) = text(clip.stored_value(ClipSlotSetting::GRAB_TRACK)) {
+    if let Some(track) = clip.grab_track() {
         lines.push(plain(named(
             marks::MSG_DETAILS_GRAB,
             &[(fill::TRACK, track.as_str().into())],
         )));
     }
-    if let Some(action) = text(clip.stored_value(ClipSlotSetting::FOLLOW_ACTION)) {
+    if let Some(action) = clip.follow_action() {
         let default = text(setlist.stored_value(SetlistSetting::DEFAULT_FOLLOW_ACTION))
             .unwrap_or_else(|| DEFAULT_FOLLOW_ACTION.to_string());
         if action != default {
@@ -291,10 +279,10 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
             )));
         }
     }
-    lines.extend(velocity_lines(&WrittenVelocity::from_written(&written)));
+    lines.extend(velocity_lines(&WrittenVelocity::of_clip(clip)));
     let shapes: Vec<(&str, ShapeParts)> = PLACED_SHAPES
         .iter()
-        .map(|shape| (*shape, ShapeParts::from_written(&written, shape)))
+        .map(|shape| (*shape, ShapeParts::of_clip(clip, shape)))
         .collect();
     lines.extend(shape_lines(&shapes));
     lines

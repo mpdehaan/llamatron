@@ -8,6 +8,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -288,13 +289,9 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     };
     let mut clip_scales = Vec::new();
     for name in song.track_names() {
-        if let Some(clip_scale) = scene
-            .clip_slot(name)
-            .and_then(|clip| clip.stored_value(SongSetting::SCALE))
-            .and_then(Data::as_str)
-        {
-            if Some(clip_scale.to_string()) != scale {
-                clip_scales.push((name.to_string(), clip_scale.to_string()));
+        if let Some(clip_scale) = scene.clip_slot(name).and_then(ClipSlot::scale_name) {
+            if scale.as_deref() != Some(clip_scale.as_str()) {
+                clip_scales.push((name.to_string(), clip_scale));
             }
         }
     }

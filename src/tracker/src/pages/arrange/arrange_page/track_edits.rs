@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Inserts, copies and deletes tracks on Arrange.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits::NewTrack;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{ClipSlotSetting, Section};
+use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named, names};
 
@@ -149,11 +148,7 @@ impl ArrangePage {
             .scenes()
             .iter()
             .flat_map(|scene| scene.clip_slots())
-            .filter(|(_, clip)| {
-                clip.stored_value(ClipSlotSetting::GRAB_TRACK)
-                    .and_then(Data::as_str)
-                    == Some(name.as_str())
-            })
+            .filter(|(_, clip)| clip.names_track(&name))
             .count();
         let question = named(
             messages::MSG_DELETE_TRACK_QUESTION,

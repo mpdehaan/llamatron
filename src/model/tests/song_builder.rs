@@ -16,7 +16,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{
-    ClipSlotSetting, InstrumentSetting, Row, ScaleKind, Section, SectionKind, SongSetting,
+    InstrumentSetting, Row, ScaleKind, Section, SectionKind, SongSetting,
 };
 use llamatron_names::generator_names;
 
@@ -129,8 +129,7 @@ fn the_made_song_marks_each_scene_as_its_section_and_plays_its_clips() {
     let first = &song.scenes()[0];
     let clip = first.clip_slot(BASS).expect("the bass clip");
     assert_eq!(clip.pattern_names(), vec![RIFF.to_string()]);
-    let chains = Data::List(vec![Data::text(BASS_PLAYER)]);
-    assert_eq!(clip.stored_value(ClipSlotSetting::CHAINS), Some(&chains));
+    assert_eq!(clip.own_chains(), Some(vec![BASS_PLAYER.to_string()]));
 }
 
 #[test]

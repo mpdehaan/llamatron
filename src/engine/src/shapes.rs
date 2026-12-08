@@ -10,6 +10,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::validation::{time_length, TimeLength};
@@ -101,6 +102,25 @@ impl ShapeParts {
             then: part(file_format::ShapePart::THEN)
                 .map(|then| then.as_written())
                 .filter(|then| !then.is_empty()),
+        }
+    }
+
+    /// A clip's shape of a kind, through the clip's own getters; blank for a kind a clip does not shape.
+    pub fn of_clip(clip: &ClipSlot, shape: &str) -> ShapeParts {
+        match shape {
+            Shape::DENSITY => ShapeParts {
+                start: clip.density_start(),
+                end: clip.density_end(),
+                over: clip.density_over(),
+                then: clip.density_then(),
+            },
+            Shape::ARTICULATE => ShapeParts {
+                start: clip.articulate_start(),
+                end: clip.articulate_end(),
+                over: clip.articulate_over(),
+                then: clip.articulate_then(),
+            },
+            _ => ShapeParts::default(),
         }
     }
 
@@ -271,7 +291,27 @@ impl WrittenVelocity {
         }
     }
 
-    /// A clip's loudness, which the engine still reads by its settings' names.
+    /// A clip's loudness, through its own getters.
+    pub fn of_clip(clip: &ClipSlot) -> WrittenVelocity {
+        let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
+        WrittenVelocity {
+            level: percent(clip.velocity_percent()),
+            ramp_in: WrittenRampParts {
+                start: percent(clip.velocity_in_start()),
+                end: percent(clip.velocity_in_end()),
+                over: percent(clip.velocity_in_over()),
+                of_clip: false,
+            },
+            ramp_out: WrittenRampParts {
+                start: percent(clip.velocity_out_start()),
+                end: percent(clip.velocity_out_end()),
+                over: percent(clip.velocity_out_over()),
+                of_clip: false,
+            },
+        }
+    }
+
+    /// A loudness the engine still reads by its settings' names.
     pub fn from_written(written: &dyn Fn(&str) -> Option<Data>) -> WrittenVelocity {
         let part = |way: &str, part: &str| {
             percent(written(&name_templates::velocity_ramp_setting(way, part)).as_ref())

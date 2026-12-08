@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a clip's cell on Arrange.
 
-use llamatron_model::objects::song::ClipSlot;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named, shown};
 
@@ -33,16 +32,10 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     if clip.direction().is_some() {
         shown.push_str(marks::MSG_DIRECTION_MARK);
     }
-    if clip
-        .stored_value(ClipSlotSetting::GRAB_TRACK)
-        .is_some_and(|value| !value.is_null())
-    {
+    if clip.grab_track().is_some() {
         shown.push_str(marks::MSG_GRAB_MARK);
     }
-    if clip
-        .stored_value(ClipSlotSetting::MORPH_TO)
-        .is_some_and(|value| !value.is_null())
-    {
+    if clip.morph_to().is_some() {
         shown.push_str(marks::MSG_MORPH_MARK);
     }
     if clip.loops() {
