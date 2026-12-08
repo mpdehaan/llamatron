@@ -6,7 +6,6 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_names::file_format::PatternSetting;
 use llamatron_strings::errors;
 
 use crate::document::patterns::BlankPattern;
@@ -99,13 +98,13 @@ impl Document {
         let Some(first) = first.cloned() else {
             return Ok(());
         };
-        let scale_length = first.stored_value(PatternSetting::SCALE_LENGTH);
+        let scale_length = first.scale_length();
         let blank = BlankPattern {
             name: new.name,
             steps: new.steps,
             group: Some(track),
             kind: first.kind(),
-            scale_length: scale_length.and_then(Data::as_i64),
+            scale_length,
         };
         self.add_blank_pattern(&blank)?;
         self.add_clip_pattern(index, track, new.name);

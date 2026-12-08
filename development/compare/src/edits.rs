@@ -6,7 +6,8 @@
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::{PatternSetting, Row, DRAW_NOTE_ROWS, PITCH_ROWS};
+use llamatron_model::schema::validation::InvalidValue;
+use llamatron_names::file_format::{Row, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, HALVES};
 use llamatron_names::{
     command_names, edit_names, file_format, fill, keys, problem_keys, style_names,
@@ -475,7 +476,7 @@ pub(super) struct EditedFrom<'p> {
 
 /// A pattern the comparison edits, and what an edit of it comes to: done, or why the pattern refused it.
 type Pattern = llamatron_model::objects::pattern::Pattern;
-type Edited = Result<(), llamatron_model::schema::validation::InvalidValue>;
+type Edited = Result<(), InvalidValue>;
 
 /// One of the pattern edits the comparison runs: a change to a copy of the pattern.
 pub(super) type PatternEdit = fn(&mut Pattern, EditedFrom<'_>) -> Edited;
@@ -703,12 +704,9 @@ fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
     rows.extend(DRAW_NOTE_ROWS.iter().map(|(_, row)| *row));
     pattern.clear_rows(&rows);
     let becomes_drum = !from.original.is_drum();
-    let drum = becomes_drum.then_some(Data::Bool(true));
-    pattern.set_written(PatternSetting::DRUM, drum);
-    if becomes_drum {
-        pattern.set_written(PatternSetting::SCALE_LENGTH, None);
-    }
-    Ok(())
+    pattern
+        .set_drum(Some(becomes_drum))
+        .map_err(|refusal| InvalidValue::new(refusal.into_message()))
 }
 
 /// The long notes divided into notes a part of a step long.

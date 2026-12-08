@@ -11,7 +11,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::file_format::{PatternSetting, Section};
+use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{errors, named, names};
 
@@ -84,10 +84,8 @@ impl Document {
             .iter()
             .filter_map(|(name, item)| match item {
                 Item::Pattern(pattern) => {
-                    let pattern_group = pattern
-                        .stored_value(PatternSetting::GROUP)
-                        .and_then(Data::as_str);
-                    (pattern_group == group).then(|| name.clone())
+                    let pattern_group = pattern.group();
+                    (pattern_group.as_deref() == group).then(|| name.clone())
                 }
                 _ => None,
             })

@@ -6,13 +6,9 @@
 use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews::preview_scale_instrument;
 use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::limits::MAX_GATE;
-use llamatron_model::schema::validation::written_length;
-use llamatron_names::file_format::PatternSetting;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, marks, messages, named, names, shown};
@@ -58,15 +54,11 @@ fn header_cells(lines: &[Vec<String>]) -> Vec<String> {
         .collect()
 }
 
-/// What a header says after a setting that the pattern does not have itself.
-fn whose(pattern: &Pattern, setting: &str) -> &'static str {
-    let is_own = pattern
-        .stored_value(setting)
-        .is_some_and(|value| !value.is_null());
-    if is_own {
-        ""
-    } else {
-        marks::MSG_FROM_SONG_SHOWN
+/// What a header says after a setting, given the pattern's own value: nothing where the pattern has one.
+fn whose<T>(own: Option<&T>) -> &'static str {
+    match own {
+        Some(_) => "",
+        None => marks::MSG_FROM_SONG_SHOWN,
     }
 }
 
@@ -80,10 +72,7 @@ fn step_size_cell(pattern: &Pattern, step_size: Rational) -> String {
     let size = fraction(step_size);
     let words = [
         (fill::SIZE, size.as_str().into()),
-        (
-            fill::WHOSE,
-            whose(pattern, PatternSetting::STEP_SIZE).into(),
-        ),
+        (fill::WHOSE, whose(pattern.step_size().as_ref()).into()),
     ];
     named(marks::MSG_STEP_SIZE_SHOWN, &words)
 }
@@ -106,7 +95,7 @@ fn time_signature_cell(app: &App, pattern: &Pattern) -> String {
         (fill::SIGNATURE, signature.as_str().into()),
         (
             fill::WHOSE,
-            whose(pattern, PatternSetting::TIME_SIGNATURE).into(),
+            whose(pattern.own_time_signature().as_ref()).into(),
         ),
     ];
     named(marks::MSG_TIME_SIGNATURE_SHOWN, &words)
@@ -170,17 +159,13 @@ impl PatternEditor {
 
     pub(super) fn scale_text(&self, app: &App, roll: &Roll<'_>) -> String {
         let scale_text = self.scale_named(app, roll);
-        let Some(length) = roll
-            .pattern
-            .stored_value(PatternSetting::SCALE_LENGTH)
-            .and_then(Data::as_whole)
-        else {
+        let Some(length) = roll.pattern.scale_length() else {
             return scale_text;
         };
         let scales = scales_of_pattern(roll.setlist, app.document.song(), &self.name);
         let unsuited = scales
             .iter()
-            .any(|scale| scale_half_steps(roll.setlist, scale).len() as i128 != length);
+            .any(|scale| scale_half_steps(roll.setlist, scale).len() as i64 != length);
         if !unsuited {
             return scale_text;
         }
@@ -188,7 +173,7 @@ impl PatternEditor {
             labels::MSG_WRITTEN_FOR,
             &[
                 (fill::SCALE, scale_text.as_str().into()),
-                (fill::LENGTH, (length as i64).into()),
+                (fill::LENGTH, length.into()),
             ],
         )
     }
@@ -234,13 +219,9 @@ impl PatternEditor {
 
     pub(super) fn roll_extra(&self, app: &App, roll: &Roll<'_>) -> Vec<String> {
         let pattern = roll.pattern;
-        let entry = app.document.song().entry_size().map(Data::Text);
-        let pattern_entry = pattern
-            .stored_value(PatternSetting::ENTRY_SIZE)
-            .filter(|value| !value.is_null());
+        let pattern_entry = pattern.entry_length();
         let entry_size = pattern_entry
-            .or(entry.as_ref())
-            .and_then(|value| written_length(value, Rational::whole(i128::from(MAX_GATE))).ok())
+            .or_else(|| app.document.song().entry_length())
             .unwrap_or(roll.step_size);
         let entry_whose = if pattern_entry.is_some() {
             ""

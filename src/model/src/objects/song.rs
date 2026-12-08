@@ -27,7 +27,7 @@ use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::schema::tables::settings::{Described, DRAW, SONG, TEXT_DESCRIBED};
 use crate::schema::tables::{defaults, limits};
-use crate::schema::validation::{number, time_signature, Context, InvalidValue};
+use crate::schema::validation::{number, time_signature, written_length, Context, InvalidValue};
 use crate::values::time_signature::TimeSignature;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
@@ -584,9 +584,18 @@ impl Song {
         self.put(SongSetting::TIME_SIGNATURE, Data::optional_text(signature))
     }
 
-    /// How far the pattern editor's cursor moves after a note is entered; None for one step.
+    /// How far the pattern editor's cursor moves after a note is entered, as a fraction's text; None for one step, or
+    /// where the file writes a whole number.
     pub fn entry_size(&self) -> Option<String> {
-        self.text(SongSetting::ENTRY_SIZE)
+        self.stored_value(SongSetting::ENTRY_SIZE)
+            .and_then(Data::as_str)
+            .map(str::to_string)
+    }
+
+    /// How far the pattern editor's cursor moves after a note is entered, however the file writes it; None for one step.
+    pub fn entry_length(&self) -> Option<Rational> {
+        let written = self.stored_value(SongSetting::ENTRY_SIZE)?;
+        written_length(written, Rational::whole(i128::from(limits::MAX_STEP_SIZE))).ok()
     }
 
     pub fn set_entry_size(&mut self, size: Option<String>) -> Result<(), Refusal> {

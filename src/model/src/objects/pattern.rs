@@ -7,6 +7,7 @@
 
 #[path = "pattern_munges.rs"]
 mod munges;
+use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
 use llamatron_names::file_format::{
     PatternSetting, Row, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
@@ -266,7 +267,7 @@ impl Pattern {
         Ok(())
     }
 
-    pub fn stored_value(&self, name: &str) -> Option<&Data> {
+    fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -468,11 +469,6 @@ impl Pattern {
         self.hits.remove_step(step);
         self.steps -= 1;
         Ok(())
-    }
-
-    /// Write one of its settings, or take it out of the file with None.
-    pub fn set_written(&mut self, name: &str, value: Option<Data>) {
-        self.settings.put(name, value);
     }
 
     /// Put the steps in a new order, given as the old place of each new step, every value of a step moving together.
@@ -817,7 +813,9 @@ impl Pattern {
         step_size: Rational,
     ) -> Result<Pattern, InvalidValue> {
         let mut pattern = Pattern::from_data(&blank_pattern(steps, group, kind, None))?;
-        pattern.set_written(PatternSetting::STEP_SIZE, Some(fraction_data(step_size)));
+        pattern
+            .settings
+            .put(PatternSetting::STEP_SIZE, Some(fraction_data(step_size)));
         Ok(pattern)
     }
 
@@ -826,13 +824,94 @@ impl Pattern {
         written_length(written, Rational::whole(MAX_STEP_SIZE as i128)).ok()
     }
 
+    /// How long each step is, as the pattern writes it; None where the set's step size holds.
+    pub fn own_step_size(&self) -> Option<String> {
+        self.text(PatternSetting::STEP_SIZE)
+    }
+
+    /// The pattern's step size where it writes it as a fraction's text; None where it leaves it out or writes a whole
+    /// number.
+    pub fn step_size_fraction(&self) -> Option<String> {
+        self.stored_value(PatternSetting::STEP_SIZE)
+            .and_then(Data::as_str)
+            .map(str::to_string)
+    }
+
+    pub fn set_step_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
+        self.put(PatternSetting::STEP_SIZE, Data::optional_text(size))
+    }
+
     pub fn time_signature(&self) -> Option<TimeSignature> {
         time_signature(self.stored_value(PatternSetting::TIME_SIGNATURE)?).ok()
     }
 
+    /// The time signature as the pattern writes it; None where the song's holds.
+    pub fn own_time_signature(&self) -> Option<String> {
+        self.text(PatternSetting::TIME_SIGNATURE)
+    }
+
+    pub fn set_time_signature(&mut self, signature: Option<String>) -> Result<(), Refusal> {
+        self.put(
+            PatternSetting::TIME_SIGNATURE,
+            Data::optional_text(signature),
+        )
+    }
+
+    /// How far the cursor moves after a note is entered, as the pattern writes it in a fraction's text; None where the
+    /// song's holds, or where the pattern writes a whole number.
+    pub fn own_entry_size(&self) -> Option<String> {
+        self.stored_value(PatternSetting::ENTRY_SIZE)
+            .and_then(Data::as_str)
+            .map(str::to_string)
+    }
+
+    /// How far the cursor moves after a note is entered, however the pattern writes it; None where the song's holds.
+    pub fn entry_length(&self) -> Option<Rational> {
+        let written = self.stored_value(PatternSetting::ENTRY_SIZE)?;
+        written_length(written, Rational::whole(MAX_STEP_SIZE as i128)).ok()
+    }
+
+    pub fn set_entry_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
+        self.put(PatternSetting::ENTRY_SIZE, Data::optional_text(size))
+    }
+
     pub fn direction(&self) -> Option<String> {
-        self.stored_value(PatternSetting::DIRECTION)
-            .and_then(Data::as_text)
+        self.text(PatternSetting::DIRECTION)
+    }
+
+    /// The group the Patterns page lists the pattern under; None where it stands in no group.
+    pub fn group(&self) -> Option<String> {
+        self.text(PatternSetting::GROUP)
+    }
+
+    /// Makes the pattern a drum pattern or a tuned one; a drum pattern plays no scale, so it loses its scale length.
+    pub fn set_drum(&mut self, drum: Option<bool>) -> Result<(), Refusal> {
+        let is_drum = drum == Some(true);
+        self.put(PatternSetting::DRUM, is_drum.then_some(Data::Bool(true)))?;
+        if is_drum {
+            self.put(PatternSetting::SCALE_LENGTH, None)?;
+        }
+        Ok(())
+    }
+
+    /// How many degrees make an octave of the pattern's scale; None where its scale says.
+    pub fn scale_length(&self) -> Option<i64> {
+        self.stored_value(PatternSetting::SCALE_LENGTH)
+            .and_then(Data::as_i64)
+    }
+
+    pub fn set_scale_length(&mut self, length: Option<i64>) -> Result<(), Refusal> {
+        self.put(PatternSetting::SCALE_LENGTH, Data::optional_whole(length))
+    }
+
+    fn text(&self, name: &str) -> Option<String> {
+        self.stored_value(name).and_then(Data::as_text)
+    }
+
+    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
+        self.settings
+            .put_checked(name, value)
+            .map_err(Refusal::from)
     }
 
     /// The octave of the pattern's first step with one, or None.
