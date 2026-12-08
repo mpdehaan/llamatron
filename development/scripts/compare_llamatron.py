@@ -14,8 +14,7 @@ A set changed since its answers were frozen, or made since, is held to llamatron
 development/comparisons/answers/, which changes only through --record-approved-export-change, run in the commit that makes the
 change the user asked for (.claude/rules/TESTING.md). The same flag records llamatron's answer for a frozen set whose
 frozen answer that change replaced, and the set is held to that answer from then on. One file there, checksums.json, holds a checksum
-for each step of each set, and each set's rendered notes stand whole beside it; make answer-change shows where an answer held
-by its checksum changed. A saved set is held to the set's own file, as text and, where the text differs, as data. A set with no answer of either kind to be held to fails, as a
+for each step of each set, and each set's rendered notes stand whole beside it. A saved set is held to the set's own file, as text and, where the text differs, as data. A set with no answer of either kind to be held to fails, as a
 demo whose answer is a failure always does. It prints each set that differs with the first place it differs, and a
 count, and exits 1 when anything differs or goes unheld, so that the commit check can run it.
 
@@ -54,7 +53,7 @@ ANSWERS = FROZEN / 'answers'
 COMPARISONS = TOP / 'development' / 'comparisons'
 OWN_ANSWERS = COMPARISONS / 'answers'
 # What is shown of an answer held by its checksum alone that no longer matches.
-FINGERPRINT_DIFFERS = 'differs from the checksum of the approved answer: make answer-change STEP= SET= shows the lines'
+FINGERPRINT_DIFFERS = 'differs from the checksum of the approved answer'
 # The Python's frozen answers, each compressed.
 FROZEN_SUFFIX = '.json.gz'
 RECORD_FLAG = '--record-approved-export-change'

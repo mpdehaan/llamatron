@@ -81,11 +81,7 @@ is stored in the smallest way that still holds it:
 
 A saved set is held to the set's own file: as text first and, where the text
 differs, as the data both read back as, so that formatting alone fails
-nothing. A checksum says that an answer changed, and not where.
-`make answer-change STEP=player SET=examples/learning/08_tie.yml` builds the
-last commit's llamatron in a scratch copy and prints, line by line, how the
-working tree's answer for that step on that set differs from the last
-commit's. The screen
+nothing. A checksum says that an answer changed, and not where. The screen
 tour's agreed differences are kept in `development/comparisons/screens/`.
 
 ## The Walk and the Crash Sweep
