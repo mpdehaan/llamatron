@@ -8,7 +8,7 @@ use crate::above::Above;
 use crate::allowed::Allowed;
 use crate::control::Control;
 use crate::format::Format;
-use crate::shown::Shown;
+use crate::shown::{Locked, Shown};
 use crate::value::Value;
 
 /// One setting of an object, for an object of type O standing in a context of type C.
@@ -20,6 +20,8 @@ pub struct Row<O, C> {
     /// How a page shows the value where it is a whole number.
     pub format: Format,
     pub shown: Shown<O>,
+    /// Where the row stands fixed showing a text in place of its value; None for a row always free.
+    pub locked: Option<Locked<O>>,
     /// Where the value comes from when the object leaves the setting out; None where it then plays its default.
     pub above: Option<Above<O, C>>,
 }

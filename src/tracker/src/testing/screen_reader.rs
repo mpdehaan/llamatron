@@ -203,6 +203,16 @@ impl Screen {
         )
     }
 
+    /// The value drawn beside a label wherever it stands, the cursor on it or not, such as a fixed field's.
+    pub(crate) fn value_beside(&self, label: &str) -> Option<String> {
+        let line = self.lines.iter().find(|line| line.contains(label))?;
+        let start = line.find(label)? + label.len();
+        let after = line[start..].trim_start();
+        let value = after.split(Boxes::BAR).next().unwrap_or_default();
+        let shown = value.split(COLUMN_GAP).next().unwrap_or_default();
+        Some(shown.trim().to_string())
+    }
+
     /// The screen column where the value of the field under the cursor starts, after its label.
     pub(crate) fn value_column_at_cursor(&self, label: &str) -> Option<usize> {
         let row = self.cursor_row()?;

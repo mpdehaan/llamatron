@@ -13,7 +13,6 @@ use llamatron_names::fill;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::fields::number_format::shown_number;
 use crate::fields::pickers::{groove_answer, groove_question};
 use crate::fields::question::Question;
 use crate::fields::row_facts::RowFacts;
@@ -35,10 +34,7 @@ pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
         build_with: Some(groove_field),
         ..SettingSpec::new(TrackField::Groove, labels::MSG_GROOVE_LABEL)
     },
-    SettingSpec {
-        build_with: Some(transpose_field),
-        ..SettingSpec::hints(TrackField::Transpose)
-    },
+    SettingSpec::hints(TrackField::Transpose),
     SettingSpec::hints(TrackField::LowestOctave),
     SettingSpec::hints(TrackField::HighestOctave),
     SettingSpec::hints(TrackField::DefaultVelocity),
@@ -136,28 +132,6 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
         .with_clear(reset_label)
         .with_stepped_question(move |app| track_groove_question(app, &asking))
         .on_change(move |app, change| change_groove(app, &changing, change))
-}
-
-fn transpose_field(app: &App, track: &TrackRef) -> Field {
-    let Some(facts) = facts_of(app, track, TrackField::Transpose) else {
-        return Field::fixed("", "");
-    };
-    let held = track.track_in(app.document.song());
-    if held.is_some_and(Track::is_drum) {
-        return Field::fixed(facts.label, marks::MSG_DRUM_TRACK_SHOWN);
-    }
-    let none = whole_of(facts.default.as_ref()).unwrap_or_default();
-    let number = held.and_then(Track::own_transpose).unwrap_or(none);
-    let shown = shown_number(&facts.format, number, app.document.setlist());
-    let made = NumberField {
-        label: facts.label,
-        number: Some(number),
-        lowest: facts.range.map(|(lowest, _)| lowest),
-        highest: facts.range.map(|(_, highest)| highest),
-        shown: Some(shown),
-        ..NumberField::default()
-    };
-    Field::number(made).with_clear(&none.to_string())
 }
 
 fn accent_text(accent: i64) -> String {
