@@ -66,7 +66,7 @@ fn touch_view(view: &'static SettingView) -> Option<TouchView> {
             Some(TouchView {
                 setting: choice.setting,
                 values: TouchValues::Choices(ChoiceValues {
-                    choices: choice.choices,
+                    choices: choice.setting.choices(),
                     default: plain_data(&choice.default).as_written(),
                 }),
             })
@@ -74,7 +74,7 @@ fn touch_view(view: &'static SettingView) -> Option<TouchView> {
         SettingView::InheritedChoice(choice) => Some(TouchView {
             setting: choice.setting,
             values: TouchValues::Choices(ChoiceValues {
-                choices: choice.choices,
+                choices: choice.setting.choices(),
                 default: choice.inherited_choice.to_string(),
             }),
         }),

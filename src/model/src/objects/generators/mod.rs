@@ -10,6 +10,7 @@ pub mod arp;
 pub mod chords;
 pub mod drift;
 pub mod field;
+pub mod field_choices;
 pub mod hocket;
 pub mod musician;
 pub mod phrasing;

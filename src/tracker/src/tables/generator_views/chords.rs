@@ -5,7 +5,7 @@
 
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, generator_names};
+use llamatron_names::generator_names;
 use llamatron_strings::generator_texts::chords;
 
 use crate::tables::generator_views::{
@@ -43,38 +43,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
             settings: &[
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::AutoChord,
-                    choices: &[
-                        Plain::Text(generator_names::FROM_SCALE),
-                        Plain::Text(file_format::Quality::MAJOR),
-                        Plain::Text(file_format::NamedProgression::MINOR),
-                        Plain::Text(file_format::Quality::AUGMENTED),
-                        Plain::Text(file_format::Quality::DIMINISHED),
-                        Plain::Text(generator_names::POWER),
-                    ],
                     default: Plain::Text(generator_names::FROM_SCALE),
-                    names: Some(&[
-                        (
-                            Plain::Text(generator_names::FROM_SCALE),
-                            chords::MSG_FROM_SCALE_NAME,
-                        ),
-                        (
-                            Plain::Text(file_format::Quality::MAJOR),
-                            chords::MSG_MAJOR_NAME,
-                        ),
-                        (
-                            Plain::Text(file_format::NamedProgression::MINOR),
-                            chords::MSG_MINOR_NAME,
-                        ),
-                        (
-                            Plain::Text(file_format::Quality::AUGMENTED),
-                            chords::MSG_AUGMENTED_NAME,
-                        ),
-                        (
-                            Plain::Text(file_format::Quality::DIMINISHED),
-                            chords::MSG_DIMINISHED_NAME,
-                        ),
-                        (Plain::Text(generator_names::POWER), chords::MSG_POWER_NAME),
-                    ]),
                 }),
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::NoteOnTop,
@@ -114,30 +83,6 @@ pub static CHORDS: GeneratorView = GeneratorView {
     ],
     mode: Some(&SettingView::Choice(ChoiceView {
         setting: GeneratorField::ChordsMode,
-        choices: &[
-            Plain::Text(generator_names::VOICING),
-            Plain::Text(generator_names::PROGRESSION),
-            Plain::Text(generator_names::FOLLOW_PROGRESSION),
-            Plain::Text(generator_names::AUTO_CHORD),
-        ],
         default: Plain::Text(generator_names::VOICING),
-        names: Some(&[
-            (
-                Plain::Text(generator_names::VOICING),
-                chords::MSG_VOICING_NAME,
-            ),
-            (
-                Plain::Text(generator_names::PROGRESSION),
-                chords::MSG_PROGRESSION_NAME,
-            ),
-            (
-                Plain::Text(generator_names::FOLLOW_PROGRESSION),
-                chords::MSG_FOLLOW_PROGRESSION_NAME,
-            ),
-            (
-                Plain::Text(generator_names::AUTO_CHORD),
-                chords::MSG_AUTOCHORD_NAME,
-            ),
-        ]),
     })),
 };

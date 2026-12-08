@@ -37,7 +37,7 @@ impl View for InheritedChoiceView {
             value.clone()
         };
         let mut choices = vec![self.inherited_choice.to_string()];
-        for choice in self.choices {
+        for choice in self.setting.choices() {
             choices.push(plain_text(choice));
         }
         let field = Field::choice(ChoiceField {
