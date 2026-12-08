@@ -65,9 +65,34 @@ pub const ONE_BAR_WRITTEN: &str = "1 bar";
 
 pub const BARS_WRITTEN: &str = "{count} bars";
 
+/// The triplet and dotted lengths a time setting offers, as a file writes them.
+pub struct TimeLength;
+
+impl TimeLength {
+    pub const SIXTEENTH_TRIPLET: &'static str = "1/24";
+    pub const DOTTED_SIXTEENTH: &'static str = "3/32";
+    pub const EIGHTH_TRIPLET: &'static str = "1/12";
+    pub const DOTTED_EIGHTH: &'static str = "3/16";
+    pub const QUARTER_TRIPLET: &'static str = "1/6";
+}
+
 pub static TIME_CHOICES: &[&str] = &[
-    "1/64", "1/32", "1/16", "1/24", "3/32", "1/8", "1/12", "3/16", "1/4", "1/6", "1/2", "1 bar",
-    "2 bars", "4 bars", "8 bars", "16 bars",
+    "1/64",
+    "1/32",
+    "1/16",
+    TimeLength::SIXTEENTH_TRIPLET,
+    TimeLength::DOTTED_SIXTEENTH,
+    "1/8",
+    TimeLength::EIGHTH_TRIPLET,
+    TimeLength::DOTTED_EIGHTH,
+    "1/4",
+    TimeLength::QUARTER_TRIPLET,
+    "1/2",
+    "1 bar",
+    "2 bars",
+    "4 bars",
+    "8 bars",
+    "16 bars",
 ];
 
 pub static TIME_SIGNATURE_CHOICES: &[&str] =

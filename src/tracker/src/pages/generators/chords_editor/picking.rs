@@ -172,8 +172,8 @@ impl ChordsEditor {
 
     pub(super) fn pick_progression(&self, app: &mut App) {
         use crate::dialogs::{grouped_grid, GridChoiceDialog, WhenChosen};
-        use crate::tables::choices::progressions::NAMED_PROGRESSIONS;
-        let keys: Vec<(&str, &str)> = NAMED_PROGRESSIONS
+        use crate::tables::choices::progressions::{NamedProgression, NAMED_PROGRESSIONS};
+        let keys: Vec<NamedProgression> = NAMED_PROGRESSIONS
             .iter()
             .flat_map(|column| column.iter().copied())
             .collect();
@@ -191,16 +191,11 @@ impl ChordsEditor {
         }
         let options = keys
             .iter()
-            .map(|(key, _)| {
-                labels::MSG_PROGRESSION_NAMES
-                    .iter()
-                    .find(|(each, _)| each == key)
-                    .map_or(key.to_string(), |(_, shown)| shown.to_string())
-            })
+            .map(|progression| progression.shown.to_string())
             .collect();
         let details = keys
             .iter()
-            .map(|(_, numerals)| shown_numerals(numerals))
+            .map(|progression| shown_numerals(progression.numerals))
             .collect();
         let pages = vec![GridPage::unnamed(grouped_grid(&columns))];
         let first = 0;
@@ -210,7 +205,10 @@ impl ChordsEditor {
             name: self.name.clone(),
             edited_row: self.edited_row,
         };
-        let numerals: Vec<&'static str> = keys.iter().map(|(_, numerals)| *numerals).collect();
+        let numerals: Vec<&'static str> = keys
+            .iter()
+            .map(|progression| progression.numerals)
+            .collect();
         let fill = move |app: &mut App, numerals: &&'static str| editor.fill_with(app, numerals);
         let dialog = GridChoiceDialog::new(
             messages::MSG_PROGRESSION_PICKER_TITLE,

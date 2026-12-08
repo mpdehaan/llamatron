@@ -3,15 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the bar of strokes of an Accompaniment generator.
 
+use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_names::file_format::{Stroke, STROKES};
 use llamatron_names::{fill, generator_names};
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::document::history::Renames;
-use crate::document::settings::named_in;
 use crate::fields::field::stepped;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
@@ -38,6 +39,12 @@ pub struct GuitarBar {
     pub cell: String,
 }
 
+/// A step's stroke shown one way, or its word where no stroke has it.
+fn stroke_text(word: &str, shown: fn(GuitarStroke) -> &'static str) -> String {
+    let stroke = GuitarStroke::named(word);
+    stroke.map_or(word.to_string(), |stroke| shown(stroke).to_string())
+}
+
 impl GuitarBar {
     pub fn ready(ready: &ReadyBar) -> GuitarBar {
         let mut strokes = Vec::new();
@@ -62,11 +69,12 @@ impl GuitarBar {
         }
     }
 
-    pub fn ready_name(&self) -> Option<&'static str> {
+    /// The name of the ready-made bar the bar matches, as the picker shows it.
+    pub fn ready_shown_name(&self) -> Option<&'static str> {
         READY_BARS
             .iter()
             .find(|ready| GuitarBar::ready(ready) == *self)
-            .map(|ready| ready.name)
+            .map(|ready| ready.shown)
     }
 }
 
@@ -94,7 +102,7 @@ impl GuitarBarEditor {
     fn pick_ready_bar(&self, app: &mut App, bar: &GuitarBar) {
         let options: Vec<String> = READY_BARS
             .iter()
-            .map(|ready| named_in(labels::MSG_READY_BAR_NAMES, ready.name))
+            .map(|ready| ready.shown.to_string())
             .collect();
         let current = READY_BARS
             .iter()
@@ -205,7 +213,7 @@ impl OneRow for GuitarBarEditor {
         } else {
             messages::MSG_GUITAR_CELL_NOTE
         };
-        let stroke = named_in(labels::MSG_GUITAR_STROKE_NAMES, &bar.strokes[step]);
+        let stroke = stroke_text(&bar.strokes[step], GuitarStroke::shown_name);
         vec![
             heading(
                 named(
@@ -241,12 +249,7 @@ impl OneRow for GuitarBarEditor {
             GridLine::Row {
                 label: labels::MSG_STROKE_ROW_LABEL.to_string(),
                 cells: (first..last)
-                    .map(|place| {
-                        (
-                            place,
-                            named_in(marks::MSG_STROKE_MARKS, &bar.strokes[place]),
-                        )
-                    })
+                    .map(|place| (place, stroke_text(&bar.strokes[place], GuitarStroke::mark)))
                     .collect(),
                 selected: Some(step),
                 bold: false,

@@ -4,14 +4,25 @@
 //! Builds a field for a length of time, and a generator's Enabled field.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::TIME_CHOICES;
+use llamatron_names::file_format::{TimeLength, TIME_CHOICES};
 use llamatron_strings::labels;
 
 use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::data_text;
-use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field};
 use crate::pages::generators::view_edit::switch_enabled;
+
+/// The name a triplet or dotted length shows by; None for a length shown as written.
+fn time_name(length: &str) -> Option<&'static str> {
+    match length {
+        TimeLength::SIXTEENTH_TRIPLET => Some(labels::MSG_SIXTEENTH_TRIPLET_NAME),
+        TimeLength::DOTTED_SIXTEENTH => Some(labels::MSG_DOTTED_SIXTEENTH_NAME),
+        TimeLength::EIGHTH_TRIPLET => Some(labels::MSG_EIGHTH_TRIPLET_NAME),
+        TimeLength::DOTTED_EIGHTH => Some(labels::MSG_DOTTED_EIGHTH_NAME),
+        TimeLength::QUARTER_TRIPLET => Some(labels::MSG_QUARTER_TRIPLET_NAME),
+        _ => None,
+    }
+}
 
 impl<'a> GeneratorFieldBuilder<'a> {
     /// A field that chooses a length from the plain lengths, showing the length written, else the first choice.
@@ -27,7 +38,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         }
         let mut choices = vec![first.to_string()];
         choices.extend(times);
-        let name = |choice: &str| named_in(labels::MSG_TIME_NAMES, choice);
+        let name = |choice: &str| time_name(choice).unwrap_or(choice).to_string();
         let names: Vec<String> = choices.iter().map(|choice| name(choice)).collect();
         Field::choice(ChoiceField {
             label,
