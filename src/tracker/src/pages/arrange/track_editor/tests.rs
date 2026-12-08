@@ -12,6 +12,7 @@ use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
 use llamatron_names::{file_format, generator_names, keys};
+use llamatron_strings::generator_texts::arp;
 use llamatron_strings::{errors, synths};
 
 use super::*;
@@ -262,9 +263,9 @@ fn bass_arp_offsets(tracker: &Tracker) -> Option<Vec<Option<i64>>> {
 #[test]
 fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
     let mut tracker = on_the_bass_track();
-    let label = labels::MSG_OFFSETS_LABEL;
+    let label = arp::MSG_OFFSETS_LABEL;
     go_to(&mut tracker, &[labels::MSG_KIND_LABEL]);
-    let arp_tab = labels::MSG_OCTAVE_JUMP_LABEL;
+    let arp_tab = arp::MSG_OCTAVE_JUMP_LABEL;
     press_until_visible(&mut tracker, keys::PAGEDOWN, arp_tab);
     go_down_to(&mut tracker, label);
     press(&mut tracker, &FieldKeys::ENTER);

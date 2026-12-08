@@ -16,7 +16,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::{file_format, part_values, problem_keys, spec, yaml_words};
+use llamatron_names::{file_format, part_values, spec, yaml_words};
 use llamatron_tests::sounds::{
     built_in, list, modded_only, setting_control, settings, type_settings, DRUMS_FROM,
 };
@@ -655,7 +655,7 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
     let (last_mixer, hard_left) = (3, 0);
     let placed = |pairs: &[(&str, Data)]| {
         let mut instrument = settings(&[
-            (file_format::FileLayout::NAME, text(problem_keys::TRIED)),
+            (file_format::FileLayout::NAME, text(test_names::TRIED)),
             (file_format::InstrumentSetting::KIND, text(file_format::InstrumentKind::BUILT_IN)),
             (file_format::InstrumentSetting::ROLE, text(file_format::InstrumentRole::NORMAL)),
             (file_format::InstrumentSetting::SOUND, sound(&[(spec::ENGINE, text(spec::BASIC))])),
@@ -1071,7 +1071,7 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
         (spec::MATRIX, Data::List(routes.to_vec())),
     ]);
     let instrument = settings(&[
-        (file_format::FileLayout::NAME, Data::text(problem_keys::TRIED)),
+        (file_format::FileLayout::NAME, Data::text(test_names::TRIED)),
         (file_format::FileLayout::KIND, Data::text(file_format::TrackSetting::BUILT_IN)),
         (file_format::InstrumentSetting::ROLE, Data::text(file_format::InstrumentRole::NORMAL)),
         (file_format::InstrumentSetting::SOUND, sound),
@@ -1189,7 +1189,7 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
             (spec::MATRIX, Data::List(vec![route(lfo, destination, amount)])),
         ]);
         let instrument = settings(&[
-            (file_format::FileLayout::NAME, Data::text(problem_keys::TRIED)),
+            (file_format::FileLayout::NAME, Data::text(test_names::TRIED)),
             (file_format::FileLayout::KIND, Data::text(file_format::TrackSetting::BUILT_IN)),
             (file_format::InstrumentSetting::ROLE, Data::text(file_format::InstrumentRole::NORMAL)),
             (file_format::InstrumentSetting::SOUND, sound),

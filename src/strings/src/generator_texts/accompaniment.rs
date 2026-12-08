@@ -17,7 +17,6 @@ pub const MSG_KEYS_BAND: &str = "keys/band";
 pub const MSG_FINGERING_HEADING: &str = "Fingering";
 pub const MSG_STROKES_HEADING: &str = "Strokes";
 pub const MSG_STYLE_LABEL: &str = "Style";
-pub const MSG_CHORDS_FROM_LABEL: &str = "Chords from";
 pub const MSG_ALBERTI_BASS: &str = "alberti bass";
 pub const MSG_ARPEGGIO_DOWN: &str = "arpeggio down";
 pub const MSG_ARPEGGIO_UP: &str = "arpeggio up";

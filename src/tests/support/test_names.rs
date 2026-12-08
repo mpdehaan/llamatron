@@ -26,6 +26,7 @@ pub const SLOWEST: &str = "slowest";
 pub const SOLOED: &str = "soloed";
 pub const TEMPLATE: &str = "template";
 pub const TRIALS: &str = "trials";
+pub const TRIED: &str = "tried";
 pub const TUNE: &str = "tune";
 pub const UNSOLOED: &str = "unsoloed";
 pub const X: &str = "x";

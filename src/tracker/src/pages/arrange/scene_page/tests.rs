@@ -5,7 +5,6 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_names::label_keys;
 use llamatron_strings::legends;
 use llamatron_strings::shown::percent;
 
@@ -100,7 +99,7 @@ fn the_page_follows_its_scene_when_a_move_is_undone_and_redone() {
 fn bksp_on_generators_takes_them_off_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
     let holder = GeneratorHolder::Scene(SceneRef { index: 0 });
-    let listed = Data::List(vec![Data::text(label_keys::FILLS)]);
+    let listed = Data::List(vec![Data::text(test_names::FILLS)]);
     holder.set_chains(&mut tracker.app, Some(listed));
     tracker.app.show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
     tracker.process_requests();

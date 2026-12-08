@@ -7,7 +7,7 @@ use llamatron_backend::parts::{Condition, Control, Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_names::file_format::{FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting};
-use llamatron_names::{part_values, problem_keys};
+use llamatron_names::part_values;
 use llamatron_tracker::tables::sounds::described;
 
 /// Where the drums sound from, which a spec needs and these tests do not.
@@ -26,7 +26,7 @@ pub fn list(items: Vec<Data>) -> Data {
 /// A built-in instrument, made up for a test, playing a sound.
 pub fn built_in(sound: Data) -> Instrument {
     let instrument = settings(&[
-        (FileLayout::NAME, Data::text(problem_keys::TRIED)),
+        (FileLayout::NAME, Data::text(crate::test_names::TRIED)),
         (InstrumentSetting::KIND, Data::text(InstrumentKind::BUILT_IN)),
         (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
         (InstrumentSetting::SOUND, sound),

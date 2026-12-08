@@ -328,7 +328,7 @@ fn a_clip_stepped_down_to_one_repeat_loses_its_morph_until_one_undo() {
 #[test]
 fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     let mut tracker = clip_of_two_patterns();
-    let label = labels::MSG_OFFSETS_LABEL;
+    let label = arp::MSG_OFFSETS_LABEL;
     go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
     press(&mut tracker, &FieldKeys::TO_TABS);
     let arp_tab = arp::MSG_TAB_LABEL;

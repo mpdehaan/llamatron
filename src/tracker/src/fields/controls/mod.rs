@@ -175,6 +175,7 @@ pub(crate) trait Control: Debug {
         false
     }
 
+    #[cfg(test)]
     fn choices(&self) -> Vec<String> {
         Vec::new()
     }

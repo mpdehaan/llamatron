@@ -513,7 +513,7 @@ const SHOTS: &[ShotEntry] = &[
     shot(
         screen_names::DRIFT_EDITOR,
         DRIFT_SET,
-        &[Leg::Generator(generator_names::CLIMB, 0)],
+        &[Leg::Generator(screen_names::CLIMB, 0)],
     ),
     shot(
         screen_names::HOCKET_EDITOR,
