@@ -3,14 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The F1 dialog, which lists the keys that work everywhere and then the page's own.
 
-use llamatron_names::fill;
-use llamatron_strings::{messages, named};
+use llamatron_strings::messages;
 
 use crate::keybindings::{Binding, HelpDialog as HelpKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Named};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::key_columns::KeyColumns;
 

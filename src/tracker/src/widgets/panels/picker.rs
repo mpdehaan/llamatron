@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A list of choices to pick from, with a search.
 
-use llamatron_names::{fill, keys};
-use llamatron_strings::{marks, named};
+use llamatron_names::keys;
 
 use crate::keybindings::Picker as PickerKeys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
+use crate::prelude::*;
 use crate::screen::drawing::{fit, marked_row, Style, SPACE};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::viewport::center_item;

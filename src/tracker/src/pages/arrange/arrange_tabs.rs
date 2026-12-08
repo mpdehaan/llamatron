@@ -16,8 +16,8 @@ use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
 };
 use llamatron_names::file_format::{DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS};
-use llamatron_names::{file_format, fill, generator_names};
-use llamatron_strings::{labels, legends, marks, messages, named, shown};
+use llamatron_names::{file_format, generator_names};
+use llamatron_strings::{legends, messages, shown};
 
 use crate::document::settings::sorted_names;
 use crate::document::Document;
@@ -25,12 +25,12 @@ use crate::fields::field::{Field, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::settings_target::{GeneratorHolder, SceneRef, SettingsTarget};
 use crate::fields::tab_box::{columns_of_sections, Tab, TabColumn};
-use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::ListPage;
+use crate::prelude::*;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 pub fn bars_text(bars: i64) -> String {

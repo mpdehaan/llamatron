@@ -6,7 +6,7 @@
 
 use crate::keybindings::{Binding, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 pub(crate) type KeyCondition<P> = fn(&P, &App) -> bool;
 

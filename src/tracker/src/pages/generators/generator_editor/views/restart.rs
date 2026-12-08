@@ -7,12 +7,12 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::named_choice::shown_name_of;
 use llamatron_names::file_format::{Restart, RESTARTS};
-use llamatron_strings::labels;
 
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::data_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
+use crate::prelude::*;
 use crate::tables::generator_views::RestartView;
 
 fn restart_name(word: &str) -> String {

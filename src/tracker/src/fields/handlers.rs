@@ -10,7 +10,7 @@ use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::settings_target::SettingsTarget;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 pub(crate) type OnEvent = Rc<dyn Fn(&mut App)>;
 

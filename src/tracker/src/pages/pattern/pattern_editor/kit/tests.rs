@@ -7,7 +7,7 @@ use llamatron_names::file_format::{GmDrum, SectionKind};
 use llamatron_names::keys;
 use llamatron_names::spec::DRUMS;
 use llamatron_names::units::PAIR;
-use llamatron_strings::{labels, legends, marks};
+use llamatron_strings::legends;
 
 use super::*;
 use crate::keybindings::{KitGrid as Keys, Page as PageKeys};

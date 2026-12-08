@@ -3,12 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a list page's table.
 
-use llamatron_strings::marks;
-
 use super::{CursorMark, ListPage, Listing, HEADING_LINES};
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::screen::drawing::Style;
-use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::list::ListTable;
 use crate::widgets::viewport::center_item;

@@ -7,10 +7,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::fill;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::messages;
 
 use crate::dialogs::{Answer, PromptDialog};
 use crate::document::settings::shown_octave;
@@ -18,11 +17,10 @@ use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::music::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::prelude::*;
 use crate::screen::drawing::{Align, Style};
-use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::grids::keyboard::{one_octave_rows, KeyboardView};
 use crate::widgets::map::Map;

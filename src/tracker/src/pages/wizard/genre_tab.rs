@@ -8,8 +8,7 @@ use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::numeral::KeyScale;
-use llamatron_names::fill;
-use llamatron_strings::{labels, legends, named};
+use llamatron_strings::legends;
 use llamatron_wizard::chart::Frame;
 use llamatron_wizard::genres::{presets_of, SUBGENRES};
 
@@ -18,6 +17,7 @@ use super::names::from;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::tab_box::{Tab, TabColumn};
+use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
 /// The lines the right column leaves above its first field, beside the left column's heading and the blank line

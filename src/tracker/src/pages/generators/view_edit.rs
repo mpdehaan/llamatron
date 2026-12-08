@@ -11,10 +11,10 @@ use llamatron_model::objects::generators::field::GeneratorField;
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::fields::settings_target::SettingsTarget;
-use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::view_behavior;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::octave_edit::edit_octave;
+use crate::prelude::*;
 use crate::tables::generator_views::SettingView;
 
 pub(crate) struct ViewEdit {

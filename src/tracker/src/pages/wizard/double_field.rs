@@ -5,13 +5,13 @@
 //! an octave below or above, or plays its own part, the octave its instrument fits until a person picks another, Bksp
 //! giving it back.
 
-use llamatron_strings::labels;
 use llamatron_wizard::chart::Chart;
 use llamatron_wizard::last_chorus::{LeadDouble, LEAD_DOUBLES};
 
 use super::marked_choice::MarkedChoice;
 use super::SharedState;
 use crate::fields::field::{Edit, Field};
+use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
 fn double_name(double: LeadDouble) -> String {

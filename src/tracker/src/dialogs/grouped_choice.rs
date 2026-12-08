@@ -3,17 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog that picks one choice from groups, whose headings open and close. Typing searches every group.
 
-use llamatron_names::{characters, fill};
-use llamatron_strings::{marks, named};
+use llamatron_names::characters;
 
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::keybindings::{Binding, GroupedChoiceDialog as Keys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::picker::{Picker, PickerRow};
 use crate::widgets::panels::tree_view::OpenHeadings;

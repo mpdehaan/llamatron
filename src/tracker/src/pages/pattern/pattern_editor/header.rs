@@ -9,17 +9,17 @@ use llamatron_math::Rational;
 use llamatron_model::objects::instrument_previews::preview_scale_instrument;
 use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_names::{file_format, fill};
+use llamatron_names::file_format;
 use llamatron_strings::spoken::{as_title, as_words};
-use llamatron_strings::{labels, marks, messages, named, names, shown};
+use llamatron_strings::{messages, names, shown};
 
 use super::roll::Roll;
 use super::PatternEditor;
 use crate::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern};
-use crate::page_core::app::App;
 use crate::pages::pattern::pattern_editor::drawing::fraction;
+use crate::prelude::*;
 use crate::screen::drawing::fit;
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 
 pub(super) struct Header<'a> {
     pub(super) roll: &'a Roll<'a>,

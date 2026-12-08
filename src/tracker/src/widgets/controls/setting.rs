@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a setting's label and value on a settings page or in a dialog.
 
-use llamatron_strings::marks;
-
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, padded};
-use crate::screen::text::{self, Text};
+use crate::screen::text;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};

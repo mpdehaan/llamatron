@@ -9,15 +9,13 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{Section, CHAIN_KIND};
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::messages;
 
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::document::history::Renames;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::keys::stepping::Step;
-use crate::page_core::app::App;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
@@ -25,6 +23,7 @@ use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
 };
 use crate::pages::list_page::{anywhere, on_item, ListKeyEntry, Listing, Row, SharedKey};
+use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;

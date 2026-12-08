@@ -5,7 +5,8 @@
 
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field::Field;
-use crate::screen::text::{cell_width, Text};
+use crate::prelude::*;
+use crate::screen::text::cell_width;
 
 #[derive(Clone, Copy)]
 pub struct FieldColumn<'a> {

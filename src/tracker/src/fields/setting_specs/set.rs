@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::SetField;
 use llamatron_names::characters;
-use llamatron_strings::{marks, messages};
+use llamatron_strings::messages;
 
 use crate::document::settings::mode_name;
 use crate::fields::field::{ChoiceField, Edit, Field};
@@ -14,8 +14,8 @@ use crate::fields::question::Question;
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, TheSet};
-use crate::page_core::app::App;
 use crate::pages::set::notes_page::NotesPage;
+use crate::prelude::*;
 
 pub static SETTINGS: &[SettingSpec<TheSet>] = &[
     SettingSpec::hints(SetField::Title),

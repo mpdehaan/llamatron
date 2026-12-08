@@ -10,21 +10,21 @@ mod tests;
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
 use llamatron_backend::parts::synth::amp;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_names::{fill, spec};
-use llamatron_strings::{labels, marks, named, synths};
+use llamatron_names::spec;
+use llamatron_strings::synths;
 
 use crate::fields::field::Field;
 use crate::fields::field_page::{Form, Node};
 use crate::fields::gauges::gauge;
 use crate::fields::tab_box::{Tab, TabBox};
 use crate::keybindings::{KeyClass, MixersPage as Keys};
-use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::set::instrument::mixer_ref::MixerRef;
 use crate::pages::set::instrument::values::{sorted_by_name, type_choice};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
+use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge};
 

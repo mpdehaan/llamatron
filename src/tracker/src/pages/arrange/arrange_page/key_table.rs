@@ -12,12 +12,12 @@ use super::ArrangePage;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::ArrangePage as Keys;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place};
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::pages::arrange::details::{Target, ADD_CHAIN};
 use crate::pages::arrange::scene_page::ScenePage;
 use crate::pages::arrange::scene_view::SceneView;
 use crate::pages::set::song_page::SongPage;
+use crate::prelude::*;
 
 pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
     class: &Keys::CLASS,

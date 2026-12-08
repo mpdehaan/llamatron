@@ -5,8 +5,8 @@
 
 use crate::fields::controls::{Control, DrawOptions, RowDrawing};
 use crate::fields::field::{Edit, Enter, Field};
+use crate::prelude::*;
 use crate::screen::drawing::INDENT;
-use crate::screen::text::Text;
 use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::map::Map;
 

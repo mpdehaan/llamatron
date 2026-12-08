@@ -4,12 +4,11 @@
 //! Cuts a scene, a track or a clip on Arrange, and pastes it.
 
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_names::fill;
-use llamatron_strings::{messages, named};
+use llamatron_strings::messages;
 
 use super::grid_cursor::{GridColumn, GridRow};
 use super::{move_scene_to, scene_name, ArrangePage, Cut, CutTarget, Place};
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 impl ArrangePage {
     /// Nothing moves until the paste, so that a cut and its paste are one undo step.

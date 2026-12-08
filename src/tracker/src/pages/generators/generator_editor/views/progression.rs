@@ -7,18 +7,17 @@ use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::choices::chord_quality::quality_mark;
 use llamatron_model::objects::generators::chords::ChordsSettings;
 use llamatron_names::file_format::Quality;
-use llamatron_strings::marks;
 
 use crate::fields::field::Field;
 use crate::music::numerals::{half_steps_above, triad_quality, FIFTH_STEPS, THIRD_STEPS};
 use crate::music::patterns::scale_half_steps;
-use crate::page_core::app::App;
 use crate::page_core::page::Page;
 use crate::pages::generators::chords_editor::ChordsEditor;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::OneRowEditor;
+use crate::prelude::*;
 use crate::tables::generator_views::ProgressionView;
 
 const MAJOR_SHAPE: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];

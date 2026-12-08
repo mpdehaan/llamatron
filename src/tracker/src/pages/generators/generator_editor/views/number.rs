@@ -6,13 +6,12 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::validation::plain_data;
-use llamatron_names::fill;
-use llamatron_strings::{marks, named};
 
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
+use crate::prelude::*;
 use crate::tables::generator_views::{label_of, NumberView};
 
 impl NumberView {

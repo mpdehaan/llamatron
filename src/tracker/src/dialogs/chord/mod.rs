@@ -13,10 +13,9 @@ use crate::dialogs::chord::keys::FLYOUT;
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{stepped_place, Direction};
-use crate::page_core::app::App;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{Dialog, Keyed, Named};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
 use crate::widgets::panels::dialog::{DialogFrame, Heading, TitleKind, FLYOUT_SHIFT};
 

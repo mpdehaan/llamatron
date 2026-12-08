@@ -6,9 +6,8 @@
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::named_choice::shown_name_or_word;
 use llamatron_names::file_format::TENSIONS;
-use llamatron_names::fill;
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, marks, messages, named, shown};
+use llamatron_strings::{messages, shown};
 
 use crate::dialogs::chord::{
     row_of_scale_type, ChordDialog, DIALOG_BORDERS, DOUBLE_LIST, INVERSION_LIST, KEYBOARD_GAP,
@@ -17,12 +16,12 @@ use crate::dialogs::chord::{
     UNLIMITED_WIDTH, VISIBLE_ROWS,
 };
 use crate::music::chord_text::in_title_case;
-use crate::page_core::app::App;
 use crate::page_core::page::Keyed;
+use crate::prelude::*;
 use crate::screen::drawing::{
     cursor_mark, cursor_text, fit, marked_row, Style, PICKED_MARK, SELECTED_MARK,
 };
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
 use crate::widgets::panels::dialog::DIALOG_MARGIN;
 use crate::widgets::panels::legend::Legend;

@@ -8,7 +8,7 @@ use llamatron_model::objects::clip::ClipSlot;
 use super::grid_cursor::{GridColumn, GridRow};
 use super::{ArrangePage, Place};
 use crate::keys::stepping::Direction;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 impl ArrangePage {
     pub(super) fn tracks(app: &App) -> Vec<String> {

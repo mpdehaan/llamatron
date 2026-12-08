@@ -9,9 +9,9 @@ use llamatron_model::objects::generators::field::GeneratorField;
 use crate::document::settings::shown_octave;
 use crate::fields::field::Edit;
 use crate::fields::settings_target::SettingsTarget;
-use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::{octave_limits, view_behavior};
 use crate::pages::generators::generator_ref::GeneratorRef;
+use crate::prelude::*;
 use crate::tables::generator_views::view_of;
 
 pub struct OctaveLimit {

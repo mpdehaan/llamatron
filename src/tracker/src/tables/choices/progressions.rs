@@ -4,7 +4,8 @@
 //! The named chord progressions the Chords generator's page offers.
 
 use llamatron_names::file_format;
-use llamatron_strings::labels;
+
+use crate::prelude::*;
 
 /// The named progressions in the picker's columns, each by its name with its numerals as written against a major key.
 /// A ready-made progression: its word in the file, the name the picker shows and its chords as numerals.

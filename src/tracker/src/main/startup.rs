@@ -5,8 +5,7 @@
 
 use std::path::Path;
 
-use llamatron_names::fill;
-use llamatron_strings::{errors, messages, named, shown};
+use llamatron_strings::{errors, messages, shown};
 
 use crate::document::Document;
 use crate::keybindings::MainPage;
@@ -17,6 +16,7 @@ use crate::main::tracker::Tracker;
 use crate::pages::arrange::arrange_page::{play_through, scene_name};
 use crate::pages::set::open_page::offer_corrected;
 use crate::playback::silent_instruments::warn_of_silent_instruments;
+use crate::prelude::*;
 
 pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";
 

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Digits typed into a cell. All the digits of a number are one undo step.
 
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Digit {

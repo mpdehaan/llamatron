@@ -6,14 +6,12 @@
 mod drawing;
 mod layout;
 
-use llamatron_names::fill;
-use llamatron_strings::{marks, named};
-
 pub(crate) use self::drawing::TAB_ROW_LINES;
 pub use self::drawing::{box_rows, draw_tab_box, field_positions, BoxView, BoxWindow};
 pub use self::layout::{BoxMove, TabLayout, TabPosition};
 use crate::fields::field::Field;
 use crate::keys::shown::KeyItem;
+use crate::prelude::*;
 use crate::screen::text::cell_width;
 use crate::widgets::panels::tab_bar::TabName;
 

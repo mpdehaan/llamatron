@@ -8,7 +8,7 @@ use crate::fields::field::{Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::TreeView as TreeKeys;
 use crate::keys::shown::KeyItem;
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::section_heading::{GapAbove, SectionHeading, StartsOpen};
 
 impl Control for SectionHeading {

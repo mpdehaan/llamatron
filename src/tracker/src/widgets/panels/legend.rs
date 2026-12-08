@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the legend, the list of keys at the bottom of a page or dialog.
 
-use llamatron_names::fill;
-use llamatron_strings::{legends, named};
+use llamatron_strings::legends;
 
 use crate::keys::shown::KeyItem;
+use crate::prelude::*;
 use crate::screen::drawing::SPACE;
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};

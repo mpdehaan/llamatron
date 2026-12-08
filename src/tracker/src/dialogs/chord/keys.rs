@@ -7,8 +7,8 @@ use crate::dialogs::chord::{ChordDialog, QUALITY_LIST, SCALE_LIST, TENSION_LIST}
 use crate::keybindings::ChordDialog as Keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, stepped_place, Direction};
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
+use crate::prelude::*;
 
 pub(super) static LIST_KEYS: KeyTable<ChordDialog> = KeyTable {
     class: &Keys::CLASS,

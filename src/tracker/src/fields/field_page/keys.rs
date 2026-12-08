@@ -13,8 +13,8 @@ use crate::fields::tab_box::BoxCursor;
 use crate::keybindings::{Binding, FieldPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
-use crate::page_core::app::App;
 use crate::page_core::page::{body_room, Keyed};
+use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
 impl<F: Form> FieldPage<F> {

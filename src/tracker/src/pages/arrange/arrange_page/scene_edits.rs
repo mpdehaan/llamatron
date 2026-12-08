@@ -5,14 +5,13 @@
 
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::scene::Scene;
-use llamatron_names::fill;
-use llamatron_strings::{errors, messages, named, names};
+use llamatron_strings::{errors, messages, names};
 
 use super::grid_cursor::{GridCursor, GridRow};
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
-use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
+use crate::prelude::*;
 
 impl ArrangePage {
     fn new_scene_name(app: &App) -> String {

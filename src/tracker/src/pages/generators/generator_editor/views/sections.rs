@@ -5,15 +5,14 @@
 
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_names::file_format::SECTION_KINDS;
-use llamatron_strings::marks;
 
 use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
+use crate::prelude::*;
 use crate::tables::generator_views::SectionsView;
 use crate::widgets::panels::table::{widths, TableColumn};
 

@@ -11,15 +11,14 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use llamatron_names::file_format::Section;
-use llamatron_names::fill;
-use llamatron_strings::{errors, messages, named};
+use llamatron_strings::{errors, messages};
 
 pub use self::munging::munge;
 pub use self::reconfiguring::{load_over, reconfigure};
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{typed_integer, Answer, ConfirmDialog, OpensOn, PromptDialog};
 use crate::document::uses::counted;
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 const MIN_ROLL: usize = 1;

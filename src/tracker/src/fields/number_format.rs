@@ -8,9 +8,10 @@ use llamatron_description::format::{Format, Numbering, Sign};
 use llamatron_description::plain::Plain;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_strings::{named, shown};
+use llamatron_strings::shown;
 
 use crate::document::settings::{exact_text, shown_octave};
+use crate::prelude::*;
 
 /// A number as the field shows it, from the number the object holds.
 pub(crate) fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {

@@ -15,12 +15,11 @@ use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::Section;
 use llamatron_names::{file_format, page_names};
-use llamatron_strings::{labels, legends, marks, messages};
+use llamatron_strings::{legends, messages};
 
 use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
-use crate::page_core::app::App;
 use crate::page_core::page::{clock_from_rational, Identity, Named};
 use crate::pages::list_page::{
     chosen_tab, ItemWords, ListKeyEntry, Listing, Row, SharedKey, TabbedListing,
@@ -30,6 +29,7 @@ use crate::pages::listening::{
 };
 use crate::pages::pattern::open_pattern;
 use crate::playback::realtime::preview::ListenedPattern;
+use crate::prelude::*;
 use crate::screen::drawing::{Align, Style};
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;

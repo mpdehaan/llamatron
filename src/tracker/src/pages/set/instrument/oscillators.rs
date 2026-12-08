@@ -4,14 +4,14 @@
 //! The Oscillators tab.
 
 use llamatron_names::spec;
-use llamatron_strings::{labels, synths};
+use llamatron_strings::synths;
 
 use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::document::settings::named_in;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
+use crate::prelude::*;
 
 impl InstrumentEditor {
     pub(super) fn oscillators_tab(app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {

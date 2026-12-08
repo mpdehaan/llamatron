@@ -15,14 +15,14 @@ use llamatron_names::file_format::LIVE_OCTAVE_OFFSET;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{fill, style_names, visualizer_names};
+use llamatron_names::{style_names, visualizer_names};
 use llamatron_strings::texts::visualizers;
 
 use super::picture::{Color, CHANNEL_TOP};
 use super::{FrameClock, FrameInput, Mode, REFERENCE_SECONDS_PER_BEAT};
+use crate::prelude::*;
 use crate::screen::drawing::LINE_CHARACTER;
 use crate::screen::style::Style;
-use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
@@ -234,12 +234,10 @@ impl PianoRoll {
                 continue;
             }
             let octave = pitch.div_euclid(HALF_STEPS_PER_OCTAVE) - LIVE_OCTAVE_OFFSET;
-            let label: Vec<char> = llamatron_strings::named(
-                visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL,
-                &[(fill::OCTAVE, octave.into())],
-            )
-            .chars()
-            .collect();
+            let label: Vec<char> =
+                named(visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL, &[(fill::OCTAVE, octave.into())])
+                    .chars()
+                    .collect();
             for (column, cell) in cells[LEGEND_ROWS + offset].iter_mut().enumerate().take(width) {
                 *cell = match label.get(column) {
                     Some(character) => {

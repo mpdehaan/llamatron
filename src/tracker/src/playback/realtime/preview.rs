@@ -23,14 +23,14 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_names::file_format;
 use llamatron_names::file_format::{
     InstrumentKind, InstrumentSetting, KitVoiceSetting, LiveResponsiveness, PatternSetting,
     Section, SongSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{errors, named, names};
+use llamatron_strings::{errors, names};
 
 use crate::document::listened_instrument::ListenedInstrument;
 use crate::document::new_instrument::new_instrument;
@@ -44,6 +44,7 @@ use crate::playback::realtime::transport::{
     device_of, fluidsynth_port, instrument, is_built_in, routes, Transport,
 };
 use crate::playback::wav::fluidsynth_installed;
+use crate::prelude::*;
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
 const PREVIEW_SCENE: usize = 0;

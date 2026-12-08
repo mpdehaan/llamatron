@@ -5,11 +5,10 @@
 //! drum track, beside the panel of the node under the cursor. A player's panel holds whether it plays, its type, its
 //! sound and its Musician's touch.
 
-use llamatron_names::fill;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
 };
-use llamatron_strings::{labels, legends, messages, named, synths};
+use llamatron_strings::{legends, messages, synths};
 use llamatron_wizard::band::{Job, PlayerStyle, State, PLAYER_TYPES, STATES};
 use llamatron_wizard::band_choices::BandMember;
 use llamatron_wizard::chart::Chart;
@@ -27,8 +26,8 @@ use super::SharedState;
 use crate::fields::field::{Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::page_core::app::App;
 use crate::pages::set::instrument::gm_sounds::{gm_sound_text, sound_families};
+use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 use crate::widgets::controls::toggle_mark::toggle_mark;
 

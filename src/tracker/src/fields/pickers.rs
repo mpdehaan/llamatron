@@ -6,12 +6,10 @@
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::Section;
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
 
 use crate::document::settings::sorted_names;
 use crate::fields::question::Question;
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::screen::text::{cell_width, padded};
 
 /// The answer for a picker's first row, which removes the setting.

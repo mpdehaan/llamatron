@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Shows a value that a field takes from somewhere else, such as A Minor (from scene).
 
-use llamatron_names::fill;
-use llamatron_strings::{legends, marks, named};
+use llamatron_strings::legends;
 
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

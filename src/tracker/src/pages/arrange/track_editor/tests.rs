@@ -12,7 +12,7 @@ use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
 use llamatron_names::{file_format, generator_names, keys};
-use llamatron_strings::{errors, marks, synths};
+use llamatron_strings::{errors, synths};
 
 use super::*;
 use crate::document::settings::sorted_names;

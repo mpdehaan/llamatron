@@ -10,14 +10,13 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
 use llamatron_names::file_format::Section;
-use llamatron_names::fill;
-use llamatron_strings::{errors, labels, legends, marks, messages, named};
+use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::MessageDialog;
 use crate::fields::field::{EndBehavior, Explanation};
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{ClipRef, SettingsTarget};
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 const TO_NONE: ResetOption =
     ResetOption { legend: marks::MSG_NONE_SHOWN, option: marks::MSG_NONE_SHOWN, description: "" };

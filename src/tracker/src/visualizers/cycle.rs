@@ -14,7 +14,7 @@ use llamatron_names::visualizer_names;
 
 use super::{made, FrameInput, Mode};
 use crate::document::settings::mode_name;
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.

@@ -6,8 +6,8 @@
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_backend::parts::{effects, Column, Layout};
 use llamatron_model::file::data::Data;
-use llamatron_names::{fill, spec};
-use llamatron_strings::{named, synths};
+use llamatron_names::spec;
+use llamatron_strings::synths;
 
 use super::slots::Slot;
 use super::values::{flag, sorted_by_name, text, type_choice};
@@ -16,6 +16,7 @@ use super::InstrumentEditor;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::{PresetData, Sound};
+use crate::prelude::*;
 
 impl InstrumentEditor {
     pub(super) fn effects_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {

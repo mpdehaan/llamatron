@@ -7,9 +7,8 @@ use llamatron_backend::parts::synth::speeds as lfo_speed;
 use llamatron_backend::parts::{Control, Preset, Setting, Unit, Zone};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_SID_RATE;
-use llamatron_names::fill;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_strings::{named, synths};
+use llamatron_strings::synths;
 
 use super::values::{
     arpeggio_field, chosen, flag, names_in, rate_text, text, HERTZ_STRIDES, PERCENT_STRIDES,
@@ -22,6 +21,7 @@ use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{
     bounded_gauge, gauge, strided_bounded_gauge, strided_gauge, BoundedNumber,
 };
+use crate::prelude::*;
 use crate::tables::sounds::SID_ATTACK_MS;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, Growth, HorizontalGauge, TextGauge,

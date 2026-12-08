@@ -27,11 +27,11 @@ use llamatron_model::objects::generators::field::GeneratorField;
 
 pub(crate) use self::progression::ROMAN_NUMERALS;
 use crate::fields::field::{Edit, Field};
-use crate::page_core::app::App;
 use crate::page_core::page::Page;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::octave_edit::OctaveLimit;
+use crate::prelude::*;
 use crate::tables::generator_views::SettingView;
 
 /// A setting and its new value. None removes the setting from the file.

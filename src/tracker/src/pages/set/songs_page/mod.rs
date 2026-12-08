@@ -5,17 +5,17 @@
 
 use llamatron_model::objects::naming::is_taken;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{errors, labels, legends, marks, messages};
+use llamatron_names::file_format;
+use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::{Answer, PromptDialog};
 use crate::document::settings::exact_text;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
-use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
 use crate::pages::set::song_page::SongPage;
+use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -156,10 +156,7 @@ fn add_new_song(app: &mut App, answer: &Answer, taken: &[String]) {
         return;
     }
     if is_taken(text, taken) {
-        app.refuse(&llamatron_strings::named(
-            errors::ERR_NAME_IN_USE,
-            &[(fill::NAME, text.into())],
-        ));
+        app.refuse(&named(errors::ERR_NAME_IN_USE, &[(fill::NAME, text.into())]));
         return;
     }
     if let Err(problem) = app.document.add_song(text) {

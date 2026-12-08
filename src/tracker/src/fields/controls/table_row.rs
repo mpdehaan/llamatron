@@ -9,8 +9,9 @@ use crate::fields::controls::{
 };
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, Style, SPACE};
-use crate::screen::text::{cell_width, padded, Text};
+use crate::screen::text::{cell_width, padded};
 use crate::widgets::panels::table::picker_suffix;
 
 #[derive(Clone, Debug)]

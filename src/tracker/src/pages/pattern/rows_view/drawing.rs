@@ -8,12 +8,11 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::pattern_rows::row_label;
+use llamatron_names::characters;
 use llamatron_names::file_format::{
     RegisterUse, Row, Section, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
-use llamatron_names::{characters, fill};
 use llamatron_strings::spoken::{as_title, as_words};
-use llamatron_strings::{labels, marks, named};
 
 use super::sections::RowSection;
 use super::{data_text, described, plain_text, RowName, Rows, CELL_TEXT_WIDTH};
@@ -22,6 +21,7 @@ use crate::document::uses::clip_slots_naming;
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::{self, value};
 use crate::music::scales::scale_notes;
+use crate::prelude::*;
 use crate::screen::text::cell_width;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::controls::vertical_gauge::VerticalGauge;

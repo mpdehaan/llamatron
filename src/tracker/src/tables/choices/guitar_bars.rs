@@ -4,7 +4,8 @@
 //! The ready-made bars of strokes an Accompaniment offers, and the bar a new one plays.
 
 use llamatron_names::file_format;
-use llamatron_strings::labels;
+
+use crate::prelude::*;
 
 /// A ready-made bar: its name, its cell, its strokes and its accents.
 #[derive(Clone, Copy, Debug)]

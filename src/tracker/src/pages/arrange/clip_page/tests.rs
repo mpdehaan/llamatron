@@ -8,7 +8,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
 use llamatron_names::generator_names;
 use llamatron_strings::generator_texts::{arp, chords};
-use llamatron_strings::{errors, legends, marks};
+use llamatron_strings::{errors, legends};
 
 use super::*;
 use crate::keybindings::{

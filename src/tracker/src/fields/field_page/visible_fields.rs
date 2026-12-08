@@ -3,13 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The fields that are visible on a settings page, grouped by where they are.
 
-use llamatron_strings::labels;
-
 use crate::fields::field::Field;
 use crate::fields::field_page::form::Sides;
 use crate::fields::field_page::nodes::Node;
 use crate::fields::tab_box::{BoxCursor, TabBox};
 use crate::keys::stepping::{stepped_place, Step};
+use crate::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum FieldPlace {

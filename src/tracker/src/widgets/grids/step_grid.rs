@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's rows view.
 
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::grids::pattern_grid::{
     row_lines, rule_line, step_numbers_line, GridWidths, RowLines, Rule, StepSpan,

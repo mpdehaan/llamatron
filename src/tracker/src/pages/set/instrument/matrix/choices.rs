@@ -6,12 +6,13 @@
 use llamatron_backend::parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_backend::parts::synth::{envelopes, modulators, oscillators};
 use llamatron_model::schema::tables::limits::LFO_COUNT;
-use llamatron_names::{fill, spec};
-use llamatron_strings::{labels, named, synths};
+use llamatron_names::spec;
+use llamatron_strings::synths;
 
 use crate::document::settings::named_in;
 use crate::pages::set::instrument::values::text;
 use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::prelude::*;
 
 /// The names that every type of a part gives the Mod Matrix, and those that the instrument's current types give.
 #[derive(Default)]

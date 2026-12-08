@@ -15,11 +15,12 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{Quality, Section};
-use llamatron_names::{fill, generator_names};
-use llamatron_strings::{errors, named, names};
+use llamatron_names::generator_names;
+use llamatron_strings::{errors, names};
 
 use crate::document::new_instrument::new_instrument;
 use crate::document::Document;
+use crate::prelude::*;
 
 const NEW_GROOVE_CELLS: usize = 16;
 const NEW_SCALE_ROOT: &str = "C";

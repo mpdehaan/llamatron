@@ -13,7 +13,7 @@ use super::reset::ResetTarget;
 use super::{pickers, InstrumentEditor};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 /// One number of a setting of an item of a part's list, such as a voice's Decay.
 #[derive(Clone, Copy, Debug, PartialEq)]

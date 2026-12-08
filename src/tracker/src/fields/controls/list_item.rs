@@ -8,7 +8,7 @@ use llamatron_strings::legends;
 use crate::fields::controls::{label_style, Control, DrawOptions, RowDrawing};
 use crate::fields::field::{Enter, Field};
 use crate::fields::question::{KeyOutcome, Question};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::tree_node::{chosen_mark, Focus};
 use crate::widgets::theme::{style_of, Role};
 

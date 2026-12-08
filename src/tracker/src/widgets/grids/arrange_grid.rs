@@ -4,10 +4,10 @@
 //! Draws the Arrange grid and the bars that show how long scenes and clips are.
 
 use llamatron_names::characters;
-use llamatron_strings::marks;
 
+use crate::prelude::*;
 use crate::screen::drawing::{fit, BoxCharacters as Box, Canvas, FULL_BLOCK};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::boxes::{junction, Arms, Weight};
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;

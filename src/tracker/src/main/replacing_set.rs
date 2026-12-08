@@ -7,8 +7,8 @@ use llamatron_strings::messages;
 
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::document::Document;
-use crate::page_core::app::App;
 use crate::pages::set::open_page::OpenPage;
+use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 pub(super) fn open_set(app: &mut App) {

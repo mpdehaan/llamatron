@@ -36,9 +36,8 @@ pub(crate) use prompt::{typed_integer, typed_length};
 pub use quit::{QuitAnswer, QuitDialog};
 pub use sound::{Sound, SoundDialog};
 
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::screen::drawing::wrapped;
-use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 
 const TITLE_GAP: usize = 2;

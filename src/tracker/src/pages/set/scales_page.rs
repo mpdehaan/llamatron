@@ -5,15 +5,15 @@
 
 use llamatron_model::objects::setlist::Item;
 use llamatron_names::file_format::Section;
-use llamatron_strings::{labels, legends, marks, messages, names, shown};
+use llamatron_strings::{legends, messages, names, shown};
 
 use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
-use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
 use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
+use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;

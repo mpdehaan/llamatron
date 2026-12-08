@@ -4,17 +4,15 @@
 //! Asks which kind of file to export.
 
 use llamatron_names::export_kinds;
-use llamatron_strings::labels;
 
 use super::{ChoiceDialog, Pick};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_mark, fit, marked_row, Style};
-use crate::screen::text::Text;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 
 /// In the order of MSG_EXPORT_CATEGORIES, whose last category, PDF, is not offered.

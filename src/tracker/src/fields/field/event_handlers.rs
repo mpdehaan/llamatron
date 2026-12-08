@@ -8,7 +8,7 @@ use std::rc::Rc;
 use super::{Edit, Field, Steps};
 use crate::fields::handlers::EditOutcome;
 use crate::fields::question::Question;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 impl Field {
     pub(crate) fn on_press(mut self, handler: impl Fn(&mut App) + 'static) -> Field {

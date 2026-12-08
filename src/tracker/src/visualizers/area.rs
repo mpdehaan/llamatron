@@ -7,8 +7,7 @@
 
 use std::cell::RefCell;
 
-use crate::page_core::app::App;
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::visualizers::showing::Showing;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a row of tabs on top of a box.
 
-use llamatron_strings::marks;
-
+use crate::prelude::*;
 use crate::screen::drawing::{padded, Style, SPACE};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::boxes::{ArmLine, Arms, Weight};
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 

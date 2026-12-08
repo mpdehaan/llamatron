@@ -6,8 +6,8 @@
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{Section, CHAIN_KIND};
-use llamatron_names::{characters, fill, generator_names, spec};
-use llamatron_strings::{errors, labels, legends, messages, named, names};
+use llamatron_names::{characters, generator_names, spec};
+use llamatron_strings::{errors, legends, messages, names};
 
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
@@ -15,11 +15,11 @@ use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
-use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::generator_editor::GeneratorEditor;
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row, MAX_LISTED_USES};
+use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::dialog::TitleKind;

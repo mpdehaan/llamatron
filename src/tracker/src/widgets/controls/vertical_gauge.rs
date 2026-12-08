@@ -3,9 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a value as a vertical bar that goes up from zero, or down if it is negative.
 
-use llamatron_strings::marks;
-
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

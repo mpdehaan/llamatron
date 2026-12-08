@@ -14,8 +14,7 @@ use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_names::file_format::Row;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format, fill};
-use llamatron_strings::{labels, marks, named};
+use llamatron_names::{characters, file_format};
 
 use super::DIATONIC_NOTES;
 use crate::document::settings::shown_octave;
@@ -25,7 +24,7 @@ use crate::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
 };
 use crate::music::scales::SPELLING_OCTAVE;
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::screen::text::cell_width;
 
 pub(super) struct Roll<'a> {

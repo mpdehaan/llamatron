@@ -19,10 +19,9 @@ use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{Accidental, Row, Section};
-use llamatron_names::fill;
-use llamatron_strings::named;
 
 use crate::document::uses::clip_slots_naming;
+use crate::prelude::*;
 
 pub fn value<'a>(pattern: &'a Pattern, row: &str, step: usize) -> Option<&'a Data> {
     pattern.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null())

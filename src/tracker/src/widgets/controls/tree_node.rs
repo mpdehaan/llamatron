@@ -5,10 +5,9 @@
 //! indent under the node that holds it, its open or closed mark, its name, and the figures it sums up, such as a
 //! section's bars and Energy, always in the tree's one width.
 
-use llamatron_strings::marks;
-
+use crate::prelude::*;
 use crate::screen::drawing::{fit, fit_aligned, Align, INDENT, PICKED_MARK, SELECTED_MARK, SPACE};
-use crate::screen::text::{cell_width, padded, Text};
+use crate::screen::text::{cell_width, padded};
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

@@ -10,7 +10,7 @@ use llamatron_model::objects::track::Track;
 use super::{ArrangePage, CELL_PADDING};
 use crate::fields::field_page::FieldPage;
 use crate::fields::settings_target::ClipRef;
-use crate::page_core::app::{App, TrackSide};
+use crate::page_core::app::TrackSide;
 use crate::pages::arrange::details::{
     details_layout, CellPlace, DetailLine, DetailsLayout, Target,
 };
@@ -20,6 +20,7 @@ use crate::pages::list_page::ListPage;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::GrooveEditor;
 use crate::pages::set::scale_page::ScalePage;
+use crate::prelude::*;
 
 impl ArrangePage {
     pub fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {

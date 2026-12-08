@@ -7,8 +7,7 @@ use llamatron_strings::messages;
 
 use super::{ArrangePage, CLIP_AREA_LEFT};
 use crate::keys::stepping::Step;
-use crate::page_core::app::App;
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::visualizers;
 use crate::visualizers::area::VisualizerArea;
 use crate::visualizers::showing::Showing;

@@ -3,13 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A list in which any number of choices can be turned on.
 
-use llamatron_names::fill;
-use llamatron_strings::{marks, named};
-
 use crate::keybindings::PickMany as PickKeys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

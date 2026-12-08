@@ -10,7 +10,7 @@ use crate::fields::field::{Edit, Enter, Field, KeyContext};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::label::Label;
 use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::geometry::Size;
@@ -66,7 +66,6 @@ impl Control for Toggle {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_strings::marks;
 
     use super::*;
 

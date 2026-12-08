@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A field with a line of text.
 
-use llamatron_strings::{legends, marks};
+use llamatron_strings::legends;
 
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Enter, Field};
 use crate::fields::question::{KeyOutcome, Question};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

@@ -9,16 +9,15 @@ use llamatron_model::schema::tables::limits::{
     MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE,
 };
 use llamatron_names::file_format::{DRAW_DIRECTIONS, DRAW_NAMES};
-use llamatron_names::fill;
-use llamatron_strings::{labels, legends, messages, named};
+use llamatron_strings::{legends, messages};
 
 use crate::fields::controls::number::TypedWith;
 use crate::fields::controls::strip::StripControl;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::field_page::{Form, FormKeyEntry, Node};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
-use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
+use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
 const DEFAULT_SLOT_COUNT: usize = 8;

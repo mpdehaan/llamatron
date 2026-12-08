@@ -13,7 +13,7 @@ pub mod theme;
 pub mod viewport;
 
 use crate::keys::shown::KeyItem;
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 

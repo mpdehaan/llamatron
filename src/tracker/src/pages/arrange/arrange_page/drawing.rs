@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws Arrange's grid.
 
-use llamatron_strings::{legends, marks};
+use llamatron_strings::legends;
 
 use super::visualizer::PageSize;
 use super::{
@@ -11,11 +11,10 @@ use super::{
     LINES_UNDER_THE_NAMES, SCENE_FRAME_RIGHT, SCENE_WIDTH,
 };
 use crate::music::lengths::Lengths;
-use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::clip_cells::ClipCell;
 use crate::pages::arrange::details::DetailLine;
+use crate::prelude::*;
 use crate::screen::drawing::{fit_aligned, Align, Style};
-use crate::screen::text::Text;
 use crate::screen::themes::text_style;
 use crate::widgets::grids::arrange_grid::{AboveRule, ArrangeGrid, CellFrame, Piece, TextKind};
 use crate::widgets::map::Map;

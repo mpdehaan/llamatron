@@ -5,18 +5,17 @@
 //! adds the song to the set as one undo step and shows it on Arrange.
 
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::fill;
-use llamatron_strings::{labels, legends, messages, named};
+use llamatron_strings::{legends, messages};
 use llamatron_wizard::chart::Chart;
 use llamatron_wizard::make_song;
 
 use super::SharedState;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::set::instrument::gm_sounds::gm_sound_text;
 use crate::pages::wizard::form_tab::song_time;
+use crate::prelude::*;
 
 /// What the Apply tab sums up: the page's state, the chart written from its choices, and the song's name.
 pub(super) struct ApplyView<'a> {

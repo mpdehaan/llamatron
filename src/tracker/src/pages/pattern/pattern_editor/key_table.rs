@@ -13,13 +13,13 @@ use crate::keybindings::{
     KitGrid as KitKeys, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
 };
 use crate::keys::stepping::Step;
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyTable, KeyTableGroup};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
 use crate::pages::pattern::rows_view::RowName;
 use crate::pages::pattern::whole_pattern;
+use crate::prelude::*;
 
 pub(super) static ROWS: KeyTableGroup<PatternEditor> =
     KeyTableGroup(&[&BACK, &ROWS_MOVING, &VIEW_SWITCH, &ROWS_STEPS, &WHOLE_PATTERN]);

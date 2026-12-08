@@ -5,11 +5,11 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_strings::marks;
 
 use crate::fields::field::{Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
+use crate::prelude::*;
 use crate::tables::generator_views::{label_of, TimeView};
 
 impl View for TimeView {

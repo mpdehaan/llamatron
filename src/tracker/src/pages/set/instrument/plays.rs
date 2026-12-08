@@ -12,7 +12,7 @@ use llamatron_names::file_format::{
 use llamatron_names::{page_names, spec};
 
 use super::InstrumentEditor;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 /// The choices of the Engine field.
 pub(super) const ENGINES: &[&str] = &[

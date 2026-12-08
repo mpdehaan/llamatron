@@ -6,10 +6,9 @@
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
-use llamatron_names::fill;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_strings::{labels, marks, named, shown, synths};
+use llamatron_strings::{shown, synths};
 
 use super::values::PERCENT_STRIDES;
 use super::wiring::{Wiring, Write};
@@ -17,6 +16,7 @@ use super::InstrumentEditor;
 use crate::fields::field::Field;
 use crate::fields::gauges::{bounded_gauge, strided_bounded_gauge, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
+use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 const MAX_INSTRUMENT_ACCENT: i64 = 127;

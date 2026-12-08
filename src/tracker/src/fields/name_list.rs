@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
-use llamatron_strings::{legends, marks};
+use llamatron_strings::legends;
 
 use crate::fields::controls::listed::ListedControl;
 use crate::fields::declared_page::SettingsPage;
@@ -16,8 +16,8 @@ use crate::fields::field_builder::TargetContext;
 use crate::fields::field_page::FormKeyPress;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keys::stepping::Step;
-use crate::page_core::app::App;
 use crate::page_core::move_mode::{say_carried, MoveMode};
+use crate::prelude::*;
 
 pub struct NameList<T: SettingsTarget> {
     pub setting: T::Key,

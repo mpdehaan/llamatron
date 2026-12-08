@@ -4,8 +4,6 @@
 //! The drummer's choices on the song wizard's Drums panel (233 A): the grid the band and drums play on, the swing,
 //! the drummer's feel and how the drummer fills, each the subgenre's until a person picks another, Bksp giving it back.
 
-use llamatron_names::fill;
-use llamatron_strings::{labels, named};
 use llamatron_wizard::chart::{Chart, DrummerChoice};
 use llamatron_wizard::drums::{DrumFeel, FillStyle, FEELS, FILL_STYLES};
 use llamatron_wizard::grid::{Grid, GRIDS};
@@ -14,6 +12,7 @@ use llamatron_wizard::swing::{Swing, SWINGS};
 use super::marked_choice::MarkedChoice;
 use super::SharedState;
 use crate::fields::field::{Edit, Field};
+use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
 fn grid_name(grid: Grid) -> String {

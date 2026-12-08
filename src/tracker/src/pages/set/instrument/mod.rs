@@ -37,7 +37,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_names::file_format::Section;
 use llamatron_names::{page_names, spec};
-use llamatron_strings::{labels, messages, named, synths};
+use llamatron_strings::{messages, synths};
 
 use self::kit::is_kit;
 use self::settings_tab::EngineSettings;
@@ -49,10 +49,11 @@ use crate::fields::field_page::{Form, FormKeyEntry, Node, Sides};
 use crate::fields::settings_target::InstrumentRef;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
-use crate::page_core::app::{App, TrackSide};
+use crate::page_core::app::TrackSide;
 use crate::page_core::page::{follow_name, Identity, Named};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::playback::instrument_sound::Sound;
+use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
 #[derive(Clone)]

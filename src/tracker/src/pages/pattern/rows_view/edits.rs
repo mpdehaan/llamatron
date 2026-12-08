@@ -9,9 +9,8 @@ use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_DEGREE};
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_model::schema::validation::plain_data;
 use llamatron_names::file_format::{Row, CHORD_SYMBOLS, GATE_LENGTH_CHOICES};
-use llamatron_names::fill;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
-use llamatron_strings::{errors, messages, named};
+use llamatron_strings::{errors, messages};
 
 use super::keys::{RowCell, RowKey};
 use super::statements::StatementQuestion;
@@ -19,6 +18,7 @@ use super::{data_text, described, Rows, DRUM_GRAB_NOTE};
 use crate::document::settings::shown_octave;
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::value;
+use crate::prelude::*;
 use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 
 /// What a key does to the cursor's step. `continues` is true if a typed digit extends the number in the last undo step.

@@ -5,7 +5,6 @@
 //! fill the join asks for until a person picks another, Bksp giving it back, which the song's first section has none
 //! of; and Fades, whether the section fades in or out.
 
-use llamatron_strings::labels;
 use llamatron_wizard::chart::{Chart, Fade, FADES};
 use llamatron_wizard::writing::fills::{Entry, ENTRIES};
 use llamatron_wizard::writing::subgenre_entry;
@@ -13,6 +12,7 @@ use llamatron_wizard::writing::subgenre_entry;
 use super::marked_choice::MarkedChoice;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field};
+use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
 fn entry_name(entry: Entry) -> String {

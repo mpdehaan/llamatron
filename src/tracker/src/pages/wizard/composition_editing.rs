@@ -11,9 +11,8 @@ use std::rc::Rc;
 
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_names::fill;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
-use llamatron_strings::{errors, labels, legends, messages, named};
+use llamatron_strings::{errors, legends, messages};
 use llamatron_wizard::chart::{Chart, Part};
 use llamatron_wizard::chorus_methods::lines::LINE_TICKS;
 use llamatron_wizard::chorus_tune::CHORUS_TUNE_BARS;
@@ -28,8 +27,8 @@ use super::SharedState;
 use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
 use crate::document::Document;
 use crate::fields::field::Field;
-use crate::page_core::app::App;
 use crate::pages::pattern::open_pattern;
+use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 /// A change of the Composition tab's choices, kept so that a question can make it once answered.

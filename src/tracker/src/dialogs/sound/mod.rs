@@ -9,8 +9,8 @@ mod keys;
 use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
-use crate::page_core::app::App;
 use crate::playback::realtime::preview::SoundTrial;
+use crate::prelude::*;
 
 pub type Sound = (String, usize);
 

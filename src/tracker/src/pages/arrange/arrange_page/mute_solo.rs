@@ -10,7 +10,7 @@ use llamatron_model::objects::track_kind::TrackKind;
 use super::ArrangePage;
 use crate::fields::setting_specs::track::store_mute;
 use crate::fields::settings_target::TrackRef;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 impl ArrangePage {
     pub(super) fn kind_of_track(app: &App, track: &str) -> TrackKind {

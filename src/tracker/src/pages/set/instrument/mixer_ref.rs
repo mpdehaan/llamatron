@@ -15,8 +15,8 @@ use super::wiring::Write;
 use super::writing::{change_sound, value_to_write};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
-use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
+use crate::prelude::*;
 
 /// Which of a song's mixers: a submixer, counted from 0, or the master.
 #[derive(Clone, Copy, Debug, PartialEq)]

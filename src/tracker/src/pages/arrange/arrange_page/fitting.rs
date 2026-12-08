@@ -8,8 +8,8 @@ use std::ops::Range;
 use super::{
     ArrangePage, ADD_WIDTH, CELL_WIDTH, COLUMN_EXTRA, HEADER_LINES, SCENE_LINES, SCENE_WIDTH,
 };
-use crate::page_core::app::App;
 use crate::pages::arrange::details::{CellPlace, DetailsLayout};
+use crate::prelude::*;
 use crate::widgets::viewport::VariableSizeList;
 
 fn tracks_width(width: usize) -> usize {

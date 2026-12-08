@@ -3,14 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Shows a message until it is closed.
 
-use llamatron_strings::labels;
-
 use super::message_lines;
 use crate::keybindings::{KeyClass, MessageDialog as MessageKeys};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Named};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 

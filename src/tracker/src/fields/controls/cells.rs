@@ -3,16 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row with several settings side by side.
 
-use llamatron_strings::marks;
-
 use crate::fields::controls::{
     cell_style, cell_under_cursor, cells_keys, label_style, pad_right, Control, DrawOptions,
     RowDrawing,
 };
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, padded, Style};
-use crate::screen::text::Text;
 
 const CELL_GAP: &str = "  ";
 

@@ -6,8 +6,8 @@
 use llamatron_backend::parts::synth::modulators;
 use llamatron_backend::parts::Layout;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
-use llamatron_names::{fill, spec};
-use llamatron_strings::{labels, named, synths};
+use llamatron_names::spec;
+use llamatron_strings::synths;
 
 use super::slots::Slot;
 use super::values::{sorted_by_name, text, type_choice};
@@ -16,6 +16,7 @@ use super::InstrumentEditor;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::Sound;
+use crate::prelude::*;
 
 impl InstrumentEditor {
     pub(super) fn slot_type_field(sound: &Sound, wiring: &mut Wiring, number: usize) -> Field {

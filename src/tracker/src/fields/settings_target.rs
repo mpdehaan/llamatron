@@ -26,8 +26,8 @@ use crate::fields::plain_data::{data_of, plain_of};
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
-use crate::page_core::app::App;
 use crate::page_core::page::follow_name;
+use crate::prelude::*;
 
 pub struct EditedSet<'a> {
     pub setlist: &'a mut Setlist,

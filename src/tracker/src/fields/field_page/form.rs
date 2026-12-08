@@ -8,9 +8,8 @@ use crate::fields::field_page::nodes::Node;
 use crate::keybindings::Binding;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::Step;
-use crate::page_core::app::App;
 use crate::page_core::page::Identity;
-use crate::screen::text::Text;
+use crate::prelude::*;
 
 pub trait Form: Identity + 'static {
     fn edited_kind(&self) -> String {

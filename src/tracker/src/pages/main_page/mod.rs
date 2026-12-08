@@ -6,13 +6,11 @@
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_names::file_format::Section;
 use llamatron_names::generator_names;
-use llamatron_strings::labels;
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, Direction};
-use crate::page_core::app::App;
 use crate::page_core::everywhere::quit_program;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Drawn, Duration, Identity, Keyed, Named, Page};
@@ -29,9 +27,9 @@ use crate::pages::set::scales_page::ScalesPage;
 use crate::pages::set::songs_page::SongsPage;
 use crate::pages::wizard::open_wizard;
 use crate::playback::exporting::export;
+use crate::prelude::*;
 use crate::screen::drawing::Style;
 use crate::screen::style::Style as RichStyle;
-use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
 use crate::widgets::map::Map;
