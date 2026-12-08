@@ -22,11 +22,8 @@ pub enum QuitAnswer {
     SaveFirst,
 }
 
-const BUTTONS: [Option<QuitAnswer>; 3] = [
-    Some(QuitAnswer::WithoutSaving),
-    Some(QuitAnswer::SaveFirst),
-    None,
-];
+const BUTTONS: [Option<QuitAnswer>; 3] =
+    [Some(QuitAnswer::WithoutSaving), Some(QuitAnswer::SaveFirst), None];
 
 pub(super) type ThenQuit = Box<dyn FnMut(&mut App, QuitAnswer)>;
 
@@ -73,11 +70,7 @@ impl Keyed for QuitDialog {
 static KEYS: KeyTable<QuitDialog> = KeyTable {
     class: &QuitKeys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &QuitKeys::CANCEL,
-            when: always,
-            action: |_, app, _| app.go_back(),
-        },
+        KeyEntry { binding: &QuitKeys::CANCEL, when: always, action: |_, app, _| app.go_back() },
         KeyEntry {
             binding: &QuitKeys::SELECT,
             when: always,
@@ -110,15 +103,12 @@ impl QuitDialog {
 impl Dialog for QuitDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys: Vec<KeyItem> = in_order(self.class(), self.keys(app));
-        let buttons: Vec<Button> = [
-            QuitKeys::QUIT.name,
-            QuitKeys::SAVE.name,
-            QuitKeys::CANCEL.name,
-        ]
-        .iter()
-        .zip(labels::MSG_QUIT_BUTTONS)
-        .map(|(key, label)| Button::new(key, label))
-        .collect();
+        let buttons: Vec<Button> =
+            [QuitKeys::QUIT.name, QuitKeys::SAVE.name, QuitKeys::CANCEL.name]
+                .iter()
+                .zip(labels::MSG_QUIT_BUTTONS)
+                .map(|(key, label)| Button::new(key, label))
+                .collect();
         let lines = |inner: usize| {
             let mut lines: Vec<Text> = wrapped(messages::MSG_QUIT_UNSAVED_QUESTION, inner);
             lines.push(Text::default());

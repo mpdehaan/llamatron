@@ -92,20 +92,15 @@ impl<F: Form> FieldPage<F> {
     fn cursor_field_name(&self) -> String {
         let visible = self.visible();
         let place = self.cursor_place(&visible);
-        let field = visible
-            .field(place)
-            .map(|field| field.label.trim().to_string())
-            .unwrap_or_default();
+        let field =
+            visible.field(place).map(|field| field.label.trim().to_string()).unwrap_or_default();
         let kind = self.form.edited_kind();
         // Includes the tab, because fields on different tabs can have the same label.
         let tab = visible.tab_box().filter(|_| place.is_in_tab());
         let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(visible.chosen)) else {
             return named(
                 name_templates::PLACE_KIND,
-                &[
-                    (fill::KIND, kind.into()),
-                    (fill::NAME, field.as_str().into()),
-                ],
+                &[(fill::KIND, kind.into()), (fill::NAME, field.as_str().into())],
             );
         };
         named(
@@ -119,23 +114,13 @@ impl<F: Form> FieldPage<F> {
     }
 
     pub fn new(form: F) -> FieldPage<F> {
-        let state = FormState {
-            box_width: BOX_WIDTH,
-            ..FormState::default()
-        };
-        FieldPage {
-            form,
-            state,
-            visible: Rc::default(),
-            pending_question: None,
-        }
+        let state = FormState { box_width: BOX_WIDTH, ..FormState::default() };
+        FieldPage { form, state, visible: Rc::default(), pending_question: None }
     }
 
     fn cursor(&self, visible: &VisibleFields) -> Cursor {
         let place = self.cursor_place(visible);
-        let cells = visible
-            .field(place)
-            .filter(|field| !field.cells().is_empty());
+        let cells = visible.field(place).filter(|field| !field.cells().is_empty());
         let cell = cells.map(|field| self.cursor_cell(field));
         Cursor { place, cell }
     }
@@ -169,12 +154,7 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn chosen_tab(&self, app: &App, tab_box: &TabBox) -> usize {
-        tab_box.tab_named(
-            app.session
-                .chosen_tabs
-                .get(self.form.name())
-                .map(String::as_str),
-        )
+        tab_box.tab_named(app.session.chosen_tabs.get(self.form.name()).map(String::as_str))
     }
 
     fn visible(&self) -> Rc<VisibleFields> {
@@ -270,10 +250,7 @@ impl<F: Form> Page for FieldPage<F> {
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         let mut map = Map::default();
         map.mark_place(&self.cursor_field_name());
-        Drawn {
-            lines: self.draw(app, width, height).lines,
-            map,
-        }
+        Drawn { lines: self.draw(app, width, height).lines, map }
     }
 
     fn identity(&self) -> &dyn Identity {

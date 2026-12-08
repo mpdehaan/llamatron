@@ -49,18 +49,12 @@ impl PromptDialog {
         let visible_count =
             width.saturating_sub(cell_width(marks::MSG_PROMPT_MARK) + cell_width(&self.label) + 1);
         let start = (self.cursor + 1).saturating_sub(visible_count);
-        let text: Vec<char> = characters
-            .iter()
-            .skip(start)
-            .take(visible_count)
-            .copied()
-            .collect();
+        let text: Vec<char> = characters.iter().skip(start).take(visible_count).copied().collect();
         let at = self.cursor - start;
         let before: String = text[..at.min(text.len())].iter().collect();
         let mut line = Text::plain(&format!("{}{}{before}", marks::MSG_PROMPT_MARK, self.label));
-        let under: String = text
-            .get(at)
-            .map_or(SPACE.to_string(), |character| character.to_string());
+        let under: String =
+            text.get(at).map_or(SPACE.to_string(), |character| character.to_string());
         line.append(&under, Style::REVERSE);
         let after: String = text.iter().skip(at + 1).collect();
         line.append(&after, Style::PLAIN);
@@ -90,10 +84,7 @@ impl Keyed for PromptDialog {
     }
 
     fn type_text(&mut self, _app: &mut App, character: char) {
-        if self
-            .max_length
-            .is_some_and(|most| cell_width(&self.value) >= most)
-        {
+        if self.max_length.is_some_and(|most| cell_width(&self.value) >= most) {
             return;
         }
         let mut characters: Vec<char> = self.value.chars().collect();
@@ -123,10 +114,7 @@ impl Dialog for PromptDialog {
 /// Refuses text that is not an integer on the status line, and returns None.
 pub(crate) fn typed_integer(app: &mut App, text: &str) -> Option<i64> {
     let Ok(number) = text.trim().parse::<i64>() else {
-        app.refuse(&named(
-            errors::ERR_TYPED_NOT_AN_INTEGER,
-            &[(fill::TEXT, text.into())],
-        ));
+        app.refuse(&named(errors::ERR_TYPED_NOT_AN_INTEGER, &[(fill::TEXT, text.into())]));
         return None;
     };
     Some(number)
@@ -136,10 +124,7 @@ pub(crate) fn typed_integer(app: &mut App, text: &str) -> Option<i64> {
 pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Option<Rational> {
     let text = text.trim();
     let Ok(length) = Rational::parse(text) else {
-        app.refuse(&named(
-            errors::ERR_NOT_A_LENGTH,
-            &[(fill::TEXT, text.into())],
-        ));
+        app.refuse(&named(errors::ERR_NOT_A_LENGTH, &[(fill::TEXT, text.into())]));
         return None;
     };
     if length <= Rational::ZERO || length > longest {
@@ -155,11 +140,7 @@ pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Opti
 static KEYS: KeyTable<PromptDialog> = KeyTable {
     class: &PromptKeys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &PromptKeys::CANCEL,
-            when: always,
-            action: |_, app, _| app.go_back(),
-        },
+        KeyEntry { binding: &PromptKeys::CANCEL, when: always, action: |_, app, _| app.go_back() },
         KeyEntry {
             binding: &PromptKeys::MOVE,
             when: always,

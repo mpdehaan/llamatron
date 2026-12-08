@@ -14,9 +14,7 @@ fn every_registered_generator_is_a_kind_and_every_kind_is_registered() {
         assert!(kind.is_some(), "no kind for the generator {}", entry.name);
     }
     for kind in GeneratorKind::ALL {
-        let registered = GENERATOR_REGISTRY
-            .iter()
-            .any(|entry| entry.name == kind.word());
+        let registered = GENERATOR_REGISTRY.iter().any(|entry| entry.name == kind.word());
         assert!(registered, "no generator for the kind {}", kind.word());
     }
 }

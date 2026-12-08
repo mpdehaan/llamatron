@@ -19,8 +19,7 @@ fn is_heard_melody(track: &Track) -> bool {
 
 impl Song {
     fn uses_fluidsynth(&self, track: &Track) -> bool {
-        self.instrument_of(track)
-            .is_some_and(Instrument::uses_fluidsynth)
+        self.instrument_of(track).is_some_and(Instrument::uses_fluidsynth)
     }
 
     fn takes_fluidsynth_channel(&self, track: &Track) -> bool {
@@ -28,10 +27,7 @@ impl Song {
     }
 
     fn fluidsynth_track_count(&self) -> usize {
-        self.tracks()
-            .iter()
-            .filter(|(_, track)| self.takes_fluidsynth_channel(track))
-            .count()
+        self.tracks().iter().filter(|(_, track)| self.takes_fluidsynth_channel(track)).count()
     }
 
     fn has_channels_for(&self, more_tracks: usize) -> bool {
@@ -58,10 +54,7 @@ impl Song {
                 && is_heard_melody(track)
                 && !self.uses_fluidsynth(track)
         };
-        let gaining = self
-            .tracks()
-            .iter()
-            .filter(|(name, track)| gains_channel(name, track));
+        let gaining = self.tracks().iter().filter(|(name, track)| gains_channel(name, track));
         self.has_channels_for(gaining.count())
     }
 

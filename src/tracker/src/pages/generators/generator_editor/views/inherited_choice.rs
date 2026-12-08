@@ -22,20 +22,9 @@ impl View for InheritedChoiceView {
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let value = builder.musician_setting(self.setting);
         let is_from_above = builder.own_value(self.setting).is_none();
-        let from_above = named(
-            self.inherited_shown,
-            &[(fill::VALUE, value.as_str().into())],
-        );
-        let current = if is_from_above {
-            self.inherited_choice
-        } else {
-            value.as_str()
-        };
-        let shown = if is_from_above {
-            from_above
-        } else {
-            value.clone()
-        };
+        let from_above = named(self.inherited_shown, &[(fill::VALUE, value.as_str().into())]);
+        let current = if is_from_above { self.inherited_choice } else { value.as_str() };
+        let shown = if is_from_above { from_above } else { value.clone() };
         let mut choices = vec![self.inherited_choice.to_string()];
         for choice in self.setting.choices() {
             choices.push(plain_text(&choice));

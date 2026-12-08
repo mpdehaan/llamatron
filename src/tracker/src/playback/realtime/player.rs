@@ -77,14 +77,7 @@ struct Moment {
 impl Moment {
     /// A moment of a kind for a scene at a time, for no tracks of its own, not looping forever and not yet numbered.
     fn of(time: f64, kind: MomentKind, scene: usize) -> Moment {
-        Moment {
-            time,
-            kind,
-            count: 0,
-            scene,
-            tracks: Vec::new(),
-            forever: false,
-        }
+        Moment { time, kind, count: 0, scene, tracks: Vec::new(), forever: false }
     }
 
     /// The moment for these tracks' clips alone.
@@ -263,11 +256,7 @@ impl Player {
                 kind: CONTROL_CHANGE,
                 number,
                 value: 0,
-                tag: ClipTag {
-                    scene: FIRST_SCENE,
-                    track: track.clone(),
-                    play: 0,
-                },
+                tag: ClipTag { scene: FIRST_SCENE, track: track.clone(), play: 0 },
                 switch: false,
             })
             .collect();
@@ -373,11 +362,8 @@ impl Player {
             .min_by(|a, b| a.start.total_cmp(&b.start))?;
         let elapsed = now - first.start;
         let bar = self.score.bar_seconds(first.scene, elapsed);
-        let at = if bar > 0.0 {
-            first.start + ((elapsed / bar).floor() + 1.0) * bar
-        } else {
-            first.end
-        };
+        let at =
+            if bar > 0.0 { first.start + ((elapsed / bar).floor() + 1.0) * bar } else { first.end };
         Some(at.min(first.end))
     }
 
@@ -394,15 +380,10 @@ impl Player {
             self.act_on(&mut out, &moment);
         }
         if let Some(end) = self.song_end().filter(|_| self.loops_song) {
-            self.plan(Moment::of(
-                end.max(now),
-                MomentKind::SceneByHand,
-                FIRST_SCENE,
-            ));
+            self.plan(Moment::of(end.max(now), MomentKind::SceneByHand, FIRST_SCENE));
         }
         self.send_windows(out.sender, now);
-        self.plays
-            .retain(|play| play.end > now || !(play.done || play.cut));
+        self.plays.retain(|play| play.end > now || !(play.done || play.cut));
         if self.plays.is_empty() && self.moments.is_empty() {
             self.stop_running(out.sender, now);
         }
@@ -440,20 +421,10 @@ impl Player {
     /// Take a score rendered afresh after an edit, and change what plays to it from the moment the song's Live response
     /// says, keeping its place in the music.
     pub fn update_score(&mut self, sender: &mut dyn Sender, now: f64, update: ScoreUpdate<'_>) {
-        let ScoreUpdate {
-            score,
-            responsiveness,
-            scene_map,
-            track_map,
-        } = update;
+        let ScoreUpdate { score, responsiveness, scene_map, track_map } = update;
         let bar = self.next_bar(now);
         let old = std::mem::replace(&mut self.score, score);
-        let hearing = Hearing {
-            old: &old,
-            responsiveness,
-            now,
-            bar,
-        };
+        let hearing = Hearing { old: &old, responsiveness, now, bar };
         let mut out = Output { sender, now };
         for place in 0..self.plays.len() {
             let (old_scene, old_track) = (self.plays[place].scene, self.plays[place].track.clone());
@@ -468,10 +439,7 @@ impl Player {
             }
             let at = Self::switch_time(&self.plays[place], &hearing);
             let (Some(new_scene), Some(new_track)) = (new_scene, new_track) else {
-                let end = PlayEnd {
-                    place,
-                    at: at.max(now),
-                };
+                let end = PlayEnd { place, at: at.max(now) };
                 self.cut(&mut out, end, Some(&old));
                 continue;
             };
@@ -501,9 +469,7 @@ impl Player {
                 at - self.score.seconds_at(new_scene, whole)
             };
             let tag = self.plays[place].tag.clone();
-            let events = self
-                .score
-                .events_from(new_scene, &new_track, start, &tag, at.max(start));
+            let events = self.score.events_from(new_scene, &new_track, start, &tag, at.max(start));
             let scene_seconds = self.score.scene_seconds(new_scene);
             let loops = self.score.loops(new_scene, &new_track);
             let play = &mut self.plays[place];
@@ -521,16 +487,8 @@ impl Player {
             let Some(scene) = scene_map(moment.scene) else {
                 continue;
             };
-            let tracks = moment
-                .tracks
-                .iter()
-                .filter_map(|track| track_map(track))
-                .collect();
-            moments.push(Moment {
-                scene,
-                tracks,
-                ..moment
-            });
+            let tracks = moment.tracks.iter().filter_map(|track| track_map(track)).collect();
+            moments.push(Moment { scene, tracks, ..moment });
         }
         self.moments = moments;
         self.plan_ends_again(now);
@@ -545,12 +503,8 @@ impl Player {
 
     /// The scenes with a clip playing now, in order.
     pub fn playing_scenes(&self, now: f64) -> Vec<usize> {
-        let mut scenes: Vec<usize> = self
-            .plays
-            .iter()
-            .filter(|play| play.is_running(now))
-            .map(|play| play.scene)
-            .collect();
+        let mut scenes: Vec<usize> =
+            self.plays.iter().filter(|play| play.is_running(now)).map(|play| play.scene).collect();
         scenes.sort_unstable();
         scenes.dedup();
         scenes
@@ -558,8 +512,7 @@ impl Player {
 
     /// Whether a scene's clip on a track plays now.
     pub fn is_clip_playing(&self, now: f64, scene: usize, track: &str) -> bool {
-        self.running_on(now, track)
-            .is_some_and(|place| self.plays[place].scene == scene)
+        self.running_on(now, track).is_some_and(|place| self.plays[place].scene == scene)
     }
 
     /// Whether a note sounds on a track now, read from the score.
@@ -620,11 +573,7 @@ impl Player {
         &self,
         now: f64,
         since: f64,
-    ) -> Vec<(
-        String,
-        Vec<clip_notes::HeardClipNote>,
-        Vec<clip_notes::HeardClipNote>,
-    )> {
+    ) -> Vec<(String, Vec<clip_notes::HeardClipNote>, Vec<clip_notes::HeardClipNote>)> {
         let mut heard = Vec::new();
         for play in self.plays.iter().filter(|play| play.is_running(now)) {
             let (started, held) = clip_notes::heard(
@@ -731,9 +680,7 @@ impl Player {
 
     /// The place of the play running on a track now, or None.
     fn running_on(&self, now: f64, track: &str) -> Option<usize> {
-        self.plays
-            .iter()
-            .position(|play| play.is_running(now) && play.track == track)
+        self.plays.iter().position(|play| play.is_running(now) && play.track == track)
     }
 
     /// The place of the moment due first.
@@ -750,24 +697,14 @@ impl Player {
     /// Keep a moment to act on when its time comes, numbered after every moment planned before it.
     fn plan(&mut self, moment: Moment) {
         self.count += 1;
-        self.moments.push(Moment {
-            count: self.count,
-            ..moment
-        });
+        self.moments.push(Moment { count: self.count, ..moment });
     }
 
     /// Start every clip of a scene together at a moment, and plan the check of the scene's end.
     fn launch_scene(&mut self, out: &mut Output<'_>, scene: usize, at: f64) {
         let tracks = self.score.tracks().to_vec();
         for track in &tracks {
-            let launch = Launch {
-                scene,
-                track,
-                at,
-                alone: false,
-                forever: false,
-                preview: false,
-            };
+            let launch = Launch { scene, track, at, alone: false, forever: false, preview: false };
             self.start_play(out, &launch);
         }
         let seconds = self.score.scene_seconds(scene);
@@ -777,14 +714,7 @@ impl Player {
     /// Queue one clip's events from a moment on its track, cutting what the track plays then, and cut where a play
     /// already queued ahead on the track starts.
     fn start_play(&mut self, out: &mut Output<'_>, launch: &Launch<'_>) {
-        let Launch {
-            scene,
-            track,
-            at,
-            alone,
-            forever,
-            preview,
-        } = *launch;
+        let Launch { scene, track, at, alone, forever, preview } = *launch;
         let mut next_start: Option<f64> = None;
         let mut place = 0;
         while place < self.plays.len() {
@@ -814,11 +744,7 @@ impl Player {
             track: track.to_string(),
             start: at,
             end,
-            tag: ClipTag {
-                scene,
-                track: track.to_string(),
-                play: self.play_count,
-            },
+            tag: ClipTag { scene, track: track.to_string(), play: self.play_count },
             alone,
             loops,
             cut: false,
@@ -835,14 +761,7 @@ impl Player {
         }
         if let Some(next) = next_start.filter(|next| *next < end) {
             let last = self.plays.len() - 1;
-            self.cut(
-                out,
-                PlayEnd {
-                    place: last,
-                    at: next,
-                },
-                None,
-            );
+            self.cut(out, PlayEnd { place: last, at: next }, None);
         }
         // A clip launched with its scene is checked by the scene's own moment; one launched alone, or played again to
         // loop, needs a moment of its own.
@@ -902,14 +821,8 @@ impl Player {
             let ends_here =
                 done && last_scene && self.score.follow_action(scene, track) != FollowAction::OFF;
             if *loops && !ends_here {
-                let again = Launch {
-                    scene,
-                    track,
-                    at,
-                    alone: *alone,
-                    forever: true,
-                    preview: *preview,
-                };
+                let again =
+                    Launch { scene, track, at, alone: *alone, forever: true, preview: *preview };
                 self.start_play(out, &again);
             }
         }
@@ -938,10 +851,8 @@ impl Player {
             return;
         }
         let launch = Moment::of(at, MomentKind::LaunchClips, below);
-        let new: Vec<String> = tracks
-            .into_iter()
-            .filter(|track| !self.is_planned(&launch, Some(track)))
-            .collect();
+        let new: Vec<String> =
+            tracks.into_iter().filter(|track| !self.is_planned(&launch, Some(track))).collect();
         if !new.is_empty() {
             self.plan(launch.on_tracks(new));
         }

@@ -19,12 +19,7 @@ pub enum NoteDoubling {
 
 impl NamedChoice for NoteDoubling {
     fn every() -> &'static [NoteDoubling] {
-        &[
-            NoteDoubling::LowUp,
-            NoteDoubling::AllUp,
-            NoteDoubling::AllDown,
-            NoteDoubling::TopDown,
-        ]
+        &[NoteDoubling::LowUp, NoteDoubling::AllUp, NoteDoubling::AllDown, NoteDoubling::TopDown]
     }
 
     fn word(self) -> &'static str {

@@ -29,9 +29,8 @@ const TOM_SHELL_Q: f64 = 1.0;
 const TOM_SHELL_DECAY: f64 = 0.2;
 const TOM_SHELL_LEVEL: f64 = 0.03;
 /// The circular membrane's mode frequencies as ratios of its lowest, the zeros of the Bessel functions.
-const MEMBRANE_RATIOS: [f64; 10] = [
-    1.000, 1.594, 2.136, 2.296, 2.653, 2.918, 3.156, 3.501, 3.600, 4.060,
-];
+const MEMBRANE_RATIOS: [f64; 10] =
+    [1.000, 1.594, 2.136, 2.296, 2.653, 2.918, 3.156, 3.501, 3.600, 4.060];
 /// The modes a strike at the center rings, those with no diameter of rest.
 const CENTER_MODES: [f64; 3] = [1.000, 2.296, 3.600];
 
@@ -51,11 +50,7 @@ pub(super) fn acoustic_tom(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         if frequency >= rate * HIGHEST_SHARE {
             continue;
         }
-        let center = if CENTER_MODES.contains(&ratio) {
-            1.0
-        } else {
-            TOM_OFF_CENTER_LEVEL
-        };
+        let center = if CENTER_MODES.contains(&ratio) { 1.0 } else { TOM_OFF_CENTER_LEVEL };
         let amplitude = (center * (1.0 - strike.shape) + strike.shape)
             / (1.0 + (frequency * width * 2.0).powi(SQUARED));
         let mode_decay = decay / (1.0 + TOM_HIGHER_FADE * (ratio - 1.0));
@@ -69,11 +64,8 @@ pub(super) fn acoustic_tom(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         }
     }
     let mut shell: Vec<f64> = (0..count).map(|_| noise.normal()).collect();
-    let [first, second] = band_pass_pair(
-        (TOM_SHELL_PITCHES * f0).min(rate * HIGHEST_SHARE),
-        TOM_SHELL_Q,
-        rate,
-    );
+    let [first, second] =
+        band_pass_pair((TOM_SHELL_PITCHES * f0).min(rate * HIGHEST_SHARE), TOM_SHELL_Q, rate);
     dsp::filtered(&mut [first, second], &mut shell);
     for (place, (sample, rattle)) in body.iter_mut().zip(shell).enumerate() {
         *sample +=

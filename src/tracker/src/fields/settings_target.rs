@@ -86,10 +86,7 @@ pub trait SettingsTarget: Clone + 'static {
     fn write_all(&self, app: &mut App, written: Vec<(Self::Key, Option<Data>)>) {
         let song = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
-            let mut edited = EditedSet {
-                setlist,
-                song: &song,
-            };
+            let mut edited = EditedSet { setlist, song: &song };
             for (setting, value) in written {
                 self.write_in(&mut edited, setting, value);
             }
@@ -144,9 +141,7 @@ impl TrackRef {
     }
 
     pub fn named(name: &str) -> TrackRef {
-        TrackRef {
-            name: name.to_string(),
-        }
+        TrackRef { name: name.to_string() }
     }
 
     pub fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
@@ -191,9 +186,7 @@ impl SettingsTarget for TheSet {
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: SetField, value: Option<Data>) {
         // A page's controls offer only values the setting holds, so the set's check passes them.
-        let _ = setting
-            .value()
-            .store(edited.setlist, &plain_of(value.as_ref()));
+        let _ = setting.value().store(edited.setlist, &plain_of(value.as_ref()));
     }
 
     fn exists(&self, _document: &Document) -> bool {
@@ -202,12 +195,7 @@ impl SettingsTarget for TheSet {
 
     fn row_facts(&self, document: &Document, setting: SetField) -> Option<RowFacts> {
         let set = document.setlist();
-        Some(RowFacts::of(
-            &setting.row(),
-            set,
-            &(),
-            &set.with_settings_only(),
-        ))
+        Some(RowFacts::of(&setting.row(), set, &(), &set.with_settings_only()))
     }
 }
 
@@ -319,9 +307,7 @@ impl SettingsTarget for CurrentSong {
 
     fn row_facts(&self, document: &Document, setting: SongField) -> Option<RowFacts> {
         let song = document.song();
-        let around = SongSurroundings {
-            set: document.setlist(),
-        };
+        let around = SongSurroundings { set: document.setlist() };
         let settings_only = song.with_settings_only();
         Some(RowFacts::of(&setting.row(), song, &around, &settings_only))
     }
@@ -408,16 +394,8 @@ impl SettingsTarget for SceneRef {
         let row = setting.row()?;
         let song = document.song();
         let scene = self.scene_in(song)?;
-        let around = SceneSurroundings {
-            set: document.setlist(),
-            song,
-        };
-        Some(RowFacts::of(
-            &row,
-            scene,
-            &around,
-            &scene.with_settings_only(),
-        ))
+        let around = SceneSurroundings { set: document.setlist(), song };
+        Some(RowFacts::of(&row, scene, &around, &scene.with_settings_only()))
     }
 }
 

@@ -19,12 +19,8 @@ use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 
 /// In the order of MSG_EXPORT_CATEGORIES, whose last category, PDF, is not offered.
 const CATEGORIES: [Option<&str>; 3] = [Some(export_kinds::ABLETON), None, Some(export_kinds::WAV)];
-const MIDI_KINDS: [&str; 4] = [
-    export_kinds::STEMS,
-    export_kinds::MIDI,
-    export_kinds::CLIPTREE,
-    export_kinds::GM,
-];
+const MIDI_KINDS: [&str; 4] =
+    [export_kinds::STEMS, export_kinds::MIDI, export_kinds::CLIPTREE, export_kinds::GM];
 
 pub(super) type ThenExport = Box<dyn FnMut(&mut App, &'static str)>;
 
@@ -74,10 +70,7 @@ impl ExportDialog {
             return None;
         }
         let mut lines = vec![Text::styled(
-            &fit(
-                &format!("{}{}", cursor_mark(false), labels::MSG_MIDI_EXPORT_HEADING),
-                width,
-            ),
+            &fit(&format!("{}{}", cursor_mark(false), labels::MSG_MIDI_EXPORT_HEADING), width),
             Style::DIM,
         )];
         for (place, text) in labels::MSG_MIDI_EXPORT_CHOICES.iter().enumerate() {

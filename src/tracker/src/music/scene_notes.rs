@@ -125,15 +125,13 @@ fn tracks_reading_draws(setlist: &Setlist, song: &Song, index: usize) -> Vec<Str
         .into_iter()
         .filter(|name| {
             scene.clip_slot(name).is_some_and(|clip| {
-                setlist
-                    .pattern(&clip.first_pattern_name())
-                    .is_some_and(|pattern| {
-                        STATEMENT_OF_ROW.iter().any(|(row, _)| {
-                            pattern
-                                .row(row)
-                                .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
-                        })
+                setlist.pattern(&clip.first_pattern_name()).is_some_and(|pattern| {
+                    STATEMENT_OF_ROW.iter().any(|(row, _)| {
+                        pattern
+                            .row(row)
+                            .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
                     })
+                })
             })
         })
         .map(str::to_string)
@@ -157,42 +155,30 @@ pub fn scene_notes(
     } else {
         setlist
     };
-    let song = rendered_set
-        .song(song_name)
-        .ok_or_else(|| song_name.to_string())?;
+    let song = rendered_set.song(song_name).ok_or_else(|| song_name.to_string())?;
     let realizer = SongRealizer::new(rendered_set, song, seed).looping_scenes_go_round();
-    let grid = realizer
-        .render()
-        .map_err(|problem| format!("{problem:?}"))?;
+    let grid = realizer.render().map_err(|problem| format!("{problem:?}"))?;
     let mut starts = Vec::new();
     let mut time = Rational::ZERO;
     for row in &grid.rows {
         starts.push(time);
         let mut longest = Rational::ZERO;
         for (_, clip) in &row.clips {
-            longest = longest.max(
-                clip.total_length()
-                    .map_err(|problem| format!("{problem:?}"))?,
-            );
+            longest = longest.max(clip.total_length().map_err(|problem| format!("{problem:?}"))?);
         }
         time = time + longest;
     }
     let row_indexes = realizer.rows_of_scene(index);
     let names: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
     let marked = tracks_reading_draws(setlist, song, index);
-    let origin = row_indexes
-        .first()
-        .map_or(Rational::ZERO, |row_index| starts[*row_index]);
+    let origin = row_indexes.first().map_or(Rational::ZERO, |row_index| starts[*row_index]);
     let mut notes = Vec::new();
     let mut end = origin;
     for row_index in &row_indexes {
         let row = &grid.rows[*row_index];
         let mut longest = Rational::ZERO;
         for (_, clip) in &row.clips {
-            longest = longest.max(
-                clip.total_length()
-                    .map_err(|problem| format!("{problem:?}"))?,
-            );
+            longest = longest.max(clip.total_length().map_err(|problem| format!("{problem:?}"))?);
         }
         for column in &grid.columns {
             let track = &column.name;
@@ -259,10 +245,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
         marks::MSG_SCENE_VIEW_FROM_SONG
     };
     if ramps_tempo(scene, song) {
-        tempo = named(
-            marks::MSG_SCENE_VIEW_TEMPO_RAMPS,
-            &[(fill::TEMPO, tempo.as_str().into())],
-        );
+        tempo = named(marks::MSG_SCENE_VIEW_TEMPO_RAMPS, &[(fill::TEMPO, tempo.as_str().into())]);
         tempo_source = marks::MSG_SCENE_VIEW_FROM_SCENE;
     }
     let own_scale = scene.scale_name();
@@ -274,10 +257,9 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     };
     let (groove, groove_source) = match scene.groove() {
         None => (song.groove(), marks::MSG_SCENE_VIEW_FROM_SONG),
-        Some(GrooveChoice::Without) => (
-            marks::MSG_SCENE_VIEW_NO_GROOVE.to_string(),
-            marks::MSG_SCENE_VIEW_FROM_SCENE,
-        ),
+        Some(GrooveChoice::Without) => {
+            (marks::MSG_SCENE_VIEW_NO_GROOVE.to_string(), marks::MSG_SCENE_VIEW_FROM_SCENE)
+        }
         Some(GrooveChoice::Named(name)) => (name, marks::MSG_SCENE_VIEW_FROM_SCENE),
     };
     let mut clip_scales = Vec::new();
@@ -288,15 +270,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
             }
         }
     }
-    Some(Effective {
-        tempo,
-        tempo_source,
-        scale,
-        scale_source,
-        groove,
-        groove_source,
-        clip_scales,
-    })
+    Some(Effective { tempo, tempo_source, scale, scale_source, groove, groove_source, clip_scales })
 }
 
 pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<ChordScale> {

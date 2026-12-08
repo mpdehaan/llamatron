@@ -53,25 +53,15 @@ const SET_SETTINGS: [(SetField, &str); 9] = [
     (SetField::Description, messages::MSG_DESCRIPTION_CHANGED),
     (SetField::Notes, messages::MSG_NOTES_CHANGED),
     (SetField::StepSize, messages::MSG_STEP_SIZE_CHANGED),
-    (
-        SetField::DefaultOctave,
-        messages::MSG_DEFAULT_OCTAVE_CHANGED,
-    ),
-    (
-        SetField::DefaultDrumOctave,
-        messages::MSG_DEFAULT_DRUM_OCTAVE_CHANGED,
-    ),
+    (SetField::DefaultOctave, messages::MSG_DEFAULT_OCTAVE_CHANGED),
+    (SetField::DefaultDrumOctave, messages::MSG_DEFAULT_DRUM_OCTAVE_CHANGED),
     (SetField::OctaveLabels, messages::MSG_OCTAVE_LABELS_CHANGED),
     (SetField::Protected, messages::MSG_PROTECTED_CHANGED),
 ];
 
 impl History {
     pub fn new(current: Snapshot) -> History {
-        History {
-            current,
-            undo: VecDeque::new(),
-            redo: Vec::new(),
-        }
+        History { current, undo: VecDeque::new(), redo: Vec::new() }
     }
 
     pub fn record(&mut self, snapshot: Snapshot) -> bool {
@@ -81,8 +71,7 @@ impl History {
         if self.undo.len() == HISTORY_DEPTH {
             self.undo.pop_front();
         }
-        self.undo
-            .push_back(std::mem::replace(&mut self.current, snapshot));
+        self.undo.push_back(std::mem::replace(&mut self.current, snapshot));
         self.redo.clear();
         true
     }
@@ -113,16 +102,13 @@ impl History {
 
     pub fn redo(&mut self) -> Option<Snapshot> {
         let after = self.redo.pop()?;
-        self.undo
-            .push_back(std::mem::replace(&mut self.current, after));
+        self.undo.push_back(std::mem::replace(&mut self.current, after));
         Some(self.current.clone())
     }
 }
 
 fn changed_word(section: &str) -> String {
-    let generator = GENERATOR_REGISTRY
-        .iter()
-        .find(|entry| entry.section == section);
+    let generator = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section);
     let word = match generator {
         Some(entry) => entry.changed_word,
         None => shown_name_or_word::<SetSection>(section),
@@ -143,37 +129,22 @@ fn differing_name<T: PartialEq>(before: &[(String, T)], after: &[(String, T)]) -
 /// What an undo says changed for the first of the song's settings that differs between two copies of the song.
 fn changed_song_setting(leaving: &Song, arriving: &Song) -> Option<&'static str> {
     let changes = [
-        (
-            messages::MSG_SONG_TEMPO_CHANGED,
-            leaving.own_tempo() != arriving.own_tempo(),
-        ),
+        (messages::MSG_SONG_TEMPO_CHANGED, leaving.own_tempo() != arriving.own_tempo()),
         (
             messages::MSG_SONG_TIME_SIGNATURE_CHANGED,
             leaving.own_time_signature() != arriving.own_time_signature(),
         ),
-        (
-            messages::MSG_SONG_SCALE_CHANGED,
-            leaving.scale_name() != arriving.scale_name(),
-        ),
-        (
-            messages::MSG_SONG_GROOVE_CHANGED,
-            leaving.own_groove() != arriving.own_groove(),
-        ),
+        (messages::MSG_SONG_SCALE_CHANGED, leaving.scale_name() != arriving.scale_name()),
+        (messages::MSG_SONG_GROOVE_CHANGED, leaving.own_groove() != arriving.own_groove()),
     ];
-    changes
-        .into_iter()
-        .find(|(_, changed)| *changed)
-        .map(|(said, _)| said)
+    changes.into_iter().find(|(_, changed)| *changed).map(|(said, _)| said)
 }
 
 /// A named item's change, as an undo says it: its kind's word and its name.
 fn changed_named(section: &str, name: &str) -> String {
     named(
         messages::MSG_CHANGED_NAMED,
-        &[
-            (fill::KIND, changed_word(section).as_str().into()),
-            (fill::NAME, name.into()),
-        ],
+        &[(fill::KIND, changed_word(section).as_str().into()), (fill::NAME, name.into())],
     )
 }
 
@@ -217,10 +188,7 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
         let what = song_change(before.song(&name), after.song(&name));
         return named(
             messages::MSG_CHANGED_IN_SONG,
-            &[
-                (fill::SONG, name.as_str().into()),
-                (fill::WHAT, what.as_str().into()),
-            ],
+            &[(fill::SONG, name.as_str().into()), (fill::WHAT, what.as_str().into())],
         );
     }
     let changed = SET_SETTINGS
@@ -291,9 +259,7 @@ fn add_renames<T: PartialEq>(
     }
     for ((old, old_item), (new, new_item)) in before.iter().zip(after) {
         if old != new && old_item == new_item {
-            renames
-                .named
-                .push((section.to_string(), old.clone(), new.clone()));
+            renames.named.push((section.to_string(), old.clone(), new.clone()));
         }
     }
 }
@@ -303,11 +269,7 @@ fn moved_scenes<T: PartialEq>(before: &[T], after: &[T]) -> Vec<usize> {
         return Vec::new();
     }
     // A scene that did not move keeps its index, even if an identical scene did.
-    let mut taken: Vec<bool> = before
-        .iter()
-        .zip(after)
-        .map(|(old, new)| old == new)
-        .collect();
+    let mut taken: Vec<bool> = before.iter().zip(after).map(|(old, new)| old == new).collect();
     let mut new_indexes = Vec::new();
     for (index, scene) in before.iter().enumerate() {
         if after[index] == *scene {

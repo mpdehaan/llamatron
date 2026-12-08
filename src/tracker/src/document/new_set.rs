@@ -25,13 +25,7 @@ const ROOT_DEGREE: i128 = 1;
 const FIRST_NUMBER: i64 = 1;
 
 fn first_name(template: &str, word: &str) -> String {
-    named(
-        template,
-        &[
-            (fill::BASE, word.into()),
-            (fill::NUMBER, FIRST_NUMBER.into()),
-        ],
-    )
+    named(template, &[(fill::BASE, word.into()), (fill::NUMBER, FIRST_NUMBER.into())])
 }
 
 struct NewSongNames<'a> {
@@ -42,12 +36,7 @@ struct NewSongNames<'a> {
 }
 
 fn new_song(song_names: &NewSongNames<'_>) -> Data {
-    let NewSongNames {
-        main,
-        scene,
-        pattern,
-        scale,
-    } = *song_names;
+    let NewSongNames { main, scene, pattern, scale } = *song_names;
     Data::map_of(vec![
         (FileLayout::NAME, Data::text(names::MSG_DEFAULT_SONG_NAME)),
         (SongSetting::TEMPO, Data::Whole(i128::from(DEFAULT_TEMPO))),
@@ -79,40 +68,17 @@ pub fn new_set() -> Result<Setlist, String> {
     let scale = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCALE_WORD);
     let pattern = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_PATTERN_WORD);
     let scene = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCENE_WORD);
-    let main = first_name(
-        names::MSG_JOINED_NUMBERED_NAME,
-        names::MSG_NEW_MAIN_TRACK_WORD,
-    );
+    let main = first_name(names::MSG_JOINED_NUMBERED_NAME, names::MSG_NEW_MAIN_TRACK_WORD);
     let degrees = (0..STEPS)
-        .map(|step| {
-            if step % STEPS_PER_BEAT == 0 {
-                Data::Whole(ROOT_DEGREE)
-            } else {
-                Data::Null
-            }
-        })
+        .map(|step| if step % STEPS_PER_BEAT == 0 { Data::Whole(ROOT_DEGREE) } else { Data::Null })
         .collect();
-    let song_names = NewSongNames {
-        main: &main,
-        scene: &scene,
-        pattern: &pattern,
-        scale: &scale,
-    };
+    let song_names = NewSongNames { main: &main, scene: &scene, pattern: &pattern, scale: &scale };
     let song = new_song(&song_names);
     let set = Data::map_of(vec![
         (SetlistSetting::STEP_SIZE, Data::text(DEFAULT_STEP_SIZE)),
-        (
-            SetlistSetting::DEFAULT_OCTAVE,
-            Data::Whole(i128::from(DEFAULT_OCTAVE)),
-        ),
-        (
-            SetlistSetting::DEFAULT_DRUM_OCTAVE,
-            Data::Whole(DEFAULT_DRUM_OCTAVE),
-        ),
-        (
-            SetlistSetting::OCTAVE_LABELS,
-            Data::text(file_format::OctaveLabels::LIVE),
-        ),
+        (SetlistSetting::DEFAULT_OCTAVE, Data::Whole(i128::from(DEFAULT_OCTAVE))),
+        (SetlistSetting::DEFAULT_DRUM_OCTAVE, Data::Whole(DEFAULT_DRUM_OCTAVE)),
+        (SetlistSetting::OCTAVE_LABELS, Data::text(file_format::OctaveLabels::LIVE)),
         (
             Section::SCALES,
             Data::List(vec![Data::map_of(vec![

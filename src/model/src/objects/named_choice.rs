@@ -17,10 +17,7 @@ pub trait NamedChoice: Copy + 'static {
 
     /// The value a word of the file names; None for a word no value has.
     fn named(word: &str) -> Option<Self> {
-        Self::every()
-            .iter()
-            .copied()
-            .find(|value| value.word() == word)
+        Self::every().iter().copied().find(|value| value.word() == word)
     }
 }
 

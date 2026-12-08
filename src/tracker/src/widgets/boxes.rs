@@ -26,19 +26,11 @@ pub struct Arms {
 
 impl Arms {
     pub fn horizontal(weight: Weight) -> Arms {
-        Arms {
-            left: weight,
-            right: weight,
-            ..Arms::default()
-        }
+        Arms { left: weight, right: weight, ..Arms::default() }
     }
 
     pub fn vertical(weight: Weight) -> Arms {
-        Arms {
-            up: weight,
-            down: weight,
-            ..Arms::default()
-        }
+        Arms { up: weight, down: weight, ..Arms::default() }
     }
 
     pub fn with(self, other: Arms) -> Arms {
@@ -85,12 +77,7 @@ impl Arms {
 }
 
 const fn arms(up: Weight, down: Weight, left: Weight, right: Weight) -> Arms {
-    Arms {
-        up,
-        down,
-        left,
-        right,
-    }
+    Arms { up, down, left, right }
 }
 
 use Weight::{Double as D, Heavy as H, Light as L, None as N};
@@ -136,26 +123,14 @@ const JUNCTIONS: &[(Arms, &str)] = &[
 ];
 
 pub fn arms_of(character: &str) -> Option<Arms> {
-    JUNCTIONS
-        .iter()
-        .find(|(_, drawn)| *drawn == character)
-        .map(|(arms, _)| *arms)
+    JUNCTIONS.iter().find(|(_, drawn)| *drawn == character).map(|(arms, _)| *arms)
 }
 
 pub fn junction(cell: Arms) -> &'static str {
     let lighter = cell.replace_weight(Weight::Heavy, Weight::Light);
     let lightest = lighter.replace_weight(Weight::Double, Weight::Light);
-    let candidates = [
-        cell,
-        lighter,
-        lightest,
-        cell.mirrored(),
-        lightest.mirrored(),
-    ];
-    candidates
-        .iter()
-        .find_map(|candidate| exact_character(*candidate))
-        .unwrap_or(SPACE)
+    let candidates = [cell, lighter, lightest, cell.mirrored(), lightest.mirrored()];
+    candidates.iter().find_map(|candidate| exact_character(*candidate)).unwrap_or(SPACE)
 }
 
 fn exact_character(cell: Arms) -> Option<&'static str> {
@@ -168,9 +143,7 @@ pub struct ArmLine {
 
 impl ArmLine {
     pub fn new(width: usize) -> ArmLine {
-        ArmLine {
-            cells: vec![Arms::default(); width],
-        }
+        ArmLine { cells: vec![Arms::default(); width] }
     }
 
     pub fn add(&mut self, column: usize, arms: Arms) {
@@ -183,11 +156,7 @@ impl ArmLine {
         if to <= from {
             return;
         }
-        let arms = |left: Weight, right: Weight| Arms {
-            left,
-            right,
-            ..Arms::default()
-        };
+        let arms = |left: Weight, right: Weight| Arms { left, right, ..Arms::default() };
         self.add(from, arms(Weight::None, weight));
         for column in from + 1..to {
             self.add(column, Arms::horizontal(weight));
@@ -231,31 +200,18 @@ mod tests {
         line.add_run(0, gap_from, Weight::Light);
         line.add_run(gap_to, last, Weight::Light);
         line.add(gap_from, Arms::vertical(Weight::Light));
-        let up = Arms {
-            up: Weight::Light,
-            ..Arms::default()
-        };
+        let up = Arms { up: Weight::Light, ..Arms::default() };
         line.add(gap_to, up);
         let drawn = line.drawn();
-        let expected = [
-            Box::RULE,
-            Box::RULE,
-            Box::RIGHT_TEE,
-            SPACE,
-            Box::BOTTOM_LEFT,
-            Box::RULE,
-            Box::RULE,
-        ]
-        .concat();
+        let expected =
+            [Box::RULE, Box::RULE, Box::RIGHT_TEE, SPACE, Box::BOTTOM_LEFT, Box::RULE, Box::RULE]
+                .concat();
         assert_eq!(drawn, expected);
     }
 
     #[test]
     fn a_mix_no_character_has_is_drawn_as_the_nearest() {
-        let heavy_tee = Arms {
-            down: Weight::Heavy,
-            ..Arms::horizontal(Weight::Heavy)
-        };
+        let heavy_tee = Arms { down: Weight::Heavy, ..Arms::horizontal(Weight::Heavy) };
         assert_eq!(junction(heavy_tee), Box::TOP_TEE);
         let heavy_over_double =
             Arms::horizontal(Weight::Heavy).with(Arms::vertical(Weight::Double));

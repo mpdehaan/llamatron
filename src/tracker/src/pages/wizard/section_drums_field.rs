@@ -28,20 +28,13 @@ fn shape_name(shape: DrumShape) -> String {
 /// The shape a person picked, by its name, kept on the section at a place.
 fn choose_shape(state: &SharedState, place: usize, edit: &Edit) {
     let Edit::Choice(chosen) = edit else { return };
-    let picked = DRUM_SHAPES
-        .iter()
-        .copied()
-        .find(|shape| shape_name(*shape) == *chosen);
-    state
-        .borrow_mut()
-        .change_section(place, |own| own.drums = picked);
+    let picked = DRUM_SHAPES.iter().copied().find(|shape| shape_name(*shape) == *chosen);
+    state.borrow_mut().change_section(place, |own| own.drums = picked);
 }
 
 /// The section's drums at a place given back to the subgenre.
 fn give_back_shape(state: &SharedState, place: usize) {
-    state
-        .borrow_mut()
-        .change_section(place, |own| own.drums = None);
+    state.borrow_mut().change_section(place, |own| own.drums = None);
 }
 
 /// The Drums field of the section at a place.
@@ -51,15 +44,9 @@ pub(super) fn section_drums_field(
     place: usize,
 ) -> Option<Field> {
     let section = chart.sections.get(place)?;
-    let given = DrumShape::given(
-        section.part,
-        section.bars(),
-        chart.subgenre_draws.pre_chorus_drums,
-    );
-    let values = DRUM_SHAPES
-        .iter()
-        .map(|shape| (shape_name(*shape), shape_name(*shape)))
-        .collect();
+    let given =
+        DrumShape::given(section.part, section.bars(), chart.subgenre_draws.pre_chorus_drums);
+    let values = DRUM_SHAPES.iter().map(|shape| (shape_name(*shape), shape_name(*shape))).collect();
     let changed = state.clone();
     let cleared = state.clone();
     let field = MarkedChoice {

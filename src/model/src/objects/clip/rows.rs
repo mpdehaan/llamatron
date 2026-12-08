@@ -42,47 +42,31 @@ impl ClipField {
     pub fn row<'a>(self) -> Option<Row<ClipSlot, ClipSurroundings<'a>>> {
         let (label, allowed, control) = match self {
             ClipField::Name => (labels::MSG_NAME_LABEL, Allowed::Text, Control::Typed),
-            ClipField::PatternOrder => (
-                labels::MSG_PATTERN_ORDER_LABEL,
-                Allowed::OneOf(pattern_orders),
-                Control::Chosen,
-            ),
-            ClipField::Direction => (
-                labels::MSG_DIRECTION_LABEL,
-                Allowed::OneOf(directions),
-                Control::Chosen,
-            ),
+            ClipField::PatternOrder => {
+                (labels::MSG_PATTERN_ORDER_LABEL, Allowed::OneOf(pattern_orders), Control::Chosen)
+            }
+            ClipField::Direction => {
+                (labels::MSG_DIRECTION_LABEL, Allowed::OneOf(directions), Control::Chosen)
+            }
             ClipField::Repeat => (
                 labels::MSG_REPEAT_LABEL,
                 described_range(ClipField::Repeat.described()),
                 Control::Stepped,
             ),
             ClipField::Loop => (labels::MSG_LOOP_LABEL, Allowed::YesOrNo, Control::Toggle),
-            ClipField::MorphTo => (
-                labels::MSG_MORPH_TO_LABEL,
-                Allowed::OneOf(morph_targets),
-                Control::Picked,
-            ),
-            ClipField::MorphStyle => (
-                labels::MSG_MORPH_DIRECTION_LABEL,
-                Allowed::OneOf(morph_styles),
-                Control::Chosen,
-            ),
-            ClipField::FollowAction => (
-                labels::MSG_FOLLOW_ACTION_LABEL,
-                Allowed::OneOf(follow_actions),
-                Control::Chosen,
-            ),
-            ClipField::Scale => (
-                labels::MSG_SCALE_LABEL,
-                Allowed::OneOf(scales),
-                Control::Picked,
-            ),
-            ClipField::GrabTrack => (
-                labels::MSG_GRAB_TRACK_LABEL,
-                Allowed::OneOf(other_tracks),
-                Control::Picked,
-            ),
+            ClipField::MorphTo => {
+                (labels::MSG_MORPH_TO_LABEL, Allowed::OneOf(morph_targets), Control::Picked)
+            }
+            ClipField::MorphStyle => {
+                (labels::MSG_MORPH_DIRECTION_LABEL, Allowed::OneOf(morph_styles), Control::Chosen)
+            }
+            ClipField::FollowAction => {
+                (labels::MSG_FOLLOW_ACTION_LABEL, Allowed::OneOf(follow_actions), Control::Chosen)
+            }
+            ClipField::Scale => (labels::MSG_SCALE_LABEL, Allowed::OneOf(scales), Control::Picked),
+            ClipField::GrabTrack => {
+                (labels::MSG_GRAB_TRACK_LABEL, Allowed::OneOf(other_tracks), Control::Picked)
+            }
             _ => return None,
         };
         Some(Row {
@@ -140,10 +124,7 @@ fn morph_targets(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<Choice> 
     let kind = first.map_or(TrackKind::Normal, |pattern| pattern.kind());
     let mut names = Vec::new();
     for (name, _) in around.set.items(Section::PATTERNS) {
-        let is_kind = around
-            .set
-            .pattern(name)
-            .is_some_and(|pattern| pattern.kind() == kind);
+        let is_kind = around.set.pattern(name).is_some_and(|pattern| pattern.kind() == kind);
         if is_kind && !own.contains(name) {
             names.push(name.clone());
         }
@@ -153,12 +134,7 @@ fn morph_targets(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<Choice> 
 
 fn scales(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<Choice> {
     let scales = around.set.items(Section::SCALES);
-    plain_choices(
-        &scales
-            .iter()
-            .map(|(name, _)| name.clone())
-            .collect::<Vec<String>>(),
-    )
+    plain_choices(&scales.iter().map(|(name, _)| name.clone()).collect::<Vec<String>>())
 }
 
 /// The song's tracks but the clip's own, in the song's order.
@@ -181,10 +157,7 @@ fn first_pattern(clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Plain {
 /// The first pattern's direction, forward where it names none.
 fn pattern_direction(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Plain {
     let first = clip.pattern_names().into_iter().next().unwrap_or_default();
-    let direction = around
-        .set
-        .pattern(&first)
-        .and_then(|pattern| pattern.direction());
+    let direction = around.set.pattern(&first).and_then(|pattern| pattern.direction());
     Plain::Text(direction.unwrap_or_else(|| Direction::FORWARD.to_string()))
 }
 
@@ -195,8 +168,6 @@ fn default_follow_action(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Pla
 /// The scene's scale, else the song's, else no scale.
 fn scale_above(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Plain {
     let scene = around.song.scenes().get(around.scene);
-    let scale = scene
-        .and_then(|scene| scene.scale_name())
-        .or_else(|| around.song.scale_name());
+    let scale = scene.and_then(|scene| scene.scale_name()).or_else(|| around.song.scale_name());
     Plain::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
 }

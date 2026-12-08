@@ -24,10 +24,7 @@ use crate::widgets::panels::inset_window::cut_line;
 pub(super) fn track_label(name: &str, place: usize) -> String {
     named(
         marks::MSG_SCENE_VIEW_TRACK,
-        &[
-            (fill::NAME, name.into()),
-            (fill::NUMBER, (place + 1).into()),
-        ],
+        &[(fill::NAME, name.into()), (fill::NUMBER, (place + 1).into())],
     )
 }
 
@@ -60,18 +57,14 @@ impl SceneView {
             details.extend(track_lines(track));
             // Scene View cannot add a chain.
             details.retain(|detail| {
-                detail
-                    .target
-                    .as_ref()
-                    .is_none_or(|target| target.kind != ADD_CHAIN)
+                detail.target.as_ref().is_none_or(|target| target.kind != ADD_CHAIN)
             });
             if details.is_empty() {
                 details = or_stock(Vec::new());
             }
             for detail in details {
-                let style = detail
-                    .color()
-                    .map_or_else(|| detail.kind.style().to_string(), text_style);
+                let style =
+                    detail.color().map_or_else(|| detail.kind.style().to_string(), text_style);
                 lines.push(Text::styled(&format!("{SPACE}{}", detail.text), &style));
             }
             lines.push(Text::default());
@@ -87,10 +80,7 @@ impl SceneView {
             shown.push(Text::default());
         }
         let pad = true;
-        shown
-            .iter()
-            .map(|line| cut_line(line, SIDEBAR_COLUMNS, pad))
-            .collect()
+        shown.iter().map(|line| cut_line(line, SIDEBAR_COLUMNS, pad)).collect()
     }
 
     pub(super) fn text_under_cursor(&self, app: &App, notes: &SceneNotes) -> String {
@@ -106,10 +96,7 @@ impl SceneView {
                         (fill::TRACK, notes.names[note.track].as_str().into()),
                         (fill::NUMBER, (note.track + 1).into()),
                         (fill::NOTE, self.note_name(app, note.pitch).as_str().into()),
-                        (
-                            fill::LENGTH,
-                            length_text(note.end - note.start).as_str().into(),
-                        ),
+                        (fill::LENGTH, length_text(note.end - note.start).as_str().into()),
                     ],
                 );
                 if note.marked {
@@ -122,32 +109,18 @@ impl SceneView {
             return found.join(marks::MSG_SCENE_VIEW_NOTE_SEPARATOR);
         }
         let bar_columns = sixteenth(notes.bar).max(1);
-        let (bar, within) = (
-            self.column.div_euclid(bar_columns),
-            self.column.rem_euclid(bar_columns),
-        );
+        let (bar, within) =
+            (self.column.div_euclid(bar_columns), self.column.rem_euclid(bar_columns));
         let beat = within / sixteenth(notes.beat).max(1);
         let place = named(
             marks::MSG_SCENE_VIEW_PLACE,
-            &[
-                (fill::BAR, (bar + 1).into()),
-                (fill::BEAT, (beat + 1).into()),
-            ],
+            &[(fill::BAR, (bar + 1).into()), (fill::BEAT, (beat + 1).into())],
         );
-        named(
-            marks::MSG_SCENE_VIEW_NOTHING_HERE,
-            &[(fill::PLACE, place.as_str().into())],
-        )
+        named(marks::MSG_SCENE_VIEW_NOTHING_HERE, &[(fill::PLACE, place.as_str().into())])
     }
 
     pub(super) fn note_name(&self, app: &App, pitch: i64) -> String {
-        let octave = shown_octave(
-            app.document.setlist(),
-            pitch.div_euclid(HALF_STEPS_PER_OCTAVE),
-        );
-        format!(
-            "{}{octave}",
-            SHARP_NAMES[pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize]
-        )
+        let octave = shown_octave(app.document.setlist(), pitch.div_euclid(HALF_STEPS_PER_OCTAVE));
+        format!("{}{octave}", SHARP_NAMES[pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
     }
 }

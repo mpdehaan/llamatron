@@ -29,9 +29,7 @@ fn every_step_of_a_clip_plays_in_the_clips_scale() {
     let seed = 7;
     let realizer = SongRealizer::new(&setlist, song, Some(seed));
     let grid = realizer.render().expect("the scenario renders");
-    let clip = grid.rows[0]
-        .clip_of(test_names::LEAD)
-        .expect("the first scene's clip");
+    let clip = grid.rows[0].clip_of(test_names::LEAD).expect("the first scene's clip");
     let played: Vec<i64> = clip.sounds.iter().filter_map(midi_of).collect();
     let root = played[0];
     let from_the_root: Vec<i64> = played.iter().map(|midi| midi - root).collect();

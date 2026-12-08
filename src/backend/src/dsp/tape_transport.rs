@@ -19,34 +19,14 @@ pub struct Machine {
     belt_share: f64,
 }
 
-pub static STUDIO_REEL: Machine = Machine {
-    reel: 0.67,
-    roller: 2.43,
-    capstan: 4.85,
-    belt: 1.0,
-    belt_share: 0.0,
-};
-pub static HOME_REEL: Machine = Machine {
-    reel: 0.6,
-    roller: 2.0,
-    capstan: 7.6,
-    belt: 1.0,
-    belt_share: 0.0,
-};
-pub static CASSETTE: Machine = Machine {
-    reel: 0.5,
-    roller: 1.5,
-    capstan: 6.3,
-    belt: 0.9,
-    belt_share: 0.1,
-};
-pub static PORTABLE: Machine = Machine {
-    reel: 0.45,
-    roller: 1.9,
-    capstan: 7.6,
-    belt: 1.1,
-    belt_share: 0.4,
-};
+pub static STUDIO_REEL: Machine =
+    Machine { reel: 0.67, roller: 2.43, capstan: 4.85, belt: 1.0, belt_share: 0.0 };
+pub static HOME_REEL: Machine =
+    Machine { reel: 0.6, roller: 2.0, capstan: 7.6, belt: 1.0, belt_share: 0.0 };
+pub static CASSETTE: Machine =
+    Machine { reel: 0.5, roller: 1.5, capstan: 6.3, belt: 0.9, belt_share: 0.1 };
+pub static PORTABLE: Machine =
+    Machine { reel: 0.45, roller: 1.9, capstan: 7.6, belt: 1.1, belt_share: 0.4 };
 
 /// The most the pitch moves, as a share of it.
 const MOST_WOW: f64 = 0.03;
@@ -210,10 +190,7 @@ impl Transports {
 
     #[inline]
     pub fn process_sides(&mut self, input: Sides) -> Sides {
-        Sides {
-            left: self.left.process(input.left),
-            right: self.right.process(input.right),
-        }
+        Sides { left: self.left.process(input.left), right: self.right.process(input.right) }
     }
 }
 
@@ -266,24 +243,14 @@ impl Transport {
     fn seed(&mut self, seed: u64) {
         self.random = Random::new(seed);
         self.scrape.random = Random::new(seed + SCRAPE_SEED);
-        let wheels = [
-            &mut self.reel,
-            &mut self.roller,
-            &mut self.belt,
-            &mut self.capstan,
-        ];
+        let wheels = [&mut self.reel, &mut self.roller, &mut self.belt, &mut self.capstan];
         for wheel in wheels {
             wheel.turn = self.random.uniform();
         }
     }
 
     fn lead_wheels(&mut self, lead: f64) {
-        let wheels = [
-            &mut self.reel,
-            &mut self.roller,
-            &mut self.belt,
-            &mut self.capstan,
-        ];
+        let wheels = [&mut self.reel, &mut self.roller, &mut self.belt, &mut self.capstan];
         for wheel in wheels {
             wheel.lead = lead;
         }

@@ -191,10 +191,9 @@ fn unescaped(text: &str) -> String {
                     .ok()
                     .and_then(char::from_u32)
             }
-            number if number.starts_with(DECIMAL_REFERENCE) => number[DECIMAL_REFERENCE.len()..]
-                .parse()
-                .ok()
-                .and_then(char::from_u32),
+            number if number.starts_with(DECIMAL_REFERENCE) => {
+                number[DECIMAL_REFERENCE.len()..].parse().ok().and_then(char::from_u32)
+            }
             _ => None,
         };
         match character {
@@ -213,10 +212,7 @@ pub struct NotXml(pub String);
 
 /// The root element of a document, its declaration, comments and processing instructions passed over, as ElementTree reads.
 pub fn parse(text: &str) -> Result<Element, NotXml> {
-    let mut reader = Reader {
-        text: text.replace("\r\n", "\n"),
-        place: 0,
-    };
+    let mut reader = Reader { text: text.replace("\r\n", "\n"), place: 0 };
     reader.skip_prolog();
     let mut root = reader.element()?;
     root.tail = None;
@@ -240,13 +236,9 @@ impl Reader {
             let skipped = self.rest().len() - trimmed.len();
             self.place += skipped;
             let end = if self.rest().starts_with(INSTRUCTION_START) {
-                self.rest()
-                    .find(INSTRUCTION_END)
-                    .map(|end| end + INSTRUCTION_END.len())
+                self.rest().find(INSTRUCTION_END).map(|end| end + INSTRUCTION_END.len())
             } else if self.rest().starts_with(COMMENT_START) {
-                self.rest()
-                    .find(COMMENT_END)
-                    .map(|end| end + COMMENT_END.len())
+                self.rest().find(COMMENT_END).map(|end| end + COMMENT_END.len())
             } else if self.rest().starts_with(DECLARATION_START) {
                 self.rest().find(TAG_CLOSING).map(|end| end + 1)
             } else {

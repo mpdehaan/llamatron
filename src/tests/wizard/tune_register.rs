@@ -22,13 +22,7 @@ const PEAK_HIGHEST: i64 = 76;
 fn peak_midi(chart: &Chart) -> i64 {
     let frame = chart.frame;
     let pitches = Pitches::of(frame.key, frame.shape());
-    let peak = chart
-        .main_idea
-        .notes
-        .iter()
-        .map(|note| note.step)
-        .max()
-        .unwrap_or(0);
+    let peak = chart.main_idea.notes.iter().map(|note| note.step).max().unwrap_or(0);
     pitches.midi_of(peak)
 }
 
@@ -38,16 +32,10 @@ fn the_tune_sounds_in_a_singers_register() {
         for seed in SEEDS {
             let choices = Choices::new(subgenre, seed);
             let peak = peak_midi(&Chart::write(&choices));
-            assert!(
-                peak <= PEAK_HIGHEST,
-                "{}, seed {seed}: peak {peak}",
-                subgenre.name
-            );
+            assert!(peak <= PEAK_HIGHEST, "{}, seed {seed}: peak {peak}", subgenre.name);
             let empty = Setlist::empty().expect("an empty set");
             let set = make_song(&empty, &choices, SONG).expect("the made song");
-            let tune = set
-                .song(SONG)
-                .and_then(|song| song.track(MSG_WIZARD_TUNE_TRACK));
+            let tune = set.song(SONG).and_then(|song| song.track(MSG_WIZARD_TUNE_TRACK));
             let transpose = tune.and_then(Track::own_transpose);
             assert_eq!(transpose, None, "{}, seed {seed}", subgenre.name);
         }

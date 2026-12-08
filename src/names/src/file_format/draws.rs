@@ -79,9 +79,8 @@ pub static ARITHMETIC_OPERATORS: &[&str] = &["+", "-", "%", "*", "/"];
 
 pub static DIVIDING_OPERATORS: &[&str] = &["%", "/"];
 
-pub static OPERATORS: &[&str] = &[
-    "<", "<=", "=", ">=", ">", "odd", "even", "!=", "+", "-", "%", "*", "/",
-];
+pub static OPERATORS: &[&str] =
+    &["<", "<=", "=", ">=", ">", "odd", "even", "!=", "+", "-", "%", "*", "/"];
 
 pub static RESULT_COMPARISONS: &[&str] = &["<=", "<", "=", ">", ">=", "!="];
 
@@ -133,24 +132,9 @@ impl StepStatement {
 pub static STATEMENT_PARTS: &[&str] = &["register", "operator", "value", "comparison", "against"];
 
 pub static STATEMENT_ROWS: &[(&str, &[&str])] = &[
-    (
-        "stop",
-        &["stop_c1", "stop_c2", "stop_c3", "stop_c4", "stop_c5"],
-    ),
-    (
-        "restart",
-        &[
-            "restart_c1",
-            "restart_c2",
-            "restart_c3",
-            "restart_c4",
-            "restart_c5",
-        ],
-    ),
-    (
-        "mute",
-        &["mute_c1", "mute_c2", "mute_c3", "mute_c4", "mute_c5"],
-    ),
+    ("stop", &["stop_c1", "stop_c2", "stop_c3", "stop_c4", "stop_c5"]),
+    ("restart", &["restart_c1", "restart_c2", "restart_c3", "restart_c4", "restart_c5"]),
+    ("mute", &["mute_c1", "mute_c2", "mute_c3", "mute_c4", "mute_c5"]),
 ];
 
 pub static STATEMENT_OF_ROW: &[(&str, &[&str])] = &[

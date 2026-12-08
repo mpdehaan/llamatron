@@ -25,10 +25,7 @@ const SHUT: f64 = 0.23;
 
 /// A strike at the high rate.
 pub(super) fn faster(strike: &Strike) -> Strike {
-    Strike {
-        rate: strike.rate * FASTER,
-        ..*strike
-    }
+    Strike { rate: strike.rate * FASTER, ..*strike }
 }
 
 /// A hit brought down from the high rate.

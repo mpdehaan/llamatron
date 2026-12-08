@@ -23,14 +23,9 @@ impl Legend<'_> {
         let mut lines = Vec::new();
         let mut line = Text::plain(SPACE);
         for item in self.keys {
-            let label = named(
-                legends::MSG_LEGEND_LABEL,
-                &[(fill::LABEL, item.label.as_str().into())],
-            );
-            let what = named(
-                legends::MSG_LEGEND_WHAT,
-                &[(fill::WHAT, item.what.as_str().into())],
-            );
+            let label =
+                named(legends::MSG_LEGEND_LABEL, &[(fill::LABEL, item.label.as_str().into())]);
+            let what = named(legends::MSG_LEGEND_WHAT, &[(fill::WHAT, item.what.as_str().into())]);
             let size = cell_width(&label) + cell_width(&what);
             if line.cell_len() + size > width && line.cell_len() > SPACE.len() {
                 lines.push(line);
@@ -46,10 +41,7 @@ impl Legend<'_> {
 
 impl Widget for Legend<'_> {
     fn measure(&self, width: usize) -> Size {
-        Size {
-            width,
-            height: self.lines(width).len(),
-        }
+        Size { width, height: self.lines(width).len() }
     }
 
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {

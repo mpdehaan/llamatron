@@ -36,10 +36,7 @@ fn more_arena_rock_choruses_start_at_home_than_the_weights_alone_give() {
     let mut at_home = 0;
     for seed in SEEDS {
         let chart = Chart::write(&Choices::new(subgenre, seed));
-        let Some(chorus) = chart
-            .sections
-            .iter()
-            .find(|section| section.part == Part::Chorus)
+        let Some(chorus) = chart.sections.iter().find(|section| section.part == Part::Chorus)
         else {
             continue;
         };

@@ -37,12 +37,7 @@ impl Document {
 
     pub fn copy_scene(&mut self, index: usize) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        let taken: Vec<String> = self
-            .song()
-            .scenes()
-            .iter()
-            .filter_map(Scene::name)
-            .collect();
+        let taken: Vec<String> = self.song().scenes().iter().filter_map(Scene::name).collect();
         let name = self
             .song()
             .scenes()

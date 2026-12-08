@@ -262,11 +262,7 @@ impl SubgenreDraws {
         SubgenreDraws {
             kind: drawn_kind(choices, draws),
             pre_chorus_drums: PreChorusDrums::drawn(draws),
-            key_change: if rises {
-                KeyChanges::Rises
-            } else {
-                KeyChanges::Kept
-            },
+            key_change: if rises { KeyChanges::Rises } else { KeyChanges::Kept },
         }
     }
 }
@@ -519,11 +515,7 @@ impl Chart {
 
     /// Whether a section is the song's last chorus, where the chorus returns: the chorus the song dresses.
     pub fn is_last_chorus(&self, section: &Section) -> bool {
-        let choruses = self
-            .sections
-            .iter()
-            .filter(|each| each.part == Part::Chorus)
-            .count() as i64;
+        let choruses = self.sections.iter().filter(|each| each.part == Part::Chorus).count() as i64;
         section.part == Part::Chorus && choruses > 1 && section.number == choruses
     }
 
@@ -538,10 +530,7 @@ impl Chart {
     /// last chorus.
     pub fn subgenre_double(&self, place: usize) -> Option<LeadDouble> {
         let member = self.band.get(place)?;
-        let last = self
-            .sections
-            .iter()
-            .find(|section| self.is_last_chorus(section))?;
+        let last = self.sections.iter().find(|section| self.is_last_chorus(section))?;
         Some(self.fitting_double(member, last))
     }
 
@@ -554,10 +543,7 @@ impl Chart {
     /// its riff to.
     pub fn riff_of(&self, place: usize) -> Option<&Riff> {
         let style = self.subgenre.riff?;
-        let carrier = self
-            .band
-            .iter()
-            .position(|member| member.style.job == style.job)?;
+        let carrier = self.band.iter().position(|member| member.style.job == style.job)?;
         (carrier == place).then_some(self.riff.as_ref()?)
     }
 
@@ -619,17 +605,10 @@ fn nearest_family(scale: ScaleType) -> KeyScale {
 /// A person's own form, else one of the subgenre's drawn by its share and shortened where a verse returns at half
 /// length; with the changes each returning verse takes.
 fn form_of(choices: &Choices, kind: SongKind, scale: KeyScale, draws: &Draws) -> SongSections {
-    let solo = SoloSetting {
-        style: choices.subgenre.solo,
-        grid: Drummer::of(choices).grid,
-        scale,
-    };
+    let solo = SoloSetting { style: choices.subgenre.solo, grid: Drummer::of(choices).grid, scale };
     if let Some(own) = &choices.form {
         let returns = VerseReturns::drawn(own, VerseLength::Kept, draws);
-        return SongSections {
-            sections: own.clone(),
-            plan: SectionPlan { returns, solo },
-        };
+        return SongSections { sections: own.clone(), plan: SectionPlan { returns, solo } };
     }
     let drawn = choices.subgenre.forms.draw(&mut draws.from(Source::Form));
     let (sections, length) = if kind.has_refrain() {
@@ -640,10 +619,7 @@ fn form_of(choices: &Choices, kind: SongKind, scale: KeyScale, draws: &Draws) ->
     };
     let sections: Vec<OwnSection> = sections.into_iter().map(OwnSection::of).collect();
     let returns = VerseReturns::drawn(&sections, length, draws);
-    SongSections {
-        sections: returns.shortened(sections),
-        plan: SectionPlan { returns, solo },
-    }
+    SongSections { sections: returns.shortened(sections), plan: SectionPlan { returns, solo } }
 }
 
 /// A song's form, and how its sections are written beyond their tunes.
@@ -660,9 +636,7 @@ fn energies_of(choices: &Choices, form: &[OwnSection]) -> Vec<i64> {
         form: &sections,
         levels: &subgenre.energy,
         arc: choices.arc.unwrap_or_else(|| subgenre.usual_arc()),
-        contrast: choices
-            .contrast
-            .unwrap_or(choices.contrast_strengths().energy_contrast()),
+        contrast: choices.contrast.unwrap_or(choices.contrast_strengths().energy_contrast()),
     };
     plan.energies()
         .into_iter()
@@ -679,21 +653,9 @@ fn placement_of(
     written: &MainIdea,
     draws: &Draws,
 ) -> Placement {
-    let shape = choices
-        .scale
-        .map_or(drawn_scale.shape(), |chosen| chosen.shape());
-    let peak = written
-        .notes
-        .iter()
-        .map(|note| note.step)
-        .max()
-        .unwrap_or(0);
-    let search = PeakSearch {
-        subgenre: choices.subgenre,
-        chosen: choices.key,
-        peak,
-        shape,
-    };
+    let shape = choices.scale.map_or(drawn_scale.shape(), |chosen| chosen.shape());
+    let peak = written.notes.iter().map(|note| note.step).max().unwrap_or(0);
+    let search = PeakSearch { subgenre: choices.subgenre, chosen: choices.key, peak, shape };
     place_peak(&search, &mut draws.from(Source::Key))
 }
 
@@ -707,18 +669,16 @@ fn loops_of(
     own: &OwnChords,
 ) -> Loops {
     let drawn = LoopDraw::for_kind(kind);
-    let verse = harmony.verse.draw_by_fit(
-        |chords| drawn.fit(verse_fit, chords),
-        &mut draws.from(Source::VerseLoop),
-    );
+    let verse = harmony
+        .verse
+        .draw_by_fit(|chords| drawn.fit(verse_fit, chords), &mut draws.from(Source::VerseLoop));
     let pre_chorus = harmony.pre_chorus.draw_by_fit(
         |chords| drawn.fit(pre_chorus_fit, chords),
         &mut draws.from(Source::PreChorusLoop),
     );
-    let chorus = harmony.chorus.draw_by_fit(
-        |chords| drawn.fit(chorus_fit, chords),
-        &mut draws.from(Source::ChorusLoop),
-    );
+    let chorus = harmony
+        .chorus
+        .draw_by_fit(|chords| drawn.fit(chorus_fit, chords), &mut draws.from(Source::ChorusLoop));
     let bridge = harmony.bridge.draw(&mut draws.from(Source::BridgeLoop));
     Loops {
         verse: verse.to_vec(),
@@ -734,9 +694,8 @@ fn loops_of(
 fn tempo_of(choices: &Choices, draws: &Draws) -> i64 {
     let band = &choices.subgenre.tempo;
     choices.tempo.unwrap_or_else(|| {
-        let drawn = draws
-            .from(Source::Tempo)
-            .randint(i128::from(band.slowest), i128::from(band.fastest));
+        let drawn =
+            draws.from(Source::Tempo).randint(i128::from(band.slowest), i128::from(band.fastest));
         drawn as i64
     })
 }
@@ -754,20 +713,12 @@ fn band_of(choices: &Choices) -> Vec<BandMember> {
 
 /// Notes moved by a number of scale steps.
 fn moved(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
-    notes
-        .iter()
-        .map(|note| TuneNote {
-            step: note.step + steps,
-            ..*note
-        })
-        .collect()
+    notes.iter().map(|note| TuneNote { step: note.step + steps, ..*note }).collect()
 }
 
 /// The main idea as written, moved by the steps that place its peak.
 fn placed_main_idea(written: &MainIdea, steps: i64) -> MainIdea {
-    MainIdea {
-        notes: moved(&written.notes, steps),
-    }
+    MainIdea { notes: moved(&written.notes, steps) }
 }
 
 /// The song's sections: the form's, each with its chords, tune and Energy, the tunes placed for the main idea's peak.
@@ -778,11 +729,7 @@ fn song_sections(
     placement: Placement,
 ) -> Vec<Section> {
     let mut sections = sections_of(song.form, loops, context);
-    place_sections(
-        &mut sections,
-        &energies_of(song.choices, song.form),
-        placement.steps(),
-    );
+    place_sections(&mut sections, &energies_of(song.choices, song.form), placement.steps());
     sections
 }
 
@@ -811,9 +758,7 @@ fn raised_key_of(choices: &Choices, key: &'static str, draws: &Draws) -> Option<
 /// The main idea: the chorus tune's hook where the song has one, else chosen over the chorus's first two chords.
 fn main_idea_of(chorus: Option<&ChorusTune>, loops: &Loops, draws: &Draws) -> MainIdea {
     match chorus {
-        Some(tune) => MainIdea {
-            notes: tune.hook.clone(),
-        },
+        Some(tune) => MainIdea { notes: tune.hook.clone() },
         None => choose_main_idea(&loops.chorus[..MAIN_IDEA_BARS], draws),
     }
 }
@@ -862,10 +807,7 @@ fn cut_at(notes: &[TuneNote], end: usize) -> Vec<TuneNote> {
     notes
         .iter()
         .filter(|note| note.start < end)
-        .map(|note| TuneNote {
-            length: note.length.min(end - note.start),
-            ..*note
-        })
+        .map(|note| TuneNote { length: note.length.min(end - note.start), ..*note })
         .collect()
 }
 

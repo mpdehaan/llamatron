@@ -39,10 +39,7 @@ pub(super) fn karplus_drum(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         let opening = KARPLUS_FIXED_OPENING + KARPLUS_VELOCITY_OPENING * strike.hardness;
         let cutoff = (KARPLUS_DARKEST_HERTZ + KARPLUS_COLOR_HERTZ * strike.color * opening)
             .min(rate * HIGHEST_SHARE);
-        dsp::filtered(
-            &mut [Biquad::low_pass(cutoff, BUTTERWORTH_Q, rate)],
-            &mut line,
-        );
+        dsp::filtered(&mut [Biquad::low_pass(cutoff, BUTTERWORTH_Q, rate)], &mut line);
     }
     let loss = DECIBEL_BASE.powf(KARPLUS_LOSS_DECADES * period as f64 / (decay * rate));
     let blend = 1.0 - strike.shape * KARPLUS_MOST_FLIPPING;

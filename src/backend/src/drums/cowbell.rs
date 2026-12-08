@@ -61,10 +61,7 @@ pub(super) fn cowbell(strike: &Strike) -> Vec<f64> {
     }
     let low_pass = (COWBELL_LOW_PASS_HERTZ - COWBELL_COLOR_LOWERING * strike.color)
         .max(COWBELL_LOWEST_LOW_PASS);
-    dsp::filtered(
-        &mut [Biquad::low_pass(low_pass, BUTTERWORTH_Q, rate)],
-        &mut squares,
-    );
+    dsp::filtered(&mut [Biquad::low_pass(low_pass, BUTTERWORTH_Q, rate)], &mut squares);
     for sample in squares.iter_mut() {
         *sample *= COWBELL_FIXED_LEVEL + COWBELL_VELOCITY_LEVEL * strike.hardness;
     }

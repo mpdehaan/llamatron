@@ -40,11 +40,7 @@ struct KitView<'a> {
 }
 
 fn block(hit: KitHit) -> &'static str {
-    let blocks = [
-        marks::MSG_SOFT_HIT,
-        marks::MSG_MEDIUM_HIT,
-        marks::MSG_HARD_HIT,
-    ];
+    let blocks = [marks::MSG_SOFT_HIT, marks::MSG_MEDIUM_HIT, marks::MSG_HARD_HIT];
     let place = (hit.velocity * BLOCKS / (MAX_VELOCITY + 1)).clamp(0, BLOCKS - 1);
     blocks[place as usize]
 }
@@ -90,10 +86,7 @@ impl PatternEditor {
         for row in self.kit_rows(app) {
             widest = widest.max(cell_width(&row.name));
         }
-        GridWidths {
-            label: (widest + LABEL_MARGIN).min(MAX_LABEL_WIDTH),
-            cell: HIT_CELL_WIDTH,
-        }
+        GridWidths { label: (widest + LABEL_MARGIN).min(MAX_LABEL_WIDTH), cell: HIT_CELL_WIDTH }
     }
 
     /// The row of the voice under the cursor, whose cell there says its hit's velocity in place of a block.
@@ -114,11 +107,7 @@ impl PatternEditor {
 
     fn lane_row(&self, lane: Lane, hits: &[Option<KitHit>], steps: StepSpan<'_>) -> RowLines {
         let has_cursor = self.kit.part == Part::Lanes && self.kit.lane == lane;
-        let kind = if has_cursor {
-            LabelKind::Cursor
-        } else {
-            LabelKind::Plain
-        };
+        let kind = if has_cursor { LabelKind::Cursor } else { LabelKind::Plain };
         let mut cells = Vec::new();
         let mut blocked = Vec::new();
         for step in steps.first..steps.last {
@@ -139,11 +128,8 @@ impl PatternEditor {
     fn kit_grid_parts(&self, app: &App, pattern: &Pattern, view: KitView<'_>) -> Vec<GridPart> {
         let KitView { steps, height } = view;
         let voices = self.kit_rows(app);
-        let mut parts = vec![
-            rule(RuleKind::Top, steps),
-            GridPart::StepNumbers,
-            rule(RuleKind::Heading, steps),
-        ];
+        let mut parts =
+            vec![rule(RuleKind::Top, steps), GridPart::StepNumbers, rule(RuleKind::Heading, steps)];
         for line in self.voices_window(app, height).visible_items() {
             let place = voice_line(line, voices.len());
             let voice = &voices[place];
@@ -196,11 +182,7 @@ impl PatternEditor {
         let Some(hit) = self.hit(app) else {
             return named(messages::MSG_DESCRIBE_NO_HIT, &place);
         };
-        let accent = if hit.accent {
-            messages::MSG_DESCRIBE_HIT_ACCENT
-        } else {
-            ""
-        };
+        let accent = if hit.accent { messages::MSG_DESCRIBE_HIT_ACCENT } else { "" };
         let chance = hit.chance.map_or(String::new(), |chance| {
             let percent = shown::percent(chance);
             let words = [(fill::CHANCE, percent.as_str().into())];
@@ -227,11 +209,7 @@ impl PatternEditor {
         let count = pattern.step_count() as usize;
         let (first, last) = self.window_of_steps(count, widths.steps_across(size.width));
         let beats = self.beats(app, pattern);
-        let steps = StepSpan {
-            first,
-            last,
-            beats: &beats,
-        };
+        let steps = StepSpan { first, last, beats: &beats };
         let height = size.height;
         let grid = StepGrid {
             parts: self.kit_grid_parts(app, pattern, KitView { steps, height }),
@@ -241,17 +219,12 @@ impl PatternEditor {
             sounding: sounding_step(app, &self.name),
             widths,
         };
-        let places = [
-            self.steps_shown_text(count, first, last),
-            self.voices_shown_text(app, height),
-        ];
+        let places =
+            [self.steps_shown_text(count, first, last), self.voices_shown_text(app, height)];
         let mut lines = vec![self.kit_header(app, pattern, (&places, size.width))];
         let above = lines.len();
         let mut map = Map::default();
         lines.extend(grid.draw(size.width, &mut map));
-        Drawn {
-            lines,
-            map: map.below(above),
-        }
+        Drawn { lines, map: map.below(above) }
     }
 }

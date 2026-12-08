@@ -40,32 +40,16 @@ struct Resonance {
 /// steep fall above about 6 kHz, which keeps an overdriven amplifier's harmonics from fizzing.
 const HORN_LOW_CUT_HERTZ: f64 = 500.0;
 const HORN_RESONANCES: [Resonance; 3] = [
-    Resonance {
-        hertz: 1_200.0,
-        quality: 2.0,
-        decibels: 4.0,
-    },
-    Resonance {
-        hertz: 2_400.0,
-        quality: 2.5,
-        decibels: 3.0,
-    },
-    Resonance {
-        hertz: 3_600.0,
-        quality: 3.0,
-        decibels: 2.0,
-    },
+    Resonance { hertz: 1_200.0, quality: 2.0, decibels: 4.0 },
+    Resonance { hertz: 2_400.0, quality: 2.5, decibels: 3.0 },
+    Resonance { hertz: 3_600.0, quality: 3.0, decibels: 2.0 },
 ];
 const HORN_TOP_HERTZ: f64 = 6_000.0;
 /// The Qs of a fourth-order Butterworth low pass, the horn's steep top.
 const HORN_TOP_QUALITIES: [f64; 2] = [0.541_196_1, 1.306_563];
 /// The woofer's own top, and the cabinet's box resonance under it.
 const WOOFER_TOP_HERTZ: f64 = 1_000.0;
-const BOX_RESONANCE: Resonance = Resonance {
-    hertz: 100.0,
-    quality: 1.5,
-    decibels: 2.5,
-};
+const BOX_RESONANCE: Resonance = Resonance { hertz: 100.0, quality: 1.5, decibels: 2.5 };
 const SECONDS_A_MINUTE: f64 = 60.0;
 
 /// A rotor's speeds and inertia.
@@ -192,18 +176,10 @@ struct Aim {
     away_hertz: f64,
     brightness_power: i32,
 }
-const HORN_AIM: Aim = Aim {
-    away_level: 0.4,
-    level_power: 2,
-    away_hertz: 2_500.0,
-    brightness_power: 4,
-};
-const DRUM_AIM: Aim = Aim {
-    away_level: 0.55,
-    level_power: 1,
-    away_hertz: 400.0,
-    brightness_power: 1,
-};
+const HORN_AIM: Aim =
+    Aim { away_level: 0.4, level_power: 2, away_hertz: 2_500.0, brightness_power: 4 };
+const DRUM_AIM: Aim =
+    Aim { away_level: 0.55, level_power: 1, away_hertz: 400.0, brightness_power: 1 };
 /// The share of the horn's sound that leaks from its driver straight out, turned with nothing, about 20 dB down, which
 /// keeps something steady in the image while the horn faces away.
 const HORN_LEAK: f64 = 0.1;
@@ -349,10 +325,7 @@ impl Split {
 
     #[inline]
     fn process(&mut self, input: f64) -> Bands {
-        let mut bands = Bands {
-            low: input,
-            high: input,
-        };
+        let mut bands = Bands { low: input, high: input };
         for (low, high) in self.low.iter_mut().zip(self.high.iter_mut()) {
             bands.low = low.process(bands.low);
             bands.high = high.process(bands.high);
@@ -575,10 +548,7 @@ impl Cabinet {
             self.lines[index].push(fed[index] * self.feeds[index] + back);
         }
         // Two lines a side, each of the feed's power, halved in power to stay at it.
-        Sides {
-            left: (first - third) * FRAC_1_SQRT_2,
-            right: (second - fourth) * FRAC_1_SQRT_2,
-        }
+        Sides { left: (first - third) * FRAC_1_SQRT_2, right: (second - fourth) * FRAC_1_SQRT_2 }
     }
 }
 
@@ -605,10 +575,8 @@ impl Rotary {
         let mut horn = Rotor::new(&HORN, &HORN_AIM, microphones, rate);
         // The drum's microphones stand narrower than the horn's, as engineers place them, so that the bass stays near
         // the middle while the treble spreads.
-        let drum_microphones = Microphones {
-            angle: microphones.angle * DRUM_WIDTH_SHARE,
-            ..microphones
-        };
+        let drum_microphones =
+            Microphones { angle: microphones.angle * DRUM_WIDTH_SHARE, ..microphones };
         let mut drum = Rotor::new(&DRUM, &DRUM_AIM, drum_microphones, rate);
         horn.time_scale = time_scale;
         drum.time_scale = time_scale;
@@ -794,11 +762,7 @@ impl Amplifier {
         let second = self.stage(second);
         let out = self.halfband.down(first, second);
         let load = out.abs().min(1.0);
-        let share = if load > self.sag {
-            self.sag_rise_share
-        } else {
-            self.sag_fall_share
-        };
+        let share = if load > self.sag { self.sag_rise_share } else { self.sag_fall_share };
         self.sag += (load - self.sag) * share;
         self.headroom = 1.0 - SAG_DEPTH * self.sag;
         let corner_share = self.transformer_share * (1.0 + TRANSFORMER_RISE * self.sag);
@@ -1083,8 +1047,7 @@ impl Hearing {
 
     fn work_out(&mut self, scene: &Scene) {
         let angle = self.angle.value();
-        self.direct
-            .head_for(scene.delay_to(angle), scene.level_at(angle));
+        self.direct.head_for(scene.delay_to(angle), scene.level_at(angle));
         self.brightness = scene.brightness_at(angle);
         let spread = (angle.abs() / WIDEST).min(1.0);
         for (index, path) in self.reflected.iter_mut().enumerate() {
@@ -1218,10 +1181,7 @@ mod tests {
         let half = 0.5;
         for place in 0..seconds * SECOND {
             let sample = sine(TONE_HERTZ, half, place);
-            let sides = Sides {
-                left: sample,
-                right: sample,
-            };
+            let sides = Sides { left: sample, right: sample };
             let out = rotary.process(sides);
             left.push(out.left as f32);
             right.push(out.right as f32);
@@ -1233,10 +1193,8 @@ mod tests {
     fn a_stopped_cabinet_is_still_from_the_start() {
         let mut rotary = rotary(&[(names::SPEED, names::STOP.into())]);
         let (left, _) = played(&mut rotary, 1);
-        let (early, late) = (
-            &left[TENTH_SECOND..TENTH_SECOND + TENTH_SECOND],
-            &left[SECOND - TENTH_SECOND..],
-        );
+        let (early, late) =
+            (&left[TENTH_SECOND..TENTH_SECOND + TENTH_SECOND], &left[SECOND - TENTH_SECOND..]);
         let moved = decibels(rms(early) / rms(late));
         let still = 0.05;
         assert!(moved.abs() < still, "{moved}");
@@ -1314,17 +1272,11 @@ mod tests {
         let left: Vec<f32> = (0..seconds * SECOND)
             .map(|place| sine(hertz, half, place))
             .map(|sample| {
-                let sides = Sides {
-                    left: sample,
-                    right: sample,
-                };
+                let sides = Sides { left: sample, right: sample };
                 rotary.process(sides).left as f32
             })
             .collect();
-        left[TENTH_SECOND..]
-            .chunks_exact(piece)
-            .map(|chunk| decibels(rms(chunk)))
-            .collect()
+        left[TENTH_SECOND..].chunks_exact(piece).map(|chunk| decibels(rms(chunk))).collect()
     }
 
     /// Levels' average power, as a level in decibels.
@@ -1343,16 +1295,12 @@ mod tests {
         let further = 6.0;
         let swing = |hertz: f64| {
             let levels = levels_of_tone(hertz, Heard::HornBeam);
-            let (least, most) = levels
-                .iter()
-                .fold((f64::MAX, f64::MIN), |(l, m), v| (l.min(*v), m.max(*v)));
+            let (least, most) =
+                levels.iter().fold((f64::MAX, f64::MIN), |(l, m), v| (l.min(*v), m.max(*v)));
             most - least
         };
         let (low_swing, high_swing) = (swing(low), swing(high));
-        assert!(
-            high_swing > low_swing + further,
-            "{high_swing:.1} dB against {low_swing:.1} dB"
-        );
+        assert!(high_swing > low_swing + further, "{high_swing:.1} dB against {low_swing:.1} dB");
     }
 
     /// How far apart a held tone's two sides are at full Width, in decibels, on average over two seconds of turning.
@@ -1363,10 +1311,7 @@ mod tests {
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for place in 0..2 * SECOND {
             let sample = sine(hertz, half, place);
-            let out = rotary.process(Sides {
-                left: sample,
-                right: sample,
-            });
+            let out = rotary.process(Sides { left: sample, right: sample });
             left.push(out.left as f32);
             right.push(out.right as f32);
         }
@@ -1383,14 +1328,9 @@ mod tests {
     #[test]
     fn the_bass_stays_near_the_middle_at_full_width() {
         let (bass, treble) = (300.0, 3_000.0);
-        let (bass_apart, treble_apart) = (
-            sides_apart_at_full_width(bass),
-            sides_apart_at_full_width(treble),
-        );
-        assert!(
-            bass_apart < treble_apart / 2.0,
-            "{bass_apart:.1} dB against {treble_apart:.1} dB"
-        );
+        let (bass_apart, treble_apart) =
+            (sides_apart_at_full_width(bass), sides_apart_at_full_width(treble));
+        assert!(bass_apart < treble_apart / 2.0, "{bass_apart:.1} dB against {treble_apart:.1} dB");
     }
 
     /// The drum mostly throbs: its mouth is too large for bass to bend much, so at the fast speed it bends a note by
@@ -1430,22 +1370,14 @@ mod tests {
             let together = levels_of_tone(hertz, Heard::Both);
             let horn = levels_of_tone(hertz, Heard::HornAlone);
             let drum = levels_of_tone(hertz, Heard::DrumAlone);
-            let apart: Vec<f64> = horn
-                .iter()
-                .zip(&drum)
-                .map(|(one, other)| power_sum(*one, *other))
-                .collect();
+            let apart: Vec<f64> =
+                horn.iter().zip(&drum).map(|(one, other)| power_sum(*one, *other)).collect();
             let fall = average_power(&apart) - average_power(&together);
-            assert!(
-                fall < average_reach,
-                "{hertz} Hz falls {fall:.1} dB on average"
-            );
-            let deep_share = together
-                .iter()
-                .zip(&apart)
-                .filter(|(both, alone)| **alone - **both > deep)
-                .count() as f64
-                / together.len() as f64;
+            assert!(fall < average_reach, "{hertz} Hz falls {fall:.1} dB on average");
+            let deep_share =
+                together.iter().zip(&apart).filter(|(both, alone)| **alone - **both > deep).count()
+                    as f64
+                    / together.len() as f64;
             assert!(
                 deep_share <= longest_share,
                 "{hertz} Hz cancelled {deep_share:.2} of the time"
@@ -1460,10 +1392,7 @@ mod tests {
         let left: Vec<f32> = (0..SECOND)
             .map(|place| {
                 let sample = sine(hertz, half, place);
-                let sides = Sides {
-                    left: sample,
-                    right: sample,
-                };
+                let sides = Sides { left: sample, right: sample };
                 rotary.process(sides).left as f32
             })
             .collect();
@@ -1473,9 +1402,7 @@ mod tests {
     /// Two seconds of a sound through the amplifier at a Drive.
     fn amplified(drive: f64, sound: impl Fn(usize) -> f64) -> Vec<f32> {
         let mut amplifier = Amplifier::new(drive, RATE);
-        (0..2 * SECOND)
-            .map(|place| amplifier.process(sound(place)) as f32)
-            .collect()
+        (0..2 * SECOND).map(|place| amplifier.process(sound(place)) as f32).collect()
     }
 
     /// The amplifier's curves run at twice the rate, so that a high note pushed hard folds back far less: a 5 kHz tone
@@ -1532,10 +1459,7 @@ mod tests {
         let recovered = level_of(moment, loud);
         let (dip, near) = (0.5, 0.3);
         assert!(sagged < onset - dip, "{sagged:.2} dB against {onset:.2} dB");
-        assert!(
-            (recovered - onset).abs() < near,
-            "{recovered:.2} dB against {onset:.2} dB"
-        );
+        assert!((recovered - onset).abs() < near, "{recovered:.2} dB against {onset:.2} dB");
     }
 
     /// How loud a held tone comes out of the cabinet's diffuse box alone, on its left side, settled, in decibels
@@ -1546,10 +1470,7 @@ mod tests {
         let mut left = Vec::new();
         for place in 0..SECOND {
             let sample = sine(hertz, half, place);
-            let out = cabinet.process(Sides {
-                left: sample,
-                right: sample,
-            });
+            let out = cabinet.process(Sides { left: sample, right: sample });
             left.push(out.left as f32);
         }
         let tone = half * FRAC_1_SQRT_2;
@@ -1562,9 +1483,7 @@ mod tests {
     fn the_cabinets_box_adds_no_level_and_holds_no_bass() {
         let bass = 100.0;
         let (lowest, apart, tones) = (1_000.0, 250.0, 16);
-        let band: Vec<f64> = (0..tones)
-            .map(|step| lowest + apart * f64::from(step))
-            .collect();
+        let band: Vec<f64> = (0..tones).map(|step| lowest + apart * f64::from(step)).collect();
         let gains: Vec<f64> = band.iter().map(|hertz| box_gain(*hertz)).collect();
         let band_gain = average_power(&gains);
         let (near, below) = (3.0, 12.0);
@@ -1579,15 +1498,8 @@ mod tests {
         let burst = TENTH_SECOND;
         let mut heard = Vec::new();
         for place in 0..SECOND {
-            let sample = if place < burst {
-                sine(hertz, half, place)
-            } else {
-                0.0
-            };
-            let out = rotary.process(Sides {
-                left: sample,
-                right: sample,
-            });
+            let sample = if place < burst { sine(hertz, half, place) } else { 0.0 };
+            let out = rotary.process(Sides { left: sample, right: sample });
             heard.push(out.left as f32);
         }
         let start = burst + (after_seconds * RATE) as usize;
@@ -1601,16 +1513,8 @@ mod tests {
         let (near, far) = (0.0, 1.0);
         let (soon, late) = (0.01, 0.5);
         let (heard, gone) = (-50.0, -100.0);
-        assert!(
-            tail_level(far, soon) > heard,
-            "{:.1} dB",
-            tail_level(far, soon)
-        );
-        assert!(
-            tail_level(far, late) < gone,
-            "{:.1} dB",
-            tail_level(far, late)
-        );
+        assert!(tail_level(far, soon) > heard, "{:.1} dB", tail_level(far, soon));
+        assert!(tail_level(far, late) < gone, "{:.1} dB", tail_level(far, late));
         assert!(tail_level(far, soon) > tail_level(near, soon));
     }
 
@@ -1683,15 +1587,8 @@ mod tests {
                 moved.carry(&mut playing);
             }
             let sample = sine(hertz, half, place);
-            let sides = Sides {
-                left: sample,
-                right: sample,
-            };
-            let out = if place < edit {
-                playing.process(sides)
-            } else {
-                moved.process(sides)
-            };
+            let sides = Sides { left: sample, right: sample };
+            let out = if place < edit { playing.process(sides) } else { moved.process(sides) };
             left.push(out.left);
         }
         left
@@ -1761,10 +1658,8 @@ mod tests {
     fn the_drum_keeps_its_own_speed_when_asked() {
         let settled = 8.0;
         let drum_turns = |choice: &str| {
-            let mut rotary = rotary(&[
-                (names::SPEED, names::FAST.into()),
-                (names::DRUM_SPEED, choice.into()),
-            ]);
+            let mut rotary =
+                rotary(&[(names::SPEED, names::FAST.into()), (names::DRUM_SPEED, choice.into())]);
             run(&mut rotary, settled);
             rotary.drum.turns_a_second
         };

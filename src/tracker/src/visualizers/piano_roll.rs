@@ -106,11 +106,7 @@ struct Cell {
     filled: bool,
 }
 
-const BLANK: Cell = Cell {
-    character: SPACE,
-    color: BLACK,
-    filled: false,
-};
+const BLANK: Cell = Cell { character: SPACE, color: BLACK, filled: false };
 
 /// A note on the roll: its track's place, its pitch, whether it's a drum's, and when it started and ended, its end None
 /// while it sounds.
@@ -153,21 +149,14 @@ impl PianoRoll {
 
     /// A track's color, by the order it was first heard in.
     fn track_color(&self, track: usize) -> Color {
-        let place = self
-            .heard_tracks
-            .iter()
-            .position(|each| *each == track)
-            .unwrap_or(0);
+        let place = self.heard_tracks.iter().position(|each| *each == track).unwrap_or(0);
         TRACK_COLORS[place % TRACK_COLORS.len()]
     }
 
     /// Start a note for each one heard starting, and end each that is no longer heard.
     fn hear(&mut self, heard: &FrameInput, now: f64) {
         for note in self.notes.iter_mut().filter(|note| note.end.is_none()) {
-            if !heard
-                .notes
-                .iter()
-                .any(|each| each.track == note.track && each.pitch == note.pitch)
+            if !heard.notes.iter().any(|each| each.track == note.track && each.pitch == note.pitch)
             {
                 note.end = Some(now);
             }
@@ -189,14 +178,9 @@ impl PianoRoll {
                 self.heard_tracks.push(note.track);
             }
             if !note.drum {
-                self.lowest = Some(
-                    self.lowest
-                        .map_or(note.pitch, |lowest| lowest.min(note.pitch)),
-                );
-                self.highest = Some(
-                    self.highest
-                        .map_or(note.pitch, |highest| highest.max(note.pitch)),
-                );
+                self.lowest = Some(self.lowest.map_or(note.pitch, |lowest| lowest.min(note.pitch)));
+                self.highest =
+                    Some(self.highest.map_or(note.pitch, |highest| highest.max(note.pitch)));
             }
         }
     }
@@ -256,22 +240,12 @@ impl PianoRoll {
             )
             .chars()
             .collect();
-            for (column, cell) in cells[LEGEND_ROWS + offset]
-                .iter_mut()
-                .enumerate()
-                .take(width)
-            {
+            for (column, cell) in cells[LEGEND_ROWS + offset].iter_mut().enumerate().take(width) {
                 *cell = match label.get(column) {
-                    Some(character) => Cell {
-                        character: *character,
-                        color: LABEL_COLOR,
-                        filled: false,
-                    },
-                    None => Cell {
-                        character: LINE_CHARACTER,
-                        color: LINE_COLOR,
-                        filled: false,
-                    },
+                    Some(character) => {
+                        Cell { character: *character, color: LABEL_COLOR, filled: false }
+                    }
+                    None => Cell { character: LINE_CHARACTER, color: LINE_COLOR, filled: false },
                 };
             }
         }
@@ -280,11 +254,7 @@ impl PianoRoll {
             for (lane, label) in lanes.iter().enumerate() {
                 let row = LEGEND_ROWS + pitch_rows + lanes.len() - 1 - lane;
                 for (column, character) in label.chars().take(LABEL_COLUMNS - 1).enumerate() {
-                    cells[row][column] = Cell {
-                        character,
-                        color: LABEL_COLOR,
-                        filled: false,
-                    };
+                    cells[row][column] = Cell { character, color: LABEL_COLOR, filled: false };
                 }
             }
         }
@@ -301,19 +271,14 @@ impl PianoRoll {
             let Some(name) = self.names.get(track) else {
                 continue;
             };
-            let text: Vec<char> = format!("{}{name}", visualizers::MSG_PIANO_ROLL_LEGEND_MARK)
-                .chars()
-                .collect();
+            let text: Vec<char> =
+                format!("{}{name}", visualizers::MSG_PIANO_ROLL_LEGEND_MARK).chars().collect();
             if column + text.len() > width {
                 break;
             }
             let color = self.track_color(track);
             for (offset, character) in text.iter().enumerate() {
-                cells[0][column + offset] = Cell {
-                    character: *character,
-                    color,
-                    filled: false,
-                };
+                cells[0][column + offset] = Cell { character: *character, color, filled: false };
             }
             // The visualizer's grid holds a character a cell, so the legend moves on by characters.
             column += text.len() + visualizers::MSG_PIANO_ROLL_LEGEND_GAP.chars().count();
@@ -328,11 +293,7 @@ impl PianoRoll {
         for cell in cells {
             let [red, green, blue] = cell.color;
             let color = Style::rgb_parts(red.into(), green.into(), blue.into());
-            let background = if cell.filled {
-                color.clone()
-            } else {
-                Style::rgb_parts(0, 0, 0)
-            };
+            let background = if cell.filled { color.clone() } else { Style::rgb_parts(0, 0, 0) };
             let cell_style = Style::words_of(&[&color, style_names::ON, &background]);
             if cell_style != style && !run.is_empty() {
                 text.append(&run, &style);
@@ -376,8 +337,7 @@ impl Mode for PianoRoll {
         };
         let columns_per_second = COLUMNS_PER_BEAT / seconds_per_beat;
         let oldest = now - (width - LABEL_COLUMNS) as f64 / columns_per_second;
-        self.notes
-            .retain(|note| note.end.is_none_or(|end| end >= oldest));
+        self.notes.retain(|note| note.end.is_none_or(|end| end >= oldest));
         let drums = self.notes.iter().any(|note| note.drum);
         let lanes = visualizers::MSG_PIANO_ROLL_DRUM_LANES.len();
         let pitch_rows = height.saturating_sub(LEGEND_ROWS + if drums { lanes } else { 0 });
@@ -400,16 +360,8 @@ impl Mode for PianoRoll {
                 .max(start);
             let color = self.track_color(note.track);
             for column in start.max(LABEL_COLUMNS as i64)..=end.min(right as i64) {
-                let shade = if column == start {
-                    whitened(color, ATTACK_WHITENING)
-                } else {
-                    color
-                };
-                cells[row][column as usize] = Cell {
-                    character: SPACE,
-                    color: shade,
-                    filled: true,
-                };
+                let shade = if column == start { whitened(color, ATTACK_WHITENING) } else { color };
+                cells[row][column as usize] = Cell { character: SPACE, color: shade, filled: true };
             }
         }
         self.draw_legend(&mut cells, width);

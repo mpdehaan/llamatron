@@ -31,9 +31,7 @@ fn an_instrument_switched_off_plays_nothing_through_the_device_it_keeps() {
 
 /// The kind of the instrument of a copy of a track, copied as Arrange copies it.
 fn copied_kind(document: &mut Document, track: &str) -> String {
-    let copy = document
-        .copy_named(Section::TRACKS, track)
-        .expect("the copy");
+    let copy = document.copy_named(Section::TRACKS, track).expect("the copy");
     document.silence_past_fluidsynth(&copy);
     let held = document.song().track(&copy).map(Track::own_instrument);
     held.expect("an instrument").kind().to_string()
@@ -44,10 +42,7 @@ fn a_copy_of_a_melodic_track_past_the_last_channel_is_off_and_one_of_a_drum_trac
     let mut document = Document::new(read_set(FULL_SET), None);
     let melodic_track = "melody 2";
     let drum_track = "kick drum";
-    assert_eq!(
-        copied_kind(&mut document, melodic_track),
-        InstrumentKind::OFF
-    );
+    assert_eq!(copied_kind(&mut document, melodic_track), InstrumentKind::OFF);
     assert_eq!(copied_kind(&mut document, drum_track), InstrumentKind::MIDI);
 }
 
@@ -55,9 +50,7 @@ fn a_copy_of_a_melodic_track_past_the_last_channel_is_off_and_one_of_a_drum_trac
 fn an_import_gives_each_track_an_instrument_and_fluidsynth_the_melodic_tracks_it_can_play() {
     let setlist = read_set(FULL_SET);
     let song = setlist.song(spec::SONG).expect("the song");
-    let grid = SongRealizer::new(&setlist, song, Some(SEED))
-        .render()
-        .expect("the song renders");
+    let grid = SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders");
     let (_, bytes) =
         song_file(&grid, spec::SONG, SongFileKind::GeneralMidi).expect("the file writes");
     let import = MidiImport::new(&bytes).expect("the file reads back");

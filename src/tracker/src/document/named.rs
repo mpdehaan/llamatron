@@ -22,26 +22,15 @@ pub fn is_factory_groove(name: &str) -> bool {
 impl Document {
     pub fn names_of(&self, section: &str) -> Vec<String> {
         if section == Section::TRACKS {
-            return self
-                .song()
-                .track_names()
-                .into_iter()
-                .map(str::to_string)
-                .collect();
+            return self.song().track_names().into_iter().map(str::to_string).collect();
         }
-        let own: Vec<String> = self
-            .setlist()
-            .items(section)
-            .iter()
-            .map(|(name, _)| name.clone())
-            .collect();
+        let own: Vec<String> =
+            self.setlist().items(section).iter().map(|(name, _)| name.clone()).collect();
         if section != Section::GROOVES {
             return own;
         }
-        let mut names: Vec<String> = FACTORY_GROOVES
-            .iter()
-            .map(|(name, ..)| name.to_string())
-            .collect();
+        let mut names: Vec<String> =
+            FACTORY_GROOVES.iter().map(|(name, ..)| name.to_string()).collect();
         names.extend(own);
         names
     }
@@ -52,11 +41,7 @@ impl Document {
             return self.names_of(section);
         }
         let mut names: Vec<String> = Vec::new();
-        for each in GENERATOR_REGISTRY
-            .iter()
-            .map(|entry| entry.section)
-            .chain([Section::CHAINS])
-        {
+        for each in GENERATOR_REGISTRY.iter().map(|entry| entry.section).chain([Section::CHAINS]) {
             names.extend(self.names_of(each));
         }
         names
@@ -92,10 +77,9 @@ impl Document {
                     held.copy_track(name, &new);
                 }
             });
-        } else if let (Section::GROOVES, Some((_, cells, length))) = (
-            section,
-            FACTORY_GROOVES.iter().find(|(each, ..)| *each == name),
-        ) {
+        } else if let (Section::GROOVES, Some((_, cells, length))) =
+            (section, FACTORY_GROOVES.iter().find(|(each, ..)| *each == name))
+        {
             let cell_length = Rational::new(length.0, length.1);
             let groove = Groove::of_cells(cells, &cell_length.to_string());
             self.add_item(Section::GROOVES, &new, Item::Groove(groove))?;
@@ -122,11 +106,7 @@ impl Document {
         }
         self.change_set(|setlist| setlist.remove_item(section, name));
         if section == Section::SONGS && song == name {
-            let index = before
-                .iter()
-                .position(|each| each == name)
-                .unwrap_or(0)
-                .saturating_sub(1);
+            let index = before.iter().position(|each| each == name).unwrap_or(0).saturating_sub(1);
             let names = self.names_of(Section::SONGS);
             if let Some(chosen) = names.get(index.min(names.len().saturating_sub(1))) {
                 let chosen = chosen.clone();
@@ -142,9 +122,7 @@ impl Document {
             if section != Section::TRACKS {
                 return setlist.move_item(section, index, offset);
             }
-            setlist
-                .song_mut(&song)
-                .is_some_and(|song| song.move_track(index, offset))
+            setlist.song_mut(&song).is_some_and(|song| song.move_track(index, offset))
         })
     }
 
@@ -162,8 +140,5 @@ impl Document {
 }
 
 fn is_generator_section(section: &str) -> bool {
-    section == Section::CHAINS
-        || GENERATOR_REGISTRY
-            .iter()
-            .any(|entry| entry.section == section)
+    section == Section::CHAINS || GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
 }

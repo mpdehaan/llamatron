@@ -49,19 +49,13 @@ impl<'a> Roll<'a> {
             clippy::expect_used,
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
-        let pattern = setlist
-            .pattern(name)
-            .expect("the editor's pattern is in the set");
+        let pattern = setlist.pattern(name).expect("the editor's pattern is in the set");
         let scale = pattern_scale(setlist, song, name);
         let size = match &scale {
             Some(scale) => scale_half_steps(setlist, scale).len() as i64,
             None => patterns::degree_limit(setlist, song, name).max(DIATONIC_NOTES) as i64,
         };
-        let per_octave = if scale.is_some() {
-            HALF_STEPS_PER_OCTAVE
-        } else {
-            size
-        };
+        let per_octave = if scale.is_some() { HALF_STEPS_PER_OCTAVE } else { size };
         let scale_steps = match &scale {
             Some(scale) => scale_half_steps(setlist, scale),
             None => (0..size).collect(),
@@ -182,28 +176,17 @@ impl<'a> Roll<'a> {
     }
 
     pub(super) fn is_degree(&self, pitch: i64) -> bool {
-        self.scale_steps
-            .contains(&pitch.rem_euclid(self.per_octave))
+        self.scale_steps.contains(&pitch.rem_euclid(self.per_octave))
     }
 
     pub(super) fn note_at(&self, pitch: i64) -> (i64, i64, Option<&'static str>) {
-        let (octave, within) = (
-            pitch.div_euclid(self.per_octave),
-            pitch.rem_euclid(self.per_octave),
-        );
+        let (octave, within) =
+            (pitch.div_euclid(self.per_octave), pitch.rem_euclid(self.per_octave));
         if let Some(place) = self.scale_steps.iter().position(|step| *step == within) {
             return (place as i64 + MIN_DEGREE, octave, None);
         }
-        let below = self
-            .scale_steps
-            .iter()
-            .rposition(|step| *step < within)
-            .unwrap_or(0);
-        let above = self
-            .scale_steps
-            .get(below + 1)
-            .copied()
-            .unwrap_or(self.per_octave);
+        let below = self.scale_steps.iter().rposition(|step| *step < within).unwrap_or(0);
+        let above = self.scale_steps.get(below + 1).copied().unwrap_or(self.per_octave);
         let flats = self
             .scale
             .as_ref()
@@ -250,10 +233,7 @@ impl<'a> Roll<'a> {
         let label = |note: String, degree: String| {
             named(
                 labels::MSG_ROLL_ROW_LABEL,
-                &[
-                    (fill::NOTE, note.as_str().into()),
-                    (fill::DEGREE, degree.as_str().into()),
-                ],
+                &[(fill::NOTE, note.as_str().into()), (fill::DEGREE, degree.as_str().into())],
             )
         };
         let Some(scale) = &self.scale else {
@@ -266,13 +246,7 @@ impl<'a> Roll<'a> {
             );
         };
         let root = scale_root(self.setlist, scale);
-        let Ok(at) = Note::new(
-            Spelling {
-                name: &root,
-                octave,
-            },
-            Expression::default(),
-        ) else {
+        let Ok(at) = Note::new(Spelling { name: &root, octave }, Expression::default()) else {
             return String::new();
         };
         if accidental.is_some() {
@@ -282,22 +256,16 @@ impl<'a> Roll<'a> {
                 .to_string();
         }
         let place = (degree - MIN_DEGREE) as usize;
-        let Ok(spelling) = Note::new(
-            Spelling {
-                name: &root,
-                octave: SPELLING_OCTAVE,
-            },
-            Expression::default(),
-        ) else {
+        let Ok(spelling) =
+            Note::new(Spelling { name: &root, octave: SPELLING_OCTAVE }, Expression::default())
+        else {
             return String::new();
         };
         let sounding = octave
             + (spelling.midi_number() + self.scale_steps[place]).div_euclid(HALF_STEPS_PER_OCTAVE)
             - SPELLING_OCTAVE;
-        let name = spelling
-            .half_step(self.scale_steps[place])
-            .map(|note| note.name())
-            .unwrap_or("");
+        let name =
+            spelling.half_step(self.scale_steps[place]).map(|note| note.name()).unwrap_or("");
         label(format!("{name}{}", shown(sounding)), degree.to_string())
     }
 
@@ -307,10 +275,8 @@ impl<'a> Roll<'a> {
             .map(|number| shown_octave(self.setlist, *number).to_string())
             .max_by_key(|text| text.len())
             .unwrap_or_default();
-        let mut notes = vec![named(
-            marks::MSG_ROLL_OCTAVE_ONLY,
-            &[(fill::OCTAVE, octave.as_str().into())],
-        )];
+        let mut notes =
+            vec![named(marks::MSG_ROLL_OCTAVE_ONLY, &[(fill::OCTAVE, octave.as_str().into())])];
         notes.extend(ROOT_NAMES.iter().map(|name| format!("{name}{octave}")));
         notes
             .iter()

@@ -144,10 +144,7 @@ pub fn run(mut engine: SenderEngine, commands: &Receiver<SenderCommand>, delay: 
             SenderCommand::Silence(channels) => engine.silence(&channels),
             SenderCommand::Close(answer) => {
                 engine.close();
-                let _ = answer.send(Closed {
-                    started,
-                    recordings: engine.recordings(),
-                });
+                let _ = answer.send(Closed { started, recordings: engine.recordings() });
                 return;
             }
         }
@@ -198,10 +195,7 @@ mod tests {
     #[test]
     fn a_stop_silences_a_sounding_note_and_forgets_what_is_still_to_come() {
         let mut engine = SenderEngine::new(
-            vec![Output::Recording {
-                sent: Vec::new(),
-                scheduled: false,
-            }],
+            vec![Output::Recording { sent: Vec::new(), scheduled: false }],
             false,
         );
         engine.start(clock::now() - 1.0);
@@ -226,14 +220,8 @@ mod tests {
         }]);
         engine.send_due();
         engine.stop_tag(1);
-        let sent: Vec<Vec<u8>> = engine.recordings()[0]
-            .iter()
-            .map(|item| item.1.clone())
-            .collect();
-        assert_eq!(
-            sent,
-            vec![vec![NOTE_ON, PITCH, VELOCITY], vec![NOTE_OFF, PITCH, 0]]
-        );
+        let sent: Vec<Vec<u8>> = engine.recordings()[0].iter().map(|item| item.1.clone()).collect();
+        assert_eq!(sent, vec![vec![NOTE_ON, PITCH, VELOCITY], vec![NOTE_OFF, PITCH, 0]]);
         assert_eq!(engine.next_action(), None);
     }
 }

@@ -12,10 +12,8 @@ const SHORT: ButtonFace = ButtonFace {
     name: labels::MSG_STOP_LISTENING_LABEL,
     enter_what: legends::MSG_STOP_LISTENING_WHAT,
 };
-const LONG: ButtonFace = ButtonFace {
-    name: labels::MSG_LISTEN_LABEL,
-    enter_what: legends::MSG_LISTEN_WHAT,
-};
+const LONG: ButtonFace =
+    ButtonFace { name: labels::MSG_LISTEN_LABEL, enter_what: legends::MSG_LISTEN_WHAT };
 
 #[test]
 fn a_button_of_two_faces_keeps_its_width_whichever_it_shows() {

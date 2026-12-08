@@ -24,10 +24,7 @@ fn parsed(text: &str) -> Option<(i64, i64)> {
     let (beats, unit) = text.split_once(characters::FRACTION_SLASH)?;
     if beats.is_empty()
         || unit.is_empty()
-        || !beats
-            .chars()
-            .chain(unit.chars())
-            .all(|digit| digit.is_ascii_digit())
+        || !beats.chars().chain(unit.chars()).all(|digit| digit.is_ascii_digit())
     {
         return None;
     }
@@ -41,10 +38,7 @@ const COMMON_UNIT: i64 = 4;
 
 impl TimeSignature {
     /// Common time, 4/4, what a song or a file that names no time signature, or a wrong one, plays in.
-    pub const COMMON: TimeSignature = TimeSignature {
-        beats: COMMON_BEATS,
-        unit: COMMON_UNIT,
-    };
+    pub const COMMON: TimeSignature = TimeSignature { beats: COMMON_BEATS, unit: COMMON_UNIT };
 
     pub fn new(beats: i64, unit: i64) -> Result<TimeSignature, ValueError> {
         TimeSignature::from_text(&format!("{beats}/{unit}"))
@@ -83,11 +77,7 @@ impl TimeSignature {
     }
 
     pub fn beat_length(&self) -> Rational {
-        let notes = if self.is_compound() {
-            COMPOUND_GROUP
-        } else {
-            1
-        };
+        let notes = if self.is_compound() { COMPOUND_GROUP } else { 1 };
         Rational::new(notes as i128, self.unit as i128)
     }
 

@@ -14,10 +14,7 @@ pub static OTA: Part = Part {
     shown_name: texts::MSG_OTA_NAME,
     settings: &[&RESPONSE, &DRIVE],
     layout: Layout::Items(&[]),
-    starts_on: &[
-        (spec::RESPONSE, Preset::Whole(60)),
-        (spec::DRIVE, Preset::Whole(10)),
-    ],
+    starts_on: &[(spec::RESPONSE, Preset::Whole(60)), (spec::DRIVE, Preset::Whole(10))],
     changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],

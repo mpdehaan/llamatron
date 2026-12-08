@@ -58,11 +58,7 @@ pub(crate) fn wizard_numeral(numeral: Numeral, key: &[i64]) -> String {
         text = text.to_lowercase();
     }
     let root = built_on[place as usize];
-    let flat = if key.contains(&root) {
-        ""
-    } else {
-        AccidentalSign::Flat.shown_name()
-    };
+    let flat = if key.contains(&root) { "" } else { AccidentalSign::Flat.shown_name() };
     let quality_mark = quality_mark(quality);
     format!("{flat}{text}{quality_mark}")
 }
@@ -85,13 +81,7 @@ mod tests {
         let seventh = format!("{}{diminished}", roman(VII).to_lowercase());
         assert_eq!(wizard_numeral(VII, major), seventh);
         assert_eq!(wizard_numeral(MINOR_IV, major), roman(IV).to_lowercase());
-        assert_eq!(
-            wizard_numeral(FLAT_VII, major),
-            format!("{flat}{}", roman(VII))
-        );
-        assert_eq!(
-            wizard_numeral(FLAT_III, major),
-            format!("{flat}{}", roman(III))
-        );
+        assert_eq!(wizard_numeral(FLAT_VII, major), format!("{flat}{}", roman(VII)));
+        assert_eq!(wizard_numeral(FLAT_III, major), format!("{flat}{}", roman(III)));
     }
 }

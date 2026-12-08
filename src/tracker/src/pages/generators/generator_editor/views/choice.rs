@@ -52,10 +52,7 @@ impl ChoiceView {
             choices,
             names: self.setting.has_choice_names().then_some(names),
             current: &current,
-            shown: self
-                .setting
-                .has_choice_names()
-                .then(|| self.name_of(&current)),
+            shown: self.setting.has_choice_names().then(|| self.name_of(&current)),
             ..ChoiceField::default()
         };
         Field::choice(parts)

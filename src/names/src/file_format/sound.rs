@@ -143,11 +143,8 @@ impl GlideShape {
     pub const LINEAR: &'static str = "linear";
 }
 
-pub static GLIDE_SHAPES: &[&str] = &[
-    GlideShape::FIXED_LOG,
-    GlideShape::FIXED_LINEAR,
-    GlideShape::LINEAR,
-];
+pub static GLIDE_SHAPES: &[&str] =
+    &[GlideShape::FIXED_LOG, GlideShape::FIXED_LINEAR, GlideShape::LINEAR];
 
 pub struct GateMode;
 
@@ -365,10 +362,8 @@ impl DrumMachine {
 
 pub static SOUND_ENGINES: &[&str] = &["basic", "drum", "asheville", "sid", "pocket", "oh3"];
 
-pub static ENGINES_OF_ROLE: &[(&str, &[&str])] = &[
-    ("normal", &["basic", "asheville", "sid", "pocket", "oh3"]),
-    ("percussion", &["drum"]),
-];
+pub static ENGINES_OF_ROLE: &[(&str, &[&str])] =
+    &[("normal", &["basic", "asheville", "sid", "pocket", "oh3"]), ("percussion", &["drum"])];
 
 pub static ACID_WAVES: &[&str] = &["saw", "square"];
 
@@ -390,15 +385,8 @@ pub static WAVE_SHAPES: &[&str] = &["triangle", "saw", "square", "sine", "organ"
 
 pub static NOISES: &[&str] = &["long", "short"];
 
-pub static LFO_SHAPES: &[&str] = &[
-    "sine",
-    "triangle",
-    "saw_up",
-    "saw_down",
-    "square",
-    "sample_and_hold",
-    "smooth_random",
-];
+pub static LFO_SHAPES: &[&str] =
+    &["sine", "triangle", "saw_up", "saw_down", "square", "sample_and_hold", "smooth_random"];
 
 /// When a modulator's cycle starts again.
 pub static LFO_TYPES: &[&str] = &["lfo", "snail"];
@@ -411,16 +399,8 @@ pub static AMP_TYPES: &[&str] = &["clean", "transistor", "ota_vca", "low_pass_ga
 
 pub static OSCILLATOR_TYPES: &[&str] = &["basic", "asheville", "sid", "pocket", "oh3", "drum"];
 
-pub static ENVELOPE_TYPES: &[&str] = &[
-    "none",
-    "adsr",
-    "ar",
-    "asr",
-    "sid_adsr",
-    "vactrol",
-    "acid_gate",
-    "chip_steps",
-];
+pub static ENVELOPE_TYPES: &[&str] =
+    &["none", "adsr", "ar", "asr", "sid_adsr", "vactrol", "acid_gate", "chip_steps"];
 
 pub static PARTS: &[&str] = &["oscillators", "env1", "env2", "env3", "filter"];
 

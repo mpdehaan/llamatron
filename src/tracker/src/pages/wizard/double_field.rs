@@ -26,10 +26,7 @@ fn double_name(double: LeadDouble) -> String {
 /// The way of doubling a person picked, by its name, kept for the player at a place.
 fn choose_double(state: &SharedState, player: usize, edit: &Edit) {
     let Edit::Choice(chosen) = edit else { return };
-    let picked = LEAD_DOUBLES
-        .iter()
-        .copied()
-        .find(|double| double_name(*double) == *chosen);
+    let picked = LEAD_DOUBLES.iter().copied().find(|double| double_name(*double) == *chosen);
     state.borrow_mut().set_double(player, picked);
 }
 
@@ -37,10 +34,8 @@ fn choose_double(state: &SharedState, player: usize, edit: &Edit) {
 pub(super) fn double_field(state: &SharedState, chart: &Chart, player: usize) -> Option<Field> {
     let given = chart.subgenre_double(player)?;
     let chosen = chart.band.get(player)?.double;
-    let values = LEAD_DOUBLES
-        .iter()
-        .map(|double| (double_name(*double), double_name(*double)))
-        .collect();
+    let values =
+        LEAD_DOUBLES.iter().map(|double| (double_name(*double), double_name(*double))).collect();
     let changed = state.clone();
     let cleared = state.clone();
     let field = MarkedChoice {

@@ -58,10 +58,7 @@ impl Pattern {
                 levels.push(level(level_at(At { cycle, step })));
             }
         }
-        Pattern {
-            levels,
-            steps_in_cycle,
-        }
+        Pattern { levels, steps_in_cycle }
     }
 
     pub fn cycles(&self) -> usize {
@@ -90,10 +87,7 @@ impl Pattern {
                 levels.push(self.levels[(from + reached) % self.levels.len()]);
             }
         }
-        Pattern {
-            levels,
-            steps_in_cycle: self.steps_in_cycle,
-        }
+        Pattern { levels, steps_in_cycle: self.steps_in_cycle }
     }
 }
 
@@ -168,26 +162,14 @@ pub fn patterns() -> Vec<Pattern> {
         Pattern::of_cycles(short.len(), GROWL_STEPS, |at| {
             bit(&short, at.cycle * GROWL_STEPS + at.step)
         }),
-        Pattern::of_cycles(
-            short.len() * middle.len() / GARGLE_STEPS,
-            GARGLE_STEPS,
-            |at| {
-                let index = at.cycle * GARGLE_STEPS + at.step;
-                anchored(at, GARGLE_STEPS, bit(&short, index) != bit(&middle, index))
-            },
-        ),
-        Pattern::of_cycles(
-            short.len() * middle.len() / STUMBLE_STEPS,
-            STUMBLE_STEPS,
-            |at| {
-                let index = at.cycle * STUMBLE_STEPS + at.step;
-                anchored(
-                    at,
-                    STUMBLE_STEPS,
-                    bit(&short, index) != bit(&middle, index / 2),
-                )
-            },
-        ),
+        Pattern::of_cycles(short.len() * middle.len() / GARGLE_STEPS, GARGLE_STEPS, |at| {
+            let index = at.cycle * GARGLE_STEPS + at.step;
+            anchored(at, GARGLE_STEPS, bit(&short, index) != bit(&middle, index))
+        }),
+        Pattern::of_cycles(short.len() * middle.len() / STUMBLE_STEPS, STUMBLE_STEPS, |at| {
+            let index = at.cycle * STUMBLE_STEPS + at.step;
+            anchored(at, STUMBLE_STEPS, bit(&short, index) != bit(&middle, index / 2))
+        }),
         // A byte in each cycle, between a start bit and a stop bit.
         Pattern::of_cycles(long.len(), WORD_STEPS, |at| {
             if at.step == 0 || at.step == WORD_STEPS - 1 {
@@ -203,14 +185,10 @@ pub fn patterns() -> Vec<Pattern> {
             let chosen = if is_fresh { bit(&noise, index) } else { fixed };
             anchored(at, STATIC_STEPS, chosen)
         }),
-        Pattern::of_cycles(
-            noise.len() / COARSE_STATIC_STEPS,
-            COARSE_STATIC_STEPS,
-            |at| {
-                let is_start = at.step < COARSE_STATIC_STEPS / STUMBLE_STEPS;
-                is_start || bit(&noise, at.cycle * COARSE_STATIC_STEPS + at.step)
-            },
-        ),
+        Pattern::of_cycles(noise.len() / COARSE_STATIC_STEPS, COARSE_STATIC_STEPS, |at| {
+            let is_start = at.step < COARSE_STATIC_STEPS / STUMBLE_STEPS;
+            is_start || bit(&noise, at.cycle * COARSE_STATIC_STEPS + at.step)
+        }),
         Pattern::of_cycles(noise.len() / HISS_STEPS, HISS_STEPS, |at| {
             bit(&noise, at.cycle * HISS_STEPS + at.step)
         }),

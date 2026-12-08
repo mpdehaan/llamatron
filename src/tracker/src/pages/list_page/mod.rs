@@ -68,12 +68,8 @@ pub trait Listing: Identity + 'static {
 
     /// Tells the key walk which rows to treat as different places.
     fn row_kind(&self, app: &App, row: &str) -> String {
-        if self.is_current(app, row) {
-            page_names::CURRENT_ROW
-        } else {
-            problem_keys::ROW
-        }
-        .to_string()
+        if self.is_current(app, row) { page_names::CURRENT_ROW } else { problem_keys::ROW }
+            .to_string()
     }
 
     /// The row to move the cursor to, returned only once.
@@ -170,13 +166,8 @@ impl SharedKey {
     }
 }
 
-pub const ALL_SHARED_KEYS: [SharedKey; 5] = [
-    SharedKey::Rename,
-    SharedKey::Copy,
-    SharedKey::Delete,
-    SharedKey::Move,
-    SharedKey::Sort,
-];
+pub const ALL_SHARED_KEYS: [SharedKey; 5] =
+    [SharedKey::Rename, SharedKey::Copy, SharedKey::Delete, SharedKey::Move, SharedKey::Sort];
 
 pub struct ListPage<L: Listing> {
     pub listing: L,
@@ -197,19 +188,11 @@ impl<L: Listing> ListPage<L> {
     }
 
     pub fn new(listing: L) -> ListPage<L> {
-        ListPage {
-            listing,
-            list: ListCursor::default(),
-            move_mode: MoveMode::default(),
-        }
+        ListPage { listing, list: ListCursor::default(), move_mode: MoveMode::default() }
     }
 
     fn named_rows(&self, app: &App) -> (Vec<String>, usize) {
-        let names = self
-            .listed_rows(app)
-            .into_iter()
-            .map(|row| row.cells[0].clone())
-            .collect();
+        let names = self.listed_rows(app).into_iter().map(|row| row.cells[0].clone()).collect();
         (names, self.rows_with_plus(app).len())
     }
 
@@ -244,10 +227,7 @@ impl<L: Listing> ListPage<L> {
 
     fn matches(&self, app: &App) -> Vec<usize> {
         let (names, count) = self.named_rows(app);
-        self.list.matches(ListRows {
-            names: &names,
-            count,
-        })
+        self.list.matches(ListRows { names: &names, count })
     }
 
     fn press_listing_key(&mut self, app: &mut App, item: &KeyItem) {
@@ -280,10 +260,7 @@ impl<L: Listing> ListPage<L> {
         if !self.list.is_searching() {
             return;
         }
-        app.say(&named(
-            messages::MSG_SEARCH_STATUS,
-            &[(fill::TEXT, self.list.typed().into())],
-        ));
+        app.say(&named(messages::MSG_SEARCH_STATUS, &[(fill::TEXT, self.list.typed().into())]));
     }
 
     fn list_keys(&self, app: &App) -> Vec<KeyItem> {
@@ -366,13 +343,7 @@ impl<L: Listing> Keyed for ListPage<L> {
 
     fn type_text(&mut self, app: &mut App, character: char) {
         let (names, count) = self.named_rows(app);
-        self.list.type_character(
-            character,
-            ListRows {
-                names: &names,
-                count,
-            },
-        );
+        self.list.type_character(character, ListRows { names: &names, count });
         self.show_search(app);
     }
 
@@ -385,10 +356,7 @@ impl<L: Listing> Keyed for ListPage<L> {
             return;
         }
         let (names, count) = self.named_rows(app);
-        let rows = ListRows {
-            names: &names,
-            count,
-        };
+        let rows = ListRows { names: &names, count };
         match self.list.press(item, key, rows) {
             PressOutcome::NotHandled => self.press_listing_key(app, item),
             _ => self.show_search(app),
@@ -404,10 +372,7 @@ impl<L: Listing> Page for ListPage<L> {
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         let mut map = Map::default();
         map.mark_place(&self.cursor_place(app));
-        Drawn {
-            lines: self.table_lines(app, Size { width, height }, CursorMark::Shown),
-            map,
-        }
+        Drawn { lines: self.table_lines(app, Size { width, height }, CursorMark::Shown), map }
     }
 
     fn identity(&self) -> &dyn Identity {

@@ -58,32 +58,18 @@ fn a_chorus_drawn_from_expectation_turns_back_after_most_leaps_but_not_all() {
     let seeds = 1..choruses;
     let (least, most) = (0.55, 0.9);
     let share = share_of_leaps_turning_back(seeds);
-    assert!(
-        (least..=most).contains(&share),
-        "leaps turning back: {share}"
-    );
+    assert!((least..=most).contains(&share), "leaps turning back: {share}");
 }
 
 /// Holds that a chorus's notes do not overlap, end inside its eight bars, and fill each of its lines.
 fn assert_fits(notes: &[TuneNote], label: &str) {
     for pair in notes.windows(PAIR) {
-        assert!(
-            pair[0].start + pair[0].length <= pair[1].start,
-            "{label}: {pair:?}"
-        );
+        assert!(pair[0].start + pair[0].length <= pair[1].start, "{label}: {pair:?}");
     }
     let chorus_end = LINES * LINE_TICKS;
-    assert!(
-        notes
-            .last()
-            .is_some_and(|last| last.start + last.length <= chorus_end),
-        "{label}"
-    );
+    assert!(notes.last().is_some_and(|last| last.start + last.length <= chorus_end), "{label}");
     for line in 0..LINES {
-        let in_line = notes
-            .iter()
-            .filter(|note| note.start / LINE_TICKS == line)
-            .count();
+        let in_line = notes.iter().filter(|note| note.start / LINE_TICKS == line).count();
         assert!(in_line > 0, "{label}, line {line}");
     }
 }
@@ -100,10 +86,6 @@ fn every_method_writes_four_lines_inside_the_chorus_with_no_notes_overlapping() 
 #[test]
 fn every_method_writes_the_same_chorus_from_the_same_seed() {
     for method in METHODS {
-        assert_eq!(
-            written(method, SEEDS[0]),
-            written(method, SEEDS[0]),
-            "{method:?}"
-        );
+        assert_eq!(written(method, SEEDS[0]), written(method, SEEDS[0]), "{method:?}");
     }
 }

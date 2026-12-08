@@ -79,13 +79,7 @@ impl PassPlan<'_> {
     /// The step at a slot of the pass's order.
     pub(super) fn step_now(&self, slot: usize, step: usize) -> StepNow<'_> {
         let time = self.step_length * Rational::whole(slot as i128);
-        StepNow {
-            values: &self.steps.values[step],
-            step,
-            slot,
-            time,
-            moment: self.start + time,
-        }
+        StepNow { values: &self.steps.values[step], step, slot, time, moment: self.start + time }
     }
 
     /// Take every draw a step takes, before its statements read the values: the step's one draw from each.
@@ -95,8 +89,7 @@ impl PassPlan<'_> {
         };
         if !drawing.drawn.is_empty() || !drawing.resets.is_empty() {
             let first = now.is_first();
-            self.registers
-                .before_statements(now.moment, &drawing.drawn, &drawing.resets, first);
+            self.registers.before_statements(now.moment, &drawing.drawn, &drawing.resets, first);
         }
     }
 
@@ -105,10 +98,7 @@ impl PassPlan<'_> {
         let Some(statement) = now.values.statement(kind) else {
             return false;
         };
-        holds(
-            statement,
-            self.registers.before_step(now.moment, now.is_first()),
-        )
+        holds(statement, self.registers.before_step(now.moment, now.is_first()))
     }
 
     /// How a step's statements cut the pass short, if they do: stop is read before restart; a morph's target is never
@@ -145,15 +135,12 @@ impl PassPlan<'_> {
         if !self.draws {
             return DrawsAdded::default();
         }
-        let velocity = (0..DRAW_COUNT)
-            .map(|name| current[name] * values.velocity_adds[name])
-            .sum::<i64>();
+        let velocity =
+            (0..DRAW_COUNT).map(|name| current[name] * values.velocity_adds[name]).sum::<i64>();
         if self.drum {
             return DrawsAdded { note: 0, velocity };
         }
-        let note = (0..DRAW_COUNT)
-            .map(|name| current[name] * values.note_adds[name])
-            .sum::<i64>();
+        let note = (0..DRAW_COUNT).map(|name| current[name] * values.note_adds[name]).sum::<i64>();
         DrawsAdded { note, velocity }
     }
 }

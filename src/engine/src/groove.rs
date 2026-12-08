@@ -21,41 +21,15 @@ use crate::units::PERCENT;
 /// The factory grooves every set has, each its cells as percentages of its cell's length, and its cell's length.
 pub const FACTORY_GROOVES: &[(&str, [i64; 16], (i128, i128))] = &[
     (generator_names::NONE, [0; 16], (1, 16)),
-    (
-        "swing 54",
-        [0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8],
-        (1, 16),
-    ),
-    (
-        "swing 58",
-        [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16],
-        (1, 16),
-    ),
-    (
-        "swing 62",
-        [0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24],
-        (1, 16),
-    ),
-    (
-        "swing 66",
-        [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32],
-        (1, 16),
-    ),
-    (
-        "8th swing 58",
-        [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16],
-        (1, 8),
-    ),
-    (
-        "8th swing 66",
-        [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32],
-        (1, 8),
-    ),
+    ("swing 54", [0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8], (1, 16)),
+    ("swing 58", [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16], (1, 16)),
+    ("swing 62", [0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24], (1, 16)),
+    ("swing 66", [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32], (1, 16)),
+    ("8th swing 58", [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16], (1, 8)),
+    ("8th swing 66", [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32], (1, 8)),
     (
         generator_names::PUSH,
-        [
-            0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16,
-        ],
+        [0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16],
         (1, 16),
     ),
 ];
@@ -91,10 +65,7 @@ impl Groove {
     }
 
     fn written(written: &WrittenGroove) -> Rendered<Groove> {
-        let text = written
-            .cell_length()
-            .cloned()
-            .unwrap_or(Data::text(DEFAULT_GROOVE_CELL_LENGTH));
+        let text = written.cell_length().cloned().unwrap_or(Data::text(DEFAULT_GROOVE_CELL_LENGTH));
         let cell_length = written_length(&text, Rational::whole(MAX_GROOVE_CELL_LENGTH as i128))
             .map_err(|problem| RenderError::Refused(problem.message))?;
         let cells: Vec<i64> = written
@@ -114,9 +85,8 @@ impl Groove {
 
     /// When something at a time plays once the groove has moved it, never before the clip's start.
     pub fn moved(&self, time: Rational) -> Rational {
-        let cell = (time / self.cell_length)
-            .floor()
-            .rem_euclid(self.offsets.len() as i128) as usize;
+        let cell =
+            (time / self.cell_length).floor().rem_euclid(self.offsets.len() as i128) as usize;
         (time + self.offsets[cell]).max(Rational::ZERO)
     }
 }

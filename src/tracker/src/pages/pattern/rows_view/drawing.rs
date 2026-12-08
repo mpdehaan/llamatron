@@ -83,19 +83,15 @@ fn tension_text(held: Option<&Data>) -> String {
             return texts.join(separator);
         }
     }
-    named(
-        marks::MSG_TENSIONS_COUNTED,
-        &[(fill::COUNT, texts.len().into())],
-    )
+    named(marks::MSG_TENSIONS_COUNTED, &[(fill::COUNT, texts.len().into())])
 }
 
 fn value_text(name: &str, held: Option<&Data>) -> String {
     let description = described(name);
     match held {
-        None if description.lowest.is_some() && !description.quiet => description
-            .default
-            .as_ref()
-            .map_or("0".to_string(), plain_text),
+        None if description.lowest.is_some() && !description.quiet => {
+            description.default.as_ref().map_or("0".to_string(), plain_text)
+        }
         None => marks::MSG_UNSET_MARK.to_string(),
         Some(held) if name == Row::DOUBLE => {
             let text = data_text(held);
@@ -120,10 +116,7 @@ impl<'a> Rows<'a> {
                 };
                 vec![named(
                     labels::MSG_SECTION_LABEL,
-                    &[
-                        (fill::MARK, mark.into()),
-                        (fill::NAME, section_name(section).into()),
-                    ],
+                    &[(fill::MARK, mark.into()), (fill::NAME, section_name(section).into())],
                 )]
             }
             RowName::Row(name) if *name == Row::DEGREE => {
@@ -197,10 +190,7 @@ impl<'a> Rows<'a> {
         };
         named(
             labels::MSG_CC_ROW_LABEL,
-            &[
-                (fill::LABEL, label.as_str().into()),
-                (fill::NUMBER, number.as_str().into()),
-            ],
+            &[(fill::LABEL, label.as_str().into()), (fill::NUMBER, number.as_str().into())],
         )
     }
 
@@ -228,12 +218,7 @@ impl<'a> Rows<'a> {
                 return String::new();
             }
             let on = self.slot_is_on(slot, step);
-            return if on {
-                marks::MSG_TOGGLE_ON
-            } else {
-                marks::MSG_TOGGLE_OFF
-            }
-            .to_string();
+            return if on { marks::MSG_TOGGLE_ON } else { marks::MSG_TOGGLE_OFF }.to_string();
         }
         if let Some((kind, place)) = Self::statement_place(name) {
             return match self.statement(kind, step) {
@@ -249,9 +234,8 @@ impl<'a> Rows<'a> {
                 if !note {
                     return String::new();
                 }
-                let octave = held
-                    .and_then(Data::as_whole)
-                    .map_or(self.default_octave, |whole| whole as i64);
+                let octave =
+                    held.and_then(Data::as_whole).map_or(self.default_octave, |whole| whole as i64);
                 shown_octave(self.setlist, octave + self.octave_shift(step)).to_string()
             }
             _ if name == Row::ACCIDENTAL
@@ -264,15 +248,8 @@ impl<'a> Rows<'a> {
                 }
                 held.map(data_text).unwrap_or_default()
             }
-            _ if [
-                Row::ACCENT,
-                Row::GLIDE,
-                Row::TIE,
-                Row::GRAB,
-                Row::SLIDE,
-                Row::BASS_OCTAVE,
-            ]
-            .contains(&name)
+            _ if [Row::ACCENT, Row::GLIDE, Row::TIE, Row::GRAB, Row::SLIDE, Row::BASS_OCTAVE]
+                .contains(&name)
                 || DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) =>
             {
                 if !note && !self.applies_to_rests(name) {
@@ -285,22 +262,14 @@ impl<'a> Rows<'a> {
                 }
                 .to_string()
             }
-            _ if DRAW_NOTE_ROWS
-                .iter()
-                .chain(DRAW_VELOCITY_ROWS)
-                .any(|(_, row)| *row == name) =>
-            {
+            _ if DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name) => {
                 draw_use_text(held)
             }
             _ if name == Row::TENSION => tension_text(held),
-            _ if name == Row::CHORD_SCALE => {
-                held.map_or(marks::MSG_UNSET_MARK.to_string(), |kind| {
-                    title_words(&data_text(kind))
-                        .chars()
-                        .take(CELL_TEXT_WIDTH)
-                        .collect()
-                })
-            }
+            _ if name == Row::CHORD_SCALE => held
+                .map_or(marks::MSG_UNSET_MARK.to_string(), |kind| {
+                    title_words(&data_text(kind)).chars().take(CELL_TEXT_WIDTH).collect()
+                }),
             _ => {
                 if !note && !self.applies_to_rests(name) {
                     return String::new();
@@ -336,11 +305,7 @@ impl<'a> Rows<'a> {
     }
 
     fn row_part(&self, row: &RowName, on_row: bool, view: &GridView<'_>) -> GridPart {
-        let GridView {
-            span: StepSpan { first, last, beats },
-            step,
-            ..
-        } = *view;
+        let GridView { span: StepSpan { first, last, beats }, step, .. } = *view;
         let labels = self.labels(row);
         let cursor_line = labels.len() - 1;
         let kinds: Vec<LabelKind> = (0..labels.len())
@@ -371,16 +336,12 @@ impl<'a> Rows<'a> {
                 labels,
                 label_kinds: kinds,
                 heading: false,
-                cells: (first..last)
-                    .map(|each| self.cell_lines(row, each))
-                    .collect(),
+                cells: (first..last).map(|each| self.cell_lines(row, each)).collect(),
                 first,
                 last,
                 beats: beats.to_vec(),
                 selected: on_row.then_some((step, cursor_line)),
-                blocked: (first..last)
-                    .filter(|each| self.blocked(row, *each))
-                    .collect(),
+                blocked: (first..last).filter(|each| self.blocked(row, *each)).collect(),
             }
         };
         GridPart::Row(node)
@@ -429,10 +390,7 @@ impl<'a> Rows<'a> {
     }
 
     fn grid_parts(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> Vec<GridPart> {
-        let mut parts = vec![
-            self.rule(RuleKind::Top, Joints::Drawn, view),
-            GridPart::StepNumbers,
-        ];
+        let mut parts = vec![self.rule(RuleKind::Top, Joints::Drawn, view), GridPart::StepNumbers];
         let mut all = vec![RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)];
         all.extend(rows.iter().cloned());
         let blocks = self.row_blocks(&all);

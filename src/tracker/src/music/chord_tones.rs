@@ -44,45 +44,28 @@ pub struct ScaleNote<'a> {
 }
 
 pub fn degree_above(scale: &ChordScale, from: &ScaleNote<'_>, half_steps: i64) -> Option<Tone> {
-    let ScaleNote {
-        degree,
-        octave,
-        accidental,
-    } = *from;
+    let ScaleNote { degree, octave, accidental } = *from;
     let steps = &scale.shape;
     let length = steps.len() as i64;
-    let (octaves_up, place) = (
-        (degree - MIN_DEGREE).div_euclid(length),
-        (degree - MIN_DEGREE).rem_euclid(length),
-    );
+    let (octaves_up, place) =
+        ((degree - MIN_DEGREE).div_euclid(length), (degree - MIN_DEGREE).rem_euclid(length));
     let total = (octave + octaves_up) * HALF_STEPS_PER_OCTAVE
         + steps[place as usize]
         + accidental_steps(accidental)
         + half_steps;
-    let (tone_octave, within) = (
-        total.div_euclid(HALF_STEPS_PER_OCTAVE),
-        total.rem_euclid(HALF_STEPS_PER_OCTAVE),
-    );
+    let (tone_octave, within) =
+        (total.div_euclid(HALF_STEPS_PER_OCTAVE), total.rem_euclid(HALF_STEPS_PER_OCTAVE));
     let below = steps.iter().rposition(|step| *step <= within).unwrap_or(0);
     if steps[below] == within {
         return Some((below as i64 + MIN_DEGREE, tone_octave, None));
     }
     if within - steps[below] == 1 {
-        return Some((
-            below as i64 + MIN_DEGREE,
-            tone_octave,
-            Some(SHARP.to_string()),
-        ));
+        return Some((below as i64 + MIN_DEGREE, tone_octave, Some(SHARP.to_string())));
     }
-    let above = steps
-        .get(below + 1)
-        .copied()
-        .unwrap_or(HALF_STEPS_PER_OCTAVE);
+    let above = steps.get(below + 1).copied().unwrap_or(HALF_STEPS_PER_OCTAVE);
     if above - within == 1 {
-        let (octaves_more, place_above) = (
-            (below as i64 + 1).div_euclid(length),
-            (below as i64 + 1).rem_euclid(length),
-        );
+        let (octaves_more, place_above) =
+            ((below as i64 + 1).div_euclid(length), (below as i64 + 1).rem_euclid(length));
         return Some((
             place_above + MIN_DEGREE,
             tone_octave + octaves_more,
@@ -126,11 +109,7 @@ pub fn chord_tones(
     let (tones, inverted) = match value_text(pattern, Row::CHORD, step) {
         None => (Vec::new(), false),
         Some(symbol) => {
-            let chord = StepChord {
-                root: &root,
-                symbol: &symbol,
-                omitted,
-            };
+            let chord = StepChord { root: &root, symbol: &symbol, omitted };
             let Some(tones) = tones_above(pattern, step, &chord, scale) else {
                 return Vec::new();
             };
@@ -146,12 +125,8 @@ pub fn chord_tones(
             }
         }
     };
-    let tones = doubled_tones(
-        &root,
-        tones,
-        inverted,
-        value_text(pattern, Row::DOUBLE, step).as_deref(),
-    );
+    let tones =
+        doubled_tones(&root, tones, inverted, value_text(pattern, Row::DOUBLE, step).as_deref());
     let bass = bass_tones(pattern, step, &root, scale);
     add_bass_tones(&root, tones, inverted, &bass)
 }
@@ -175,27 +150,16 @@ fn tones_above(
     chord: &StepChord<'_>,
     scale: Option<&ChordScale>,
 ) -> Option<Vec<Tone>> {
-    let StepChord {
-        root,
-        symbol,
-        omitted,
-    } = *chord;
+    let StepChord { root, symbol, omitted } = *chord;
     let (degree, octave, accidental) = root.clone();
-    let tensions: Vec<String> = value(pattern, Row::TENSION, step)
-        .and_then(Data::as_list)
-        .map_or(Vec::new(), |tensions| {
-            tensions
-                .iter()
-                .filter_map(|tension| tension.as_str().map(str::to_string))
-                .collect()
+    let tensions: Vec<String> =
+        value(pattern, Row::TENSION, step).and_then(Data::as_list).map_or(Vec::new(), |tensions| {
+            tensions.iter().filter_map(|tension| tension.as_str().map(str::to_string)).collect()
         });
     let kind = value_text(pattern, Row::CHORD_SCALE, step);
     let leaves_scale = !tensions.is_empty() || kind.is_some();
     if let Some(scale) = scale.filter(|_| leaves_scale) {
-        let borrowed_parts = BorrowedParts {
-            tensions: &tensions,
-            kind: kind.as_deref(),
-        };
+        let borrowed_parts = BorrowedParts { tensions: &tensions, kind: kind.as_deref() };
         return Some(tones_outside_scale(scale, chord, &borrowed_parts));
     }
     if let Some((_, scale_steps)) = SCALE_CHORDS.iter().find(|(name, _)| *name == symbol) {
@@ -212,11 +176,7 @@ fn tones_above(
     }
     let scale = scale?;
     let half_steps = fixed_chord(symbol)?;
-    let root = ScaleNote {
-        degree,
-        octave,
-        accidental: accidental.as_deref(),
-    };
+    let root = ScaleNote { degree, octave, accidental: accidental.as_deref() };
     Some(
         half_steps
             .iter()
@@ -231,11 +191,7 @@ fn tones_outside_scale(
     chord: &StepChord<'_>,
     borrowed_parts: &BorrowedParts<'_>,
 ) -> Vec<Tone> {
-    let StepChord {
-        root,
-        symbol,
-        omitted,
-    } = *chord;
+    let StepChord { root, symbol, omitted } = *chord;
     let BorrowedParts { tensions, kind } = *borrowed_parts;
     let (degree, octave, accidental) = root.clone();
     let source = borrowed(Some(scale), kind).unwrap_or_else(|| scale.clone());
@@ -258,15 +214,8 @@ fn tones_outside_scale(
     if root_steps != at(&scale.shape) {
         above.insert(0, 0);
     }
-    let first = ScaleNote {
-        degree: MIN_DEGREE,
-        octave,
-        accidental: None,
-    };
-    above
-        .iter()
-        .filter_map(|steps| degree_above(scale, &first, root_steps + steps))
-        .collect()
+    let first = ScaleNote { degree: MIN_DEGREE, octave, accidental: None };
+    above.iter().filter_map(|steps| degree_above(scale, &first, root_steps + steps)).collect()
 }
 
 fn inverted_rootless(tones: &[Tone], inversion: usize) -> Vec<Tone> {
@@ -284,9 +233,7 @@ fn inverted_tones(root: &Tone, tones: &[Tone], inversion: usize) -> Vec<Tone> {
     if inversion == 0 {
         return tones.to_vec();
     }
-    let notes: Vec<Tone> = std::iter::once(root.clone())
-        .chain(tones.iter().cloned())
-        .collect();
+    let notes: Vec<Tone> = std::iter::once(root.clone()).chain(tones.iter().cloned()).collect();
     let moved = inversion.min(notes.len() - 1);
     if moved == 0 {
         return tones.to_vec();
@@ -303,24 +250,17 @@ fn doubled_tones(
     inverted: bool,
     doubling: Option<&str>,
 ) -> Vec<Tone> {
-    let Some(&DoubledNotes {
-        first,
-        last,
-        octaves,
-        ..
-    }) = doubling.and_then(doubled_notes)
-    else {
+    let Some(&DoubledNotes { first, last, octaves, .. }) = doubling.and_then(doubled_notes) else {
         return tones;
     };
     let sounding: Vec<Tone> = if inverted {
         tones.clone()
     } else {
-        std::iter::once(root.clone())
-            .chain(tones.iter().cloned())
-            .collect()
+        std::iter::once(root.clone()).chain(tones.iter().cloned()).collect()
     };
     let count = sounding.len() as i64;
-    let at = |place: i64| if place < 0 { (count + place).max(0) } else { place.min(count) } as usize;
+    let at =
+        |place: i64| if place < 0 { (count + place).max(0) } else { place.min(count) } as usize;
     let (from, to) = (at(first), last.map_or(sounding.len(), at));
     let mut added: Vec<Tone> = Vec::new();
     for (degree, octave, accidental) in &sounding[from..to.max(from)] {
@@ -353,15 +293,8 @@ fn bass_tones(
         HALF_STEP_UP => Some(SHARP.to_string()),
         _ => None,
     };
-    let tone = (
-        total.rem_euclid(size) + MIN_DEGREE,
-        octave + total.div_euclid(size),
-        accidental,
-    );
-    if matches!(
-        value(pattern, Row::BASS_OCTAVE, step),
-        Some(Data::Bool(true))
-    ) {
+    let tone = (total.rem_euclid(size) + MIN_DEGREE, octave + total.div_euclid(size), accidental);
+    if matches!(value(pattern, Row::BASS_OCTAVE, step), Some(Data::Bool(true))) {
         let lower = (tone.0, tone.1 - 1, tone.2.clone());
         return vec![tone, lower];
     }
@@ -375,9 +308,7 @@ fn add_bass_tones(root: &Tone, tones: Vec<Tone>, inverted: bool, bass: &[Tone]) 
     let sounding: Vec<Tone> = if inverted {
         tones.clone()
     } else {
-        std::iter::once(root.clone())
-            .chain(tones.iter().cloned())
-            .collect()
+        std::iter::once(root.clone()).chain(tones.iter().cloned()).collect()
     };
     let lowest = sounding
         .iter()

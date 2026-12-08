@@ -54,28 +54,20 @@ const LEAD_OCTAVE: i64 = 5;
 const BASS_OCTAVE: i64 = 2;
 
 /// The retired template's "borrowed flat seven" and "flat three climb", in a major key.
-static MAJOR_VERSE: [Share<ChordLoop>; 2] = [
-    share(&[I, FLAT_VII, IV, I], 50.0),
-    share(&[I, FLAT_III, IV, I], 50.0),
-];
+static MAJOR_VERSE: [Share<ChordLoop>; 2] =
+    [share(&[I, FLAT_VII, IV, I], 50.0), share(&[I, FLAT_III, IV, I], 50.0)];
 
 static MAJOR_PRE_CHORUS: [Share<ChordLoop>; 1] = [share(&[IV, IV, FLAT_VII, FLAT_VII], 100.0)];
 
-static MAJOR_CHORUS: [Share<ChordLoop>; 2] = [
-    share(&[IV, I, V, I], 50.0),
-    share(&[I, FLAT_VII, IV, IV], 50.0),
-];
+static MAJOR_CHORUS: [Share<ChordLoop>; 2] =
+    [share(&[IV, I, V, I], 50.0), share(&[I, FLAT_VII, IV, IV], 50.0)];
 
-static MAJOR_BRIDGE: [Share<ChordLoop>; 2] = [
-    share(&[FLAT_VII, IV, FLAT_VII, V], 50.0),
-    share(&[V, IV, V, IV], 50.0),
-];
+static MAJOR_BRIDGE: [Share<ChordLoop>; 2] =
+    [share(&[FLAT_VII, IV, FLAT_VII, V], 50.0), share(&[V, IV, V, IV], 50.0)];
 
 /// The retired template's "riff on one", eight bars on the home chord before the turn, and its "minor fall".
-static MINOR_VERSE: [Share<ChordLoop>; 2] = [
-    share(&[I, I, I, I, VI, VII, I, I], 60.0),
-    share(&[I, VII, VI, VII], 40.0),
-];
+static MINOR_VERSE: [Share<ChordLoop>; 2] =
+    [share(&[I, I, I, I, VI, VII, I, I], 60.0), share(&[I, VII, VI, VII], 40.0)];
 
 static MINOR_PRE_CHORUS: [Share<ChordLoop>; 1] = [share(&[VI, VI, VII, VII], 100.0)];
 
@@ -201,20 +193,14 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The guitarist over held power chords: one chord rung, then the template's chord struck and pushed, then
 /// palm-muted eighths, then open downstrokes on every eighth. The retired rock rhythm player's first level: tight.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(ONE_STRUM),
-        Some(HELD_PUSH),
-        Some(PALM_MUTED),
-        Some(EIGHTH_DOWNS),
-    ],
+    bars: [Some(ONE_STRUM), Some(HELD_PUSH), Some(PALM_MUTED), Some(EIGHTH_DOWNS)],
     spread: 4,
     loose_timing: 0,
 };
 
 /// The bass: pumping eighths that lead into each next root once the song is strong (catalog 30).
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None] };
 
 static PLAYERS: [PlayerStyle; 3] = [
     PlayerStyle {
@@ -287,10 +273,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseOneLineTurning,
 pub static HARD_ROCK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: HARD_ROCK,
-    tempo: TempoBand {
-        slowest: 112,
-        fastest: 140,
-    },
+    tempo: TempoBand { slowest: 112, fastest: 140 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),
@@ -312,10 +295,7 @@ pub static HARD_ROCK_PRESETS: Subgenre = Subgenre {
     swing: Swing::Straight,
     solo: SoloStyle::Rock,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
-    riff: Some(RiffStyle {
-        job: Job::Chords,
-        kind: RiffKind::GuitarRiff,
-    }),
+    riff: Some(RiffStyle { job: Job::Chords, kind: RiffKind::GuitarRiff }),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 6,

@@ -76,10 +76,7 @@ mod tests {
 
     #[test]
     fn a_table_keyed_by_owned_text_is_asked_with_borrowed_text() {
-        let counts = vec![
-            (KICK_NAME.to_string(), KICK),
-            (SNARE_NAME.to_string(), SNARE),
-        ];
+        let counts = vec![(KICK_NAME.to_string(), KICK), (SNARE_NAME.to_string(), SNARE)];
         assert_eq!(lookup(&counts, SNARE_NAME), Some(&SNARE));
     }
 
@@ -88,10 +85,7 @@ mod tests {
         let mut names = vec![(KICK, KICK_NAME), (SNARE, KICK_NAME)];
         put(&mut names, SNARE, SNARE_NAME);
         put(&mut names, RIDE, SNARE_NAME);
-        assert_eq!(
-            names,
-            vec![(KICK, KICK_NAME), (SNARE, SNARE_NAME), (RIDE, SNARE_NAME)]
-        );
+        assert_eq!(names, vec![(KICK, KICK_NAME), (SNARE, SNARE_NAME), (RIDE, SNARE_NAME)]);
     }
 
     #[test]
@@ -110,10 +104,7 @@ mod tests {
         push_onto(&mut hits, SNARE, SNARE_NAME);
         push_onto(&mut hits, KICK, KICK_NAME);
         push_onto(&mut hits, SNARE, KICK_NAME);
-        let gathered = vec![
-            (SNARE, vec![SNARE_NAME, KICK_NAME]),
-            (KICK, vec![KICK_NAME]),
-        ];
+        let gathered = vec![(SNARE, vec![SNARE_NAME, KICK_NAME]), (KICK, vec![KICK_NAME])];
         assert_eq!(hits, gathered);
     }
 

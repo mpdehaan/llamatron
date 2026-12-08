@@ -133,19 +133,12 @@ pub fn chorus_of(lines: &[Vec<TuneNote>; LINES]) -> Vec<TuneNote> {
 /// A line's notes in order, each ending by the next one's start and the last by the line's end, those starting
 /// past the line's end left out.
 fn fitted(line: &[TuneNote]) -> Vec<TuneNote> {
-    let mut notes: Vec<TuneNote> = line
-        .iter()
-        .filter(|note| note.start < LINE_TICKS)
-        .copied()
-        .collect();
+    let mut notes: Vec<TuneNote> =
+        line.iter().filter(|note| note.start < LINE_TICKS).copied().collect();
     notes.sort_by_key(|note| note.start);
     notes.dedup_by_key(|note| note.start);
-    let ends: Vec<usize> = notes
-        .iter()
-        .skip(1)
-        .map(|note| note.start)
-        .chain([LINE_TICKS])
-        .collect();
+    let ends: Vec<usize> =
+        notes.iter().skip(1).map(|note| note.start).chain([LINE_TICKS]).collect();
     for (note, end) in notes.iter_mut().zip(ends) {
         note.length = note.length.min(end - note.start).max(1);
     }

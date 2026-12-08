@@ -56,10 +56,7 @@ fn ask_clear(app: &mut App) {
 
 fn stored_lines(app: &App) -> Vec<String> {
     let text = stored_text(app);
-    let mut lines: Vec<String> = text
-        .split(characters::NEWLINE)
-        .map(str::to_string)
-        .collect();
+    let mut lines: Vec<String> = text.split(characters::NEWLINE).map(str::to_string).collect();
     if text.ends_with(characters::NEWLINE) {
         lines.pop();
     }
@@ -78,22 +75,13 @@ fn chars(line: &str) -> usize {
 }
 
 fn slice(line: &str, start: usize, end: usize) -> String {
-    line.chars()
-        .skip(start)
-        .take(end.saturating_sub(start))
-        .collect()
+    line.chars().skip(start).take(end.saturating_sub(start)).collect()
 }
 
 impl NotesPage {
     pub fn new(app: &App, editing: bool) -> NotesPage {
-        let mut page = NotesPage {
-            draft: None,
-            on_buttons: false,
-            button: SAVE,
-            row: 0,
-            column: 0,
-            top: 0,
-        };
+        let mut page =
+            NotesPage { draft: None, on_buttons: false, button: SAVE, row: 0, column: 0, top: 0 };
         if editing && !is_protected(app) {
             page.start_editing(app);
         }
@@ -251,11 +239,7 @@ static EDITING: KeyTable<NotesPage> = KeyTable {
             when: always,
             action: |page, app, _| page.new_line(app),
         },
-        KeyEntry {
-            binding: &Keys::ERASE,
-            when: always,
-            action: |page, app, _| page.erase(app),
-        },
+        KeyEntry { binding: &Keys::ERASE, when: always, action: |page, app, _| page.erase(app) },
         KeyEntry {
             binding: &Keys::TO_BUTTONS,
             when: always,
@@ -267,11 +251,7 @@ static EDITING: KeyTable<NotesPage> = KeyTable {
 static READING: KeyTable<NotesPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &Keys::BACK,
-            when: always,
-            action: |_, app, _| app.go_back(),
-        },
+        KeyEntry { binding: &Keys::BACK, when: always, action: |_, app, _| app.go_back() },
         KeyEntry {
             binding: &Keys::SCROLL,
             when: always,
@@ -334,9 +314,7 @@ impl Keyed for NotesPage {
         self.top = match &self.draft {
             Some(_) => {
                 let room = self.draft_room(room);
-                self.top
-                    .min(self.row)
-                    .max((self.row + 1).saturating_sub(room))
+                self.top.min(self.row).max((self.row + 1).saturating_sub(room))
             }
             None => {
                 let count = read_lines(app, screen.width).len();
@@ -384,9 +362,7 @@ impl NotesPage {
                     shown.push(Text::plain(&format!("{INDENT}{line}")));
                     continue;
                 }
-                let start = self
-                    .column
-                    .saturating_sub(width.saturating_sub(EDIT_MARGIN));
+                let start = self.column.saturating_sub(width.saturating_sub(EDIT_MARGIN));
                 let mut text = Text::plain(&format!("{INDENT}{}", slice(line, start, self.column)));
                 let under = slice(line, self.column, self.column + 1);
                 text.append(if under.is_empty() { " " } else { &under }, Style::REVERSE);
@@ -407,17 +383,12 @@ impl NotesPage {
             };
             return vec![Text::styled(note, Style::DIM)];
         }
-        read_lines(app, width)
-            .into_iter()
-            .skip(self.top)
-            .take(room)
-            .collect()
+        read_lines(app, width).into_iter().skip(self.top).take(room).collect()
     }
 
     fn draft_room(&self, room: usize) -> usize {
         let blank_line = 1;
-        room.saturating_sub(blank_line + self.button_lines().len())
-            .max(1)
+        room.saturating_sub(blank_line + self.button_lines().len()).max(1)
     }
 }
 
@@ -439,10 +410,7 @@ fn read_lines(app: &App, width: usize) -> Vec<Text> {
 
 impl Identity for NotesPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::FILE.to_string(),
-            labels::Crumb::NOTES.to_string(),
-        ]
+        vec![labels::Crumb::FILE.to_string(), labels::Crumb::NOTES.to_string()]
     }
 
     fn theme(&self) -> Option<Color> {

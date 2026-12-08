@@ -21,12 +21,7 @@ pub struct OnePoleHighpass {
 impl OnePoleHighpass {
     pub fn new(cutoff: f64, rate: f64) -> OnePoleHighpass {
         let pole = (-TAU * cutoff / rate).exp();
-        OnePoleHighpass {
-            gain: 0.5 * (1.0 + pole),
-            pole,
-            last_in: 0.0,
-            last_out: 0.0,
-        }
+        OnePoleHighpass { gain: 0.5 * (1.0 + pole), pole, last_in: 0.0, last_out: 0.0 }
     }
 
     pub fn reset(&mut self) {
@@ -55,11 +50,7 @@ pub struct OnePoleAllpass {
 impl OnePoleAllpass {
     pub fn new(cutoff: f64, rate: f64) -> OnePoleAllpass {
         let t = (PI * cutoff / rate).tan();
-        OnePoleAllpass {
-            coefficient: (t - 1.0) / (t + 1.0),
-            last_in: 0.0,
-            last_out: 0.0,
-        }
+        OnePoleAllpass { coefficient: (t - 1.0) / (t + 1.0), last_in: 0.0, last_out: 0.0 }
     }
 
     #[inline]

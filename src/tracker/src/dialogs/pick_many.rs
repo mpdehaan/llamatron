@@ -20,10 +20,7 @@ pub struct PickManyDialog {
 
 impl PickManyDialog {
     pub fn new(title: &str, list: PickList) -> PickManyDialog {
-        PickManyDialog {
-            title: title.to_string(),
-            list,
-        }
+        PickManyDialog { title: title.to_string(), list }
     }
 }
 
@@ -60,12 +57,7 @@ impl Keyed for PickManyDialog {
 impl Dialog for PickManyDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = in_order(self.class(), self.keys(app));
-        DialogFrame::titled(
-            &self.title,
-            TitleKind::Confirm,
-            &|inner| self.list.lines(inner),
-            &keys,
-        )
-        .drawn(width)
+        DialogFrame::titled(&self.title, TitleKind::Confirm, &|inner| self.list.lines(inner), &keys)
+            .drawn(width)
     }
 }

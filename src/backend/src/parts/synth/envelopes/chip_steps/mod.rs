@@ -33,10 +33,7 @@ pub static LEVEL_DIRECTION: Setting = Setting::new(
     spec::LEVEL_DIRECTION,
     texts::MSG_LEVEL_DIRECTION,
     Control::choice(
-        &[
-            file_format::ChipDirection::DOWN,
-            file_format::ChipDirection::UP,
-        ],
+        &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP],
         &texts::MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES,
     ),
     Preset::Text(file_format::ChipDirection::DOWN),

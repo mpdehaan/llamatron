@@ -92,18 +92,13 @@ impl ImportDialog {
     }
 
     fn imported(&self, app: &App) -> Rc<Imported> {
-        if let Some((_, imported)) = self
-            .cache
-            .borrow()
-            .iter()
-            .find(|(choices, _)| *choices == self.choices)
+        if let Some((_, imported)) =
+            self.cache.borrow().iter().find(|(choices, _)| *choices == self.choices)
         {
             return imported.clone();
         }
         let imported = Rc::new(self.import.imported(app.document.setlist(), &self.choices));
-        self.cache
-            .borrow_mut()
-            .push((self.choices.clone(), imported.clone()));
+        self.cache.borrow_mut().push((self.choices.clone(), imported.clone()));
         imported
     }
 
@@ -117,10 +112,7 @@ impl ImportDialog {
             self.choices.longest_pattern = LONGEST_PATTERN_CHOICES[moved];
         } else {
             let sizes = step_sizes();
-            let place = sizes
-                .iter()
-                .position(|size| *size == self.choices.step_size)
-                .unwrap_or(0);
+            let place = sizes.iter().position(|size| *size == self.choices.step_size).unwrap_or(0);
             let moved = stepped_place(place, sizes.len(), step);
             self.choices.step_size = sizes[moved];
         }
@@ -152,19 +144,13 @@ impl ImportDialog {
         let step = match choices.step_size {
             None => named(
                 importing::MSG_IMPORT_AUTO_STEP,
-                &[(
-                    fill::SIZE,
-                    fraction_text(imported.step_size).as_str().into(),
-                )],
+                &[(fill::SIZE, fraction_text(imported.step_size).as_str().into())],
             ),
             Some(size) => fraction_text(size),
         };
         vec![
             imported.song.name.clone(),
-            named(
-                importing::MSG_IMPORT_STEPS,
-                &[(fill::COUNT, choices.longest_pattern.into())],
-            ),
+            named(importing::MSG_IMPORT_STEPS, &[(fill::COUNT, choices.longest_pattern.into())]),
             toggle(choices.unique_names),
             chords.to_string(),
             toggle(choices.controls),
@@ -186,10 +172,7 @@ impl ImportDialog {
         } else {
             named(
                 importing::MSG_IMPORT_MORE_KEYS,
-                &[
-                    (fill::FIRST, names[0].as_str().into()),
-                    (fill::COUNT, (names.len() - 1).into()),
-                ],
+                &[(fill::FIRST, names[0].as_str().into()), (fill::COUNT, (names.len() - 1).into())],
             )
         };
         let signature = found.time_signature.unwrap_or_else(|| "None".to_string());
@@ -230,19 +213,12 @@ impl ImportDialog {
 
     fn lines(&self, app: &App, width: usize) -> Vec<Text> {
         let dim = |text: &str| -> Vec<Text> {
-            wrapped(text, width)
-                .iter()
-                .map(|line| Text::styled(&line.text(), Style::DIM))
-                .collect()
+            wrapped(text, width).iter().map(|line| Text::styled(&line.text(), Style::DIM)).collect()
         };
         let mut lines = dim(&self.found_text());
         lines.push(Text::default());
-        let label_width = LABELS
-            .iter()
-            .map(|label| cell_width(label))
-            .max()
-            .unwrap_or(0)
-            + LABEL_GAP;
+        let label_width =
+            LABELS.iter().map(|label| cell_width(label)).max().unwrap_or(0) + LABEL_GAP;
         for (row, (label, value)) in LABELS.iter().zip(self.values(app)).enumerate() {
             let setting = SettingLine {
                 label: label.to_string(),
@@ -267,11 +243,7 @@ impl ImportDialog {
             lines.extend(dim(warning));
         }
         lines.push(Text::default());
-        let selected = if self.row == BUTTONS {
-            Some(self.button)
-        } else {
-            None
-        };
+        let selected = if self.row == BUTTONS { Some(self.button) } else { None };
         lines.extend(ButtonRow::named(importing::MSG_IMPORT_BUTTONS, selected).boxed_lines());
         lines
     }
@@ -344,11 +316,7 @@ impl Dialog for ImportDialog {
 static KEYS: KeyTable<ImportDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &Keys::CANCEL,
-            when: always,
-            action: |_, app, _| app.go_back(),
-        },
+        KeyEntry { binding: &Keys::CANCEL, when: always, action: |_, app, _| app.go_back() },
         KeyEntry {
             binding: &Keys::SELECT,
             when: always,

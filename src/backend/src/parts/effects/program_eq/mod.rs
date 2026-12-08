@@ -54,18 +54,10 @@ pub static LOW_FREQ: Setting = Setting {
         Preset::Text(LOW_STEPS.start),
     )
 };
-pub static LOW_BOOST: Setting = knob(
-    names::LOW_BOOST,
-    texts::MSG_LOW_BOOST_LABEL,
-    texts::MSG_BOOST_SHOWN,
-    0,
-);
-pub static LOW_ATTEN: Setting = knob(
-    names::LOW_ATTEN,
-    texts::MSG_LOW_ATTEN_LABEL,
-    texts::MSG_ATTEN_SHOWN,
-    0,
-);
+pub static LOW_BOOST: Setting =
+    knob(names::LOW_BOOST, texts::MSG_LOW_BOOST_LABEL, texts::MSG_BOOST_SHOWN, 0);
+pub static LOW_ATTEN: Setting =
+    knob(names::LOW_ATTEN, texts::MSG_LOW_ATTEN_LABEL, texts::MSG_ATTEN_SHOWN, 0);
 pub static HIGH_FREQ: Setting = Setting {
     shown: Some(texts::MSG_FREQ_SHOWN),
     ..Setting::new(
@@ -75,24 +67,16 @@ pub static HIGH_FREQ: Setting = Setting {
         Preset::Text(HIGH_STEPS.start),
     )
 };
-pub static HIGH_BOOST: Setting = knob(
-    names::HIGH_BOOST,
-    texts::MSG_HIGH_BOOST_LABEL,
-    texts::MSG_BOOST_SHOWN,
-    0,
-);
+pub static HIGH_BOOST: Setting =
+    knob(names::HIGH_BOOST, texts::MSG_HIGH_BOOST_LABEL, texts::MSG_BOOST_SHOWN, 0);
 pub static BANDWIDTH: Setting = knob(
     names::BANDWIDTH,
     texts::MSG_BANDWIDTH_LABEL,
     texts::MSG_BANDWIDTH_SHOWN,
     BANDWIDTH_MIDDLE,
 );
-pub static HIGH_ATTEN: Setting = knob(
-    names::HIGH_ATTEN,
-    texts::MSG_HIGH_ATTEN_LABEL,
-    texts::MSG_ATTEN_SHOWN,
-    0,
-);
+pub static HIGH_ATTEN: Setting =
+    knob(names::HIGH_ATTEN, texts::MSG_HIGH_ATTEN_LABEL, texts::MSG_ATTEN_SHOWN, 0);
 pub static SHELF: Setting = Setting {
     shown: Some(texts::MSG_SHELF_SHOWN),
     ..Setting::new(

@@ -102,18 +102,13 @@ impl Registered for Entry {
     }
 
     fn shown_name(&self) -> &'static str {
-        self.part
-            .map_or(marks::MSG_NONE_SHOWN, |part| part.shown_name)
+        self.part.map_or(marks::MSG_NONE_SHOWN, |part| part.shown_name)
     }
 }
 
 /// Every filter, the one list of them, the empty slot first.
 pub static REGISTRY: &[Entry] = &[
-    Entry {
-        name: NO_FILTER,
-        part: None,
-        build: Slot::Empty,
-    },
+    Entry { name: NO_FILTER, part: None, build: Slot::Empty },
     Entry {
         name: diode::DIODE.name,
         part: Some(&diode::DIODE),
@@ -195,9 +190,7 @@ pub(crate) struct FilterRules {
 impl FilterRules {
     /// The mode a spec names where the type offers it, and Low otherwise.
     fn mode_of(&self, name: &str) -> FilterMode {
-        FilterMode::named(name)
-            .filter(|mode| self.modes.contains(mode))
-            .unwrap_or(FilterMode::Low)
+        FilterMode::named(name).filter(|mode| self.modes.contains(mode)).unwrap_or(FilterMode::Low)
     }
 }
 
@@ -275,10 +268,7 @@ pub struct DriveGain {
 impl DriveGain {
     pub fn new(drive: f64, undriven: f64, most: f64) -> DriveGain {
         let gain = (most / undriven).powf(drive.clamp(0.0, 1.0).powf(DRIVE_BEND));
-        DriveGain {
-            input: undriven * gain,
-            output: 1.0 / (undriven * gain.sqrt()),
-        }
+        DriveGain { input: undriven * gain, output: 1.0 / (undriven * gain.sqrt()) }
     }
 }
 
@@ -355,10 +345,7 @@ impl FilterPart {
                 acid.process(input, self.push)
             }
             FilterKind::Multimode => {
-                let settings = MultimodeSettings {
-                    mode: self.mode,
-                    push: self.push,
-                };
+                let settings = MultimodeSettings { mode: self.mode, push: self.push };
                 state.multimode.process(settings, tuned, sample)
             }
         }
@@ -386,10 +373,7 @@ mod tests {
     const THIRD_HARMONIC: usize = 3;
 
     fn moved(octaves: f64) -> FilterMoves {
-        FilterMoves {
-            octaves,
-            ..FilterMoves::default()
-        }
+        FilterMoves { octaves, ..FilterMoves::default() }
     }
 
     /// A filter of a kind at a Resonance, at the tried cutoff.
@@ -489,15 +473,8 @@ mod tests {
             let mut late: f64 = 0.0;
             for place in 0..swept_for + dies_within + QUARTER_SECOND {
                 let sounds = place < swept_for;
-                let input = if sounds {
-                    saw(MEASURED_NOTE, 1.0, place)
-                } else {
-                    0.0
-                };
-                let moves = FilterMoves {
-                    octaves: 0.0,
-                    resonance: sine(hertz, half, place),
-                };
+                let input = if sounds { saw(MEASURED_NOTE, 1.0, place) } else { 0.0 };
+                let moves = FilterMoves { octaves: 0.0, resonance: sine(hertz, half, place) };
                 let out = filter.process(&mut state, input, moves);
                 if place > swept_for + dies_within {
                     late = late.max(out.abs());
@@ -519,11 +496,8 @@ mod tests {
             let mut state = FilterState::default();
             for place in 0..SECOND {
                 let octaves = sweep_octaves * (place as f64 / sweep_samples).sin();
-                let out = filter.process(
-                    &mut state,
-                    (place as f64 * input_step).sin(),
-                    moved(octaves),
-                );
+                let out =
+                    filter.process(&mut state, (place as f64 * input_step).sin(), moved(octaves));
                 assert!(out.is_finite() && out.abs() < bound, "{kind}");
             }
         }
@@ -550,12 +524,7 @@ mod tests {
                 .fold(0.0_f64, f64::max)
         };
         let (quiet, loud) = (0.05, 0.5);
-        assert!(
-            level(loud) < squashed * level(quiet),
-            "{} against {}",
-            level(loud),
-            level(quiet)
-        );
+        assert!(level(loud) < squashed * level(quiet), "{} against {}", level(loud), level(quiet));
     }
 
     /// The state-variable filter's band integrator saturates: at full resonance a loud sine at its cutoff stays within a
@@ -589,11 +558,9 @@ mod tests {
         use crate::dsp::spectrum::stray_decibels;
         let (hertz, loud, resonance, open) = (5_003, 0.9, 0.6, 9000.0);
         let (clean, diode) = (-40.0, -30.0);
-        for (kind, most_stray) in [
-            (spec::LADDER, clean),
-            (spec::MULTIMODE, clean),
-            (spec::DIODE, diode),
-        ] {
+        for (kind, most_stray) in
+            [(spec::LADDER, clean), (spec::MULTIMODE, clean), (spec::DIODE, diode)]
+        {
             let filter = part_at(kind, resonance, 1.0, open);
             let mut state = FilterState::default();
             let out: Vec<f32> = (0..TWO_SECONDS)
@@ -627,9 +594,7 @@ mod tests {
     #[test]
     fn drive_makes_no_filter_quieter() {
         let (low, high, most_lost) = (0.5, 0.9, 0.5);
-        let filters = REGISTRY
-            .iter()
-            .filter(|entry| matches!(entry.build, Slot::Filter(_)));
+        let filters = REGISTRY.iter().filter(|entry| matches!(entry.build, Slot::Filter(_)));
         for kind in filters.map(|entry| entry.name) {
             for resonance in [0.0, low, high] {
                 let level = |drive: f64| saw_level(&part_at(kind, resonance, drive, TRIED_CUTOFF));
@@ -713,14 +678,8 @@ mod tests {
     #[test]
     fn ladder_grit_rises_with_drive() {
         let quarter_turns = [0.0, 0.25, 0.5, 0.75, 1.0];
-        let grits: Vec<f64> = quarter_turns
-            .iter()
-            .map(|drive| ladder_grit(*drive))
-            .collect();
-        assert!(
-            grits.windows(SECOND_HARMONIC).all(|pair| pair[1] > pair[0]),
-            "{grits:?}"
-        );
+        let grits: Vec<f64> = quarter_turns.iter().map(|drive| ladder_grit(*drive)).collect();
+        assert!(grits.windows(SECOND_HARMONIC).all(|pair| pair[1] > pair[0]), "{grits:?}");
     }
 
     /// The Ladder's resonant peak stands out at a moderate level, not only a quiet one: through full Resonance the

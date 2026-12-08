@@ -23,19 +23,12 @@ pub enum TuneNode {
 }
 
 /// The chain's nodes in the order they are written.
-pub const TUNE_NODES: [TuneNode; 4] = [
-    TuneNode::MainIdea,
-    TuneNode::Chorus,
-    TuneNode::Verse,
-    TuneNode::PreChorus,
-];
+pub const TUNE_NODES: [TuneNode; 4] =
+    [TuneNode::MainIdea, TuneNode::Chorus, TuneNode::Verse, TuneNode::PreChorus];
 
 impl TuneNode {
     fn index(self) -> usize {
-        TUNE_NODES
-            .iter()
-            .position(|node| *node == self)
-            .unwrap_or(0)
+        TUNE_NODES.iter().position(|node| *node == self).unwrap_or(0)
     }
 }
 

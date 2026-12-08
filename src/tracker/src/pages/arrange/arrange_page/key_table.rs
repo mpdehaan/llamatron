@@ -22,11 +22,7 @@ use crate::pages::set::song_page::SongPage;
 pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &Keys::BACK,
-            when: always,
-            action: |page, app, _| page.back(app),
-        },
+        KeyEntry { binding: &Keys::BACK, when: always, action: |page, app, _| page.back(app) },
         KeyEntry {
             binding: &Keys::MOVE,
             when: always,
@@ -447,9 +443,7 @@ impl ArrangePage {
     }
 
     fn open_scene_settings(&self, app: &mut App) {
-        let page = ScenePage {
-            index: self.scene_index(),
-        };
+        let page = ScenePage { index: self.scene_index() };
         app.show_page(Box::new(FieldPage::new(page)));
     }
 
@@ -476,10 +470,7 @@ impl ArrangePage {
     }
 
     fn remove_picked_chain(&mut self, app: &mut App) {
-        if let Some(Target {
-            place: Some(place), ..
-        }) = self.picked_target(app)
-        {
+        if let Some(Target { place: Some(place), .. }) = self.picked_target(app) {
             self.remove_cell_chain(app, place);
         }
     }

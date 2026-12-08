@@ -29,10 +29,7 @@ pub struct GridWidths {
 
 impl GridWidths {
     pub fn with_label(label: usize) -> GridWidths {
-        GridWidths {
-            label,
-            cell: CELL_WIDTH,
-        }
+        GridWidths { label, cell: CELL_WIDTH }
     }
 
     /// Where a step's cell starts, in a grid whose first step on screen is `first`.
@@ -91,10 +88,7 @@ impl LabelKind {
     }
 
     fn append_label(self, line: &mut Text, label: &str, width: usize) {
-        line.append(
-            &fit(&format!("{}{label}", self.mark()), width),
-            self.style(),
-        );
+        line.append(&fit(&format!("{}{label}", self.mark()), width), self.style());
     }
 }
 
@@ -116,26 +110,13 @@ struct Reach {
 }
 
 impl Reach {
-    const UP: Reach = Reach {
-        up: true,
-        down: false,
-    };
-    const DOWN: Reach = Reach {
-        up: false,
-        down: true,
-    };
-    const BOTH: Reach = Reach {
-        up: true,
-        down: true,
-    };
+    const UP: Reach = Reach { up: true, down: false };
+    const DOWN: Reach = Reach { up: false, down: true };
+    const BOTH: Reach = Reach { up: true, down: true };
 
     fn arms(self, weight: Weight) -> Arms {
         let arm = |reaches: bool| if reaches { weight } else { Weight::None };
-        Arms {
-            up: arm(self.up),
-            down: arm(self.down),
-            ..Arms::default()
-        }
+        Arms { up: arm(self.up), down: arm(self.down), ..Arms::default() }
     }
 }
 
@@ -157,21 +138,12 @@ impl RuleKind {
             RuleKind::Plain => (Weight::Light, Reach::BOTH, Reach::BOTH, false),
             RuleKind::Heading => (Weight::Double, Reach::BOTH, Reach::BOTH, true),
         };
-        RuleShape {
-            weight,
-            ends,
-            joints,
-            boxes,
-        }
+        RuleShape { weight, ends, joints, boxes }
     }
 }
 
 fn horizontal_arms(left: Weight, right: Weight) -> Arms {
-    Arms {
-        left,
-        right,
-        ..Arms::default()
-    }
+    Arms { left, right, ..Arms::default() }
 }
 
 pub fn rule_line(rule: &Rule, widths: GridWidths) -> Text {
@@ -181,24 +153,12 @@ pub fn rule_line(rule: &Rule, widths: GridWidths) -> Text {
     let joint = |up_down: Weight, across: Weight| {
         junction(shape.joints.arms(up_down).with(Arms::horizontal(across)))
     };
-    let boxed_joint = if shape.boxes {
-        joint(Weight::Double, Weight::Double)
-    } else {
-        ""
-    };
+    let boxed_joint = if shape.boxes { joint(Weight::Double, Weight::Double) } else { "" };
     let mut line = Text::default();
-    let left = junction(
-        shape
-            .ends
-            .arms(Weight::Light)
-            .with(horizontal_arms(Weight::None, weight)),
-    );
+    let left = junction(shape.ends.arms(Weight::Light).with(horizontal_arms(Weight::None, weight)));
     line.append(&format!("{left}{}", run.repeat(widths.label)), Style::DIM);
     for step in rule.first..rule.last {
-        if rule
-            .boxed
-            .is_some_and(|boxed| step == boxed || step == boxed + 1)
-        {
+        if rule.boxed.is_some_and(|boxed| step == boxed || step == boxed + 1) {
             line.append(boxed_joint, Style::PLAIN);
         } else if !rule.joints {
             line.append(run, Style::DIM);
@@ -216,18 +176,13 @@ pub fn rule_line(rule: &Rule, widths: GridWidths) -> Text {
     }
     let ends_boxed = rule.boxed.is_some_and(|boxed| boxed + 1 == rule.last);
     if ends_boxed && shape.boxes {
-        let right = shape
-            .ends
-            .arms(Weight::Double)
-            .with(horizontal_arms(Weight::Double, Weight::None));
+        let right =
+            shape.ends.arms(Weight::Double).with(horizontal_arms(Weight::Double, Weight::None));
         line.append(junction(right), Style::PLAIN);
     } else if ends_boxed {
         line.append("", Style::PLAIN);
     } else {
-        let right = shape
-            .ends
-            .arms(Weight::Light)
-            .with(horizontal_arms(weight, Weight::None));
+        let right = shape.ends.arms(Weight::Light).with(horizontal_arms(weight, Weight::None));
         line.append(junction(right), Style::DIM);
     }
     line
@@ -262,10 +217,7 @@ pub fn step_numbers_line(span: StepSpan<'_>, sounding: Option<usize>, widths: Gr
         } else {
             Style::PLAIN
         };
-        line.append(
-            &fit_aligned(&(step + 1).to_string(), widths.cell, Align::Center),
-            style,
-        );
+        line.append(&fit_aligned(&(step + 1).to_string(), widths.cell, Align::Center), style);
     }
     line.append(Frame::new(Weight::Light).bar(), Style::DIM);
     line
@@ -290,21 +242,15 @@ pub fn row_lines(row: &RowLines, widths: GridWidths) -> Vec<Text> {
         line.append(Frame::new(Weight::Light).bar(), Style::DIM);
         row.label_kinds[line_index].append_label(&mut line, label, widths.label);
         if row.heading {
-            line.append(
-                &SPACE.repeat((row.last - row.first) * (widths.cell + 1)),
-                Style::PLAIN,
-            );
+            line.append(&SPACE.repeat((row.last - row.first) * (widths.cell + 1)), Style::PLAIN);
             line.append(Frame::new(Weight::Light).bar(), Style::DIM);
             lines.push(line);
             continue;
         }
         for step in row.first..row.last {
             append_edge(&mut line, step, &row.beats);
-            let text = fit_aligned(
-                &row.cells[step - row.first][line_index],
-                widths.cell,
-                Align::Center,
-            );
+            let text =
+                fit_aligned(&row.cells[step - row.first][line_index], widths.cell, Align::Center);
             let style = if row.selected == Some((step, line_index)) {
                 Style::REVERSE
             } else if row.blocked.contains(&step) {
@@ -348,13 +294,7 @@ pub struct RollCell {
 
 impl RollCell {
     pub fn of(kind: CellKind, selected: bool) -> RollCell {
-        RollCell {
-            kind,
-            mark: None,
-            hollow: false,
-            columns: CELL_WIDTH,
-            selected,
-        }
+        RollCell { kind, mark: None, hollow: false, columns: CELL_WIDTH, selected }
     }
 }
 
@@ -369,8 +309,7 @@ pub struct RollRow {
 pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     let mut line = Text::default();
     line.append(Frame::new(Weight::Light).bar(), Style::DIM);
-    row.label_kind
-        .append_label(&mut line, &row.label, label_width);
+    row.label_kind.append_label(&mut line, &row.label, label_width);
     for (step, edge, cell) in &row.steps {
         match edge {
             Edge::Divider if row.beats.contains(step) => {
@@ -418,11 +357,7 @@ pub fn roll_cell(cell: &RollCell) -> Text {
         }
         CellKind::Ghost => Text::styled(
             &fit(&marks::MSG_GHOST_LINE.repeat(cell.columns), CELL_WIDTH),
-            if cell.selected {
-                Style::REVERSE
-            } else {
-                Style::CHORD_NOTE
-            },
+            if cell.selected { Style::REVERSE } else { Style::CHORD_NOTE },
         ),
         CellKind::OutOfRange => Text::styled(marks::MSG_OUT_OF_RANGE_CELL, Style::DIM),
         CellKind::Empty if cell.selected => Text::styled(&SPACE.repeat(CELL_WIDTH), Style::REVERSE),
@@ -448,11 +383,7 @@ fn solid_note_cell(cell: &RollCell) -> Text {
             bar
         }
         (mark, false) => {
-            let block = if cell.selected {
-                marks::MSG_CURSOR_BLOCK
-            } else {
-                marks::MSG_NOTE_EDGE
-            };
+            let block = if cell.selected { marks::MSG_CURSOR_BLOCK } else { marks::MSG_NOTE_EDGE };
             let mut characters: Vec<String> = vec![block.to_string(); cell.columns];
             let column = MARK_COLUMN.min(cell.columns.saturating_sub(1));
             if let Some(mark) = mark {

@@ -47,10 +47,7 @@ impl ScalePage {
     fn uses_line(&self, app: &App) -> String {
         let setlist = app.document.setlist();
         let counts = [
-            (
-                songs_naming(setlist, Section::SCALES, &self.name).len(),
-                messages::MSG_SONGS_COUNTED,
-            ),
+            (songs_naming(setlist, Section::SCALES, &self.name).len(), messages::MSG_SONGS_COUNTED),
             (
                 scenes_naming(setlist, Section::SCALES, &self.name).len(),
                 messages::MSG_SCENES_COUNTED,
@@ -96,10 +93,7 @@ impl Identity for ScalePage {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::SCALES.to_string(),
-            item_crumb(self.name.as_str()),
-        ]
+        vec![labels::Crumb::SCALES.to_string(), item_crumb(self.name.as_str())]
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
@@ -116,9 +110,7 @@ impl SettingsPage for ScalePage {
     type Target = ScaleRef;
 
     fn target(&self) -> ScaleRef {
-        ScaleRef {
-            name: self.name.clone(),
-        }
+        ScaleRef { name: self.name.clone() }
     }
 
     fn layout(&self, _app: &App) -> PageLayout<ScaleRef> {
@@ -153,14 +145,8 @@ impl SettingsPage for ScalePage {
             Text::styled(&self.uses_line(app), Style::DIM),
             Text::default(),
         ];
-        let keyboard = Keyboard {
-            root,
-            half_steps,
-            chord: Vec::new(),
-        };
-        let view = KeyboardView {
-            rows: keyboard.plain_rows(),
-        };
+        let keyboard = Keyboard { root, half_steps, chord: Vec::new() };
+        let view = KeyboardView { rows: keyboard.plain_rows() };
         lines.extend(view.draw(width, &mut Map::default()));
         lines
     }

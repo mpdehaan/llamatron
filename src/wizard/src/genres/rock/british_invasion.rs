@@ -115,10 +115,7 @@ static SHORT: [FormSection; 6] = [
 
 static FORMS: [Share<Form>; 2] = [share(&WITH_A_BRIDGE_AND_A_SOLO, 70.0), share(&SHORT, 30.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 70.0),
-    share(Arc::LoudChoruses, 30.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 70.0), share(Arc::LoudChoruses, 30.0)];
 
 /// The drummer: the hats in quarters, then the half-open hat in eighths accented on every beat over the kick on one,
 /// the "and" of two, three and its "and" (the drumming styles' British beat, after Hurry, Phillips and Richards 2001:
@@ -168,12 +165,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The strummed guitar: half-note strums, then downstrokes on the beat, then the template's strum, then down and up
 /// on every eighth. The spread and looseness are the retired rock rhythm player's second level.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(HALF_STRUMS),
-        Some(QUARTER_DOWNS),
-        Some(FOLK_STRUM),
-        Some(DOWN_UP_EIGHTHS),
-    ],
+    bars: [Some(HALF_STRUMS), Some(QUARTER_DOWNS), Some(FOLK_STRUM), Some(DOWN_UP_EIGHTHS)],
     spread: 14,
     loose_timing: 6,
 };
@@ -197,12 +189,7 @@ static PLAYERS: [PlayerStyle; 4] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR),
     },
@@ -224,12 +211,7 @@ static PLAYERS: [PlayerStyle; 4] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_QUARTERS),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
         enters: [5, 6, 8, 10],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -240,22 +222,15 @@ static PLAYERS: [PlayerStyle; 4] = [
         musician: BASSIST,
         player_type: PlayerType::Anchors,
         octave: BASS_OCTAVE,
-        ways: [
-            Some(&ROOT_HELD),
-            Some(&ROOT_HELD),
-            Some(&ROOT_HELD),
-            Some(&ROOT_FIFTH_TO_OCTAVE),
-        ],
+        ways: [Some(&ROOT_HELD), Some(&ROOT_HELD), Some(&ROOT_HELD), Some(&ROOT_FIFTH_TO_OCTAVE)],
         enters: [1, 5, 7, 10],
         accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
 ];
 
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Share<SongKind>; 2] = [
-    share(SongKind::VerseWithRefrain, 60.0),
-    share(SongKind::ContrastingVerseAndChorus, 40.0),
-];
+static KINDS: [Share<SongKind>; 2] =
+    [share(SongKind::VerseWithRefrain, 60.0), share(SongKind::ContrastingVerseAndChorus, 40.0)];
 
 /// The plans of the style's choruses, with shares (judgment, from the subgenre research).
 static CHORUS_PLANS: [Share<LinePlan>; 3] = [
@@ -276,10 +251,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static BRITISH_INVASION_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: BRITISH_INVASION,
-    tempo: TempoBand {
-        slowest: 126,
-        fastest: 150,
-    },
+    tempo: TempoBand { slowest: 126, fastest: 150 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

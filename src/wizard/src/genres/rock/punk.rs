@@ -66,11 +66,8 @@ static CHORUS: [Share<ChordLoop>; 4] = [
     share(&[I, V, VI, IV], 20.0),
 ];
 
-static BRIDGE: [Share<ChordLoop>; 3] = [
-    share(&[IV, I, IV, V], 50.0),
-    share(&[V, IV, V, IV], 25.0),
-    share(&[VI, IV, I, V], 25.0),
-];
+static BRIDGE: [Share<ChordLoop>; 3] =
+    [share(&[IV, I, IV, V], 50.0), share(&[V, IV, V, IV], 25.0), share(&[VI, IV, I, V], 25.0)];
 
 static HARMONY: [Share<ScaleHarmony>; 1] = [share(
     ScaleHarmony {
@@ -160,20 +157,14 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The guitarist: one chord rung, then palm-muted eighths, then open downstrokes on power chords, then open
 /// downstrokes on full chords. The retired rock rhythm player's first level: tight.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(ONE_STRUM),
-        Some(PALM_MUTED),
-        Some(EIGHTH_DOWNS),
-        Some(EIGHTH_DOWNS),
-    ],
+    bars: [Some(ONE_STRUM), Some(PALM_MUTED), Some(EIGHTH_DOWNS), Some(EIGHTH_DOWNS)],
     spread: 4,
     loose_timing: 0,
 };
 
 /// The bass: the root in eighths as written, then pumping eighths that lead into each next root (catalog 30).
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None] };
 
 static PLAYERS: [PlayerStyle; 2] = [
     PlayerStyle {
@@ -183,12 +174,7 @@ static PLAYERS: [PlayerStyle; 2] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&POWER_RINGING), Some(&POWER_RINGING), Some(&POWER_RINGING), Some(&TRIAD_HELD)],
         enters: [1, 4, 8, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR),
     },
@@ -235,10 +221,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseTwoPairs, 100.0
 pub static PUNK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: PUNK,
-    tempo: TempoBand {
-        slowest: 155,
-        fastest: 185,
-    },
+    tempo: TempoBand { slowest: 155, fastest: 185 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

@@ -51,45 +51,29 @@ enum BandNode {
 
 /// The tree's nodes, in order, with what each is.
 fn band_nodes(app: &App, chart: &Chart) -> Vec<(NodeEntry, BandNode)> {
-    let mut nodes = vec![(
-        NodeEntry::leaf(labels::MSG_WIZARD_BAND_NODE),
-        BandNode::Band,
-    )];
+    let mut nodes = vec![(NodeEntry::leaf(labels::MSG_WIZARD_BAND_NODE), BandNode::Band)];
     for (place, member) in chart.band.iter().enumerate() {
         nodes.push((NodeEntry::leaf(member.style.track), BandNode::Player(place)));
     }
     let drums = NodeEntry::holder(labels::MSG_WIZARD_DRUMS_NODE);
     nodes.push((drums, BandNode::Drums));
-    if !app
-        .session
-        .open_field_sections
-        .is_open(labels::MSG_WIZARD_DRUMS_NODE)
-    {
+    if !app.session.open_field_sections.is_open(labels::MSG_WIZARD_DRUMS_NODE) {
         return nodes;
     }
     for track in tracks_needed(&chart.subgenre.drums) {
-        nodes.push((
-            NodeEntry::under(track.track_name()),
-            BandNode::DrumTrack(track),
-        ));
+        nodes.push((NodeEntry::under(track.track_name()), BandNode::DrumTrack(track)));
     }
     nodes
 }
 
 /// What the band's panel sums up: how many play, and each one's job, the drums keeping time.
 fn band_panel(chart: &Chart) -> TabColumn {
-    let mut jobs: Vec<String> = chart
-        .band
-        .iter()
-        .map(|member| job_name(member.style.job).to_string())
-        .collect();
+    let mut jobs: Vec<String> =
+        chart.band.iter().map(|member| job_name(member.style.job).to_string()).collect();
     jobs.push(labels::MSG_WIZARD_JOB_TIME.to_string());
     let summary = named(
         labels::MSG_WIZARD_BAND_SUMMARY,
-        &[
-            (fill::COUNT, jobs.len().into()),
-            (fill::WHAT, listed(&jobs).as_str().into()),
-        ],
+        &[(fill::COUNT, jobs.len().into()), (fill::WHAT, listed(&jobs).as_str().into())],
     );
     TabColumn::panel(labels::MSG_WIZARD_BAND_HEADING, Vec::new()).with_remarks(vec![summary])
 }
@@ -114,10 +98,7 @@ fn plays_field(state: &SharedState, player: usize, member: &BandMember) -> Field
 
 fn choose_type(state: &SharedState, player: usize, edit: &Edit) {
     let Edit::Choice(chosen) = edit else { return };
-    let found = PLAYER_TYPES
-        .iter()
-        .copied()
-        .find(|kind| type_name(*kind) == chosen);
+    let found = PLAYER_TYPES.iter().copied().find(|kind| type_name(*kind) == chosen);
     if found.is_some() {
         state.borrow_mut().set_player_type(player, found);
     }
@@ -180,10 +161,7 @@ fn sound_field(state: &SharedState, player: usize, member: &BandMember) -> Field
 
 /// What a player's panel sums up: its job, and the Energy at which it enters each state it plays.
 fn player_summary(style: &PlayerStyle) -> Vec<String> {
-    let job = named(
-        labels::MSG_WIZARD_JOB_SUMMARY,
-        &[(fill::WHAT, job_name(style.job).into())],
-    );
+    let job = named(labels::MSG_WIZARD_JOB_SUMMARY, &[(fill::WHAT, job_name(style.job).into())]);
     let mut entries = Vec::new();
     for state in STATES {
         if style.way_in(state).is_none() {
@@ -197,10 +175,8 @@ fn player_summary(style: &PlayerStyle) -> Vec<String> {
             ],
         ));
     }
-    let states = named(
-        labels::MSG_WIZARD_STATES_SUMMARY,
-        &[(fill::WHAT, listed(&entries).as_str().into())],
-    );
+    let states =
+        named(labels::MSG_WIZARD_STATES_SUMMARY, &[(fill::WHAT, listed(&entries).as_str().into())]);
     vec![job, states]
 }
 
@@ -222,12 +198,7 @@ fn player_panel(state: &SharedState, chart: &Chart, player: usize) -> Option<Tab
         sound_field(state, player, member),
     ];
     let from_type = member.player_type.touch();
-    let touch = PlayerTouch {
-        state,
-        player,
-        choice: &choice,
-        from_type: &from_type,
-    };
+    let touch = PlayerTouch { state, player, choice: &choice, from_type: &from_type };
     fields.extend(touch.fields());
     if member.style.job == Job::Lead {
         fields.extend(double_field(state, chart, player));
@@ -244,10 +215,7 @@ fn drums_panel(state: &SharedState, chart: &Chart) -> TabColumn {
         .collect();
     let summary = named(
         labels::MSG_WIZARD_DRUMS_SUMMARY,
-        &[
-            (fill::COUNT, tracks.len().into()),
-            (fill::WHAT, listed(&tracks).as_str().into()),
-        ],
+        &[(fill::COUNT, tracks.len().into()), (fill::WHAT, listed(&tracks).as_str().into())],
     );
     let heading = labels::MSG_WIZARD_DRUMS_NODE.to_uppercase();
     TabColumn::panel(&heading, drummer_fields(state, chart)).with_remarks(vec![summary])
@@ -267,11 +235,7 @@ fn drum_track_panel(track: DrumTrack) -> TabColumn {
 }
 
 pub(super) fn band_tab(app: &App, view: &BandView<'_>) -> Tab {
-    let rows = TreeRows {
-        state: view.state,
-        tab: TreeTab::Band,
-        carried: None,
-    };
+    let rows = TreeRows { state: view.state, tab: TreeTab::Band, carried: None };
     let (entries, nodes): (Vec<NodeEntry>, Vec<BandNode>) =
         band_nodes(app, view.chart).into_iter().unzip();
     let chosen = rows.chosen(entries.len());

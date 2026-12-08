@@ -49,10 +49,7 @@ pub trait Identity: Named {
             return caption;
         }
         let crumbs = self.crumbs(app);
-        crumbs
-            .last()
-            .map(|crumb| crumb.to_uppercase())
-            .unwrap_or_default()
+        crumbs.last().map(|crumb| crumb.to_uppercase()).unwrap_or_default()
     }
     fn duration(&self, _app: &App) -> Duration {
         Duration::Nothing
@@ -71,10 +68,7 @@ pub struct Drawn {
 
 impl Drawn {
     pub fn unmapped(lines: Vec<Text>) -> Drawn {
-        Drawn {
-            lines,
-            map: Map::default(),
-        }
+        Drawn { lines, map: Map::default() }
     }
 }
 
@@ -192,10 +186,7 @@ pub trait Page: Keyed {
     fn identity_mut(&mut self) -> &mut dyn Identity;
 
     fn shown_keys(&self, app: &App) -> Vec<KeyItem> {
-        self.page_key_table(app)
-            .into_iter()
-            .filter(|item| item.shown)
-            .collect()
+        self.page_key_table(app).into_iter().filter(|item| item.shown).collect()
     }
 
     fn go_to_row(&mut self, _app: &App, _row: &str) {}
@@ -240,22 +231,14 @@ pub fn clock_from_rational(seconds: Rational) -> String {
     named(
         marks::MSG_CLOCK,
         &[
-            (
-                fill::MINUTES,
-                ((total / SECONDS_A_MINUTE as i128) as i64).into(),
-            ),
-            (
-                fill::SECONDS,
-                ((total % SECONDS_A_MINUTE as i128) as i64).into(),
-            ),
+            (fill::MINUTES, ((total / SECONDS_A_MINUTE as i128) as i64).into()),
+            (fill::SECONDS, ((total % SECONDS_A_MINUTE as i128) as i64).into()),
         ],
     )
 }
 
 pub fn body_room(page: &dyn Page, app: &App, width: usize, height: usize) -> usize {
-    let legend = Legend {
-        keys: &arrows_joined(page.shown_keys(app)),
-    };
+    let legend = Legend { keys: &arrows_joined(page.shown_keys(app)) };
     let legend_lines = legend.lines(width).len();
     let rule_lines = usize::from(legend_lines > 0);
     let status_lines = 1;
@@ -269,17 +252,12 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
 
 pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> Drawn {
     let top = header(page, app, width, height);
-    let legend = Legend {
-        keys: &arrows_joined(page.shown_keys(app)),
-    };
+    let legend = Legend { keys: &arrows_joined(page.shown_keys(app)) };
     let bottom = legend.lines(width);
     let rule = if bottom.is_empty() {
         Vec::new()
     } else {
-        vec![Text::styled(
-            &Frame::new(Weight::Light).run(width),
-            Style::DIM,
-        )]
+        vec![Text::styled(&Frame::new(Weight::Light).run(width), Style::DIM)]
     };
     let message = app.status.text();
     let resting;
@@ -289,11 +267,7 @@ pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> Dr
     } else {
         message
     };
-    let status = StatusLine {
-        message: shown,
-        is_refusal: app.status.is_refusal(),
-    }
-    .line(width);
+    let status = StatusLine { message: shown, is_refusal: app.status.is_refusal() }.line(width);
     let room = body_room(page, app, width, height);
     let Drawn { mut lines, map } = page.drawn(app, width, room);
     lines.truncate(room);
@@ -332,13 +306,8 @@ struct PartHeights {
 impl PartHeights {
     /// The line between the status line and the legend is in neither.
     fn regions(&self, width: usize) -> Regions {
-        let part = |top: usize, height: usize| {
-            Some(Area {
-                left: 0,
-                top,
-                size: Size { width, height },
-            })
-        };
+        let part =
+            |top: usize, height: usize| Some(Area { left: 0, top, size: Size { width, height } });
         let body_top = self.header;
         let status_top = body_top + self.body;
         let legend_top = status_top + self.status + self.rule;
@@ -377,31 +346,16 @@ fn time_text(page: &dyn Page, app: &App) -> String {
 
 pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Text> {
     let length = time_text(page, app);
-    let file = app
-        .document
-        .file_name()
-        .unwrap_or_else(|| labels::MSG_NO_FILE_CRUMB.to_string());
+    let file = app.document.file_name().unwrap_or_else(|| labels::MSG_NO_FILE_CRUMB.to_string());
     let song = app.document.current_song_name();
-    let song = if song.is_empty() {
-        marks::MSG_NONE_SHOWN
-    } else {
-        song
-    };
+    let song = if song.is_empty() { marks::MSG_NONE_SHOWN } else { song };
     let set = named(labels::MSG_SET_CRUMB, &[(fill::FILE, file.as_str().into())]);
     let song = named(labels::MSG_SONG_CRUMB, &[(fill::SONG, song.into())]);
     let identity = page.identity();
     let caption = identity.caption_text(app);
-    let stripe = identity.theme().map(|theme| Stripe {
-        theme,
-        caption: &caption,
-    });
-    let shown = Header {
-        set: &set,
-        song: &song,
-        save_mark: save_mark(app),
-        length: &length,
-        stripe,
-    };
+    let stripe = identity.theme().map(|theme| Stripe { theme, caption: &caption });
+    let shown =
+        Header { set: &set, song: &song, save_mark: save_mark(app), length: &length, stripe };
     shown.lines(Size { width, height })
 }
 

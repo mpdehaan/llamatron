@@ -28,9 +28,7 @@ fn esc_on_deleting_a_song_is_no_and_enter_on_yes_deletes_it() {
     go_to(&mut tracker, &[second]);
     press(&mut tracker, &Keys::DELETE);
     let asked = Screen::of(&tracker);
-    assert!(asked
-        .dialog_title()
-        .is_some_and(|title| title.contains(second)));
+    assert!(asked.dialog_title().is_some_and(|title| title.contains(second)));
     press(&mut tracker, &ConfirmKeys::NO);
     let answered_no = Screen::of(&tracker);
     assert_eq!(answered_no.dialog_title(), None);

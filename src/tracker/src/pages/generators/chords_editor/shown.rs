@@ -28,10 +28,7 @@ pub(super) fn tensions_text(tensions: &[String]) -> String {
             return joined;
         }
     }
-    named(
-        marks::MSG_TENSIONS_COUNTED,
-        &[(fill::COUNT, tensions.len().into())],
-    )
+    named(marks::MSG_TENSIONS_COUNTED, &[(fill::COUNT, tensions.len().into())])
 }
 
 fn scale_kind(app: &App, name: &str) -> Option<String> {
@@ -43,10 +40,7 @@ fn scale_kind(app: &App, name: &str) -> Option<String> {
 
 pub(super) fn scale_text(kind: Option<&str>) -> String {
     kind.map_or(String::new(), |kind| {
-        in_title_case(&as_words(kind))
-            .chars()
-            .take(MAX_CELL_TEXT)
-            .collect()
+        in_title_case(&as_words(kind)).chars().take(MAX_CELL_TEXT).collect()
     })
 }
 
@@ -55,20 +49,14 @@ impl ChordsEditor {
         let song = app.document.song();
         let name = song.scale_name()?;
         let setlist = app.document.setlist();
-        ChordScale::new(
-            &scale_root(setlist, &name),
-            scale_kind(app, &name)?.as_str(),
-        )
+        ChordScale::new(&scale_root(setlist, &name), scale_kind(app, &name)?.as_str())
     }
 
     pub(super) fn in_words(app: &App, rows: &Rows, index: usize) -> ChordInWords {
         let accidental = rows.accidentals[index].clone();
         let quality = rows.qualities[index].clone();
-        let own_degree = if accidental.is_some() && quality.is_none() {
-            Some(FIGURE_DEGREE)
-        } else {
-            None
-        };
+        let own_degree =
+            if accidental.is_some() && quality.is_none() { Some(FIGURE_DEGREE) } else { None };
         ChordInWords {
             scale: Self::scale(app),
             degree: rows.chords[index],
@@ -86,11 +74,8 @@ impl ChordsEditor {
         let degree = rows.chords[index];
         let accidental = rows.accidentals[index].as_deref();
         let quality = rows.qualities[index].as_deref();
-        let own_degree = if accidental.is_some() && quality.is_none() {
-            Some(FIGURE_DEGREE)
-        } else {
-            None
-        };
+        let own_degree =
+            if accidental.is_some() && quality.is_none() { Some(FIGURE_DEGREE) } else { None };
         let scale = Self::scale(app);
         let drawn_from = borrowed(scale.as_ref(), rows.scales[index].as_deref());
         let own = chord_half_steps(drawn_from.as_ref(), degree, quality, &[], own_degree);

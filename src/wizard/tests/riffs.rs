@@ -18,22 +18,15 @@ use llamatron_wizard::subgenre::{EIGHTHS_IN_A_BAR, TICKS_IN_A_BAR};
 use llamatron_wizard::touch::Touch;
 
 const SEEDS: [i128; 4] = [1, 2, 3, 5];
-const KINDS: [RiffKind; 4] = [
-    RiffKind::GuitarRiff,
-    RiffKind::KeyboardFigure,
-    RiffKind::BassGroove,
-    RiffKind::OctaveBass,
-];
+const KINDS: [RiffKind; 4] =
+    [RiffKind::GuitarRiff, RiffKind::KeyboardFigure, RiffKind::BassGroove, RiffKind::OctaveBass];
 const STEP: i64 = 30;
 
 #[test]
 fn every_riff_starts_on_the_one_with_its_root_struck_hardest_and_leaves_gaps() {
     for kind in KINDS {
         for seed in SEEDS {
-            let style = RiffStyle {
-                job: Job::Chords,
-                kind,
-            };
+            let style = RiffStyle { job: Job::Chords, kind };
             let riff = drawn_riff(style, &mut MersenneTwister::new(Seed::Whole(seed)));
             let first = riff.hits.first().expect("a riff has hits");
             assert_eq!(
@@ -49,31 +42,15 @@ fn every_riff_starts_on_the_one_with_its_root_struck_hardest_and_leaves_gaps() {
 
 #[test]
 fn a_tune_note_on_a_riff_hit_moves_into_a_gap_of_its_half_bar() {
-    let style = RiffStyle {
-        job: Job::Chords,
-        kind: RiffKind::GuitarRiff,
-    };
+    let style = RiffStyle { job: Job::Chords, kind: RiffKind::GuitarRiff };
     let riff = drawn_riff(style, &mut MersenneTwister::new(Seed::Whole(SEEDS[0])));
-    let on_the_one = TuneNote {
-        start: 0,
-        length: TICKS_IN_A_BAR,
-        step: STEP,
-    };
+    let on_the_one = TuneNote { start: 0, length: TICKS_IN_A_BAR, step: STEP };
     let moved = riff.tune_in_gaps(&[on_the_one]);
     let start = moved.first().map_or(0, |note| note.start);
-    let struck: Vec<usize> = riff
-        .hits
-        .iter()
-        .map(|hit| hit.at * TICKS_IN_AN_EIGHTH)
-        .collect();
+    let struck: Vec<usize> = riff.hits.iter().map(|hit| hit.at * TICKS_IN_AN_EIGHTH).collect();
     let half_bar = TICKS_IN_A_BAR / 2;
-    let has_gap = (0..half_bar)
-        .step_by(TICKS_IN_AN_EIGHTH)
-        .any(|tick| !struck.contains(&tick));
-    assert!(
-        !has_gap || (!struck.contains(&start) && start < half_bar),
-        "{start}: {struck:?}"
-    );
+    let has_gap = (0..half_bar).step_by(TICKS_IN_AN_EIGHTH).any(|tick| !struck.contains(&tick));
+    assert!(!has_gap || (!struck.contains(&start) && start < half_bar), "{start}: {struck:?}");
 }
 
 #[test]
@@ -102,13 +79,7 @@ fn a_funk_songs_chorus_is_a_chant_over_its_bass_groove() {
         let chart = Chart::write(&Choices::new(subgenre, seed as i64));
         let plan = chart.chorus.as_ref().map(|tune| tune.plan);
         assert_eq!(plan, Some(LinePlan::Chant), "seed {seed}");
-        let bass = chart
-            .band
-            .iter()
-            .position(|member| member.style.job == Job::Bass);
-        assert!(
-            bass.and_then(|place| chart.riff_of(place)).is_some(),
-            "seed {seed}"
-        );
+        let bass = chart.band.iter().position(|member| member.style.job == Job::Bass);
+        assert!(bass.and_then(|place| chart.riff_of(place)).is_some(), "seed {seed}");
     }
 }

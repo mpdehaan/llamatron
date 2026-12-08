@@ -45,24 +45,15 @@ impl KeyChange {
 pub fn whole_step_above(key: &'static str) -> Option<&'static str> {
     let above_c = *lookup(SEMITONES_ABOVE_C, &key)?;
     let raised = (above_c + WHOLE_STEP).rem_euclid(HALF_STEPS_IN_AN_OCTAVE) as usize;
-    let names = if key.ends_with(FLAT_SIGN) {
-        FLAT_NAMES
-    } else {
-        SHARP_NAMES
-    };
+    let names = if key.ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
     names.get(raised).copied()
 }
 
 /// The place of a song's last chorus among its sections, where it has two choruses or more, a chorus that returns.
 pub fn last_chorus_place(sections: &[Section]) -> Option<usize> {
-    let choruses = sections
-        .iter()
-        .filter(|section| section.part == Part::Chorus)
-        .count();
+    let choruses = sections.iter().filter(|section| section.part == Part::Chorus).count();
     let returns = choruses > 1;
-    let place = sections
-        .iter()
-        .rposition(|section| section.part == Part::Chorus);
+    let place = sections.iter().rposition(|section| section.part == Part::Chorus);
     place.filter(|_| returns)
 }
 
@@ -70,10 +61,7 @@ pub fn last_chorus_place(sections: &[Section]) -> Option<usize> {
 fn moved_by_octaves(notes: &[TuneNote], octaves: i64) -> Vec<TuneNote> {
     notes
         .iter()
-        .map(|note| TuneNote {
-            step: note.step + octaves * DEGREES_IN_A_SCALE,
-            ..*note
-        })
+        .map(|note| TuneNote { step: note.step + octaves * DEGREES_IN_A_SCALE, ..*note })
         .collect()
 }
 
@@ -122,20 +110,12 @@ struct LeadRange {
 impl LeadRange {
     /// A low instrument's range, which doubles a tune below first.
     const fn below(lowest: i64, highest: i64) -> LeadRange {
-        LeadRange {
-            lowest,
-            highest,
-            octaves: BELOW_FIRST,
-        }
+        LeadRange { lowest, highest, octaves: BELOW_FIRST }
     }
 
     /// A high instrument's range, which doubles a tune above first.
     const fn above(lowest: i64, highest: i64) -> LeadRange {
-        LeadRange {
-            lowest,
-            highest,
-            octaves: ABOVE_FIRST,
-        }
+        LeadRange { lowest, highest, octaves: ABOVE_FIRST }
     }
 
     fn holds(&self, midi: i64) -> bool {
@@ -152,10 +132,7 @@ pub struct Pitches {
 impl Pitches {
     /// The pitches of a key in a scale.
     pub fn of(key: &str, shape: &'static [i64]) -> Pitches {
-        Pitches {
-            tonic: lookup(SEMITONES_ABOVE_C, &key).copied().unwrap_or(0),
-            shape,
-        }
+        Pitches { tonic: lookup(SEMITONES_ABOVE_C, &key).copied().unwrap_or(0), shape }
     }
 
     /// The MIDI note a scale step sounds.
@@ -174,10 +151,7 @@ pub fn fitted_to_lead(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Vec<
     FITTING_OCTAVES
         .iter()
         .map(|octaves| moved_by_octaves(notes, *octaves))
-        .find(|line| {
-            line.iter()
-                .all(|note| range.holds(pitches.midi_of(note.step)))
-        })
+        .find(|line| line.iter().all(|note| range.holds(pitches.midi_of(note.step))))
         .unwrap_or_else(|| notes.to_vec())
 }
 
@@ -204,8 +178,7 @@ impl LeadDouble {
 
     /// The doubled tune; None where the lead does not double it.
     pub fn line(self, notes: &[TuneNote]) -> Option<Vec<TuneNote>> {
-        self.octaves()
-            .map(|octaves| moved_by_octaves(notes, octaves))
+        self.octaves().map(|octaves| moved_by_octaves(notes, octaves))
     }
 
     fn of_octaves(octaves: i64) -> LeadDouble {

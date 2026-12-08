@@ -16,11 +16,7 @@ use crate::playback::instrument_sound::Sound;
 
 impl InstrumentEditor {
     pub(super) fn listen_button(&self, app: &App) -> Field {
-        let key = if self.is_listening(app) {
-            ListenKey::Stop
-        } else {
-            ListenKey::Listen
-        };
+        let key = if self.is_listening(app) { ListenKey::Stop } else { ListenKey::Listen };
         crate::pages::listening::listen_button(key)
     }
 

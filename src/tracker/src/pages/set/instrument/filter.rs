@@ -16,10 +16,7 @@ impl InstrumentEditor {
         let top = vec![Self::type_field(sound, spec::FILTER, wiring)];
         let mut tab = Tab::new(
             synths::MSG_FILTER_TAB,
-            vec![TabColumn::new(
-                None,
-                Self::setting_fields(sound, spec::FILTER, wiring),
-            )],
+            vec![TabColumn::new(None, Self::setting_fields(sound, spec::FILTER, wiring))],
         );
         tab.top = top;
         tab

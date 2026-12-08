@@ -18,10 +18,7 @@ fn clearing_the_notes_asks_first() {
     press(&mut tracker, &Keys::CLEAR);
     let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
     assert!(title.contains(messages::MSG_CLEAR_NOTES_TITLE), "{title}");
-    assert!(
-        !stored_text(&tracker.app).is_empty(),
-        "nothing cleared before the answer"
-    );
+    assert!(!stored_text(&tracker.app).is_empty(), "nothing cleared before the answer");
     press(&mut tracker, &ConfirmKeys::SELECT);
     press(&mut tracker, &ConfirmKeys::ANSWER);
     assert!(stored_text(&tracker.app).is_empty());

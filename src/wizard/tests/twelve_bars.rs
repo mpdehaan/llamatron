@@ -28,11 +28,7 @@ const LINES: usize = 3;
 const TWELVE_BAR: [Numeral; TWELVE_BARS] = [I, I, I, I, IV, IV, I, I, V, IV, I, V];
 
 fn tune_of(writer: &dyn Writer, form: TwelveBarForm, seed: i128) -> TwelveBarTune {
-    let request = TwelveBarRequest {
-        writer,
-        chords: &TWELVE_BAR,
-        form,
-    };
+    let request = TwelveBarRequest { writer, chords: &TWELVE_BAR, form };
     twelve_bar_tune(&request, &mut MersenneTwister::new(Seed::Whole(seed)))
 }
 
@@ -43,11 +39,7 @@ fn writers(seed: i128) -> Vec<Box<dyn Writer>> {
 }
 
 fn notes_in_bar(notes: &[TuneNote], bar: usize) -> Vec<TuneNote> {
-    notes
-        .iter()
-        .filter(|note| note.start / TICKS_IN_A_BAR == bar)
-        .copied()
-        .collect()
+    notes.iter().filter(|note| note.start / TICKS_IN_A_BAR == bar).copied().collect()
 }
 
 /// Each bar's notes as their rhythm within the bar.
@@ -62,51 +54,33 @@ fn rhythm_in_bar(notes: &[TuneNote], bar: usize) -> Vec<(usize, usize)> {
 fn every_twelve_bar(form: TwelveBarForm) -> Vec<TwelveBarTune> {
     let mut tunes = Vec::new();
     for seed in SEEDS {
-        tunes.extend(
-            writers(seed)
-                .iter()
-                .map(|writer| tune_of(writer.as_ref(), form, seed)),
-        );
+        tunes.extend(writers(seed).iter().map(|writer| tune_of(writer.as_ref(), form, seed)));
     }
     tunes
 }
 
 /// The notes of a tune in a form by every writer on every seed.
 fn every_tune(form: TwelveBarForm) -> Vec<Vec<TuneNote>> {
-    every_twelve_bar(form)
-        .into_iter()
-        .map(|tune| tune.notes)
-        .collect()
+    every_twelve_bar(form).into_iter().map(|tune| tune.notes).collect()
 }
 
 #[test]
 fn a_sung_chorus_answers_in_the_room_each_line_leaves_and_nowhere_else() {
     let room = answer_bars();
     for tune in every_twelve_bar(TwelveBarForm::SungLines) {
-        let answered: Vec<usize> = tune
-            .answers
-            .iter()
-            .map(|note| note.start / TICKS_IN_A_BAR)
-            .collect();
-        assert!(
-            answered.iter().all(|bar| room.contains(bar)),
-            "{answered:?}"
-        );
+        let answered: Vec<usize> =
+            tune.answers.iter().map(|note| note.start / TICKS_IN_A_BAR).collect();
+        assert!(answered.iter().all(|bar| room.contains(bar)), "{answered:?}");
         for line in 0..LINES {
             let first_room_bar = line * BARS_IN_A_LINE + ANSWER_BARS[0];
-            assert!(
-                answered.contains(&first_room_bar),
-                "line {line}: {answered:?}"
-            );
+            assert!(answered.contains(&first_room_bar), "line {line}: {answered:?}");
         }
     }
 }
 
 /// The bars of a twelve-bar a sung line leaves for its answer.
 fn answer_bars() -> Vec<usize> {
-    (0..LINES)
-        .flat_map(|line| ANSWER_BARS.map(|answer| line * BARS_IN_A_LINE + answer))
-        .collect()
+    (0..LINES).flat_map(|line| ANSWER_BARS.map(|answer| line * BARS_IN_A_LINE + answer)).collect()
 }
 
 #[test]
@@ -135,9 +109,8 @@ fn a_stop_time_chorus_opens_with_a_short_call_in_each_bar() {
     for notes in every_tune(TwelveBarForm::StopTimeRefrain) {
         for bar in 0..BARS_IN_A_LINE {
             let calls = notes_in_bar(&notes, bar);
-            let short = calls
-                .iter()
-                .all(|note| note.start - bar * TICKS_IN_A_BAR < STRONG_BEAT_TICKS);
+            let short =
+                calls.iter().all(|note| note.start - bar * TICKS_IN_A_BAR < STRONG_BEAT_TICKS);
             assert!(!calls.is_empty() && short, "bar {bar}");
         }
     }

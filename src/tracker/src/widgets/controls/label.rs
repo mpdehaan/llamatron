@@ -17,10 +17,7 @@ pub struct Label {
 
 impl Label {
     pub fn value(text: &str) -> Label {
-        Label {
-            text: text.to_string(),
-            role: Role::Value,
-        }
+        Label { text: text.to_string(), role: Role::Value }
     }
 
     pub fn line(&self) -> Text {
@@ -30,10 +27,7 @@ impl Label {
 
 impl Widget for Label {
     fn measure(&self, _width: usize) -> Size {
-        Size {
-            width: self.line().cell_len(),
-            height: 1,
-        }
+        Size { width: self.line().cell_len(), height: 1 }
     }
 
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
@@ -49,17 +43,11 @@ mod tests {
     #[test]
     fn a_label_is_one_line_as_wide_as_its_text_in_its_role() {
         let text = "▣ Synth: Pocket";
-        let label = Label {
-            text: text.to_string(),
-            role: Role::Remark,
-        };
+        let label = Label { text: text.to_string(), role: Role::Remark };
         let size = label.measure(0);
         assert_eq!(size.width, cell_width(text));
         assert_eq!(size.height, 1);
         assert_eq!(label.line().text(), text);
-        assert_ne!(
-            label.line().segments(),
-            Label::value(text).line().segments()
-        );
+        assert_ne!(label.line().segments(), Label::value(text).line().segments());
     }
 }

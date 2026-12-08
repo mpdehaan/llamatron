@@ -229,20 +229,14 @@ impl WizardState {
     /// A chart of the song, written once for each change.
     pub(super) fn chart(&mut self, of: ChartOf) -> Rc<Chart> {
         let revision = self.revision;
-        let cached = self
-            .charts
-            .iter()
-            .find(|cached| cached.revision == revision && cached.of == of);
+        let cached =
+            self.charts.iter().find(|cached| cached.revision == revision && cached.of == of);
         if let Some(cached) = cached {
             return Rc::clone(&cached.chart);
         }
         let chart = Rc::new(Chart::write(&self.choices_for(of)));
         self.charts.retain(|cached| cached.revision == revision);
-        self.charts.push(CachedChart {
-            revision,
-            of,
-            chart: Rc::clone(&chart),
-        });
+        self.charts.push(CachedChart { revision, of, chart: Rc::clone(&chart) });
         chart
     }
 
@@ -271,10 +265,7 @@ impl WizardState {
             .sections
             .iter()
             .map(|section| OwnSection {
-                section: FormSection {
-                    part: section.part,
-                    bars: section.bars(),
-                },
+                section: FormSection { part: section.part, bars: section.bars() },
                 energy: None,
                 plays: section.plays.clone(),
                 drums: section.drums,
@@ -353,9 +344,8 @@ impl WizardState {
     pub(super) fn carry(&mut self, step: Step) -> bool {
         let mut form = self.own_form();
         let from = self.carrying.place;
-        let Some(to) = from
-            .checked_add_signed(step.offset() as isize)
-            .filter(|to| *to < form.len())
+        let Some(to) =
+            from.checked_add_signed(step.offset() as isize).filter(|to| *to < form.len())
         else {
             return false;
         };

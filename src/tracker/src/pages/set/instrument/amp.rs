@@ -25,10 +25,7 @@ impl InstrumentEditor {
             growth: Growth::Even,
             divisor: 1,
         };
-        wiring.connected(
-            Write::Sound(spec::VOLUME),
-            gauge(synths::MSG_VOLUME_LABEL, &volume),
-        )
+        wiring.connected(Write::Sound(spec::VOLUME), gauge(synths::MSG_VOLUME_LABEL, &volume))
     }
 
     pub(super) fn amp_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {

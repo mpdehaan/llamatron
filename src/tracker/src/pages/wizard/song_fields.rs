@@ -116,11 +116,7 @@ impl<T: Copy + PartialEq + 'static> SongPick<T> {
     fn choose(self, state: &SharedState, edit: &Edit) {
         let Edit::Choice(chosen) = edit else { return };
         let name = self.name;
-        let picked = self
-            .values
-            .iter()
-            .copied()
-            .find(|value| name(*value) == *chosen);
+        let picked = self.values.iter().copied().find(|value| name(*value) == *chosen);
         state.borrow_mut().set_song_choice(self.keep, picked);
     }
 
@@ -132,11 +128,7 @@ impl<T: Copy + PartialEq + 'static> SongPick<T> {
     /// The choice's field, as its view says.
     fn field(self, state: &SharedState, view: &SongChoiceView<'_, T>) -> Field {
         let name = self.name;
-        let values = view
-            .offered
-            .iter()
-            .map(|value| (name(*value), name(*value)))
-            .collect();
+        let values = view.offered.iter().map(|value| (name(*value), name(*value))).collect();
         let changed = state.clone();
         let cleared = state.clone();
         MarkedChoice {
@@ -155,18 +147,9 @@ impl<T: Copy + PartialEq + 'static> SongPick<T> {
 
 /// The kind of song's field, among the subgenre's kinds.
 fn kind_field(state: &SharedState, chart: &Chart, chosen: Option<SongKind>) -> Field {
-    let offered: Vec<SongKind> = chart
-        .subgenre
-        .kinds
-        .entries()
-        .iter()
-        .map(|share| share.value)
-        .collect();
-    let pick = SongPick {
-        values: &SONG_KINDS,
-        name: kind_name,
-        keep: keep_kind,
-    };
+    let offered: Vec<SongKind> =
+        chart.subgenre.kinds.entries().iter().map(|share| share.value).collect();
+    let pick = SongPick { values: &SONG_KINDS, name: kind_name, keep: keep_kind };
     let view = SongChoiceView {
         label: labels::MSG_WIZARD_KIND_OF_SONG_LABEL,
         given: chart.subgenre_draws.kind,
@@ -183,27 +166,14 @@ fn strength_field(
     keep: fn(&mut Choices, Option<Strength>),
     (given, chosen): (Strength, Option<Strength>),
 ) -> Field {
-    let pick = SongPick {
-        values: &STRENGTHS,
-        name: strength_name,
-        keep,
-    };
-    let view = SongChoiceView {
-        label,
-        given,
-        chosen,
-        offered: &STRENGTHS,
-    };
+    let pick = SongPick { values: &STRENGTHS, name: strength_name, keep };
+    let view = SongChoiceView { label, given, chosen, offered: &STRENGTHS };
     pick.field(state, &view)
 }
 
 /// The key change's field: whether the last chorus rises, the subgenre's draw until a person picks.
 fn key_change_field(state: &SharedState, chart: &Chart, chosen: Option<KeyChanges>) -> Field {
-    let pick = SongPick {
-        values: &KEY_CHANGES,
-        name: key_change_name,
-        keep: keep_key_change,
-    };
+    let pick = SongPick { values: &KEY_CHANGES, name: key_change_name, keep: keep_key_change };
     let view = SongChoiceView {
         label: labels::MSG_WIZARD_KEY_CHANGE_LABEL,
         given: chart.subgenre_draws.key_change,

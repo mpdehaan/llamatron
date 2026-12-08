@@ -117,11 +117,8 @@ impl ListCursor {
     }
 
     fn complete(&mut self, rows: ListRows<'_>) {
-        let found: Vec<String> = self
-            .matches(rows)
-            .iter()
-            .filter_map(|row| rows.names.get(*row).cloned())
-            .collect();
+        let found: Vec<String> =
+            self.matches(rows).iter().filter_map(|row| rows.names.get(*row).cloned()).collect();
         self.typed = complete_search(&found, &self.typed);
         self.move_cursor_to_match(rows);
     }
@@ -143,18 +140,12 @@ mod tests {
 
     fn names() -> Vec<String> {
         let (bass, bassline, drums, lead) = ("bass", "bassline", "drums", "lead");
-        [bass, bassline, drums, lead]
-            .iter()
-            .map(|name| name.to_string())
-            .collect()
+        [bass, bassline, drums, lead].iter().map(|name| name.to_string()).collect()
     }
 
     fn press(list: &mut ListCursor, binding: &'static crate::keybindings::Binding, key: &str) {
         let names = names();
-        let rows = ListRows {
-            names: &names,
-            count: names.len() + 1,
-        };
+        let rows = ListRows { names: &names, count: names.len() + 1 };
         list.press(&KeyItem::of(&PageKeys::CLASS, binding), key, rows);
     }
 
@@ -162,10 +153,7 @@ mod tests {
     fn a_search_keeps_its_rows_and_esc_puts_the_cursor_back() {
         let (drums, bass, bassline) = (2, 0, 1);
         let names = names();
-        let rows = ListRows {
-            names: &names,
-            count: names.len() + 1,
-        };
+        let rows = ListRows { names: &names, count: names.len() + 1 };
         let mut list = ListCursor::default();
         list.set_row(drums);
         press(&mut list, &Keys::START, keys::SLASH);

@@ -21,32 +21,18 @@ use crate::pages::listening::{
 use crate::pages::pattern::rows_view::RowName;
 use crate::pages::pattern::whole_pattern;
 
-pub(super) static ROWS: KeyTableGroup<PatternEditor> = KeyTableGroup(&[
-    &BACK,
-    &ROWS_MOVING,
-    &VIEW_SWITCH,
-    &ROWS_STEPS,
-    &WHOLE_PATTERN,
-]);
+pub(super) static ROWS: KeyTableGroup<PatternEditor> =
+    KeyTableGroup(&[&BACK, &ROWS_MOVING, &VIEW_SWITCH, &ROWS_STEPS, &WHOLE_PATTERN]);
 
-pub(super) static ROLL: KeyTableGroup<PatternEditor> = KeyTableGroup(&[
-    &BACK,
-    &ROLL_MOVING,
-    &VIEW_SWITCH,
-    &WHOLE_PATTERN,
-    &ROLL_EDITS,
-]);
+pub(super) static ROLL: KeyTableGroup<PatternEditor> =
+    KeyTableGroup(&[&BACK, &ROLL_MOVING, &VIEW_SWITCH, &WHOLE_PATTERN, &ROLL_EDITS]);
 
 pub(super) static KIT: KeyTableGroup<PatternEditor> =
     KeyTableGroup(&[&BACK, &KIT_MOVING, &KIT_EDITS, &WHOLE_PATTERN]);
 
 static BACK: KeyTable<PatternEditor> = KeyTable {
     class: &Keys::CLASS,
-    table: &[KeyEntry {
-        binding: &Keys::BACK,
-        when: always,
-        action: |_, app, _| app.go_back(),
-    }],
+    table: &[KeyEntry { binding: &Keys::BACK, when: always, action: |_, app, _| app.go_back() }],
 };
 
 static VIEW_SWITCH: KeyTable<PatternEditor> = KeyTable {

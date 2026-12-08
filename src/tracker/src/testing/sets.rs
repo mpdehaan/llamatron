@@ -10,9 +10,7 @@ use llamatron_model::objects::setlist::Setlist;
 const SETS_FOLDER: &str = "../tests/data";
 
 pub(crate) fn set_path(set: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join(SETS_FOLDER)
-        .join(set)
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(SETS_FOLDER).join(set)
 }
 
 pub(crate) fn read_set(set: &str) -> Setlist {

@@ -35,12 +35,6 @@ pub(crate) fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
 }
 
 pub(crate) fn gm_sound_text(sound: i64) -> String {
-    let name = labels::MSG_GM_SOUNDS
-        .get((sound - MIN_GM_SOUND) as usize)
-        .copied()
-        .unwrap_or("");
-    named(
-        synths::MSG_GM_SOUND_SHOWN,
-        &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())],
-    )
+    let name = labels::MSG_GM_SOUNDS.get((sound - MIN_GM_SOUND) as usize).copied().unwrap_or("");
+    named(synths::MSG_GM_SOUND_SHOWN, &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())])
 }

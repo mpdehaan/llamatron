@@ -142,9 +142,7 @@ impl Wear {
         if self.dropout_random.uniform() < self.chance {
             self.dropout = Dropout {
                 seconds: 0.0,
-                length: self
-                    .dropout_random
-                    .between(SHORTEST_DROPOUT, LONGEST_DROPOUT),
+                length: self.dropout_random.between(SHORTEST_DROPOUT, LONGEST_DROPOUT),
                 depth: self.dropout_random.between(SHALLOWEST, 1.0),
             };
         }
@@ -158,18 +156,14 @@ mod tests {
 
     fn played(wear: f64, dropouts: f64, hertz: f64, seconds: usize) -> Vec<f32> {
         let mut worn = Wear::new(wear, dropouts, RATE);
-        (0..seconds * SECOND)
-            .map(|place| worn.process(sine(hertz, 1.0, place)) as f32)
-            .collect()
+        (0..seconds * SECOND).map(|place| worn.process(sine(hertz, 1.0, place)) as f32).collect()
     }
 
     #[test]
     fn new_tape_changes_nothing_and_worn_tape_loses_its_top() {
         let (hertz, half) = (9_000.0, 0.5);
         let new = played(0.0, 0.0, hertz, 1);
-        let plain: Vec<f32> = (0..SECOND)
-            .map(|place| sine(hertz, 1.0, place) as f32)
-            .collect();
+        let plain: Vec<f32> = (0..SECOND).map(|place| sine(hertz, 1.0, place) as f32).collect();
         assert_eq!(new, plain);
         let lost = decibels(rms(&new) / rms(&played(half, 0.0, hertz, 1)));
         let least = 2.5;

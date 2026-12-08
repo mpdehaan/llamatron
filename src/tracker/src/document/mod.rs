@@ -57,17 +57,10 @@ pub struct Document {
 
 impl Document {
     pub fn new(setlist: Setlist, path: Option<PathBuf>) -> Document {
-        let current = setlist
-            .song_names()
-            .first()
-            .map(|name| name.to_string())
-            .unwrap_or_default();
+        let current = setlist.song_names().first().map(|name| name.to_string()).unwrap_or_default();
         let clean = setlist.clone();
         let saved = path.as_ref().map(|_| without_version(&clean.to_data()));
-        let history = History::new(Snapshot {
-            set: clean.clone(),
-            song: current.clone(),
-        });
+        let history = History::new(Snapshot { set: clean.clone(), song: current.clone() });
         Document {
             setlist,
             path,
@@ -105,10 +98,7 @@ impl Document {
             let words = [(fill::PATH, path.display().to_string().as_str().into())];
             return Err(named(errors::ERR_FILE_PROTECTED, &words));
         }
-        if let Some(folder) = path
-            .parent()
-            .filter(|folder| !folder.as_os_str().is_empty())
-        {
+        if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
             std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
         }
         std::fs::write(path, self.file_text()).map_err(|error| error.to_string())?;
@@ -172,11 +162,7 @@ impl Document {
         if !read.corrections.is_empty() || note.is_some() {
             document.dirty = true;
         }
-        Ok(OpenedSet {
-            document,
-            corrections: read.corrections,
-            note,
-        })
+        Ok(OpenedSet { document, corrections: read.corrections, note })
     }
 
     pub fn open(path: &Path) -> Result<Document, String> {
@@ -194,9 +180,7 @@ impl Document {
         reason = "the document's own methods keep the current song in the set"
     )]
     pub fn song(&self) -> &Song {
-        self.setlist
-            .song(&self.current)
-            .expect("the current song is always in the set")
+        self.setlist.song(&self.current).expect("the current song is always in the set")
     }
 
     pub fn current_song_name(&self) -> &str {
@@ -259,10 +243,7 @@ impl Document {
     }
 
     fn snapshot(&self) -> Snapshot {
-        Snapshot {
-            set: self.setlist.clone(),
-            song: self.current.clone(),
-        }
+        Snapshot { set: self.setlist.clone(), song: self.current.clone() }
     }
 
     pub fn record_edit(&mut self) -> bool {
@@ -308,11 +289,7 @@ impl Document {
         self.current = if self.setlist.song(&arriving.song).is_some() {
             arriving.song
         } else {
-            self.setlist
-                .song_names()
-                .first()
-                .map(|name| name.to_string())
-                .unwrap_or_default()
+            self.setlist.song_names().first().map(|name| name.to_string()).unwrap_or_default()
         };
         self.dirty = self.setlist != self.clean;
         HistoryStep { what, renames }
@@ -323,21 +300,12 @@ impl Document {
         let (now, clean) = (self.setlist.to_data(), self.clean.to_data());
         let names = |data: &Data| -> Vec<String> {
             data.as_map().map_or(Vec::new(), |pairs| {
-                pairs
-                    .iter()
-                    .filter_map(|(key, _)| key.as_str().map(str::to_string))
-                    .collect()
+                pairs.iter().filter_map(|(key, _)| key.as_str().map(str::to_string)).collect()
             })
         };
         let mut keys = names(&now);
-        keys.extend(
-            names(&clean)
-                .into_iter()
-                .filter(|key| !names(&now).contains(key)),
-        );
-        keys.into_iter()
-            .filter(|key| now.get(key) != clean.get(key))
-            .collect()
+        keys.extend(names(&clean).into_iter().filter(|key| !names(&now).contains(key)));
+        keys.into_iter().filter(|key| now.get(key) != clean.get(key)).collect()
     }
 
     pub fn changed(&mut self) {
@@ -365,19 +333,13 @@ impl Document {
         self.path
             .as_ref()
             .and_then(|path| path.file_stem())
-            .map_or(page_names::UNTITLED.to_string(), |stem| {
-                stem.to_string_lossy().to_string()
-            })
+            .map_or(page_names::UNTITLED.to_string(), |stem| stem.to_string_lossy().to_string())
     }
 
     pub fn export_directory(&self) -> Option<PathBuf> {
         let path = self.path.as_ref()?;
         let folder = path.parent().map(Path::to_path_buf).unwrap_or_default();
-        Some(if folder.as_os_str().is_empty() {
-            PathBuf::from(".")
-        } else {
-            folder
-        })
+        Some(if folder.as_os_str().is_empty() { PathBuf::from(".") } else { folder })
     }
 
     pub fn export_name(&self) -> String {
@@ -385,11 +347,9 @@ impl Document {
     }
 
     pub fn rendered(&self) -> Result<Grid, String> {
-        SongRealizer::new(&self.setlist, self.song(), None)
-            .render()
-            .map_err(|error| match error {
-                RenderError::Refused(problem) => problem,
-            })
+        SongRealizer::new(&self.setlist, self.song(), None).render().map_err(|error| match error {
+            RenderError::Refused(problem) => problem,
+        })
     }
 }
 
@@ -408,9 +368,7 @@ fn require_song(setlist: Setlist) -> Result<Setlist, String> {
 }
 
 fn conversion_note(conversion: &Conversion) -> Option<String> {
-    conversion
-        .moved
-        .then(|| messages::MSG_CONVERTED.to_string())
+    conversion.moved.then(|| messages::MSG_CONVERTED.to_string())
 }
 
 #[cfg(test)]
@@ -423,10 +381,7 @@ mod conversion_tests {
         let older = Document::open_corrected(&set_path("opening/older_version.yml"))
             .expect("the older set opens");
         assert!(
-            older
-                .note
-                .as_deref()
-                .is_some_and(|note| note.starts_with(messages::MSG_CONVERTED)),
+            older.note.as_deref().is_some_and(|note| note.starts_with(messages::MSG_CONVERTED)),
             "{:?}",
             older.note
         );

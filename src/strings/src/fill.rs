@@ -163,12 +163,7 @@ pub fn fill(template: &str, named: &[(&str, Value)], positional: &[Value]) -> St
             }
             FIELD_OPENING => {
                 let field = read_field(&mut characters);
-                out.push_str(&filled_field(
-                    &field,
-                    named,
-                    positional,
-                    &mut next_positional,
-                ));
+                out.push_str(&filled_field(&field, named, positional, &mut next_positional));
             }
             _ => out.push(character),
         }
@@ -247,10 +242,7 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
     let characters: Vec<char> = spec.chars().collect();
     let mut place = 0;
     let is_align = |character: char| {
-        matches!(
-            character,
-            ALIGN_LEFT | ALIGN_RIGHT | ALIGN_CENTER | ALIGN_AFTER_SIGN
-        )
+        matches!(character, ALIGN_LEFT | ALIGN_RIGHT | ALIGN_CENTER | ALIGN_AFTER_SIGN)
     };
     let (mut fill_character, mut align) = (' ', None);
     if characters.len() >= FILL_AND_ALIGN && is_align(characters[1]) {
@@ -273,10 +265,8 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
         align = Some(ALIGN_AFTER_SIGN);
         place += 1;
     }
-    let digits: String = characters[place..]
-        .iter()
-        .take_while(|character| character.is_ascii_digit())
-        .collect();
+    let digits: String =
+        characters[place..].iter().take_while(|character| character.is_ascii_digit()).collect();
     place += digits.len();
     let width: usize = digits.parse().unwrap_or(0);
     let mut precision = None;
@@ -292,11 +282,7 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
     let body = unsigned_text(value, kind, precision);
     let numeric = !matches!(value, Value::Text(_));
     let align = align.unwrap_or(if numeric { ALIGN_RIGHT } else { ALIGN_LEFT });
-    let padding = Padding {
-        width,
-        fill_character,
-        align,
-    };
+    let padding = Padding { width, fill_character, align };
     padding.around(sign_text(value, sign), &body)
 }
 
@@ -354,11 +340,9 @@ impl Padding {
         let before = room / 2;
         match self.align {
             ALIGN_LEFT => format!("{sign}{body}{}", self.fill(room)),
-            ALIGN_CENTER => format!(
-                "{}{sign}{body}{}",
-                self.fill(before),
-                self.fill(room - before)
-            ),
+            ALIGN_CENTER => {
+                format!("{}{sign}{body}{}", self.fill(before), self.fill(room - before))
+            }
             ALIGN_AFTER_SIGN => format!("{sign}{}{body}", self.fill(room)),
             _ => format!("{}{sign}{body}", self.fill(room)),
         }
@@ -403,10 +387,7 @@ mod tests {
     fn a_field_is_padded_signed_and_rounded_by_its_spec() {
         let (name, width, text, narrow) = ("name", "width", "ab", 5);
         assert_eq!(
-            named(
-                "{name:<{width}}|",
-                &[(name, text.into()), (width, narrow.into())]
-            ),
+            named("{name:<{width}}|", &[(name, text.into()), (width, narrow.into())]),
             "ab   |"
         );
         let (n, m, f, x) = ("n", "m", "f", "x");
@@ -425,18 +406,12 @@ mod tests {
         );
         let (v, w, rounded_away, padded) = ("v", "w", -0.005, -3);
         assert_eq!(
-            named(
-                "{v:.2f}|{w:>7}",
-                &[(v, rounded_away.into()), (w, padded.into())]
-            ),
+            named("{v:.2f}|{w:>7}", &[(v, rounded_away.into()), (w, padded.into())]),
             "-0.01|     -3"
         );
         let (title, heading, wide) = ("title", " Hi ", 10);
         assert_eq!(
-            named(
-                "{title:═^{width}}",
-                &[(title, heading.into()), (width, wide.into())]
-            ),
+            named("{title:═^{width}}", &[(title, heading.into()), (width, wide.into())]),
             "═══ Hi ═══"
         );
     }

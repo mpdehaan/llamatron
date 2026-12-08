@@ -14,9 +14,7 @@ pub struct OpenHeadings {
 
 impl OpenHeadings {
     pub fn of(names: &[&str]) -> OpenHeadings {
-        OpenHeadings {
-            names: names.iter().map(|name| name.to_string()).collect(),
-        }
+        OpenHeadings { names: names.iter().map(|name| name.to_string()).collect() }
     }
 
     pub fn is_open(&self, name: &str) -> bool {
@@ -32,14 +30,8 @@ impl OpenHeadings {
 
 pub fn heading_from<P: Copy + PartialOrd>(headings: &[P], position: P, step: Step) -> Option<P> {
     match step {
-        Step::Forward => headings
-            .iter()
-            .find(|heading| **heading > position)
-            .copied(),
-        Step::Back => headings
-            .iter()
-            .rfind(|heading| **heading < position)
-            .copied(),
+        Step::Forward => headings.iter().find(|heading| **heading > position).copied(),
+        Step::Back => headings.iter().rfind(|heading| **heading < position).copied(),
     }
 }
 

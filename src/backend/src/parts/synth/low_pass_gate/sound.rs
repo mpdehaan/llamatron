@@ -133,11 +133,7 @@ impl GatePart {
         let (rise, fall) = photocell::cell_times(response, age);
         let (rested_rise, rested_fall) = photocell::rested_times(response);
         // The gate's own cell is struck by a flash as long as its Trigger time, or held while the key is on Gate.
-        let lit = if trigger_word == spec::GATE {
-            Lit::WhileHeld
-        } else {
-            Lit::ByFlash
-        };
+        let lit = if trigger_word == spec::GATE { Lit::WhileHeld } else { Lit::ByFlash };
         let cell = Cell::of(&CellSettings {
             rise: rested_rise,
             fall: rested_fall,
@@ -199,11 +195,7 @@ impl GatePart {
             }
             GateTrigger::Envelope(place) => {
                 let target = envelopes[place];
-                let share = if target > state.light {
-                    self.rise_share
-                } else {
-                    self.fall_share
-                };
+                let share = if target > state.light { self.rise_share } else { self.fall_share };
                 state.light += (target - state.light) * share;
                 state.light
             }
@@ -281,57 +273,37 @@ mod tests {
     const OPENED: f64 = 0.5;
 
     fn gate(pairs: &[(&str, Value)]) -> GatePart {
-        let mut all = vec![(
-            spec::TYPE.into(),
-            crate::parts::synth::low_pass_gate::IN_FILTER.name.into(),
-        )];
-        all.extend(
-            pairs
-                .iter()
-                .map(|(key, value)| (Value::from(*key), value.clone())),
-        );
+        let mut all =
+            vec![(spec::TYPE.into(), crate::parts::synth::low_pass_gate::IN_FILTER.name.into())];
+        all.extend(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())));
         GatePart::compiled(&Value::Map(all), RATE).expect("a low-pass gate")
     }
 
     /// A gate on its own Trigger flashes its cell at the note, opens, then closes for good by itself, with no envelope.
     #[test]
     fn a_gate_on_its_own_trigger_opens_then_closes() {
-        let struck = gate(&[
-            (spec::TRIGGER, spec::TRIGGER.into()),
-            (spec::GATE_MODE, spec::VCA.into()),
-        ]);
+        let struck =
+            gate(&[(spec::TRIGGER, spec::TRIGGER.into()), (spec::GATE_MODE, spec::VCA.into())]);
         let (mut state, mut memory) = (GateState::default(), EnvelopeMemory::default());
         struck.start(&mut state, &mut memory, 1.0, 0.0);
         let mut loudest: f64 = 0.0;
         // A slow cell's hyperbolic fall takes several seconds to go fully dark.
         let seconds = 12.0;
         for sample in 0..(seconds * RATE) as usize {
-            let note = NoteTime {
-                age: sample as f64 / RATE,
-                released: None,
-            };
+            let note = NoteTime { age: sample as f64 / RATE, released: None };
             loudest = loudest.max(struck.light(&mut state, note, &DARK));
         }
         assert!(loudest > OPENED, "{loudest}");
-        assert!(
-            struck.is_done(&state, &[false; ENVELOPE_COUNT]),
-            "closed by itself"
-        );
+        assert!(struck.is_done(&state, &[false; ENVELOPE_COUNT]), "closed by itself");
     }
 
     /// A gate lit by an envelope follows it smoothed by its cell: it lags a sudden rise, and closes only once the envelope
     /// is done and its light has faded after it.
     #[test]
     fn a_gate_lit_by_an_envelope_follows_it_smoothed() {
-        let lit = gate(&[
-            (spec::TRIGGER, spec::ENV1.into()),
-            (spec::RESPONSE, 1.0.into()),
-        ]);
+        let lit = gate(&[(spec::TRIGGER, spec::ENV1.into()), (spec::RESPONSE, 1.0.into())]);
         let mut state = GateState::default();
-        let note = NoteTime {
-            age: 0.0,
-            released: None,
-        };
+        let note = NoteTime { age: 0.0, released: None };
         let lagging = 0.1;
         let first = lit.light(&mut state, note, &ENV1_FULL);
         assert!(first > 0.0 && first < lagging, "{first}");
@@ -339,10 +311,7 @@ mod tests {
             lit.light(&mut state, note, &ENV1_FULL);
         }
         let env1_ended = [true, false, false];
-        assert!(
-            !lit.is_done(&state, &env1_ended),
-            "still lit as the envelope ends"
-        );
+        assert!(!lit.is_done(&state, &env1_ended), "still lit as the envelope ends");
         let faded_seconds = 5;
         for _ in 0..faded_seconds * SECOND {
             lit.light(&mut state, note, &DARK);
@@ -357,12 +326,7 @@ mod tests {
         let vca = gate(&[(spec::GATE_MODE, spec::VCA.into())]);
         let mut state = GateState::default();
         let (place, middle_c, near) = (1_000.0, 60.0, 1e-3);
-        let note = GateNote {
-            place,
-            pitch: middle_c,
-            level: 1.0,
-            octaves: 0.0,
-        };
+        let note = GateNote { place, pitch: middle_c, level: 1.0, octaves: 0.0 };
         let (dim, bright, signal) = (0.2, 1.0, 0.5);
         let quiet = vca.process(&mut state, signal, dim, note);
         let loud = vca.process(&mut state, signal, bright, note);

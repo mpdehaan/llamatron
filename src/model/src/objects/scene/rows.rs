@@ -38,31 +38,21 @@ impl SceneField {
     pub fn row<'a>(self) -> Option<Row<Scene, SceneSurroundings<'a>>> {
         let (label, allowed, control) = match self {
             SceneField::Name => (labels::MSG_NAME_LABEL, Allowed::Text, Control::Typed),
-            SceneField::Section => (
-                labels::MSG_SCENE_SECTION_LABEL,
-                Allowed::OneOf(sections),
-                Control::Chosen,
-            ),
+            SceneField::Section => {
+                (labels::MSG_SCENE_SECTION_LABEL, Allowed::OneOf(sections), Control::Chosen)
+            }
             SceneField::Repeat => (
                 labels::MSG_REPEAT_LABEL,
                 described_range(SceneField::Repeat.described()),
                 Control::Stepped,
             ),
-            SceneField::LaunchTogether => (
-                labels::MSG_LAUNCH_TOGETHER_LABEL,
-                Allowed::YesOrNo,
-                Control::Toggle,
-            ),
-            SceneField::Scale => (
-                labels::MSG_SCALE_LABEL,
-                Allowed::OneOf(scales),
-                Control::Picked,
-            ),
-            SceneField::Groove => (
-                labels::MSG_GROOVE_LABEL,
-                Allowed::OneOf(grooves),
-                Control::Chosen,
-            ),
+            SceneField::LaunchTogether => {
+                (labels::MSG_LAUNCH_TOGETHER_LABEL, Allowed::YesOrNo, Control::Toggle)
+            }
+            SceneField::Scale => (labels::MSG_SCALE_LABEL, Allowed::OneOf(scales), Control::Picked),
+            SceneField::Groove => {
+                (labels::MSG_GROOVE_LABEL, Allowed::OneOf(grooves), Control::Chosen)
+            }
             SceneField::Tempo => (
                 labels::MSG_TEMPO_LABEL,
                 Allowed::Between(MIN_TEMPO_PERCENT, MAX_TEMPO_PERCENT),
@@ -85,10 +75,7 @@ impl SceneField {
     /// Where the field's value comes from when the scene leaves it out; None where it then plays its default.
     fn above<'a>(self) -> Option<Above<Scene, SceneSurroundings<'a>>> {
         match self {
-            SceneField::Scale => Some(Above {
-                source: Source::Song,
-                value: song_scale,
-            }),
+            SceneField::Scale => Some(Above { source: Source::Song, value: song_scale }),
             _ => None,
         }
     }
@@ -100,10 +87,7 @@ fn sections(_scene: &Scene, _around: &SceneSurroundings<'_>) -> Vec<Choice> {
 
 /// The factory grooves, then the set's own.
 fn grooves(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<Choice> {
-    let mut names: Vec<String> = FACTORY_GROOVE_NAMES
-        .iter()
-        .map(|name| name.to_string())
-        .collect();
+    let mut names: Vec<String> = FACTORY_GROOVE_NAMES.iter().map(|name| name.to_string()).collect();
     for (name, _) in around.set.items(Section::GROOVES) {
         names.push(name.clone());
     }

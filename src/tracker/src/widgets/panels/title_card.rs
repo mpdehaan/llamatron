@@ -74,22 +74,14 @@ fn scaled_letter(letter: char, scale: usize) -> Vec<String> {
         .find(|(found, _)| found.starts_with(letter))
         .map_or(&[][..], |(_, rows)| *rows);
     rows.iter()
-        .map(|row| {
-            row.chars()
-                .map(|character| character.to_string().repeat(scale))
-                .collect()
-        })
+        .map(|row| row.chars().map(|character| character.to_string().repeat(scale)).collect())
         .collect()
 }
 
 fn word_width(word: &str, scale: usize) -> usize {
     let letters: usize = word
         .chars()
-        .map(|letter| {
-            scaled_letter(letter, scale)
-                .first()
-                .map_or(0, |row| cell_width(row))
-        })
+        .map(|letter| scaled_letter(letter, scale).first().map_or(0, |row| cell_width(row)))
         .sum();
     letters + LETTER_GAP * scale * cell_width(word).saturating_sub(1)
 }
@@ -132,9 +124,7 @@ fn prompt_level(elapsed: f64) -> f64 {
 }
 
 fn fade_level(elapsed: f64, duration: Option<f64>) -> f64 {
-    duration.map_or(1.0, |duration| {
-        ease((duration - elapsed) / FADE_OUT_SECONDS)
-    })
+    duration.map_or(1.0, |duration| ease((duration - elapsed) / FADE_OUT_SECONDS))
 }
 
 fn shaded_style(color: Rgb, level: f64) -> String {
@@ -181,22 +171,12 @@ fn centered_text(text: &str, width: usize, color: Rgb, level: f64) -> Text {
 }
 
 pub fn title_lines(width: usize, height: usize, elapsed: f64, duration: Option<f64>) -> Vec<Text> {
-    let card = TitleCard {
-        height,
-        elapsed,
-        duration,
-        prompt: Prompt::Hidden,
-    };
+    let card = TitleCard { height, elapsed, duration, prompt: Prompt::Hidden };
     card.draw(width, &mut Map::default())
 }
 
 pub fn start_lines(width: usize, height: usize, elapsed: f64) -> Vec<Text> {
-    let card = TitleCard {
-        height,
-        elapsed,
-        duration: None,
-        prompt: Prompt::Shown,
-    };
+    let card = TitleCard { height, elapsed, duration: None, prompt: Prompt::Shown };
     card.draw(width, &mut Map::default())
 }
 
@@ -232,11 +212,7 @@ struct LetterRow<'a> {
 impl TitleCard {
     fn layout(&self, width: usize) -> Layout {
         let word = about::MSG_SPLASH_WORD;
-        let scale = if word_width(word, WIDE_SCALE) <= width {
-            WIDE_SCALE
-        } else {
-            NARROW_SCALE
-        };
+        let scale = if word_width(word, WIDE_SCALE) <= width { WIDE_SCALE } else { NARROW_SCALE };
         let letters_width = word_width(word, scale);
         Layout {
             scale,
@@ -268,10 +244,7 @@ impl TitleCard {
 
     fn draw_letters(&self, layout: &Layout, cells: &mut [Vec<Cell>]) {
         let word = about::MSG_SPLASH_WORD;
-        let style = shaded_style(
-            TITLE_BLUE,
-            ease(self.elapsed / FADE_IN_SECONDS) * layout.fade,
-        );
+        let style = shaded_style(TITLE_BLUE, ease(self.elapsed / FADE_IN_SECONDS) * layout.fade);
         let count = cell_width(word);
         let mut column = layout.left;
         for (index, letter) in word.chars().enumerate() {
@@ -345,10 +318,7 @@ fn draw_row(cells: &mut [Vec<Cell>], row: &LetterRow<'_>) {
 
 impl Widget for TitleCard {
     fn measure(&self, width: usize) -> Size {
-        Size {
-            width,
-            height: self.height,
-        }
+        Size { width, height: self.height }
     }
 
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
@@ -367,16 +337,9 @@ mod tests {
         let lines = title_lines(width, height, settled, None);
         assert_eq!(lines.len(), height);
         assert!(lines.iter().all(|line| line.cell_len() == width));
-        let card = TitleCard {
-            height,
-            elapsed: settled,
-            duration: None,
-            prompt: Prompt::Hidden,
-        };
+        let card = TitleCard { height, elapsed: settled, duration: None, prompt: Prompt::Hidden };
         assert_eq!(card.measure(width), Size { width, height });
-        assert!(lines
-            .iter()
-            .any(|line| line.text().contains(about::MSG_SPLASH_ADDRESS)));
+        assert!(lines.iter().any(|line| line.text().contains(about::MSG_SPLASH_ADDRESS)));
     }
 
     #[test]

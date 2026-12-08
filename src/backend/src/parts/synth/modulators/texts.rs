@@ -10,15 +10,8 @@ pub const MSG_LFO_NAME: &str = "LFO";
 pub const MSG_SNAIL_NAME: &str = "Snail";
 pub const MSG_SHAPE: &str = "LFO {number} shape";
 pub const MSG_SHORT_SHAPE: &str = "Shape";
-pub const MSG_SHAPE_NAMES: [&str; 7] = [
-    "Sine",
-    "Triangle",
-    "Saw up",
-    "Saw down",
-    "Square",
-    "Sample & Hold",
-    "Smooth random",
-];
+pub const MSG_SHAPE_NAMES: [&str; 7] =
+    ["Sine", "Triangle", "Saw up", "Saw down", "Square", "Sample & Hold", "Smooth random"];
 pub const MSG_SYNC: &str = "LFO {number} sync";
 pub const MSG_SHORT_SYNC: &str = "Sync";
 pub const MSG_SPEED: &str = "LFO {number} speed";
@@ -54,9 +47,8 @@ pub const MSG_DIVISION_NAMES: [&str; 23] = [
     "1/64 dotted",
     "1/64 triplet",
 ];
-pub const MSG_RATIO_NAMES: [&str; 11] = [
-    "1:4", "1:2", "1:1", "3:2", "2:1", "3:1", "4:1", "5:1", "6:1", "7:1", "8:1",
-];
+pub const MSG_RATIO_NAMES: [&str; 11] =
+    ["1:4", "1:2", "1:1", "3:2", "2:1", "3:1", "4:1", "5:1", "6:1", "7:1", "8:1"];
 pub const MSG_KEY: &str = "LFO {number} key";
 pub const MSG_SHORT_KEY: &str = "Key";
 pub const MSG_FADE_IN: &str = "LFO {number} fade in";

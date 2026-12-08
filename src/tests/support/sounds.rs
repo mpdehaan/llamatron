@@ -15,12 +15,7 @@ pub const DRUMS_FROM: i64 = 36;
 
 /// A map of settings, built as data.
 pub fn settings(pairs: &[(&str, Data)]) -> Data {
-    Data::Map(
-        pairs
-            .iter()
-            .map(|(key, value)| (Data::text(key), value.clone()))
-            .collect(),
-    )
+    Data::Map(pairs.iter().map(|(key, value)| (Data::text(key), value.clone())).collect())
 }
 
 /// A list of settings maps, built as data.
@@ -32,10 +27,7 @@ pub fn list(items: Vec<Data>) -> Data {
 pub fn built_in(sound: Data) -> Instrument {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(problem_keys::TRIED)),
-        (
-            InstrumentSetting::KIND,
-            Data::text(InstrumentKind::BUILT_IN),
-        ),
+        (InstrumentSetting::KIND, Data::text(InstrumentKind::BUILT_IN)),
         (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
         (InstrumentSetting::SOUND, sound),
     ]);
@@ -44,9 +36,8 @@ pub fn built_in(sound: Data) -> Instrument {
 
 /// A type's settings, in order.
 pub fn type_settings(kind: &str) -> Vec<&'static str> {
-    described(kind).map_or_else(Vec::new, |part| {
-        part.settings.iter().map(|setting| setting.key).collect()
-    })
+    described(kind)
+        .map_or_else(Vec::new, |part| part.settings.iter().map(|setting| setting.key).collect())
 }
 
 /// How a type shows one of its settings.

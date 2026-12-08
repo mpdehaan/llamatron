@@ -15,11 +15,7 @@ use crate::widgets::viewport::center_item;
 
 impl<L: Listing> ListPage<L> {
     fn table(&self, width: usize) -> ListTable<'_> {
-        ListTable::across(
-            self.listing.columns(),
-            self.listing.name_column_width(),
-            width,
-        )
+        ListTable::across(self.listing.columns(), self.listing.name_column_width(), width)
     }
 
     pub(super) fn table_lines(&self, app: &App, size: Size, mark: CursorMark) -> Vec<Text> {
@@ -34,10 +30,7 @@ impl<L: Listing> ListPage<L> {
         }
         let visible_count = height.saturating_sub(HEADING_LINES).max(1);
         let cursor = self.list.row();
-        let at = matches
-            .iter()
-            .position(|place| *place == cursor)
-            .unwrap_or(0);
+        let at = matches.iter().position(|place| *place == cursor).unwrap_or(0);
         let start = center_item(matches.len(), at, visible_count).start;
         let empty = vec![String::new(); self.listing.columns().len().saturating_sub(1)];
         for place in matches.iter().skip(start).take(visible_count) {

@@ -53,9 +53,8 @@ fn made_document(choices: &Choices) -> Document {
 #[cfg(test)]
 fn assert_made_song_plays(choices: &Choices, label: &str) {
     let chart = Chart::write(choices);
-    let grid = made_document(choices)
-        .rendered()
-        .unwrap_or_else(|problem| panic!("{label}: {problem}"));
+    let grid =
+        made_document(choices).rendered().unwrap_or_else(|problem| panic!("{label}: {problem}"));
     assert_eq!(grid.rows.len(), chart.sections.len(), "{label}");
     for (row, section) in grid.rows.iter().zip(&chart.sections) {
         let length = row.length().expect("the row has a length");
@@ -92,9 +91,7 @@ fn assert_subgenres_songs_play(subgenre: &'static Subgenre) {
 
 #[test]
 fn a_made_song_puts_its_muted_guide_first_and_its_drums_apart() {
-    let grid = made_document(&arena_rock_choices(SEEDS[0]))
-        .rendered()
-        .expect("the song plays");
+    let grid = made_document(&arena_rock_choices(SEEDS[0])).rendered().expect("the song plays");
     let first = grid.columns.first().expect("the song has tracks");
     assert_eq!(first.name, MSG_WIZARD_CHORDS_TRACK);
     assert!(first.mute);
@@ -131,21 +128,12 @@ fn a_drummers_feel_moves_each_drum_track_on_its_timing_tab() {
     assert!(snare > kick && kick.is_some(), "{snare:?} against {kick:?}");
     let soul = presets_of(FUNK_GENRE, SIXTIES_SOUL).expect("the wizard writes sixties soul");
     let soul_snare = timing_amount(soul, MSG_WIZARD_SNARE_TRACK, TimingPart::Drag);
-    assert!(
-        soul_snare.is_some() && soul_snare < snare,
-        "{soul_snare:?} against {snare:?}"
-    );
-    assert_eq!(
-        timing_amount(soul, MSG_WIZARD_KICK_TRACK, TimingPart::Drag),
-        None
-    );
+    assert!(soul_snare.is_some() && soul_snare < snare, "{soul_snare:?} against {snare:?}");
+    assert_eq!(timing_amount(soul, MSG_WIZARD_KICK_TRACK, TimingPart::Drag), None);
     let pushed = presets_of(ROCK, PUNK).expect("the wizard writes punk");
     assert!(timing_amount(pushed, MSG_WIZARD_SNARE_TRACK, TimingPart::Rush).is_some());
     let on_the_beat = arena_rock();
-    assert_eq!(
-        timing_amount(on_the_beat, MSG_WIZARD_SNARE_TRACK, TimingPart::Drag),
-        None
-    );
+    assert_eq!(timing_amount(on_the_beat, MSG_WIZARD_SNARE_TRACK, TimingPart::Drag), None);
 }
 
 #[test]

@@ -138,12 +138,7 @@ impl Keyed for ChoiceDialog {
 impl Dialog for ChoiceDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = in_order(self.class(), self.keys(app));
-        DialogFrame::titled(
-            &self.title,
-            TitleKind::Confirm,
-            &|inner| self.lines(inner),
-            &keys,
-        )
-        .drawn(width)
+        DialogFrame::titled(&self.title, TitleKind::Confirm, &|inner| self.lines(inner), &keys)
+            .drawn(width)
     }
 }

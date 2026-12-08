@@ -227,12 +227,7 @@ const SHAPE_FIELDS: [(&str, [GeneratorField; 4]); 3] = [
         ],
     ),
 ];
-const SHAPE_ENDS: [ShapeEnd; 4] = [
-    ShapeEnd::Start,
-    ShapeEnd::End,
-    ShapeEnd::Over,
-    ShapeEnd::Then,
-];
+const SHAPE_ENDS: [ShapeEnd; 4] = [ShapeEnd::Start, ShapeEnd::End, ShapeEnd::Over, ShapeEnd::Then];
 
 impl GeneratorField {
     /// The field of one part of a shape, by the file's words for the shape and the part; None for words no shape has.
@@ -418,9 +413,7 @@ impl GeneratorField {
             GeneratorField::SwellAccent => {
                 Value::of(S::own_swell_accent, S::set_swell_accent, S::swell_accent)
             }
-            _ => self
-                .accompaniment_value()
-                .unwrap_or_else(|| self.other_value()),
+            _ => self.accompaniment_value().unwrap_or_else(|| self.other_value()),
         }
     }
 
@@ -428,17 +421,15 @@ impl GeneratorField {
     fn accompaniment_value(self) -> Option<Value<GeneratorSettings>> {
         type S = GeneratorSettings;
         Some(match self {
-            GeneratorField::AccompanimentMode => Value::of(
-                S::own_mode,
-                AccompanimentSettings::set_mode,
-                |settings: &S| AccompanimentSettings::mode(settings),
-            ),
+            GeneratorField::AccompanimentMode => {
+                Value::of(S::own_mode, AccompanimentSettings::set_mode, |settings: &S| {
+                    AccompanimentSettings::mode(settings)
+                })
+            }
             GeneratorField::Style => Value::held(S::style_word, S::set_style_word),
-            GeneratorField::StrumDirection => Value::of(
-                S::own_strum_direction,
-                S::set_strum_direction,
-                S::strum_direction,
-            ),
+            GeneratorField::StrumDirection => {
+                Value::of(S::own_strum_direction, S::set_strum_direction, S::strum_direction)
+            }
             GeneratorField::HoldsShape => {
                 Value::of(S::own_holds_shape, S::set_holds_shape, S::holds_shape)
             }

@@ -25,9 +25,7 @@ const DARKER_BY: f64 = 0.9;
 fn exported(set: &str) -> Vec<f64> {
     let setlist = read_set(set);
     let song = setlist.song(spec::SONG).expect("the song");
-    let grid = SongRealizer::new(&setlist, song, Some(SEED))
-        .render()
-        .expect("the song renders");
+    let grid = SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders");
     let document = Document::new(setlist.clone(), None);
     let file_name = set.replace('/', "_").replace(".yml", ".wav");
     let path: PathBuf = std::env::temp_dir().join(format!("{}_{file_name}", std::process::id()));
@@ -41,10 +39,8 @@ fn exported(set: &str) -> Vec<f64> {
 fn brightness(samples: &[f64]) -> f64 {
     let neighbors = 2;
     let power: f64 = samples.iter().map(|sample| sample * sample).sum();
-    let changes: f64 = samples
-        .windows(neighbors)
-        .map(|pair| (pair[1] - pair[0]) * (pair[1] - pair[0]))
-        .sum();
+    let changes: f64 =
+        samples.windows(neighbors).map(|pair| (pair[1] - pair[0]) * (pair[1] - pair[0])).sum();
     changes / power
 }
 
@@ -55,10 +51,7 @@ fn a_fluidsynth_track_plays_through_its_submixer_and_its_own_effects_in_the_wav_
         return;
     }
     let plain = exported(PLAIN);
-    assert!(
-        plain.iter().any(|sample| *sample != 0.0),
-        "the flute is heard"
-    );
+    assert!(plain.iter().any(|sample| *sample != 0.0), "the flute is heard");
     let plain_brightness = brightness(&plain);
     for (set, through) in [(DARK_MIXER, "its submixer"), (OWN_EFFECT, "its own effect")] {
         let darkened = brightness(&exported(set));

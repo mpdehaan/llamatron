@@ -57,9 +57,7 @@ pub fn chord_keys(
     let mut keys: Vec<i64> = Vec::new();
     let mut last = -1;
     for name in note_names {
-        let mut key = semitones_above_c(name)
-            .unwrap_or(0)
-            .rem_euclid(HALF_STEPS_PER_OCTAVE);
+        let mut key = semitones_above_c(name).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE);
         while key <= last {
             key += HALF_STEPS_PER_OCTAVE;
         }
@@ -89,13 +87,7 @@ pub fn chord_keys(
 }
 
 fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
-    let Some(&DoubledNotes {
-        first,
-        last,
-        octaves,
-        ..
-    }) = doubled_notes(doubling)
-    else {
+    let Some(&DoubledNotes { first, last, octaves, .. }) = doubled_notes(doubling) else {
         return keys.to_vec();
     };
     let mut by_pitch = keys.to_vec();
@@ -111,10 +103,7 @@ fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
     all_keys.sort_unstable();
     all_keys.dedup();
     if all_keys.first().is_some_and(|lowest| *lowest < 0) {
-        all_keys = all_keys
-            .into_iter()
-            .map(|key| key + HALF_STEPS_PER_OCTAVE)
-            .collect();
+        all_keys = all_keys.into_iter().map(|key| key + HALF_STEPS_PER_OCTAVE).collect();
     }
     all_keys
 }
@@ -146,17 +135,12 @@ fn centered(text: &str, width: usize) -> String {
 
 impl Keyboard {
     fn root_pitch_class(&self) -> i64 {
-        semitones_above_c(&self.root)
-            .unwrap_or(0)
-            .rem_euclid(HALF_STEPS_PER_OCTAVE)
+        semitones_above_c(&self.root).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE)
     }
 
     fn pitch_classes(&self) -> Vec<i64> {
         let root = self.root_pitch_class();
-        self.half_steps
-            .iter()
-            .map(|step| (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE))
-            .collect()
+        self.half_steps.iter().map(|step| (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE)).collect()
     }
 
     fn key_text(&self, pitch_class: i64) -> &'static str {
@@ -204,10 +188,8 @@ impl Keyboard {
     fn names_row(&self) -> String {
         let root = self.root_pitch_class();
         let keys = self.white_keys();
-        let mut characters: Vec<char> = " "
-            .repeat(WHITE_ROW_INDENT + keys.len() * KEY_STRIDE)
-            .chars()
-            .collect();
+        let mut characters: Vec<char> =
+            " ".repeat(WHITE_ROW_INDENT + keys.len() * KEY_STRIDE).chars().collect();
         let write_text = |characters: &mut Vec<char>, start: usize, text: &str| {
             for (offset, character) in text.chars().enumerate() {
                 if start + offset < characters.len() {
@@ -233,10 +215,8 @@ impl Keyboard {
         }
         for (pitch_class, column) in &keys {
             if black_after(*pitch_class) == Some(root) {
-                let name = named(
-                    marks::MSG_ROOT_KEY_NAME,
-                    &[(fill::NAME, self.root.as_str().into())],
-                );
+                let name =
+                    named(marks::MSG_ROOT_KEY_NAME, &[(fill::NAME, self.root.as_str().into())]);
                 let start = (*column as i64
                     + BLACK_KEY_SHIFT as i64
                     + (KEY_WIDTH as i64 - cell_width(&name) as i64).div_euclid(HALVES))
@@ -244,11 +224,7 @@ impl Keyboard {
                 write_text(&mut characters, start, &name);
             }
         }
-        characters
-            .into_iter()
-            .collect::<String>()
-            .trim_end()
-            .to_string()
+        characters.into_iter().collect::<String>().trim_end().to_string()
     }
 
     pub fn plain_rows(&self) -> Vec<KeyRow> {
@@ -261,10 +237,7 @@ impl Keyboard {
     fn key_kind(&self, key: i64) -> KeyKind {
         if self.chord.contains(&key) {
             KeyKind::Chord
-        } else if self
-            .pitch_classes()
-            .contains(&key.rem_euclid(HALF_STEPS_PER_OCTAVE))
-        {
+        } else if self.pitch_classes().contains(&key.rem_euclid(HALF_STEPS_PER_OCTAVE)) {
             KeyKind::Scale
         } else {
             KeyKind::Outside
@@ -326,10 +299,7 @@ fn key_role(kind: Option<KeyKind>) -> Role {
 impl Widget for KeyboardView {
     fn measure(&self, _width: usize) -> Size {
         let widest = self.rows.iter().map(|row| Self::line(row).cell_len()).max();
-        Size {
-            width: widest.unwrap_or(0),
-            height: self.rows.len(),
-        }
+        Size { width: widest.unwrap_or(0), height: self.rows.len() }
     }
 
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
@@ -347,11 +317,7 @@ mod tests {
     fn c_major_with_triad() -> Keyboard {
         let major_steps = WHITE_KEYS.to_vec();
         let triad = vec![0, MAJOR_THIRD, PERFECT_FIFTH];
-        Keyboard {
-            root: SHARP_NAMES[0].to_string(),
-            half_steps: major_steps,
-            chord: triad,
-        }
+        Keyboard { root: SHARP_NAMES[0].to_string(), half_steps: major_steps, chord: triad }
     }
 
     fn widest(view: &KeyboardView) -> usize {
@@ -380,11 +346,7 @@ mod tests {
         let styles = |rows: Vec<KeyRow>| -> Vec<Style> {
             let view = KeyboardView { rows };
             let lines = view.draw(any_width, &mut Map::default());
-            lines
-                .iter()
-                .flat_map(Text::segments)
-                .map(|segment| segment.style)
-                .collect()
+            lines.iter().flat_map(Text::segments).map(|segment| segment.style).collect()
         };
         let role = |role: Role| Style::parse(style_of(role));
         let by_kind = styles(keyboard.rows());

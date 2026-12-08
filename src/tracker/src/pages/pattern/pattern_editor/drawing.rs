@@ -70,9 +70,8 @@ impl PatternEditor {
     }
 
     pub(super) fn beats(&self, app: &App, pattern: &Pattern) -> Vec<usize> {
-        let signature = pattern
-            .time_signature()
-            .unwrap_or_else(|| app.document.song().time_signature());
+        let signature =
+            pattern.time_signature().unwrap_or_else(|| app.document.song().time_signature());
         let step_size = app.document.setlist().pattern_step_size(pattern);
         (0..pattern.step_count() as usize)
             .filter(|step| signature.starts_a_beat(step_size * Rational::whole(*step as i128)))
@@ -105,20 +104,12 @@ impl PatternEditor {
         let cursor_step = on_row.then_some(step);
         let mut steps = Vec::new();
         for each in first..last {
-            let at = RollStep {
-                pitch,
-                step: each,
-                cursor_step,
-                in_range,
-            };
+            let at = RollStep { pitch, step: each, cursor_step, in_range };
             let (edge, cell) = Self::step_cell(roll, &at);
             steps.push((each, edge, cell));
         }
-        let last_edge = if on_row && (last == step || last == step + 1) {
-            Edge::Cursor
-        } else {
-            Edge::Divider
-        };
+        let last_edge =
+            if on_row && (last == step || last == step + 1) { Edge::Cursor } else { Edge::Divider };
         RollPart::Pitch(RollRow {
             label: roll.row_label(pitch),
             label_kind,
@@ -129,12 +120,7 @@ impl PatternEditor {
     }
 
     fn step_cell(roll: &Roll<'_>, at: &RollStep) -> (Edge, RollCell) {
-        let RollStep {
-            pitch,
-            step,
-            cursor_step,
-            in_range,
-        } = *at;
+        let RollStep { pitch, step, cursor_step, in_range } = *at;
         let start = roll.covering.get(&step).copied();
         let pitch_of_start = start.and_then(|start| roll.pitch_of(start));
         let plain_edge = if cursor_step.is_some_and(|cursor| step == cursor || step == cursor + 1) {
@@ -154,11 +140,7 @@ impl PatternEditor {
         };
         if !note_here {
             if let Some(start) = start.filter(|start| roll.ghost_pitches(*start).contains(&pitch)) {
-                let edge = if start == step {
-                    plain_edge
-                } else {
-                    Edge::Ghost
-                };
+                let edge = if start == step { plain_edge } else { Edge::Ghost };
                 return (
                     edge,
                     RollCell {
@@ -195,22 +177,9 @@ impl PatternEditor {
             } else {
                 CELL_WIDTH
             };
-            return (
-                edge,
-                RollCell {
-                    kind: CellKind::Note,
-                    mark,
-                    hollow,
-                    columns,
-                    selected,
-                },
-            );
+            return (edge, RollCell { kind: CellKind::Note, mark, hollow, columns, selected });
         }
-        let kind = if selected || in_range {
-            CellKind::Empty
-        } else {
-            CellKind::OutOfRange
-        };
+        let kind = if selected || in_range { CellKind::Empty } else { CellKind::OutOfRange };
         (plain_edge, RollCell::of(kind, selected))
     }
 
@@ -222,27 +191,15 @@ impl PatternEditor {
         let count = roll.pattern.step_count() as usize;
         let (first, last) =
             self.window_of_steps(count, self.visible_step_count(width, label_width));
-        let span = PitchSpan {
-            rows: &rows,
-            pitch,
-            room: height.saturating_sub(LINES_AROUND_ROWS).max(1),
-        };
+        let span =
+            PitchSpan { rows: &rows, pitch, room: height.saturating_sub(LINES_AROUND_ROWS).max(1) };
         let pitches = self.roll.visible_pitches(&roll, &span);
         let beats = self.beats(app, roll.pattern);
         let boxed_beside = |pitches: &[i64]| pitches.contains(&pitch).then_some(self.step);
-        let header = Header {
-            roll: &roll,
-            width,
-            steps: (first, last),
-            extra: self.roll_extra(app, &roll),
-        };
+        let header =
+            Header { roll: &roll, width, steps: (first, last), extra: self.roll_extra(app, &roll) };
         let mut lines = self.header_lines(app, header);
-        let window = Window {
-            first,
-            last,
-            beats: beats.clone(),
-            cursor_pitch: pitch,
-        };
+        let window = Window { first, last, beats: beats.clone(), cursor_pitch: pitch };
         let mut parts = vec![
             self.rule(RuleKind::Top, &window, None),
             RollPart::StepNumbers,
@@ -257,9 +214,7 @@ impl PatternEditor {
         }
         let beside_last = boxed_beside(&pitches[pitches.len() - 1..]);
         parts.push(self.rule(RuleKind::Bottom, &window, beside_last));
-        let keyswitched = (first..last)
-            .filter(|step| switches_keys(&roll, *step))
-            .collect();
+        let keyswitched = (first..last).filter(|step| switches_keys(&roll, *step)).collect();
         let grid = RollGrid {
             parts,
             first,
@@ -296,28 +251,16 @@ impl PatternEditor {
             Some(section) if section == page_names::KEYSWITCH_SECTION => {
                 Some(rows.keyswitch_hint.clone())
             }
-            _ => section
-                .and_then(RowSection::named)
-                .and_then(RowSection::hint)
-                .map(str::to_string),
+            _ => section.and_then(RowSection::named).and_then(RowSection::hint).map(str::to_string),
         };
         let extra = vec![hint.unwrap_or_else(|| self.scale_text(app, &roll))];
-        let header = Header {
-            roll: &roll,
-            width,
-            steps: (first, last),
-            extra,
-        };
+        let header = Header { roll: &roll, width, steps: (first, last), extra };
         let mut lines = self.header_lines(app, header);
         let beats = self.beats(app, roll.pattern);
         let label_width = self.label_width(app, &roll).max(rows.widest_label());
         let sounding = sounding_step(app, &self.name);
         let view = GridView {
-            span: grid::StepSpan {
-                first,
-                last,
-                beats: &beats,
-            },
+            span: grid::StepSpan { first, last, beats: &beats },
             step: self.step,
             label_width,
             sounding,

@@ -13,10 +13,7 @@ const SEEDS: std::ops::Range<i64> = 1..9;
 
 /// A song's first and second verses, where it has two.
 fn first_two_verses(chart: &Chart) -> Option<(&Section, &Section)> {
-    let mut verses = chart
-        .sections
-        .iter()
-        .filter(|section| section.part == Part::Verse);
+    let mut verses = chart.sections.iter().filter(|section| section.part == Part::Verse);
     Some((verses.next()?, verses.next()?))
 }
 
@@ -32,11 +29,7 @@ fn every_chart() -> Vec<Chart> {
 fn same_tune(first: &Section, second: &Section) -> bool {
     let bars = first.bars().min(second.bars());
     let within = |notes: &[TuneNote]| -> Vec<TuneNote> {
-        notes
-            .iter()
-            .filter(|note| note.start < bars * TICKS_IN_A_BAR)
-            .copied()
-            .collect()
+        notes.iter().filter(|note| note.start < bars * TICKS_IN_A_BAR).copied().collect()
     };
     within(&first.tune) == within(&second.tune)
 }
@@ -45,10 +38,7 @@ const TICKS_IN_A_BAR: usize = llamatron_wizard::subgenre::TICKS_IN_A_BAR;
 
 /// Whether a verse carries the song's main tune, which keeps its notes as the hook does.
 fn carries_the_main_tune(chart: &Chart) -> bool {
-    chart
-        .chorus
-        .as_ref()
-        .is_some_and(|tune| tune.part == Part::Verse)
+    chart.chorus.as_ref().is_some_and(|tune| tune.part == Part::Verse)
 }
 
 #[test]
@@ -92,10 +82,7 @@ fn the_leads_fills_sound_only_in_the_tunes_breaths() {
             continue;
         }
         let overlaps = second.solo.iter().any(|fill| {
-            second
-                .tune
-                .iter()
-                .any(|note| note.start < fill.end() && fill.start < note.end())
+            second.tune.iter().any(|note| note.start < fill.end() && fill.start < note.end())
         });
         assert!(!overlaps, "{}: {:?}", chart.subgenre.name, second.solo);
     }

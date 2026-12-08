@@ -60,17 +60,10 @@ fn assert_band_steps(subgenre: &'static Subgenre, steps_in_a_bar: i128) {
     let guides = [MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_TUNE_TRACK];
     let set = made_set(subgenre);
     let band = patterns_by_track(&set);
-    let played = band
-        .iter()
-        .filter(|(track, _)| !guides.contains(&track.as_str()));
+    let played = band.iter().filter(|(track, _)| !guides.contains(&track.as_str()));
     for (track, pattern) in played {
         let step = Rational::new(1, steps_in_a_bar);
-        assert_eq!(
-            pattern.step_size(),
-            Some(step),
-            "{}: {track}",
-            subgenre.name
-        );
+        assert_eq!(pattern.step_size(), Some(step), "{}: {track}", subgenre.name);
     }
 }
 
@@ -93,16 +86,9 @@ fn a_shuffles_hats_strike_each_beat_long_and_short() {
         .next()
         .expect("the shuffle's hats play");
     let first_bar = TRIPLETS_IN_A_BAR as usize;
-    let struck: Vec<usize> = (0..first_bar)
-        .filter(|step| hats.has_sound(*step))
-        .collect();
+    let struck: Vec<usize> = (0..first_bar).filter(|step| hats.has_sound(*step)).collect();
     assert!(!struck.is_empty());
-    assert!(
-        struck
-            .iter()
-            .all(|step| step % TRIPLETS_IN_A_BEAT != MIDDLE_TRIPLET),
-        "{struck:?}"
-    );
+    assert!(struck.iter().all(|step| step % TRIPLETS_IN_A_BEAT != MIDDLE_TRIPLET), "{struck:?}");
 }
 
 /// The groove a made song names, where it names one.
@@ -116,16 +102,11 @@ fn funk_the_second_line_and_rock_and_roll_swing_and_arena_rock_plays_straight() 
     assert_eq!(song_groove(&funk).as_deref(), Some(FUNK_SWING));
     let second_line =
         made_set(presets_of(FUNK_GENRE, NEW_ORLEANS).expect("the wizard writes New Orleans"));
-    assert_eq!(
-        song_groove(&second_line).as_deref(),
-        Some(SECOND_LINE_SWING)
-    );
+    assert_eq!(song_groove(&second_line).as_deref(), Some(SECOND_LINE_SWING));
     let rock_and_roll =
         made_set(presets_of(ROCK, ROCK_AND_ROLL).expect("the wizard writes rock and roll"));
     let name = song_groove(&rock_and_roll).expect("rock and roll swings");
-    let groove = rock_and_roll
-        .groove(&name)
-        .expect("the set holds the swing");
+    let groove = rock_and_roll.groove(&name).expect("the set holds the swing");
     let cells = groove
         .cells()
         .as_list()

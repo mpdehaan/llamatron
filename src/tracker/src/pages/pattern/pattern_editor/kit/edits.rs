@@ -32,11 +32,7 @@ impl PatternEditor {
     pub(in crate::pages::pattern::pattern_editor) fn toggle_hit(&mut self, app: &mut App) {
         let hit = match self.hit(app) {
             Some(_) => None,
-            None => Some(KitHit {
-                velocity: self.kit.velocity,
-                accent: false,
-                chance: None,
-            }),
+            None => Some(KitHit { velocity: self.kit.velocity, accent: false, chance: None }),
         };
         self.store_hit(app, hit);
     }
@@ -114,9 +110,7 @@ impl PatternEditor {
         }
         let sound = self.kit_row(app).sound;
         let velocity = self.hit(app).map_or(self.kit.velocity, |hit| hit.velocity);
-        let started = app
-            .preview
-            .play_voice(&app.document, &listened, (sound, velocity));
+        let started = app.preview.play_voice(&app.document, &listened, (sound, velocity));
         if let Err(problem) = started {
             app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_CANT_PLAY_TITLE,

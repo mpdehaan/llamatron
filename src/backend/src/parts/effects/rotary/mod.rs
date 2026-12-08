@@ -47,11 +47,7 @@ pub static BALANCE: Setting = Setting {
     ..Setting::new(
         names::BALANCE,
         texts::MSG_BALANCE_LABEL,
-        Control::bounded(
-            -FULL_PERCENT,
-            FULL_PERCENT,
-            synths::MSG_SIGNED_PERCENT_SHOWN,
-        ),
+        Control::bounded(-FULL_PERCENT, FULL_PERCENT, synths::MSG_SIGNED_PERCENT_SHOWN),
         Preset::Whole(0),
     )
 };
@@ -76,21 +72,10 @@ pub static ACCELERATION: Setting = Setting {
 pub static ROTARY: Part = Part {
     name: spec::ROTARY,
     shown_name: texts::MSG_NAME_SHOWN,
-    settings: &[
-        &SPEED,
-        &DRUM_SPEED,
-        &ACCELERATION,
-        &DRIVE,
-        &DISTANCE,
-        &WIDTH,
-        &BALANCE,
-    ],
+    settings: &[&SPEED, &DRUM_SPEED, &ACCELERATION, &DRIVE, &DISTANCE, &WIDTH, &BALANCE],
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
-    offers: Offers {
-        sources: &[],
-        destinations: &[spec::BLOCK_SPEED],
-    },
+    offers: Offers { sources: &[], destinations: &[spec::BLOCK_SPEED] },
     unhooks: &[],
 };

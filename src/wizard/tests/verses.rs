@@ -18,10 +18,8 @@ const HAND_OFF_DEGREE: i64 = 5;
 const BUSIER_BY: f64 = 1.3;
 
 fn charts() -> Vec<Chart> {
-    let styles: Vec<&'static Subgenre> = [ARENA_ROCK, PUNK]
-        .iter()
-        .filter_map(|name| presets_of(ROCK, name))
-        .collect();
+    let styles: Vec<&'static Subgenre> =
+        [ARENA_ROCK, PUNK].iter().filter_map(|name| presets_of(ROCK, name)).collect();
     let mut charts = Vec::new();
     for subgenre in styles {
         charts.extend(SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))));
@@ -31,11 +29,7 @@ fn charts() -> Vec<Chart> {
 
 /// The tune of the first section of a part.
 fn first_tune(chart: &Chart, part: Part) -> Option<&Vec<TuneNote>> {
-    chart
-        .sections
-        .iter()
-        .find(|section| section.part == part)
-        .map(|section| &section.tune)
+    chart.sections.iter().find(|section| section.part == part).map(|section| &section.tune)
 }
 
 fn notes_a_bar(tune: &[TuneNote], bars: usize) -> f64 {
@@ -68,10 +62,7 @@ fn no_line_of_a_verse_ends_home() {
             continue;
         };
         for line in 0..LINES {
-            let last = verse
-                .notes
-                .iter()
-                .rfind(|note| note.start / LINE_TICKS == line);
+            let last = verse.notes.iter().rfind(|note| note.start / LINE_TICKS == line);
             assert_ne!(
                 last.map(|note| note.degree()),
                 Some(HOME_DEGREE),
@@ -85,28 +76,18 @@ fn no_line_of_a_verse_ends_home() {
 #[test]
 fn a_verse_hands_off_to_its_chorus() {
     for chart in charts() {
-        let leads_into = chart
-            .sections
-            .iter()
-            .any(|section| section.part == Part::PreChorus);
-        let (Some(verse), Some(chorus)) = (
-            first_tune(&chart, Part::Verse),
-            first_tune(&chart, Part::Chorus),
-        ) else {
+        let leads_into = chart.sections.iter().any(|section| section.part == Part::PreChorus);
+        let (Some(verse), Some(chorus)) =
+            (first_tune(&chart, Part::Verse), first_tune(&chart, Part::Chorus))
+        else {
             continue;
         };
         if leads_into || chart.verse.is_none() {
             continue;
         }
-        let target = chorus
-            .iter()
-            .find(|note| note.start.is_multiple_of(STRONG_BEAT_TICKS));
+        let target = chorus.iter().find(|note| note.start.is_multiple_of(STRONG_BEAT_TICKS));
         let last = verse.last();
-        assert!(
-            hands_off(last, target),
-            "{}: {last:?} into {target:?}",
-            chart.subgenre.name
-        );
+        assert!(hands_off(last, target), "{}: {last:?} into {target:?}", chart.subgenre.name);
     }
 }
 

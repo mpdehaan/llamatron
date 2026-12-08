@@ -35,10 +35,7 @@ pub fn now() -> f64 {
 #[cfg(not(target_os = "macos"))]
 pub fn now() -> f64 {
     let _ = &SCALE;
-    let mut time = libc::timespec {
-        tv_sec: 0,
-        tv_nsec: 0,
-    };
+    let mut time = libc::timespec { tv_sec: 0, tv_nsec: 0 };
     // SAFETY: clock_gettime only writes the struct it is given, which lives on this stack.
     unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut time) };
     time.tv_sec as f64 + time.tv_nsec as f64 / crate::dsp::NANOSECONDS_A_SECOND

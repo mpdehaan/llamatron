@@ -46,13 +46,7 @@ pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
     let Some(groove) = app.document.setlist().groove(name) else {
         return (Vec::new(), DEFAULT_GROOVE_CELL_LENGTH.to_string());
     };
-    let cells = groove
-        .cells()
-        .as_list()
-        .unwrap_or(&[])
-        .iter()
-        .map(|cell| cell.as_i64())
-        .collect();
+    let cells = groove.cells().as_list().unwrap_or(&[]).iter().map(|cell| cell.as_i64()).collect();
     let length = match groove.cell_length() {
         Some(Data::Text(text)) => text.clone(),
         Some(Data::Whole(whole)) => whole.to_string(),
@@ -74,12 +68,8 @@ impl GrooveEditor {
             };
             let mut data = groove.to_data();
             if let Data::Map(pairs) = &mut data {
-                let cells = Data::List(
-                    cells
-                        .iter()
-                        .map(|cell| Data::whole(cell.unwrap_or(0)))
-                        .collect(),
-                );
+                let cells =
+                    Data::List(cells.iter().map(|cell| Data::whole(cell.unwrap_or(0))).collect());
                 match pairs
                     .iter_mut()
                     .find(|(key, _)| key.as_str() == Some(file_format::GrooveSetting::CELLS))
@@ -96,9 +86,7 @@ impl GrooveEditor {
 
     fn next_cell_length(&self, app: &mut App) {
         let (_, current) = groove_of(app, &self.name);
-        let place = CELL_LENGTH_CHOICES
-            .iter()
-            .position(|choice| *choice == current);
+        let place = CELL_LENGTH_CHOICES.iter().position(|choice| *choice == current);
         let following = match place {
             Some(place) if place + 1 < CELL_LENGTH_CHOICES.len() => CELL_LENGTH_CHOICES[place + 1],
             _ => CELL_LENGTH_CHOICES[0],
@@ -133,10 +121,7 @@ impl Identity for GrooveEditor {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::GROOVES.to_string(),
-            item_crumb(self.name.as_str()),
-        ]
+        vec![labels::Crumb::GROOVES.to_string(), item_crumb(self.name.as_str())]
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
@@ -189,11 +174,7 @@ impl OneRow for GrooveEditor {
     fn set_value(&mut self, app: &mut App, step: usize, value: Option<i64>) {
         let (mut cells, _) = groove_of(app, &self.name);
         if step < cells.len() {
-            cells[step] = Some(
-                value
-                    .unwrap_or(0)
-                    .clamp(-MAX_GROOVE_AMOUNT, MAX_GROOVE_AMOUNT),
-            );
+            cells[step] = Some(value.unwrap_or(0).clamp(-MAX_GROOVE_AMOUNT, MAX_GROOVE_AMOUNT));
             self.store_cells(app, &cells);
         }
     }
@@ -222,9 +203,7 @@ impl OneRow for GrooveEditor {
         heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
-        let RowWindow {
-            first, last, step, ..
-        } = window;
+        let RowWindow { first, last, step, .. } = window;
         let (cells, length) = groove_of(app, &self.name);
         let title = named(
             marks::MSG_GROOVE_NAME_SHOWN,
@@ -236,41 +215,26 @@ impl OneRow for GrooveEditor {
         let mut lines = vec![
             heading(title, HeadingStyle::Bold),
             GridLine::Drawn(Text::styled(
-                &named(
-                    messages::MSG_GROOVE_NOTE,
-                    &[(fill::LENGTH, length.as_str().into())],
-                ),
+                &named(messages::MSG_GROOVE_NOTE, &[(fill::LENGTH, length.as_str().into())]),
                 Style::DIM,
             )),
             GridLine::Drawn(Text::styled(messages::MSG_GROOVE_REPEATS_NOTE, Style::DIM)),
         ];
         if is_factory_groove(&self.name) {
-            lines.push(GridLine::Drawn(Text::styled(
-                messages::MSG_FACTORY_GROOVE_NOTE,
-                Style::DIM,
-            )));
+            lines
+                .push(GridLine::Drawn(Text::styled(messages::MSG_FACTORY_GROOVE_NOTE, Style::DIM)));
         }
         let count = last - first;
         lines.push(GridLine::Drawn(Text::default()));
-        lines.push(GridLine::Rule {
-            edge: Edge::Top,
-            count,
-        });
+        lines.push(GridLine::Rule { edge: Edge::Top, count });
         lines.push(GridLine::Row {
             label: labels::MSG_CELL_ROW_LABEL.to_string(),
-            cells: (first..last)
-                .map(|place| (place, (place + 1).to_string()))
-                .collect(),
+            cells: (first..last).map(|place| (place, (place + 1).to_string())).collect(),
             selected: None,
             bold: true,
         });
         let amounts = (first..last)
-            .map(|place| {
-                (
-                    place,
-                    cells[place].map_or("None".to_string(), |cell| cell.to_string()),
-                )
-            })
+            .map(|place| (place, cells[place].map_or("None".to_string(), |cell| cell.to_string())))
             .collect();
         lines.push(GridLine::Row {
             label: labels::MSG_AMOUNT_ROW_LABEL.to_string(),
@@ -278,10 +242,7 @@ impl OneRow for GrooveEditor {
             selected: Some(step),
             bold: false,
         });
-        lines.push(GridLine::Rule {
-            edge: Edge::Bottom,
-            count,
-        });
+        lines.push(GridLine::Rule { edge: Edge::Bottom, count });
         lines
     }
 

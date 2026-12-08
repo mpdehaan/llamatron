@@ -72,13 +72,9 @@ struct Half {
 impl Half {
     fn new(lengths: &HalfLengths, allotment: &mut Allotment, settings: &Settings) -> Half {
         Half {
-            first_all_pass: AllPass {
-                region: allotment.region(lengths.first_all_pass, REACH),
-            },
+            first_all_pass: AllPass { region: allotment.region(lengths.first_all_pass, REACH) },
             first_delay: allotment.region(lengths.first_delay, 0),
-            second_all_pass: AllPass {
-                region: allotment.region(lengths.second_all_pass, 0),
-            },
+            second_all_pass: AllPass { region: allotment.region(lengths.second_all_pass, 0) },
             second_delay: allotment.region(lengths.second_delay, 0),
             crossover: LowPass::new(settings.crossover),
             treble: LowPass::new(settings.treble),
@@ -99,19 +95,14 @@ impl Half {
             0 => 0,
             depth => self.wander.next(depth),
         };
-        let first_diffusion = Diffusion {
-            gain: spread.first,
-            moved,
-        };
+        let first_diffusion = Diffusion { gain: spread.first, moved };
         let first = self.first_all_pass.process(memory, input, first_diffusion);
         memory.write(self.first_delay, first);
         let delayed = memory.read(self.first_delay, self.first_delay.length);
         let treble = self.treble.process(delayed);
         let bass = self.crossover.process(treble);
         let fallen = word_of(bass * self.bass_gain + (treble - bass) * self.mid_gain);
-        let second = self
-            .second_all_pass
-            .process(memory, fallen, Diffusion::still(spread.second));
+        let second = self.second_all_pass.process(memory, fallen, Diffusion::still(spread.second));
         memory.write(self.second_delay, second);
     }
 }
@@ -147,11 +138,9 @@ impl Tank {
             Input::Averaged => first_pre_delay,
             Input::Stereo => allotment.region(super::LONGEST_PRE_DELAY, 0),
         };
-        let diffusers = program.diffusers.map(|lengths| {
-            lengths.map(|length| AllPass {
-                region: allotment.region(length, 0),
-            })
-        });
+        let diffusers = program
+            .diffusers
+            .map(|lengths| lengths.map(|length| AllPass { region: allotment.region(length, 0) }));
         let mut halves = std::array::from_fn(|index| {
             Half::new(&program.halves[index], &mut allotment, settings)
         });
@@ -166,11 +155,7 @@ impl Tank {
             halves,
             near_gain: thirty_seconds((1.0 - settings.depth) * HEARD),
             far_gain: thirty_seconds(settings.depth * HEARD),
-            mode_depth: if settings.enhances_modes {
-                MODE_DEPTH
-            } else {
-                0
-            },
+            mode_depth: if settings.enhances_modes { MODE_DEPTH } else { 0 },
             follows_level: settings.follows_level,
             level: 0,
         }
@@ -190,10 +175,7 @@ impl Tank {
         self.memory.advance();
         let fed = self.fed(input);
         let spread = self.spread(fed);
-        let ends = [
-            self.halves[0].end(&self.memory),
-            self.halves[1].end(&self.memory),
-        ];
+        let ends = [self.halves[0].end(&self.memory), self.halves[1].end(&self.memory)];
         for (index, half) in self.halves.iter_mut().enumerate() {
             let crossed = ends[HALVES - 1 - index];
             let sum = word_of(fed[index] * FEED + crossed * ONE);
@@ -230,9 +212,7 @@ impl Tank {
     #[inline]
     fn spread(&mut self, fed: [i32; HALVES]) -> Spread {
         let heard = fed[0].abs().max(fed[1].abs());
-        self.level = heard
-            .max(self.level - (self.level >> LEVEL_FALL) - 1)
-            .max(0);
+        self.level = heard.max(self.level - (self.level >> LEVEL_FALL) - 1).max(0);
         let quiet = match self.follows_level {
             true => OPTIMUM_FALL * (WHOLE_LEVEL - self.level.min(WHOLE_LEVEL)) / WHOLE_LEVEL,
             false => 0,
@@ -251,8 +231,7 @@ impl Tank {
         let other = &self.halves[HALVES - 1 - side];
         let program = self.program;
         let tap = |region: Region, share: f64| {
-            self.memory
-                .read(region, (region.length as f64 * share) as usize)
+            self.memory.read(region, (region.length as f64 * share) as usize)
         };
         let mut sum = 0;
         for index in 0..TAPS {

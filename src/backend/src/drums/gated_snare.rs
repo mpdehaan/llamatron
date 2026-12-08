@@ -40,10 +40,7 @@ pub(super) fn gated_snare(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let pitch = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
     let upper_level = decibel_gain(UPPER_DECIBELS);
     let rattles_for = SHORTEST_NOISE * NOISE_SPAN.powf(strike.decay * 2.0);
-    let fall = HeldFall {
-        hold: NOISE_HOLD,
-        time: rattles_for * FALL_SHARE,
-    };
+    let fall = HeldFall { hold: NOISE_HOLD, time: rattles_for * FALL_SHARE };
     let top = DARKEST_HERTZ * COLOR_SPAN.powf(strike.color);
     let mut bright = Biquad::low_pass(top, NOISE_Q, rate);
     let mut thin = OnePoleHighpass::new(NOISE_LOW_HERTZ, rate);

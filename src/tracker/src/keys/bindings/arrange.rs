@@ -119,28 +119,16 @@ pub mod ArrangePage {
         Binding::one(keys::C, KeyName::C, legends::MSG_COPY_SCENE_WHAT);
     pub static COPY_TRACK: Binding =
         Binding::one(keys::C, KeyName::C, legends::MSG_COPY_TRACK_WHAT);
-    pub static DELETE_CLIP: Binding = Binding::one(
-        keys::BACKSPACE,
-        KeyName::BACKSPACE,
-        legends::MSG_DELETE_CLIP_WHAT,
-    );
-    pub static DELETE_SCENE: Binding = Binding::one(
-        keys::BACKSPACE,
-        KeyName::BACKSPACE,
-        legends::MSG_DELETE_SCENE_WHAT,
-    );
-    pub static DELETE_TRACK: Binding = Binding::one(
-        keys::BACKSPACE,
-        KeyName::BACKSPACE,
-        legends::MSG_DELETE_TRACK_WHAT,
-    );
+    pub static DELETE_CLIP: Binding =
+        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_DELETE_CLIP_WHAT);
+    pub static DELETE_SCENE: Binding =
+        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_DELETE_SCENE_WHAT);
+    pub static DELETE_TRACK: Binding =
+        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_DELETE_TRACK_WHAT);
     pub static EDIT_CLIP: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_EDIT_CLIP_WHAT);
-    pub static ESCAPE_CELL: Binding = Binding::many(
-        &[keys::ESCAPE],
-        KeyName::ESCAPE,
-        legends::MSG_OUT_OF_DETAILS_WHAT,
-    );
+    pub static ESCAPE_CELL: Binding =
+        Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, legends::MSG_OUT_OF_DETAILS_WHAT);
     pub use crate::keys::bindings::Shared::CLOSE as ESCAPE_INSET;
     pub static FRACTURE: Binding = Binding::one(keys::F, KeyName::F, legends::MSG_FRACTURE_WHAT);
     pub static HIDE_DETAILS: Binding =
@@ -150,27 +138,18 @@ pub mod ArrangePage {
     pub static INSERT_TRACK: Binding =
         Binding::one(keys::I, KeyName::I, legends::MSG_INSERT_TRACK_WHAT);
     pub static INSET_BARS: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::PAGEUP],
-            forward: &[keys::PAGEDOWN],
-        },
+        keys: Keys::Steps { back: &[keys::PAGEUP], forward: &[keys::PAGEDOWN] },
         name: KeyName::PAGE_UP_DOWN,
         what: legends::MSG_JUMP_BAR_WHAT,
     };
     pub use crate::keys::bindings::GridPicker::MOVE as INSET_MOVE;
     pub static INSET_SCROLL: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::LEFT_BRACKET],
-            forward: &[keys::RIGHT_BRACKET],
-        },
+        keys: Keys::Steps { back: &[keys::LEFT_BRACKET], forward: &[keys::RIGHT_BRACKET] },
         name: KeyName::BRACKETS,
         what: legends::MSG_SCROLL_SIDEBAR_WHAT,
     };
     pub static INSET_ZOOM: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::MINUS],
-            forward: &[keys::EQUALS],
-        },
+        keys: Keys::Steps { back: &[keys::MINUS], forward: &[keys::EQUALS] },
         name: KeyName::MINUS_EQUALS,
         what: legends::MSG_ZOOM_WHAT,
     };
@@ -199,25 +178,16 @@ pub mod ArrangePage {
     pub static LOOP_SCENE: Binding =
         Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_SCENE_WHAT);
     pub static LOOP_SONG: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_SONG_WHAT);
-    pub static REMOVE_CHAIN: Binding = Binding::one(
-        keys::BACKSPACE,
-        KeyName::BACKSPACE,
-        legends::MSG_REMOVE_CHAIN_WHAT,
-    );
-    pub static SCENE_SETTINGS: Binding = Binding::one(
-        keys::ENTER,
-        KeyName::ENTER,
-        legends::MSG_SCENE_SETTINGS_WHAT,
-    );
+    pub static REMOVE_CHAIN: Binding =
+        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_REMOVE_CHAIN_WHAT);
+    pub static SCENE_SETTINGS: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_SCENE_SETTINGS_WHAT);
     pub static SCENE_VIEW: Binding =
         Binding::one(keys::W, KeyName::W, legends::MSG_SCENE_VIEW_WHAT);
     pub static SHOW_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_SHOW_DETAILS_WHAT);
     pub static STEP_VISUALIZER: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::LEFT_BRACKET],
-            forward: &[keys::RIGHT_BRACKET],
-        },
+        keys: Keys::Steps { back: &[keys::LEFT_BRACKET], forward: &[keys::RIGHT_BRACKET] },
         name: KeyName::BRACKETS,
         what: legends::MSG_STEP_VISUALIZER_WHAT,
     };
@@ -232,11 +202,8 @@ pub mod ArrangePage {
         Binding::one(keys::W, KeyName::W, legends::MSG_TO_WRITTEN_WHAT);
     pub static SONG_SETTINGS: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_SONG_SETTINGS_WHAT);
-    pub static TRACK_SETTINGS: Binding = Binding::one(
-        keys::ENTER,
-        KeyName::ENTER,
-        legends::MSG_TRACK_SETTINGS_WHAT,
-    );
+    pub static TRACK_SETTINGS: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_TRACK_SETTINGS_WHAT);
     pub static VISUALIZER: Binding =
         Binding::one(keys::Z, KeyName::Z, legends::MSG_VISUALIZER_WHAT);
     pub static CLASS: KeyClass = KeyClass {

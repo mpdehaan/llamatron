@@ -24,11 +24,8 @@ pub mod PatternsPage {
         SELECT,
     };
     pub use crate::keys::bindings::Shared::{STOP_LISTENING, TO_TABS};
-    pub static UNGROUP: Binding = Binding::one(
-        keys::BACKSPACE,
-        KeyName::BACKSPACE,
-        legends::MSG_UNGROUP_WHAT,
-    );
+    pub static UNGROUP: Binding =
+        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_UNGROUP_WHAT);
     pub static CLASS: KeyClass = KeyClass {
         name: "PatternsPage",
         keys: &[
@@ -63,11 +60,7 @@ pub mod PatternsPage {
 pub mod StepEditor {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::Page::BACK;
-    pub static CLASS: KeyClass = KeyClass {
-        name: "StepEditor",
-        keys: &[&BACK],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass = KeyClass { name: "StepEditor", keys: &[&BACK], help_only: &[] };
 }
 
 pub mod PatternEditor {
@@ -126,22 +119,16 @@ pub mod PianoRoll {
     pub static GRAB: Binding = Binding::one(keys::G, KeyName::G, legends::MSG_GRAB_WHAT);
     pub static KEYSWITCH: Binding = Binding::one(keys::K, KeyName::K, legends::MSG_KEYSWITCH_WHAT);
     pub static KNIFE: Binding = Binding::one(keys::X, KeyName::X, legends::MSG_SPLIT_WHAT);
-    pub static LONGER: Binding = Binding::one(
-        keys::RIGHT_BRACKET,
-        KeyName::RIGHT_BRACKET,
-        legends::MSG_STRETCH_WHAT,
-    );
+    pub static LONGER: Binding =
+        Binding::one(keys::RIGHT_BRACKET, KeyName::RIGHT_BRACKET, legends::MSG_STRETCH_WHAT);
     pub use crate::keys::bindings::GridPicker::MOVE;
     pub static PLACE: Binding = Binding::many(
         &[keys::SPACE, keys::ENTER],
         KeyName::SPACE_ENTER,
         legends::MSG_PLACE_NOTE_WHAT,
     );
-    pub static SHORTER: Binding = Binding::one(
-        keys::LEFT_BRACKET,
-        KeyName::LEFT_BRACKET,
-        legends::MSG_SHRINK_WHAT,
-    );
+    pub static SHORTER: Binding =
+        Binding::one(keys::LEFT_BRACKET, KeyName::LEFT_BRACKET, legends::MSG_SHRINK_WHAT);
     pub static CLASS: KeyClass = KeyClass {
         name: "PianoRoll",
         keys: &[
@@ -170,11 +157,8 @@ pub mod KitGrid {
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static HEAR_VOICE: Binding =
         Binding::one(keys::H, KeyName::H, legends::MSG_HEAR_VOICE_WHAT);
-    pub static HIT: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        legends::MSG_HIT_WHAT,
-    );
+    pub static HIT: Binding =
+        Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, legends::MSG_HIT_WHAT);
     pub static INSTRUMENT: Binding =
         Binding::one(keys::I, KeyName::I, legends::MSG_OPEN_INSTRUMENT_WHAT);
     pub use crate::keys::bindings::PatternEditor::{LOAD_OVER, RESIZE};
@@ -208,11 +192,8 @@ pub mod KitGrid {
 pub mod PatternRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ValueField::{LESS, MORE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "PatternRow",
-        keys: &[&LESS, &MORE],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "PatternRow", keys: &[&LESS, &MORE], help_only: &[] };
 }
 
 pub mod DegreeRow {
@@ -236,15 +217,7 @@ pub mod DegreeRow {
     );
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
     pub static NOTE: Binding = Binding::many(
-        &[
-            keys::A,
-            keys::B,
-            keys::C,
-            keys::D,
-            keys::E,
-            keys::F,
-            keys::G,
-        ],
+        &[keys::A, keys::B, keys::C, keys::D, keys::E, keys::F, keys::G],
         KeyName::NOTE_LETTERS,
         legends::MSG_PLACE_NOTE_WHAT,
     );
@@ -277,27 +250,18 @@ pub mod OctaveRow {
         KeyName::DIGITS,
         legends::MSG_TYPE_OCTAVE_WHAT,
     );
-    pub static CLASS: KeyClass = KeyClass {
-        name: "OctaveRow",
-        keys: &[&TYPE, &LESS, &MORE, &DEFAULT],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "OctaveRow", keys: &[&TYPE, &LESS, &MORE, &DEFAULT], help_only: &[] };
 }
 
 pub mod GateRow {
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static ONE_STEP: Binding = Binding::one(
-        keys::BACKSPACE,
-        KeyName::BACKSPACE,
-        legends::MSG_ONE_STEP_WHAT,
-    );
+    pub static ONE_STEP: Binding =
+        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_ONE_STEP_WHAT);
     pub use crate::keys::bindings::Shared::TYPE;
-    pub static CLASS: KeyClass = KeyClass {
-        name: "GateRow",
-        keys: &[&LESS, &MORE, &TYPE, &ONE_STEP],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "GateRow", keys: &[&LESS, &MORE, &TYPE, &ONE_STEP], help_only: &[] };
 }
 
 pub mod NumberRow {
@@ -334,44 +298,32 @@ pub mod CycleRow {
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
     pub use crate::keys::bindings::Shared::NEXT_CHOICE as NEXT;
     pub use crate::keys::bindings::ValueField::CLEAR;
-    pub static CLASS: KeyClass = KeyClass {
-        name: "CycleRow",
-        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "CycleRow", keys: &[&NEXT, &LESS, &MORE, &CLEAR], help_only: &[] };
 }
 
 pub mod AccidentalRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "AccidentalRow",
-        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "AccidentalRow", keys: &[&NEXT, &LESS, &MORE, &CLEAR], help_only: &[] };
 }
 
 pub mod DotRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "DotRow",
-        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "DotRow", keys: &[&NEXT, &LESS, &MORE, &CLEAR], help_only: &[] };
 }
 
 pub mod InversionRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "InversionRow",
-        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "InversionRow", keys: &[&NEXT, &LESS, &MORE, &CLEAR], help_only: &[] };
 }
 
 pub mod ChordRow {
@@ -408,92 +360,65 @@ pub mod ChordScaleRow {
 pub mod ToggleRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ValueField::{CLEAR, TOGGLE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "ToggleRow",
-        keys: &[&TOGGLE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "ToggleRow", keys: &[&TOGGLE, &CLEAR], help_only: &[] };
 }
 
 pub mod AccentRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "AccentRow",
-        keys: &[&TOGGLE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "AccentRow", keys: &[&TOGGLE, &CLEAR], help_only: &[] };
 }
 
 pub mod KeyswitchSlotRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "KeyswitchSlotRow",
-        keys: &[&TOGGLE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "KeyswitchSlotRow", keys: &[&TOGGLE, &CLEAR], help_only: &[] };
 }
 
 pub mod GlideRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "GlideRow",
-        keys: &[&TOGGLE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "GlideRow", keys: &[&TOGGLE, &CLEAR], help_only: &[] };
 }
 
 pub mod GrabRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "GrabRow",
-        keys: &[&TOGGLE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "GrabRow", keys: &[&TOGGLE, &CLEAR], help_only: &[] };
 }
 
 pub mod SlideRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "SlideRow",
-        keys: &[&TOGGLE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "SlideRow", keys: &[&TOGGLE, &CLEAR], help_only: &[] };
 }
 
 pub mod TieRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "TieRow",
-        keys: &[&TOGGLE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "TieRow", keys: &[&TOGGLE, &CLEAR], help_only: &[] };
 }
 
 pub mod DrawResetRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "DrawResetRow",
-        keys: &[&TOGGLE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "DrawResetRow", keys: &[&TOGGLE, &CLEAR], help_only: &[] };
 }
 
 pub mod RegisterRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "RegisterRow",
-        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "RegisterRow", keys: &[&NEXT, &LESS, &MORE, &CLEAR], help_only: &[] };
 }
 
 pub mod StatementRow {
@@ -511,9 +436,6 @@ pub mod StatementRow {
 pub mod SectionRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::TreeView::{CLOSE, OPEN};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "SectionRow",
-        keys: &[&OPEN, &CLOSE],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "SectionRow", keys: &[&OPEN, &CLOSE], help_only: &[] };
 }

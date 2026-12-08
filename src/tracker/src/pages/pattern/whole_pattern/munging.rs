@@ -85,13 +85,7 @@ fn munge_groups_in_table_order() -> Vec<(&'static str, Vec<usize>)> {
     vec![
         (
             MungeGroup::CLEAR,
-            vec![
-                CLEAR_ALL_BUT_PITCH,
-                CLEAR_CHORDS,
-                CLEAR_STATEMENTS,
-                CLEAR_EVERY,
-                CROP,
-            ],
+            vec![CLEAR_ALL_BUT_PITCH, CLEAR_CHORDS, CLEAR_STATEMENTS, CLEAR_EVERY, CROP],
         ),
         (
             MungeGroup::COPY,
@@ -129,23 +123,9 @@ fn munge_groups_in_table_order() -> Vec<(&'static str, Vec<usize>)> {
                 RANDOMIZE_BEFORE,
             ],
         ),
-        (
-            MungeGroup::RHYTHM,
-            vec![JOIN_NOTES, DIVIDE_NOTES, RANDOMIZE_RHYTHM],
-        ),
-        (
-            MungeGroup::ROLL,
-            vec![
-                ROLL_LEFT,
-                ROLL_RIGHT,
-                ROLL_LEFT_AT_CURSOR,
-                ROLL_RIGHT_AT_CURSOR,
-            ],
-        ),
-        (
-            MungeGroup::VELOCITY_AND_CCS,
-            vec![HUMANIZE_VELOCITY, SMOOTH_VELOCITY, SMOOTH_CCS],
-        ),
+        (MungeGroup::RHYTHM, vec![JOIN_NOTES, DIVIDE_NOTES, RANDOMIZE_RHYTHM]),
+        (MungeGroup::ROLL, vec![ROLL_LEFT, ROLL_RIGHT, ROLL_LEFT_AT_CURSOR, ROLL_RIGHT_AT_CURSOR]),
+        (MungeGroup::VELOCITY_AND_CCS, vec![HUMANIZE_VELOCITY, SMOOTH_VELOCITY, SMOOTH_CCS]),
     ]
 }
 
@@ -163,9 +143,7 @@ fn munge_pattern(
     name: &str,
     change: impl FnOnce(&mut Pattern) -> Result<(), InvalidValue>,
 ) {
-    change_pattern(app, name, |pattern| {
-        change(pattern).map_err(|problem| problem.message)
-    });
+    change_pattern(app, name, |pattern| change(pattern).map_err(|problem| problem.message));
 }
 
 fn munge_without_refusal(app: &mut App, name: &str, change: impl FnOnce(&mut Pattern)) {
@@ -233,17 +211,15 @@ fn apply_munge(app: &mut App, target: &PatternTarget, choice: usize) {
         PIVOT if steps < MIN_STEPS_TO_REORDER => app.refuse(errors::ERR_NOTHING_TO_PIVOT),
         PIVOT => {
             let mut moved = step;
-            munge_pattern(app, name, |pattern| {
-                pattern.pivot_around(step).map(|to| moved = to)
-            });
+            munge_pattern(app, name, |pattern| pattern.pivot_around(step).map(|to| moved = to));
             app.cursor_to(&moved.to_string());
         }
         RANDOMIZE | RANDOMIZE_AFTER | RANDOMIZE_BEFORE if steps < MIN_STEPS_TO_REORDER => {
             app.refuse(errors::ERR_ONE_STEP);
         }
-        RANDOMIZE => munge_pattern(app, name, |pattern| {
-            with_random(|random| pattern.shuffle(random))
-        }),
+        RANDOMIZE => {
+            munge_pattern(app, name, |pattern| with_random(|random| pattern.shuffle(random)));
+        }
         RANDOMIZE_AFTER => munge_pattern(app, name, |pattern| {
             with_random(|random| pattern.shuffle_from(step, random))
         }),
@@ -272,9 +248,7 @@ fn apply_munge(app: &mut App, target: &PatternTarget, choice: usize) {
                 low: MIN_STEPS,
                 high: steps as i64,
             };
-            ask_number(app, name, prompt, |pattern, every| {
-                pattern.clear_every(every)
-            });
+            ask_number(app, name, prompt, |pattern, every| pattern.clear_every(every));
         }
         HUMANIZE_VELOCITY => {
             let prompt = NumberPrompt {
@@ -359,11 +333,8 @@ fn pick_other_pattern(app: &mut App, target: &PatternTarget, choice: usize) {
             let Some(other) = app.document.setlist().pattern(other).cloned() else {
                 return;
             };
-            let added = if choice == INTERLEAVE {
-                target.steps
-            } else {
-                other.step_count() as usize
-            };
+            let added =
+                if choice == INTERLEAVE { target.steps } else { other.step_count() as usize };
             if other.kind() != target.kind {
                 app.refuse(errors::ERR_INTERLEAVE_DRUM_MISMATCH);
                 return;
@@ -433,34 +404,22 @@ fn ask_split(app: &mut App, target: &PatternTarget) {
             } else {
                 named(
                     messages::MSG_SPLIT_CREATED,
-                    &[
-                        (fill::COUNT, made.len().into()),
-                        (fill::NAMES, shown.as_str().into()),
-                    ],
+                    &[(fill::COUNT, made.len().into()), (fill::NAMES, shown.as_str().into())],
                 )
             };
-            app.show_dialog(Box::new(MessageDialog::new(
-                messages::MSG_SPLIT_TITLE,
-                vec![said],
-            )));
+            app.show_dialog(Box::new(MessageDialog::new(messages::MSG_SPLIT_TITLE, vec![said])));
         },
     );
 }
 
 fn invert_melody(app: &mut App, target: &PatternTarget) {
-    let written = app
-        .document
-        .setlist()
-        .pattern(&target.name)
-        .and_then(Pattern::scale_length);
+    let written = app.document.setlist().pattern(&target.name).and_then(Pattern::scale_length);
     let Some(size) = target.scale_size.or(written) else {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
         return;
     };
     let (step, octave) = (target.step, target.default_octave);
-    munge_pattern(app, &target.name, |pattern| {
-        pattern.invert_melody(step, size, octave)
-    });
+    munge_pattern(app, &target.name, |pattern| pattern.invert_melody(step, size, octave));
 }
 
 fn lead_voices(app: &mut App, target: &PatternTarget, choice: usize) {
@@ -468,38 +427,29 @@ fn lead_voices(app: &mut App, target: &PatternTarget, choice: usize) {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
         return;
     }
-    let chords = app
-        .document
-        .setlist()
-        .pattern(&target.name)
-        .map_or(0, |pattern| {
-            (0..target.steps)
-                .filter(|step| {
-                    crate::music::patterns::value(pattern, file_format::Row::DEGREE, *step)
+    let chords = app.document.setlist().pattern(&target.name).map_or(0, |pattern| {
+        (0..target.steps)
+            .filter(|step| {
+                crate::music::patterns::value(pattern, file_format::Row::DEGREE, *step).is_some()
+                    && crate::music::patterns::value(pattern, file_format::Row::CHORD, *step)
                         .is_some()
-                        && crate::music::patterns::value(pattern, file_format::Row::CHORD, *step)
-                            .is_some()
-                })
-                .count()
-        });
+            })
+            .count()
+    });
     if chords < MIN_CHORDS_TO_LEAD {
         app.refuse(errors::ERR_VOICE_LEADING_NEEDS_CHORDS);
         return;
     }
     let setlist = app.document.setlist();
-    let Some(scale) = scales_of_pattern(setlist, app.document.song(), &target.name)
-        .first()
-        .and_then(|name| {
+    let Some(scale) =
+        scales_of_pattern(setlist, app.document.song(), &target.name).first().and_then(|name| {
             let held = setlist.named_scale(name)?;
             ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
         })
     else {
         return;
     };
-    let (octave, octaves) = (
-        target.default_octave,
-        choice == munge::VOICE_LEADING_OCTAVES,
-    );
+    let (octave, octaves) = (target.default_octave, choice == munge::VOICE_LEADING_OCTAVES);
     munge_pattern(app, &target.name, |pattern| {
         apply_voice_leading(pattern, &scale, octave, octaves)
     });
@@ -537,11 +487,7 @@ fn ask_number(
 
 fn ask_roll(app: &mut App, target: &PatternTarget, left: bool) {
     let (name, steps) = (target.name.clone(), target.steps);
-    let title = if left {
-        messages::MSG_ROLL_LEFT_PROMPT
-    } else {
-        messages::MSG_ROLL_RIGHT_PROMPT
-    };
+    let title = if left { messages::MSG_ROLL_LEFT_PROMPT } else { messages::MSG_ROLL_RIGHT_PROMPT };
     ask_text(app, title, "", move |app, text| {
         let Some(count) = typed_integer(app, text) else {
             return;

@@ -98,10 +98,7 @@ impl VisibleFields {
         chosen: usize,
         is_open: &dyn Fn(&Field) -> bool,
     ) -> VisibleFields {
-        let mut visible = VisibleFields {
-            chosen,
-            ..VisibleFields::default()
-        };
+        let mut visible = VisibleFields { chosen, ..VisibleFields::default() };
         let mut in_open_section = true;
         for node in &nodes {
             match node {
@@ -123,11 +120,7 @@ impl VisibleFields {
 
     pub(super) fn with_sides(self, sides: Option<Sides>) -> VisibleFields {
         let side_row = sides.map(|_| Field::tab_row(labels::MSG_SIDES_LABEL));
-        VisibleFields {
-            sides,
-            side_row,
-            ..self
-        }
+        VisibleFields { sides, side_row, ..self }
     }
 
     fn push_tab_box(&mut self, tab_box: &TabBox) {
@@ -137,20 +130,12 @@ impl VisibleFields {
     }
 
     fn push_field(&mut self, field: &Field) {
-        let part = if self.tab_row.is_some() {
-            &mut self.below
-        } else {
-            &mut self.above
-        };
+        let part = if self.tab_row.is_some() { &mut self.below } else { &mut self.above };
         part.push(field.clone());
     }
 
     fn separate_buttons(&mut self) {
-        let settings = if self.tab_row.is_some() {
-            &mut self.below
-        } else {
-            &mut self.above
-        };
+        let settings = if self.tab_row.is_some() { &mut self.below } else { &mut self.above };
         let last_setting = settings.iter().rposition(|field| !field.is_button());
         let first_button = last_setting.map_or(0, |index| index + 1);
         self.buttons = settings.split_off(first_button);
@@ -215,9 +200,7 @@ impl VisibleFields {
     ) -> Option<FieldPlace> {
         let mut places = self.places_where(matches);
         places.retain(|each| each.is_in_part_of(place));
-        places
-            .into_iter()
-            .min_by_key(|each| each.index().abs_diff(place.index()))
+        places.into_iter().min_by_key(|each| each.index().abs_diff(place.index()))
     }
 
     pub(super) fn first_under_box(&self) -> Option<FieldPlace> {
@@ -234,11 +217,7 @@ impl VisibleFields {
         let mut places = self.places();
         if buttons == ButtonArrangement::Row {
             // The cursor's button stands for the whole row.
-            let stop = if place.is_button() {
-                place
-            } else {
-                FieldPlace::Button(0)
-            };
+            let stop = if place.is_button() { place } else { FieldPlace::Button(0) };
             places.retain(|each| !each.is_button() || *each == stop);
         }
         let index = places.iter().position(|each| *each == place).unwrap_or(0);
@@ -267,10 +246,7 @@ mod tests {
 
     fn page_with_box() -> VisibleFields {
         let column = TabColumn::new(None, vec![setting(), setting()]);
-        let tab_box = TabBox {
-            label: String::new(),
-            tabs: vec![Tab::new("", vec![column])],
-        };
+        let tab_box = TabBox { label: String::new(), tabs: vec![Tab::new("", vec![column])] };
         let nodes = vec![
             node(setting()),
             Node::TabBox(tab_box),
@@ -301,11 +277,7 @@ mod tests {
     fn a_page_without_a_box_has_its_settings_above_and_its_buttons_apart() {
         let nodes = vec![node(setting()), node(setting()), node(button())];
         let visible = VisibleFields::of(nodes, 0, &|_| true);
-        let expected = [
-            FieldPlace::Above(0),
-            FieldPlace::Above(1),
-            FieldPlace::Button(0),
-        ];
+        let expected = [FieldPlace::Above(0), FieldPlace::Above(1), FieldPlace::Button(0)];
         assert_eq!(visible.places(), expected);
     }
 
@@ -313,14 +285,8 @@ mod tests {
     fn a_place_past_its_part_stays_in_the_part() {
         let visible = page_with_box();
         let past = 9;
-        assert_eq!(
-            visible.clamped(FieldPlace::InTab(past)),
-            FieldPlace::InTab(1)
-        );
-        assert_eq!(
-            visible.clamped(FieldPlace::Button(past)),
-            FieldPlace::Button(1)
-        );
+        assert_eq!(visible.clamped(FieldPlace::InTab(past)), FieldPlace::InTab(1));
+        assert_eq!(visible.clamped(FieldPlace::Button(past)), FieldPlace::Button(1));
         let empty = VisibleFields::default();
         assert_eq!(empty.clamped(FieldPlace::Tabs), FieldPlace::default());
     }
@@ -330,10 +296,7 @@ mod tests {
         let visible = page_with_box();
         let (first, second) = (FieldPlace::Button(0), FieldPlace::Button(1));
         let (row, stacked) = (ButtonArrangement::Row, ButtonArrangement::Stacked);
-        assert_eq!(
-            visible.step(FieldPlace::Below(0), Step::Forward, row),
-            first
-        );
+        assert_eq!(visible.step(FieldPlace::Below(0), Step::Forward, row), first);
         assert_eq!(visible.step(first, Step::Forward, row), first);
         assert_eq!(visible.step(second, Step::Forward, row), second);
         assert_eq!(visible.step(second, Step::Back, row), FieldPlace::Below(0));

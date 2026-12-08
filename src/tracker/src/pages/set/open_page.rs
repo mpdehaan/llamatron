@@ -48,10 +48,7 @@ impl OpenPage {
             _ if Path::new(page_names::EXAMPLES).is_dir() => PathBuf::from(page_names::EXAMPLES),
             _ => PathBuf::from(page_names::THIS_FOLDER),
         };
-        ListPage::new(OpenPage {
-            folder,
-            midi: false,
-        })
+        ListPage::new(OpenPage { folder, midi: false })
     }
 
     pub fn for_midi(app: &App) -> ListPage<OpenPage> {
@@ -80,10 +77,8 @@ impl OpenPage {
     }
 
     fn offer_import(app: &mut App, path: &Path) {
-        let file = path
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_default();
+        let file =
+            path.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or_default();
         let read = std::fs::read(path)
             .map_err(|problem| problem.to_string())
             .and_then(|bytes| MidiImport::new(&bytes).map_err(|problem| problem.0));
@@ -99,10 +94,7 @@ impl OpenPage {
             Err(problem) => {
                 let said = named(
                     errors::ERR_CANT_READ_MIDI,
-                    &[
-                        (fill::FILE, file.as_str().into()),
-                        (fill::PROBLEM, problem.as_str().into()),
-                    ],
+                    &[(fill::FILE, file.as_str().into()), (fill::PROBLEM, problem.as_str().into())],
                 );
                 let dialog = MessageDialog::new(errors::ERR_CANT_IMPORT_TITLE, vec![said]);
                 app.show_dialog(Box::new(dialog));
@@ -126,10 +118,8 @@ impl OpenPage {
     }
 
     fn shown_path(&self) -> String {
-        std::path::absolute(&self.folder).map_or_else(
-            |_| self.folder.display().to_string(),
-            |path| path.display().to_string(),
-        )
+        std::path::absolute(&self.folder)
+            .map_or_else(|_| self.folder.display().to_string(), |path| path.display().to_string())
     }
 
     fn open_file(app: &mut App, path: &Path) {
@@ -153,10 +143,7 @@ impl OpenPage {
 const MAX_LISTED_CORRECTIONS: usize = 4;
 
 pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
-    let path = document
-        .path()
-        .map(|path| path.display().to_string())
-        .unwrap_or_default();
+    let path = document.path().map(|path| path.display().to_string()).unwrap_or_default();
     app.document = document;
     app.say(
         &note.unwrap_or_else(|| named(messages::MSG_OPENED, &[(fill::PATH, path.as_str().into())])),
@@ -165,17 +152,11 @@ pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
 }
 
 pub fn offer_corrected(app: &mut App, opened: OpenedSet) {
-    let OpenedSet {
-        document,
-        corrections,
-        note,
-    } = opened;
+    let OpenedSet { document, corrections, note } = opened;
     let file = document.file_name().unwrap_or_default();
     let shown = corrections.len().min(MAX_LISTED_CORRECTIONS);
-    let mut lines = vec![named(
-        messages::MSG_CORRECTIONS_INTRO,
-        &[(fill::FILE, file.as_str().into())],
-    )];
+    let mut lines =
+        vec![named(messages::MSG_CORRECTIONS_INTRO, &[(fill::FILE, file.as_str().into())])];
     lines.extend(corrections[..shown].iter().map(Correction::described));
     if corrections.len() > shown {
         lines.push(named(
@@ -214,10 +195,7 @@ impl Identity for OpenPage {
         if self.midi {
             return vec![labels::Crumb::IMPORT_MIDI.to_string()];
         }
-        vec![
-            labels::Crumb::FILE.to_string(),
-            labels::Crumb::OPEN.to_string(),
-        ]
+        vec![labels::Crumb::FILE.to_string(), labels::Crumb::OPEN.to_string()]
     }
 
     fn theme(&self) -> Option<Color> {
@@ -257,19 +235,12 @@ impl Listing for OpenPage {
         for name in names.iter().filter(|name| self.is_folder(name)) {
             rows.push(Row::new(
                 name.clone(),
-                vec![named(
-                    marks::MSG_FOLDER_ROW,
-                    &[(fill::NAME, name.as_str().into())],
-                )],
+                vec![named(marks::MSG_FOLDER_ROW, &[(fill::NAME, name.as_str().into())])],
             ));
         }
         for name in &names {
             let lowered = name.to_lowercase();
-            if self
-                .suffixes()
-                .iter()
-                .any(|suffix| lowered.ends_with(suffix))
-            {
+            if self.suffixes().iter().any(|suffix| lowered.ends_with(suffix)) {
                 rows.push(Row::new(name.clone(), vec![name.clone()]));
             }
         }
@@ -277,10 +248,7 @@ impl Listing for OpenPage {
     }
 
     fn lines_above(&self, _app: &App) -> Vec<Text> {
-        vec![
-            Text::styled(&format!("{INDENT}{}", self.shown_path()), Style::DIM),
-            Text::default(),
-        ]
+        vec![Text::styled(&format!("{INDENT}{}", self.shown_path()), Style::DIM), Text::default()]
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
@@ -288,11 +256,8 @@ impl Listing for OpenPage {
     }
 }
 
-static KEY_ENTRIES: &[ListKeyEntry<OpenPage>] = &[ListKeyEntry {
-    binding: &Keys::OPEN,
-    when: on_item,
-    action: OpenPage::open_row,
-}];
+static KEY_ENTRIES: &[ListKeyEntry<OpenPage>] =
+    &[ListKeyEntry { binding: &Keys::OPEN, when: on_item, action: OpenPage::open_row }];
 
 impl OpenPage {
     fn open_row(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
@@ -328,10 +293,7 @@ mod corrections_tests {
         let mut tracker = tracker_offered(&path);
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
         assert!(title.contains(messages::MSG_CORRECTIONS_TITLE), "{title}");
-        assert!(
-            tracker.app.document.path().is_none(),
-            "nothing opens before the answer"
-        );
+        assert!(tracker.app.document.path().is_none(), "nothing opens before the answer");
         tracker.press(first_key(&ConfirmKeys::ANSWER));
         assert_eq!(tracker.app.document.path(), Some(path.as_path()));
         assert!(tracker.app.document.is_dirty());

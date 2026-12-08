@@ -34,21 +34,9 @@ impl HeadingStyle {
 }
 
 pub enum GridLine {
-    Heading {
-        text: String,
-        style: HeadingStyle,
-        steps_text: String,
-    },
-    Rule {
-        edge: Edge,
-        count: usize,
-    },
-    Row {
-        label: String,
-        cells: Vec<(usize, String)>,
-        selected: Option<usize>,
-        bold: bool,
-    },
+    Heading { text: String, style: HeadingStyle, steps_text: String },
+    Rule { edge: Edge, count: usize },
+    Row { label: String, cells: Vec<(usize, String)>, selected: Option<usize>, bold: bool },
     Drawn(Text),
 }
 
@@ -68,22 +56,14 @@ impl RowGrid {
                 Text::styled(&rule, style_of(Role::Remark))
             }
             GridLine::Row { .. } => self.row_line(line),
-            GridLine::Heading {
-                text,
-                style,
-                steps_text,
-            } => heading_line(text, *style, steps_text, width),
+            GridLine::Heading { text, style, steps_text } => {
+                heading_line(text, *style, steps_text, width)
+            }
         }
     }
 
     fn row_line(&self, row: &GridLine) -> Text {
-        let GridLine::Row {
-            label,
-            cells,
-            selected,
-            bold,
-        } = row
-        else {
+        let GridLine::Row { label, cells, selected, bold } = row else {
             return Text::default();
         };
         let bar = Frame::new(Weight::Light).bar();
@@ -92,11 +72,7 @@ impl RowGrid {
         line.append(bar, style_of(Role::Plain));
         let other_role = if *bold { Role::Heading } else { Role::Plain };
         for (place, text) in cells {
-            let role = if Some(*place) == *selected {
-                Role::Key
-            } else {
-                other_role
-            };
+            let role = if Some(*place) == *selected { Role::Key } else { other_role };
             let cell = fit_aligned(text, self.cell_width, Align::Center);
             line.append(&cell, style_of(role));
             line.append(bar, style_of(Role::Plain));
@@ -105,10 +81,7 @@ impl RowGrid {
     }
 
     fn cursor_cell(&self, line: &GridLine, top: usize) -> Option<Area> {
-        let GridLine::Row {
-            cells, selected, ..
-        } = line
-        else {
+        let GridLine::Row { cells, selected, .. } = line else {
             return None;
         };
         let selected = (*selected)?;
@@ -116,10 +89,7 @@ impl RowGrid {
         Some(Area {
             left: BAR_WIDTH + LABEL_WIDTH + BAR_WIDTH + place * (self.cell_width + BAR_WIDTH),
             top,
-            size: Size {
-                width: self.cell_width,
-                height: 1,
-            },
+            size: Size { width: self.cell_width, height: 1 },
         })
     }
 }
@@ -138,10 +108,7 @@ fn heading_line(text: &str, style: HeadingStyle, steps_text: &str, width: usize)
 
 impl Widget for RowGrid {
     fn measure(&self, width: usize) -> Size {
-        Size {
-            width,
-            height: self.lines.len(),
-        }
+        Size { width, height: self.lines.len() }
     }
 
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
@@ -167,9 +134,7 @@ mod tests {
         let (heading, label) = ("Offsets", "Note");
         let (cursor_step, steps) = (1, 3);
         let shown = |step: usize| if step == cursor_step { VALUE } else { "" };
-        let cells = (0..steps)
-            .map(|step| (step, shown(step).to_string()))
-            .collect();
+        let cells = (0..steps).map(|step| (step, shown(step).to_string())).collect();
         let cell_width = 4;
         RowGrid {
             lines: vec![

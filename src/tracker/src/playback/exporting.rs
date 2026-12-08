@@ -36,10 +36,7 @@ pub fn export(app: &mut App) {
     }
     let lines = loop_error_lines(app);
     if !lines.is_empty() {
-        app.show_dialog(Box::new(MessageDialog::new(
-            errors::ERR_LOOP_SCENES_TITLE,
-            lines,
-        )));
+        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_LOOP_SCENES_TITLE, lines)));
         return;
     }
     if app.document.path().is_none() {
@@ -64,10 +61,8 @@ pub fn export(app: &mut App) {
 
 /// Ask which kind of export to write, and write it.
 fn choose_export(app: &mut App) {
-    let title = named(
-        messages::MSG_EXPORT_TITLE,
-        &[(fill::NAME, app.document.current_song_name().into())],
-    );
+    let title =
+        named(messages::MSG_EXPORT_TITLE, &[(fill::NAME, app.document.current_song_name().into())]);
     let dialog = ExportDialog::new(&title, Box::new(export_chosen));
     app.show_dialog(Box::new(dialog));
 }
@@ -84,21 +79,14 @@ fn export_chosen(app: &mut App, kind: &'static str) {
     if !silent.is_empty() && !fluidsynth_installed() {
         lines.push(named(
             messages::MSG_WAV_WITHOUT_FLUIDSYNTH,
-            &[(
-                fill::TRACKS,
-                silent.join(messages::MSG_LIST_JOIN).as_str().into(),
-            )],
+            &[(fill::TRACKS, silent.join(messages::MSG_LIST_JOIN).as_str().into())],
         ));
     }
-    let question = ConfirmDialog::new(
-        messages::MSG_WAV_EXPORT_TITLE,
-        lines,
-        OpensOn::Yes,
-        TitleKind::Confirm,
-    )
-    .then(Box::new(move |app: &mut App, _: &Answer| {
-        export_as(app, kind);
-    }));
+    let question =
+        ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, OpensOn::Yes, TitleKind::Confirm)
+            .then(Box::new(move |app: &mut App, _: &Answer| {
+                export_as(app, kind);
+            }));
     app.show_dialog(Box::new(question));
 }
 
@@ -115,10 +103,7 @@ fn export_as(app: &mut App, kind: &'static str) {
     {
         let shown = path.display().to_string();
         let lines = vec![
-            named(
-                messages::MSG_REPLACE_EXPORT_QUESTION,
-                &[(fill::PATH, shown.as_str().into())],
-            ),
+            named(messages::MSG_REPLACE_EXPORT_QUESTION, &[(fill::PATH, shown.as_str().into())]),
             messages::MSG_EXPORT_REPLACES_LIVE_WORK.to_string(),
         ];
         let question = ConfirmDialog::new(
@@ -203,10 +188,7 @@ pub fn export_song(
         export_kinds::ABLETON => {
             let xml = live_set(&grid, template.unwrap_or(DEFAULT_TEMPLATE)).map_err(refused)?;
             vec![(
-                named(
-                    name_templates::LIVE_SET_FILE,
-                    &[(fill::NAME, (name).to_string().into())],
-                ),
+                named(name_templates::LIVE_SET_FILE, &[(fill::NAME, (name).to_string().into())]),
                 zipped(&xml).map_err(|error| error.to_string())?,
             )]
         }
@@ -240,39 +222,29 @@ pub fn export_song(
 /// Where a kind of export goes, as people are shown it: the file, or the files' pattern for the kinds that write several.
 fn shown_path(kind: &str, directory: &Path, name: &str) -> PathBuf {
     let file = match kind {
-        export_kinds::ABLETON => named(
-            name_templates::LIVE_SET_FILE,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-        export_kinds::STEMS => named(
-            name_templates::MIDI_STEM_FILES,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-        export_kinds::CLIPTREE => named(
-            name_templates::MIDI_CLIP_FILES,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-        export_kinds::GM => named(
-            name_templates::MIDI_GM_FILE,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-        export_kinds::WAV => named(
-            name_templates::WAV_FILE,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-        _ => named(
-            name_templates::MIDI_SONG_FILE,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
+        export_kinds::ABLETON => {
+            named(name_templates::LIVE_SET_FILE, &[(fill::NAME, (name).to_string().into())])
+        }
+        export_kinds::STEMS => {
+            named(name_templates::MIDI_STEM_FILES, &[(fill::NAME, (name).to_string().into())])
+        }
+        export_kinds::CLIPTREE => {
+            named(name_templates::MIDI_CLIP_FILES, &[(fill::NAME, (name).to_string().into())])
+        }
+        export_kinds::GM => {
+            named(name_templates::MIDI_GM_FILE, &[(fill::NAME, (name).to_string().into())])
+        }
+        export_kinds::WAV => {
+            named(name_templates::WAV_FILE, &[(fill::NAME, (name).to_string().into())])
+        }
+        _ => named(name_templates::MIDI_SONG_FILE, &[(fill::NAME, (name).to_string().into())]),
     };
     normalized(&directory.join(file))
 }
 
 /// A path without its ./ parts, as Python's normpath writes one.
 fn normalized(path: &Path) -> PathBuf {
-    path.components()
-        .filter(|part| !matches!(part, std::path::Component::CurDir))
-        .collect()
+    path.components().filter(|part| !matches!(part, std::path::Component::CurDir)).collect()
 }
 
 /// The files an earlier export of a kind left in a directory, and nothing else that is there: the stems' and the clips'
@@ -289,11 +261,7 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
                             return false;
                         };
                         rest.ends_with(".mid")
-                            && rest
-                                .chars()
-                                .take(digits)
-                                .filter(char::is_ascii_digit)
-                                .count()
+                            && rest.chars().take(digits).filter(char::is_ascii_digit).count()
                                 == digits
                     })
                     .map(|file| directory.join(file))
@@ -305,17 +273,11 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
     };
     match kind {
         export_kinds::STEMS => numbered(
-            named(
-                name_templates::MIDI_STEM_FILE_START,
-                &[(fill::NAME, (name).to_string().into())],
-            ),
+            named(name_templates::MIDI_STEM_FILE_START, &[(fill::NAME, (name).to_string().into())]),
             STEM_DIGITS,
         ),
         export_kinds::CLIPTREE => numbered(
-            named(
-                name_templates::MIDI_CLIP_FILE_START,
-                &[(fill::NAME, (name).to_string().into())],
-            ),
+            named(name_templates::MIDI_CLIP_FILE_START, &[(fill::NAME, (name).to_string().into())]),
             1,
         ),
         _ => {

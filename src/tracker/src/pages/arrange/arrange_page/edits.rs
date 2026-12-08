@@ -71,15 +71,12 @@ pub(super) fn ask_fracture(app: &mut App) {
         OpensOn::Yes,
         TitleKind::Confirm,
     )
-    .then(Box::new(|app: &mut App, _: &Answer| {
-        match app.document.fracture() {
-            Ok(copies) if copies.is_empty() => app.say(messages::MSG_NOTHING_TO_FRACTURE),
-            Ok(copies) => app.say(&named(
-                messages::MSG_FRACTURED,
-                &[(fill::COUNT, copies.len().into())],
-            )),
-            Err(problem) => app.refuse(&problem),
+    .then(Box::new(|app: &mut App, _: &Answer| match app.document.fracture() {
+        Ok(copies) if copies.is_empty() => app.say(messages::MSG_NOTHING_TO_FRACTURE),
+        Ok(copies) => {
+            app.say(&named(messages::MSG_FRACTURED, &[(fill::COUNT, copies.len().into())]));
         }
+        Err(problem) => app.refuse(&problem),
     }));
     app.show_dialog(Box::new(dialog));
 }
@@ -97,19 +94,12 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
     let song = app.document.song();
     let kind = song.track(track).map_or(TrackKind::Normal, Track::kind);
     let steps = new_pattern_steps(app);
-    let blank = BlankPattern {
-        name: &name,
-        steps,
-        group: Some(track),
-        kind,
-        scale_length: None,
-    };
+    let blank = BlankPattern { name: &name, steps, group: Some(track), kind, scale_length: None };
     if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {
         return None;
     }
-    if !ArrangePage::edited(app, |document| {
-        document.put_clip(row, track, ClipSlot::playing(&name))
-    }) {
+    if !ArrangePage::edited(app, |document| document.put_clip(row, track, ClipSlot::playing(&name)))
+    {
         return None;
     }
     if !kind.is_drum() {
@@ -182,10 +172,7 @@ impl ArrangePage {
                 .collect::<Vec<_>>(),
         );
         let new_pattern_choice: Option<String> = None;
-        let mut picks = vec![Pick::of(
-            messages::MSG_NEW_PATTERN_CHOICE,
-            new_pattern_choice,
-        )];
+        let mut picks = vec![Pick::of(messages::MSG_NEW_PATTERN_CHOICE, new_pattern_choice)];
         for pattern in &patterns {
             picks.push(Pick::of(pattern, Some(pattern.clone())));
         }
@@ -254,10 +241,8 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let question = named(
-            messages::MSG_DELETE_CLIP_QUESTION,
-            &[(fill::TRACK, track.as_str().into())],
-        );
+        let question =
+            named(messages::MSG_DELETE_CLIP_QUESTION, &[(fill::TRACK, track.as_str().into())]);
         confirm_delete(
             app,
             &question,

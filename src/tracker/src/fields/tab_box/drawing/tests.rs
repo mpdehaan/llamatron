@@ -14,9 +14,7 @@ use crate::screen::text::Segment;
 
 fn tall_box(fields: usize) -> TabBox {
     let off = false;
-    let toggles = (0..fields)
-        .map(|place| Field::toggle(&format!("Field {place}"), off))
-        .collect();
+    let toggles = (0..fields).map(|place| Field::toggle(&format!("Field {place}"), off)).collect();
     let label = "Many";
     TabBox {
         label: label.to_string(),
@@ -32,17 +30,11 @@ fn count_text(template: &str, count: usize) -> String {
 fn a_box_cut_to_fit_keeps_its_bottom_edge_and_the_cursor_in_sight() {
     let (fields, max_rows, wide) = (20, 5, 80);
     let tab_box = tall_box(fields);
-    let options = DrawOptions {
-        cell: 0,
-        open: &|_| false,
-    };
+    let options = DrawOptions { cell: 0, open: &|_| false };
     let row_count = box_rows(&options, &tab_box, wide) - BLANK_LINES_UNDER;
     let mut first_row = 0;
     for field in 0..fields {
-        let window = BoxWindow {
-            max_rows,
-            first_row,
-        };
+        let window = BoxWindow { max_rows, first_row };
         let view = BoxView {
             chosen: 0,
             cursor: Some(BoxCursor::Field(field)),
@@ -76,16 +68,10 @@ fn a_boxed_column_cut_to_fit_has_both_its_edges_and_the_cursor_in_sight() {
     let (fields, max_rows, wide) = (20, 6, 80);
     let mut tab_box = tall_box(fields);
     tab_box.tabs[0].columns[0].boxed = true;
-    let options = DrawOptions {
-        cell: 0,
-        open: &|_| false,
-    };
+    let options = DrawOptions { cell: 0, open: &|_| false };
     let mut first_row = 0;
     for field in 0..fields {
-        let window = BoxWindow {
-            max_rows,
-            first_row,
-        };
+        let window = BoxWindow { max_rows, first_row };
         let view = BoxView {
             chosen: 0,
             cursor: Some(BoxCursor::Field(field)),
@@ -118,40 +104,17 @@ fn a_joined_column_stands_inside_the_box_before_it() {
     };
     let mut joined = boxed_column(joined_label);
     joined.joined = true;
-    let tab = Tab::new(
-        "FX",
-        vec![boxed_column(first), boxed_column(second), joined],
-    );
-    let tab_box = TabBox {
-        label: tab.label.clone(),
-        tabs: vec![tab],
-    };
-    let options = DrawOptions {
-        cell: 0,
-        open: &|_| false,
-    };
-    let view = BoxView {
-        chosen: 0,
-        cursor: None,
-        width: wide,
-        window: None,
-    };
-    let lines: Vec<String> = draw_tab_box(&options, &tab_box, &view)
-        .lines
-        .iter()
-        .map(Text::text)
-        .collect();
-    let row = lines
-        .iter()
-        .find(|line| line.contains(joined_label))
-        .expect("the joined column's field");
+    let tab = Tab::new("FX", vec![boxed_column(first), boxed_column(second), joined]);
+    let tab_box = TabBox { label: tab.label.clone(), tabs: vec![tab] };
+    let options = DrawOptions { cell: 0, open: &|_| false };
+    let view = BoxView { chosen: 0, cursor: None, width: wide, window: None };
+    let lines: Vec<String> =
+        draw_tab_box(&options, &tab_box, &view).lines.iter().map(Text::text).collect();
+    let row =
+        lines.iter().find(|line| line.contains(joined_label)).expect("the joined column's field");
     // The tab box's two sides, and two sides for each of the two boxes.
     let (outer_sides, box_sides) = (2, 4);
-    assert_eq!(
-        row.matches(Box::BAR).count(),
-        outer_sides + box_sides,
-        "{row}"
-    );
+    assert_eq!(row.matches(Box::BAR).count(), outer_sides + box_sides, "{row}");
     let after_second = row.split(second).nth(1).expect("the second block's field");
     let between = after_second.split(joined_label).next().unwrap_or_default();
     assert!(!between.contains(Box::BAR), "{row}");
@@ -165,10 +128,8 @@ fn a_heading_under_a_columns_first_field_stands_beside_a_lowered_columns_heading
     let (choice, low, high, low_field, high_field, wide) =
         ("FX 1", "LOW", "HIGH", "Low A", "High A", 160);
     let off = false;
-    let mut first = TabColumn::new(
-        Some(low),
-        vec![Field::toggle(choice, off), Field::toggle(low_field, off)],
-    );
+    let mut first =
+        TabColumn::new(Some(low), vec![Field::toggle(choice, off), Field::toggle(low_field, off)]);
     first.boxed = true;
     first.fields_above_heading = 1;
     let mut joined = TabColumn::new(Some(high), vec![Field::toggle(high_field, off)]);
@@ -176,14 +137,8 @@ fn a_heading_under_a_columns_first_field_stands_beside_a_lowered_columns_heading
     joined.joined = true;
     joined.blank_lines_above = 1;
     let tab = Tab::new("FX", vec![first, joined]);
-    let tab_box = TabBox {
-        label: tab.label.clone(),
-        tabs: vec![tab.clone()],
-    };
-    let options = DrawOptions {
-        cell: 0,
-        open: &|_| false,
-    };
+    let tab_box = TabBox { label: tab.label.clone(), tabs: vec![tab.clone()] };
+    let options = DrawOptions { cell: 0, open: &|_| false };
     let low_field_index = 1;
     let view = BoxView {
         chosen: 0,
@@ -208,21 +163,10 @@ fn a_heading_under_a_columns_first_field_stands_beside_a_lowered_columns_heading
 fn a_box_with_room_is_drawn_whole() {
     let (fields, wide) = (4, 80);
     let tab_box = tall_box(fields);
-    let options = DrawOptions {
-        cell: 0,
-        open: &|_| false,
-    };
+    let options = DrawOptions { cell: 0, open: &|_| false };
     let whole = box_rows(&options, &tab_box, wide);
-    let window = BoxWindow {
-        max_rows: whole + 1,
-        first_row: 0,
-    };
-    let view = BoxView {
-        chosen: 0,
-        cursor: None,
-        width: wide,
-        window: Some(window),
-    };
+    let window = BoxWindow { max_rows: whole + 1, first_row: 0 };
+    let view = BoxView { chosen: 0, cursor: None, width: wide, window: Some(window) };
     let drawn = draw_tab_box(&options, &tab_box, &view);
     assert_eq!(drawn.lines.len(), BOX_FRAME_LINES + whole);
     assert_eq!(drawn.first_row, 0);
@@ -234,17 +178,11 @@ fn a_boxed_column_dims_its_edges_but_not_its_fields() {
     let mut column = TabColumn::new(None, vec![Field::toggle(label, false)]);
     column.boxed = true;
     let tab = Tab::new("LFOs", vec![column]);
-    let options = DrawOptions {
-        cell: 0,
-        open: &|_| false,
-    };
+    let options = DrawOptions { cell: 0, open: &|_| false };
     let wide = 80;
     let drawn = draw_columns(&options, &tab, wide, None);
-    let line = drawn[0]
-        .0
-        .iter()
-        .find(|line| line.text().contains(label))
-        .expect("the field's line");
+    let line =
+        drawn[0].0.iter().find(|line| line.text().contains(label)).expect("the field's line");
     let is_dim = |segment: &Segment| segment.style.is_on(file_format::ChordSymbol::DIMINISHED);
     let segments = line.segments();
     assert!(
@@ -255,9 +193,7 @@ fn a_boxed_column_dims_its_edges_but_not_its_fields() {
         "the label is not dim"
     );
     assert!(
-        segments
-            .iter()
-            .any(|segment| segment.text.contains(Box::BAR) && is_dim(segment)),
+        segments.iter().any(|segment| segment.text.contains(Box::BAR) && is_dim(segment)),
         "the box's bar is"
     );
 }
@@ -289,22 +225,13 @@ fn tree_box(nodes: usize, panel_fields: usize) -> TabBox {
         &crate::keybindings::WizardPage::CLASS,
         &crate::keybindings::WizardPage::TAB_PAGES,
     )];
-    let tab = Tab::new(
-        label,
-        vec![TabColumn::tree(tree), TabColumn::panel("PANEL", settings)],
-    )
-    .with_foot(foot);
-    TabBox {
-        label: label.to_string(),
-        tabs: vec![tab],
-    }
+    let tab = Tab::new(label, vec![TabColumn::tree(tree), TabColumn::panel("PANEL", settings)])
+        .with_foot(foot);
+    TabBox { label: label.to_string(), tabs: vec![tab] }
 }
 
 fn draw_tree_box(tab_box: &TabBox, cursor: usize, window: Option<BoxWindow>) -> DrawnBox {
-    let options = DrawOptions {
-        cell: 0,
-        open: &|_| false,
-    };
+    let options = DrawOptions { cell: 0, open: &|_| false };
     let view = BoxView {
         chosen: 0,
         cursor: Some(BoxCursor::Field(cursor)),
@@ -324,9 +251,7 @@ const FOOT_FROM_END: usize = 2;
 fn rule_cell(line: &str) -> Option<usize> {
     let characters: Vec<char> = line.chars().collect();
     let inside = 1..characters.len().saturating_sub(1);
-    inside
-        .into_iter()
-        .find(|column| characters[*column].to_string() == Box::BAR)
+    inside.into_iter().find(|column| characters[*column].to_string() == Box::BAR)
 }
 
 #[test]
@@ -337,10 +262,7 @@ fn a_trees_rule_runs_in_one_column_from_the_top_edge_to_the_bottom_edge_joining_
     let inside = &lines[TAB_ROW_LINES..lines.len() - 1];
     let columns: Vec<Option<usize>> = inside.iter().map(|line| rule_cell(line)).collect();
     let first = columns[0].expect("a rule beside the tree");
-    assert!(
-        columns.iter().all(|column| *column == Some(first)),
-        "{lines:#?}"
-    );
+    assert!(columns.iter().all(|column| *column == Some(first)), "{lines:#?}");
     for line in &lines[TAB_ROW_LINES - 1..] {
         assert_eq!(cell_width(line), TREE_BOX_WIDTH, "{line}");
     }
@@ -355,17 +277,11 @@ fn a_scrolled_tree_keeps_its_cursor_in_sight_and_its_rule_joins_the_top_edge() {
     let (nodes, settings, max_rows) = (20, 2, 6);
     let tab_box = tree_box(nodes, settings);
     let last = nodes - 1;
-    let window = BoxWindow {
-        max_rows,
-        first_row: 0,
-    };
+    let window = BoxWindow { max_rows, first_row: 0 };
     let drawn = draw_tree_box(&tab_box, last, Some(window));
     let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
     let cursor = drawn.cursor_line.expect("the cursor's line");
-    assert!(
-        lines[cursor].contains(&format!("node {last}")),
-        "{lines:#?}"
-    );
+    assert!(lines[cursor].contains(&format!("node {last}")), "{lines:#?}");
     let first_row = &lines[TAB_ROW_LINES];
     let column = rule_cell(first_row).expect("a rule on the first row");
     let edge: Vec<char> = lines[TAB_ROW_LINES - 1].chars().collect();
@@ -383,15 +299,9 @@ fn a_rule_under_an_open_tab_ends_short_of_the_tabs_opening() {
         llamatron_strings::labels::MSG_WIZARD_BAND_TAB,
     ]
     .map(|label| Tab::new(label, Vec::new()));
-    let wide = Tab {
-        label: "A tab wide enough to stand over the rule".to_string(),
-        ..tree_tab
-    };
+    let wide = Tab { label: "A tab wide enough to stand over the rule".to_string(), ..tree_tab };
     tab_box.tabs = before.into_iter().chain([wide]).collect();
-    let options = DrawOptions {
-        cell: 0,
-        open: &|_| false,
-    };
+    let options = DrawOptions { cell: 0, open: &|_| false };
     let view = BoxView {
         chosen: tab_box.tabs.len() - 1,
         cursor: Some(BoxCursor::Field(0)),
@@ -401,9 +311,7 @@ fn a_rule_under_an_open_tab_ends_short_of_the_tabs_opening() {
     let drawn = draw_tab_box(&options, &tab_box, &view);
     let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
     let first_row: Vec<char> = lines[TAB_ROW_LINES].chars().collect();
-    let end = first_row
-        .iter()
-        .position(|cell| cell.to_string() == Box::BAR_TOP_END);
+    let end = first_row.iter().position(|cell| cell.to_string() == Box::BAR_TOP_END);
     let column = end.expect("the rule's end under the open tab");
     let edge: Vec<char> = lines[TAB_ROW_LINES - 1].chars().collect();
     assert_eq!(edge[column], ' ', "{lines:#?}");
@@ -415,27 +323,18 @@ fn a_child_node_stands_indented_under_the_node_before_it() {
     let drawn = draw_tree_box(&tree_box(nodes, settings), 0, None);
     let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
     let column_of = |name: &str| {
-        let line = lines
-            .iter()
-            .find(|line| line.contains(name))
-            .expect("the node's line");
+        let line = lines.iter().find(|line| line.contains(name)).expect("the node's line");
         line.find(name).map(|at| cell_width(&line[..at]))
     };
     let (top, child) = (column_of("node 0"), column_of("node 1"));
-    assert_eq!(
-        child.zip(top).map(|(child, top)| child - top),
-        Some(INDENT.len())
-    );
+    assert_eq!(child.zip(top).map(|(child, top)| child - top), Some(INDENT.len()));
 }
 
 #[test]
 fn the_foot_says_its_keys_on_the_last_line_even_when_the_box_is_cut() {
     let (nodes, settings, max_rows) = (20, 2, 6);
     let tab_box = tree_box(nodes, settings);
-    let window = BoxWindow {
-        max_rows,
-        first_row: 0,
-    };
+    let window = BoxWindow { max_rows, first_row: 0 };
     for window in [None, Some(window)] {
         let drawn = draw_tree_box(&tab_box, 0, window);
         let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
@@ -471,26 +370,14 @@ fn a_bottom_edge_saying_what_a_row_does_keeps_its_width_and_corners() {
     let width = 40;
     let remark = "Mod 1 to Osc / Pitch";
     let hidden_at_right = 3;
-    let hidden = HiddenColumns {
-        left: 0,
-        right: hidden_at_right,
-    };
-    for (words, hidden) in [
-        (Some(remark), HiddenColumns::default()),
-        (None, hidden),
-        (Some(remark), hidden),
-    ] {
-        let text = BottomEdge {
-            remark: words,
-            columns: hidden,
-            rows: HiddenRows::default(),
-        };
+    let hidden = HiddenColumns { left: 0, right: hidden_at_right };
+    for (words, hidden) in
+        [(Some(remark), HiddenColumns::default()), (None, hidden), (Some(remark), hidden)]
+    {
+        let text = BottomEdge { remark: words, columns: hidden, rows: HiddenRows::default() };
         let edge = draw_bottom_edge(&text, width).text();
         assert_eq!(cell_width(&edge), width, "{edge}");
-        assert!(
-            edge.starts_with(Box::BOTTOM_LEFT) && edge.ends_with(Box::BOTTOM_RIGHT),
-            "{edge}"
-        );
+        assert!(edge.starts_with(Box::BOTTOM_LEFT) && edge.ends_with(Box::BOTTOM_RIGHT), "{edge}");
         if let Some(words) = words {
             assert!(edge.contains(words), "{edge}");
         }

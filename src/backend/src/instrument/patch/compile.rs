@@ -64,16 +64,8 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
         |place: usize| envelopes::compiled(envelope_specs.get(place).unwrap_or(&empty), resonance);
     let filter = FilterPart::compiled(filter_spec, rate);
     let amp_spec = field(spec, spec::AMP).unwrap_or(&empty);
-    let gates = [
-        GatePart::compiled(filter_spec, rate),
-        GatePart::compiled(amp_spec, rate),
-    ];
-    let gates_read = |place: usize| {
-        gates
-            .iter()
-            .flatten()
-            .any(|gate| gate.reads_envelope(place))
-    };
+    let gates = [GatePart::compiled(filter_spec, rate), GatePart::compiled(amp_spec, rate)];
+    let gates_read = |place: usize| gates.iter().flatten().any(|gate| gate.reads_envelope(place));
     let matrix = ModMatrix::compiled(list(spec, spec::MATRIX));
     let matrix_reads_env2 = matrix.uses(Source::Env2);
     let snail_reads = matrix.snail_outputs_read();
@@ -81,16 +73,10 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     let env1_to_amp = !is_on(spec, spec::DISCONNECT_AMP);
     // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
     // its level is never worked out.
-    let envelopes = [
-        envelope(ENV1_PLACE),
-        envelope(ENV2_PLACE),
-        envelope(ENV3_PLACE),
-    ];
+    let envelopes = [envelope(ENV1_PLACE), envelope(ENV2_PLACE), envelope(ENV3_PLACE)];
     let can_accent = envelopes.iter().any(EnvelopePart::accents);
-    let env2_sweeps = env2_to_filter
-        && filter
-            .as_ref()
-            .is_some_and(|filter| filter.amount != 0.0 || can_accent);
+    let env2_sweeps =
+        env2_to_filter && filter.as_ref().is_some_and(|filter| filter.amount != 0.0 || can_accent);
     Modular {
         oscillator,
         envelopes,

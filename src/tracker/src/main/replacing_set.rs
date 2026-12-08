@@ -42,12 +42,8 @@ fn confirm_if_unsaved(app: &mut App, then: impl Fn(&mut App) + 'static) {
         return;
     }
     let messages = vec![messages::MSG_UNSAVED_CONTINUE.to_string()];
-    let question = ConfirmDialog::new(
-        messages::MSG_UNSAVED_TITLE,
-        messages,
-        OpensOn::Yes,
-        TitleKind::Confirm,
-    );
+    let question =
+        ConfirmDialog::new(messages::MSG_UNSAVED_TITLE, messages, OpensOn::Yes, TitleKind::Confirm);
     let question = question.then(Box::new(move |app: &mut App, _answer: &Answer| then(app)));
     app.show_dialog(Box::new(question));
 }

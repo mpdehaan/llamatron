@@ -16,12 +16,8 @@ use crate::parts::effects::knobs::{Knob, KNOB_COUNT};
 const MOST_LIFT: i64 = 12;
 
 fn tilt_eq(pairs: &[(&str, Value)]) -> TiltEq {
-    let spec = Value::Map(
-        pairs
-            .iter()
-            .map(|(key, value)| (Value::from(*key), value.clone()))
-            .collect(),
-    );
+    let spec =
+        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
     TiltEq::compiled(&spec, RATE)
 }
 
@@ -67,10 +63,8 @@ fn the_tilt_tips_both_ends_around_the_pivot() {
 fn the_pivot_moves_by_its_step_and_by_the_mod_matrix() {
     let (low, middle) = (250.0, 1_000.0);
     let near = 0.05;
-    let low_pivot = [
-        (names::TILT, Value::from(MOST_LIFT)),
-        (names::PIVOT, Value::from(words::HZ_250)),
-    ];
+    let low_pivot =
+        [(names::TILT, Value::from(MOST_LIFT)), (names::PIVOT, Value::from(words::HZ_250))];
     assert!(level_through(&low_pivot, low).abs() < near);
     assert!(level_through(&low_pivot, middle) > near);
     let mut moved = [0.0; KNOB_COUNT];
@@ -96,10 +90,7 @@ fn a_tilt_moved_at_once_glides() {
     let allowed = 1.2;
     for place in HALF_SECOND + 1..HALF_SECOND + TENTH_SECOND {
         let out = eq.process(sine(hertz, level, place));
-        assert!(
-            (out - last).abs() < steady_step * allowed,
-            "{out} after {last}"
-        );
+        assert!((out - last).abs() < steady_step * allowed, "{out} after {last}");
         last = out;
     }
 }

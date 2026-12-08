@@ -21,9 +21,7 @@ fn a_pattern_plays_the_same_notes_the_first_time_and_every_time_after() {
     let grid = realizer.render().expect("the scenario renders");
     let track = test_names::LEAD;
     let first = grid.rows[0].clip_of(track).expect("the first scene's clip");
-    let again = grid.rows[1]
-        .clip_of(track)
-        .expect("the second scene's clip");
+    let again = grid.rows[1].clip_of(track).expect("the second scene's clip");
     assert_eq!(first.sounds.len(), PATTERN_STEPS);
     assert_eq!(first.sounds, again.sounds);
 }

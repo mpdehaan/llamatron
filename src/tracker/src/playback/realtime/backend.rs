@@ -34,12 +34,8 @@ const CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 const WAIT_STEP: Duration = Duration::from_millis(10);
 /// FluidSynth's library, which the sender loads to play FluidSynth itself, by its names and where it is looked for, and
 /// how loud FluidSynth plays.
-const LIBRARY_NAMES: [&str; 4] = [
-    "libfluidsynth.dylib",
-    "libfluidsynth.3.dylib",
-    "libfluidsynth.so.3",
-    "libfluidsynth.so",
-];
+const LIBRARY_NAMES: [&str; 4] =
+    ["libfluidsynth.dylib", "libfluidsynth.3.dylib", "libfluidsynth.so.3", "libfluidsynth.so"];
 const SYSTEM_LIBRARY_FOLDERS: [&str; 6] = [
     "/opt/homebrew/lib",
     "/usr/local/lib",
@@ -137,10 +133,7 @@ impl SynthLoad {
     fn take(&self, report: &Value) {
         let Some(pairs) = report.as_map() else { return };
         let field = |name: &str| {
-            pairs
-                .iter()
-                .find(|(key, _)| key.as_str() == Some(name))
-                .map(|(_, value)| value)
+            pairs.iter().find(|(key, _)| key.as_str() == Some(name)).map(|(_, value)| value)
         };
         if let Some(busy) = field(command_names::LOAD).and_then(Value::as_f64) {
             self.busy_bits.store(busy.to_bits(), Ordering::Relaxed);
@@ -189,10 +182,7 @@ impl BackendSender {
                 ended.store(true, Ordering::SeqCst);
             })
             .map_err(|problem| problem.to_string())?;
-        let _ = to_sender.send(Value::Array(vec![
-            PartSetting::OPEN.into(),
-            Self::opening(ports),
-        ]));
+        let _ = to_sender.send(Value::Array(vec![PartSetting::OPEN.into(), Self::opening(ports)]));
         let answer = answered.recv_timeout(OPEN_TIMEOUT).ok();
         let ready = answer
             .as_ref()
@@ -261,10 +251,7 @@ impl BackendSender {
             }
         }
         if !changed.is_empty() {
-            self.send(Value::Array(vec![
-                playback_names::SOUNDS.into(),
-                Value::Array(changed),
-            ]));
+            self.send(Value::Array(vec![playback_names::SOUNDS.into(), Value::Array(changed)]));
         }
     }
 
@@ -287,10 +274,7 @@ impl BackendSender {
                     .map(|place| Value::Array(vec![(*place as i64).into(), (*channel).into()]))
             })
             .collect();
-        self.send(Value::Array(vec![
-            label_keys::SILENCE.into(),
-            Value::Array(places),
-        ]));
+        self.send(Value::Array(vec![label_keys::SILENCE.into(), Value::Array(places)]));
     }
 
     /// Whether the sender is still running.
@@ -314,11 +298,7 @@ impl BackendSender {
         let listed = ports
             .iter()
             .map(|port| {
-                Value::Array(vec![
-                    port.name.as_str().into(),
-                    port.kind.into(),
-                    port.group.into(),
-                ])
+                Value::Array(vec![port.name.as_str().into(), port.kind.into(), port.group.into()])
             })
             .collect();
         let fluid = match fluidsynth_library()
@@ -334,14 +314,8 @@ impl BackendSender {
         Value::Map(vec![
             (playback_names::PORTS.into(), Value::Array(listed)),
             (playback_names::RECORDING.into(), false.into()),
-            (
-                playback_names::DRIVER.into(),
-                playback_names::TIMESTAMPED.into(),
-            ),
-            (
-                file_format::InstrumentSetting::DEVICE.into(),
-                audio_device(),
-            ),
+            (playback_names::DRIVER.into(), playback_names::TIMESTAMPED.into()),
+            (file_format::InstrumentSetting::DEVICE.into(), audio_device()),
             (playback_names::FLUID.into(), fluid),
         ])
     }
@@ -380,27 +354,17 @@ impl Sender for BackendSender {
                 event.value as u8,
             ]);
         }
-        self.send(Value::Array(vec![
-            playback_names::ADD.into(),
-            Value::Binary(records),
-        ]));
+        self.send(Value::Array(vec![playback_names::ADD.into(), Value::Binary(records)]));
     }
 
     fn forget(&mut self, tag: &ClipTag, after: f64) {
         let number = self.tag_number(tag);
-        self.send(Value::Array(vec![
-            playback_names::FORGET.into(),
-            number.into(),
-            after.into(),
-        ]));
+        self.send(Value::Array(vec![playback_names::FORGET.into(), number.into(), after.into()]));
     }
 
     fn stop_tag(&mut self, tag: &ClipTag) {
         let number = self.tag_number(tag);
-        self.send(Value::Array(vec![
-            playback_names::STOP_TAG.into(),
-            number.into(),
-        ]));
+        self.send(Value::Array(vec![playback_names::STOP_TAG.into(), number.into()]));
     }
 
     fn stop_all(&mut self) {
@@ -448,11 +412,7 @@ mod tests {
         // On no ports the sender opens no MIDI port and no sound card, so the test makes no sound anywhere.
         let mut sender = BackendSender::start(&[]).expect("the sender starts on no ports");
         assert!(sender.is_running());
-        let tag = ClipTag {
-            scene: 0,
-            track: test_names::LEAD.to_string(),
-            play: 1,
-        };
+        let tag = ClipTag { scene: 0, track: test_names::LEAD.to_string(), play: 1 };
         let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
         let event = Playing {
             whole: Rational::ZERO,

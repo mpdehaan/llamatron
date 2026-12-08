@@ -19,11 +19,8 @@ use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{ClipRef, SettingsTarget};
 use crate::page_core::app::App;
 
-const TO_NONE: ResetOption = ResetOption {
-    legend: marks::MSG_NONE_SHOWN,
-    option: marks::MSG_NONE_SHOWN,
-    description: "",
-};
+const TO_NONE: ResetOption =
+    ResetOption { legend: marks::MSG_NONE_SHOWN, option: marks::MSG_NONE_SHOWN, description: "" };
 
 pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
     SettingSpec {
@@ -49,10 +46,7 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
         at_ends: EndBehavior::Wrap,
         ..SettingSpec::hints(ClipField::Direction)
     },
-    SettingSpec {
-        store_with: Some(store_repeat),
-        ..SettingSpec::hints(ClipField::Repeat)
-    },
+    SettingSpec { store_with: Some(store_repeat), ..SettingSpec::hints(ClipField::Repeat) },
     SettingSpec::hints(ClipField::Loop),
     SettingSpec {
         reset: Some(TO_NONE),
@@ -91,10 +85,7 @@ fn pattern_names(app: &App, clip: &ClipRef) -> Vec<String> {
 }
 
 fn first_pattern(app: &App, clip: &ClipRef) -> String {
-    pattern_names(app, clip)
-        .into_iter()
-        .next()
-        .unwrap_or_default()
+    pattern_names(app, clip).into_iter().next().unwrap_or_default()
 }
 
 fn several_directions_text(app: &App, clip: &ClipRef) -> Option<String> {
@@ -117,13 +108,11 @@ pub fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
 }
 
 fn store_repeat(app: &mut App, clip: &ClipRef, repeat: Option<Data>) {
-    app.document
-        .set_clip_repeat(clip.scene, &clip.track, repeat);
+    app.document.set_clip_repeat(clip.scene, &clip.track, repeat);
 }
 
 fn store_morph(app: &mut App, clip: &ClipRef, pattern: Option<Data>) {
-    app.document
-        .set_clip_morph_to(clip.scene, &clip.track, pattern);
+    app.document.set_clip_morph_to(clip.scene, &clip.track, pattern);
 }
 
 fn refuse_circle(app: &mut App, chosen: &str, circle: &[String]) {
@@ -131,10 +120,7 @@ fn refuse_circle(app: &mut App, chosen: &str, circle: &[String]) {
     let lines = vec![
         named(
             errors::ERR_GRAB_CIRCLE,
-            &[
-                (fill::TRACK, chosen.into()),
-                (fill::CIRCLE, shown.as_str().into()),
-            ],
+            &[(fill::TRACK, chosen.into()), (fill::CIRCLE, shown.as_str().into())],
         ),
         errors::ERR_REMOVE_OTHER_GRAB.to_string(),
     ];
@@ -145,9 +131,8 @@ fn refuse_circle(app: &mut App, chosen: &str, circle: &[String]) {
 fn store_grab_track(app: &mut App, clip: &ClipRef, chosen: Option<Data>) {
     let name = chosen.as_ref().and_then(Data::as_text);
     let document = &app.document;
-    let circle = name
-        .as_deref()
-        .and_then(|name| document.grab_circle(clip.scene, &clip.track, name));
+    let circle =
+        name.as_deref().and_then(|name| document.grab_circle(clip.scene, &clip.track, name));
     match (name, circle) {
         (Some(name), Some(circle)) => refuse_circle(app, &name, &circle),
         _ => clip.write(app, ClipField::GrabTrack, chosen),

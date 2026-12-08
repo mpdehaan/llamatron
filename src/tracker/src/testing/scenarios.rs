@@ -16,68 +16,34 @@ pub(crate) struct Scenario {
 }
 
 impl Scenario {
-    pub(crate) const ONE_CLIP: Scenario = Scenario {
-        file: "pages/one_clip_set.yml",
-    };
-    pub(crate) const CLIP_OF_TWO_PATTERNS: Scenario = Scenario {
-        file: "pages/clip_of_two_patterns.yml",
-    };
-    pub(crate) const GRAB_FROM_THE_LEAD: Scenario = Scenario {
-        file: "pages/grab_into_a_circle.yml",
-    };
-    pub(crate) const REPEATING_CLIP: Scenario = Scenario {
-        file: "pages/repeating_clip_and_another_pattern.yml",
-    };
+    pub(crate) const ONE_CLIP: Scenario = Scenario { file: "pages/one_clip_set.yml" };
+    pub(crate) const CLIP_OF_TWO_PATTERNS: Scenario =
+        Scenario { file: "pages/clip_of_two_patterns.yml" };
+    pub(crate) const GRAB_FROM_THE_LEAD: Scenario =
+        Scenario { file: "pages/grab_into_a_circle.yml" };
+    pub(crate) const REPEATING_CLIP: Scenario =
+        Scenario { file: "pages/repeating_clip_and_another_pattern.yml" };
 
-    pub(crate) const TWO_TRACKS: Scenario = Scenario {
-        file: "pages/two_track_set.yml",
-    };
-    pub(crate) const FOUR_SCALES: Scenario = Scenario {
-        file: "pages/four_scales.yml",
-    };
-    pub(crate) const TWO_SCENES: Scenario = Scenario {
-        file: "pages/two_scene_set.yml",
-    };
-    pub(crate) const EVERY_CLIP_LOOPS: Scenario = Scenario {
-        file: "refused/every_clip_loops.yml",
-    };
+    pub(crate) const TWO_TRACKS: Scenario = Scenario { file: "pages/two_track_set.yml" };
+    pub(crate) const FOUR_SCALES: Scenario = Scenario { file: "pages/four_scales.yml" };
+    pub(crate) const TWO_SCENES: Scenario = Scenario { file: "pages/two_scene_set.yml" };
+    pub(crate) const EVERY_CLIP_LOOPS: Scenario = Scenario { file: "refused/every_clip_loops.yml" };
 
-    pub(crate) const TWO_BY_TWO: Scenario = Scenario {
-        file: "pages/two_by_two_set.yml",
-    };
-    pub(crate) const DRUMS_FIRST: Scenario = Scenario {
-        file: "pages/drums_first_set.yml",
-    };
-    pub(crate) const DRUMS_ONLY: Scenario = Scenario {
-        file: "pages/drums_only_set.yml",
-    };
-    pub(crate) const FOUR_CLIP_SCENE: Scenario = Scenario {
-        file: "pages/four_clip_scene.yml",
-    };
-    pub(crate) const CLIP_AND_A_GENERATOR: Scenario = Scenario {
-        file: "pages/clip_and_a_generator.yml",
-    };
-    pub(crate) const ONE_DRAW_STEPPING: Scenario = Scenario {
-        file: "pages/one_draw_stepping.yml",
-    };
-    pub(crate) const PENTATONIC_UNDER_MAJOR: Scenario = Scenario {
-        file: "pages/pentatonic_pattern_under_major.yml",
-    };
-    pub(crate) const TWO_SONGS: Scenario = Scenario {
-        file: "pages/two_songs_set.yml",
-    };
-    pub(crate) const MIXED_KINDS: Scenario = Scenario {
-        file: "pages/mixed_kinds_set.yml",
-    };
-    pub(crate) const GENERATORS_WITH_CELLS: Scenario = Scenario {
-        file: "pages/generators_with_cells.yml",
-    };
-    pub(crate) const KITS: Scenario = Scenario {
-        file: "pages/kits.yml",
-    };
-    pub(crate) const GROUPED_PATTERNS: Scenario = Scenario {
-        file: "pages/grouped_patterns.yml",
-    };
+    pub(crate) const TWO_BY_TWO: Scenario = Scenario { file: "pages/two_by_two_set.yml" };
+    pub(crate) const DRUMS_FIRST: Scenario = Scenario { file: "pages/drums_first_set.yml" };
+    pub(crate) const DRUMS_ONLY: Scenario = Scenario { file: "pages/drums_only_set.yml" };
+    pub(crate) const FOUR_CLIP_SCENE: Scenario = Scenario { file: "pages/four_clip_scene.yml" };
+    pub(crate) const CLIP_AND_A_GENERATOR: Scenario =
+        Scenario { file: "pages/clip_and_a_generator.yml" };
+    pub(crate) const ONE_DRAW_STEPPING: Scenario = Scenario { file: "pages/one_draw_stepping.yml" };
+    pub(crate) const PENTATONIC_UNDER_MAJOR: Scenario =
+        Scenario { file: "pages/pentatonic_pattern_under_major.yml" };
+    pub(crate) const TWO_SONGS: Scenario = Scenario { file: "pages/two_songs_set.yml" };
+    pub(crate) const MIXED_KINDS: Scenario = Scenario { file: "pages/mixed_kinds_set.yml" };
+    pub(crate) const GENERATORS_WITH_CELLS: Scenario =
+        Scenario { file: "pages/generators_with_cells.yml" };
+    pub(crate) const KITS: Scenario = Scenario { file: "pages/kits.yml" };
+    pub(crate) const GROUPED_PATTERNS: Scenario = Scenario { file: "pages/grouped_patterns.yml" };
 
     pub(crate) fn open(&self) -> Tracker {
         Tracker::new(Document::new(read_set(self.file), None))

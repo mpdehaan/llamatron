@@ -16,14 +16,8 @@ use crate::fields::settings_target::ScaleRef;
 use crate::page_core::app::App;
 
 pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
-    SettingSpec {
-        build_with: Some(root_field),
-        ..SettingSpec::hints(ScaleField::Root)
-    },
-    SettingSpec {
-        build_with: Some(kind_field),
-        ..SettingSpec::hints(ScaleField::Kind)
-    },
+    SettingSpec { build_with: Some(root_field), ..SettingSpec::hints(ScaleField::Root) },
+    SettingSpec { build_with: Some(kind_field), ..SettingSpec::hints(ScaleField::Kind) },
 ];
 
 fn root_question(app: &App, scale: &ScaleRef) -> Question {

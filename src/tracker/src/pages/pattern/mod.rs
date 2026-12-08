@@ -18,19 +18,12 @@ pub fn open_clip_pattern(
     opener_crumbs: Vec<String>,
     track: &str,
 ) -> Box<dyn crate::page_core::page::Page> {
-    Box::new(pattern_editor::PatternEditor::opened_from(
-        name,
-        opener_crumbs,
-        track,
-    ))
+    Box::new(pattern_editor::PatternEditor::opened_from(name, opener_crumbs, track))
 }
 
 pub fn open_preview_pattern(
     key: &str,
     opener_crumbs: Vec<String>,
 ) -> Box<dyn crate::page_core::page::Page> {
-    Box::new(pattern_editor::PatternEditor::opened_for_preview(
-        key,
-        opener_crumbs,
-    ))
+    Box::new(pattern_editor::PatternEditor::opened_for_preview(key, opener_crumbs))
 }

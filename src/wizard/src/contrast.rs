@@ -19,12 +19,8 @@ pub enum Strength {
 }
 
 /// The strengths, weakest first, each table's places in this order.
-pub const STRENGTHS: [Strength; 4] = [
-    Strength::None,
-    Strength::Slight,
-    Strength::Clear,
-    Strength::Strong,
-];
+pub const STRENGTHS: [Strength; 4] =
+    [Strength::None, Strength::Slight, Strength::Clear, Strength::Strong];
 
 impl Strength {
     /// How far a hook's line falls short of a chorus's long notes of this strength: at none, a long note it holds
@@ -42,10 +38,7 @@ impl Strength {
     }
 
     fn index(self) -> usize {
-        STRENGTHS
-            .iter()
-            .position(|strength| *strength == self)
-            .unwrap_or(0)
+        STRENGTHS.iter().position(|strength| *strength == self).unwrap_or(0)
     }
 }
 

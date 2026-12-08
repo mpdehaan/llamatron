@@ -138,10 +138,7 @@ impl Question {
 
     /// The same choice with some of its values dim, which cannot be picked.
     pub(crate) fn without(mut self, values: &[String]) -> Question {
-        if let Question::Choice {
-            picks, unavailable, ..
-        } = &mut self
-        {
+        if let Question::Choice { picks, unavailable, .. } = &mut self {
             let is_dim = |index: &usize| values.contains(&picks[*index].value);
             *unavailable = (0..picks.len()).filter(is_dim).collect();
         }
@@ -150,54 +147,28 @@ impl Question {
 
     pub(crate) fn ask(self, app: &mut App) -> PendingAnswer {
         match self {
-            Question::Choice {
-                title,
-                picks,
-                opens_on,
-                unavailable,
-            } => {
+            Question::Choice { title, picks, opens_on, unavailable } => {
                 let mut dialog = ChoiceDialog::answering(&title, picks, opens_on);
                 dialog.list.unavailable = unavailable;
                 app.show_dialog(Box::new(dialog));
                 PendingAnswer::Choice
             }
-            Question::Grid {
-                title,
-                options,
-                current,
-                choices,
-                pages,
-                details,
-            } => {
+            Question::Grid { title, options, current, choices, pages, details } => {
                 let grid = GridChoices::new(options, pages, current);
                 let when_chosen = WhenChosen::Answers(choices);
                 let dialog = GridChoiceDialog::new(&title, grid, details, when_chosen);
                 app.show_dialog(Box::new(dialog));
                 PendingAnswer::Choice
             }
-            Question::Sound {
-                title,
-                top,
-                groups,
-                current,
-            } => {
+            Question::Sound { title, top, groups, current } => {
                 app.show_dialog(Box::new(SoundDialog::new(&title, top, groups, current)));
                 PendingAnswer::Choice
             }
-            Question::Number {
-                title,
-                value,
-                lowest,
-                highest,
-            } => {
+            Question::Number { title, value, lowest, highest } => {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value.to_string())));
                 PendingAnswer::Number(lowest, highest)
             }
-            Question::Divided {
-                title,
-                value,
-                range,
-            } => {
+            Question::Divided { title, value, range } => {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &range.shown(value))));
                 PendingAnswer::Divided(range)
             }
@@ -205,18 +176,8 @@ impl Question {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
                 PendingAnswer::Text
             }
-            Question::Many {
-                title,
-                options,
-                names,
-                picked,
-            } => {
-                let list = PickList {
-                    options,
-                    names,
-                    picked,
-                    cursor: 0,
-                };
+            Question::Many { title, options, names, picked } => {
+                let list = PickList { options, names, picked, cursor: 0 };
                 app.show_dialog(Box::new(PickManyDialog::new(&title, list)));
                 PendingAnswer::Many
             }

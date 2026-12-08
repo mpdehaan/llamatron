@@ -30,10 +30,8 @@ pub(crate) fn stray_decibels_under(
     top_hertz: usize,
 ) -> f64 {
     let second = &samples[samples.len() - rate..];
-    let mut bins: Vec<Complex<f64>> = second
-        .iter()
-        .map(|sample| Complex::new(*sample as f64, 0.0))
-        .collect();
+    let mut bins: Vec<Complex<f64>> =
+        second.iter().map(|sample| Complex::new(*sample as f64, 0.0)).collect();
     FftPlanner::new().plan_fft_forward(rate).process(&mut bins);
     let mut harmonic = 0.0;
     let mut stray = 0.0;
@@ -58,15 +56,11 @@ pub(crate) fn harmonic_decibels(
     harmonic: usize,
 ) -> f64 {
     let second = &samples[samples.len() - rate..];
-    let mut bins: Vec<Complex<f64>> = second
-        .iter()
-        .map(|sample| Complex::new(*sample as f64, 0.0))
-        .collect();
+    let mut bins: Vec<Complex<f64>> =
+        second.iter().map(|sample| Complex::new(*sample as f64, 0.0)).collect();
     FftPlanner::new().plan_fft_forward(rate).process(&mut bins);
     let energy_near = |hertz: usize| -> f64 {
-        (hertz - HARMONIC_WIDTH..=hertz + HARMONIC_WIDTH)
-            .map(|bin| bins[bin].norm_sqr())
-            .sum()
+        (hertz - HARMONIC_WIDTH..=hertz + HARMONIC_WIDTH).map(|bin| bins[bin].norm_sqr()).sum()
     };
     DECIBELS_A_POWER_DECADE
         * (energy_near(fundamental * harmonic).max(SMALLEST_ENERGY)

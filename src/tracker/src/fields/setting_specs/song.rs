@@ -26,26 +26,11 @@ pub static SETTINGS: &[SettingSpec<CurrentSong>] = &[
         build_with: Some(time_signature_field),
         ..SettingSpec::hints(SongField::TimeSignature)
     },
-    SettingSpec {
-        build_with: Some(entry_size_field),
-        ..SettingSpec::hints(SongField::EntrySize)
-    },
-    SettingSpec {
-        build_with: Some(scale_field),
-        ..SettingSpec::hints(SongField::Scale)
-    },
-    SettingSpec {
-        build_with: Some(groove_field),
-        ..SettingSpec::hints(SongField::Groove)
-    },
-    SettingSpec {
-        build_with: Some(genre_field),
-        ..SettingSpec::hints(SongField::Genre)
-    },
-    SettingSpec {
-        build_with: Some(subgenre_field),
-        ..SettingSpec::hints(SongField::Subgenre)
-    },
+    SettingSpec { build_with: Some(entry_size_field), ..SettingSpec::hints(SongField::EntrySize) },
+    SettingSpec { build_with: Some(scale_field), ..SettingSpec::hints(SongField::Scale) },
+    SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(SongField::Groove) },
+    SettingSpec { build_with: Some(genre_field), ..SettingSpec::hints(SongField::Genre) },
+    SettingSpec { build_with: Some(subgenre_field), ..SettingSpec::hints(SongField::Subgenre) },
     SettingSpec {
         build_with: Some(response_field),
         ..SettingSpec::hints(SongField::LiveResponsiveness)
@@ -54,10 +39,7 @@ pub static SETTINGS: &[SettingSpec<CurrentSong>] = &[
         build_with: Some(preview_field),
         ..SettingSpec::hints(SongField::PreviewInstrument)
     },
-    SettingSpec {
-        build_with: Some(visualizer_field),
-        ..SettingSpec::hints(SongField::Visualizer)
-    },
+    SettingSpec { build_with: Some(visualizer_field), ..SettingSpec::hints(SongField::Visualizer) },
 ];
 
 fn optional_name_question(title: &str, none: &str, names: Vec<String>, current: &str) -> Question {
@@ -151,12 +133,7 @@ fn scale_question(app: &App) -> Result<Question, &'static str> {
     }
     let current = app.document.song().scale_name().unwrap_or_default();
     let title = messages::MSG_SONG_SCALE_TITLE;
-    Ok(Question::choice_starting_at(
-        title,
-        names.clone(),
-        names,
-        &current,
-    ))
+    Ok(Question::choice_starting_at(title, names.clone(), names, &current))
 }
 
 fn scale_field(app: &App, _song: &CurrentSong) -> Field {
@@ -252,10 +229,7 @@ fn response_field(app: &App, _song: &CurrentSong) -> Field {
     let response = app.document.song().live_responsiveness();
     let facts = facts_of(app, SongField::LiveResponsiveness);
     let choices = facts.choice_values().unwrap_or_default();
-    let names: Vec<String> = choices
-        .iter()
-        .map(|choice| shown_name(&facts, choice))
-        .collect();
+    let names: Vec<String> = choices.iter().map(|choice| shown_name(&facts, choice)).collect();
     let made = ChoiceField {
         label: facts.label,
         choices,
@@ -317,17 +291,13 @@ fn visualizer_field(app: &App, _song: &CurrentSong) -> Field {
         leaves_out: Some(first),
         ..ChoiceField::default()
     };
-    Field::choice(made)
-        .on_change(change_visualizer)
-        .on_clear(clear_visualizer)
+    Field::choice(made).on_change(change_visualizer).on_clear(clear_visualizer)
 }
 
 /// What the song's own row says of a field where the song stands.
 fn facts_of(app: &App, field: SongField) -> RowFacts {
     let song = app.document.song();
-    let around = SongSurroundings {
-        set: app.document.setlist(),
-    };
+    let around = SongSurroundings { set: app.document.setlist() };
     RowFacts::of(&field.row(), song, &around, &song.with_settings_only())
 }
 

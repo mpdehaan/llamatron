@@ -35,18 +35,8 @@ const MIN_PITCH_CLASSES: usize = 2;
 const THIRD_STEPS: usize = 2;
 const FIFTH_STEPS: usize = 4;
 const HALF_STEP_BELOW: i64 = -1;
-const LETTERS_BY_STEP: [(i64, usize); 10] = [
-    (0, 0),
-    (1, 1),
-    (2, 1),
-    (3, 2),
-    (4, 2),
-    (5, 3),
-    (7, 4),
-    (9, 5),
-    (10, 6),
-    (11, 6),
-];
+const LETTERS_BY_STEP: [(i64, usize); 10] =
+    [(0, 0), (1, 1), (2, 1), (3, 2), (4, 2), (5, 3), (7, 4), (9, 5), (10, 6), (11, 6)];
 const RAISED_FIFTH: i64 = 8;
 const SHARP_ELEVENTH_LETTERS: usize = 3;
 const FIFTH_LETTERS: usize = 4;
@@ -83,9 +73,7 @@ fn short_symbol(symbol: &str) -> &str {
 }
 
 fn pitch_class_of_name(name: &str) -> i64 {
-    semitones_above_c(name)
-        .unwrap_or(0)
-        .rem_euclid(HALF_STEPS_PER_OCTAVE)
+    semitones_above_c(name).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE)
 }
 
 fn chord_shapes() -> Vec<(&'static str, Vec<i64>)> {
@@ -94,11 +82,7 @@ fn chord_shapes() -> Vec<(&'static str, Vec<i64>)> {
         .filter(|(symbol, _)| !INTERVAL_CHORDS.contains(symbol))
         .map(|(symbol, steps)| {
             let mut shape: Vec<i64> = std::iter::once(0)
-                .chain(
-                    steps
-                        .iter()
-                        .map(|step| step.rem_euclid(HALF_STEPS_PER_OCTAVE)),
-                )
+                .chain(steps.iter().map(|step| step.rem_euclid(HALF_STEPS_PER_OCTAVE)))
                 .collect();
             shape.sort_unstable();
             shape.dedup();
@@ -126,37 +110,24 @@ fn find_chord(
     }
     let weight = |class: i64| lookup(weights, &class).copied().unwrap_or(Rational::ZERO);
     let share = Rational::new(MIN_CHORD_TONE_SHARE.0, MIN_CHORD_TONE_SHARE.1);
-    let mut held: Vec<i64> = weights
-        .iter()
-        .filter(|(_, weight)| *weight > share)
-        .map(|(class, _)| *class)
-        .collect();
+    let mut held: Vec<i64> =
+        weights.iter().filter(|(_, weight)| *weight > share).map(|(class, _)| *class).collect();
     held.sort_unstable();
     let shapes = chord_shapes();
     let mut best: Option<Candidate> = None;
     for root in &held {
         for (symbol, shape) in &shapes {
-            let members: Vec<i64> = shape
-                .iter()
-                .map(|step| (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE))
-                .collect();
-            let extra_notes = weights
-                .iter()
-                .filter(|(class, _)| !members.contains(class))
-                .count();
+            let members: Vec<i64> =
+                shape.iter().map(|step| (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
+            let extra_notes = weights.iter().filter(|(class, _)| !members.contains(class)).count();
             if !members.iter().all(|member| held.contains(member)) || extra_notes > MAX_EXTRA_NOTES
             {
                 continue;
             }
-            let time_sounding = members
-                .iter()
-                .fold(Rational::ZERO, |total, member| total + weight(*member));
-            let rank = (
-                Rational::ZERO - time_sounding,
-                extra_notes,
-                shape.len(),
-                Some(*root) != bass,
-            );
+            let time_sounding =
+                members.iter().fold(Rational::ZERO, |total, member| total + weight(*member));
+            let rank =
+                (Rational::ZERO - time_sounding, extra_notes, shape.len(), Some(*root) != bass);
             let better = match &best {
                 None => true,
                 Some((best_rank, ..)) => rank < *best_rank,
@@ -219,10 +190,7 @@ fn scale_names(scale: Option<&ChordScale>) -> Vec<String> {
         return Vec::new();
     };
     spell_scale_by_letter(scale).unwrap_or_else(|| {
-        scale_notes(&scale.root, &scale.kind)
-            .split(characters::SPACE)
-            .map(str::to_string)
-            .collect()
+        scale_notes(&scale.root, &scale.kind).split(characters::SPACE).map(str::to_string).collect()
     })
 }
 
@@ -231,10 +199,7 @@ fn spell_pitch_class(pitch_class: i64, scale: Option<&ChordScale>) -> String {
         return SHARP_NAMES[pitch_class as usize].to_string();
     }
     let names = scale_names(scale);
-    if let Some(name) = names
-        .iter()
-        .find(|name| pitch_class_of_name(name) == pitch_class)
-    {
+    if let Some(name) = names.iter().find(|name| pitch_class_of_name(name) == pitch_class) {
         return name.clone();
     }
     let flats = names
@@ -265,32 +230,24 @@ fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<
     let scale = scale?;
     let (numeral, below, letters) = match symbol {
         ChordSymbol::MAJOR => (marks::MSG_DOMINANT_NUMERAL, PERFECT_FIFTH, FIFTH_LETTERS),
-        ChordSymbol::DOMINANT7 => (
-            marks::MSG_DOMINANT_SEVENTH_NUMERAL,
-            PERFECT_FIFTH,
-            FIFTH_LETTERS,
-        ),
-        ChordSymbol::DIMINISHED => (
-            marks::MSG_LEADING_TONE_NUMERAL,
-            HALF_STEP_BELOW,
-            SEVENTH_LETTERS,
-        ),
-        ChordSymbol::DIMINISHED7 => (
-            marks::MSG_LEADING_TONE_SEVENTH_NUMERAL,
-            HALF_STEP_BELOW,
-            SEVENTH_LETTERS,
-        ),
+        ChordSymbol::DOMINANT7 => {
+            (marks::MSG_DOMINANT_SEVENTH_NUMERAL, PERFECT_FIFTH, FIFTH_LETTERS)
+        }
+        ChordSymbol::DIMINISHED => {
+            (marks::MSG_LEADING_TONE_NUMERAL, HALF_STEP_BELOW, SEVENTH_LETTERS)
+        }
+        ChordSymbol::DIMINISHED7 => {
+            (marks::MSG_LEADING_TONE_SEVENTH_NUMERAL, HALF_STEP_BELOW, SEVENTH_LETTERS)
+        }
         _ => return None,
     };
     if scale.shape.len() != ROMAN_NUMERALS.len() {
         return None;
     }
     let tonic = semitones_above_c(&scale.root)?;
-    let in_scale = symbol_shape(symbol).iter().all(|step| {
-        scale
-            .shape
-            .contains(&(root + step - tonic).rem_euclid(HALF_STEPS_PER_OCTAVE))
-    });
+    let in_scale = symbol_shape(symbol)
+        .iter()
+        .all(|step| scale.shape.contains(&(root + step - tonic).rem_euclid(HALF_STEPS_PER_OCTAVE)));
     let target = (root - below - tonic).rem_euclid(HALF_STEPS_PER_OCTAVE);
     if in_scale || !scale.shape.contains(&target) || target == 0 {
         return None;
@@ -307,10 +264,7 @@ fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<
     Some(AppliedChord {
         numeral: named(
             marks::MSG_SECONDARY_DOMINANT,
-            &[
-                (fill::DOMINANT, numeral.into()),
-                (fill::TARGET, target_numeral.as_str().into()),
-            ],
+            &[(fill::DOMINANT, numeral.into()), (fill::TARGET, target_numeral.as_str().into())],
         ),
         degree,
         letters,
@@ -343,18 +297,10 @@ fn root_name(root: i64, applied: Option<&AppliedChord>, scale: Option<&ChordScal
 
 fn letters_above(step: i64, shape: &[i64]) -> usize {
     if step == TRITONE {
-        return if shape.contains(&PERFECT_FIFTH) {
-            SHARP_ELEVENTH_LETTERS
-        } else {
-            FIFTH_LETTERS
-        };
+        return if shape.contains(&PERFECT_FIFTH) { SHARP_ELEVENTH_LETTERS } else { FIFTH_LETTERS };
     }
     if step == RAISED_FIFTH {
-        return if shape.contains(&PERFECT_FIFTH) {
-            SIXTH_LETTERS
-        } else {
-            FIFTH_LETTERS
-        };
+        return if shape.contains(&PERFECT_FIFTH) { SIXTH_LETTERS } else { FIFTH_LETTERS };
     }
     if step == MAJOR_SIXTH
         && shape.contains(&MINOR_THIRD)
@@ -418,11 +364,7 @@ pub fn chord_texts(
     bass: Option<i64>,
 ) -> (String, String) {
     let applied = applied_chord(root, symbol, scale);
-    let mut name = format!(
-        "{}{}",
-        root_name(root, applied.as_ref(), scale),
-        short_symbol(symbol)
-    );
+    let mut name = format!("{}{}", root_name(root, applied.as_ref(), scale), short_symbol(symbol));
     if let Some(bass) = bass {
         let tones = chord_tone_names(root, symbol, scale);
         let bass_name = tones
@@ -431,10 +373,7 @@ pub fn chord_texts(
             .map_or_else(|| spell_pitch_class(bass, scale), |(_, name)| name.clone());
         name = named(
             marks::MSG_SCENE_VIEW_SLASH_CHORD,
-            &[
-                (fill::CHORD, name.as_str().into()),
-                (fill::BASS, bass_name.as_str().into()),
-            ],
+            &[(fill::CHORD, name.as_str().into()), (fill::BASS, bass_name.as_str().into())],
         );
     }
     let Some(scale) = scale else {
@@ -491,21 +430,13 @@ pub fn beat_chords(
             push_onto(&mut spans, class, span);
             lowest = Some(lowest.map_or(note.pitch, |held: i64| held.min(note.pitch)));
         }
-        let weights: Vec<(i64, Rational)> = spans
-            .iter_mut()
-            .map(|(class, spans)| (*class, covered_time(spans) / beat))
-            .collect();
-        if let Some((root, symbol, bass)) = find_chord(
-            &weights,
-            lowest.map(|pitch| pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)),
-        ) {
+        let weights: Vec<(i64, Rational)> =
+            spans.iter_mut().map(|(class, spans)| (*class, covered_time(spans) / beat)).collect();
+        if let Some((root, symbol, bass)) =
+            find_chord(&weights, lowest.map(|pitch| pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)))
+        {
             let (name, numeral) = chord_texts(root, symbol, scale, bass);
-            chords.push(BeatChord {
-                start,
-                name,
-                numeral,
-                root,
-            });
+            chords.push(BeatChord { start, name, numeral, root });
         }
         start = end;
     }

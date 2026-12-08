@@ -42,9 +42,8 @@ impl StepRow {
 
     /// Whether the step a time from the clip's start falls in is on, the row carried on from offset into its run.
     fn is_on(&self, time: Rational, offset: Rational) -> bool {
-        self.steps[((time + offset) / self.step)
-            .floor()
-            .rem_euclid(self.steps.len() as i128) as usize]
+        self.steps
+            [((time + offset) / self.step).floor().rem_euclid(self.steps.len() as i128) as usize]
     }
 }
 
@@ -79,8 +78,7 @@ impl TimingGenerator {
 
     /// The generator without its Glide row, for a track whose instrument has Glide off, where a glide plays nothing.
     pub fn without_glide(mut self) -> TimingGenerator {
-        self.rows
-            .retain(|(_, change)| !matches!(change, Change::Glide(_)));
+        self.rows.retain(|(_, change)| !matches!(change, Change::Glide(_)));
         self
     }
 
@@ -100,12 +98,7 @@ impl TimingGenerator {
             }
             sounds = result;
         }
-        Ok(Clip {
-            sounds,
-            time_signature: None,
-            looping: true,
-            ..clip.clone()
-        })
+        Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
     }
 }
 
@@ -122,20 +115,14 @@ fn changed(note: &NoteSound, change: &Change, following: &[Sound]) -> Vec<Sound>
                 return vec![Sound::Note(*note)];
             }
             vec![Sound::held(
-                Sound::Note(NoteSound {
-                    length: Some(length + *amount),
-                    ..*note
-                }),
+                Sound::Note(NoteSound { length: Some(length + *amount), ..*note }),
                 length,
             )]
         }
         Change::Shorten(share) => {
             let short = length * *share;
             vec![
-                Sound::Note(NoteSound {
-                    length: Some(short),
-                    ..*note
-                }),
+                Sound::Note(NoteSound { length: Some(short), ..*note }),
                 Sound::Rest(length - short),
             ]
         }
@@ -166,20 +153,14 @@ impl MovingRow {
             };
             let share = settings.part_share(part);
             let amount = if later { share } else { Rational::ZERO - share };
-            rows.push(MovingRow {
-                steps: row.steps,
-                step: row.step,
-                amount,
-                offset,
-            });
+            rows.push(MovingRow { steps: row.steps, step: row.step, amount, offset });
         }
         Ok(rows)
     }
 
     fn moved(&self, time: Rational) -> Rational {
-        let place = ((time + self.offset) / self.step)
-            .floor()
-            .rem_euclid(self.steps.len() as i128) as usize;
+        let place = ((time + self.offset) / self.step).floor().rem_euclid(self.steps.len() as i128)
+            as usize;
         if !self.steps[place] {
             return Rational::ZERO;
         }
@@ -196,8 +177,6 @@ pub struct NudgePlan {
 impl NudgePlan {
     /// How much later a note starting at a time from the clip's start plays, early being less than nothing.
     pub fn moved(&self, time: Rational) -> Rational {
-        self.rows
-            .iter()
-            .fold(Rational::ZERO, |total, row| total + row.moved(time))
+        self.rows.iter().fold(Rational::ZERO, |total, row| total + row.moved(time))
     }
 }

@@ -77,8 +77,5 @@ fn a_bar_given_back_plays_the_styles_chord_again() {
     let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
     chosen.set_chord(Part::Chorus, SECOND_BAR, Some(FLAT_VII));
     chosen.set_chord(Part::Chorus, SECOND_BAR, None);
-    assert_eq!(
-        chords_of(&Chart::write(&chosen), Part::Chorus),
-        chords_of(&drawn, Part::Chorus)
-    );
+    assert_eq!(chords_of(&Chart::write(&chosen), Part::Chorus), chords_of(&drawn, Part::Chorus));
 }

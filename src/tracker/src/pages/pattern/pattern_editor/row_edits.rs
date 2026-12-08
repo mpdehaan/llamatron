@@ -86,34 +86,18 @@ impl PatternEditor {
             let RowName::Row(name) = row else {
                 return;
             };
-            if !rows
-                .keys(&RowName::Row(name), step)
-                .iter()
-                .any(|own| own.binding == item.binding)
-            {
+            if !rows.keys(&RowName::Row(name), step).iter().any(|own| own.binding == item.binding) {
                 return;
             }
             let typed = self.rows.typed.text().to_string();
-            rows.edit(
-                name,
-                step,
-                &RowKey {
-                    item,
-                    key,
-                    typed: &typed,
-                },
-            )
+            rows.edit(name, step, &RowKey { item, key, typed: &typed })
         };
         self.apply_row_edit(app, step, edit);
     }
 
     fn apply_row_edit(&mut self, app: &mut App, step: usize, edit: RowEdit) {
         if let Some(typed) = edit.typed.clone() {
-            let digit = if edit.continues {
-                Digit::Extends
-            } else {
-                Digit::Begins
-            };
+            let digit = if edit.continues { Digit::Extends } else { Digit::Begins };
             self.rows.typed.record_digit(app, typed, digit);
         }
         if let Some(question) = edit.question {
@@ -124,14 +108,10 @@ impl PatternEditor {
             let (writes, clear, statement) = (edit.writes, edit.clear_sound, edit.statement);
             self.change_pattern(app, |pattern| {
                 if clear {
-                    pattern
-                        .clear_sound(step)
-                        .map_err(|problem| problem.message)?;
+                    pattern.clear_sound(step).map_err(|problem| problem.message)?;
                 }
                 for (row, value) in writes {
-                    pattern
-                        .set_value(&row, step, value)
-                        .map_err(|problem| problem.message)?;
+                    pattern.set_value(&row, step, value).map_err(|problem| problem.message)?;
                 }
                 if let Some((kind, statement)) = statement {
                     pattern
@@ -164,13 +144,7 @@ impl PatternEditor {
         }
         let (title, shown, then): (String, String, Then) = match question {
             RowQuestion::Chord { .. } | RowQuestion::Statement(_) => return,
-            RowQuestion::Number {
-                row,
-                title,
-                value,
-                lowest,
-                highest,
-            } => {
+            RowQuestion::Number { row, title, value, lowest, highest } => {
                 let label = row_label(&row).to_string();
                 let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
                     let Answer::Typed(text) = answer else {
@@ -188,21 +162,12 @@ impl PatternEditor {
                         app.refuse(&named(errors::ERR_ROW_OUT_OF_RANGE, &words));
                         return;
                     }
-                    let at = StepValue {
-                        pattern: &name,
-                        row: &row,
-                        step,
-                    };
+                    let at = StepValue { pattern: &name, row: &row, step };
                     write_value(app, &at, Some(Data::whole(number)));
                 });
                 (title, value.to_string(), then)
             }
-            RowQuestion::Length {
-                row,
-                title,
-                value,
-                most,
-            } => {
+            RowQuestion::Length { row, title, value, most } => {
                 let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
                     let Answer::Typed(text) = answer else {
                         return;
@@ -210,11 +175,7 @@ impl PatternEditor {
                     let Some(length) = typed_length(app, text, most) else {
                         return;
                     };
-                    let at = StepValue {
-                        pattern: &name,
-                        row: &row,
-                        step,
-                    };
+                    let at = StepValue { pattern: &name, row: &row, step };
                     write_value(app, &at, Some(Data::text(&length.to_string())));
                 });
                 (title, value, then)

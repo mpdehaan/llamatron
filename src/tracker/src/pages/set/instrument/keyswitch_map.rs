@@ -36,10 +36,8 @@ fn slots_to_store(slots: &[Keyswitch]) -> Option<Data> {
 impl InstrumentEditor {
     pub(super) fn open_keyswitch_map(&self, app: &mut App) {
         let keyswitches = instrument_keyswitches(app, Some(&self.name));
-        let title = named(
-            messages::MSG_KEYSWITCH_MAP_TITLE,
-            &[(spec::INSTRUMENT, self.label().into())],
-        );
+        let title =
+            named(messages::MSG_KEYSWITCH_MAP_TITLE, &[(spec::INSTRUMENT, self.label().into())]);
         let target = self.target();
         let then = Box::new(move |app: &mut App, slots: Vec<Keyswitch>| {
             target.change(app, |instrument| {

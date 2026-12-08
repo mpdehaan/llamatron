@@ -28,9 +28,5 @@ pub fn rotozoomed(picture: &Picture, angle: f64, zoom: f64) -> Picture {
             cells.push(picture.get(source_row, source_column));
         }
     }
-    Picture {
-        rows,
-        columns,
-        cells,
-    }
+    Picture { rows, columns, cells }
 }

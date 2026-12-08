@@ -52,11 +52,7 @@ pub fn prewarped(share: f64) -> f64 {
         return (PI * share).tan();
     }
     let reflected = share > REFLECTED_FROM;
-    let angle = if reflected {
-        PI * (REFLECTED_ABOUT - share)
-    } else {
-        PI * share
-    };
+    let angle = if reflected { PI * (REFLECTED_ABOUT - share) } else { PI * share };
     let square = angle * angle;
     let [t0, t1, t2] = TAN_TOP;
     let [b0, b1, b2] = TAN_BOTTOM;

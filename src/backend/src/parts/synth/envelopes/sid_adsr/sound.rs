@@ -32,10 +32,7 @@ pub fn sid_adsr(spec: &Value) -> EnvelopePart {
     for (time, level) in sid_fall(SID_TOP, sustain, rate(spec::DECAY, DEFAULT_RATE_STEP)) {
         held.push((rise + time, level));
     }
-    EnvelopePart::SidAdsr {
-        held,
-        release_step: rate(spec::RELEASE, DEFAULT_RATE_STEP),
-    }
+    EnvelopePart::SidAdsr { held, release_step: rate(spec::RELEASE, DEFAULT_RATE_STEP) }
 }
 
 /// The SID chip's fall from a counter level to a floor, as (seconds, level) points, one straight segment for each division
@@ -82,9 +79,7 @@ pub(crate) fn sid_level(
 ) -> f64 {
     let mut counter = along(held, note.age);
     if let Some(released) = note.released {
-        let from = *state
-            .released_from
-            .get_or_insert_with(|| along(held, released).floor());
+        let from = *state.released_from.get_or_insert_with(|| along(held, released).floor());
         if note.age >= released {
             counter = along(&sid_fall(from, 0.0, release_step), note.age - released);
             if counter < 1.0 {

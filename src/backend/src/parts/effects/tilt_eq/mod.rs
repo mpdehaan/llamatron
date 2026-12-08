@@ -24,12 +24,7 @@ const STEPS_A_DECIBEL: i64 = 2;
 /// The Pivot's steps, 1 kHz by default.
 const PIVOT_STEPS: FrequencySteps = FrequencySteps {
     words: &[words::HZ_250, words::HZ_500, words::KHZ_1, words::KHZ_2],
-    shown: &[
-        synths::MSG_250_HZ,
-        synths::MSG_500_HZ,
-        synths::MSG_1_KHZ,
-        synths::MSG_2_KHZ,
-    ],
+    shown: &[synths::MSG_250_HZ, synths::MSG_500_HZ, synths::MSG_1_KHZ, synths::MSG_2_KHZ],
     hertz: &[250.0, 500.0, 1_000.0, 2_000.0],
     start: words::KHZ_1,
 };
@@ -39,10 +34,7 @@ pub static TILT: Setting = Setting {
     ..Setting::new(
         names::TILT,
         texts::MSG_TILT_LABEL,
-        Control::Shelf {
-            most: MOST_DECIBELS,
-            steps_a_decibel: STEPS_A_DECIBEL,
-        },
+        Control::Shelf { most: MOST_DECIBELS, steps_a_decibel: STEPS_A_DECIBEL },
         Preset::Whole(0),
     )
 };
@@ -63,9 +55,6 @@ pub static TILT_EQ: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
-    offers: Offers {
-        sources: &[],
-        destinations: &[spec::BLOCK_TILT, spec::BLOCK_PIVOT],
-    },
+    offers: Offers { sources: &[], destinations: &[spec::BLOCK_TILT, spec::BLOCK_PIVOT] },
     unhooks: &[],
 };

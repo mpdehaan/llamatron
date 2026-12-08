@@ -81,9 +81,7 @@ impl GentleShelf {
         let back = if outer.abs() < FLAT_SHELF {
             0.0
         } else {
-            let root = (inner * inner - QUADRATIC_FOUR * outer * outer)
-                .max(0.0)
-                .sqrt();
+            let root = (inner * inner - QUADRATIC_FOUR * outer * outer).max(0.0).sqrt();
             let first = (-inner + root) / (2.0 * outer);
             if first.abs() <= 1.0 {
                 first

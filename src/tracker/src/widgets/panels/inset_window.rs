@@ -22,10 +22,7 @@ const OUTLINE: &str = "#ffffff";
 pub(crate) fn cut_line(line: &Text, width: usize, pad: bool) -> Text {
     let mut result = line.slice_cells(width);
     if pad && result.cell_len() < width {
-        result.append(
-            &SPACE.to_string().repeat(width - result.cell_len()),
-            Styles::PLAIN,
-        );
+        result.append(&SPACE.to_string().repeat(width - result.cell_len()), Styles::PLAIN);
     }
     result
 }
@@ -34,10 +31,7 @@ pub(crate) fn overlay(line: &Text, start: usize, piece: &Text) -> Text {
     let mut padded = line.clone();
     let end = start + piece.cell_len();
     if padded.cell_len() < end {
-        padded.append(
-            &SPACE.to_string().repeat(end - padded.cell_len()),
-            Styles::PLAIN,
-        );
+        padded.append(&SPACE.to_string().repeat(end - padded.cell_len()), Styles::PLAIN);
     }
     let mut result = padded.slice(0, start);
     result.append_text(piece);
@@ -101,20 +95,14 @@ impl InsetWindow<'_> {
             *line = overlay(line, INSET - 1, &piece);
         }
         let closing_start = INSET + band_width - LABEL_GAP - cell_width(self.closing);
-        lines[bottom] = overlay(
-            &lines[bottom],
-            closing_start,
-            &Text::styled(self.closing, Styles::REVERSE),
-        );
+        lines[bottom] =
+            overlay(&lines[bottom], closing_start, &Text::styled(self.closing, Styles::REVERSE));
         lines
     }
 
     fn contents(&self, inner: Size, held: Vec<Text>) -> Vec<Text> {
         let mut contents = vec![Text::default(); PADDING];
-        contents.push(Text::styled(
-            fit(self.title, inner.width).trim_end(),
-            Styles::REVERSE,
-        ));
+        contents.push(Text::styled(fit(self.title, inner.width).trim_end(), Styles::REVERSE));
         contents.extend(held.into_iter().take(inner.height));
         contents
     }
@@ -150,32 +138,18 @@ mod tests {
 
     #[test]
     fn an_inset_window_keeps_the_screens_size_and_shows_its_title() {
-        let size = Size {
-            width: SMALL_WIDTH,
-            height: SMALL_HEIGHT,
-        };
+        let size = Size { width: SMALL_WIDTH, height: SMALL_HEIGHT };
         let title = "Scene 1, as written";
         let closing = "ESC close";
         let band = (40, 80, 120);
-        let window = InsetWindow {
-            size,
-            title,
-            closing,
-            band,
-        };
+        let window = InsetWindow { size, title, closing, band };
         let held = vec![Text::plain("C4")];
         let drawn = window.drawn_over(Vec::new(), held);
         assert_eq!(drawn.len(), size.height);
         assert!(drawn.iter().all(|line| line.cell_len() <= size.width));
         assert!(drawn.iter().any(|line| line.text().contains(title)));
         assert!(drawn.iter().any(|line| line.text().contains(closing)));
-        let tiny = InsetWindow {
-            size: Size {
-                width: INSET,
-                height: INSET,
-            },
-            ..window
-        };
+        let tiny = InsetWindow { size: Size { width: INSET, height: INSET }, ..window };
         assert!(tiny.own_inner_size().is_none());
     }
 }

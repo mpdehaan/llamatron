@@ -24,16 +24,8 @@ fn one_bar_with_second_note_at(ticks: usize) -> Section {
         number: 1,
         chords: vec![I],
         tune: vec![
-            TuneNote {
-                start: 0,
-                length: ticks,
-                step: STEP,
-            },
-            TuneNote {
-                start: ticks,
-                length: TICKS_IN_A_BAR - ticks,
-                step: STEP + 1,
-            },
+            TuneNote { start: 0, length: ticks, step: STEP },
+            TuneNote { start: ticks, length: TICKS_IN_A_BAR - ticks, step: STEP + 1 },
         ],
         solo: Vec::new(),
         energy: 1,

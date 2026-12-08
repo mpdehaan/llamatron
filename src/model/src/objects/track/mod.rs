@@ -37,11 +37,7 @@ pub struct Track {
 
 impl Track {
     pub fn from_data(data: &Data, names: &dyn Context) -> Result<Track, InvalidValue> {
-        let data = if data.is_null() {
-            Data::Map(Vec::new())
-        } else {
-            data.clone()
-        };
+        let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(
                 errors::ERR_TRACK_EXPECTED_SETTINGS,
@@ -56,10 +52,7 @@ impl Track {
         let data = built_ins_passed_over(&data, TrackSetting::BUILT_IN);
         let settings = Holder::read(TRACK, &data, Some(names), &[])?;
         checked_octave_order(&settings)?;
-        Ok(Track {
-            settings,
-            instrument,
-        })
+        Ok(Track { settings, instrument })
     }
 
     /// A new track of a kind, with no settings of its own but what marks its kind, playing an instrument.
@@ -70,10 +63,7 @@ impl Track {
             TrackKind::Drum => settings.put(TrackSetting::DRUM, Some(Data::Bool(true))),
             TrackKind::Kit => settings.put(TrackSetting::KIT, Some(Data::Bool(true))),
         }
-        Track {
-            settings,
-            instrument,
-        }
+        Track { settings, instrument }
     }
 
     /// The track's instrument, which may play through another track's.
@@ -116,8 +106,7 @@ impl Track {
         if self.is_drum() {
             return defaults::DEFAULT_TRANSPOSE;
         }
-        self.settings
-            .whole_or(TrackSetting::TRANSPOSE, defaults::DEFAULT_TRANSPOSE)
+        self.settings.whole_or(TrackSetting::TRANSPOSE, defaults::DEFAULT_TRANSPOSE)
     }
 
     pub fn default_velocity(&self) -> Option<i64> {
@@ -125,8 +114,7 @@ impl Track {
     }
 
     pub fn accent(&self) -> i64 {
-        self.settings
-            .whole_or(TrackSetting::ACCENT, defaults::DEFAULT_TRACK_ACCENT)
+        self.settings.whole_or(TrackSetting::ACCENT, defaults::DEFAULT_TRACK_ACCENT)
     }
 }
 
@@ -143,9 +131,7 @@ impl Track {
     }
 
     fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        self.settings
-            .put_checked(name, value)
-            .map_err(Refusal::from)
+        self.settings.put_checked(name, value).map_err(Refusal::from)
     }
 
     /// What the track holds an accented step adds; None where the file leaves it out.
@@ -183,10 +169,7 @@ impl Track {
     pub fn set_cc_numbers(&mut self, numbers: Option<Vec<Option<i64>>>) -> Result<(), Refusal> {
         let value = numbers.map(|numbers| {
             Data::List(
-                numbers
-                    .into_iter()
-                    .map(|number| number.map_or(Data::Null, Data::whole))
-                    .collect(),
+                numbers.into_iter().map(|number| number.map_or(Data::Null, Data::whole)).collect(),
             )
         });
         self.put(TrackSetting::CC, value)
@@ -209,10 +192,7 @@ impl Track {
     }
 
     pub fn set_default_velocity(&mut self, velocity: Option<i64>) -> Result<(), Refusal> {
-        self.put(
-            TrackSetting::DEFAULT_VELOCITY,
-            Data::optional_whole(velocity),
-        )
+        self.put(TrackSetting::DEFAULT_VELOCITY, Data::optional_whole(velocity))
     }
 
     /// Whether the track holds that it plays one drum; None where the file leaves it out.
@@ -352,10 +332,7 @@ impl Track {
 
     /// Whether the track's chains name a chain or a generator, by its name.
     pub fn names_in_chains(&self, name: &str) -> bool {
-        self.own_chains()
-            .unwrap_or_default()
-            .iter()
-            .any(|chain| chain == name)
+        self.own_chains().unwrap_or_default().iter().any(|chain| chain == name)
     }
 
     /// The track's loudness as a percentage of its clips'; None where it leaves them as they are.
@@ -423,11 +400,9 @@ impl TrackField {
                 Track::highest_octave,
             ),
             TrackField::Kit => Value::held(Track::own_kit, Track::set_kit),
-            TrackField::LowestOctave => Value::of(
-                Track::own_lowest_octave,
-                Track::set_lowest_octave,
-                Track::lowest_octave,
-            ),
+            TrackField::LowestOctave => {
+                Value::of(Track::own_lowest_octave, Track::set_lowest_octave, Track::lowest_octave)
+            }
             TrackField::Mute => Value::of(Track::own_mute, Track::set_mute, Track::is_muted),
             TrackField::Solo => Value::of(Track::own_solo, Track::set_solo, Track::is_soloed),
             TrackField::Transpose => {
@@ -475,10 +450,8 @@ impl Track {
     /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
     /// its settings alone, whose defaults its children do not change.
     fn names_at_default(&self) -> Vec<&'static str> {
-        let settings_only = Track {
-            settings: self.settings.clone(),
-            instrument: Instrument::off(),
-        };
+        let settings_only =
+            Track { settings: self.settings.clone(), instrument: Instrument::off() };
         EVERY_FIELD
             .iter()
             .filter(|field| field.value().is_at_default(&settings_only))

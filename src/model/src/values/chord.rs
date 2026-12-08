@@ -21,10 +21,7 @@ impl ChordType {
     /// The chord type a member's name names, as Python's ChordType[name] finds it, aliases leading to their member.
     pub fn named(name: &str) -> Option<ChordType> {
         let (_, member, shape) = CHORD_TYPES.iter().find(|(known, _, _)| *known == name)?;
-        Some(ChordType {
-            name: member,
-            shape,
-        })
+        Some(ChordType { name: member, shape })
     }
 
     /// Every chord type, in the order Python lists its members, aliases left out.
@@ -32,10 +29,7 @@ impl ChordType {
         CHORD_TYPES
             .iter()
             .filter(|(name, member, _)| name == member)
-            .map(|(_, member, shape)| ChordType {
-                name: member,
-                shape,
-            })
+            .map(|(_, member, shape)| ChordType { name: member, shape })
             .collect()
     }
 
@@ -83,9 +77,7 @@ impl Chord {
                 (
                     note.midi_number(),
                     note.length().is_none(),
-                    note.length()
-                        .map(|length| length.to_rational())
-                        .unwrap_or_default(),
+                    note.length().map(|length| length.to_rational()).unwrap_or_default(),
                 )
             })
             .collect();

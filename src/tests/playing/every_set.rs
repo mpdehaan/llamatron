@@ -86,10 +86,7 @@ fn every_set_opens_and_plays() {
             .chunks(share)
             .map(|chunk| {
                 scope.spawn(move || {
-                    chunk
-                        .iter()
-                        .filter_map(|path| problem_of(path))
-                        .collect::<Vec<_>>()
+                    chunk.iter().filter_map(|path| problem_of(path)).collect::<Vec<_>>()
                 })
             })
             .collect();

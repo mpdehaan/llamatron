@@ -94,9 +94,7 @@ impl FrameClock {
     /// The seconds since the frame before this one, none for the first and never more than LONGEST_FRAME_SECONDS, taking
     /// now as the last frame's moment: a frame that comes late moves the picture on as one long frame would and no further.
     pub fn seconds_since_last_frame(&mut self, now: f64) -> f64 {
-        let seconds = self
-            .last
-            .map_or(0.0, |last| (now - last).clamp(0.0, LONGEST_FRAME_SECONDS));
+        let seconds = self.last.map_or(0.0, |last| (now - last).clamp(0.0, LONGEST_FRAME_SECONDS));
         self.last = Some(now);
         seconds
     }
@@ -119,22 +117,13 @@ pub trait Mode {
 }
 
 /// The modes built so far, by their names in a set file.
-const BUILT: [&str; 5] = [
-    lava_lamp::OPTION,
-    piano_roll::OPTION,
-    spectrum::OPTION,
-    plasma::OPTION,
-    cycle::OPTION,
-];
+const BUILT: [&str; 5] =
+    [lava_lamp::OPTION, piano_roll::OPTION, spectrum::OPTION, plasma::OPTION, cycle::OPTION];
 
 /// The modes built so far, by their names in a set file, in the order the visualizer key steps through them, the mode of
 /// modes last.
 pub fn ported_modes() -> Vec<&'static str> {
-    file_format::VISUALIZER_NAMES
-        .iter()
-        .copied()
-        .filter(|name| BUILT.contains(name))
-        .collect()
+    file_format::VISUALIZER_NAMES.iter().copied().filter(|name| BUILT.contains(name)).collect()
 }
 
 /// A new mode by its name in a set file, hidden naming the modes the set leaves out, which only the mode of modes heeds;
@@ -173,13 +162,7 @@ mod tests {
                     started: true,
                     drum: false,
                 },
-                FrameNote {
-                    track: drums,
-                    pitch: kick,
-                    velocity: loud,
-                    started: true,
-                    drum: true,
-                },
+                FrameNote { track: drums, pitch: kick, velocity: loud, started: true, drum: true },
             ],
             seconds_per_beat: REFERENCE_SECONDS_PER_BEAT,
             beats: 0.0,
@@ -195,17 +178,11 @@ mod tests {
             let mut mode = made(option, &[]).expect("a built mode is made");
             let mut lines = Vec::new();
             for frame in 0..frames {
-                lines = mode.frame(
-                    Size { width, height },
-                    frame as f64 * frame_seconds,
-                    &two_notes(),
-                );
+                lines =
+                    mode.frame(Size { width, height }, frame as f64 * frame_seconds, &two_notes());
             }
             assert_eq!(lines.len(), height, "{option}");
-            assert!(
-                lines.iter().all(|line| line.cell_len() == width),
-                "{option}"
-            );
+            assert!(lines.iter().all(|line| line.cell_len() == width), "{option}");
         }
     }
 

@@ -15,10 +15,7 @@ use crate::parts::{Control, Layout, Part, Preset, Setting};
 pub static CHIP_VOICE: Setting = Setting::new(
     spec::CHIP_VOICE,
     texts::MSG_CHIP_VOICE,
-    Control::choice(
-        &[spec::PULSE, spec::WAVE, spec::NOISE],
-        &texts::MSG_POCKET_CHIP_VOICE_NAMES,
-    ),
+    Control::choice(&[spec::PULSE, spec::WAVE, spec::NOISE], &texts::MSG_POCKET_CHIP_VOICE_NAMES),
     Preset::Text(spec::PULSE),
 );
 pub static DUTY: Setting = Setting::new(
@@ -39,13 +36,7 @@ pub static WAVE_SHAPE: Setting = Setting::new(
     spec::WAVE_SHAPE,
     texts::MSG_WAVE_SHAPE,
     Control::choice(
-        &[
-            spec::TRIANGLE,
-            spec::SAW,
-            spec::SQUARE,
-            spec::SINE,
-            spec::ORGAN,
-        ],
+        &[spec::TRIANGLE, spec::SAW, spec::SQUARE, spec::SINE, spec::ORGAN],
         &texts::MSG_POCKET_WAVE_SHAPE_NAMES,
     ),
     Preset::Text(spec::TRIANGLE),
@@ -71,10 +62,7 @@ pub static SWEEP_DIRECTION: Setting = Setting::new(
     spec::SWEEP_DIRECTION,
     texts::MSG_SWEEP_DIRECTION,
     Control::choice(
-        &[
-            file_format::ChipDirection::DOWN,
-            file_format::ChipDirection::UP,
-        ],
+        &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP],
         &texts::MSG_POCKET_SWEEP_DIRECTION_NAMES,
     ),
     Preset::Text(file_format::ChipDirection::DOWN),

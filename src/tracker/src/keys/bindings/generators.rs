@@ -136,31 +136,15 @@ pub mod OffsetsEditor {
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::INSERT_STEP;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static PLAY: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        legends::MSG_PLAY_WHAT,
-    );
+    pub static PLAY: Binding =
+        Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, legends::MSG_PLAY_WHAT);
     pub use crate::keys::bindings::Shared::REMOVE_STEP;
-    pub static SILENT: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        legends::MSG_SILENT_WHAT,
-    );
+    pub static SILENT: Binding =
+        Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, legends::MSG_SILENT_WHAT);
     pub use crate::keys::bindings::OneRowEditor::TYPE;
     pub static CLASS: KeyClass = KeyClass {
         name: "OffsetsEditor",
-        keys: &[
-            &BACK,
-            &MOVE,
-            &LESS,
-            &MORE,
-            &TYPE,
-            &SILENT,
-            &PLAY,
-            &INSERT_STEP,
-            &REMOVE_STEP,
-        ],
+        keys: &[&BACK, &MOVE, &LESS, &MORE, &TYPE, &SILENT, &PLAY, &INSERT_STEP, &REMOVE_STEP],
         help_only: &[],
     };
 }
@@ -216,11 +200,8 @@ pub mod StepRowEditor {
 
 pub mod GuitarBarEditor {
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static ACCENT: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        legends::MSG_ACCENT_WHAT,
-    );
+    pub static ACCENT: Binding =
+        Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, legends::MSG_ACCENT_WHAT);
     pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::{

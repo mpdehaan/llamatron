@@ -120,12 +120,7 @@ impl InstrumentEditor {
                     let value = sound.list_item(&part_list, number, setting);
                     let write = Write::ListItem(part, number, setting.key);
                     let label = numbered(setting.label);
-                    let place = ControlContext {
-                        setting,
-                        label: &label,
-                        value: &value,
-                        write,
-                    };
+                    let place = ControlContext { setting, label: &label, value: &value, write };
                     let field = Self::control_field(&place, wiring);
                     field.with_label_override(setting.shown.unwrap_or(setting.label))
                 })
@@ -166,9 +161,9 @@ impl InstrumentEditor {
             .iter()
             .filter_map(|item| match item {
                 LayoutItem::Setting(setting) => Some(*setting),
-                LayoutItem::When(condition, setting) => sound
-                    .part_condition_holds(condition, part)
-                    .then_some(*setting),
+                LayoutItem::When(condition, setting) => {
+                    sound.part_condition_holds(condition, part).then_some(*setting)
+                }
                 LayoutItem::Row(_) => None,
             })
             .flat_map(|setting| Self::part_fields(setting, sound, part, wiring))
@@ -202,10 +197,7 @@ impl InstrumentEditor {
                     growth: Growth::Even,
                     divisor: 1,
                 };
-                wiring.connected(
-                    Write::ListEntry(part, setting.key, place),
-                    gauge(label, &entry),
-                )
+                wiring.connected(Write::ListEntry(part, setting.key, place), gauge(label, &entry))
             })
             .collect()
     }
@@ -222,21 +214,12 @@ impl InstrumentEditor {
         let field = match setting.control {
             Control::Rate { speed } => {
                 let speed = text(&sound.part_value(part, speed));
-                let rate = RateDisplay {
-                    label: &label,
-                    value: &value,
-                    speed: &speed,
-                };
+                let rate = RateDisplay { label: &label, value: &value, speed: &speed };
                 wiring.connected(write, Self::rate_field(&rate))
             }
             Control::Arpeggio => return wiring.connected(write, arpeggio_field(&value)),
             _ => {
-                let place = ControlContext {
-                    setting,
-                    label: &label,
-                    value: &value,
-                    write,
-                };
+                let place = ControlContext { setting, label: &label, value: &value, write };
                 Self::control_field(&place, wiring)
             }
         };
@@ -244,19 +227,12 @@ impl InstrumentEditor {
     }
 
     pub(super) fn rate_field(rate: &RateDisplay<'_>) -> Field {
-        let RateDisplay {
-            label,
-            value,
-            speed,
-        } = *rate;
+        let RateDisplay { label, value, speed } = *rate;
         let percent = value.as_i64().unwrap_or(0);
         let hertz = hertz_text(lfo_speed::hertz(speed, percent as f64));
         let rate_text = named(
             synths::MSG_LFO_RATE_SHOWN,
-            &[
-                (fill::PERCENT, percent.into()),
-                (fill::HERTZ, hertz.as_str().into()),
-            ],
+            &[(fill::PERCENT, percent.into()), (fill::HERTZ, hertz.as_str().into())],
         );
         let most = lfo_speed::MOST_PERCENT as i64;
         let worded = TextGauge {
@@ -326,10 +302,7 @@ impl InstrumentEditor {
                 Write::Sound(spec::GLIDE),
                 strided_gauge(synths::MSG_GLIDE_TIME_LABEL, &glide_time, TIME_STRIDES),
             ),
-            wiring.connected(
-                Write::Sound(spec::GLIDE_SHAPE),
-                Self::glide_shape_field(sound),
-            ),
+            wiring.connected(Write::Sound(spec::GLIDE_SHAPE), Self::glide_shape_field(sound)),
         ]
     }
 

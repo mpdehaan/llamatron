@@ -56,11 +56,7 @@ fn chain_step(kind: &str, name: &str, settings: GeneratorSettings) -> Rendered<C
             &[(fill::KIND, &kind), (fill::NAME, &name)],
         ));
     };
-    Ok(ChainStep {
-        kind,
-        name: name.to_string(),
-        settings,
-    })
+    Ok(ChainStep { kind, name: name.to_string(), settings })
 }
 
 impl<'a> SongRealizer<'a> {
@@ -73,8 +69,7 @@ impl<'a> SongRealizer<'a> {
             return Ok(kept);
         }
         let chain = Rc::new(self.chain_steps(scene, track)?);
-        self.clip_cache
-            .cache_chain(scene.number, track, Rc::clone(&chain));
+        self.clip_cache.cache_chain(scene.number, track, Rc::clone(&chain));
         Ok(chain)
     }
 
@@ -117,10 +112,7 @@ impl<'a> SongRealizer<'a> {
                 };
             }
         }
-        Err(refused(
-            errors::ERR_NO_SUCH_CHAIN_OR_GENERATOR,
-            &[(fill::NAME, &name)],
-        ))
+        Err(refused(errors::ERR_NO_SUCH_CHAIN_OR_GENERATOR, &[(fill::NAME, &name)]))
     }
 
     /// A named generator's settings, or None where it is switched off.
@@ -183,11 +175,7 @@ impl<'a> SongRealizer<'a> {
 
     /// Cache the state a generator of a clip's chains ended in, for the clip that carries it on.
     pub fn cache_end_state(&self, clip: ClipAt<'_, '_>, key: GeneratorKey, state: EndState) {
-        let generator = GeneratorOfClip {
-            scene: clip.scene.number,
-            track: clip.track,
-            key,
-        };
+        let generator = GeneratorOfClip { scene: clip.scene.number, track: clip.track, key };
         self.clip_cache.cache_end_state(generator, state);
     }
 

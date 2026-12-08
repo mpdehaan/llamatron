@@ -39,11 +39,7 @@ struct UnusedName<'a> {
 }
 
 fn ask_unused_name(app: &mut App, prompt: UnusedName<'_>, then: impl Fn(&mut App, &str) + 'static) {
-    let UnusedName {
-        title,
-        value,
-        taken,
-    } = prompt;
+    let UnusedName { title, value, taken } = prompt;
     let mut dialog = PromptDialog::new(title, value);
     dialog.max_length = Some(MAX_NAME_LENGTH as usize);
     let dialog = dialog.then(Box::new(move |app: &mut App, answer: &Answer| {
@@ -94,39 +90,25 @@ impl PatternsPage {
     pub(super) fn add(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
         let group = self.chosen_group(app);
         let made_here = self.new_groups.clone();
-        let then = Box::new(
-            move |app: &mut App, kind: TrackKind, scale_length: Option<i64>| {
-                let taken = app.document.names_of(Section::PATTERNS);
-                let value = app
-                    .document
-                    .new_name(Section::PATTERNS, names::MSG_NEW_PATTERN_WORD);
-                let (group, made_here) = (group.clone(), made_here.clone());
-                let prompt = UnusedName {
-                    title: messages::MSG_NEW_PATTERN_PROMPT,
-                    value: &value,
-                    taken,
-                };
-                ask_unused_name(app, prompt, move |app, text| {
-                    let steps = new_pattern_steps(app);
-                    let blank = BlankPattern {
-                        name: text,
-                        steps,
-                        group: group.as_deref(),
-                        kind,
-                        scale_length,
-                    };
-                    if let Err(problem) = app.document.add_blank_pattern(&blank) {
-                        app.refuse(&problem);
-                        return;
-                    }
-                    made_here
-                        .borrow_mut()
-                        .retain(|made| Some(made) != group.as_ref());
-                    cursor_on_pattern(app, text);
-                    app.show_page(open_pattern(text));
-                });
-            },
-        );
+        let then = Box::new(move |app: &mut App, kind: TrackKind, scale_length: Option<i64>| {
+            let taken = app.document.names_of(Section::PATTERNS);
+            let value = app.document.new_name(Section::PATTERNS, names::MSG_NEW_PATTERN_WORD);
+            let (group, made_here) = (group.clone(), made_here.clone());
+            let prompt =
+                UnusedName { title: messages::MSG_NEW_PATTERN_PROMPT, value: &value, taken };
+            ask_unused_name(app, prompt, move |app, text| {
+                let steps = new_pattern_steps(app);
+                let blank =
+                    BlankPattern { name: text, steps, group: group.as_deref(), kind, scale_length };
+                if let Err(problem) = app.document.add_blank_pattern(&blank) {
+                    app.refuse(&problem);
+                    return;
+                }
+                made_here.borrow_mut().retain(|made| Some(made) != group.as_ref());
+                cursor_on_pattern(app, text);
+                app.show_page(open_pattern(text));
+            });
+        });
         app.show_dialog(Box::new(NewPatternDialog::new(then)));
         None
     }
@@ -183,11 +165,8 @@ impl PatternsPage {
         let groups = self.groups(app);
         let value = new_name(names::MSG_NEW_GROUP_WORD, &groups);
         let made_here = self.new_groups.clone();
-        let prompt = UnusedName {
-            title: messages::MSG_NEW_GROUP_PROMPT,
-            value: &value,
-            taken: groups,
-        };
+        let prompt =
+            UnusedName { title: messages::MSG_NEW_GROUP_PROMPT, value: &value, taken: groups };
         ask_unused_name(app, prompt, move |app, text| {
             made_here.borrow_mut().push(text.to_string());
             choose_tab(app, Keys::CLASS.name, text);
@@ -198,30 +177,17 @@ impl PatternsPage {
 
     pub(super) fn rename_group(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
         let group = self.chosen_group(app)?;
-        let taken: Vec<String> = self
-            .groups(app)
-            .into_iter()
-            .filter(|each| *each != group)
-            .collect();
-        let title = named(
-            messages::MSG_RENAME_GROUP_PROMPT,
-            &[(fill::NAME, group.as_str().into())],
-        );
+        let taken: Vec<String> =
+            self.groups(app).into_iter().filter(|each| *each != group).collect();
+        let title =
+            named(messages::MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, group.as_str().into())]);
         let (old, made_here) = (group.clone(), self.new_groups.clone());
-        let prompt = UnusedName {
-            title: &title,
-            value: &group,
-            taken,
-        };
+        let prompt = UnusedName { title: &title, value: &group, taken };
         ask_unused_name(app, prompt, move |app, text| {
             if text == old {
                 return;
             }
-            for made in made_here
-                .borrow_mut()
-                .iter_mut()
-                .filter(|made| **made == old)
-            {
+            for made in made_here.borrow_mut().iter_mut().filter(|made| **made == old) {
                 *made = text.to_string();
             }
             app.document.rename_pattern_group(&old, text);
@@ -232,10 +198,7 @@ impl PatternsPage {
 
     pub(super) fn ungroup(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
         let group = self.chosen_group(app)?;
-        let title = named(
-            messages::MSG_UNGROUP_TITLE,
-            &[(fill::NAME, group.as_str().into())],
-        );
+        let title = named(messages::MSG_UNGROUP_TITLE, &[(fill::NAME, group.as_str().into())]);
         let lines = vec![messages::MSG_UNGROUP_QUESTION.to_string()];
         let made_here = self.new_groups.clone();
         let dialog = ConfirmDialog::new(&title, lines, OpensOn::Yes, TitleKind::Confirm).then(
@@ -252,17 +215,10 @@ impl PatternsPage {
     pub(super) fn copy_group(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
         let group = self.chosen_group(app)?;
         let groups = self.groups(app);
-        let title = named(
-            messages::MSG_COPY_GROUP_TITLE,
-            &[(fill::NAME, group.as_str().into())],
-        );
+        let title = named(messages::MSG_COPY_GROUP_TITLE, &[(fill::NAME, group.as_str().into())]);
         let value = copy_name(&group, &groups);
         let made_here = self.new_groups.clone();
-        let prompt = UnusedName {
-            title: &title,
-            value: &value,
-            taken: groups,
-        };
+        let prompt = UnusedName { title: &title, value: &value, taken: groups };
         ask_unused_name(app, prompt, move |app, text| {
             let copies = match app.document.copy_pattern_group(&group, text) {
                 Ok(copies) => copies,
@@ -271,10 +227,7 @@ impl PatternsPage {
             if copies.is_empty() {
                 made_here.borrow_mut().push(text.to_string());
             }
-            app.say(&named(
-                messages::MSG_GROUP_COPIED,
-                &[(fill::NAME, text.into())],
-            ));
+            app.say(&named(messages::MSG_GROUP_COPIED, &[(fill::NAME, text.into())]));
             choose_tab(app, Keys::CLASS.name, text);
         });
         None

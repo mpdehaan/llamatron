@@ -64,25 +64,10 @@ const BASS_GROOVE_CELLS: [Cell; 3] = [
     &[(0, 1), (2, 1), (3, 1), (5, 1), (7, 1)],
     &[(0, 2), (2, 1), (5, 1), (6, 1)],
 ];
-const OCTAVE_CELLS: [Cell; 1] = [&[
-    (0, 1),
-    (1, 1),
-    (2, 1),
-    (3, 1),
-    (4, 1),
-    (5, 1),
-    (6, 1),
-    (7, 1),
-]];
+const OCTAVE_CELLS: [Cell; 1] = [&[(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1)]];
 
 /// Each kind's tones after the first hit, which is the root: drawn for each hit.
-const GUITAR_TONES: [Tone; 5] = [
-    Tone::Power,
-    Tone::Root,
-    Tone::Seventh,
-    Tone::Fifth,
-    Tone::Octave,
-];
+const GUITAR_TONES: [Tone; 5] = [Tone::Power, Tone::Root, Tone::Seventh, Tone::Fifth, Tone::Octave];
 const KEYBOARD_TONES: [Tone; 4] = [Tone::Fifth, Tone::Octave, Tone::Third, Tone::Root];
 const BASS_GROOVE_TONES: [Tone; 4] = [Tone::Octave, Tone::Seventh, Tone::Fifth, Tone::Root];
 /// Octave bass alternates the root and its octave.
@@ -120,11 +105,7 @@ pub fn drawn_riff(style: RiffStyle, generator: &mut MersenneTwister) -> Riff {
             at: *at,
             eighths: *eighths,
             tone: tone_at(style.kind, tones, place, generator),
-            touch: if place == 0 {
-                Touch::Accent
-            } else {
-                Touch::Plain
-            },
+            touch: if place == 0 { Touch::Accent } else { Touch::Plain },
         })
         .collect();
     Riff { hits }
@@ -143,9 +124,7 @@ fn tone_at(kind: RiffKind, tones: &[Tone], place: usize, generator: &mut Mersenn
 impl Riff {
     /// Whether the riff strikes at a tick of its bar.
     fn strikes_at(&self, tick: usize) -> bool {
-        self.hits
-            .iter()
-            .any(|hit| hit.at * TICKS_IN_AN_EIGHTH == tick)
+        self.hits.iter().any(|hit| hit.at * TICKS_IN_AN_EIGHTH == tick)
     }
 
     /// A tune with each note that would start on one of the riff's hits moved to the nearest later eighth of the same
@@ -155,19 +134,12 @@ impl Riff {
         let tune_end = tune.iter().map(|note| note.end()).max().unwrap_or(0);
         let mut notes: Vec<TuneNote> = tune
             .iter()
-            .map(|note| TuneNote {
-                start: self.free_start(note.start),
-                ..*note
-            })
+            .map(|note| TuneNote { start: self.free_start(note.start), ..*note })
             .collect();
         notes.sort_by_key(|note| note.start);
         notes.dedup_by_key(|note| note.start);
-        let ends: Vec<usize> = notes
-            .iter()
-            .skip(1)
-            .map(|note| note.start)
-            .chain([tune_end])
-            .collect();
+        let ends: Vec<usize> =
+            notes.iter().skip(1).map(|note| note.start).chain([tune_end]).collect();
         for (note, end) in notes.iter_mut().zip(ends) {
             note.length = note.length.min(end.saturating_sub(note.start)).max(1);
         }

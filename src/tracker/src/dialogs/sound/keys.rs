@@ -56,11 +56,7 @@ impl Keyed for SoundDialog {
 static BROWSING: KeyTable<SoundDialog> = KeyTable {
     class: &SoundKeys::CLASS,
     table: &[
-        KeyEntry {
-            binding: &SoundKeys::CANCEL,
-            when: always,
-            action: |_, app, _| app.go_back(),
-        },
+        KeyEntry { binding: &SoundKeys::CANCEL, when: always, action: |_, app, _| app.go_back() },
         KeyEntry {
             binding: &SoundKeys::MOVE,
             when: always,
@@ -190,21 +186,14 @@ impl SoundDialog {
 
     fn open_flyout(&mut self) {
         let group = self.cursor - self.ungrouped.len();
-        self.flyout_row = self.groups[group]
-            .1
-            .iter()
-            .position(|(_, value)| *value == self.current)
-            .unwrap_or(0);
+        self.flyout_row =
+            self.groups[group].1.iter().position(|(_, value)| *value == self.current).unwrap_or(0);
         self.flyout = Some(group);
     }
 
     fn type_key(&mut self, key: &str) {
         let typed = self.typed.get_or_insert_with(String::new);
-        let character = if key == llamatron_names::keys::SPACE {
-            SPACE
-        } else {
-            key
-        };
+        let character = if key == llamatron_names::keys::SPACE { SPACE } else { key };
         typed.push_str(character);
         self.found_index = 0;
     }
@@ -217,11 +206,7 @@ impl SoundDialog {
     }
 
     fn complete(&mut self) {
-        let labels: Vec<String> = self
-            .found()
-            .into_iter()
-            .map(|(_, _, label)| label)
-            .collect();
+        let labels: Vec<String> = self.found().into_iter().map(|(_, _, label)| label).collect();
         let typed = self.typed.clone().unwrap_or_default();
         self.typed = Some(complete_search(&labels, &typed));
         self.found_index = 0;

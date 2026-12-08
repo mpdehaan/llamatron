@@ -16,10 +16,7 @@ pub fn value_of(data: &Data) -> rmpv::Value {
         Data::Text(text) => rmpv::Value::from(text.as_str()),
         Data::List(items) => rmpv::Value::Array(items.iter().map(value_of).collect()),
         Data::Map(pairs) => rmpv::Value::Map(
-            pairs
-                .iter()
-                .map(|(key, value)| (value_of(key), value_of(value)))
-                .collect(),
+            pairs.iter().map(|(key, value)| (value_of(key), value_of(value))).collect(),
         ),
     }
 }

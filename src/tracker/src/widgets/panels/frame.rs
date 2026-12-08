@@ -21,11 +21,7 @@ impl Edge {
             Edge::Between => (weight, weight),
             Edge::Bottom => (weight, Weight::None),
         };
-        Arms {
-            up,
-            down,
-            ..Arms::default()
-        }
+        Arms { up, down, ..Arms::default() }
     }
 }
 
@@ -45,10 +41,7 @@ impl Frame {
 
     pub fn rule(&self, edge: Edge, cells: &[usize]) -> String {
         let (left, right) = self.corners(edge);
-        let joint = junction(
-            edge.vertical_arms(self.weight)
-                .with(Arms::horizontal(self.weight)),
-        );
+        let joint = junction(edge.vertical_arms(self.weight).with(Arms::horizontal(self.weight)));
         let runs: Vec<String> = cells.iter().map(|width| self.run(*width)).collect();
         format!("{left}{}{right}", runs.join(joint))
     }
@@ -65,14 +58,8 @@ impl Frame {
 
     fn corners(&self, edge: Edge) -> (&'static str, &'static str) {
         let vertical_arms = edge.vertical_arms(self.weight);
-        let left = junction(vertical_arms.with(Arms {
-            right: self.weight,
-            ..Arms::default()
-        }));
-        let right = junction(vertical_arms.with(Arms {
-            left: self.weight,
-            ..Arms::default()
-        }));
+        let left = junction(vertical_arms.with(Arms { right: self.weight, ..Arms::default() }));
+        let right = junction(vertical_arms.with(Arms { left: self.weight, ..Arms::default() }));
         (left, right)
     }
 
@@ -107,12 +94,7 @@ mod tests {
         let inner_width = 3;
         assert_eq!(
             light.edge(Edge::Top, inner_width),
-            format!(
-                "{}{}{}",
-                Box::TOP_LEFT,
-                Box::RULE.repeat(inner_width),
-                Box::TOP_RIGHT
-            )
+            format!("{}{}{}", Box::TOP_LEFT, Box::RULE.repeat(inner_width), Box::TOP_RIGHT)
         );
         let heavy = Frame::new(Weight::Heavy);
         assert_eq!(
@@ -135,30 +117,15 @@ mod tests {
         let (two, one) = (Box::RULE.repeat(cells[0]), Box::RULE.repeat(cells[1]));
         assert_eq!(
             rule(Edge::Top),
-            format!(
-                "{}{two}{}{one}{}",
-                Box::TOP_LEFT,
-                Box::TOP_TEE,
-                Box::TOP_RIGHT
-            )
+            format!("{}{two}{}{one}{}", Box::TOP_LEFT, Box::TOP_TEE, Box::TOP_RIGHT)
         );
         assert_eq!(
             rule(Edge::Between),
-            format!(
-                "{}{two}{}{one}{}",
-                Box::LEFT_TEE,
-                Box::CROSS,
-                Box::RIGHT_TEE
-            )
+            format!("{}{two}{}{one}{}", Box::LEFT_TEE, Box::CROSS, Box::RIGHT_TEE)
         );
         assert_eq!(
             rule(Edge::Bottom),
-            format!(
-                "{}{two}{}{one}{}",
-                Box::BOTTOM_LEFT,
-                Box::BOTTOM_TEE,
-                Box::BOTTOM_RIGHT
-            )
+            format!("{}{two}{}{one}{}", Box::BOTTOM_LEFT, Box::BOTTOM_TEE, Box::BOTTOM_RIGHT)
         );
     }
 }

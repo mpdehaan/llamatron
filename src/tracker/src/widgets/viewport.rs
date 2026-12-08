@@ -98,11 +98,7 @@ mod tests {
     }
 
     fn variable_size_list(visible_size: usize) -> VariableSizeList<'static> {
-        VariableSizeList {
-            item_count: SIZES.len(),
-            visible_size,
-            size_of: &total_size,
-        }
+        VariableSizeList { item_count: SIZES.len(), visible_size, size_of: &total_size }
     }
 
     #[test]
@@ -113,10 +109,7 @@ mod tests {
                 for cursor in 0..SIZES.len() {
                     let first = list.scroll_to_cursor(previous_first, Some(cursor));
                     let visible = list.visible_items(first);
-                    assert!(
-                        visible.contains(&cursor),
-                        "{visible_size} {previous_first} {cursor}"
-                    );
+                    assert!(visible.contains(&cursor), "{visible_size} {previous_first} {cursor}");
                 }
             }
         }
@@ -145,12 +138,7 @@ mod tests {
         let mut lists = Vec::new();
         for previous_first in 0..TEST_LIMIT {
             for cursor in 0..item_count {
-                lists.push(ScrollingList {
-                    item_count,
-                    visible_count,
-                    previous_first,
-                    cursor,
-                });
+                lists.push(ScrollingList { item_count, visible_count, previous_first, cursor });
             }
         }
         lists

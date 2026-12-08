@@ -106,10 +106,7 @@ static FORMS: [Share<Form>; 3] = [
     share(&TWO_PAIRS_OF_SOLOS, 20.0),
 ];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 60.0),
-    share(Arc::OneLongClimb, 40.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::OneLongClimb, 40.0)];
 
 /// The drummer: the hats in a plain shuffle, then the template's both hands, the ride over ghost notes on the snare,
 /// then the kick on one and three with a soft pickup before each under it, then the hats half open with the ghosts (the
@@ -158,20 +155,14 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The guitarist: up on the ands of two and four, then up on every and, then muting on the beat and sounding up on
 /// the and, then short stabs on every and. The retired blues rhythm player's third level: loose.
 static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(OFFBEAT_UPS_HALF),
-        Some(OFFBEAT_UPS),
-        Some(MUTED_UPBEATS),
-        Some(OFFBEAT_STABS),
-    ],
+    bars: [Some(OFFBEAT_UPS_HALF), Some(OFFBEAT_UPS), Some(MUTED_UPBEATS), Some(OFFBEAT_STABS)],
     spread: 12,
     loose_timing: 12,
 };
 
 /// The bass: the root in quarters as written, then a walking line into each next root once the shuffle is strong.
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, None, Some(AccompanimentStyle::WalkingBass), None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, None, Some(AccompanimentStyle::WalkingBass), None] };
 
 static PLAYERS: [PlayerStyle; 3] = [
     PlayerStyle {
@@ -181,12 +172,7 @@ static PLAYERS: [PlayerStyle; 3] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
@@ -230,10 +216,8 @@ static CHORUS_PLANS: [Share<LinePlan>; 1] =
 static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
-static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] = [
-    share(TwelveBarForm::RiffChorus, 60.0),
-    share(TwelveBarForm::SungLines, 40.0),
-];
+static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] =
+    [share(TwelveBarForm::RiffChorus, 60.0), share(TwelveBarForm::SungLines, 40.0)];
 
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
@@ -241,10 +225,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: TEXAS_SHUFFLE,
-    tempo: TempoBand {
-        slowest: 116,
-        fastest: 140,
-    },
+    tempo: TempoBand { slowest: 116, fastest: 140 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

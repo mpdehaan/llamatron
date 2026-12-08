@@ -110,20 +110,14 @@ fn reads_back_as_itself(text: &str) -> bool {
 pub fn text(value: &Data) -> String {
     match value {
         Data::Null => NULL.into(),
-        Data::Bool(flag) => if *flag {
-            yaml_words::TRUE
-        } else {
-            yaml_words::FALSE
-        }
-        .into(),
+        Data::Bool(flag) => if *flag { yaml_words::TRUE } else { yaml_words::FALSE }.into(),
         Data::Whole(whole) => whole.to_string(),
         Data::Float(float) => yaml_float(*float),
         Data::Text(written) if reads_back_as_itself(written) => written.clone(),
         Data::Text(written) => json_text(written),
-        Data::List(items) => format!(
-            "[{}]",
-            items.iter().map(text).collect::<Vec<_>>().join(FLOW_JOIN)
-        ),
+        Data::List(items) => {
+            format!("[{}]", items.iter().map(text).collect::<Vec<_>>().join(FLOW_JOIN))
+        }
         Data::Map(_) => braces(value),
     }
 }
@@ -132,10 +126,8 @@ fn braces(settings: &Data) -> String {
     let Some(pairs) = settings.as_map().filter(|pairs| !pairs.is_empty()) else {
         return EMPTY_MAP.into();
     };
-    let items: Vec<String> = pairs
-        .iter()
-        .map(|(key, value)| format!("{}: {}", text(key), text(value)))
-        .collect();
+    let items: Vec<String> =
+        pairs.iter().map(|(key, value)| format!("{}: {}", text(key), text(value))).collect();
     format!("{{ {} }}", items.join(FLOW_JOIN))
 }
 
@@ -154,10 +146,7 @@ fn notes(written: &str) -> Vec<String> {
         return vec![setting(key, &text(&Data::text(written)))];
     }
     // A block whose first line starts with a space says how far it is indented, which YAML can't work out from that line.
-    let indent = if written
-        .trim_start_matches(characters::NEWLINE)
-        .starts_with(characters::SPACE)
-    {
+    let indent = if written.trim_start_matches(characters::NEWLINE).starts_with(characters::SPACE) {
         "2"
     } else {
         ""
@@ -188,10 +177,7 @@ fn keyed(section: &str, items: &Data) -> Vec<String> {
 }
 
 fn items(section: &str, listed: Option<&Data>) -> Vec<String> {
-    let Some(listed) = listed
-        .and_then(Data::as_list)
-        .filter(|listed| !listed.is_empty())
-    else {
+    let Some(listed) = listed.and_then(Data::as_list).filter(|listed| !listed.is_empty()) else {
         return vec![setting(section, EMPTY_LIST)];
     };
     let mut lines = vec![heading(section)];
@@ -205,10 +191,7 @@ fn patterns(listed: &[Data]) -> Vec<String> {
     let mut lines = vec![heading(Section::PATTERNS)];
     for pattern in listed {
         let name = pattern.get(FileLayout::NAME).cloned().unwrap_or(Data::Null);
-        lines.push(format!(
-            "{INDENT}{LIST_ITEM}{}",
-            setting(FileLayout::NAME, &text(&name))
-        ));
+        lines.push(format!("{INDENT}{LIST_ITEM}{}", setting(FileLayout::NAME, &text(&name))));
         lines.extend(indented(pattern_lines(pattern), ITEM_DEPTH));
     }
     lines
@@ -216,10 +199,7 @@ fn patterns(listed: &[Data]) -> Vec<String> {
 
 /// A pattern's settings and then its rows, one to a line, leaving out the rows it doesn't have.
 fn pattern_lines(pattern: &Data) -> Vec<String> {
-    let steps = pattern
-        .get(PatternSetting::STEPS)
-        .cloned()
-        .unwrap_or(Data::Null);
+    let steps = pattern.get(PatternSetting::STEPS).cloned().unwrap_or(Data::Null);
     // The steps are written as plain text, not as YAML.
     let mut lines = vec![setting(PatternSetting::STEPS, &as_written(&steps))];
     for kind in KIND_SETTINGS {
@@ -293,11 +273,7 @@ fn scene_lines(scene: &Data) -> Vec<String> {
         } else {
             lines.push(format!("{prefix}{}", heading(&key_text)));
             for clip in value.as_list().unwrap_or(&[]) {
-                lines.push(format!(
-                    "{}{LIST_ITEM}{}",
-                    INDENT.repeat(CLIP_DEPTH),
-                    braces(clip)
-                ));
+                lines.push(format!("{}{LIST_ITEM}{}", INDENT.repeat(CLIP_DEPTH), braces(clip)));
             }
         }
     }
@@ -305,17 +281,14 @@ fn scene_lines(scene: &Data) -> Vec<String> {
 }
 
 fn setting_lines(data: &Data, keys: &[&str]) -> Vec<String> {
-    keys.iter()
-        .filter_map(|key| data.get(key).map(|value| setting(key, &text(value))))
-        .collect()
+    keys.iter().filter_map(|key| data.get(key).map(|value| setting(key, &text(value)))).collect()
 }
 
 /// The set's settings, with the notes as a block straight after the title, author and description.
 fn settings_lines(setlist: &Data) -> Vec<String> {
     let mut settings = setting_lines(setlist, SETTINGS_ORDER);
-    if let Some(Data::Text(written)) = setlist
-        .get(SetlistSetting::NOTES)
-        .filter(|value| truthy(Some(value)))
+    if let Some(Data::Text(written)) =
+        setlist.get(SetlistSetting::NOTES).filter(|value| truthy(Some(value)))
     {
         let place = setting_lines(setlist, BEFORE_NOTES).len();
         let block = notes(written);
@@ -335,11 +308,7 @@ fn song_groups(song: &Data) -> Vec<Vec<String>> {
         groups.push(keyed(Section::DRAWS, draws));
     }
     groups.push(items(Section::TRACKS, song.get(Section::TRACKS)));
-    groups.push(scenes(
-        song.get(Section::SCENES)
-            .and_then(Data::as_list)
-            .unwrap_or(&[]),
-    ));
+    groups.push(scenes(song.get(Section::SCENES).and_then(Data::as_list).unwrap_or(&[])));
     groups
 }
 
@@ -353,10 +322,7 @@ fn songs(listed: &[Data]) -> Vec<String> {
             lines.push(String::new());
         }
         let name = song.get(FileLayout::NAME).cloned().unwrap_or(Data::Null);
-        lines.push(format!(
-            "{INDENT}{LIST_ITEM}{}",
-            setting(FileLayout::NAME, &text(&name))
-        ));
+        lines.push(format!("{INDENT}{LIST_ITEM}{}", setting(FileLayout::NAME, &text(&name))));
         for (place, group) in song_groups(song).into_iter().enumerate() {
             if place > 0 {
                 lines.push(String::new());
@@ -369,10 +335,7 @@ fn songs(listed: &[Data]) -> Vec<String> {
 
 fn indented(lines: Vec<String>, depth: usize) -> Vec<String> {
     let indent = INDENT.repeat(depth);
-    lines
-        .into_iter()
-        .map(|line| format!("{indent}{line}"))
-        .collect()
+    lines.into_iter().map(|line| format!("{indent}{line}")).collect()
 }
 
 /// A set's data, already laid out as the file is, as the text of a set file.
@@ -381,10 +344,8 @@ pub fn dump_file_layout(setlist: &Data) -> String {
     if truthy(setlist.get(Section::SCALES)) {
         sections.push(items(Section::SCALES, setlist.get(Section::SCALES)));
     }
-    if let Some(listed) = setlist
-        .get(Section::PATTERNS)
-        .and_then(Data::as_list)
-        .filter(|listed| !listed.is_empty())
+    if let Some(listed) =
+        setlist.get(Section::PATTERNS).and_then(Data::as_list).filter(|listed| !listed.is_empty())
     {
         sections.push(patterns(listed));
     }
@@ -393,16 +354,9 @@ pub fn dump_file_layout(setlist: &Data) -> String {
             sections.push(items(section, setlist.get(section)));
         }
     }
-    sections.push(songs(
-        setlist
-            .get(Section::SONGS)
-            .and_then(Data::as_list)
-            .unwrap_or(&[]),
-    ));
-    let written: Vec<Vec<String>> = sections
-        .into_iter()
-        .filter(|section| !section.is_empty())
-        .collect();
+    sections.push(songs(setlist.get(Section::SONGS).and_then(Data::as_list).unwrap_or(&[])));
+    let written: Vec<Vec<String>> =
+        sections.into_iter().filter(|section| !section.is_empty()).collect();
     joined(&written) + "\n"
 }
 
@@ -413,11 +367,7 @@ fn joined(sections: &[Vec<String>]) -> String {
     };
     let mut written = first.join("\n");
     for section in rest {
-        written.push_str(if written.ends_with(characters::NEWLINE) {
-            "\n"
-        } else {
-            "\n\n"
-        });
+        written.push_str(if written.ends_with(characters::NEWLINE) { "\n" } else { "\n\n" });
         written.push_str(&section.join("\n"));
     }
     written

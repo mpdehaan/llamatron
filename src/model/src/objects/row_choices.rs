@@ -30,18 +30,12 @@ impl Names {
 
 /// One choice of a word, shown by its name.
 pub(crate) fn choice_of(word: &str, names: Names) -> Choice {
-    Choice {
-        value: Plain::Text(word.to_string()),
-        shown: names.shown(word),
-    }
+    Choice { value: Plain::Text(word.to_string()), shown: names.shown(word) }
 }
 
 /// Choices of names shown as they are written.
 pub(crate) fn plain_choices(names: &[String]) -> Vec<Choice> {
-    names
-        .iter()
-        .map(|name| choice_of(name, Names::AsWritten))
-        .collect()
+    names.iter().map(|name| choice_of(name, Names::AsWritten)).collect()
 }
 
 /// The choices of the file's words a setting's description allows, in its order, each shown by its name.
@@ -59,9 +53,9 @@ pub(crate) fn described_choices(described: &Described, names: Names) -> Vec<Choi
 /// The whole numbers a setting's description allows, every whole number where it sets no bound.
 pub(crate) fn described_range<O, C>(described: &Described) -> Allowed<O, C> {
     match described {
-        Described::WholeNumber {
-            lowest, highest, ..
-        } => Allowed::Between(lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX)),
+        Described::WholeNumber { lowest, highest, .. } => {
+            Allowed::Between(lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX))
+        }
         _ => Allowed::Between(i64::MIN, i64::MAX),
     }
 }

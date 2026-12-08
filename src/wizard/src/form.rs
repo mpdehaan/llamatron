@@ -38,9 +38,8 @@ const PRE_CHORUS_BARS: usize = 4;
 pub fn with_pre_choruses(form: &[FormSection]) -> Vec<FormSection> {
     let mut given = Vec::new();
     for (place, each) in form.iter().enumerate() {
-        let after_a_verse = place
-            .checked_sub(1)
-            .is_some_and(|before| form[before].part == Part::Verse);
+        let after_a_verse =
+            place.checked_sub(1).is_some_and(|before| form[before].part == Part::Verse);
         if each.part == Part::Chorus && after_a_verse {
             given.push(section(Part::PreChorus, PRE_CHORUS_BARS));
         }

@@ -22,10 +22,8 @@ pub(crate) fn with_built_in(
     kind: &str,
     settings: Option<&GeneratorSettings>,
 ) -> Option<Data> {
-    let mut kinds: Vec<(Data, Data)> = built_ins
-        .and_then(Data::as_map)
-        .map(<[(Data, Data)]>::to_vec)
-        .unwrap_or_default();
+    let mut kinds: Vec<(Data, Data)> =
+        built_ins.and_then(Data::as_map).map(<[(Data, Data)]>::to_vec).unwrap_or_default();
     let key = Data::text(kind);
     match settings {
         Some(settings) => put(&mut kinds, key, settings.to_data()),

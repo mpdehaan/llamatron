@@ -38,11 +38,7 @@ pub struct Picture {
 impl Picture {
     /// A picture of one color throughout.
     pub fn filled(rows: usize, columns: usize, color: Color) -> Picture {
-        Picture {
-            rows,
-            columns,
-            cells: vec![color; rows * columns],
-        }
+        Picture { rows, columns, cells: vec![color; rows * columns] }
     }
 
     pub fn get(&self, row: usize, column: usize) -> Color {
@@ -75,11 +71,7 @@ impl Picture {
                 cells.push(sum.map(|channel| channel / count));
             }
         }
-        Picture {
-            rows,
-            columns,
-            cells,
-        }
+        Picture { rows, columns, cells }
     }
 
     /// The picture with every channel rounded down to a step of a power of two, so that runs of one color are longer and
@@ -106,10 +98,7 @@ pub fn color_style(color: Color) -> String {
 /// The style that fills a cell with a color, as its background.
 pub fn filled_style(color: Color) -> String {
     let [red, green, blue] = color.map(|channel| channel.clamp(0, CHANNEL_TOP));
-    Style::words_of(&[
-        style_names::ON,
-        &Style::rgb_parts(red.into(), green.into(), blue.into()),
-    ])
+    Style::words_of(&[style_names::ON, &Style::rgb_parts(red.into(), green.into(), blue.into())])
 }
 
 /// Draw a run of pixels of one color at the end of a line, nothing where the line has no run yet.
@@ -168,11 +157,7 @@ pub struct Painted<P: Painter> {
 
 impl<P: Painter> Painted<P> {
     pub fn new(painter: P) -> Painted<P> {
-        Painted {
-            painter,
-            size: None,
-            clock: FrameClock::default(),
-        }
+        Painted { painter, size: None, clock: FrameClock::default() }
     }
 }
 

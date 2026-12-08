@@ -38,40 +38,24 @@ pub static MACHINES: &[Machine] = &[
     Machine {
         name: spec::SNARE,
         model_key: Some(spec::SNARE_MODEL),
-        models: &[
-            model(spec::CLASSIC, spec::SNARE),
-            model(spec::GATED, spec::GATED_SNARE),
-        ],
+        models: &[model(spec::CLASSIC, spec::SNARE), model(spec::GATED, spec::GATED_SNARE)],
     },
     Machine {
         name: spec::CLAP,
         model_key: Some(spec::CLAP_MODEL),
-        models: &[
-            model(spec::LOOSE, spec::CLAP),
-            model(spec::EVEN, spec::EVEN_CLAP),
-        ],
+        models: &[model(spec::LOOSE, spec::CLAP), model(spec::EVEN, spec::EVEN_CLAP)],
     },
     Machine {
         name: spec::RIM,
         model_key: Some(spec::RIM_MODEL),
-        models: &[
-            model(spec::PLAIN, spec::RIM),
-            model(spec::CLIPPED, spec::CLIPPED_RIM),
-        ],
+        models: &[model(spec::PLAIN, spec::RIM), model(spec::CLIPPED, spec::CLIPPED_RIM)],
     },
     Machine {
         name: spec::TOM,
         model_key: Some(spec::TOM_MODEL),
-        models: &[
-            model(spec::SKIN, spec::ACOUSTIC_TOM),
-            model(spec::TRIANGLE, spec::TRIANGLE_TOM),
-        ],
+        models: &[model(spec::SKIN, spec::ACOUSTIC_TOM), model(spec::TRIANGLE, spec::TRIANGLE_TOM)],
     },
-    Machine {
-        name: spec::HATS,
-        model_key: None,
-        models: &[model(spec::HATS, spec::HATS)],
-    },
+    Machine { name: spec::HATS, model_key: None, models: &[model(spec::HATS, spec::HATS)] },
     Machine {
         name: spec::COWBELL,
         model_key: None,

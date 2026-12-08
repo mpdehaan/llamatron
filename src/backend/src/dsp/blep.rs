@@ -123,11 +123,7 @@ fn wide_blamp(place: f64, step: f64, rise: f64) -> f64 {
     if step <= 0.0 || step >= WIDE_STEP {
         return 0.0;
     }
-    let from_corner = if place < HALF_CYCLE {
-        place
-    } else {
-        place - 1.0
-    };
+    let from_corner = if place < HALF_CYCLE { place } else { place - 1.0 };
     rise * step * spline_ramp_residual(from_corner / step)
 }
 
@@ -207,10 +203,7 @@ mod tests {
         let saw_stray = stray_decibels(&played(high, saw), SECOND, high);
         assert!(saw_stray < saw_clean, "saw at 3 kHz: {saw_stray:.1} dB");
         let triangle_stray = stray_decibels(&played(high, triangle), SECOND, high);
-        assert!(
-            triangle_stray < triangle_clean,
-            "triangle at 3 kHz: {triangle_stray:.1} dB"
-        );
+        assert!(triangle_stray < triangle_clean, "triangle at 3 kHz: {triangle_stray:.1} dB");
         let top_stray = stray_decibels(&played(highest, saw), SECOND, highest);
         assert!(top_stray < top_clean, "saw at 13 kHz: {top_stray:.1} dB");
     }

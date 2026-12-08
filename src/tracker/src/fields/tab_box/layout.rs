@@ -110,11 +110,7 @@ impl TabLayout {
     }
 
     fn bands(&self) -> Vec<i64> {
-        let mut bands: Vec<i64> = self
-            .positions
-            .iter()
-            .map(|position| position.band)
-            .collect();
+        let mut bands: Vec<i64> = self.positions.iter().map(|position| position.band).collect();
         bands.sort_unstable();
         bands.dedup();
         bands
@@ -198,10 +194,7 @@ mod tests {
         let first_foot = 2;
         assert_eq!(layout.entry_from_below(), Some(first_foot));
         let second_foot = 4;
-        assert_eq!(
-            layout.closest_field(layout.position(second_foot)),
-            second_foot
-        );
+        assert_eq!(layout.closest_field(layout.position(second_foot)), second_foot);
         assert_eq!(TabLayout::new(Vec::new()).entry_from_below(), None);
     }
 }

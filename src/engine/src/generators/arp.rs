@@ -76,14 +76,11 @@ impl Arp {
         let scale = clip.scale.as_ref();
         let mut positions = self.arpeggiate(&original, &mut random, scale)?;
         if let Some(wanted) = clip.length {
-            let mut total = positions
-                .iter()
-                .fold(Rational::ZERO, |total, position| total + position.place());
+            let mut total =
+                positions.iter().fold(Rational::ZERO, |total, position| total + position.place());
             while !positions.is_empty() && total < wanted {
                 let more = self.arpeggiate(&original, &mut random, scale)?;
-                total = more
-                    .iter()
-                    .fold(total, |total, position| total + position.place());
+                total = more.iter().fold(total, |total, position| total + position.place());
                 positions.extend(more);
             }
             positions = fit_to_length(&positions, wanted);
@@ -91,20 +88,12 @@ impl Arp {
         if self.seed.is_some() {
             *self.end_state.borrow_mut() = Some(random);
         }
-        Ok(Clip {
-            sounds: positions,
-            time_signature: None,
-            looping: true,
-            ..clip.clone()
-        })
+        Ok(Clip { sounds: positions, time_signature: None, looping: true, ..clip.clone() })
     }
 
     /// Where its draws reached, for the same track's next clip in its run to carry on from.
     pub fn end_state(&self) -> Option<GeneratorState> {
-        self.end_state
-            .borrow()
-            .clone()
-            .map(|random| GeneratorState::Random(Box::new(random)))
+        self.end_state.borrow().clone().map(|random| GeneratorState::Random(Box::new(random)))
     }
 
     fn plays_single_notes(&self) -> bool {
@@ -124,10 +113,9 @@ impl Arp {
                     self.arpeggiate(std::slice::from_ref(sound), random, scale)?,
                     *length,
                 )),
-                Sound::Phrase { length, parts } => result.push(Sound::phrase(
-                    self.arpeggiate(parts, random, scale)?,
-                    *length,
-                )),
+                Sound::Phrase { length, parts } => {
+                    result.push(Sound::phrase(self.arpeggiate(parts, random, scale)?, *length));
+                }
                 Sound::Chord { notes, length } => result.extend(self.arpeggiate_chord(
                     &lowest_to_highest(notes),
                     length.unwrap_or(Rational::ZERO),
@@ -177,10 +165,7 @@ impl Arp {
                     };
                     let moved = along_scale(note, offset, scale)
                         .map_err(|problem| RenderError::Refused(problem.0))?;
-                    result.push(Sound::Note(NoteSound {
-                        length: Some(length),
-                        ..moved
-                    }));
+                    result.push(Sound::Note(NoteSound { length: Some(length), ..moved }));
                     index += 1;
                 }
             }
@@ -192,10 +177,9 @@ impl Arp {
     /// The chord's notes going up through the octave range, in the octave jump's order.
     fn climb(&self, notes: &[NoteSound]) -> Rendered<Vec<NoteSound>> {
         let up = |note: &NoteSound, octave: i64| {
-            note.half_step(HALF_STEPS_PER_OCTAVE * octave)
-                .ok_or_else(|| {
-                    RenderError::Refused(errors::ERR_ARPEGGIATED_NOTE_LEAVES_MIDI_RANGE.to_string())
-                })
+            note.half_step(HALF_STEPS_PER_OCTAVE * octave).ok_or_else(|| {
+                RenderError::Refused(errors::ERR_ARPEGGIATED_NOTE_LEAVES_MIDI_RANGE.to_string())
+            })
         };
         let mut climbed = Vec::new();
         if self.after_each_note {

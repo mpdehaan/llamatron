@@ -30,10 +30,7 @@ pub struct Map {
 
 impl Map {
     pub fn regions_only(&self) -> Map {
-        Map {
-            regions: self.regions,
-            ..Map::default()
-        }
+        Map { regions: self.regions, ..Map::default() }
     }
 
     pub fn mark_cursor(&mut self, area: Area) {
@@ -53,18 +50,12 @@ impl Map {
     }
 
     pub fn below(&self, lines: usize) -> Map {
-        let move_down = |area: Area| Area {
-            top: area.top + lines,
-            ..area
-        };
+        let move_down = |area: Area| Area { top: area.top + lines, ..area };
         Map {
             spots: self
                 .spots
                 .iter()
-                .map(|spot| Spot {
-                    id: spot.id,
-                    area: move_down(spot.area),
-                })
+                .map(|spot| Spot { id: spot.id, area: move_down(spot.area) })
                 .collect(),
             cursor: self.cursor.map(move_down),
             place: self.place.clone(),

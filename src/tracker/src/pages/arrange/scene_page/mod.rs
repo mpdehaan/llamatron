@@ -48,11 +48,7 @@ impl ScenePage {
     }
 
     fn tempo_ramps_tab(&self, app: &App, scene: &Scene) -> tab_box::Tab {
-        let ramps = TempoRamps {
-            scene,
-            target: self.target(),
-            played: played_tempo(app, scene),
-        };
+        let ramps = TempoRamps { scene, target: self.target(), played: played_tempo(app, scene) };
         let mut fields = Vec::new();
         for way in RAMP_WAYS {
             fields.extend(ramps.fields(way));
@@ -161,10 +157,7 @@ impl Identity for ScenePage {
     fn crumbs(&self, app: &App) -> Vec<String> {
         vec![
             labels::Crumb::ARRANGE.to_string(),
-            named(
-                labels::MSG_SCENE_CRUMB,
-                &[(fill::NAME, self.scene_name(app).as_str().into())],
-            ),
+            named(labels::MSG_SCENE_CRUMB, &[(fill::NAME, self.scene_name(app).as_str().into())]),
         ]
     }
 
@@ -197,16 +190,10 @@ impl SettingsPage for ScenePage {
             return PageLayout::default();
         };
         let target = self.target();
-        let velocity = VelocityTab {
-            document: &app.document,
-            target: &target,
-            above: None,
-        };
+        let velocity = VelocityTab { document: &app.document, target: &target, above: None };
         let holder = GeneratorHolder::Scene(target);
-        let settings = TabLayout::Columns {
-            label: labels::MSG_SETTINGS_TAB,
-            columns: vec![playing_column()],
-        };
+        let settings =
+            TabLayout::Columns { label: labels::MSG_SETTINGS_TAB, columns: vec![playing_column()] };
         let crumbs = self.crumbs(app);
         let tabs = vec![
             settings,
@@ -243,10 +230,7 @@ fn playing_column() -> ColumnLayout<SceneField> {
         FieldLayout::new(SceneField::Groove),
         FieldLayout::new(SceneField::Tempo),
     ];
-    ColumnLayout {
-        heading: Some(labels::MSG_PLAYING_HEADING),
-        fields,
-    }
+    ColumnLayout { heading: Some(labels::MSG_PLAYING_HEADING), fields }
 }
 
 #[cfg(test)]

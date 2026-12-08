@@ -75,10 +75,7 @@ impl<'a> SongRealizer<'a> {
         let mut one_pass = Rational::ZERO;
         for name in clip_slot.pattern_names() {
             let pattern = self.setlist.pattern(&name).ok_or_else(|| {
-                refused(
-                    errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                    &[(fill::NAME, &name)],
-                )
+                refused(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, &name)])
             })?;
             one_pass = one_pass + self.setlist.pattern_length(pattern);
         }
@@ -127,16 +124,11 @@ impl<'a> SongRealizer<'a> {
                     continue;
                 };
                 if !has_scale && !pattern.is_drum() && pattern.has_note_steps() {
-                    let place = named(
-                        errors::ERR_WHERE_PATTERN,
-                        &[(fill::NAME, name.as_str().into())],
-                    );
+                    let place =
+                        named(errors::ERR_WHERE_PATTERN, &[(fill::NAME, name.as_str().into())]);
                     return Err(refused(
                         errors::ERR_NO_SCALE,
-                        &[
-                            (problem_keys::WHERE, &place),
-                            (problem_keys::SCENE, &scene.number),
-                        ],
+                        &[(problem_keys::WHERE, &place), (problem_keys::SCENE, &scene.number)],
                     ));
                 }
             }
@@ -145,10 +137,7 @@ impl<'a> SongRealizer<'a> {
             let looped = circle.join(MSG_CIRCLE_ARROW);
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
-                &[
-                    (problem_keys::SCENE, &scene.describe()),
-                    (ClipSlotSetting::LOOP, &looped),
-                ],
+                &[(problem_keys::SCENE, &scene.describe()), (ClipSlotSetting::LOOP, &looped)],
             ));
         }
         Ok(())
@@ -180,16 +169,12 @@ impl<'a> SongRealizer<'a> {
                 Ok((seconds_of(length, &tempos), clips))
             });
             estimates.push(match worked_out {
-                Ok((seconds, clips)) => SceneEstimate {
-                    seconds: Some(seconds),
-                    clips,
-                    problem: None,
-                },
-                Err(RenderError::Refused(problem)) => SceneEstimate {
-                    seconds: None,
-                    clips: Vec::new(),
-                    problem: Some(problem),
-                },
+                Ok((seconds, clips)) => {
+                    SceneEstimate { seconds: Some(seconds), clips, problem: None }
+                }
+                Err(RenderError::Refused(problem)) => {
+                    SceneEstimate { seconds: None, clips: Vec::new(), problem: Some(problem) }
+                }
             });
         }
         estimates

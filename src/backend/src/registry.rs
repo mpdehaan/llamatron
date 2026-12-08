@@ -23,10 +23,7 @@ pub struct Named<Value: 'static> {
 
 /// What a registry of choices holds under a name, if any.
 pub fn named<Value: Copy>(choices: &'static [Named<Value>], name: &str) -> Option<Value> {
-    choices
-        .iter()
-        .find(|choice| choice.name == name)
-        .map(|choice| choice.value)
+    choices.iter().find(|choice| choice.name == name).map(|choice| choice.value)
 }
 
 /// What every kind's registry entry answers: the name a spec gives it; its description beside its sound, none for a
@@ -65,10 +62,7 @@ pub fn part<Kind: Registered>(entries: &'static [Kind], name: &str) -> Option<&'
 
 /// Every entry of a registry as a picker offers it, in the registry's order: its name and its name shown.
 pub fn offered<Kind: Registered>(entries: &'static [Kind]) -> Vec<(&'static str, &'static str)> {
-    entries
-        .iter()
-        .map(|entry| (entry.name(), entry.shown_name()))
-        .collect()
+    entries.iter().map(|entry| (entry.name(), entry.shown_name())).collect()
 }
 
 /// Every registry with its kind's folder, for the tests that hold each folder's files to its registry.
@@ -80,10 +74,7 @@ use llamatron_names::spec;
 pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
     vec![(
         spec::DRUMS,
-        crate::drums::REGISTRY
-            .iter()
-            .map(|entry| entry.file)
-            .collect(),
+        crate::drums::REGISTRY.iter().map(|entry| entry.file).collect(),
         crate::drums::HELPERS,
     )]
 }
@@ -95,11 +86,7 @@ fn part_names<Kind: Registered>(entries: &'static [Kind]) -> Vec<&'static str> {
         .iter()
         .filter_map(Registered::part)
         .map(|part| part.name)
-        .filter(|name| {
-            crate::parts::synth::SHARED
-                .iter()
-                .all(|shared| shared.name != *name)
-        })
+        .filter(|name| crate::parts::synth::SHARED.iter().all(|shared| shared.name != *name))
         .collect()
 }
 
@@ -114,10 +101,7 @@ fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
         ("parts/synth/envelopes", part_names(envelopes::REGISTRY)),
         ("parts/synth/amp", part_names(amp::REGISTRY)),
         ("parts/effects", part_names(effects::REGISTRY)),
-        (
-            "parts/synth/modulators",
-            modulators::REGISTRY.iter().map(|part| part.name).collect(),
-        ),
+        ("parts/synth/modulators", modulators::REGISTRY.iter().map(|part| part.name).collect()),
     ]
 }
 
@@ -146,12 +130,9 @@ fn mode_names(setting: &crate::parts::Setting) -> Option<Vec<&'static str>> {
     }
     match setting.control {
         Control::Choice { names, .. } => Some(names.to_vec()),
-        Control::Named { choices, shown } => Some(
-            choices
-                .iter()
-                .filter_map(|choice| lookup(shown, choice).copied())
-                .collect(),
-        ),
+        Control::Named { choices, shown } => {
+            Some(choices.iter().filter_map(|choice| lookup(shown, choice).copied()).collect())
+        }
         _ => None,
     }
 }
@@ -185,19 +166,14 @@ mod tests {
             let mut files: Vec<String> = std::fs::read_dir(source.join(folder))
                 .unwrap_or_else(|problem| panic!("the {folder} folder: {problem}"))
                 .filter_map(|entry| {
-                    entry
-                        .ok()
-                        .map(|entry| entry.file_name().to_string_lossy().to_string())
+                    entry.ok().map(|entry| entry.file_name().to_string_lossy().to_string())
                 })
                 .filter(|name| name.ends_with(".rs") && name != shared)
                 .collect();
             files.sort();
             for file in &files {
                 let known = registered.contains(&file.as_str()) || helpers.contains(&file.as_str());
-                assert!(
-                    known,
-                    "{folder}/{file} is in no registry and is no declared helper"
-                );
+                assert!(known, "{folder}/{file} is in no registry and is no declared helper");
             }
             for file in &registered {
                 assert!(

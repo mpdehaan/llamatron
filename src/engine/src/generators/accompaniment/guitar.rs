@@ -149,17 +149,9 @@ pub struct GuitarPlace {
 impl Guitar {
     /// A guitar from an Accompaniment's settings at a clip's place, or why its settings cannot be played.
     pub fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
-        let GuitarPlace {
-            bar_length,
-            tempo,
-            seed,
-            offset,
-        } = *place;
+        let GuitarPlace { bar_length, tempo, seed, offset } = *place;
         let bar = settings.bar();
-        let cell = match settings
-            .cell()
-            .map_err(|problem| RenderError::Refused(problem.message))?
-        {
+        let cell = match settings.cell().map_err(|problem| RenderError::Refused(problem.message))? {
             TimeLength::Bars(count) => bar_length * Rational::whole(count as i128),
             TimeLength::Length(length) => length,
         };
@@ -202,20 +194,14 @@ impl Guitar {
         if self.strokes {
             sounds = self.struck(&sounds)?;
         }
-        Ok(Clip {
-            sounds,
-            time_signature: None,
-            looping: true,
-            ..clip.clone()
-        })
+        Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
     }
 
     fn shaped_position(&self, sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
         Ok(match sound {
-            Sound::Held { length, sound } => Sound::Held {
-                length: *length,
-                sound: Box::new(self.shaped(sound, scale)?),
-            },
+            Sound::Held { length, sound } => {
+                Sound::Held { length: *length, sound: Box::new(self.shaped(sound, scale)?) }
+            }
             Sound::Note(_) | Sound::Chord { .. } | Sound::Degree { .. } => {
                 self.shaped(sound, scale)?
             }
@@ -225,13 +211,7 @@ impl Guitar {
 
     fn shaped(&self, sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
         let sound = match sound {
-            Sound::Degree {
-                length,
-                number,
-                octave,
-                scale_notes,
-                half_steps,
-            } => match scale {
+            Sound::Degree { length, number, octave, scale_notes, half_steps } => match scale {
                 None => return Ok(sound.clone()),
                 Some(scale) => Sound::Note(
                     crate::sound::scale_sound(
@@ -282,10 +262,7 @@ impl Guitar {
                 }
             }
             SingleNotes::DOUBLE_STOP if note.midi >= FOURTH_BELOW => {
-                return Ok(Sound::chord(vec![
-                    moved(&note, note.midi - FOURTH_BELOW)?,
-                    note,
-                ]))
+                return Ok(Sound::chord(vec![moved(&note, note.midi - FOURTH_BELOW)?, note]))
             }
             _ => {}
         }
@@ -343,10 +320,8 @@ impl Guitar {
         let mut sorted = notes.clone();
         sorted.sort_by_key(|note| note.midi);
         let notes = self.colored(sorted)?;
-        let mut classes: Vec<i64> = notes
-            .iter()
-            .map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE))
-            .collect();
+        let mut classes: Vec<i64> =
+            notes.iter().map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
         classes.sort();
         classes.dedup();
         let root = notes[0].midi.rem_euclid(HALF_STEPS_PER_OCTAVE);
@@ -410,11 +385,7 @@ impl Guitar {
         let moment =
             Rational::new(1, APPROACH_DIVISOR).min((end - start) / Rational::whole(HALVES));
         let lands = start + moment;
-        let from_fret = if self.approach == Approach::FROM_BELOW {
-            -1
-        } else {
-            1
-        };
+        let from_fret = if self.approach == Approach::FROM_BELOW { -1 } else { 1 };
         let strings = crate::positions::notes_of(played);
         if !strings
             .iter()
@@ -441,10 +412,7 @@ impl Guitar {
                     continue;
                 }
                 if let Event::Struck(note) = event {
-                    event = Event::Struck(NoteSound {
-                        length: Some(stops - begins),
-                        ..note
-                    });
+                    event = Event::Struck(NoteSound { length: Some(stops - begins), ..note });
                 }
             }
             events.push((begins, event, stops));
@@ -473,12 +441,7 @@ impl Guitar {
         for (time, cell) in self.cells(start, end) {
             let stroke = self.bar[cell].as_str();
             if stroke != Stroke::NOTHING {
-                struck.push((
-                    time,
-                    stroke,
-                    self.accents[cell],
-                    self.strings_of(stroke, &strings)?,
-                ));
+                struck.push((time, stroke, self.accents[cell], self.strings_of(stroke, &strings)?));
             }
         }
         let any_accent = self.accents.iter().any(|accent| *accent);
@@ -500,20 +463,12 @@ impl Guitar {
                     continue;
                 }
                 let accented = any_accent.then_some(*accent);
-                let share = stroke_share(
-                    stroke,
-                    accented,
-                    self.fade,
-                    string as i64,
-                    chosen.len() as i64,
-                );
+                let share =
+                    stroke_share(stroke, accented, self.fade, string as i64, chosen.len() as i64);
                 events.push((
                     begins,
                     Event::Struck(softened(
-                        NoteSound {
-                            length: Some(stops - begins),
-                            ..*note
-                        },
+                        NoteSound { length: Some(stops - begins), ..*note },
                         share,
                     )),
                     stops,
@@ -642,10 +597,8 @@ impl Guitar {
 }
 
 fn pitches_of(played: &Sound) -> Vec<i64> {
-    let mut pitches: Vec<i64> = crate::positions::notes_of(played)
-        .iter()
-        .map(|note| note.midi)
-        .collect();
+    let mut pitches: Vec<i64> =
+        crate::positions::notes_of(played).iter().map(|note| note.midi).collect();
     pitches.sort();
     pitches
 }
@@ -657,10 +610,7 @@ fn softened(note: NoteSound, share: Rational) -> NoteSound {
     }
     let velocity = note.velocity.unwrap_or(MAX_VELOCITY);
     let softer = (Rational::whole(velocity as i128) * share).round().max(1) as i64;
-    NoteSound {
-        velocity: Some(softer),
-        ..note
-    }
+    NoteSound { velocity: Some(softer), ..note }
 }
 
 /// The share of its velocity a note of a stroke keeps: a mute and an unaccented muted bass quieter, an unaccented stroke
@@ -698,11 +648,8 @@ fn best_voicing(strings: &[i64], position: i64, classes: &[i64], root: i64) -> V
     if let Some(found) = VOICINGS.with(|voicings| voicings.borrow().get(&key).cloned()) {
         return found;
     }
-    let frets: Vec<i64> = if position == 0 {
-        (0..REACH).collect()
-    } else {
-        (position..position + REACH).collect()
-    };
+    let frets: Vec<i64> =
+        if position == 0 { (0..REACH).collect() } else { (position..position + REACH).collect() };
     let choices: Vec<Vec<Option<i64>>> = strings
         .iter()
         .map(|open| {
@@ -723,11 +670,7 @@ fn best_voicing(strings: &[i64], position: i64, classes: &[i64], root: i64) -> V
     for options in &choices {
         ways = ways
             .iter()
-            .flat_map(|way| {
-                options
-                    .iter()
-                    .map(move |option| [way.clone(), vec![*option]].concat())
-            })
+            .flat_map(|way| options.iter().map(move |option| [way.clone(), vec![*option]].concat()))
             .collect();
     }
     let mut best: Option<ScoredHold> = None;
@@ -755,17 +698,11 @@ fn best_voicing(strings: &[i64], position: i64, classes: &[i64], root: i64) -> V
 /// How poor a way of holding a chord is, lower being better, with the way itself last so that two equal ways always choose
 /// the same.
 fn cost(strings: &[i64], held: &[Option<i64>], classes: &[i64], root: i64) -> (i64, Vec<i64>) {
-    let sounding: Vec<usize> = (0..held.len())
-        .filter(|place| held[*place].is_some())
-        .collect();
-    let pitches: Vec<i64> = sounding
-        .iter()
-        .map(|place| strings[*place] + held[*place].unwrap_or(0))
-        .collect();
-    let played: Vec<i64> = pitches
-        .iter()
-        .map(|pitch| pitch.rem_euclid(HALF_STEPS_PER_OCTAVE))
-        .collect();
+    let sounding: Vec<usize> = (0..held.len()).filter(|place| held[*place].is_some()).collect();
+    let pitches: Vec<i64> =
+        sounding.iter().map(|place| strings[*place] + held[*place].unwrap_or(0)).collect();
+    let played: Vec<i64> =
+        pitches.iter().map(|pitch| pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
     let mut total: i64 = classes
         .iter()
         .filter(|class| !played.contains(class))
@@ -777,10 +714,7 @@ fn cost(strings: &[i64], held: &[Option<i64>], classes: &[i64], root: i64) -> (i
     total += INSIDE_MUTE_COST
         * (sounding[sounding.len() - 1] as i64 - sounding[0] as i64 + 1 - sounding.len() as i64);
     total += MUTED_STRING_COST * (held.len() - sounding.len()) as i64;
-    total += sounding
-        .iter()
-        .map(|place| held[*place].unwrap_or(0))
-        .sum::<i64>();
+    total += sounding.iter().map(|place| held[*place].unwrap_or(0)).sum::<i64>();
     (total, held.iter().map(|fret| fret.unwrap_or(-1)).collect())
 }
 
@@ -811,13 +745,9 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
         if *start > time {
             positions.push(Sound::Rest(*start - time));
         }
-        let following = groups
-            .get(place + 1)
-            .map(|(start, _)| *start)
-            .unwrap_or(total);
-        if let Some((Event::PassedOn(sound), end)) = group
-            .iter()
-            .find(|(event, _)| matches!(event, Event::PassedOn(_)))
+        let following = groups.get(place + 1).map(|(start, _)| *start).unwrap_or(total);
+        if let Some((Event::PassedOn(sound), end)) =
+            group.iter().find(|(event, _)| matches!(event, Event::PassedOn(_)))
         {
             let end = (*end).min(following);
             positions.push(sound.with_length(Some(end - *start)));
@@ -831,11 +761,7 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
                 Event::PassedOn(_) => None,
             })
             .collect();
-        let played = if notes.len() > 1 {
-            Sound::chord(notes)
-        } else {
-            Sound::Note(notes[0])
-        };
+        let played = if notes.len() > 1 { Sound::chord(notes) } else { Sound::Note(notes[0]) };
         positions.push(Sound::held(played, following - *start));
         time = following;
     }
@@ -873,10 +799,7 @@ fn chorded(clip: &Clip, chords: &ChordSource) -> Rendered<Clip> {
         }
     }
     let sounds = parts.iter().flat_map(Part::sounds).collect();
-    Ok(Clip {
-        sounds,
-        ..clip.clone()
-    })
+    Ok(Clip { sounds, ..clip.clone() })
 }
 
 /// A part cut where the chord heard changes under it, each piece the chord heard there.
@@ -885,9 +808,7 @@ fn chorded_part(part: &Part, chords: &ChordSource) -> Rendered<Vec<Part>> {
     let mut pieces = Vec::new();
     let mut start = part.start;
     while start < end {
-        let change = chords
-            .chord_after(start)
-            .map_or(end, |(time, _)| time.min(end));
+        let change = chords.chord_after(start).map_or(end, |(time, _)| time.min(end));
         pieces.push(chord_piece(part, chords.chord_at(start), (start, change))?);
         start = change;
     }
@@ -912,25 +833,17 @@ fn chord_piece(
     let pitches: Vec<i64> = if written.len() == 1 {
         chord_pitches(chord, base)
     } else {
-        written
-            .iter()
-            .map(|note| pitch_in_role(note.midi - lowest.midi, chord, base))
-            .collect()
+        written.iter().map(|note| pitch_in_role(note.midi - lowest.midi, chord, base)).collect()
     };
-    let notes = pitches
-        .iter()
-        .map(|pitch| moved(&lowest, *pitch))
-        .collect::<Rendered<Vec<NoteSound>>>()?;
+    let notes =
+        pitches.iter().map(|pitch| moved(&lowest, *pitch)).collect::<Rendered<Vec<NoteSound>>>()?;
     let sound = lasting(&Sound::chord(notes), length);
     Ok(Part::struck(start, length, sound))
 }
 
 /// Every note of a heard chord, upward from its root placed at a pitch.
 fn chord_pitches((root, classes): &HeardChord, base: i64) -> Vec<i64> {
-    classes
-        .iter()
-        .map(|class| base + (class - root).rem_euclid(HALF_STEPS_PER_OCTAVE))
-        .collect()
+    classes.iter().map(|class| base + (class - root).rem_euclid(HALF_STEPS_PER_OCTAVE)).collect()
 }
 
 /// The pitch of a heard chord, its root placed at a pitch, in the role a written note had at some half steps above

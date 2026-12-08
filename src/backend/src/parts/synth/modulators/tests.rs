@@ -16,38 +16,23 @@ const EXACT: f64 = 1e-6;
 /// An LFO's settings that run it at a rate in hertz: a Speed and a Rate across its span.
 fn at_hertz(hertz: f64) -> Vec<(&'static str, Value)> {
     let (speed, percent) = speed::rate_at(hertz);
-    vec![
-        (spec::SPEED, speed.into()),
-        (spec::RATE_PERCENT, percent.into()),
-    ]
+    vec![(spec::SPEED, speed.into()), (spec::RATE_PERCENT, percent.into())]
 }
 
 /// An LFO's settings as a spec, pairs of a key and a value.
 fn settings(pairs: &[(&str, Value)]) -> Value {
-    Value::Map(
-        pairs
-            .iter()
-            .map(|(key, value)| (Value::from(*key), value.clone()))
-            .collect(),
-    )
+    Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect())
 }
 
 fn bank(pairs: &[(&str, Value)]) -> LfoBank {
-    let spec = Value::Map(
-        pairs
-            .iter()
-            .map(|(key, value)| (Value::from(*key), value.clone()))
-            .collect(),
-    );
+    let spec =
+        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
     LfoBank::compiled(&[spec], RATE)
 }
 
 /// The cycles an LFO's values start again in a chunk: each rise through zero.
 fn rises(values: &[f64]) -> usize {
-    values
-        .windows(PAIR)
-        .filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0)
-        .count()
+    values.windows(PAIR).filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0).count()
 }
 
 /// A slot moving an LFO's rate by another LFO doubles it at half the Amount while its source stays at the top: a
@@ -86,14 +71,8 @@ fn an_lfo_moves_another_lfos_rate() {
     let cycles_of_10_hertz_in_half_a_second = 5;
     let still = cycles(Vec::new());
     let doubled = cycles(vec![slot(spec::LFO2, one_octave)]);
-    assert!(
-        (still as i64 - cycles_of_10_hertz_in_half_a_second).abs() <= 1,
-        "{still}"
-    );
-    assert!(
-        (doubled as i64 - (still + still) as i64).abs() <= 1,
-        "{doubled} against {still}"
-    );
+    assert!((still as i64 - cycles_of_10_hertz_in_half_a_second).abs() <= 1, "{still}");
+    assert!((doubled as i64 - (still + still) as i64).abs() <= 1, "{doubled} against {still}");
     assert_eq!(cycles(vec![slot(spec::VELOCITY, one_octave)]), still);
 }
 
@@ -112,11 +91,7 @@ fn smooth_random_glides_where_sample_and_hold_steps() {
             .fold(0.0, f64::max)
     };
     let gliding_step = 0.01;
-    assert!(
-        most_jump(spec::SMOOTH_RANDOM) < gliding_step,
-        "{}",
-        most_jump(spec::SMOOTH_RANDOM)
-    );
+    assert!(most_jump(spec::SMOOTH_RANDOM) < gliding_step, "{}", most_jump(spec::SMOOTH_RANDOM));
     assert!(most_jump(spec::SAMPLE_AND_HOLD) > gliding_step);
 }
 
@@ -133,19 +108,12 @@ fn a_tempo_lfo_follows_the_song_tempo() {
     ]);
     let cycles_in = |lfos: &mut LfoBank| {
         let before = lfos.lfos[0].as_ref().expect("an LFO").cycles;
-        lfos.advance(
-            (RATE * EIGHTH_SECOND) as usize,
-            &[],
-            &[[0.0; WEIGHTED_COUNT]; LFO_COUNT],
-        );
+        lfos.advance((RATE * EIGHTH_SECOND) as usize, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
         lfos.lfos[0].as_ref().expect("an LFO").cycles - before
     };
     let (cycles_a_second_at_120, doubled_tempo) = (2.0, 240.0);
     let at_120 = cycles_in(&mut lfos);
-    assert!(
-        (at_120 - cycles_a_second_at_120 * EIGHTH_SECOND).abs() < EXACT,
-        "{at_120}"
-    );
+    assert!((at_120 - cycles_a_second_at_120 * EIGHTH_SECOND).abs() < EXACT, "{at_120}");
     lfos.set_tempo(doubled_tempo);
     let at_240 = cycles_in(&mut lfos);
     assert!((at_240 - (at_120 + at_120)).abs() < EXACT, "{at_240}");
@@ -167,10 +135,7 @@ fn on_play_starts_from_zero_and_never_goes_on() {
     lfos.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
     let reached = cycles(&lfos, 1);
     lfos.play_started();
-    assert!(
-        cycles(&lfos, 0) > 0.0,
-        "a second start while playing restarts nothing"
-    );
+    assert!(cycles(&lfos, 0) > 0.0, "a second start while playing restarts nothing");
     lfos.play_stopped();
     lfos.play_stopped();
     assert!(!lfos.is_on(), "stopped, it stands still");

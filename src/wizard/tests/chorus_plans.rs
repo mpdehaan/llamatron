@@ -26,10 +26,7 @@ fn line_of(notes: &[TuneNote], line: usize) -> Vec<TuneNote> {
     notes
         .iter()
         .filter(|note| note.start / LINE_TICKS == line)
-        .map(|note| TuneNote {
-            start: note.start % LINE_TICKS,
-            ..*note
-        })
+        .map(|note| TuneNote { start: note.start % LINE_TICKS, ..*note })
         .collect()
 }
 
@@ -56,11 +53,8 @@ fn every_chorus() -> Vec<(LinePlan, Vec<TuneNote>)> {
     let mut choruses = Vec::new();
     for seed in SEEDS {
         for writer in writers(seed) {
-            choruses.extend(
-                plans
-                    .iter()
-                    .map(|plan| (*plan, chorus_by(writer.as_ref(), *plan, seed))),
-            );
+            choruses
+                .extend(plans.iter().map(|plan| (*plan, chorus_by(writer.as_ref(), *plan, seed))));
         }
     }
     choruses
@@ -97,11 +91,7 @@ fn assert_hook_returns(notes: &[TuneNote], plan: LinePlan) {
     let hook = rhythm_of(&line_of(notes, hook_place));
     for (place, planned) in lines.iter().enumerate() {
         if planned.role == Role::FromHook(&[Operation::Exact]) {
-            assert_eq!(
-                rhythm_of(&line_of(notes, place)),
-                hook,
-                "{plan:?}, line {place}"
-            );
+            assert_eq!(rhythm_of(&line_of(notes, place)), hook, "{plan:?}, line {place}");
         }
     }
 }

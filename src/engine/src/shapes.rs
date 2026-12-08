@@ -60,11 +60,7 @@ pub struct PlacedShape {
 impl PlacedShape {
     /// A shape running over a span from the span's start.
     pub fn from_the_start(values: ShapeValues, span: Rational) -> PlacedShape {
-        PlacedShape {
-            values,
-            span,
-            offset: Rational::ZERO,
-        }
+        PlacedShape { values, span, offset: Rational::ZERO }
     }
 
     /// The shape's percentage at a time of the clip.
@@ -147,9 +143,7 @@ pub fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Option<Sha
         start: parts.start.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         end: parts.end.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         over,
-        then: parts
-            .then
-            .unwrap_or(file_format::PartSetting::HOLD.to_string()),
+        then: parts.then.unwrap_or(file_format::PartSetting::HOLD.to_string()),
         accent,
     })
 }
@@ -364,10 +358,7 @@ fn strength(start: Rational, bar: Rational, beat: Rational) -> i64 {
     for (level, unit) in [
         (ON_A_BEAT, beat),
         (ON_AN_EIGHTH, beat / Rational::whole(HALVES)),
-        (
-            ON_A_SIXTEENTH,
-            beat / Rational::whole(QUARTERS_A_WHOLE_NOTE),
-        ),
+        (ON_A_SIXTEENTH, beat / Rational::whole(QUARTERS_A_WHOLE_NOTE)),
     ] {
         if (within / unit).is_whole() {
             return level;
@@ -461,10 +452,7 @@ fn scaled_note(note: &NoteSound, scale: Rational) -> NoteSound {
     let scaled = (Rational::whole(velocity as i128) * scale / Rational::whole(FULL))
         .round()
         .clamp(MIN_VELOCITY as i128, MAX_VELOCITY as i128) as i64;
-    NoteSound {
-        velocity: Some(scaled),
-        ..*note
-    }
+    NoteSound { velocity: Some(scaled), ..*note }
 }
 
 /// A sound with every note's velocity scaled by a percentage, held to the velocities MIDI allows.
@@ -475,16 +463,12 @@ fn with_velocity(sound: &Sound, scale: Rational) -> Sound {
             length: *length,
             notes: notes.iter().map(|note| scaled_note(note, scale)).collect(),
         },
-        Sound::Held { length, sound } => Sound::Held {
-            length: *length,
-            sound: Box::new(with_velocity(sound, scale)),
-        },
+        Sound::Held { length, sound } => {
+            Sound::Held { length: *length, sound: Box::new(with_velocity(sound, scale)) }
+        }
         Sound::Phrase { length, parts } => Sound::Phrase {
             length: *length,
-            parts: parts
-                .iter()
-                .map(|part| with_velocity(part, scale))
-                .collect(),
+            parts: parts.iter().map(|part| with_velocity(part, scale)).collect(),
         },
         other => other.clone(),
     }
@@ -501,20 +485,14 @@ fn with_length(sound: &Sound, share: Rational, room: Rational) -> Vec<Sound> {
         other => other,
     };
     let written = match played {
-        Sound::Chord { notes, .. } => notes
-            .iter()
-            .filter_map(|note| note.length)
-            .max()
-            .unwrap_or(Rational::ZERO),
+        Sound::Chord { notes, .. } => {
+            notes.iter().filter_map(|note| note.length).max().unwrap_or(Rational::ZERO)
+        }
         other => other.place(),
     };
     let place = sound.place();
     let wanted = written * (share / Rational::whole(FULL));
-    let lasting = if room > Rational::ZERO {
-        wanted.min(room)
-    } else {
-        wanted
-    };
+    let lasting = if room > Rational::ZERO { wanted.min(room) } else { wanted };
     if lasting == place {
         return vec![played.lasting(Some(lasting))];
     }

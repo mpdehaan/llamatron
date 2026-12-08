@@ -31,11 +31,7 @@ impl InstrumentEditor {
     pub(super) fn lfos_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
         let mut columns = Vec::new();
         for number in 1..=LFO_COUNT as usize {
-            let slot = Slot {
-                list: spec::LFOS,
-                number,
-                value: Sound::lfo_setting,
-            };
+            let slot = Slot { list: spec::LFOS, number, value: Sound::lfo_setting };
             let mut fields = vec![Self::slot_type_field(sound, wiring, number)];
             let kind = text(&sound.lfo_setting(number, spec::TYPE));
             if let Some(part) = modulators::modulator(&kind) {
@@ -60,8 +56,6 @@ impl InstrumentEditor {
 }
 
 pub(super) fn modulator_types() -> Vec<(&'static str, String)> {
-    let offered = modulators::REGISTRY
-        .iter()
-        .map(|part| (part.name, part.shown_name));
+    let offered = modulators::REGISTRY.iter().map(|part| (part.name, part.shown_name));
     sorted_by_name(offered.collect())
 }

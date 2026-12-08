@@ -85,16 +85,8 @@ mod tests {
     #[test]
     fn a_value_from_above_says_where_it_comes_from() {
         let value = "A Minor";
-        let from_scene = FromAbove {
-            value,
-            above: Above::Scene,
-        }
-        .shown();
-        let from_song = FromAbove {
-            value,
-            above: Above::Song,
-        }
-        .shown();
+        let from_scene = FromAbove { value, above: Above::Scene }.shown();
+        let from_song = FromAbove { value, above: Above::Song }.shown();
         assert!(from_scene.starts_with(value));
         assert!(from_song.starts_with(value));
         assert_ne!(from_scene, from_song);

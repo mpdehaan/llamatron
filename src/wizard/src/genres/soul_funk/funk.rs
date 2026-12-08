@@ -104,11 +104,8 @@ static ONE_THEN_SYNCOPATED: Way = Way {
 
 /// The retired template's "one chord", "two chord vamp" and "three chord"; the one chord moves to the four and the
 /// five for its bridge.
-static VERSE: [Share<ChordLoop>; 3] = [
-    share(&[I, I, I, I], 55.0),
-    share(TWO_CHORD_VAMP, 30.0),
-    share(THREE_CHORD, 15.0),
-];
+static VERSE: [Share<ChordLoop>; 3] =
+    [share(&[I, I, I, I], 55.0), share(TWO_CHORD_VAMP, 30.0), share(THREE_CHORD, 15.0)];
 
 static BRIDGE: [Share<ChordLoop>; 3] = [
     share(&[IV, IV, IV, IV, V, V, V, V], 55.0),
@@ -236,10 +233,7 @@ const DRUMS: DrumStyle = DrumStyle {
             backbeat_beats: &[N, G, N, N, L, N, N, G, N, G, N, N, L, N, N, G],
             cymbal: Drum::ClosedHat,
             cymbal_beats: &[L, S, P, N, L, S, P, S, L, S, P, N, L, S, P, S],
-            others: &[(
-                Drum::OpenHat,
-                &[N, N, N, P, N, N, N, N, N, N, N, P, N, N, N, N],
-            )],
+            others: &[(Drum::OpenHat, &[N, N, N, P, N, N, N, N, N, N, N, P, N, N, N, N])],
         },
     ],
     enters: [1, 3, 6, 8],
@@ -251,12 +245,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up on the
 /// and, then the template's scratching. The retired soul rhythm player's third level: tight.
 static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(ONE_STRUM),
-        Some(SCRATCH_SPARSE),
-        Some(MUTED_UPBEATS),
-        Some(SCRATCH),
-    ],
+    bars: [Some(ONE_STRUM), Some(SCRATCH_SPARSE), Some(MUTED_UPBEATS), Some(SCRATCH)],
     spread: 6,
     loose_timing: 0,
 };
@@ -269,12 +258,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Busy,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 7, 10],
         accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
@@ -301,12 +285,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: HORN_SECTION,
         player_type: PlayerType::LeavesMostOut,
         octave: HORNS_OCTAVE,
-        ways: [
-            None,
-            Some(&HORN_STAB_ON_ONE),
-            Some(&HORN_ANSWER_LATE),
-            Some(&HORN_PUSH_TO_THREE),
-        ],
+        ways: [None, Some(&HORN_STAB_ON_ONE), Some(&HORN_ANSWER_LATE), Some(&HORN_PUSH_TO_THREE)],
         enters: [6, 6, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -346,10 +325,8 @@ static KINDS: [Share<SongKind>; 1] = [share(SongKind::GrooveAndChant, 100.0)];
 static CHORUS_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::Chant, 100.0)];
 
 /// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_PLANS: [Share<LinePlan>; 2] = [
-    share(LinePlan::LineRefrainLineRefrain, 60.0),
-    share(LinePlan::VerseWithRefrain, 40.0),
-];
+static REFRAIN_PLANS: [Share<LinePlan>; 2] =
+    [share(LinePlan::LineRefrainLineRefrain, 60.0), share(LinePlan::VerseWithRefrain, 40.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
@@ -360,10 +337,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseOneLineTurning,
 pub static FUNK_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: FUNK,
-    tempo: TempoBand {
-        slowest: 100,
-        fastest: 116,
-    },
+    tempo: TempoBand { slowest: 100, fastest: 116 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),
@@ -385,10 +359,7 @@ pub static FUNK_PRESETS: Subgenre = Subgenre {
     swing: Swing::Sixteenths(54),
     solo: SoloStyle::Soul,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
-    riff: Some(RiffStyle {
-        job: Job::Bass,
-        kind: RiffKind::BassGroove,
-    }),
+    riff: Some(RiffStyle { job: Job::Bass, kind: RiffKind::BassGroove }),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 6,

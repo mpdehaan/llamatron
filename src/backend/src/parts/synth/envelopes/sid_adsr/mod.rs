@@ -15,19 +15,13 @@ use crate::parts::{Control, Layout, Offers, Part, Preset, Setting};
 pub static ATTACK: Setting = Setting::new(
     spec::ATTACK,
     texts::MSG_ATTACK,
-    Control::SidTime {
-        highest: 15,
-        times: 1,
-    },
+    Control::SidTime { highest: 15, times: 1 },
     Preset::Whole(0),
 );
 pub static DECAY: Setting = Setting::new(
     spec::DECAY,
     texts::MSG_DECAY,
-    Control::SidTime {
-        highest: 15,
-        times: 3,
-    },
+    Control::SidTime { highest: 15, times: 3 },
     Preset::Whole(9),
 );
 pub static SUSTAIN: Setting = Setting::new(
@@ -39,10 +33,7 @@ pub static SUSTAIN: Setting = Setting::new(
 pub static RELEASE: Setting = Setting::new(
     spec::RELEASE,
     texts::MSG_RELEASE,
-    Control::SidTime {
-        highest: 15,
-        times: 3,
-    },
+    Control::SidTime { highest: 15, times: 3 },
     Preset::Whole(9),
 );
 

@@ -80,11 +80,8 @@ impl Setting {
         highest: i64,
         error: &'static str,
     ) -> Setting {
-        let described = Described::WholeNumber {
-            lowest: Some(lowest),
-            highest: Some(highest),
-            error,
-        };
+        let described =
+            Described::WholeNumber { lowest: Some(lowest), highest: Some(highest), error };
         Setting { name, described }
     }
 
@@ -95,33 +92,21 @@ impl Setting {
         choices: &'static [Plain],
         error: &'static str,
     ) -> Setting {
-        let described = Described::Choice {
-            choices,
-            default: None,
-            error,
-        };
+        let described = Described::Choice { choices, default: None, error };
         Setting { name, described }
     }
 
     /// A setting held to a check of its own, which needs nothing of the song.
     pub const fn checked(name: &'static str, check: Check) -> Setting {
-        let described = Described::Checked {
-            check,
-            arguments: &[],
-            needs_song: false,
-            nearest: None,
-        };
+        let described =
+            Described::Checked { check, arguments: &[], needs_song: false, nearest: None };
         Setting { name, described }
     }
 
     /// A setting held to a check of its own that reads the song, such as a name that must be one of its tracks.
     pub const fn checked_in_song(name: &'static str, check: Check) -> Setting {
-        let described = Described::Checked {
-            check,
-            arguments: &[],
-            needs_song: true,
-            nearest: None,
-        };
+        let described =
+            Described::Checked { check, arguments: &[], needs_song: true, nearest: None };
         Setting { name, described }
     }
 }
@@ -188,10 +173,7 @@ pub static CLIP_SLOT: &[Setting] = &[
     Setting::checked(file_format::ClipSlotSetting::NAME, Check::Name),
     Setting::checked_in_song(file_format::ClipSlotSetting::PATTERNS, Check::PatternNames),
     Setting::checked_in_song(file_format::ClipSlotSetting::CHAINS, Check::ChainNames),
-    Setting::flag(
-        file_format::ClipSlotSetting::LOOP,
-        errors::ERR_LOOP_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::ClipSlotSetting::LOOP, errors::ERR_LOOP_NOT_TRUE_OR_FALSE),
     Setting {
         name: file_format::ClipSlotSetting::PATTERN_ORDER,
         described: Described::Choice {
@@ -241,10 +223,7 @@ pub static CLIP_SLOT: &[Setting] = &[
             error: errors::ERR_BAD_MORPH_STYLE,
         },
     },
-    Setting::checked_in_song(
-        file_format::ClipSlotSetting::GRAB_TRACK,
-        Check::GrabTrackName,
-    ),
+    Setting::checked_in_song(file_format::ClipSlotSetting::GRAB_TRACK, Check::GrabTrackName),
     Setting::choice(
         file_format::ClipSlotSetting::FOLLOW_ACTION,
         &[
@@ -309,10 +288,7 @@ pub static CLIP_SLOT: &[Setting] = &[
         limits::MAX_PERCENT,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked(
-        file_format::ClipSlotSetting::DENSITY_OVER,
-        Check::TimeLength,
-    ),
+    Setting::checked(file_format::ClipSlotSetting::DENSITY_OVER, Check::TimeLength),
     Setting::choice(
         file_format::ClipSlotSetting::DENSITY_THEN,
         &[
@@ -334,10 +310,7 @@ pub static CLIP_SLOT: &[Setting] = &[
         limits::MAX_ARTICULATE,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked(
-        file_format::ClipSlotSetting::ARTICULATE_OVER,
-        Check::TimeLength,
-    ),
+    Setting::checked(file_format::ClipSlotSetting::ARTICULATE_OVER, Check::TimeLength),
     Setting::choice(
         file_format::ClipSlotSetting::ARTICULATE_THEN,
         &[
@@ -399,18 +372,12 @@ pub static GROOVE: &[Setting] = &[
     },
     Setting {
         name: file_format::GrooveSetting::CELL_LENGTH,
-        described: Described::TimeLength {
-            most: (1, 1),
-            blank_allowed: false,
-        },
+        described: Described::TimeLength { most: (1, 1), blank_allowed: false },
     },
 ];
 
 pub static INSTRUMENT: &[Setting] = &[
-    Setting::text(
-        file_format::InstrumentSetting::DEVICE,
-        errors::ERR_DEVICE_NOT_TEXT,
-    ),
+    Setting::text(file_format::InstrumentSetting::DEVICE, errors::ERR_DEVICE_NOT_TEXT),
     Setting::whole(
         file_format::InstrumentSetting::CHANNEL,
         midi::MIN_CHANNEL,
@@ -435,14 +402,8 @@ pub static INSTRUMENT: &[Setting] = &[
         limits::SUBMIXERS,
         errors::ERR_BAD_MIXER,
     ),
-    Setting::flag(
-        file_format::InstrumentSetting::GLIDES,
-        errors::ERR_GLIDES_NOT_TRUE_OR_FALSE,
-    ),
-    Setting::checked(
-        file_format::InstrumentSetting::KEYSWITCHES,
-        Check::Keyswitches,
-    ),
+    Setting::flag(file_format::InstrumentSetting::GLIDES, errors::ERR_GLIDES_NOT_TRUE_OR_FALSE),
+    Setting::checked(file_format::InstrumentSetting::KEYSWITCHES, Check::Keyswitches),
     Setting::whole(
         file_format::InstrumentSetting::KEYSWITCH_LEAD,
         limits::MIN_KEYSWITCH_LEAD,
@@ -485,14 +446,8 @@ pub static INSTRUMENT: &[Setting] = &[
         errors::ERR_BAD_LATENCY,
     ),
     Setting::checked(file_format::InstrumentSetting::SOUND, Check::Sound),
-    Setting::checked(
-        file_format::InstrumentSetting::PREVIEW,
-        Check::InstrumentPreview,
-    ),
-    Setting::checked(
-        file_format::InstrumentSetting::PREVIEW_SCALE,
-        Check::InstrumentPreview,
-    ),
+    Setting::checked(file_format::InstrumentSetting::PREVIEW, Check::InstrumentPreview),
+    Setting::checked(file_format::InstrumentSetting::PREVIEW_SCALE, Check::InstrumentPreview),
     Setting::choice(
         file_format::InstrumentSetting::ROLE,
         &[
@@ -511,30 +466,15 @@ pub static NAMED_SCALE: &[Setting] = &[
 pub static PATTERN: &[Setting] = &[
     Setting {
         name: file_format::PatternSetting::STEP_SIZE,
-        described: Described::TimeLength {
-            most: (4, 1),
-            blank_allowed: false,
-        },
+        described: Described::TimeLength { most: (4, 1), blank_allowed: false },
     },
-    Setting::checked(
-        file_format::PatternSetting::TIME_SIGNATURE,
-        Check::TimeSignature,
-    ),
+    Setting::checked(file_format::PatternSetting::TIME_SIGNATURE, Check::TimeSignature),
     Setting {
         name: file_format::PatternSetting::ENTRY_SIZE,
-        described: Described::TimeLength {
-            most: (4, 1),
-            blank_allowed: false,
-        },
+        described: Described::TimeLength { most: (4, 1), blank_allowed: false },
     },
-    Setting::flag(
-        file_format::PatternSetting::DRUM,
-        errors::ERR_DRUM_NOT_TRUE_OR_FALSE,
-    ),
-    Setting::flag(
-        file_format::PatternSetting::KIT,
-        errors::ERR_KIT_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::PatternSetting::DRUM, errors::ERR_DRUM_NOT_TRUE_OR_FALSE),
+    Setting::flag(file_format::PatternSetting::KIT, errors::ERR_KIT_NOT_TRUE_OR_FALSE),
     Setting::choice(
         file_format::PatternSetting::DIRECTION,
         &[
@@ -559,9 +499,7 @@ pub static PATTERN: &[Setting] = &[
 ];
 
 /// The description of a plain text setting, for a key whose own description is not found.
-pub static TEXT_DESCRIBED: Described = Described::Text {
-    error: errors::ERR_NOT_TEXT,
-};
+pub static TEXT_DESCRIBED: Described = Described::Text { error: errors::ERR_NOT_TEXT };
 
 pub static SCENE: &[Setting] = &[
     Setting::checked(file_format::SceneSetting::NAME, Check::SceneName),
@@ -734,10 +672,7 @@ pub static SCENE: &[Setting] = &[
         limits::MAX_ARTICULATE,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked(
-        file_format::SceneSetting::ARTICULATE_OVER,
-        Check::TimeLength,
-    ),
+    Setting::checked(file_format::SceneSetting::ARTICULATE_OVER, Check::TimeLength),
     Setting::choice(
         file_format::SceneSetting::ARTICULATE_THEN,
         &[
@@ -753,17 +688,11 @@ pub static SETLIST: &[Setting] = &[
     Setting::checked(file_format::SetlistSetting::VERSION, Check::Version),
     Setting::text(file_format::SetlistSetting::TITLE, errors::ERR_NOT_TEXT),
     Setting::text(file_format::SetlistSetting::AUTHOR, errors::ERR_NOT_TEXT),
-    Setting::text(
-        file_format::SetlistSetting::DESCRIPTION,
-        errors::ERR_NOT_TEXT,
-    ),
+    Setting::text(file_format::SetlistSetting::DESCRIPTION, errors::ERR_NOT_TEXT),
     Setting::text(file_format::SetlistSetting::NOTES, errors::ERR_NOT_TEXT),
     Setting {
         name: file_format::SetlistSetting::STEP_SIZE,
-        described: Described::TimeLength {
-            most: (4, 1),
-            blank_allowed: false,
-        },
+        described: Described::TimeLength { most: (4, 1), blank_allowed: false },
     },
     Setting::whole(
         file_format::SetlistSetting::DEFAULT_OCTAVE,
@@ -794,37 +723,19 @@ pub static SETLIST: &[Setting] = &[
         ],
         errors::ERR_BAD_DEFAULT_FOLLOW_ACTION,
     ),
-    Setting::flag(
-        file_format::SetlistSetting::REAL_TIME,
-        errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::SetlistSetting::REAL_TIME, errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE),
     Setting::checked(file_format::SetlistSetting::VISUALIZER, Check::Anything),
-    Setting::checked(
-        file_format::SetlistSetting::HIDDEN_VISUALIZERS,
-        Check::Anything,
-    ),
-    Setting::checked(
-        file_format::SetlistSetting::GENERATOR_ORDER,
-        Check::Anything,
-    ),
-    Setting::flag(
-        file_format::SetlistSetting::PROTECTED,
-        errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::checked(file_format::SetlistSetting::HIDDEN_VISUALIZERS, Check::Anything),
+    Setting::checked(file_format::SetlistSetting::GENERATOR_ORDER, Check::Anything),
+    Setting::flag(file_format::SetlistSetting::PROTECTED, errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE),
 ];
 
 pub static SONG: &[Setting] = &[
     Setting::checked(file_format::SongSetting::TEMPO, Check::Number),
-    Setting::checked(
-        file_format::SongSetting::TIME_SIGNATURE,
-        Check::TimeSignature,
-    ),
+    Setting::checked(file_format::SongSetting::TIME_SIGNATURE, Check::TimeSignature),
     Setting {
         name: file_format::SongSetting::ENTRY_SIZE,
-        described: Described::TimeLength {
-            most: (4, 1),
-            blank_allowed: true,
-        },
+        described: Described::TimeLength { most: (4, 1), blank_allowed: true },
     },
     Setting::checked_in_song(file_format::SongSetting::SCALE, Check::SongScaleName),
     Setting::checked_in_song(file_format::SongSetting::GROOVE, Check::SongGrooveName),
@@ -850,22 +761,10 @@ pub static SONG: &[Setting] = &[
 ];
 
 pub static TRACK: &[Setting] = &[
-    Setting::flag(
-        file_format::TrackSetting::DRUM,
-        errors::ERR_TRACK_NOT_TRUE_OR_FALSE,
-    ),
-    Setting::flag(
-        file_format::TrackSetting::KIT,
-        errors::ERR_TRACK_NOT_TRUE_OR_FALSE,
-    ),
-    Setting::flag(
-        file_format::TrackSetting::MUTE,
-        errors::ERR_TRACK_NOT_TRUE_OR_FALSE,
-    ),
-    Setting::flag(
-        file_format::TrackSetting::SOLO,
-        errors::ERR_TRACK_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::TrackSetting::DRUM, errors::ERR_TRACK_NOT_TRUE_OR_FALSE),
+    Setting::flag(file_format::TrackSetting::KIT, errors::ERR_TRACK_NOT_TRUE_OR_FALSE),
+    Setting::flag(file_format::TrackSetting::MUTE, errors::ERR_TRACK_NOT_TRUE_OR_FALSE),
+    Setting::flag(file_format::TrackSetting::SOLO, errors::ERR_TRACK_NOT_TRUE_OR_FALSE),
     Setting::whole(
         file_format::TrackSetting::TRANSPOSE,
         -limits::MAX_TRANSPOSE,
@@ -909,10 +808,7 @@ pub static TRACK: &[Setting] = &[
 ];
 
 pub static ARP_SETTINGS: &[Setting] = &[
-    Setting::flag(
-        file_format::GENERATOR_ENABLED,
-        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::checked(generator_names::STEP, Check::TimeLength),
     Setting::choice(
         generator_names::ORDER,
@@ -933,10 +829,7 @@ pub static ARP_SETTINGS: &[Setting] = &[
     ),
     Setting::choice(
         generator_names::OCTAVE_JUMP,
-        &[
-            Plain::Text(generator_names::AFTER_CHORD),
-            Plain::Text(generator_names::AFTER_EACH_NOTE),
-        ],
+        &[Plain::Text(generator_names::AFTER_CHORD), Plain::Text(generator_names::AFTER_EACH_NOTE)],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting {
@@ -960,10 +853,7 @@ pub static ARP_SETTINGS: &[Setting] = &[
 ];
 
 pub static CHORDS_SETTINGS: &[Setting] = &[
-    Setting::flag(
-        file_format::GENERATOR_ENABLED,
-        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::choice(
         file_format::PartSetting::MODE,
         &[
@@ -1122,14 +1012,8 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::flag(
-        generator_names::NOTE_ON_TOP,
-        errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE,
-    ),
-    Setting::flag(
-        generator_names::VOICE_LEADING,
-        errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(generator_names::NOTE_ON_TOP, errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE),
+    Setting::flag(generator_names::VOICE_LEADING, errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE),
     Setting::whole(
         file_format::TrackSetting::LOWEST_OCTAVE,
         limits::MIN_OCTAVE,
@@ -1142,10 +1026,7 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
         limits::MAX_OCTAVE,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::flag(
-        generator_names::ROOT_IN_BASS,
-        errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(generator_names::ROOT_IN_BASS, errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE),
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
@@ -1158,17 +1039,9 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
 ];
 
 pub static DRIFT_SETTINGS: &[Setting] = &[
-    Setting::flag(
-        file_format::GENERATOR_ENABLED,
-        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::checked(generator_names::EVERY, Check::TimeLength),
-    Setting::whole(
-        generator_names::STEPS_TO_B,
-        1,
-        limits::MAX_DRIFT_STEPS,
-        errors::ERR_BAD_VALUE,
-    ),
+    Setting::whole(generator_names::STEPS_TO_B, 1, limits::MAX_DRIFT_STEPS, errors::ERR_BAD_VALUE),
     Setting::choice(
         file_format::ClipSlotSetting::DIRECTION,
         &[
@@ -1288,10 +1161,7 @@ pub static ACCOMPANIMENT_STYLES: [Plain; 17] = [
 ];
 
 pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
-    Setting::flag(
-        file_format::GENERATOR_ENABLED,
-        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::choice(
         file_format::AccompanimentSetting::MODE,
         &[
@@ -1317,10 +1187,7 @@ pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::flag(
-        file_format::AccompanimentSetting::SHAPE,
-        errors::ERR_SHAPE_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::AccompanimentSetting::SHAPE, errors::ERR_SHAPE_NOT_TRUE_OR_FALSE),
     Setting::choice(
         file_format::AccompanimentSetting::TUNING,
         &[
@@ -1378,10 +1245,7 @@ pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
         errors::ERR_STROKES_NOT_TRUE_OR_FALSE,
     ),
     Setting::checked(file_format::AccompanimentSetting::BAR, Check::GuitarBar),
-    Setting::checked(
-        file_format::AccompanimentSetting::ACCENTS,
-        Check::GuitarAccents,
-    ),
+    Setting::checked(file_format::AccompanimentSetting::ACCENTS, Check::GuitarAccents),
     Setting::checked(file_format::AccompanimentSetting::CELL, Check::TimeLength),
     Setting::flag(
         file_format::AccompanimentSetting::LET_RING,
@@ -1432,10 +1296,7 @@ pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
 ];
 
 pub static HOCKET_SETTINGS: &[Setting] = &[
-    Setting::flag(
-        file_format::GENERATOR_ENABLED,
-        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::text(file_format::MatrixSetting::SOURCE, errors::ERR_NOT_TEXT),
     Setting::choice(
         file_format::GENERATOR_RESTART,
@@ -1449,10 +1310,7 @@ pub static HOCKET_SETTINGS: &[Setting] = &[
 ];
 
 pub static MUSICIAN_SETTINGS: &[Setting] = &[
-    Setting::flag(
-        file_format::GENERATOR_ENABLED,
-        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::choice(
         file_format::TrackSetting::INSTRUMENT,
         &[
@@ -1493,12 +1351,7 @@ pub static MUSICIAN_SETTINGS: &[Setting] = &[
         limits::MAX_LOUDNESS,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::whole(
-        generator_names::LOOSENESS,
-        0,
-        limits::MAX_LOOSENESS,
-        errors::ERR_BAD_VALUE,
-    ),
+    Setting::whole(generator_names::LOOSENESS, 0, limits::MAX_LOOSENESS, errors::ERR_BAD_VALUE),
     Setting::choice(
         generator_names::GIVES_WAY,
         &[
@@ -1541,10 +1394,7 @@ pub static MUSICIAN_SETTINGS: &[Setting] = &[
 ];
 
 pub static PHRASING_SETTINGS: &[Setting] = &[
-    Setting::flag(
-        file_format::GENERATOR_ENABLED,
-        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::choice(
         generator_names::LINE_BARS,
         &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(4)],
@@ -1580,10 +1430,7 @@ pub static PHRASING_SETTINGS: &[Setting] = &[
 ];
 
 pub static SHAPES_SETTINGS: &[Setting] = &[
-    Setting::flag(
-        file_format::GENERATOR_ENABLED,
-        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::whole(
         file_format::SceneSetting::DENSITY_START,
         0,
@@ -1640,10 +1487,7 @@ pub static SHAPES_SETTINGS: &[Setting] = &[
         limits::MAX_ARTICULATE,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked(
-        file_format::SceneSetting::ARTICULATE_OVER,
-        Check::TimeLength,
-    ),
+    Setting::checked(file_format::SceneSetting::ARTICULATE_OVER, Check::TimeLength),
     Setting::choice(
         file_format::SceneSetting::ARTICULATE_THEN,
         &[
@@ -1671,10 +1515,7 @@ pub static SHAPES_SETTINGS: &[Setting] = &[
 ];
 
 pub static TIMING_SETTINGS: &[Setting] = &[
-    Setting::flag(
-        file_format::GENERATOR_ENABLED,
-        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
-    ),
+    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::checked(generator_names::RUSH_STEPS, Check::StepRow),
     Setting::checked(generator_names::RUSH_STEP, Check::TimeLength),
     Setting::whole(

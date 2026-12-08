@@ -52,20 +52,13 @@ impl StatementQuestion {
         let choices = self.choices.as_deref().unwrap_or_default();
         choices
             .iter()
-            .map(|choice| {
-                choice
-                    .as_ref()
-                    .map_or(marks::MSG_NONE_SHOWN.to_string(), data_text)
-            })
+            .map(|choice| choice.as_ref().map_or(marks::MSG_NONE_SHOWN.to_string(), data_text))
             .collect()
     }
 
     pub fn current_place(&self) -> usize {
         let choices = self.choices.as_deref().unwrap_or_default();
-        choices
-            .iter()
-            .position(|choice| *choice == self.current)
-            .unwrap_or(0)
+        choices.iter().position(|choice| *choice == self.current).unwrap_or(0)
     }
 
     pub fn current_text(&self) -> String {
@@ -82,9 +75,9 @@ impl StatementChange {
                 Some(new_statement(register.as_str().unwrap_or_default()))
             }
             (_, None, _) => return RowEdit::default(),
-            (file_format::StatementPart::OPERATOR, Some(statement), Some(operator)) => Some(
-                with_operator(&statement, operator.as_str().unwrap_or_default()),
-            ),
+            (file_format::StatementPart::OPERATOR, Some(statement), Some(operator)) => {
+                Some(with_operator(&statement, operator.as_str().unwrap_or_default()))
+            }
             (_, Some(statement), None) => Some(statement),
             (part, Some(statement), Some(value)) => {
                 let operator = statement
@@ -103,10 +96,7 @@ impl StatementChange {
                 Some(with_part(&statement, part, value))
             }
         };
-        RowEdit {
-            statement: Some((kind, stored)),
-            ..RowEdit::default()
-        }
+        RowEdit { statement: Some((kind, stored)), ..RowEdit::default() }
     }
 }
 
@@ -126,10 +116,7 @@ impl<'a> Rows<'a> {
         };
         let statement = self.whole_statement(kind, step);
         let part = STATEMENT_PART_NAMES[place];
-        let current = statement
-            .as_ref()
-            .and_then(|statement| statement.get(part))
-            .cloned();
+        let current = statement.as_ref().and_then(|statement| statement.get(part)).cloned();
         if let Some(choices) = part_choices(part) {
             let Some(at) = choices.iter().position(|choice| *choice == current) else {
                 return RowEdit::default();
@@ -182,10 +169,7 @@ impl<'a> Rows<'a> {
         if statement.is_none() && part != file_format::StatementPart::REGISTER {
             return RowEdit::default();
         }
-        let current = statement
-            .as_ref()
-            .and_then(|statement| statement.get(part))
-            .cloned();
+        let current = statement.as_ref().and_then(|statement| statement.get(part)).cloned();
         let label = row_label(place.row).to_string();
         let choices = part_choices(part);
         let title = if choices.is_some() {
@@ -202,11 +186,7 @@ impl<'a> Rows<'a> {
         };
         RowEdit::question(RowQuestion::Statement(StatementQuestion {
             title,
-            change: StatementChange {
-                kind,
-                part,
-                statement,
-            },
+            change: StatementChange { kind, part, statement },
             choices,
             current,
         }))

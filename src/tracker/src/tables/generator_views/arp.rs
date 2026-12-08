@@ -18,10 +18,7 @@ pub static ARP: GeneratorView = GeneratorView {
     columns: &[ColumnView {
         heading: Some(arp::MSG_NOTES_HEADING),
         settings: &[
-            SettingView::Time(TimeView {
-                setting: GeneratorField::ArpStep,
-                first: None,
-            }),
+            SettingView::Time(TimeView { setting: GeneratorField::ArpStep, first: None }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::ArpOrder,
                 default: Plain::Text(file_format::ChipDirection::UP),
@@ -36,9 +33,7 @@ pub static ARP: GeneratorView = GeneratorView {
                 setting: GeneratorField::OctaveJump,
                 default: Plain::Text(generator_names::AFTER_CHORD),
             }),
-            SettingView::Offsets(OffsetsView {
-                label: arp::MSG_OFFSETS_LABEL,
-            }),
+            SettingView::Offsets(OffsetsView { label: arp::MSG_OFFSETS_LABEL }),
             SettingView::Restart(RestartView),
         ],
         modes: &[],

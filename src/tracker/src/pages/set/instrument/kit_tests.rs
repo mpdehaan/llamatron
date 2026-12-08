@@ -45,14 +45,8 @@ fn kit() -> Tracker {
 fn snare_setting(tracker: &Tracker, key: &str) -> Option<Data> {
     let song = tracker.app.document.song();
     let data = song.track(DRUMS)?.own_instrument().to_data();
-    let oscillators = data
-        .get(InstrumentSetting::SOUND)?
-        .get(spec::OSCILLATORS)?
-        .clone();
-    let voice = oscillators
-        .get(spec::KIT_VOICES)?
-        .as_list()?
-        .get(SNARE_VOICE)?;
+    let oscillators = data.get(InstrumentSetting::SOUND)?.get(spec::OSCILLATORS)?.clone();
+    let voice = oscillators.get(spec::KIT_VOICES)?.as_list()?.get(SNARE_VOICE)?;
     voice.get(key).cloned()
 }
 
@@ -147,12 +141,7 @@ fn a_kit_pattern_is_loaded_over_the_preview_pattern() {
 fn only_patterns_of_the_instruments_kind_are_loaded_over_its_preview() {
     let mut tracker = Scenario::DRUMS_FIRST.on_arrange();
     let kick = DrumMachine::KICK;
-    let page = track_page(
-        &tracker.app,
-        kick,
-        TrackSide::Instrument,
-        SideCursor::InSide,
-    );
+    let page = track_page(&tracker.app, kick, TrackSide::Instrument, SideCursor::InSide);
     tracker.app.show_page(page);
     tracker.process_requests();
     press(&mut tracker, &Keys::PREVIEW_PATTERN);

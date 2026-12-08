@@ -67,23 +67,14 @@ const LEAD_OCTAVE: i64 = 5;
 const VOICES_OCTAVE: i64 = 4;
 const BASS_OCTAVE: i64 = 2;
 
-static VERSE: [Share<ChordLoop>; 3] = [
-    share(DOO_WOP_VERSE, 50.0),
-    share(THREE_CHORD_VERSE, 25.0),
-    share(CIRCLE_VERSE, 25.0),
-];
+static VERSE: [Share<ChordLoop>; 3] =
+    [share(DOO_WOP_VERSE, 50.0), share(THREE_CHORD_VERSE, 25.0), share(CIRCLE_VERSE, 25.0)];
 
-static CHORUS: [Share<ChordLoop>; 3] = [
-    share(DOO_WOP_CHORUS, 50.0),
-    share(THREE_CHORD_CHORUS, 25.0),
-    share(CIRCLE_CHORUS, 25.0),
-];
+static CHORUS: [Share<ChordLoop>; 3] =
+    [share(DOO_WOP_CHORUS, 50.0), share(THREE_CHORD_CHORUS, 25.0), share(CIRCLE_CHORUS, 25.0)];
 
-static BRIDGE: [Share<ChordLoop>; 3] = [
-    share(DOO_WOP_BRIDGE, 50.0),
-    share(THREE_CHORD_BRIDGE, 25.0),
-    share(CIRCLE_BRIDGE, 25.0),
-];
+static BRIDGE: [Share<ChordLoop>; 3] =
+    [share(DOO_WOP_BRIDGE, 50.0), share(THREE_CHORD_BRIDGE, 25.0), share(CIRCLE_BRIDGE, 25.0)];
 
 static HARMONY: [Share<ScaleHarmony>; 1] = [share(
     ScaleHarmony {
@@ -134,16 +125,10 @@ static SHORT: [FormSection; 7] = [
     section(Part::Ending, 2),
 ];
 
-static FORMS: [Share<Form>; 3] = [
-    share(&TWO_VERSES_FIRST_AND_A_BREAK, 50.0),
-    share(&WITH_A_BRIDGE, 30.0),
-    share(&SHORT, 20.0),
-];
+static FORMS: [Share<Form>; 3] =
+    [share(&TWO_VERSES_FIRST_AND_A_BREAK, 50.0), share(&WITH_A_BRIDGE, 30.0), share(&SHORT, 20.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 55.0),
-    share(Arc::OneLongClimb, 45.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 55.0), share(Arc::OneLongClimb, 45.0)];
 
 /// The drummer: the template's baion, the snare on four alone and the hats in quarters, then the hats in eighths,
 /// then the tambourine on every eighth, then the snare on two and four as well, a huge backbeat.
@@ -194,12 +179,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The strummed guitar: half-note strums, then downstrokes on the beat, then the template's strum, then down and up
 /// on every eighth. The retired sixties rhythm player's second level.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(HALF_STRUMS),
-        Some(QUARTER_DOWNS),
-        Some(FOLK_STRUM),
-        Some(DOWN_UP_EIGHTHS),
-    ],
+    bars: [Some(HALF_STRUMS), Some(QUARTER_DOWNS), Some(FOLK_STRUM), Some(DOWN_UP_EIGHTHS)],
     spread: 12,
     loose_timing: 6,
 };
@@ -223,12 +203,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR),
     },
@@ -239,12 +214,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: BACKING_PIANO,
         player_type: PlayerType::Busy,
         octave: PIANO_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&HIGH_TRIAD_EIGHTHS),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&HIGH_TRIAD_EIGHTHS)],
         enters: [1, 5, 7, 9],
         accompaniment: Accompaniment::KeysBand(&PIANO_FIGURES),
     },
@@ -282,12 +252,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_QUARTERS),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
         enters: [5, 5, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -310,10 +275,8 @@ static PLAYERS: [PlayerStyle; 6] = [
 ];
 
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Share<SongKind>; 2] = [
-    share(SongKind::ContrastingVerseAndChorus, 60.0),
-    share(SongKind::VerseWithRefrain, 40.0),
-];
+static KINDS: [Share<SongKind>; 2] =
+    [share(SongKind::ContrastingVerseAndChorus, 60.0), share(SongKind::VerseWithRefrain, 40.0)];
 
 /// The plans of the style's choruses, with shares (judgment, from the subgenre research).
 static CHORUS_PLANS: [Share<LinePlan>; 3] = [
@@ -334,10 +297,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static BIG_STUDIO_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: BIG_STUDIO,
-    tempo: TempoBand {
-        slowest: 104,
-        fastest: 120,
-    },
+    tempo: TempoBand { slowest: 104, fastest: 120 },
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

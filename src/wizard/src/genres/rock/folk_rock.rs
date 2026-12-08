@@ -60,16 +60,11 @@ static MAJOR_VERSE: [Share<ChordLoop>; 4] = [
     share(&[I, VI, IV, V], 15.0),
 ];
 
-static MAJOR_PRE_CHORUS: [Share<ChordLoop>; 2] = [
-    share(&[IV, IV, V, V], 60.0),
-    share(&[FLAT_VII, FLAT_VII, IV, IV], 40.0),
-];
+static MAJOR_PRE_CHORUS: [Share<ChordLoop>; 2] =
+    [share(&[IV, IV, V, V], 60.0), share(&[FLAT_VII, FLAT_VII, IV, IV], 40.0)];
 
-static MAJOR_CHORUS: [Share<ChordLoop>; 3] = [
-    share(&[IV, I, V, I], 40.0),
-    share(&[IV, FLAT_VII, I, I], 35.0),
-    share(&[IV, V, I, VI], 25.0),
-];
+static MAJOR_CHORUS: [Share<ChordLoop>; 3] =
+    [share(&[IV, I, V, I], 40.0), share(&[IV, FLAT_VII, I, I], 35.0), share(&[IV, V, I, VI], 25.0)];
 
 static MAJOR_BRIDGE: [Share<ChordLoop>; 2] = [
     share(&[FLAT_VII, IV, FLAT_VII, V], 50.0),
@@ -144,16 +139,10 @@ static WITH_A_BRIDGE: [FormSection; 8] = [
     section(Part::Ending, 2),
 ];
 
-static FORMS: [Share<Form>; 3] = [
-    share(&WITH_A_SOLO, 40.0),
-    share(&VERSE_AND_CHORUS, 35.0),
-    share(&WITH_A_BRIDGE, 25.0),
-];
+static FORMS: [Share<Form>; 3] =
+    [share(&WITH_A_SOLO, 40.0), share(&VERSE_AND_CHORUS, 35.0), share(&WITH_A_BRIDGE, 25.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 60.0),
-    share(Arc::OneLongClimb, 40.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::OneLongClimb, 40.0)];
 
 /// The light drummer: the kick and a side stick alone, then the snare and the hats in eighths, then the tambourine,
 /// then the ride.
@@ -201,20 +190,14 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The clean guitar: the strings picked a beat apart, then picked up and down the chord, then the template's strum,
 /// then down and up on every eighth.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(PICKED_HALVES),
-        Some(ARPEGGIO_UP_DOWN),
-        Some(FOLK_STRUM),
-        Some(DOWN_UP_EIGHTHS),
-    ],
+    bars: [Some(PICKED_HALVES), Some(ARPEGGIO_UP_DOWN), Some(FOLK_STRUM), Some(DOWN_UP_EIGHTHS)],
     spread: 14,
     loose_timing: 6,
 };
 
 /// The bass: the two-feel, root and fifth with a pickup into each next root, once the song moves (catalog 29).
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, Some(AccompanimentStyle::TwoFeel), None, None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, Some(AccompanimentStyle::TwoFeel), None, None] };
 
 static PLAYERS: [PlayerStyle; 4] = [
     PlayerStyle {
@@ -224,12 +207,7 @@ static PLAYERS: [PlayerStyle; 4] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR),
     },
@@ -251,12 +229,7 @@ static PLAYERS: [PlayerStyle; 4] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&TRIAD_HELD),
-            Some(&HIGH_TRIAD_HELD),
-            Some(&VOICES_ANSWER),
-        ],
+        ways: [None, Some(&TRIAD_HELD), Some(&HIGH_TRIAD_HELD), Some(&VOICES_ANSWER)],
         enters: [4, 5, 6, 8],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -299,18 +272,13 @@ static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 
 static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
 
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_PLANS: [Share<LinePlan>; 2] = [
-    share(LinePlan::VerseTwoPairs, 60.0),
-    share(LinePlan::VerseLineAndAnswer, 40.0),
-];
+static VERSE_PLANS: [Share<LinePlan>; 2] =
+    [share(LinePlan::VerseTwoPairs, 60.0), share(LinePlan::VerseLineAndAnswer, 40.0)];
 
 pub static FOLK_ROCK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: FOLK_ROCK,
-    tempo: TempoBand {
-        slowest: 108,
-        fastest: 132,
-    },
+    tempo: TempoBand { slowest: 108, fastest: 132 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

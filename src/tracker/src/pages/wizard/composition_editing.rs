@@ -57,11 +57,8 @@ fn node_name(node: TuneNode) -> String {
 /// Edit Notes on a node whose tune is heard in the sections of a part.
 pub(super) fn edit_notes_button(state: &SharedState, node: TuneNode, part: Part) -> Field {
     let pressed = state.clone();
-    Field::bracketed_button(
-        labels::MSG_WIZARD_EDIT_NOTES_BUTTON,
-        legends::MSG_EDIT_NOTES_WHAT,
-    )
-    .on_press(move |app| edit_notes(app, &pressed, node, part))
+    Field::bracketed_button(labels::MSG_WIZARD_EDIT_NOTES_BUTTON, legends::MSG_EDIT_NOTES_WHAT)
+        .on_press(move |app| edit_notes(app, &pressed, node, part))
 }
 
 /// Opens the pattern editor on the tune of the first section of a part, in a draft of the set with the song the wizard
@@ -86,22 +83,14 @@ fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: Part) {
             return;
         }
     };
-    state.borrow_mut().set_editing(Some(Editing {
-        node,
-        pattern: pattern.clone(),
-        before,
-    }));
+    state.borrow_mut().set_editing(Some(Editing { node, pattern: pattern.clone(), before }));
     app.open_draft(document);
     app.show_page(open_pattern(&pattern));
 }
 
 /// The scene of the first section of a part, the made song holding a scene a section.
 fn scene_of(chart: &Chart, part: Part) -> usize {
-    chart
-        .sections
-        .iter()
-        .position(|section| section.part == part)
-        .unwrap_or(0)
+    chart.sections.iter().position(|section| section.part == part).unwrap_or(0)
 }
 
 /// The draft, the name of the tune's pattern in a scene of its song, and the tune's notes as written.
@@ -114,21 +103,13 @@ fn tune_in_draft(
     document.select_song(song);
     let pattern =
         tune_pattern_of(&document, scene).ok_or_else(|| errors::ERR_WIZARD_NO_TUNE.to_string())?;
-    let before = document
-        .setlist()
-        .pattern(&pattern)
-        .map(tune_of_pattern)
-        .unwrap_or_default();
+    let before = document.setlist().pattern(&pattern).map(tune_of_pattern).unwrap_or_default();
     Ok((document, pattern, before))
 }
 
 /// The name of the tune's pattern in a scene of a document's song, where the scene plays one.
 fn tune_pattern_of(document: &Document, scene: usize) -> Option<String> {
-    let clip = document
-        .song()
-        .scenes()
-        .get(scene)?
-        .clip_slot(MSG_WIZARD_TUNE_TRACK)?;
+    let clip = document.song().scenes().get(scene)?.clip_slot(MSG_WIZARD_TUNE_TRACK)?;
     Some(clip.first_pattern_name()).filter(|name| !name.is_empty())
 }
 
@@ -141,69 +122,44 @@ pub(super) fn returned_from_editing(app: &mut App, state: &SharedState) {
     let Some(draft) = app.close_draft() else {
         return;
     };
-    let read = draft
-        .setlist()
-        .pattern(&editing.pattern)
-        .map(tune_of_pattern)
-        .unwrap_or_default();
+    let read = draft.setlist().pattern(&editing.pattern).map(tune_of_pattern).unwrap_or_default();
     let what = node_name(editing.node);
     if read == editing.before {
-        let said = named(
-            messages::MSG_WIZARD_NOTES_UNCHANGED,
-            &[(fill::WHAT, what.as_str().into())],
-        );
+        let said =
+            named(messages::MSG_WIZARD_NOTES_UNCHANGED, &[(fill::WHAT, what.as_str().into())]);
         app.say(&said);
         return;
     }
     let chart = state.borrow_mut().chart(ChartOf::Chosen);
     let kept = kept_notes(&chart, editing.node, &read);
     let node = editing.node;
-    state
-        .borrow_mut()
-        .change_composition(|composition| composition.set_by_hand(node, Some(kept)));
-    let said = named(
-        messages::MSG_WIZARD_NOTES_KEPT,
-        &[(fill::WHAT, what.as_str().into())],
-    );
+    state.borrow_mut().change_composition(|composition| composition.set_by_hand(node, Some(kept)));
+    let said = named(messages::MSG_WIZARD_NOTES_KEPT, &[(fill::WHAT, what.as_str().into())]);
     app.say(&said);
 }
 
 /// The notes a node keeps from its section's tune as read back, put back in the steps the tunes are written in: the
 /// main idea its hook's line, the chorus and the verse their first eight bars, the pre-chorus its last four bars.
 fn kept_notes(chart: &Chart, node: TuneNode, read: &[TuneNote]) -> Vec<TuneNote> {
-    let unplaced: Vec<TuneNote> = read
-        .iter()
-        .map(|note| TuneNote {
-            step: note.step - chart.placed_by,
-            ..*note
-        })
-        .collect();
+    let unplaced: Vec<TuneNote> =
+        read.iter().map(|note| TuneNote { step: note.step - chart.placed_by, ..*note }).collect();
     let (from, bars) = match node {
         TuneNode::MainIdea => {
-            let line = chart
-                .chorus
-                .as_ref()
-                .map_or(0, |tune| tune.plan.hook_line());
+            let line = chart.chorus.as_ref().map_or(0, |tune| tune.plan.hook_line());
             (line * LINE_TICKS, LINE_TICKS / TICKS_IN_A_BAR)
         }
         TuneNode::Chorus | TuneNode::Verse => (0, CHORUS_TUNE_BARS),
         TuneNode::PreChorus => {
             let end = unplaced.iter().map(|note| note.end()).max().unwrap_or(0);
             let section_bars = end.div_ceil(TICKS_IN_A_BAR);
-            (
-                section_bars.saturating_sub(PRE_CHORUS_BARS) * TICKS_IN_A_BAR,
-                PRE_CHORUS_BARS,
-            )
+            (section_bars.saturating_sub(PRE_CHORUS_BARS) * TICKS_IN_A_BAR, PRE_CHORUS_BARS)
         }
     };
     let until = from + bars * TICKS_IN_A_BAR;
     unplaced
         .iter()
         .filter(|note| note.start >= from && note.start < until)
-        .map(|note| TuneNote {
-            start: note.start - from,
-            ..*note
-        })
+        .map(|note| TuneNote { start: note.start - from, ..*note })
         .collect()
 }
 
@@ -215,27 +171,17 @@ pub(super) fn change_rewriting(
     node: TuneNode,
     change: CompositionChange,
 ) {
-    let by_hand = state
-        .borrow()
-        .choices()
-        .composition()
-        .by_hand(node)
-        .is_some();
+    let by_hand = state.borrow().choices().composition().by_hand(node).is_some();
     if !by_hand {
-        state
-            .borrow_mut()
-            .change_composition(|composition| change(composition));
+        state.borrow_mut().change_composition(|composition| change(composition));
         return;
     }
     let what = node_name(node);
-    let question = named(
-        messages::MSG_WIZARD_REWRITE_QUESTION,
-        &[(fill::WHAT, what.as_str().into())],
-    );
+    let question =
+        named(messages::MSG_WIZARD_REWRITE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let answered = state.clone();
-    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::No, TitleKind::Confirm).then(
-        Box::new(move |_: &mut App, _: &Answer| rewrite(&answered, node, &change)),
-    );
+    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::No, TitleKind::Confirm)
+        .then(Box::new(move |_: &mut App, _: &Answer| rewrite(&answered, node, &change)));
     app.show_dialog(Box::new(confirm));
 }
 

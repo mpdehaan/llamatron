@@ -79,9 +79,7 @@ impl ClipSlot {
         // One pattern, as a file names it, is read as a list of one.
         if let Some(pattern) = data.get(ClipSlotSetting::PATTERN).cloned() {
             if data.get(ClipSlotSetting::PATTERNS).is_some() {
-                return Err(InvalidValue::new(
-                    errors::ERR_PATTERN_AND_PATTERNS.to_string(),
-                ));
+                return Err(InvalidValue::new(errors::ERR_PATTERN_AND_PATTERNS.to_string()));
             }
             data = Data::Map(
                 data.as_map()
@@ -101,11 +99,7 @@ impl ClipSlot {
             );
         }
         let settings = Holder::read(CLIP_SLOT, &data, Some(names), &[])?;
-        if settings
-            .get(ClipSlotSetting::GRAB_TRACK)
-            .and_then(Data::as_str)
-            == Some(track)
-        {
+        if settings.get(ClipSlotSetting::GRAB_TRACK).and_then(Data::as_str) == Some(track) {
             return Err(InvalidValue::new(errors::ERR_GRABS_ITSELF.to_string()));
         }
         if settings.get(ClipSlotSetting::PATTERNS).is_none() {
@@ -183,15 +177,10 @@ impl ClipSlot {
     /// The built-in generators the clip plays through on its track, in the order their tabs run, each its kind and
     /// its settings: of each kind the clip's own where it is switched on, otherwise the track's where that is.
     pub fn built_ins_played(&self, track: &Track) -> Vec<(&'static str, GeneratorSettings)> {
-        let mut kinds: Vec<_> = GENERATOR_REGISTRY
-            .iter()
-            .filter(|entry| entry.built_in_place.is_some())
-            .collect();
+        let mut kinds: Vec<_> =
+            GENERATOR_REGISTRY.iter().filter(|entry| entry.built_in_place.is_some()).collect();
         kinds.sort_by_key(|entry| entry.built_in_place);
-        kinds
-            .into_iter()
-            .filter_map(|entry| self.built_in_played(track, entry.name))
-            .collect()
+        kinds.into_iter().filter_map(|entry| self.built_in_played(track, entry.name)).collect()
     }
 
     /// The clip's own built-in generator of a kind where it is switched on, otherwise its track's where that is.
@@ -200,14 +189,9 @@ impl ClipSlot {
         track: &Track,
         kind: &'static str,
     ) -> Option<(&'static str, GeneratorSettings)> {
-        let own = self
-            .built_in(kind)
-            .filter(GeneratorSettings::is_switched_on);
-        let played = own.or_else(|| {
-            track
-                .built_in(kind)
-                .filter(GeneratorSettings::is_switched_on)
-        })?;
+        let own = self.built_in(kind).filter(GeneratorSettings::is_switched_on);
+        let played =
+            own.or_else(|| track.built_in(kind).filter(GeneratorSettings::is_switched_on))?;
         Some((kind, played))
     }
 
@@ -234,23 +218,19 @@ impl ClipSlot {
     }
 
     pub fn loops(&self) -> bool {
-        self.stored_value(ClipSlotSetting::LOOP)
-            .is_some_and(Data::is_truthy)
+        self.stored_value(ClipSlotSetting::LOOP).is_some_and(Data::is_truthy)
     }
 
     pub fn repeat(&self) -> i64 {
-        self.settings
-            .whole_or(ClipSlotSetting::REPEAT, defaults::DEFAULT_REPEAT)
+        self.settings.whole_or(ClipSlotSetting::REPEAT, defaults::DEFAULT_REPEAT)
     }
 
     pub fn direction(&self) -> Option<String> {
-        self.stored_value(ClipSlotSetting::DIRECTION)
-            .and_then(Data::as_text)
+        self.stored_value(ClipSlotSetting::DIRECTION).and_then(Data::as_text)
     }
 
     pub fn scale_name(&self) -> Option<String> {
-        self.stored_value(ClipSlotSetting::SCALE)
-            .and_then(Data::as_text)
+        self.stored_value(ClipSlotSetting::SCALE).and_then(Data::as_text)
     }
 
     pub fn pattern_order(&self) -> Option<String> {
@@ -262,9 +242,7 @@ impl ClipSlot {
 
 /// A length as the file holds it: a whole count of bars as a number, any other length as written.
 fn length_data(length: &str) -> Data {
-    length
-        .parse::<i64>()
-        .map_or_else(|_| Data::text(length), Data::whole)
+    length.parse::<i64>().map_or_else(|_| Data::text(length), Data::whole)
 }
 
 impl ClipSlot {
@@ -292,9 +270,7 @@ impl ClipSlot {
     }
 
     fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        self.settings
-            .put_checked(name, value)
-            .map_err(Refusal::from)
+        self.settings.put_checked(name, value).map_err(Refusal::from)
     }
 
     /// A change to the clip's settings, given back where the clip's morph would no longer hold together.
@@ -387,10 +363,8 @@ impl ClipSlot {
     /// The morph's target and direction go together: setting a target keeps the clip's direction, or takes the
     /// default, and taking it out takes the direction out too; refused where the clip repeats too few times.
     pub fn set_morph_to(&mut self, pattern: Option<String>) -> Result<(), Refusal> {
-        let direction = pattern.as_ref().map(|_| {
-            self.morph_style()
-                .unwrap_or(DEFAULT_MORPH_STYLE.to_string())
-        });
+        let direction =
+            pattern.as_ref().map(|_| self.morph_style().unwrap_or(DEFAULT_MORPH_STYLE.to_string()));
         self.put_morphing(|clip| {
             clip.put(ClipSlotSetting::MORPH_TO, Data::optional_text(pattern))?;
             clip.put(ClipSlotSetting::MORPH_STYLE, Data::optional_text(direction))
@@ -436,19 +410,16 @@ impl ClipSlot {
 
     /// Stops grabbing from a track that goes.
     pub(crate) fn forget_grab(&mut self, track: &str) {
-        self.settings
-            .forget_name(ClipSlotSetting::GRAB_TRACK, track);
+        self.settings.forget_name(ClipSlotSetting::GRAB_TRACK, track);
     }
 
     /// Follows a rename through the clip: its patterns and the one it morphs into, the track it grabs, its scale, its
     /// chains, and, for a track renamed, its built-in generators.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
         if rename.is_in(Section::PATTERNS) {
-            for name in [
-                ClipSlotSetting::PATTERN,
-                ClipSlotSetting::PATTERNS,
-                ClipSlotSetting::MORPH_TO,
-            ] {
+            for name in
+                [ClipSlotSetting::PATTERN, ClipSlotSetting::PATTERNS, ClipSlotSetting::MORPH_TO]
+            {
                 self.settings.follow_rename(name, rename);
             }
         }
@@ -459,8 +430,7 @@ impl ClipSlot {
             self.settings.follow_rename(ClipSlotSetting::CHAINS, rename);
         }
         if rename.is_in(Section::TRACKS) {
-            self.settings
-                .follow_rename(ClipSlotSetting::GRAB_TRACK, rename);
+            self.settings.follow_rename(ClipSlotSetting::GRAB_TRACK, rename);
             if let Some(built_ins) = self.settings.value_mut(ClipSlotSetting::BUILT_IN) {
                 rename.follow_in_built_ins(built_ins);
             }
@@ -484,10 +454,7 @@ impl ClipSlot {
     }
 
     pub fn names_in_chains(&self, name: &str) -> bool {
-        self.own_chains()
-            .unwrap_or_default()
-            .iter()
-            .any(|chain| chain == name)
+        self.own_chains().unwrap_or_default().iter().any(|chain| chain == name)
     }
 
     /// The settings of the generator of a kind built into the clip; None where the clip builds in none.
@@ -596,10 +563,7 @@ impl ClipSlot {
     }
 
     pub fn set_articulate_start(&mut self, value: Option<Rational>) -> Result<(), Refusal> {
-        self.put(
-            ClipSlotSetting::ARTICULATE_START,
-            Data::optional_exact(value),
-        )
+        self.put(ClipSlotSetting::ARTICULATE_START, Data::optional_exact(value))
     }
 
     pub fn articulate_end(&self) -> Option<Rational> {
@@ -611,8 +575,7 @@ impl ClipSlot {
     }
 
     pub fn density_then(&self) -> Option<String> {
-        self.text(ClipSlotSetting::DENSITY_THEN)
-            .filter(|then| !then.is_empty())
+        self.text(ClipSlotSetting::DENSITY_THEN).filter(|then| !then.is_empty())
     }
 
     pub fn set_density_then(&mut self, value: Option<String>) -> Result<(), Refusal> {
@@ -620,8 +583,7 @@ impl ClipSlot {
     }
 
     pub fn articulate_then(&self) -> Option<String> {
-        self.text(ClipSlotSetting::ARTICULATE_THEN)
-            .filter(|then| !then.is_empty())
+        self.text(ClipSlotSetting::ARTICULATE_THEN).filter(|then| !then.is_empty())
     }
 
     pub fn set_articulate_then(&mut self, value: Option<String>) -> Result<(), Refusal> {
@@ -630,8 +592,7 @@ impl ClipSlot {
 
     /// How long the clip's density shape takes to go from start to end; None where it takes the whole clip.
     pub fn density_over(&self) -> Option<TimeLength> {
-        self.stored_value(ClipSlotSetting::DENSITY_OVER)
-            .and_then(|over| time_length(over).ok())
+        self.stored_value(ClipSlotSetting::DENSITY_OVER).and_then(|over| time_length(over).ok())
     }
 
     /// How long the clip's density shape takes, as the file writes it: bars or a length; None where blank.
@@ -642,16 +603,12 @@ impl ClipSlot {
     }
 
     pub fn set_density_over(&mut self, over: Option<String>) -> Result<(), Refusal> {
-        self.put(
-            ClipSlotSetting::DENSITY_OVER,
-            over.map(|over| length_data(&over)),
-        )
+        self.put(ClipSlotSetting::DENSITY_OVER, over.map(|over| length_data(&over)))
     }
 
     /// How long the clip's articulate shape takes to go from start to end; None where it takes the whole clip.
     pub fn articulate_over(&self) -> Option<TimeLength> {
-        self.stored_value(ClipSlotSetting::ARTICULATE_OVER)
-            .and_then(|over| time_length(over).ok())
+        self.stored_value(ClipSlotSetting::ARTICULATE_OVER).and_then(|over| time_length(over).ok())
     }
 
     /// How long the clip's articulate shape takes, as the file writes it: bars or a length; None where blank.
@@ -662,10 +619,7 @@ impl ClipSlot {
     }
 
     pub fn set_articulate_over(&mut self, over: Option<String>) -> Result<(), Refusal> {
-        self.put(
-            ClipSlotSetting::ARTICULATE_OVER,
-            over.map(|over| length_data(&over)),
-        )
+        self.put(ClipSlotSetting::ARTICULATE_OVER, over.map(|over| length_data(&over)))
     }
 }
 
@@ -768,10 +722,9 @@ impl ClipField {
             ClipField::VelocityInOver => {
                 Value::held(ClipSlot::velocity_in_over, ClipSlot::set_velocity_in_over)
             }
-            ClipField::VelocityOutStart => Value::held(
-                ClipSlot::velocity_out_start,
-                ClipSlot::set_velocity_out_start,
-            ),
+            ClipField::VelocityOutStart => {
+                Value::held(ClipSlot::velocity_out_start, ClipSlot::set_velocity_out_start)
+            }
             ClipField::VelocityOutEnd => {
                 Value::held(ClipSlot::velocity_out_end, ClipSlot::set_velocity_out_end)
             }
@@ -814,16 +767,8 @@ impl ClipField {
         let ways = [RampWay::IN, RampWay::OUT];
         let parts = [RampPart::START, RampPart::END, RampPart::OVER];
         let fields = [
-            [
-                ClipField::VelocityInStart,
-                ClipField::VelocityInEnd,
-                ClipField::VelocityInOver,
-            ],
-            [
-                ClipField::VelocityOutStart,
-                ClipField::VelocityOutEnd,
-                ClipField::VelocityOutOver,
-            ],
+            [ClipField::VelocityInStart, ClipField::VelocityInEnd, ClipField::VelocityInOver],
+            [ClipField::VelocityOutStart, ClipField::VelocityOutEnd, ClipField::VelocityOutOver],
         ];
         let way = ways.iter().position(|each| *each == way)?;
         let part = parts.iter().position(|each| *each == part)?;
@@ -833,12 +778,7 @@ impl ClipField {
     /// One part of one of the clip's shapes (density or articulation), by the file format's shape and part.
     pub fn shape(shape: &str, part: &str) -> Option<ClipField> {
         let shapes = [Shape::DENSITY, Shape::ARTICULATE];
-        let parts = [
-            RampPart::START,
-            RampPart::END,
-            RampPart::OVER,
-            ShapePart::THEN,
-        ];
+        let parts = [RampPart::START, RampPart::END, RampPart::OVER, ShapePart::THEN];
         let fields = [
             [
                 ClipField::DensityStart,
@@ -903,9 +843,7 @@ impl ClipSlot {
     /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
     /// its settings alone, whose defaults its children do not change.
     fn names_at_default(&self) -> Vec<&'static str> {
-        let settings_only = ClipSlot {
-            settings: self.settings.clone(),
-        };
+        let settings_only = ClipSlot { settings: self.settings.clone() };
         EVERY_FIELD
             .iter()
             .filter(|field| field.value().is_at_default(&settings_only))

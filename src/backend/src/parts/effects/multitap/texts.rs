@@ -39,16 +39,10 @@ pub const MSG_EFFECT_WOW_SHOWN: &str = "Wow";
 pub const MSG_EFFECT_FLUTTER_SHOWN: &str = "Flutter";
 pub static MSG_DELAY_MODE_NAMES: &[(&str, &str)] =
     &[(spec::ANALOG, "Analog"), (spec::DIGITAL, "Digital")];
-pub static MSG_TIME_CHANGE_NAMES: &[(&str, &str)] = &[
-    (file_format::AccompanimentSetting::FADE, "Fade"),
-    (file_format::Row::GLIDE, "Glide"),
-];
-pub static MSG_FEEDBACK_FROM_NAMES: &[(&str, &str)] = &[
-    ("1", "Tap 1"),
-    ("2", "Tap 2"),
-    ("3", "Tap 3"),
-    ("4", "Tap 4"),
-];
+pub static MSG_TIME_CHANGE_NAMES: &[(&str, &str)] =
+    &[(file_format::AccompanimentSetting::FADE, "Fade"), (file_format::Row::GLIDE, "Glide")];
+pub static MSG_FEEDBACK_FROM_NAMES: &[(&str, &str)] =
+    &[("1", "Tap 1"), ("2", "Tap 2"), ("3", "Tap 3"), ("4", "Tap 4")];
 /// The divisions of the beat a synced MultiTap tap may take, as written and as shown.
 pub static MSG_DELAY_DIVISION_NAMES: &[(&str, &str)] = &[
     ("1/32", "1/32"),

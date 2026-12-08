@@ -27,9 +27,7 @@ const ACCENTED_SNARE_VELOCITY: i64 = 90;
 /// Every note a set's MIDI file holds, by its start, its pitch and its velocity, in that order.
 fn exported_notes(setlist: &Setlist) -> Vec<(Rational, i64, i64)> {
     let song = setlist.song(spec::SONG).expect("the song");
-    let grid = SongRealizer::new(setlist, song, Some(SEED))
-        .render()
-        .expect("the song renders");
+    let grid = SongRealizer::new(setlist, song, Some(SEED)).render().expect("the song renders");
     let (_, bytes) = song_file(&grid, spec::SONG, SongFileKind::Plain).expect("the file writes");
     let contents = read_midi(&bytes).expect("the file reads back");
     let mut notes = Vec::new();

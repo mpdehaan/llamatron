@@ -17,10 +17,7 @@ use crate::parts::{
 pub static CIRCUIT: Setting = Setting::new(
     part_values::CIRCUIT,
     texts::MSG_CIRCUIT,
-    Control::choice(
-        &[spec::STOCK, part_values::MODDED],
-        &texts::MSG_ACID_GATE_CIRCUIT_NAMES,
-    ),
+    Control::choice(&[spec::STOCK, part_values::MODDED], &texts::MSG_ACID_GATE_CIRCUIT_NAMES),
     Preset::Text(spec::STOCK),
 );
 pub static ACCENT: Setting = Setting::percent(spec::ACCENT, texts::MSG_ACCENT, 60);
@@ -77,22 +74,10 @@ pub static ACID_GATE: Part = Part {
         LayoutItem::Setting(&ACCENT),
         LayoutItem::Setting(&ACCENT_THRESHOLD),
         // The classic modifications show only on the Modded circuit; on Stock the circuit's own values play.
-        LayoutItem::When(
-            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
-            &ACCENT_SWEEP,
-        ),
-        LayoutItem::When(
-            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
-            &ACCENT_DECAY,
-        ),
-        LayoutItem::When(
-            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
-            &AMP_DECAY,
-        ),
-        LayoutItem::When(
-            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
-            &SOFT_ATTACK,
-        ),
+        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &ACCENT_SWEEP),
+        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &ACCENT_DECAY),
+        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &AMP_DECAY),
+        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &SOFT_ATTACK),
     ]),
     starts_on: &[],
     changes: &[],

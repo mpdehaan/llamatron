@@ -16,13 +16,7 @@ pub static SAWS: Setting = Setting::new(
     spec::SAWS,
     texts::MSG_SAWS,
     Control::choice(
-        &[
-            spec::SEVEN,
-            spec::NINE,
-            spec::SIXTEEN,
-            spec::THIRTY_TWO,
-            spec::SIXTY_FOUR,
-        ],
+        &[spec::SEVEN, spec::NINE, spec::SIXTEEN, spec::THIRTY_TWO, spec::SIXTY_FOUR],
         &texts::MSG_SAWS_NAMES,
     ),
     Preset::Text(spec::SIXTY_FOUR),
@@ -31,10 +25,7 @@ pub static SPREAD: Setting = Setting::percent(spec::SPREAD, texts::MSG_SPREAD, 5
 pub static WIDTH: Setting = Setting::new(
     spec::STEREO_WIDTH,
     texts::MSG_WIDTH,
-    Control::choice(
-        &[spec::MONO, spec::HALF, spec::WIDE],
-        &texts::MSG_WIDTH_NAMES,
-    ),
+    Control::choice(&[spec::MONO, spec::HALF, spec::WIDE], &texts::MSG_WIDTH_NAMES),
     Preset::Text(spec::WIDE),
 );
 pub static LOW_CUT: Setting = Setting::off(spec::LOW_CUT, texts::MSG_LOW_CUT);
@@ -45,27 +36,14 @@ pub static DRIVE: Setting = Setting::percent(spec::DRIVE, texts::MSG_DRIVE, 0);
 pub static CHORUS: Setting = Setting::new(
     spec::CHORUS,
     texts::MSG_CHORUS,
-    Control::choice(
-        &[spec::OFF, spec::LIGHT, spec::DEEP],
-        &texts::MSG_CHORUS_NAMES,
-    ),
+    Control::choice(&[spec::OFF, spec::LIGHT, spec::DEEP], &texts::MSG_CHORUS_NAMES),
     Preset::Text(spec::OFF),
 );
 
 pub static ULTRASAWRUS: Part = Part {
     name: spec::ULTRASAWRUS,
     shown_name: texts::MSG_ULTRASAWRUS_NAME,
-    settings: &[
-        &SAWS,
-        &SPREAD,
-        &WIDTH,
-        &LOW_CUT,
-        &OCTAVE_UP,
-        &OCTAVE_DOWN,
-        &SUB,
-        &DRIVE,
-        &CHORUS,
-    ],
+    settings: &[&SAWS, &SPREAD, &WIDTH, &LOW_CUT, &OCTAVE_UP, &OCTAVE_DOWN, &SUB, &DRIVE, &CHORUS],
     layout: Layout::Columns(&[
         Column {
             heading: Some(texts::MSG_SAWS_HEADING),

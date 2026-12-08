@@ -31,11 +31,7 @@ pub fn keys_band_accompaniments(keys_band: &KeysBandStyle) -> Vec<(State, Genera
 /// The Accompaniment that plays a style, or None where the Accompaniment is not offered.
 fn accompaniment_for(style: AccompanimentStyle) -> Option<GeneratorSettings> {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
-    accompaniment
-        .set_mode(Some(AccompanimentMode::KeysBand))
-        .ok()?;
-    accompaniment
-        .set_style_word(Some(style.word().to_string()))
-        .ok()?;
+    accompaniment.set_mode(Some(AccompanimentMode::KeysBand)).ok()?;
+    accompaniment.set_style_word(Some(style.word().to_string())).ok()?;
     Some(accompaniment)
 }

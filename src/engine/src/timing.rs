@@ -68,12 +68,7 @@ impl StrumPlan {
     /// strum it is. Down is low to high and up high to low; by the beat is down on a beat and up between, down up alternates
     /// from the run's first chord; an upstroke that catches only the top strings leaves the rest out.
     fn strummed(&self, chord: StrummedChord<'_>) -> Vec<(NoteSound, Rational, Rational)> {
-        let StrummedChord {
-            notes,
-            time,
-            count,
-            place,
-        } = chord;
+        let StrummedChord { notes, time, count, place } = chord;
         let mut pitches: Vec<(i64, NoteSound)> = notes.to_vec();
         pitches.sort_by_key(|(midi, _)| *midi);
         let down = match self.direction.as_str() {
@@ -127,9 +122,7 @@ fn faded(velocity: i64, fading: Rational) -> i64 {
     if fading == Rational::ZERO {
         return velocity;
     }
-    (Rational::whole(velocity as i128) * (Rational::whole(1) - fading))
-        .round()
-        .max(1) as i64
+    (Rational::whole(velocity as i128) * (Rational::whole(1) - fading)).round().max(1) as i64
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -148,9 +141,7 @@ pub fn timed_events(
     let positions = clip.resolved_sounds()?;
     let clip_length = match clip.length {
         Some(length) => length,
-        None => positions
-            .iter()
-            .fold(Rational::ZERO, |total, position| total + position.place()),
+        None => positions.iter().fold(Rational::ZERO, |total, position| total + position.place()),
     };
     let slots = slots_of(&positions, scale)?;
     let mut timed = timed_slots(clip, &slots, clip_length);
@@ -185,19 +176,12 @@ fn timed_slots(clip: &FinishedClip, slots: &[Slot], clip_length: Rational) -> Ve
         }
         let heard = SlotPlace {
             onset: clip.timing.onset_at(*slot_start),
-            following: slots
-                .get(place + 1)
-                .map_or(&[], |(_, notes)| notes.as_slice()),
+            following: slots.get(place + 1).map_or(&[], |(_, notes)| notes.as_slice()),
             clip_length,
             glides: clip.timing.glides,
         };
         if let Some(strum) = clip.timing.strum.as_ref().filter(|_| notes.len() > 1) {
-            let chord = StrummedChord {
-                notes,
-                time: *slot_start,
-                count: strummed,
-                place,
-            };
+            let chord = StrummedChord { notes, time: *slot_start, count: strummed, place };
             timed.extend(strummed_events(strum, chord, &heard));
             strummed += 1;
             continue;
@@ -276,11 +260,7 @@ fn timed_handed(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
         let start = onset.min(clip_length);
         let end = (onset + (note.end - note.start)).min(clip_length);
         if end > start {
-            timed.push(NoteEvent {
-                start,
-                end,
-                ..*note
-            });
+            timed.push(NoteEvent { start, end, ..*note });
         }
     }
     timed
@@ -315,35 +295,17 @@ fn place(
 /// The note a degree plays in its scale, keeping the degree's length, and nothing for a sound that is no degree.
 /// Refused where the degree has no scale, or its note is outside the MIDI range.
 pub fn degree_note(sound: &Sound, scale: Option<&Scale>) -> Rendered<Option<NoteSound>> {
-    let Sound::Degree {
-        length,
-        number,
-        octave,
-        scale_notes,
-        half_steps,
-    } = sound
-    else {
+    let Sound::Degree { length, number, octave, scale_notes, half_steps } = sound else {
         return Ok(None);
     };
     let Some(scale) = scale else {
-        return Err(refused(
-            errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
-            &[(fill::NUMBER, &number)],
-        ));
+        return Err(refused(errors::ERR_DEGREE_NUMBER_NEEDS_SCALE, &[(fill::NUMBER, &number)]));
     };
     let moved = octave * HALF_STEPS_PER_OCTAVE + half_steps;
     let velocity = None;
     let glide = false;
-    let note = scale_sound(
-        scale,
-        *number,
-        *scale_notes,
-        moved,
-        *length,
-        velocity,
-        glide,
-    )
-    .map_err(|problem| RenderError::Refused(problem.0))?;
+    let note = scale_sound(scale, *number, *scale_notes, moved, *length, velocity, glide)
+        .map_err(|problem| RenderError::Refused(problem.0))?;
     Ok(Some(note))
 }
 

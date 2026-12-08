@@ -31,10 +31,7 @@ pub struct Button {
 
 impl Button {
     pub fn new(key_name: &str, label: &str) -> Button {
-        Button {
-            key_name: key_name.to_string(),
-            label: label.to_string(),
-        }
+        Button { key_name: key_name.to_string(), label: label.to_string() }
     }
 
     fn shown_key(&self) -> String {
@@ -73,11 +70,7 @@ impl ButtonRow {
     }
 
     pub fn boxed_width(&self) -> usize {
-        let boxes: usize = self
-            .buttons
-            .iter()
-            .map(|button| button.inner_width() + BORDERS)
-            .sum();
+        let boxes: usize = self.buttons.iter().map(|button| button.inner_width() + BORDERS).sum();
         boxes + self.buttons.len().saturating_sub(1)
     }
 
@@ -97,10 +90,7 @@ impl ButtonRow {
             }
             let chosen = Some(index) == self.selected;
             self.box_button(&mut lines, button, chosen);
-            let size = Size {
-                width: button.inner_width() + BORDERS,
-                height: BOXED_LINES,
-            };
+            let size = Size { width: button.inner_width() + BORDERS, height: BOXED_LINES };
             map.add(index, Area { left, top: 0, size });
             left += size.width;
         }
@@ -112,41 +102,18 @@ impl ButtonRow {
         for (index, button) in self.buttons.iter().enumerate() {
             let has_cursor = self.selected == Some(index);
             let mut line = cursor_text(has_cursor);
-            let name = named(
-                marks::MSG_STACKED_BUTTON,
-                &[(fill::NAME, button.label.as_str().into())],
-            );
-            line.append(
-                &name,
-                style_of(if has_cursor {
-                    Role::Chosen
-                } else {
-                    Role::Plain
-                }),
-            );
-            let size = Size {
-                width: line.cell_len(),
-                height: 1,
-            };
-            map.add(
-                index,
-                Area {
-                    left: 0,
-                    top: index,
-                    size,
-                },
-            );
+            let name =
+                named(marks::MSG_STACKED_BUTTON, &[(fill::NAME, button.label.as_str().into())]);
+            line.append(&name, style_of(if has_cursor { Role::Chosen } else { Role::Plain }));
+            let size = Size { width: line.cell_len(), height: 1 };
+            map.add(index, Area { left: 0, top: index, size });
             lines.push(line);
         }
         lines
     }
 
     fn box_button(&self, lines: &mut [Text], button: &Button, chosen: bool) {
-        let frame = Frame::new(if chosen {
-            Weight::Double
-        } else {
-            Weight::Light
-        });
+        let frame = Frame::new(if chosen { Weight::Double } else { Weight::Light });
         let inner = button.inner_width();
         let plain = style_of(Role::Plain);
         lines[0].append(&frame.edge(Edge::Top, inner), plain);
@@ -168,15 +135,9 @@ const BORDERS: usize = 2;
 impl Widget for ButtonRow {
     fn measure(&self, width: usize) -> Size {
         if self.stacks_at_width(width) {
-            Size {
-                width: width.min(self.boxed_width()),
-                height: self.buttons.len(),
-            }
+            Size { width: width.min(self.boxed_width()), height: self.buttons.len() }
         } else {
-            Size {
-                width: self.boxed_width(),
-                height: BOXED_LINES,
-            }
+            Size { width: self.boxed_width(), height: BOXED_LINES }
         }
     }
 
@@ -198,15 +159,11 @@ impl Widget for ButtonRow {
     fn press(&mut self, item: &KeyItem, key: &str) -> PressOutcome {
         if item.is(&RowKeys::SELECT) {
             let count = self.buttons.len();
-            self.selected = self
-                .selected
-                .map(|index| stepped_place(index, count, arrow_step(key)));
+            self.selected = self.selected.map(|index| stepped_place(index, count, arrow_step(key)));
             return PressOutcome::Changed;
         }
         if item.is(&RowKeys::ANSWER) {
-            return self
-                .selected
-                .map_or(PressOutcome::NotHandled, PressOutcome::Chosen);
+            return self.selected.map_or(PressOutcome::NotHandled, PressOutcome::Chosen);
         }
         PressOutcome::NotHandled
     }
@@ -235,10 +192,7 @@ mod tests {
         }
         assert!(lines[0].text().starts_with(Box::DOUBLE_TOP_LEFT));
         let second = map.spots()[1].area.left;
-        assert_eq!(
-            lines[0].text().chars().nth(second),
-            Box::TOP_LEFT.chars().next()
-        );
+        assert_eq!(lines[0].text().chars().nth(second), Box::TOP_LEFT.chars().next());
     }
 
     #[test]
@@ -263,10 +217,7 @@ mod tests {
         assert_eq!(row.press(&pressing, keys::ENTER), PressOutcome::Chosen(ok));
         row.press(&moving, keys::RIGHT);
         row.press(&moving, keys::RIGHT);
-        assert_eq!(
-            row.press(&pressing, keys::ENTER),
-            PressOutcome::Chosen(cancel)
-        );
+        assert_eq!(row.press(&pressing, keys::ENTER), PressOutcome::Chosen(cancel));
         row.press(&moving, keys::LEFT);
         assert_eq!(row.selected, Some(ok));
     }

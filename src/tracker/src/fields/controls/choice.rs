@@ -113,10 +113,8 @@ mod tests {
     fn only_the_choice_named_for_it_leaves_the_setting_out() {
         let none = "(none)";
         let piano = "piano";
-        let choice = Choice {
-            leaves_out: Some(none.to_string()),
-            ..choice_of(&[none, piano], piano)
-        };
+        let choice =
+            Choice { leaves_out: Some(none.to_string()), ..choice_of(&[none, piano], piano) };
         assert!(choice.is_unset_choice(none));
         assert!(!choice.is_unset_choice(piano));
         assert!(!choice_of(&[none, piano], piano).is_unset_choice(none));
@@ -162,10 +160,7 @@ mod tests {
             picked: Some(second.to_string()),
             ..choice_of(&[first, second], first)
         };
-        let Question::Choice {
-            picks, opens_on, ..
-        } = choice.question(title)
-        else {
+        let Question::Choice { picks, opens_on, .. } = choice.question(title) else {
             panic!("ENTER opens a picker");
         };
         let second_place = 1;

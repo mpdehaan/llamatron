@@ -26,10 +26,7 @@ const LEAST_DRIVE_DECIBELS: f64 = -4.0;
 const MOST_DRIVE_DECIBELS: f64 = 26.0;
 const DC_HERTZ: f64 = 5.0;
 /// What holds the rest of the sound below the bass before the tape, so that the bass thickens first.
-const BASS: ShelfCorners = ShelfCorners {
-    zero_hertz: 190.0,
-    pole_hertz: 110.0,
-};
+const BASS: ShelfCorners = ShelfCorners { zero_hertz: 190.0, pole_hertz: 110.0 };
 /// The most the loudness match may turn the tape up.
 const MOST_MATCH: f64 = 8.0;
 /// The noise that rides on the sound, and the band that it is in.
@@ -59,28 +56,19 @@ pub(super) struct Machine {
 // The bump scales with the speed, as a wavelength at the head does. The equalization's corners are near the standards'
 // time constants of 70, 35 and 17.5 microseconds.
 pub(super) const SLOW: Machine = Machine {
-    treble: ShelfCorners {
-        zero_hertz: 2_300.0,
-        pole_hertz: 11_000.0,
-    },
+    treble: ShelfCorners { zero_hertz: 2_300.0, pole_hertz: 11_000.0 },
     top_hertz: 13_000.0,
     bump_hertz: 34.0,
     asperity: 0.03,
 };
 pub(super) const MIDDLE: Machine = Machine {
-    treble: ShelfCorners {
-        zero_hertz: 3_600.0,
-        pole_hertz: 13_000.0,
-    },
+    treble: ShelfCorners { zero_hertz: 3_600.0, pole_hertz: 13_000.0 },
     top_hertz: 24_000.0,
     bump_hertz: 56.0,
     asperity: 0.02,
 };
 pub(super) const FAST: Machine = Machine {
-    treble: ShelfCorners {
-        zero_hertz: 7_000.0,
-        pole_hertz: 18_000.0,
-    },
+    treble: ShelfCorners { zero_hertz: 7_000.0, pole_hertz: 18_000.0 },
     top_hertz: 60_000.0,
     bump_hertz: 98.0,
     asperity: 0.013,
@@ -205,12 +193,9 @@ impl TapeSide {
     }
 
     pub(super) fn reset(&mut self) {
-        for shelf in [
-            &mut self.bass,
-            &mut self.bass_undone,
-            &mut self.treble,
-            &mut self.treble_undone,
-        ] {
+        for shelf in
+            [&mut self.bass, &mut self.bass_undone, &mut self.treble, &mut self.treble_undone]
+        {
             shelf.reset();
         }
         self.magnetic.reset();

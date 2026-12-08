@@ -101,12 +101,7 @@ const MIN_TYPED: i64 = 0;
 
 impl<R: OneRow> OneRowEditor<R> {
     pub fn new(row: R) -> OneRowEditor<R> {
-        OneRowEditor {
-            row,
-            step: 0,
-            first_step: 0,
-            typed: TypedDigits::default(),
-        }
+        OneRowEditor { row, step: 0, first_step: 0, typed: TypedDigits::default() }
     }
 
     fn press_values(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
@@ -158,9 +153,7 @@ impl<R: OneRow> OneRowEditor<R> {
         let max_value = self.row.max_value();
         let here = self.row.values(app).get(step).copied().flatten();
         let in_range = |text: &String| {
-            text.parse::<i64>()
-                .ok()
-                .filter(|typed| (MIN_TYPED..=max_value).contains(typed))
+            text.parse::<i64>().ok().filter(|typed| (MIN_TYPED..=max_value).contains(typed))
         };
         let typed = [format!("{}{key}", self.typed.text()), key.to_string()]
             .into_iter()
@@ -170,17 +163,9 @@ impl<R: OneRow> OneRowEditor<R> {
             return;
         };
         let extends = !self.typed.text().is_empty() && text != key;
-        let digit = if extends {
-            Digit::Extends
-        } else {
-            Digit::Begins
-        };
+        let digit = if extends { Digit::Extends } else { Digit::Begins };
         self.typed.record_digit(app, text, digit);
-        let signed = if here.is_some_and(|value| value < 0) {
-            -number
-        } else {
-            number
-        };
+        let signed = if here.is_some_and(|value| value < 0) { -number } else { number };
         self.row.set_value(app, step, Some(signed));
     }
 
@@ -216,16 +201,8 @@ impl<R: OneRow> OneRowEditor<R> {
         if last - first >= count {
             return String::new();
         }
-        let before = if first > 0 {
-            marks::MSG_MORE_BEFORE
-        } else {
-            ""
-        };
-        let after = if last < count {
-            marks::MSG_MORE_AFTER
-        } else {
-            ""
-        };
+        let before = if first > 0 { marks::MSG_MORE_BEFORE } else { "" };
+        let after = if last < count { marks::MSG_MORE_AFTER } else { "" };
         named(
             self.row.steps_text(),
             &[
@@ -326,12 +303,7 @@ impl<R: OneRow> Page for OneRowEditor<R> {
             style,
             steps_text: steps_text.clone(),
         };
-        let window = RowWindow {
-            first,
-            last,
-            height,
-            step,
-        };
+        let window = RowWindow { first, last, height, step };
         let grid = RowGrid {
             lines: self.row.lines(app, &heading, window),
             cell_width: self.row.cell_width(),

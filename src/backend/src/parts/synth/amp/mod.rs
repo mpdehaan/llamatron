@@ -63,10 +63,7 @@ fn rounded_area(x: f64) -> f64 {
     2.0 * root * (grown / ROUNDED_DIVISOR - 1.0)
 }
 
-static ROUNDED: Curve = Curve {
-    value: rounded,
-    antiderivative: rounded_area,
-};
+static ROUNDED: Curve = Curve { value: rounded, antiderivative: rounded_area };
 
 /// How an amp shapes a sound: its curve, how hard the sound is pushed into it, and the share of the result heard.
 struct Shape {
@@ -108,12 +105,7 @@ pub struct Opening {
 
 impl Default for AmpPart {
     fn default() -> Self {
-        AmpPart {
-            kind: AmpKind::Clean,
-            response: 0.0,
-            drive: 0.0,
-            character: 0.0,
-        }
+        AmpPart { kind: AmpKind::Clean, response: 0.0, drive: 0.0, character: 0.0 }
     }
 }
 
@@ -194,11 +186,7 @@ pub fn held_open_settings(name: &str) -> Vec<&'static Setting> {
     let Some(part) = amp_type(name) else {
         return Vec::new();
     };
-    part.settings
-        .iter()
-        .copied()
-        .filter(|setting| !std::ptr::eq(*setting, &RESPONSE))
-        .collect()
+    part.settings.iter().copied().filter(|setting| !std::ptr::eq(*setting, &RESPONSE)).collect()
 }
 
 /// Every Amp type, each its name and its name on the picker.
@@ -250,27 +238,16 @@ impl AmpPart {
             // Warmth: the soft-limited signal faded in by Character, pushed a little harder as it rises, so that quiet
             // moments pass untouched and loud ones round off.
             AmpKind::Clean => {
-                let shape = Shape {
-                    curve: &SOFT_LIMIT,
-                    push: 1.0 + self.character,
-                    wet: self.character,
-                };
+                let shape =
+                    Shape { curve: &SOFT_LIMIT, push: 1.0 + self.character, wet: self.character };
                 state.shaped(&shape, gained)
             }
             AmpKind::Transistor => {
-                let shape = Shape {
-                    curve: &SOFT_LIMIT,
-                    push: TRANSISTOR_PUSH + drive,
-                    wet: 1.0,
-                };
+                let shape = Shape { curve: &SOFT_LIMIT, push: TRANSISTOR_PUSH + drive, wet: 1.0 };
                 state.shaped(&shape, gained)
             }
             AmpKind::Ota => {
-                let shape = Shape {
-                    curve: &ROUNDED,
-                    push: OTA_PUSH + drive,
-                    wet: 1.0,
-                };
+                let shape = Shape { curve: &ROUNDED, push: OTA_PUSH + drive, wet: 1.0 };
                 state.shaped(&shape, gained)
             }
         }
@@ -297,10 +274,7 @@ mod tests {
         let mut state = AmpState::default();
         let mut most: f64 = 0.0;
         for place in 0..QUARTER_SECOND {
-            let opening = Opening {
-                level: opened,
-                moved: 1.0,
-            };
+            let opening = Opening { level: opened, moved: 1.0 };
             let out = amp.process(&mut state, sine(hertz, level, place), opening);
             if place > EIGHTH_SECOND {
                 most = most.max(out.abs());
@@ -326,10 +300,7 @@ mod tests {
     #[test]
     fn a_clean_amp_is_the_signal_times_its_opening() {
         let (signal, half) = (0.8, 0.5);
-        let opening = Opening {
-            level: half,
-            moved: 1.0,
-        };
+        let opening = Opening { level: half, moved: 1.0 };
         let mut state = AmpState::default();
         let linear = amp(spec::CLEAN, 0.0, 0.0);
         assert_eq!(linear.process(&mut state, signal, opening), signal * half);
@@ -346,15 +317,8 @@ mod tests {
         let quiet_gain = loudest(&transistor, quiet, open) / quiet;
         let loud_gain = loudest(&transistor, loud, open) / loud;
         let squashed = 0.9;
-        assert!(
-            loud_gain < quiet_gain * squashed,
-            "{loud_gain} against {quiet_gain}"
-        );
-        assert_eq!(
-            loudest(&transistor, loud, shut),
-            0.0,
-            "nothing leaks when shut"
-        );
+        assert!(loud_gain < quiet_gain * squashed, "{loud_gain} against {quiet_gain}");
+        assert_eq!(loudest(&transistor, loud, shut), 0.0, "nothing leaks when shut");
         let ota = amp(spec::OTA_VCA, 0.0, drive);
         assert!(loudest(&ota, loud, open) / loud < loudest(&ota, quiet, open) / quiet);
     }
@@ -367,10 +331,7 @@ mod tests {
             for (drive, most_stray) in [(middle, clean), (1.0, driven)] {
                 let amp = amp(kind, 0.0, drive);
                 let mut state = AmpState::default();
-                let opening = Opening {
-                    level: 1.0,
-                    moved: 1.0,
-                };
+                let opening = Opening { level: 1.0, moved: 1.0 };
                 let out: Vec<f32> = (0..TWO_SECONDS)
                     .map(|place| {
                         amp.process(&mut state, sine(hertz as f64, 1.0, place), opening) as f32

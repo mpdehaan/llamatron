@@ -118,9 +118,6 @@ impl Parallel {
     #[inline]
     pub(super) fn down(wave: f64, sent_up: f64, first: f64, second: f64) -> Down {
         let doubled_voltage = wave + sent_up;
-        Down {
-            first: doubled_voltage - first,
-            second: doubled_voltage - second,
-        }
+        Down { first: doubled_voltage - first, second: doubled_voltage - second }
     }
 }

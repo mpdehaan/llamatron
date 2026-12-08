@@ -48,10 +48,7 @@ pub use set::{
 pub enum Keys {
     One(&'static str),
     Many(&'static [&'static str]),
-    Steps {
-        back: &'static [&'static str],
-        forward: &'static [&'static str],
-    },
+    Steps { back: &'static [&'static str], forward: &'static [&'static str] },
 }
 
 #[derive(Debug, PartialEq)]
@@ -70,27 +67,18 @@ pub struct KeyClass {
 
 impl KeyClass {
     pub fn position(&self, binding: &Binding) -> Option<usize> {
-        self.keys
-            .iter()
-            .position(|listed| std::ptr::eq(*listed, binding))
+        self.keys.iter().position(|listed| std::ptr::eq(*listed, binding))
     }
 
     pub fn is_in_legend(&self, binding: &Binding) -> bool {
-        let is_help_only = self
-            .help_only
-            .iter()
-            .any(|listed| std::ptr::eq(*listed, binding));
+        let is_help_only = self.help_only.iter().any(|listed| std::ptr::eq(*listed, binding));
         !is_help_only && self.position(binding).is_some()
     }
 }
 
 impl Binding {
     pub const fn one(key: &'static str, name: &'static str, what: &'static str) -> Binding {
-        Binding {
-            keys: Keys::One(key),
-            name,
-            what,
-        }
+        Binding { keys: Keys::One(key), name, what }
     }
 
     pub const fn many(
@@ -98,11 +86,7 @@ impl Binding {
         name: &'static str,
         what: &'static str,
     ) -> Binding {
-        Binding {
-            keys: Keys::Many(keys),
-            name,
-            what,
-        }
+        Binding { keys: Keys::Many(keys), name, what }
     }
 }
 
@@ -118,11 +102,7 @@ pub mod Page {
     pub static SAVE: Binding = Binding::one(keys::CTRL_S, KeyName::CTRL_S, What::SAVE);
     pub static SILENCE: Binding = Binding::one(keys::CTRL_T, KeyName::CTRL_T, What::SILENCE);
     pub static UNDO: Binding = Binding::one(keys::CTRL_Z, KeyName::CTRL_Z, What::UNDO);
-    pub static CLASS: KeyClass = KeyClass {
-        name: "Page",
-        keys: &[&BACK],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass = KeyClass { name: "Page", keys: &[&BACK], help_only: &[] };
 }
 
 pub mod ListCursor {
@@ -150,39 +130,27 @@ pub mod TabBar {
         what: What::MOVE,
     };
     pub static TAB_PAGES: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::PAGEUP],
-            forward: &[keys::PAGEDOWN],
-        },
+        keys: Keys::Steps { back: &[keys::PAGEUP], forward: &[keys::PAGEDOWN] },
         name: KeyName::PAGE_UP_DOWN,
         what: legends::MSG_NEXT_TAB_WHAT,
     };
-    pub static CLASS: KeyClass = KeyClass {
-        name: "TabBar",
-        keys: &[&ALONG_TABS, &TAB_PAGES],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "TabBar", keys: &[&ALONG_TABS, &TAB_PAGES], help_only: &[] };
 }
 
 pub mod ValueField {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
     pub static ENTER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::EDIT);
-    pub static LESS: Binding = Binding::many(
-        &[keys::LEFT_BRACKET, keys::MINUS],
-        KeyName::LEFT_BRACKET,
-        What::LESS,
-    );
+    pub static LESS: Binding =
+        Binding::many(&[keys::LEFT_BRACKET, keys::MINUS], KeyName::LEFT_BRACKET, What::LESS);
     pub static MORE: Binding = Binding::many(
         &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
         KeyName::RIGHT_BRACKET,
         What::MORE,
     );
-    pub static TOGGLE: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        What::TOGGLE,
-    );
+    pub static TOGGLE: Binding =
+        Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, What::TOGGLE);
     pub static CLASS: KeyClass = KeyClass {
         name: "ValueField",
         keys: &[&LESS, &MORE, &TOGGLE, &ENTER, &CLEAR],
@@ -192,39 +160,23 @@ pub mod ValueField {
 
 pub mod TreeView {
     use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
-    pub static CLOSE: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        What::CLOSE,
-    );
-    pub static OPEN: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        What::OPEN,
-    );
+    pub static CLOSE: Binding =
+        Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, What::CLOSE);
+    pub static OPEN: Binding =
+        Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, What::OPEN);
     pub static SECTION: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::PAGEUP],
-            forward: &[keys::PAGEDOWN],
-        },
+        keys: Keys::Steps { back: &[keys::PAGEUP], forward: &[keys::PAGEDOWN] },
         name: KeyName::PAGE_UP_DOWN,
         what: legends::MSG_NEXT_SECTION_WHAT,
     };
-    pub static CLASS: KeyClass = KeyClass {
-        name: "TreeView",
-        keys: &[&OPEN, &CLOSE, &SECTION],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "TreeView", keys: &[&OPEN, &CLOSE, &SECTION], help_only: &[] };
 }
 
 pub mod Dialog {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static CANCEL: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CANCEL);
-    pub static CLASS: KeyClass = KeyClass {
-        name: "Dialog",
-        keys: &[&CANCEL],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass = KeyClass { name: "Dialog", keys: &[&CANCEL], help_only: &[] };
 }
 
 pub mod ButtonRow {
@@ -232,11 +184,8 @@ pub mod ButtonRow {
     pub static ANSWER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ANSWER);
     pub static SELECT: Binding =
         Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
-    pub static CLASS: KeyClass = KeyClass {
-        name: "ButtonRow",
-        keys: &[&SELECT, &ANSWER],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "ButtonRow", keys: &[&SELECT, &ANSWER], help_only: &[] };
 }
 
 pub mod Picker {
@@ -259,11 +208,8 @@ pub mod PickMany {
     pub static DONE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::DONE);
     pub static FLIP: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::TOGGLE);
     pub use super::Picker::MOVE;
-    pub static CLASS: KeyClass = KeyClass {
-        name: "PickMany",
-        keys: &[&MOVE, &FLIP, &DONE],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "PickMany", keys: &[&MOVE, &FLIP, &DONE], help_only: &[] };
 }
 
 pub mod GridPicker {
@@ -275,18 +221,12 @@ pub mod GridPicker {
         What::MOVE,
     );
     pub static OTHER_PAGE: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::SHIFT_TAB],
-            forward: &[keys::TAB],
-        },
+        keys: Keys::Steps { back: &[keys::SHIFT_TAB], forward: &[keys::TAB] },
         name: KeyName::TAB_SHIFT_TAB,
         what: What::OTHER_PAGE,
     };
-    pub static CLASS: KeyClass = KeyClass {
-        name: "GridPicker",
-        keys: &[&MOVE, &CHOOSE, &OTHER_PAGE],
-        help_only: &[],
-    };
+    pub static CLASS: KeyClass =
+        KeyClass { name: "GridPicker", keys: &[&MOVE, &CHOOSE, &OTHER_PAGE], help_only: &[] };
 }
 
 pub mod Shared {
@@ -337,11 +277,8 @@ pub mod Shared {
     );
     pub static INSERT_STEP: Binding = Binding::one(keys::I, KeyName::I, What::INSERT_STEP);
     pub static REMOVE_STEP: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_STEP);
-    pub static NEXT_CHOICE: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        What::NEXT,
-    );
+    pub static NEXT_CHOICE: Binding =
+        Binding::many(&[keys::SPACE, keys::ENTER], KeyName::SPACE_ENTER, What::NEXT);
     pub static NEXT_ON_SPACE: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::NEXT);
     pub static CELL_LENGTH: Binding =
         Binding::one(keys::S, KeyName::S, legends::MSG_CELL_LENGTH_WHAT);
@@ -349,10 +286,7 @@ pub mod Shared {
     pub static REMOVE_CELL: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_CELL);
     pub static CLOSE: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CLOSE);
     pub static ENDS: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::HOME],
-            forward: &[keys::END],
-        },
+        keys: Keys::Steps { back: &[keys::HOME], forward: &[keys::END] },
         name: KeyName::HOME_END,
         what: What::ENDS,
     };

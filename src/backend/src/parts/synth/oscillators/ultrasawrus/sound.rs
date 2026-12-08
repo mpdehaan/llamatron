@@ -114,10 +114,7 @@ struct Pair {
 impl Pair {
     #[inline]
     fn plus(self, other: Pair, level: f64) -> Pair {
-        Pair {
-            left: self.left + other.left * level,
-            right: self.right + other.right * level,
-        }
+        Pair { left: self.left + other.left * level, right: self.right + other.right * level }
     }
 }
 
@@ -150,17 +147,9 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
         spec::DEEP => Some(ChorusDepth::Deep),
         _ => None,
     };
-    let low_cut = if is_on(spec, LOW_CUT.key) {
-        LowCut::On
-    } else {
-        LowCut::Off
-    };
+    let low_cut = if is_on(spec, LOW_CUT.key) { LowCut::On } else { LowCut::Off };
     let cents = main_cents(word(spec, SAWS.key, spec::SIXTY_FOUR));
-    let set = if cents.len() < SIXTEEN_SAWS {
-        cents.len()
-    } else {
-        LANES
-    };
+    let set = if cents.len() < SIXTEEN_SAWS { cents.len() } else { LANES };
     let up = strayed_cents(SIXTEEN_SAWS, UP_CENTS);
     let down = strayed_cents(SIXTEEN_SAWS, DOWN_CENTS);
     OscillatorPart::Ultrasawrus(Box::new(Ultrasawrus {
@@ -250,10 +239,7 @@ impl Ultrasawrus {
 
     #[inline]
     fn detune(&self, state: &mut UltrasawrusState, scale: f64) {
-        let wanted = Detuning {
-            saws: self.saws,
-            scale,
-        };
+        let wanted = Detuning { saws: self.saws, scale };
         if state.detuned_for == Some(wanted) {
             return;
         }
@@ -281,11 +267,7 @@ impl Ultrasawrus {
         let step = layers.step;
         let mut whole = main;
         if layers.up > 0.0 {
-            let saws = sum(
-                &mut state.groups[UP_START..DOWN_START],
-                &self.up,
-                step * 2.0,
-            );
+            let saws = sum(&mut state.groups[UP_START..DOWN_START], &self.up, step * 2.0);
             whole = whole.plus(saws, layers.up);
         }
         if layers.down > 0.0 {
@@ -294,10 +276,7 @@ impl Ultrasawrus {
         }
         // Each saw's power is shared between the sides, and the sub's is too.
         let sub = sub_wave(state, step / 2.0) / SQRT_2;
-        let sub_pair = Pair {
-            left: sub,
-            right: sub,
-        };
+        let sub_pair = Pair { left: sub, right: sub };
         whole.plus(sub_pair, layers.sub)
     }
 }
@@ -335,10 +314,7 @@ fn sum(groups: &mut [LaneState], stack: &[Lanes], step: f64) -> Pair {
         left += group_left;
         right += group_right;
     }
-    Pair {
-        left: left as f64,
-        right: right as f64,
-    }
+    Pair { left: left as f64, right: right as f64 }
 }
 
 #[inline]

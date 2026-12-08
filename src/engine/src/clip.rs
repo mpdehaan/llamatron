@@ -34,10 +34,7 @@ pub struct Control {
 
 impl Control {
     pub fn moved_by(&self, offset: Rational) -> Control {
-        Control {
-            time: self.time + offset,
-            ..*self
-        }
+        Control { time: self.time + offset, ..*self }
     }
 }
 
@@ -169,21 +166,14 @@ impl Clip {
         Ok(match sound {
             Sound::Phrase { length, parts } => Sound::Phrase {
                 length: *length,
-                parts: parts
-                    .iter()
-                    .map(|part| self.filled(part))
-                    .collect::<Rendered<_>>()?,
+                parts: parts.iter().map(|part| self.filled(part)).collect::<Rendered<_>>()?,
             },
-            Sound::Held { length, sound } => Sound::Held {
-                length: *length,
-                sound: Box::new(self.filled(sound)?),
-            },
+            Sound::Held { length, sound } => {
+                Sound::Held { length: *length, sound: Box::new(self.filled(sound)?) }
+            }
             other if other.length().is_some() => other.clone(),
             Sound::Chord { notes, .. } => Sound::chord(
-                notes
-                    .iter()
-                    .map(|note| self.filled_note(note))
-                    .collect::<Rendered<_>>()?,
+                notes.iter().map(|note| self.filled_note(note)).collect::<Rendered<_>>()?,
             ),
             other => other.with_length(Some(self.missing_length()?)),
         })
@@ -193,10 +183,7 @@ impl Clip {
         if note.length.is_some() {
             return Ok(*note);
         }
-        Ok(NoteSound {
-            length: Some(self.missing_length()?),
-            ..*note
-        })
+        Ok(NoteSound { length: Some(self.missing_length()?), ..*note })
     }
 
     fn missing_length(&self) -> Rendered<Rational> {
@@ -239,10 +226,7 @@ impl Clip {
                 self.filled_place(sound)?;
                 Ok(*length)
             }
-            Sound::Chord {
-                length: None,
-                notes,
-            } => self.longest_filled(notes),
+            Sound::Chord { length: None, notes } => self.longest_filled(notes),
             other => match other.length() {
                 Some(length) => Ok(length),
                 None => self.missing_length(),
@@ -330,22 +314,14 @@ impl Clip {
                     .map(|control| control.moved_by(length * Rational::whole(place))),
             );
         }
-        Ok(Clip {
-            sounds,
-            controls,
-            length: None,
-            ..self.clone()
-        })
+        Ok(Clip { sounds, controls, length: None, ..self.clone() })
     }
 
     /// A clip that plays this one over and over, cut to last a length, as a morph's target is to its pass.
     pub fn looped_to(&self, length: Rational) -> Rendered<Clip> {
         let own = self.total_length()?;
-        let clip = if own > Rational::ZERO {
-            self.repeated((length / own).ceil())?
-        } else {
-            self.clone()
-        };
+        let clip =
+            if own > Rational::ZERO { self.repeated((length / own).ceil())? } else { self.clone() };
         clip.section(Rational::ZERO, length)
     }
 }

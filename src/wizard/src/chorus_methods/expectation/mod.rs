@@ -56,12 +56,7 @@ impl ExpectationWriter {
     }
 
     fn context<'a>(&self, chords: &'a [Numeral], row: &'a Row) -> LineContext<'a> {
-        LineContext {
-            chords,
-            middle: self.middle,
-            row,
-            degree_weights: self.degree_weights,
-        }
+        LineContext { chords, middle: self.middle, row, degree_weights: self.degree_weights }
     }
 
     /// A step kept inside the tune's range.
@@ -83,8 +78,7 @@ impl Writer for ExpectationWriter {
     ) -> Vec<TuneNote> {
         let last = hook.last().map_or(self.middle, |note| note.step);
         let from = self.inside(last + *generator.choice(&ANSWER_STARTS));
-        self.context(chords, &self.answer_row)
-            .plain_line(from, generator)
+        self.context(chords, &self.answer_row).plain_line(from, generator)
     }
 
     fn notes_on(&self, line: &NewNotes<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {

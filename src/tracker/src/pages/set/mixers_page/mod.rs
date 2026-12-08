@@ -36,9 +36,8 @@ pub struct MixersPage;
 
 impl MixersPage {
     fn tabs(app: &App) -> Vec<Tab> {
-        let mut tabs: Vec<Tab> = (0..SUBMIXERS)
-            .map(|index| mixer_tab(app, MixerRef::Submixer(index)))
-            .collect();
+        let mut tabs: Vec<Tab> =
+            (0..SUBMIXERS).map(|index| mixer_tab(app, MixerRef::Submixer(index))).collect();
         tabs.push(mixer_tab(app, MixerRef::Master));
         tabs
     }
@@ -78,19 +77,13 @@ fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
         growth: Growth::Even,
         divisor: 1,
     };
-    wiring.connected(
-        Write::Sound(spec::VOLUME),
-        gauge(synths::MSG_VOLUME_LABEL, &volume),
-    )
+    wiring.connected(Write::Sound(spec::VOLUME), gauge(synths::MSG_VOLUME_LABEL, &volume))
 }
 
 /// A submixer's Mute, which silences everything that plays into it; off by default.
 fn mute_field(sound: &Sound, wiring: &mut Wiring) -> Field {
     let muted = sound.value(spec::MUTE).is_true();
-    wiring.connected(
-        Write::Sound(spec::MUTE),
-        Field::toggle(labels::MSG_MUTE_LABEL, muted),
-    )
+    wiring.connected(Write::Sound(spec::MUTE), Field::toggle(labels::MSG_MUTE_LABEL, muted))
 }
 
 /// The Character, an Amp type held open over everything the mixer plays, and those of its settings that act on it.
@@ -102,12 +95,7 @@ fn character_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
         type_choice(synths::MSG_CHARACTER_LABEL, types, &kind),
     )];
     for setting in amp::held_open_settings(&kind) {
-        fields.extend(InstrumentEditor::part_fields(
-            setting,
-            sound,
-            spec::AMP,
-            wiring,
-        ));
+        fields.extend(InstrumentEditor::part_fields(setting, sound, spec::AMP, wiring));
     }
     fields
 }

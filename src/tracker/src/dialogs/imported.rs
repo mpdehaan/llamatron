@@ -36,10 +36,7 @@ impl ImportedDialog {
         if !imported.warnings.is_empty() {
             messages.push(importing::MSG_IMPORTED_WARNINGS.to_string());
         }
-        ImportedDialog {
-            messages,
-            warnings: imported.warnings.clone(),
-        }
+        ImportedDialog { messages, warnings: imported.warnings.clone() }
     }
 }
 
@@ -68,11 +65,8 @@ impl Keyed for ImportedDialog {
 impl Dialog for ImportedDialog {
     fn box_lines(&self, _app: &App, width: usize) -> Vec<Text> {
         let lines = |inner: usize| {
-            let mut lines: Vec<Text> = self
-                .messages
-                .iter()
-                .flat_map(|message| wrapped(message, inner))
-                .collect();
+            let mut lines: Vec<Text> =
+                self.messages.iter().flat_map(|message| wrapped(message, inner)).collect();
             for warning in &self.warnings {
                 lines.push(Text::default());
                 lines.extend(wrapped(warning, inner));
@@ -82,12 +76,7 @@ impl Dialog for ImportedDialog {
             lines.extend(button.boxed_lines());
             lines
         };
-        DialogFrame::titled(
-            importing::MSG_IMPORTED_TITLE,
-            TitleKind::Confirm,
-            &lines,
-            &[],
-        )
-        .drawn(width)
+        DialogFrame::titled(importing::MSG_IMPORTED_TITLE, TitleKind::Confirm, &lines, &[])
+            .drawn(width)
     }
 }

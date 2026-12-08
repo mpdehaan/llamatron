@@ -67,9 +67,7 @@ pub(super) struct InstrumentView<'a> {
 
 impl InstrumentEditor {
     fn target(&self) -> InstrumentRef {
-        InstrumentRef {
-            name: self.name.clone(),
-        }
+        InstrumentRef { name: self.name.clone() }
     }
 
     fn built(&self, app: &App) -> (Vec<Node>, Wiring) {
@@ -82,10 +80,7 @@ impl InstrumentEditor {
         wiring.is_kit = is_kit(&sound);
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
-        let view = InstrumentView {
-            instrument,
-            sound: &sound,
-        };
+        let view = InstrumentView { instrument, sound: &sound };
         let engine = EngineSettings {
             field: self.engine_field(app, instrument, &mut wiring),
             column: self.engine_column(app, &view, &mut wiring),
@@ -112,24 +107,16 @@ impl InstrumentEditor {
             tabs.push(self.voice_tab(app, instrument, &mut wiring));
             tabs.push(Self::effects_tab(&sound, &mut wiring));
         }
-        nodes.push(Node::TabBox(TabBox {
-            label: labels::MSG_TABS_LABEL.to_string(),
-            tabs,
-        }));
+        nodes.push(Node::TabBox(TabBox { label: labels::MSG_TABS_LABEL.to_string(), tabs }));
         if !uses_another {
-            nodes.extend(
-                self.buttons(app)
-                    .into_iter()
-                    .map(|field| Node::Field(Box::new(field))),
-            );
+            nodes.extend(self.buttons(app).into_iter().map(|field| Node::Field(Box::new(field))));
         }
         (nodes, wiring)
     }
 
     /// Whether the instrument has settings of its own to preview, map and listen to.
     fn has_a_sound(&self, app: &App) -> bool {
-        self.instrument(app)
-            .is_some_and(|instrument| instrument.other_track().is_none())
+        self.instrument(app).is_some_and(|instrument| instrument.other_track().is_none())
     }
 
     fn buttons(&self, app: &App) -> Vec<Field> {
@@ -146,8 +133,7 @@ impl InstrumentEditor {
                 Keys::KEYSWITCH_MAP.what,
             )
             .on_press(self.event(InstrumentEditor::open_keyswitch_map)),
-            self.listen_button(app)
-                .on_press(self.event(InstrumentEditor::listen_or_stop)),
+            self.listen_button(app).on_press(self.event(InstrumentEditor::listen_or_stop)),
         ]
     }
 
@@ -180,10 +166,7 @@ impl Identity for InstrumentEditor {
         let mut track = track.to_string();
         follow_name(&mut song, Section::SONGS, renames);
         follow_name(&mut track, Section::TRACKS, renames);
-        let followed = HoldingTrack {
-            song: &song,
-            track: &track,
-        };
+        let followed = HoldingTrack { song: &song, track: &track };
         self.name = followed.key();
     }
 
@@ -192,10 +175,7 @@ impl Identity for InstrumentEditor {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        let track = named(
-            labels::MSG_TRACK_CRUMB,
-            &[(spec::NAME, self.label().into())],
-        );
+        let track = named(labels::MSG_TRACK_CRUMB, &[(spec::NAME, self.label().into())]);
         vec![labels::Crumb::ARRANGE.to_string(), track]
     }
 
@@ -203,10 +183,7 @@ impl Identity for InstrumentEditor {
         let what = labels::MSG_INSTRUMENT_CAPTION_WORD.to_uppercase();
         Some(named(
             labels::MSG_EDITING_CAPTION,
-            &[
-                (spec::WHAT, what.as_str().into()),
-                (spec::NAME, self.label().into()),
-            ],
+            &[(spec::WHAT, what.as_str().into()), (spec::NAME, self.label().into())],
         ))
     }
 

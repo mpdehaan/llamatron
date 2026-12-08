@@ -51,10 +51,7 @@ fn tempo_shows_beats_a_minute_steps_by_a_beat_and_bksp_brings_back_the_default()
     let in_bpm = |tempo: i64| named(marks::MSG_TEMPO_SHOWN, &[(fill::TEMPO, tempo.into())]);
     go_to(&mut tracker, &[label]);
     let tempo = tracker.app.document.song().tempo().floor() as i64;
-    assert_eq!(
-        Screen::of(&tracker).value_at_cursor(label),
-        Some(in_bpm(tempo))
-    );
+    assert_eq!(Screen::of(&tracker).value_at_cursor(label), Some(in_bpm(tempo)));
     press(&mut tracker, &ValueKeys::MORE);
     let stepped = Rational::whole(i128::from(tempo + 1));
     assert_eq!(tracker.app.document.song().own_tempo(), Some(stepped));

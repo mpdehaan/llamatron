@@ -15,10 +15,7 @@ pub struct Tab<O, C> {
 impl<O, C> Tab<O, C> {
     /// Every row of the tab, band by band, each band's columns left to right.
     pub fn rows(&self) -> impl Iterator<Item = &Row<O, C>> {
-        self.bands
-            .iter()
-            .flat_map(|band| band.columns.iter())
-            .flat_map(|column| column.rows())
+        self.bands.iter().flat_map(|band| band.columns.iter()).flat_map(|column| column.rows())
     }
 }
 
@@ -101,12 +98,8 @@ mod tests {
         Tab {
             label: PANEL_LABEL,
             bands: vec![
-                Band {
-                    columns: vec![Column::of_rows(vec![Panel::on_row()])],
-                },
-                Band {
-                    columns: vec![Column::of_rows(vec![Panel::count_row()])],
-                },
+                Band { columns: vec![Column::of_rows(vec![Panel::on_row()])] },
+                Band { columns: vec![Column::of_rows(vec![Panel::count_row()])] },
             ],
         }
     }
@@ -120,10 +113,7 @@ mod tests {
     #[test]
     fn a_row_shows_while_its_object_says_so() {
         let tab = panel_tab();
-        let mut panel = Panel {
-            count: None,
-            on: false,
-        };
+        let mut panel = Panel { count: None, on: false };
         let shown = |panel: &Panel| tab.rows().filter(|row| row.shown.is_shown(panel)).count();
         let the_switch_alone = 1;
         assert_eq!(shown(&panel), the_switch_alone);

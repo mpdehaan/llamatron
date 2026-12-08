@@ -30,26 +30,13 @@ pub static INTERVAL: Setting = Setting::new(
     Control::bounded(-24, 24, marks::MSG_SEMITONES_SHOWN),
     Preset::Whole(7),
 );
-pub static ARPEGGIO: Setting = Setting::new(
-    spec::ARPEGGIO,
-    texts::MSG_ARPEGGIO,
-    Control::Arpeggio,
-    Preset::List(&[]),
-);
+pub static ARPEGGIO: Setting =
+    Setting::new(spec::ARPEGGIO, texts::MSG_ARPEGGIO, Control::Arpeggio, Preset::List(&[]));
 
 pub static SID: Part = Part {
     name: spec::SID,
     shown_name: texts::MSG_SID_NAME,
-    settings: &[
-        &WAVE,
-        &PULSE_WIDTH,
-        &RING_ON,
-        &SYNC_ON,
-        &INTERVAL,
-        &ARPEGGIO,
-        &DETUNE,
-        &FINE,
-    ],
+    settings: &[&WAVE, &PULSE_WIDTH, &RING_ON, &SYNC_ON, &INTERVAL, &ARPEGGIO, &DETUNE, &FINE],
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],

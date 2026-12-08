@@ -27,20 +27,14 @@ pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
     {
         return None;
     }
-    Some((
-        first.parse().ok()?,
-        second.parse().ok()?,
-        build.parse().ok()?,
-    ))
+    Some((first.parse().ok()?, second.parse().ok()?, build.parse().ok()?))
 }
 
 /// The version a file was saved by, if it says.
 use llamatron_names::characters;
 
 fn saved_version(data: &Data) -> Option<(u64, u64, u64)> {
-    data.get(SetlistSetting::VERSION)
-        .and_then(Data::as_str)
-        .and_then(version_numbers)
+    data.get(SetlistSetting::VERSION).and_then(Data::as_str).and_then(version_numbers)
 }
 
 /// One breaking change of the layout: the version that first wrote the new layout, and the change itself.
@@ -50,10 +44,7 @@ struct Migration {
 }
 
 /// Every migration, oldest first.
-const MIGRATIONS: [Migration; 1] = [Migration {
-    since: "1.0.30",
-    change: live_octaves,
-}];
+const MIGRATIONS: [Migration; 1] = [Migration { since: "1.0.30", change: live_octaves }];
 
 /// The data moved to the layout written now, with what moving it did.
 pub fn migrated(data: Data) -> (Data, Conversion) {
@@ -77,10 +68,7 @@ pub fn migrated(data: Data) -> (Data, Conversion) {
 fn live_octaves(data: Data) -> Data {
     const OFFSET: i128 = 2;
     let mut moved = data;
-    for name in [
-        SetlistSetting::DEFAULT_OCTAVE,
-        SetlistSetting::DEFAULT_DRUM_OCTAVE,
-    ] {
+    for name in [SetlistSetting::DEFAULT_OCTAVE, SetlistSetting::DEFAULT_DRUM_OCTAVE] {
         if let Some(Data::Whole(octave)) = moved.get(name).cloned() {
             moved.set(name, Data::Whole(octave + OFFSET));
         }

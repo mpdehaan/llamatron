@@ -78,34 +78,13 @@ struct Lfo {
 
 /// Every LFO shape a spec may name, and what it is.
 pub static SHAPES: &[Named<Shape>] = &[
-    Named {
-        name: spec::SINE,
-        value: Shape::Sine,
-    },
-    Named {
-        name: spec::TRIANGLE,
-        value: Shape::Triangle,
-    },
-    Named {
-        name: spec::SAW_UP,
-        value: Shape::SawUp,
-    },
-    Named {
-        name: spec::SAW_DOWN,
-        value: Shape::SawDown,
-    },
-    Named {
-        name: spec::SQUARE,
-        value: Shape::Square,
-    },
-    Named {
-        name: spec::SAMPLE_AND_HOLD,
-        value: Shape::SampleAndHold,
-    },
-    Named {
-        name: spec::SMOOTH_RANDOM,
-        value: Shape::SmoothRandom,
-    },
+    Named { name: spec::SINE, value: Shape::Sine },
+    Named { name: spec::TRIANGLE, value: Shape::Triangle },
+    Named { name: spec::SAW_UP, value: Shape::SawUp },
+    Named { name: spec::SAW_DOWN, value: Shape::SawDown },
+    Named { name: spec::SQUARE, value: Shape::Square },
+    Named { name: spec::SAMPLE_AND_HOLD, value: Shape::SampleAndHold },
+    Named { name: spec::SMOOTH_RANDOM, value: Shape::SmoothRandom },
 ];
 
 /// An instrument's four LFOs, None for one that is off, and what each gave the chunk now playing.
@@ -136,10 +115,8 @@ pub struct LfoBank {
 }
 
 /// A slot's switch, which every type has, standing last under the settings it turns on; each slot starts on.
-pub static ON: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_ON),
-    ..Setting::on(spec::ON, texts::MSG_ON)
-};
+pub static ON: Setting =
+    Setting { shown: Some(texts::MSG_SHORT_ON), ..Setting::on(spec::ON, texts::MSG_ON) };
 
 /// Every type a Modulators slot may hold, the one list of them, in the order its picker offers them.
 pub static REGISTRY: &[&Part] = &[&lfo::LFO, &snail::SNAIL];
@@ -152,10 +129,7 @@ pub fn modulator(name: &str) -> Option<&'static Part> {
 /// The names a slot type gives the Mod Matrix in a slot, by its number from 1, each after the slot's own name: `lfo1`
 /// and `lfo1_rate` for an LFO in Mod 1.
 pub fn in_slot(names: &[&str], number: usize) -> Vec<String> {
-    names
-        .iter()
-        .map(|name| format!("{}{number}{name}", spec::LFO))
-        .collect()
+    names.iter().map(|name| format!("{}{number}{name}", spec::LFO)).collect()
 }
 
 /// The number from 1 of the Modulators slot a Mod Matrix name reads, such as 1 for `lfo1` or `lfo1_slow_x`, where it
@@ -218,9 +192,7 @@ const WEIGHTINGS: [&str; WEIGHTED_COUNT] = [spec::SLOW, spec::SLOWER];
 
 /// The seed of a slot's Snail, from its instrument's number and its slot's place, so that two Snails differ.
 fn snail_seed(instrument: u64, place: usize) -> u64 {
-    instrument
-        .wrapping_mul(LFO_COUNT as u64)
-        .wrapping_add(place as u64)
+    instrument.wrapping_mul(LFO_COUNT as u64).wrapping_add(place as u64)
 }
 
 /// A slot's Snail where its spec names one, seeded by an instrument's number.
@@ -231,23 +203,15 @@ fn snail_of(spec: &Value, instrument: u64, place: usize) -> Option<Snail> {
     let weightings =
         std::array::from_fn(|circuit| number(spec, WEIGHTINGS[circuit], 0.0).clamp(-1.0, 1.0));
     let trips = std::array::from_fn(|lane| Some(snail::lane_seconds(spec, lane)));
-    Some(Snail::seeded(
-        snail_seed(instrument, place),
-        weightings,
-        trips,
-    ))
+    Some(Snail::seeded(snail_seed(instrument, place), weightings, trips))
 }
 
 impl LfoBank {
     /// The bank a spec's list of slots describes, at a sample rate.
     pub fn compiled(specs: &[Value], rate: f64) -> LfoBank {
         let mut random = Random::new(HELD_SEED);
-        let held = (0..HELD_VALUES)
-            .map(|_| random.between(-1.0, 1.0))
-            .collect();
-        let lfos = (0..LFO_COUNT)
-            .map(|place| lfo_of(specs.get(place)?, rate))
-            .collect();
+        let held = (0..HELD_VALUES).map(|_| random.between(-1.0, 1.0)).collect();
+        let lfos = (0..LFO_COUNT).map(|place| lfo_of(specs.get(place)?, rate)).collect();
         let no_spec = Value::Nil;
         let snails: Vec<Option<Snail>> = (0..LFO_COUNT)
             .map(|place| snail_of(specs.get(place).unwrap_or(&no_spec), 0, place))
@@ -305,10 +269,7 @@ impl LfoBank {
     /// How long each LFO's depth takes to rise after a note starts, in seconds, 0 for those that do not fade in.
     pub fn fades(&self) -> [f64; LFO_COUNT] {
         std::array::from_fn(|place| {
-            self.lfos
-                .get(place)
-                .and_then(Option::as_ref)
-                .map_or(0.0, |lfo| lfo.fade)
+            self.lfos.get(place).and_then(Option::as_ref).map_or(0.0, |lfo| lfo.fade)
         })
     }
 
@@ -416,15 +377,7 @@ impl LfoBank {
     /// moved by octaves from what its sources gave the sample before, so that the order of the LFOs never matters.
     // Each sample is written into every LFO's own buffer at once, so the sample's index is the plain way to reach them.
     fn advance_moving_rates(&mut self, frames: usize) {
-        let LfoBank {
-            lfos,
-            held,
-            now,
-            rate_routes,
-            last,
-            moved_steps,
-            ..
-        } = self;
+        let LfoBank { lfos, held, now, rate_routes, last, moved_steps, .. } = self;
         for sample in 0..frames {
             let mut octaves = [0.0; LFO_COUNT];
             for route in rate_routes.iter() {
@@ -459,14 +412,7 @@ impl LfoBank {
         noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT],
     ) {
         let seconds = 1.0 / self.rate;
-        let LfoBank {
-            snails,
-            snail_now,
-            weight_routes,
-            snail_last,
-            now,
-            ..
-        } = self;
+        let LfoBank { snails, snail_now, weight_routes, snail_last, now, .. } = self;
         let read = |source: BankSource, sample: usize, last: &[[f64; OUTPUT_COUNT]; LFO_COUNT]| {
             match source {
                 BankSource::Lfo(place) => now[place][sample],
@@ -479,11 +425,7 @@ impl LfoBank {
         for sample in 0..frames {
             let mut moved = *noted;
             for route in weight_routes.iter() {
-                let WeightRoute {
-                    route,
-                    slot,
-                    circuit,
-                } = route;
+                let WeightRoute { route, slot, circuit } = route;
                 let mut value = read(route.source, sample, snail_last) * route.reach + route.offset;
                 if let Some(via) = route.via {
                     value *= read(via, sample, snail_last);

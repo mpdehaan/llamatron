@@ -37,30 +37,12 @@ struct Measure {
 /// The measures that read the notes alone, weighted as WIZ-28.25 weighs them; the long note's place on its chord is
 /// weighed apart, since it reads the chords too.
 const MEASURES: [Measure; 6] = [
-    Measure {
-        measure: short_into_long,
-        weight: 8.0,
-    },
-    Measure {
-        measure: recovered_leap,
-        weight: 7.0,
-    },
-    Measure {
-        measure: single_peak_on_stress,
-        weight: 6.0,
-    },
-    Measure {
-        measure: plain_contour,
-        weight: 7.0,
-    },
-    Measure {
-        measure: compact_range,
-        weight: 4.0,
-    },
-    Measure {
-        measure: stresses_agree,
-        weight: 5.0,
-    },
+    Measure { measure: short_into_long, weight: 8.0 },
+    Measure { measure: recovered_leap, weight: 7.0 },
+    Measure { measure: single_peak_on_stress, weight: 6.0 },
+    Measure { measure: plain_contour, weight: 7.0 },
+    Measure { measure: compact_range, weight: 4.0 },
+    Measure { measure: stresses_agree, weight: 5.0 },
 ];
 const LONG_NOTE_ON_CHORD_WEIGHT: f64 = 7.0;
 
@@ -80,11 +62,7 @@ struct Candidate {
 pub fn choose_main_idea(chords: &[Numeral], draws: &Draws) -> MainIdea {
     let mut band = top_band(candidates(chords, draws));
     let place = draws.from(Source::HookPick).choice_place(band.len().max(1));
-    let notes = if place < band.len() {
-        band.swap_remove(place).notes
-    } else {
-        Vec::new()
-    };
+    let notes = if place < band.len() { band.swap_remove(place).notes } else { Vec::new() };
     MainIdea { notes }
 }
 
@@ -92,10 +70,8 @@ pub fn choose_main_idea(chords: &[Numeral], draws: &Draws) -> MainIdea {
 fn candidates(chords: &[Numeral], draws: &Draws) -> Vec<Candidate> {
     let mut rhythms = draws.from(Source::HookRhythm);
     let mut pitch_draws = draws.from(Source::HookPitches);
-    let rows: Vec<_> = RHYTHM_FAMILIES
-        .iter()
-        .flat_map(|family| family.rows(&mut rhythms))
-        .collect();
+    let rows: Vec<_> =
+        RHYTHM_FAMILIES.iter().flat_map(|family| family.rows(&mut rhythms)).collect();
     let mut candidates = Vec::new();
     for row in &rows {
         candidates.extend(candidates_of_row(row, chords, &mut pitch_draws));
@@ -110,10 +86,7 @@ fn candidates_of_row(
     pitch_draws: &mut MersenneTwister,
 ) -> Vec<Candidate> {
     let mut candidates = Vec::new();
-    for shape in SHAPE_FAMILIES
-        .iter()
-        .flat_map(|shape| [*shape; TRIES_A_SHAPE])
-    {
+    for shape in SHAPE_FAMILIES.iter().flat_map(|shape| [*shape; TRIES_A_SHAPE]) {
         let notes = pitches(shape, row, chords, pitch_draws);
         let score = score_of(&notes, chords);
         candidates.push(Candidate { notes, score });
@@ -123,10 +96,7 @@ fn candidates_of_row(
 
 /// A candidate's score: its measures, weighted, as a share of the most it could score.
 fn score_of(notes: &[TuneNote], chords: &[Numeral]) -> f64 {
-    let alone: f64 = MEASURES
-        .iter()
-        .map(|each| (each.measure)(notes) * each.weight)
-        .sum();
+    let alone: f64 = MEASURES.iter().map(|each| (each.measure)(notes) * each.weight).sum();
     let tones = longest_note(notes)
         .and_then(|longest| chords.get(longest.start / TICKS_IN_A_BAR))
         .map(|chord| chord.tones_in_key())
@@ -142,10 +112,8 @@ fn top_band(mut candidates: Vec<Candidate>) -> Vec<Candidate> {
     candidates.sort_by(|one, other| other.score.total_cmp(&one.score));
     candidates.dedup_by(|one, other| one.notes == other.notes);
     let best = candidates.first().map_or(0.0, |candidate| candidate.score);
-    let within = candidates
-        .iter()
-        .filter(|candidate| candidate.score >= best * TOP_BAND_SHARE)
-        .count();
+    let within =
+        candidates.iter().filter(|candidate| candidate.score >= best * TOP_BAND_SHARE).count();
     candidates.truncate(within.max(TOP_BAND_LEAST));
     candidates
 }

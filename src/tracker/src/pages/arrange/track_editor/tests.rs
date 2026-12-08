@@ -85,10 +85,7 @@ fn enter_and_space_on_the_row_of_sides_leave_the_side_open_and_the_arrows_change
         go_to(&mut tracker, &sides);
         tracker.press(key);
         let screen = Screen::of(&tracker);
-        assert!(
-            screen.shows(labels::MSG_TRANSPOSE_LABEL),
-            "the Track side stays"
-        );
+        assert!(screen.shows(labels::MSG_TRANSPOSE_LABEL), "the Track side stays");
         assert!(!screen.shows(synths::MSG_OSCILLATORS_TAB));
         tracker.press(keys::RIGHT);
         assert!(Screen::of(&tracker).shows(synths::MSG_OSCILLATORS_TAB));
@@ -99,10 +96,7 @@ fn enter_and_space_on_the_row_of_sides_leave_the_side_open_and_the_arrows_change
 fn the_cursor_on_the_row_of_sides_is_beside_the_open_side() {
     let mut tracker = on_a_track_with_an_instrument(LEAD);
     press(&mut tracker, &FieldKeys::BACK);
-    let sides = [
-        (keys::LEFT, labels::MSG_TRACK_SIDE),
-        (keys::RIGHT, labels::MSG_INSTRUMENT_SIDE),
-    ];
+    let sides = [(keys::LEFT, labels::MSG_TRACK_SIDE), (keys::RIGHT, labels::MSG_INSTRUMENT_SIDE)];
     for (key, side) in sides {
         tracker.press(key);
         let marked = format!("{}{SPACE}{side}", BoxCharacters::DOUBLE_BAR);
@@ -130,10 +124,7 @@ fn an_engine_used_from_another_track_names_it_and_hides_the_other_tabs() {
 fn an_instrument_a_track_uses_cannot_be_used_from_another() {
     let mut tracker = on_its_engine(LEAD);
     press(&mut tracker, &FieldKeys::MORE);
-    let refusal = named(
-        errors::ERR_INSTRUMENT_USED_BY_TRACK,
-        &[(fill::NAME, USING_TRACK.into())],
-    );
+    let refusal = named(errors::ERR_INSTRUMENT_USED_BY_TRACK, &[(fill::NAME, USING_TRACK.into())]);
     assert!(Screen::of(&tracker).status().contains(&refusal));
 }
 
@@ -190,12 +181,7 @@ fn a_muted_track_is_unmuted_once_fluidsynth_has_a_channel() {
     let mut tracker = with_fluidsynth_full("melody 2", TrackSide::Track);
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
     tracker.press(keys::SPACE);
-    let page = track_page(
-        &tracker.app,
-        muted_track,
-        TrackSide::Track,
-        SideCursor::InSide,
-    );
+    let page = track_page(&tracker.app, muted_track, TrackSide::Track, SideCursor::InSide);
     tracker.app.show_page(page);
     tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
@@ -218,18 +204,11 @@ fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
     let kit_track = "drums";
     let tracker = Scenario::KITS.on_track(kit_track);
     let shown = Screen::of(&tracker).lines().join("\n");
-    for melodic in [
-        chords::MSG_TAB_LABEL,
-        accompaniment::MSG_TAB_LABEL,
-        phrasing::MSG_TAB_LABEL,
-    ] {
+    for melodic in [chords::MSG_TAB_LABEL, accompaniment::MSG_TAB_LABEL, phrasing::MSG_TAB_LABEL] {
         assert!(!shown.contains(melodic), "a kit's page shows {melodic}");
     }
-    let melodic = [
-        generator_names::CHORDS,
-        generator_names::ACCOMPANIMENT,
-        generator_names::PHRASING,
-    ];
+    let melodic =
+        [generator_names::CHORDS, generator_names::ACCOMPANIMENT, generator_names::PHRASING];
     for generator in melodic {
         assert!(suits(generator, TrackKind::Normal), "{generator}");
         assert!(!suits(generator, TrackKind::Drum), "{generator}");
@@ -289,22 +268,14 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
     press_until_visible(&mut tracker, keys::PAGEDOWN, arp_tab);
     go_down_to(&mut tracker, label);
     press(&mut tracker, &FieldKeys::ENTER);
-    let track = named(
-        labels::MSG_TRACK_CAPTION_NAME,
-        &[(fill::NAME, file_format::Row::BASS.into())],
-    );
+    let track =
+        named(labels::MSG_TRACK_CAPTION_NAME, &[(fill::NAME, file_format::Row::BASS.into())]);
     let title = named(
         labels::MSG_EDITING_BUILT_IN_CAPTION,
         &[
-            (
-                fill::KIND,
-                file_format::FileLayout::TRACK.to_uppercase().into(),
-            ),
+            (fill::KIND, file_format::FileLayout::TRACK.to_uppercase().into()),
             (fill::NAME, track.as_str().into()),
-            (
-                fill::WHAT,
-                generator_names::ARPEGGIATOR.to_uppercase().into(),
-            ),
+            (fill::WHAT, generator_names::ARPEGGIATOR.to_uppercase().into()),
         ],
     );
     assert!(Screen::of(&tracker).shows(&title), "{title}");
@@ -344,11 +315,7 @@ fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
     go_right_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL);
     go_down_to(&mut tracker, labels::MSG_HIGHEST_OCTAVE_LABEL);
     press(&mut tracker, &FieldKeys::MORE);
-    assert_eq!(
-        end(&tracker, TrackField::HighestOctave),
-        None,
-        "the top is its default"
-    );
+    assert_eq!(end(&tracker, TrackField::HighestOctave), None, "the top is its default");
     press(&mut tracker, &FieldKeys::LESS);
     let highest = MAX_OCTAVE - 1;
     assert_eq!(end(&tracker, TrackField::HighestOctave), Some(highest));
@@ -362,14 +329,7 @@ fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
 }
 
 fn track_names(tracker: &Tracker) -> Vec<String> {
-    tracker
-        .app
-        .document
-        .song()
-        .tracks()
-        .iter()
-        .map(|(name, _)| name.clone())
-        .collect()
+    tracker.app.document.song().tracks().iter().map(|(name, _)| name.clone()).collect()
 }
 
 #[test]
@@ -385,18 +345,13 @@ fn the_track_editor_renames_its_track() {
     let name = [labels::MSG_NAME_LABEL];
     go_to(&mut tracker, &name);
     press(&mut tracker, &FieldKeys::ENTER);
-    let rename_title = named(
-        messages::MSG_RENAME_TRACK_PROMPT,
-        &[(fill::NAME, file_format::Row::BASS.into())],
-    );
+    let rename_title =
+        named(messages::MSG_RENAME_TRACK_PROMPT, &[(fill::NAME, file_format::Row::BASS.into())]);
     assert_eq!(Screen::of(&tracker).dialog_title(), Some(rename_title));
     type_name(&mut tracker, file_format::Row::BASS, SongSetting::GROOVE);
     assert_eq!(track_names(&tracker), vec![SongSetting::GROOVE, LEAD]);
     let header = Screen::of(&tracker).header();
-    assert!(
-        header.contains(SongSetting::GROOVE),
-        "the page follows the rename: {header}"
-    );
+    assert!(header.contains(SongSetting::GROOVE), "the page follows the rename: {header}");
 }
 
 /// A track's setting as the track page's library reads it, blank where it holds none.
@@ -409,15 +364,10 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
     go_down_to(&mut tracker, label);
     let bass = file_format::Row::BASS;
     let song = tracker.app.document.song();
-    let instruments = song
-        .track(bass)
-        .map(|track| song.default_velocity_of(track))
-        .unwrap_or_default();
-    let from_instrument = FromAbove {
-        value: &instruments.to_string(),
-        above: Above::Instrument,
-    }
-    .shown();
+    let instruments =
+        song.track(bass).map(|track| song.default_velocity_of(track)).unwrap_or_default();
+    let from_instrument =
+        FromAbove { value: &instruments.to_string(), above: Above::Instrument }.shown();
     let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
     assert_eq!(shown(&tracker), Some(from_instrument.clone()));
     assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, Above::Instrument.legend()));
@@ -448,9 +398,7 @@ fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
     let instruments_accent = 5;
     let song_name = tracker.app.document.current_song_name().to_string();
     tracker.app.document.change_set(|set| {
-        let track = set
-            .song_mut(&song_name)
-            .and_then(|song| song.track_mut(kit_track));
+        let track = set.song_mut(&song_name).and_then(|song| song.track_mut(kit_track));
         if let Some(track) = track {
             let accented = track.instrument_mut().set_accent(Some(instruments_accent));
             assert!(accented.is_ok());

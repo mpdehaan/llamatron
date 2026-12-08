@@ -37,10 +37,7 @@ fn accompaniment_for(
     grid: Grid,
 ) -> Option<GeneratorSettings> {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
-    let strokes: Vec<String> = strokes_on(bar, grid)
-        .into_iter()
-        .map(str::to_string)
-        .collect();
+    let strokes: Vec<String> = strokes_on(bar, grid).into_iter().map(str::to_string).collect();
     let rings = !bar.contains(&Stroke::MUTE);
     let set_up = [
         accompaniment.set_mode(Some(AccompanimentMode::Guitar)),

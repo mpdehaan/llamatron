@@ -54,10 +54,7 @@ fn peak_of(notes: &[TuneNote]) -> i64 {
 /// The chorus's first note on beat 1 or 3, or its first note where none falls there, as in a chorus set into a riff's
 /// gaps.
 fn first_strong_note(notes: &[TuneNote]) -> Option<&TuneNote> {
-    notes
-        .iter()
-        .find(|note| note.start.is_multiple_of(STRONG_BEAT_TICKS))
-        .or(notes.first())
+    notes.iter().find(|note| note.start.is_multiple_of(STRONG_BEAT_TICKS)).or(notes.first())
 }
 
 /// The degrees of a chord's root, third, fifth and seventh.
@@ -76,9 +73,8 @@ fn hands_off(last: &TuneNote, target: &TuneNote, chord: Numeral) -> bool {
     let five_beneath = last.degree() == FIFTH_DEGREE && (1..DEGREES_IN_A_SCALE).contains(&distance);
     let common_note = distance == 0 && degree_of(target.step) == FIFTH_DEGREE;
     let tones = tones_with_seventh(chord);
-    let no_step_fits = [target.step - 1, target.step + 1]
-        .iter()
-        .all(|step| !tones.contains(&degree_of(*step)));
+    let no_step_fits =
+        [target.step - 1, target.step + 1].iter().all(|step| !tones.contains(&degree_of(*step)));
     let changed = no_step_fits && distance == A_THIRD && tones.contains(&last.degree());
     a_step || five_beneath || common_note || changed
 }
@@ -103,15 +99,9 @@ fn a_pre_chorus_climbs_under_the_chorus_and_hands_off_to_it() {
         let last = tune.notes.last().expect("a pre-chorus has notes");
         let target = first_strong_note(&chorus.notes).expect("a chorus has a strong note");
         let chord = last_pre_chorus_chord(&chart).expect("the song has a pre-chorus section");
-        assert!(
-            hands_off(last, target, chord),
-            "{name}: {last:?} into {target:?} over {chord:?}"
-        );
+        assert!(hands_off(last, target, chord), "{name}: {last:?} into {target:?} over {chord:?}");
         let section_end = PRE_CHORUS_BARS * TICKS_IN_A_BAR;
-        assert!(
-            last.end() <= section_end - TICKS_IN_AN_EIGHTH,
-            "{name}: {last:?}"
-        );
+        assert!(last.end() <= section_end - TICKS_IN_AN_EIGHTH, "{name}: {last:?}");
     }
 }
 
@@ -119,17 +109,11 @@ fn a_pre_chorus_climbs_under_the_chorus_and_hands_off_to_it() {
 fn the_verse_before_a_pre_chorus_ends_half_and_the_chorus_after_it_arrives_at_once() {
     for chart in songs_with_a_pre_chorus() {
         let name = chart.subgenre.name;
-        let verse_end = chart
-            .verse
-            .as_ref()
-            .and_then(|verse| verse.notes.last().copied());
+        let verse_end = chart.verse.as_ref().and_then(|verse| verse.notes.last().copied());
         let ends_half = verse_end.is_some_and(|note| HALF_DEGREES.contains(&note.degree()));
         assert!(ends_half, "{name}: {verse_end:?}");
         let plan = chart.chorus.as_ref().map(|tune| tune.plan);
-        assert!(
-            plan.is_some_and(|plan| ARRIVING_PLANS.contains(&plan)),
-            "{name}: {plan:?}"
-        );
+        assert!(plan.is_some_and(|plan| ARRIVING_PLANS.contains(&plan)), "{name}: {plan:?}");
     }
 }
 
@@ -139,10 +123,7 @@ fn written_to(choices: PreChorusChoices, seed: i128) -> Option<Vec<TuneNote>> {
     let (Some(verse), Some(chorus)) = (chart.verse.as_ref(), chart.chorus.as_ref()) else {
         return None;
     };
-    let section = chart
-        .sections
-        .iter()
-        .find(|section| section.part == Part::PreChorus)?;
+    let section = chart.sections.iter().find(|section| section.part == Part::PreChorus)?;
     let writer = StockWriter::on(KeyScale::Major);
     let frame = PreChorusFrame {
         writer: &writer,
@@ -151,11 +132,8 @@ fn written_to(choices: PreChorusChoices, seed: i128) -> Option<Vec<TuneNote>> {
         chorus,
         riff: None,
     };
-    let tune = written_pre_chorus_tune(
-        &frame,
-        choices,
-        &mut MersenneTwister::new(Seed::Whole(seed)),
-    );
+    let tune =
+        written_pre_chorus_tune(&frame, choices, &mut MersenneTwister::new(Seed::Whole(seed)));
     Some(tune.notes)
 }
 
@@ -164,11 +142,7 @@ fn every_plan_climbs_to_its_last_note_with_either_ending() {
     let seed = 7;
     for plan in PRE_CHORUS_PLANS {
         for ending in ENDINGS {
-            let choices = PreChorusChoices {
-                plan,
-                cell: CellSource::New,
-                ending,
-            };
+            let choices = PreChorusChoices { plan, cell: CellSource::New, ending };
             let notes =
                 written_to(choices, seed).expect("the song has a verse, a chorus and a pre-chorus");
             assert_climbs(&notes, plan);
@@ -180,11 +154,8 @@ fn every_plan_climbs_to_its_last_note_with_either_ending() {
 fn assert_climbs(notes: &[TuneNote], plan: PreChorusPlan) {
     let last = notes.last().map_or(i64::MIN, |note| note.step);
     assert!(peak_of(notes) <= last, "{plan:?}: {notes:?}");
-    let first_bar: Vec<TuneNote> = notes
-        .iter()
-        .filter(|note| note.start < TICKS_IN_A_BAR)
-        .copied()
-        .collect();
+    let first_bar: Vec<TuneNote> =
+        notes.iter().filter(|note| note.start < TICKS_IN_A_BAR).copied().collect();
     assert!(peak_of(&first_bar) < last, "{plan:?}: {notes:?}");
 }
 
@@ -198,10 +169,7 @@ fn long_rising_notes_are_one_note_a_bar_each_higher() {
     let seed = 11;
     let notes = written_to(choices, seed).expect("the song has a verse, a chorus and a pre-chorus");
     for bar in 0..PRE_CHORUS_BARS {
-        let count = notes
-            .iter()
-            .filter(|note| note.start / TICKS_IN_A_BAR == bar)
-            .count();
+        let count = notes.iter().filter(|note| note.start / TICKS_IN_A_BAR == bar).count();
         assert_eq!(count, 1, "bar {bar}: {notes:?}");
     }
     let rising = notes.windows(PAIR).all(|pair| pair[1].step > pair[0].step);

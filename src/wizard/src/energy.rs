@@ -110,9 +110,8 @@ impl EnergyPlan<'_> {
     /// Each section at its kind's level, a step higher at each return, the last chorus the peak and the section
     /// before it the valley, the first chorus kept under the peak.
     fn rising_in_steps(&self) -> Vec<i64> {
-        let mut energies: Vec<i64> = (0..self.form.len())
-            .map(|place| self.level_with_returns(place))
-            .collect();
+        let mut energies: Vec<i64> =
+            (0..self.form.len()).map(|place| self.level_with_returns(place)).collect();
         self.place_peak(&mut energies);
         energies
     }
@@ -120,10 +119,8 @@ impl EnergyPlan<'_> {
     /// A section's kind's level, raised a step for each earlier section of the same kind.
     fn level_with_returns(&self, place: usize) -> i64 {
         let part = self.form[place].part;
-        let returns = self.form[..place]
-            .iter()
-            .filter(|section| section.part == part)
-            .count() as i64;
+        let returns =
+            self.form[..place].iter().filter(|section| section.part == part).count() as i64;
         clamped(self.levels.of(part) + returns * STEP_UP)
     }
 
@@ -135,9 +132,7 @@ impl EnergyPlan<'_> {
         let peak = self.levels.peak;
         energies[last] = peak;
         if let Some(before) = last.checked_sub(1) {
-            energies[before] = energies[before]
-                .min(peak - VALLEY_UNDER_PEAK)
-                .max(LEAST_ENERGY);
+            energies[before] = energies[before].min(peak - VALLEY_UNDER_PEAK).max(LEAST_ENERGY);
         }
         if let Some(first) = self.first_of(Part::Chorus).filter(|first| *first != last) {
             energies[first] = energies[first].min(peak - FIRST_CHORUS_UNDER_PEAK);
@@ -159,11 +154,7 @@ impl EnergyPlan<'_> {
     /// The intro at the peak's level, dropping to the verse, then rising in steps.
     fn big_start(&self) -> Vec<i64> {
         let mut energies = self.rising_in_steps();
-        if self
-            .form
-            .first()
-            .is_some_and(|section| section.part == Part::Intro)
-        {
+        if self.form.first().is_some_and(|section| section.part == Part::Intro) {
             energies[0] = self.levels.peak - 1;
         }
         energies
@@ -182,9 +173,7 @@ impl EnergyPlan<'_> {
 
     /// One step more each section, from the verse's level, so that a player enters at each.
     fn player_each_section(&self) -> Vec<i64> {
-        (0..self.form.len())
-            .map(|place| clamped(self.levels.verse - 1 + place as i64))
-            .collect()
+        (0..self.form.len()).map(|place| clamped(self.levels.verse - 1 + place as i64)).collect()
     }
 
     /// A climb to a peak at the middle chorus, a drop, and a second climb to the last.
@@ -207,9 +196,7 @@ impl EnergyPlan<'_> {
     fn quiet_close(&self) -> Vec<i64> {
         let mut energies = self.rising_in_steps();
         if let Some(last) = self.last_of(Part::Chorus) {
-            energies[last + 1..]
-                .iter_mut()
-                .for_each(|energy| *energy = QUIET);
+            energies[last + 1..].iter_mut().for_each(|energy| *energy = QUIET);
         }
         energies
     }
@@ -253,9 +240,7 @@ impl EnergyPlan<'_> {
 
     /// The bridge or solo, or else the section at the middle of the form.
     fn middle_section(&self) -> Option<usize> {
-        self.form
-            .iter()
-            .position(|section| matches!(section.part, Part::Bridge | Part::Solo))
+        self.form.iter().position(|section| matches!(section.part, Part::Bridge | Part::Solo))
     }
 }
 

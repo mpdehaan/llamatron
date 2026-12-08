@@ -90,12 +90,8 @@ pub enum Destination {
 /// How many octaves an LFO's rate moves at a route's full amount, up or down.
 const RATE_OCTAVES: f64 = 2.0;
 /// The destinations that move an LFO's rate, by the LFO's place.
-pub const RATE_DESTINATIONS: [&str; LFO_COUNT] = [
-    spec::LFO1_RATE,
-    spec::LFO2_RATE,
-    spec::LFO3_RATE,
-    spec::LFO4_RATE,
-];
+pub const RATE_DESTINATIONS: [&str; LFO_COUNT] =
+    [spec::LFO1_RATE, spec::LFO2_RATE, spec::LFO3_RATE, spec::LFO4_RATE];
 /// The LFO sources, by their places.
 const LFO_SOURCES: [&str; LFO_COUNT] = [spec::LFO1, spec::LFO2, spec::LFO3, spec::LFO4];
 /// The destinations that move a Snail's weightings, Slow's and Slower's, by the Snail's place.
@@ -169,15 +165,9 @@ pub struct KnobRoute {
 /// Where a slot's destination is a Snail's weighting, the Snail's place and the circuit's.
 fn weight_destination(slot: &Value) -> Option<(usize, usize)> {
     let destination = word(slot, spec::DESTINATION, spec::NONE);
-    WEIGHT_DESTINATIONS
-        .iter()
-        .enumerate()
-        .find_map(|(place, names)| {
-            names
-                .iter()
-                .position(|name| *name == destination)
-                .map(|circuit| (place, circuit))
-        })
+    WEIGHT_DESTINATIONS.iter().enumerate().find_map(|(place, names)| {
+        names.iter().position(|name| *name == destination).map(|circuit| (place, circuit))
+    })
 }
 
 /// Whether a slot reads only the whole instrument's sources, as its source and its via, so that the bank moves its
@@ -224,11 +214,7 @@ pub fn weight_routes(slots: &[Value]) -> Vec<WeightRoute> {
         else {
             continue;
         };
-        routes.push(WeightRoute {
-            route,
-            slot: place,
-            circuit,
-        });
+        routes.push(WeightRoute { route, slot: place, circuit });
     }
     routes
 }
@@ -291,13 +277,7 @@ pub fn rate_routes(slots: &[Value]) -> Vec<RateRoute> {
         } else {
             (reach, 0.0)
         };
-        routes.push(RateRoute {
-            source,
-            via,
-            target,
-            reach,
-            offset,
-        });
+        routes.push(RateRoute { source, via, target, reach, offset });
     }
     routes
 }
@@ -307,210 +287,60 @@ pub const MOST_CONTROLS: usize = 8;
 
 /// The CC number a source names, such as 74 for `cc74`, or None for any other source.
 fn control_named(name: &str) -> Option<u8> {
-    name.strip_prefix(spec::CC)?
-        .parse::<u8>()
-        .ok()
-        .filter(|number| *number <= HIGHEST_CONTROL)
+    name.strip_prefix(spec::CC)?.parse::<u8>().ok().filter(|number| *number <= HIGHEST_CONTROL)
 }
 
 /// Every Mod Matrix source a spec may name, besides a CC by its number: what each is.
 pub static SOURCES: &[Named<Source>] = &[
-    Named {
-        name: spec::ENV1,
-        value: Source::Env1,
-    },
-    Named {
-        name: spec::ENV2,
-        value: Source::Env2,
-    },
-    Named {
-        name: spec::ENV3,
-        value: Source::Env3,
-    },
-    Named {
-        name: spec::LFO1,
-        value: Source::Lfo(0),
-    },
-    Named {
-        name: spec::LFO2,
-        value: Source::Lfo(1),
-    },
-    Named {
-        name: spec::LFO3,
-        value: Source::Lfo(2),
-    },
-    Named {
-        name: spec::LFO4,
-        value: Source::Lfo(3),
-    },
-    Named {
-        name: spec::LFO1_SLOW_X,
-        value: Source::Snail(0, 0),
-    },
-    Named {
-        name: spec::LFO1_SLOW_Y,
-        value: Source::Snail(0, 1),
-    },
-    Named {
-        name: spec::LFO1_SLOW_Z,
-        value: Source::Snail(0, 2),
-    },
-    Named {
-        name: spec::LFO1_SLOWER_X,
-        value: Source::Snail(0, 3),
-    },
-    Named {
-        name: spec::LFO1_SLOWER_Y,
-        value: Source::Snail(0, 4),
-    },
-    Named {
-        name: spec::LFO1_SLOWER_Z,
-        value: Source::Snail(0, 5),
-    },
-    Named {
-        name: spec::LFO1_SLOWEST_X,
-        value: Source::Snail(0, 6),
-    },
-    Named {
-        name: spec::LFO1_SLOWEST_Y,
-        value: Source::Snail(0, 7),
-    },
-    Named {
-        name: spec::LFO1_SLOWEST_Z,
-        value: Source::Snail(0, 8),
-    },
-    Named {
-        name: spec::LFO2_SLOW_X,
-        value: Source::Snail(1, 0),
-    },
-    Named {
-        name: spec::LFO2_SLOW_Y,
-        value: Source::Snail(1, 1),
-    },
-    Named {
-        name: spec::LFO2_SLOW_Z,
-        value: Source::Snail(1, 2),
-    },
-    Named {
-        name: spec::LFO2_SLOWER_X,
-        value: Source::Snail(1, 3),
-    },
-    Named {
-        name: spec::LFO2_SLOWER_Y,
-        value: Source::Snail(1, 4),
-    },
-    Named {
-        name: spec::LFO2_SLOWER_Z,
-        value: Source::Snail(1, 5),
-    },
-    Named {
-        name: spec::LFO2_SLOWEST_X,
-        value: Source::Snail(1, 6),
-    },
-    Named {
-        name: spec::LFO2_SLOWEST_Y,
-        value: Source::Snail(1, 7),
-    },
-    Named {
-        name: spec::LFO2_SLOWEST_Z,
-        value: Source::Snail(1, 8),
-    },
-    Named {
-        name: spec::LFO3_SLOW_X,
-        value: Source::Snail(2, 0),
-    },
-    Named {
-        name: spec::LFO3_SLOW_Y,
-        value: Source::Snail(2, 1),
-    },
-    Named {
-        name: spec::LFO3_SLOW_Z,
-        value: Source::Snail(2, 2),
-    },
-    Named {
-        name: spec::LFO3_SLOWER_X,
-        value: Source::Snail(2, 3),
-    },
-    Named {
-        name: spec::LFO3_SLOWER_Y,
-        value: Source::Snail(2, 4),
-    },
-    Named {
-        name: spec::LFO3_SLOWER_Z,
-        value: Source::Snail(2, 5),
-    },
-    Named {
-        name: spec::LFO3_SLOWEST_X,
-        value: Source::Snail(2, 6),
-    },
-    Named {
-        name: spec::LFO3_SLOWEST_Y,
-        value: Source::Snail(2, 7),
-    },
-    Named {
-        name: spec::LFO3_SLOWEST_Z,
-        value: Source::Snail(2, 8),
-    },
-    Named {
-        name: spec::LFO4_SLOW_X,
-        value: Source::Snail(3, 0),
-    },
-    Named {
-        name: spec::LFO4_SLOW_Y,
-        value: Source::Snail(3, 1),
-    },
-    Named {
-        name: spec::LFO4_SLOW_Z,
-        value: Source::Snail(3, 2),
-    },
-    Named {
-        name: spec::LFO4_SLOWER_X,
-        value: Source::Snail(3, 3),
-    },
-    Named {
-        name: spec::LFO4_SLOWER_Y,
-        value: Source::Snail(3, 4),
-    },
-    Named {
-        name: spec::LFO4_SLOWER_Z,
-        value: Source::Snail(3, 5),
-    },
-    Named {
-        name: spec::LFO4_SLOWEST_X,
-        value: Source::Snail(3, 6),
-    },
-    Named {
-        name: spec::LFO4_SLOWEST_Y,
-        value: Source::Snail(3, 7),
-    },
-    Named {
-        name: spec::LFO4_SLOWEST_Z,
-        value: Source::Snail(3, 8),
-    },
-    Named {
-        name: spec::VELOCITY,
-        value: Source::Velocity,
-    },
-    Named {
-        name: spec::RANDOM,
-        value: Source::Random,
-    },
-    Named {
-        name: spec::OSC,
-        value: Source::Oscillator,
-    },
-    Named {
-        name: spec::OSC1,
-        value: Source::Osc(0),
-    },
-    Named {
-        name: spec::OSC2,
-        value: Source::Osc(1),
-    },
-    Named {
-        name: spec::OSC3,
-        value: Source::Osc(2),
-    },
+    Named { name: spec::ENV1, value: Source::Env1 },
+    Named { name: spec::ENV2, value: Source::Env2 },
+    Named { name: spec::ENV3, value: Source::Env3 },
+    Named { name: spec::LFO1, value: Source::Lfo(0) },
+    Named { name: spec::LFO2, value: Source::Lfo(1) },
+    Named { name: spec::LFO3, value: Source::Lfo(2) },
+    Named { name: spec::LFO4, value: Source::Lfo(3) },
+    Named { name: spec::LFO1_SLOW_X, value: Source::Snail(0, 0) },
+    Named { name: spec::LFO1_SLOW_Y, value: Source::Snail(0, 1) },
+    Named { name: spec::LFO1_SLOW_Z, value: Source::Snail(0, 2) },
+    Named { name: spec::LFO1_SLOWER_X, value: Source::Snail(0, 3) },
+    Named { name: spec::LFO1_SLOWER_Y, value: Source::Snail(0, 4) },
+    Named { name: spec::LFO1_SLOWER_Z, value: Source::Snail(0, 5) },
+    Named { name: spec::LFO1_SLOWEST_X, value: Source::Snail(0, 6) },
+    Named { name: spec::LFO1_SLOWEST_Y, value: Source::Snail(0, 7) },
+    Named { name: spec::LFO1_SLOWEST_Z, value: Source::Snail(0, 8) },
+    Named { name: spec::LFO2_SLOW_X, value: Source::Snail(1, 0) },
+    Named { name: spec::LFO2_SLOW_Y, value: Source::Snail(1, 1) },
+    Named { name: spec::LFO2_SLOW_Z, value: Source::Snail(1, 2) },
+    Named { name: spec::LFO2_SLOWER_X, value: Source::Snail(1, 3) },
+    Named { name: spec::LFO2_SLOWER_Y, value: Source::Snail(1, 4) },
+    Named { name: spec::LFO2_SLOWER_Z, value: Source::Snail(1, 5) },
+    Named { name: spec::LFO2_SLOWEST_X, value: Source::Snail(1, 6) },
+    Named { name: spec::LFO2_SLOWEST_Y, value: Source::Snail(1, 7) },
+    Named { name: spec::LFO2_SLOWEST_Z, value: Source::Snail(1, 8) },
+    Named { name: spec::LFO3_SLOW_X, value: Source::Snail(2, 0) },
+    Named { name: spec::LFO3_SLOW_Y, value: Source::Snail(2, 1) },
+    Named { name: spec::LFO3_SLOW_Z, value: Source::Snail(2, 2) },
+    Named { name: spec::LFO3_SLOWER_X, value: Source::Snail(2, 3) },
+    Named { name: spec::LFO3_SLOWER_Y, value: Source::Snail(2, 4) },
+    Named { name: spec::LFO3_SLOWER_Z, value: Source::Snail(2, 5) },
+    Named { name: spec::LFO3_SLOWEST_X, value: Source::Snail(2, 6) },
+    Named { name: spec::LFO3_SLOWEST_Y, value: Source::Snail(2, 7) },
+    Named { name: spec::LFO3_SLOWEST_Z, value: Source::Snail(2, 8) },
+    Named { name: spec::LFO4_SLOW_X, value: Source::Snail(3, 0) },
+    Named { name: spec::LFO4_SLOW_Y, value: Source::Snail(3, 1) },
+    Named { name: spec::LFO4_SLOW_Z, value: Source::Snail(3, 2) },
+    Named { name: spec::LFO4_SLOWER_X, value: Source::Snail(3, 3) },
+    Named { name: spec::LFO4_SLOWER_Y, value: Source::Snail(3, 4) },
+    Named { name: spec::LFO4_SLOWER_Z, value: Source::Snail(3, 5) },
+    Named { name: spec::LFO4_SLOWEST_X, value: Source::Snail(3, 6) },
+    Named { name: spec::LFO4_SLOWEST_Y, value: Source::Snail(3, 7) },
+    Named { name: spec::LFO4_SLOWEST_Z, value: Source::Snail(3, 8) },
+    Named { name: spec::VELOCITY, value: Source::Velocity },
+    Named { name: spec::RANDOM, value: Source::Random },
+    Named { name: spec::OSC, value: Source::Oscillator },
+    Named { name: spec::OSC1, value: Source::Osc(0) },
+    Named { name: spec::OSC2, value: Source::Osc(1) },
+    Named { name: spec::OSC3, value: Source::Osc(2) },
 ];
 
 /// How far Detune and Fine move every oscillator's tuning at their source's full value, in cents: a semitone, and a
@@ -525,194 +355,56 @@ const FULL_RANGE: f64 = 1.0;
 /// Every Mod Matrix destination a spec may name, besides an LFO's rate: what each is, and how far it moves at its
 /// source's full value.
 pub static DESTINATIONS: &[Named<(Destination, f64)>] = &[
-    Named {
-        name: spec::PITCH,
-        value: (Destination::Pitch, 24.0),
-    },
-    Named {
-        name: spec::PULSE_WIDTH,
-        value: (Destination::PulseWidth, 0.4),
-    },
-    Named {
-        name: spec::DETUNE,
-        value: (Destination::Detune, DETUNE_REACH_CENTS),
-    },
-    Named {
-        name: spec::FINE,
-        value: (Destination::Fine, FINE_REACH_CENTS),
-    },
-    Named {
-        name: spec::INTERVAL,
-        value: (Destination::Interval, 24.0),
-    },
-    Named {
-        name: spec::LEVEL,
-        value: (Destination::Level, FULL_LEVEL),
-    },
-    Named {
-        name: spec::OSC1_PITCH,
-        value: (Destination::OscPitch(0), 24.0),
-    },
-    Named {
-        name: spec::OSC1_PULSE_WIDTH,
-        value: (Destination::OscWidth(0), 0.4),
-    },
-    Named {
-        name: spec::OSC1_DETUNE,
-        value: (Destination::OscDetune(0), DETUNE_REACH_CENTS),
-    },
-    Named {
-        name: spec::OSC1_FINE,
-        value: (Destination::OscFine(0), FINE_REACH_CENTS),
-    },
-    Named {
-        name: spec::OSC1_MIX,
-        value: (Destination::OscMix(0), FULL_LEVEL),
-    },
-    Named {
-        name: spec::OSC2_PITCH,
-        value: (Destination::OscPitch(1), 24.0),
-    },
-    Named {
-        name: spec::OSC2_PULSE_WIDTH,
-        value: (Destination::OscWidth(1), 0.4),
-    },
-    Named {
-        name: spec::OSC2_DETUNE,
-        value: (Destination::OscDetune(1), DETUNE_REACH_CENTS),
-    },
-    Named {
-        name: spec::OSC2_FINE,
-        value: (Destination::OscFine(1), FINE_REACH_CENTS),
-    },
-    Named {
-        name: spec::OSC2_MIX,
-        value: (Destination::OscMix(1), FULL_LEVEL),
-    },
-    Named {
-        name: spec::OSC3_PITCH,
-        value: (Destination::OscPitch(2), 24.0),
-    },
-    Named {
-        name: spec::OSC3_PULSE_WIDTH,
-        value: (Destination::OscWidth(2), 0.4),
-    },
-    Named {
-        name: spec::OSC3_DETUNE,
-        value: (Destination::OscDetune(2), DETUNE_REACH_CENTS),
-    },
-    Named {
-        name: spec::OSC3_FINE,
-        value: (Destination::OscFine(2), FINE_REACH_CENTS),
-    },
-    Named {
-        name: spec::OSC3_MIX,
-        value: (Destination::OscMix(2), FULL_LEVEL),
-    },
-    Named {
-        name: spec::TONE,
-        value: (Destination::OfType(type_move::TONE), FULL_RANGE),
-    },
-    Named {
-        name: spec::DRIVEN_BY,
-        value: (Destination::OfType(type_move::DRIVEN_BY), FULL_RANGE),
-    },
-    Named {
-        name: spec::FOLD_OVER,
-        value: (Destination::OfType(type_move::FOLD_OVER), FULL_RANGE),
-    },
-    Named {
-        name: spec::BLUR,
-        value: (Destination::OfType(type_move::BLUR), FULL_RANGE),
-    },
-    Named {
-        name: spec::SHRED,
-        value: (Destination::OfType(type_move::SHRED), FULL_RANGE),
-    },
-    Named {
-        name: spec::LOW_PASS,
-        value: (Destination::OfType(type_move::LOW_PASS), FULL_RANGE),
-    },
-    Named {
-        name: spec::ENVELOPE,
-        value: (Destination::OfType(type_move::ENVELOPE), FULL_RANGE),
-    },
-    Named {
-        name: spec::ENV_MOD,
-        value: (Destination::OfType(type_move::ENV_MOD), FULL_RANGE),
-    },
-    Named {
-        name: spec::OCTAVE_UP,
-        value: (Destination::OfType(type_move::OCTAVE_UP), FULL_RANGE),
-    },
+    Named { name: spec::PITCH, value: (Destination::Pitch, 24.0) },
+    Named { name: spec::PULSE_WIDTH, value: (Destination::PulseWidth, 0.4) },
+    Named { name: spec::DETUNE, value: (Destination::Detune, DETUNE_REACH_CENTS) },
+    Named { name: spec::FINE, value: (Destination::Fine, FINE_REACH_CENTS) },
+    Named { name: spec::INTERVAL, value: (Destination::Interval, 24.0) },
+    Named { name: spec::LEVEL, value: (Destination::Level, FULL_LEVEL) },
+    Named { name: spec::OSC1_PITCH, value: (Destination::OscPitch(0), 24.0) },
+    Named { name: spec::OSC1_PULSE_WIDTH, value: (Destination::OscWidth(0), 0.4) },
+    Named { name: spec::OSC1_DETUNE, value: (Destination::OscDetune(0), DETUNE_REACH_CENTS) },
+    Named { name: spec::OSC1_FINE, value: (Destination::OscFine(0), FINE_REACH_CENTS) },
+    Named { name: spec::OSC1_MIX, value: (Destination::OscMix(0), FULL_LEVEL) },
+    Named { name: spec::OSC2_PITCH, value: (Destination::OscPitch(1), 24.0) },
+    Named { name: spec::OSC2_PULSE_WIDTH, value: (Destination::OscWidth(1), 0.4) },
+    Named { name: spec::OSC2_DETUNE, value: (Destination::OscDetune(1), DETUNE_REACH_CENTS) },
+    Named { name: spec::OSC2_FINE, value: (Destination::OscFine(1), FINE_REACH_CENTS) },
+    Named { name: spec::OSC2_MIX, value: (Destination::OscMix(1), FULL_LEVEL) },
+    Named { name: spec::OSC3_PITCH, value: (Destination::OscPitch(2), 24.0) },
+    Named { name: spec::OSC3_PULSE_WIDTH, value: (Destination::OscWidth(2), 0.4) },
+    Named { name: spec::OSC3_DETUNE, value: (Destination::OscDetune(2), DETUNE_REACH_CENTS) },
+    Named { name: spec::OSC3_FINE, value: (Destination::OscFine(2), FINE_REACH_CENTS) },
+    Named { name: spec::OSC3_MIX, value: (Destination::OscMix(2), FULL_LEVEL) },
+    Named { name: spec::TONE, value: (Destination::OfType(type_move::TONE), FULL_RANGE) },
+    Named { name: spec::DRIVEN_BY, value: (Destination::OfType(type_move::DRIVEN_BY), FULL_RANGE) },
+    Named { name: spec::FOLD_OVER, value: (Destination::OfType(type_move::FOLD_OVER), FULL_RANGE) },
+    Named { name: spec::BLUR, value: (Destination::OfType(type_move::BLUR), FULL_RANGE) },
+    Named { name: spec::SHRED, value: (Destination::OfType(type_move::SHRED), FULL_RANGE) },
+    Named { name: spec::LOW_PASS, value: (Destination::OfType(type_move::LOW_PASS), FULL_RANGE) },
+    Named { name: spec::ENVELOPE, value: (Destination::OfType(type_move::ENVELOPE), FULL_RANGE) },
+    Named { name: spec::ENV_MOD, value: (Destination::OfType(type_move::ENV_MOD), FULL_RANGE) },
+    Named { name: spec::OCTAVE_UP, value: (Destination::OfType(type_move::OCTAVE_UP), FULL_RANGE) },
     Named {
         name: spec::OCTAVE_DOWN,
         value: (Destination::OfType(type_move::OCTAVE_DOWN), FULL_RANGE),
     },
-    Named {
-        name: spec::SUB,
-        value: (Destination::OfType(type_move::SUB), FULL_RANGE),
-    },
-    Named {
-        name: spec::DRIVE,
-        value: (Destination::OfType(type_move::DRIVE), FULL_RANGE),
-    },
-    Named {
-        name: spec::HARMONICS,
-        value: (Destination::OfType(type_move::HARMONICS), FULL_RANGE),
-    },
-    Named {
-        name: spec::SPREAD,
-        value: (Destination::OfType(type_move::SPREAD), FULL_RANGE),
-    },
-    Named {
-        name: spec::MORPH,
-        value: (Destination::OfType(type_move::MORPH), FULL_RANGE),
-    },
-    Named {
-        name: spec::FOLD,
-        value: (Destination::OfType(type_move::FOLD), FULL_RANGE),
-    },
-    Named {
-        name: spec::ATTACK,
-        value: (Destination::OfType(type_move::ATTACK), FULL_RANGE),
-    },
-    Named {
-        name: spec::HOLD,
-        value: (Destination::OfType(type_move::HOLD), FULL_RANGE),
-    },
-    Named {
-        name: spec::DECAY,
-        value: (Destination::OfType(type_move::DECAY), FULL_RANGE),
-    },
-    Named {
-        name: spec::CURVE,
-        value: (Destination::OfType(type_move::CURVE), FULL_RANGE),
-    },
-    Named {
-        name: spec::BEND,
-        value: (Destination::OfType(type_move::BEND), FULL_RANGE),
-    },
-    Named {
-        name: spec::BEND_TIME,
-        value: (Destination::OfType(type_move::BEND_TIME), FULL_RANGE),
-    },
-    Named {
-        name: spec::GRAIN,
-        value: (Destination::OfType(type_move::GRAIN), FULL_RANGE),
-    },
-    Named {
-        name: spec::CUTOFF,
-        value: (Destination::Cutoff, 6.0),
-    },
-    Named {
-        name: spec::RESONANCE,
-        value: (Destination::Resonance, 1.0),
-    },
-    Named {
-        name: spec::AMP,
-        value: (Destination::Amp, 1.0),
-    },
+    Named { name: spec::SUB, value: (Destination::OfType(type_move::SUB), FULL_RANGE) },
+    Named { name: spec::DRIVE, value: (Destination::OfType(type_move::DRIVE), FULL_RANGE) },
+    Named { name: spec::HARMONICS, value: (Destination::OfType(type_move::HARMONICS), FULL_RANGE) },
+    Named { name: spec::SPREAD, value: (Destination::OfType(type_move::SPREAD), FULL_RANGE) },
+    Named { name: spec::MORPH, value: (Destination::OfType(type_move::MORPH), FULL_RANGE) },
+    Named { name: spec::FOLD, value: (Destination::OfType(type_move::FOLD), FULL_RANGE) },
+    Named { name: spec::ATTACK, value: (Destination::OfType(type_move::ATTACK), FULL_RANGE) },
+    Named { name: spec::HOLD, value: (Destination::OfType(type_move::HOLD), FULL_RANGE) },
+    Named { name: spec::DECAY, value: (Destination::OfType(type_move::DECAY), FULL_RANGE) },
+    Named { name: spec::CURVE, value: (Destination::OfType(type_move::CURVE), FULL_RANGE) },
+    Named { name: spec::BEND, value: (Destination::OfType(type_move::BEND), FULL_RANGE) },
+    Named { name: spec::BEND_TIME, value: (Destination::OfType(type_move::BEND_TIME), FULL_RANGE) },
+    Named { name: spec::GRAIN, value: (Destination::OfType(type_move::GRAIN), FULL_RANGE) },
+    Named { name: spec::CUTOFF, value: (Destination::Cutoff, 6.0) },
+    Named { name: spec::RESONANCE, value: (Destination::Resonance, 1.0) },
+    Named { name: spec::AMP, value: (Destination::Amp, 1.0) },
 ];
 
 /// A source by name, from its registry.
@@ -851,46 +543,31 @@ impl ModMatrix {
             } else {
                 (reach, 0.0)
             };
-            routes.push(Route {
-                source,
-                via,
-                destination,
-                reach,
-                offset,
-            });
+            routes.push(Route { source, via, destination, reach, offset });
         }
         ModMatrix { routes, controls }
     }
 
     /// Whether any route moves a Snail's weighting through a note.
     pub fn moves_weights(&self) -> bool {
-        self.routes
-            .iter()
-            .any(|route| matches!(route.destination, Destination::Weight(..)))
+        self.routes.iter().any(|route| matches!(route.destination, Destination::Weight(..)))
     }
 
     /// Whether any route moves an effect's knob through a note.
     pub fn moves_knobs(&self) -> bool {
-        self.routes
-            .iter()
-            .any(|route| matches!(route.destination, Destination::Knob(..)))
+        self.routes.iter().any(|route| matches!(route.destination, Destination::Knob(..)))
     }
 
     /// Whether any route reads a source, so that a voice works out only what is read.
     pub fn uses(&self, source: Source) -> bool {
-        self.routes
-            .iter()
-            .any(|route| route.source == source || route.via == Some(source))
+        self.routes.iter().any(|route| route.source == source || route.via == Some(source))
     }
 
     /// Every Snail output a route reads, by its slot and its place, each once, so that a voice copies only those.
     pub fn snail_outputs_read(&self) -> Vec<(usize, usize)> {
         let mut read = Vec::new();
-        let sources = self
-            .routes
-            .iter()
-            .flat_map(|route| [Some(route.source), route.via])
-            .flatten();
+        let sources =
+            self.routes.iter().flat_map(|route| [Some(route.source), route.via]).flatten();
         for source in sources {
             if let Source::Snail(slot, output) = source {
                 if !read.contains(&(slot, output)) {

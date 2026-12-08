@@ -51,10 +51,7 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     let room = (CELL_WIDTH as i64 - cell_width(&shown) as i64 - FRAME_SIDES as i64).max(1) as usize;
     named(
         marks::MSG_CLIP_WITH_MARKS,
-        &[
-            (fill::NAME, fit(&name, room).trim_end().into()),
-            (fill::MARKS, shown.as_str().into()),
-        ],
+        &[(fill::NAME, fit(&name, room).trim_end().into()), (fill::MARKS, shown.as_str().into())],
     )
 }
 
@@ -65,18 +62,8 @@ impl ArrangePage {
         lines: &mut [Vec<Piece>],
         at: ClipCell<'_>,
     ) {
-        let GridDrawing {
-            app,
-            layout,
-            lengths,
-            ..
-        } = grid;
-        let ClipCell {
-            index,
-            place,
-            track,
-            clip,
-        } = at;
+        let GridDrawing { app, layout, lengths, .. } = grid;
+        let ClipCell { index, place, track, clip } = at;
         let count = lines.len();
         let real_time = Self::real_time_on(app);
         let column = self.cell_column(app, layout, place) + FRAME_MARGIN + 1;
@@ -84,49 +71,20 @@ impl ArrangePage {
         let cell = CellPlace::Clip(index, track.clone());
         let open = layout.is_some() && self.is_cell_open(app, &cell);
         let playing = real_time && app.transport.is_clip_playing(index, track);
-        let repeats_left = if playing {
-            app.transport.repeats_left(index, track)
-        } else {
-            None
-        };
-        let clip_played = if playing {
-            app.transport.clip_elapsed(index, track)
-        } else {
-            None
-        };
-        let shown = if open {
-            detailed_clip_text(clip)
-        } else {
-            clip_text(clip, repeats_left)
-        };
-        let ink = if Self::is_silenced(app, track) {
-            TextKind::Faint
-        } else {
-            TextKind::Plain
-        };
-        lines[1].push(Piece::Text {
-            column,
-            text: fit(&format!(" {shown}"), width),
-            kind: ink,
-        });
+        let repeats_left = if playing { app.transport.repeats_left(index, track) } else { None };
+        let clip_played = if playing { app.transport.clip_elapsed(index, track) } else { None };
+        let shown = if open { detailed_clip_text(clip) } else { clip_text(clip, repeats_left) };
+        let ink = if Self::is_silenced(app, track) { TextKind::Faint } else { TextKind::Plain };
+        lines[1].push(Piece::Text { column, text: fit(&format!(" {shown}"), width), kind: ink });
         let total = lengths.scene_play_seconds(index);
         let (bar, bar_column) = if real_time {
             lines[BAR_LINE].push(Piece::PlayButton { column, playing });
             (
-                LengthBar {
-                    width: width - FRAME_SIDES - PLAY_BUTTON_WIDTH,
-                    hatched: false,
-                },
+                LengthBar { width: width - FRAME_SIDES - PLAY_BUTTON_WIDTH, hatched: false },
                 column + 1 + PLAY_BUTTON_WIDTH,
             )
         } else {
-            (
-                LengthBar {
-                    width: width - FRAME_SIDES,
-                    hatched: false,
-                },
-                column + 1,
-            )
+            (LengthBar { width: width - FRAME_SIDES, hatched: false }, column + 1)
         };
         let text = if clip.loops() {
             match clip_played {
@@ -136,19 +94,12 @@ impl ArrangePage {
         } else {
             bar.draw_played(lengths.clip_seconds(index, track), total, clip_played)
         };
-        lines[BAR_LINE].push(Piece::Text {
-            column: bar_column,
-            text,
-            kind: ink,
-        });
+        lines[BAR_LINE].push(Piece::Text { column: bar_column, text, kind: ink });
         if let Some(layout) = layout.filter(|_| open) {
             let indent = if real_time { DETAIL_INDENT } else { 1 };
             let here = self.on_clip_cell(index, place);
-            let details = layout
-                .clip_details
-                .get(&(index, track.clone()))
-                .cloned()
-                .unwrap_or_default();
+            let details =
+                layout.clip_details.get(&(index, track.clone())).cloned().unwrap_or_default();
             let end = count - LINES_UNDER_A_SCENE;
             let drawn = DetailsDrawn {
                 details: &details,

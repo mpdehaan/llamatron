@@ -45,10 +45,7 @@ pub(super) struct CompositionView<'a> {
 
 /// The song's main tune where it is a tune of four lines, as the chain's main tune node shows it.
 pub(super) fn main_tune(chart: &Chart) -> Option<&ChorusTune> {
-    chart
-        .chorus
-        .as_ref()
-        .filter(|tune| tune.bars == CHORUS_TUNE_BARS)
+    chart.chorus.as_ref().filter(|tune| tune.bars == CHORUS_TUNE_BARS)
 }
 
 /// The first section of each kind the song has, in the order a song meets the kinds.
@@ -96,11 +93,8 @@ pub(super) fn chords_panel(chart: &Chart) -> TabColumn {
 /// Another Take on a node of the chain.
 fn another_take_button(state: &SharedState, node: TuneNode) -> Field {
     let pressed = state.clone();
-    Field::bracketed_button(
-        labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON,
-        legends::MSG_ANOTHER_TAKE_WHAT,
-    )
-    .on_press(move |app| draw_another_take(app, &pressed, node))
+    Field::bracketed_button(labels::MSG_WIZARD_ANOTHER_TAKE_BUTTON, legends::MSG_ANOTHER_TAKE_WHAT)
+        .on_press(move |app| draw_another_take(app, &pressed, node))
 }
 
 fn draw_another_take(app: &mut App, state: &SharedState, node: TuneNode) {
@@ -147,11 +141,7 @@ impl CompositionChoice<'_> {
         values: Vec<(T, &'static str)>,
         set: fn(&mut Composition, Option<T>),
     ) -> Field {
-        let setting = CompositionSetting {
-            state: state.clone(),
-            node: self.node,
-            set,
-        };
+        let setting = CompositionSetting { state: state.clone(), node: self.node, set };
         let cleared = setting.clone();
         MarkedChoice {
             label: self.label,
@@ -159,11 +149,7 @@ impl CompositionChoice<'_> {
             given: self.given.to_string(),
             given_name: self.given.to_string(),
             chosen: self.chosen.map(str::to_string),
-            values: self
-                .names
-                .iter()
-                .map(|name| (name.to_string(), name.to_string()))
-                .collect(),
+            values: self.names.iter().map(|name| (name.to_string(), name.to_string())).collect(),
         }
         .field()
         .on_change(move |app, edit| choose(app, &setting, &values, edit))
@@ -181,11 +167,7 @@ struct CompositionSetting<T> {
 
 impl<T> Clone for CompositionSetting<T> {
     fn clone(&self) -> Self {
-        CompositionSetting {
-            state: self.state.clone(),
-            node: self.node,
-            set: self.set,
-        }
+        CompositionSetting { state: self.state.clone(), node: self.node, set: self.set }
     }
 }
 
@@ -197,10 +179,7 @@ impl<T: Copy + 'static> CompositionSetting<T> {
         let change: CompositionChange = Rc::new(move |composition| set(composition, value));
         match self.node {
             Some(node) => change_rewriting(app, &self.state, node, change),
-            None => self
-                .state
-                .borrow_mut()
-                .change_composition(|composition| change(composition)),
+            None => self.state.borrow_mut().change_composition(|composition| change(composition)),
         }
     }
 }
@@ -257,10 +236,7 @@ pub(super) fn main_idea_panel(view: &CompositionView<'_>) -> TabColumn {
             chosen: composition.thread.map(thread_name),
             names: THREADS.iter().map(|thread| thread_name(*thread)).collect(),
         };
-        let values = THREADS
-            .iter()
-            .map(|thread| (*thread, thread_name(*thread)))
-            .collect();
+        let values = THREADS.iter().map(|thread| (*thread, thread_name(*thread))).collect();
         fields.push(choice.field(view.state, values, set_thread));
     }
     if let Some(part) = view.chart.chorus.as_ref().map(|tune| tune.part) {
@@ -287,10 +263,7 @@ impl LineOf<'_> {
         let what = match self.operations[self.place] {
             Some(operation) => named(
                 labels::MSG_WIZARD_MADE_BY,
-                &[
-                    (fill::WHAT, role.into()),
-                    (fill::HOW, operation_name(operation).into()),
-                ],
+                &[(fill::WHAT, role.into()), (fill::HOW, operation_name(operation).into())],
             ),
             None => role.to_string(),
         };
@@ -307,24 +280,12 @@ impl LineOf<'_> {
 
 /// Every line of a plan's summary.
 fn line_summaries(plan: LinePlan, operations: &[Option<Operation>; LINES]) -> Vec<String> {
-    (0..LINES)
-        .map(|place| {
-            LineOf {
-                plan,
-                operations,
-                place,
-            }
-            .summary()
-        })
-        .collect()
+    (0..LINES).map(|place| LineOf { plan, operations, place }.summary()).collect()
 }
 
 /// A line alone: what its plan makes of it.
 pub(super) fn line_panel(line: &LineOf<'_>) -> TabColumn {
-    let heading = named(
-        labels::MSG_WIZARD_LINE_NODE,
-        &[(fill::NUMBER, (line.place + 1).into())],
-    );
+    let heading = named(labels::MSG_WIZARD_LINE_NODE, &[(fill::NUMBER, (line.place + 1).into())]);
     TabColumn::panel(&heading.to_uppercase(), Vec::new()).with_remarks(vec![line.summary()])
 }
 
@@ -346,10 +307,7 @@ fn writer_field(view: &CompositionView<'_>) -> Field {
         chosen: choices.composition().chorus_writer.map(writer_name),
         names: WRITERS.iter().map(|writer| writer_name(*writer)).collect(),
     };
-    let values = WRITERS
-        .iter()
-        .map(|writer| (*writer, writer_name(*writer)))
-        .collect();
+    let values = WRITERS.iter().map(|writer| (*writer, writer_name(*writer))).collect();
     choice.field(view.state, values, set_writer)
 }
 
@@ -375,11 +333,7 @@ impl PlanField<'_> {
             chosen: self.chosen.map(plan_name),
             names: self.plans.iter().map(|plan| plan_name(*plan)).collect(),
         };
-        let values = self
-            .plans
-            .iter()
-            .map(|plan| (*plan, plan_name(*plan)))
-            .collect();
+        let values = self.plans.iter().map(|plan| (*plan, plan_name(*plan))).collect();
         choice.field(state, values, self.set)
     }
 }
@@ -431,16 +385,10 @@ fn against_the_chorus(chart: &Chart) -> Vec<String> {
     };
     vec![
         labels::MSG_WIZARD_AGAINST_CHORUS.to_string(),
-        named(
-            labels::MSG_WIZARD_VERSE_HIGHEST,
-            &[(fill::COUNT, under.into())],
-        ),
+        named(labels::MSG_WIZARD_VERSE_HIGHEST, &[(fill::COUNT, under.into())]),
         named(
             labels::MSG_WIZARD_VERSE_BUSIER,
-            &[
-                (fill::NUMBER, verse_a_bar.into()),
-                (fill::OTHER, chorus_a_bar.into()),
-            ],
+            &[(fill::NUMBER, verse_a_bar.into()), (fill::OTHER, chorus_a_bar.into())],
         ),
         hand_off.to_string(),
     ]
@@ -485,10 +433,7 @@ fn hand_off_summary(chart: &Chart) -> Option<String> {
     let summary = match under {
         0 => labels::MSG_WIZARD_PRE_CHORUS_COMMON_NOTE.to_string(),
         steps if steps < 0 => labels::MSG_WIZARD_PRE_CHORUS_ABOVE.to_string(),
-        steps => named(
-            labels::MSG_WIZARD_PRE_CHORUS_HAND_OFF,
-            &[(fill::COUNT, steps.into())],
-        ),
+        steps => named(labels::MSG_WIZARD_PRE_CHORUS_HAND_OFF, &[(fill::COUNT, steps.into())]),
     };
     Some(summary)
 }
@@ -498,25 +443,15 @@ pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> 
     view.chart.pre_chorus.as_ref()?;
     let choices = view.state.borrow().choices().clone();
     let composition = choices.composition();
-    let drawn = view
-        .drawn
-        .pre_chorus
-        .as_ref()
-        .map(|drawn| drawn.choices.plan);
+    let drawn = view.drawn.pre_chorus.as_ref().map(|drawn| drawn.choices.plan);
     let choice = CompositionChoice {
         label: labels::MSG_WIZARD_LINE_PLAN_LABEL,
         node: Some(TuneNode::PreChorus),
         given: drawn.map_or("", pre_chorus_plan_name),
         chosen: composition.pre_chorus_plan.map(pre_chorus_plan_name),
-        names: PRE_CHORUS_PLANS
-            .iter()
-            .map(|plan| pre_chorus_plan_name(*plan))
-            .collect(),
+        names: PRE_CHORUS_PLANS.iter().map(|plan| pre_chorus_plan_name(*plan)).collect(),
     };
-    let values = PRE_CHORUS_PLANS
-        .iter()
-        .map(|plan| (*plan, pre_chorus_plan_name(*plan)))
-        .collect();
+    let values = PRE_CHORUS_PLANS.iter().map(|plan| (*plan, pre_chorus_plan_name(*plan))).collect();
     let mut fields = vec![choice.field(view.state, values, set_pre_chorus_plan)];
     fields.extend(buttons(view, Part::PreChorus, Some(TuneNode::PreChorus)));
     let mut remarks: Vec<String> = hand_off_summary(view.chart).into_iter().collect();
@@ -534,17 +469,10 @@ pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> 
 /// A kind of section's tune outside the chain: how many notes over how many bars, the first section of the kind
 /// standing for the rest.
 pub(super) fn tune_panel(view: &CompositionView<'_>, part: Part) -> Option<TabColumn> {
-    let section = view
-        .chart
-        .sections
-        .iter()
-        .find(|section| section.part == part)?;
+    let section = view.chart.sections.iter().find(|section| section.part == part)?;
     let summary = named(
         labels::MSG_WIZARD_TUNE_SUMMARY,
-        &[
-            (fill::COUNT, section.tune.len().into()),
-            (fill::BARS, section.bars().into()),
-        ],
+        &[(fill::COUNT, section.tune.len().into()), (fill::BARS, section.bars().into())],
     );
     let heading = tune_node_name(part).to_uppercase();
     let fields = buttons(view, part, None);

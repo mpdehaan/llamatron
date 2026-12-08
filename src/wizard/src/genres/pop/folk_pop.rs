@@ -128,16 +128,10 @@ static WITH_A_BRIDGE: [FormSection; 8] = [
     section(Part::Ending, 2),
 ];
 
-static FORMS: [Share<Form>; 3] = [
-    share(&WITH_A_BREAK, 45.0),
-    share(&VERSE_AND_CHORUS, 35.0),
-    share(&WITH_A_BRIDGE, 20.0),
-];
+static FORMS: [Share<Form>; 3] =
+    [share(&WITH_A_BREAK, 45.0), share(&VERSE_AND_CHORUS, 35.0), share(&WITH_A_BRIDGE, 20.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 55.0),
-    share(Arc::OneLongClimb, 45.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 55.0), share(Arc::OneLongClimb, 45.0)];
 
 /// The gentle drummer: the template's kick on one and three under a side stick, then the hats in quarters, then the
 /// tambourine on every eighth, then the snare in place of the side stick.
@@ -185,20 +179,14 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The clean guitar: the strings picked a beat apart, then the template's picking up and down the chord, then
 /// half-note strums, then the template's strum.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(PICKED_HALVES),
-        Some(ARPEGGIO_UP_DOWN),
-        Some(HALF_STRUMS),
-        Some(FOLK_STRUM),
-    ],
+    bars: [Some(PICKED_HALVES), Some(ARPEGGIO_UP_DOWN), Some(HALF_STRUMS), Some(FOLK_STRUM)],
     spread: 12,
     loose_timing: 6,
 };
 
 /// The bass: the two-feel, root and fifth with a pickup into each next root, once the song moves (catalog 29).
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, Some(AccompanimentStyle::TwoFeel), None, None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, Some(AccompanimentStyle::TwoFeel), None, None] };
 
 static PLAYERS: [PlayerStyle; 4] = [
     PlayerStyle {
@@ -208,12 +196,7 @@ static PLAYERS: [PlayerStyle; 4] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR),
     },
@@ -224,12 +207,7 @@ static PLAYERS: [PlayerStyle; 4] = [
         musician: ANSWERING_PLAYER,
         player_type: PlayerType::LeavesMostOut,
         octave: LEAD_OCTAVE,
-        ways: [
-            None,
-            Some(&ANSWER_AT_THE_END),
-            Some(&LITTLE_RUN_UP),
-            Some(&ANSWER_FALLING),
-        ],
+        ways: [None, Some(&ANSWER_AT_THE_END), Some(&LITTLE_RUN_UP), Some(&ANSWER_FALLING)],
         enters: [1, 5, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -240,12 +218,7 @@ static PLAYERS: [PlayerStyle; 4] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_QUARTERS),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
         enters: [5, 5, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -268,16 +241,12 @@ static PLAYERS: [PlayerStyle; 4] = [
 ];
 
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Share<SongKind>; 2] = [
-    share(SongKind::VerseWithRefrain, 60.0),
-    share(SongKind::VerseAndChorusOnOneLoop, 40.0),
-];
+static KINDS: [Share<SongKind>; 2] =
+    [share(SongKind::VerseWithRefrain, 60.0), share(SongKind::VerseAndChorusOnOneLoop, 40.0)];
 
 /// The plans of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_PLANS: [Share<LinePlan>; 2] = [
-    share(LinePlan::TwoPairs, 60.0),
-    share(LinePlan::QuestionAndAnswerTwice, 40.0),
-];
+static CHORUS_PLANS: [Share<LinePlan>; 2] =
+    [share(LinePlan::TwoPairs, 60.0), share(LinePlan::QuestionAndAnswerTwice, 40.0)];
 
 /// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
 static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
@@ -291,10 +260,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseTwoPairs, 100.0
 pub static FOLK_POP_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: FOLK_POP,
-    tempo: TempoBand {
-        slowest: 108,
-        fastest: 128,
-    },
+    tempo: TempoBand { slowest: 108, fastest: 128 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

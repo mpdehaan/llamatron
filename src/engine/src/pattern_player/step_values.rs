@@ -71,10 +71,7 @@ impl StepAccidental {
         let written = text(value)?;
         let found = ACCIDENTALS.iter().find(|(word, _)| *word == written);
         let half_steps = found.map(|(_, half_steps)| *half_steps).unwrap_or(0);
-        Some(StepAccidental {
-            written,
-            half_steps,
-        })
+        Some(StepAccidental { written, half_steps })
     }
 }
 
@@ -126,10 +123,7 @@ impl BorrowedScale {
 
 /// The scale type a set writes by a name, capitals and spaces aside, or the refusal of a name that is none.
 pub(super) fn scale_type_written(written: &str) -> Rendered<ScaleType> {
-    let name = written
-        .trim()
-        .to_uppercase()
-        .replace(characters::SPACE, "_");
+    let name = written.trim().to_uppercase().replace(characters::SPACE, "_");
     ScaleType::named(&name)
         .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &written)]))
 }
@@ -285,12 +279,8 @@ impl StepValues {
             Row::RATCHET => self.ratchet = value.as_i64(),
             Row::RATCHET_OFFSET => self.ratchet_offset = value.as_i64(),
             Row::TENSION => {
-                self.tension = value
-                    .as_list()
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(Data::as_written)
-                    .collect();
+                self.tension =
+                    value.as_list().unwrap_or(&[]).iter().map(Data::as_written).collect();
             }
             Row::OMIT => self.omit = RowWord::of(value, omitted_roles),
             Row::INVERSION => self.inversion = value.as_i64(),
@@ -298,12 +288,8 @@ impl StepValues {
             Row::BASS => self.bass = RowWord::of(value, BassAbove::named),
             Row::BASS_OCTAVE => self.bass_octave = value.is_truthy(),
             Row::KEYSWITCH => {
-                self.keyswitch = value
-                    .as_list()
-                    .unwrap_or(&[])
-                    .iter()
-                    .filter_map(Data::as_i64)
-                    .collect();
+                self.keyswitch =
+                    value.as_list().unwrap_or(&[]).iter().filter_map(Data::as_i64).collect();
             }
             Row::CHORD_SCALE => self.chord_scale = BorrowedScale::of(value),
             Row::SLIDE => self.slide = value.is_truthy(),
@@ -340,14 +326,8 @@ impl PatternSteps {
         let uses_draws = values
             .iter()
             .any(|step| !step.draws_used().is_empty() || !step.draws_reset().is_empty());
-        let has_statements = values
-            .iter()
-            .any(|step| step.statements.iter().any(Option::is_some));
-        Ok(PatternSteps {
-            values,
-            uses_draws,
-            has_statements,
-        })
+        let has_statements = values.iter().any(|step| step.statements.iter().any(Option::is_some));
+        Ok(PatternSteps { values, uses_draws, has_statements })
     }
 }
 
@@ -401,10 +381,8 @@ fn take_statements(pattern: &Pattern, kind: usize, rows: &[&str], steps: &mut [S
     }
     let columns: Vec<Option<&[Data]>> = rows.iter().map(|row| pattern.row(row)).collect();
     for (place, step) in steps.iter_mut().enumerate() {
-        let parts: Vec<Option<&Data>> = columns
-            .iter()
-            .map(|column| written_at(*column, place))
-            .collect();
+        let parts: Vec<Option<&Data>> =
+            columns.iter().map(|column| written_at(*column, place)).collect();
         step.statements[kind] = Statement::of(&parts);
     }
 }

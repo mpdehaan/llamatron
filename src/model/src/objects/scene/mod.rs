@@ -37,13 +37,9 @@ pub struct Scene {
 impl Scene {
     pub fn from_data(data: &Data, names: &dyn Context) -> Result<Scene, InvalidValue> {
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(
-                errors::ERR_SCENE_EXPECTED_SETTINGS.to_string(),
-            ));
+            return Err(InvalidValue::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
         }
-        let data = passed_over(data, &|name| {
-            in_table(SCENE, name) || name == OBJECT_SCENE_TRACKS
-        });
+        let data = passed_over(data, &|name| in_table(SCENE, name) || name == OBJECT_SCENE_TRACKS);
         let settings = Holder::read(SCENE, &data, Some(names), &[])?;
         let mut clip_slots = None;
         if let Some(tracks) = data.get(OBJECT_SCENE_TRACKS) {
@@ -56,17 +52,11 @@ impl Scene {
                         &[(fill::TRACK, track.as_str().into())],
                     )));
                 }
-                read.push((
-                    track.clone(),
-                    ClipSlot::from_data(clip_slot, names, &track)?,
-                ));
+                read.push((track.clone(), ClipSlot::from_data(clip_slot, names, &track)?));
             }
             clip_slots = Some(read);
         }
-        Ok(Scene {
-            settings,
-            clip_slots,
-        })
+        Ok(Scene { settings, clip_slots })
     }
 
     fn stored_value(&self, name: &str) -> Option<&Data> {
@@ -96,56 +86,40 @@ impl Scene {
 
 impl Scene {
     pub fn repeat(&self) -> i64 {
-        self.settings
-            .whole_or(SceneSetting::REPEAT, defaults::DEFAULT_REPEAT)
+        self.settings.whole_or(SceneSetting::REPEAT, defaults::DEFAULT_REPEAT)
     }
 
     pub fn scale_name(&self) -> Option<String> {
-        self.stored_value(SceneSetting::SCALE)
-            .and_then(Data::as_text)
+        self.stored_value(SceneSetting::SCALE).and_then(Data::as_text)
     }
 
     /// A new scene of no clips, under a name.
     /// A scene with a name whose file lists no clips at all.
     pub(crate) fn named_without_clips(name: &str) -> Scene {
-        Scene {
-            clip_slots: None,
-            ..Scene::named(name)
-        }
+        Scene { clip_slots: None, ..Scene::named(name) }
     }
 
     pub(crate) fn named(name: &str) -> Scene {
         let mut settings = Holder::empty(SCENE);
         settings.put(SceneSetting::NAME, Some(Data::text(name)));
-        Scene {
-            settings,
-            clip_slots: Some(Vec::new()),
-        }
+        Scene { settings, clip_slots: Some(Vec::new()) }
     }
 
     pub fn name(&self) -> Option<String> {
-        self.stored_value(SceneSetting::NAME)
-            .and_then(Data::as_text)
+        self.stored_value(SceneSetting::NAME).and_then(Data::as_text)
     }
 
     /// The kind of section the scene is marked as (verse, chorus), or None when it is not marked.
     pub fn section_kind(&self) -> Option<String> {
-        self.stored_value(SceneSetting::SECTION)
-            .and_then(Data::as_text)
+        self.stored_value(SceneSetting::SECTION).and_then(Data::as_text)
     }
 
     pub fn clip_slot(&self, track: &str) -> Option<&ClipSlot> {
-        self.clip_slots()
-            .iter()
-            .find(|(found, _)| found == track)
-            .map(|(_, clip)| clip)
+        self.clip_slots().iter().find(|(found, _)| found == track).map(|(_, clip)| clip)
     }
 
     pub fn track_names(&self) -> Vec<&str> {
-        self.clip_slots()
-            .iter()
-            .map(|(name, _)| name.as_str())
-            .collect()
+        self.clip_slots().iter().map(|(name, _)| name.as_str()).collect()
     }
 
     pub fn every_clip_loops(&self) -> bool {
@@ -175,34 +149,21 @@ impl Scene {
     pub fn put_clip(&mut self, track: &str, clip: ClipSlot, order: &[String]) {
         let clips = self.clip_slots.get_or_insert_with(Vec::new);
         clips.retain(|(found, _)| found != track);
-        let rank = |name: &str| {
-            order
-                .iter()
-                .position(|each| each == name)
-                .unwrap_or(usize::MAX)
-        };
-        let place = clips
-            .iter()
-            .position(|(found, _)| rank(found) > rank(track))
-            .unwrap_or(clips.len());
+        let rank = |name: &str| order.iter().position(|each| each == name).unwrap_or(usize::MAX);
+        let place =
+            clips.iter().position(|(found, _)| rank(found) > rank(track)).unwrap_or(clips.len());
         clips.insert(place, (track.to_string(), clip));
     }
 
     /// The clip in the scene's cell on a track, to change.
     pub fn clip_slot_mut(&mut self, track: &str) -> Option<&mut ClipSlot> {
-        self.clip_slots
-            .iter_mut()
-            .flatten()
-            .find(|(found, _)| found == track)
-            .map(|(_, clip)| clip)
+        self.clip_slots.iter_mut().flatten().find(|(found, _)| found == track).map(|(_, clip)| clip)
     }
 }
 
 /// A length as the file holds it: a whole count of bars as a number, any other length as written.
 fn length_data(length: &str) -> Data {
-    length
-        .parse::<i64>()
-        .map_or_else(|_| Data::text(length), Data::whole)
+    length.parse::<i64>().map_or_else(|_| Data::text(length), Data::whole)
 }
 
 impl Scene {
@@ -219,9 +180,7 @@ impl Scene {
     }
 
     fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        self.settings
-            .put_checked(name, value)
-            .map_err(Refusal::from)
+        self.settings.put_checked(name, value).map_err(Refusal::from)
     }
 
     pub fn set_name(&mut self, name: Option<String>) -> Result<(), Refusal> {
@@ -380,14 +339,12 @@ impl Scene {
 
     /// How long the scene's density shape takes to go from start to end; None where it takes the whole scene.
     pub fn density_over(&self) -> Option<TimeLength> {
-        self.stored_value(SceneSetting::DENSITY_OVER)
-            .and_then(|over| time_length(over).ok())
+        self.stored_value(SceneSetting::DENSITY_OVER).and_then(|over| time_length(over).ok())
     }
 
     /// What the scene's density shape does after it ends: holds, repeats or bounces; None where blank.
     pub fn density_then(&self) -> Option<String> {
-        self.text(SceneSetting::DENSITY_THEN)
-            .filter(|then| !then.is_empty())
+        self.text(SceneSetting::DENSITY_THEN).filter(|then| !then.is_empty())
     }
 
     pub fn set_density_then(&mut self, then: Option<String>) -> Result<(), Refusal> {
@@ -400,10 +357,7 @@ impl Scene {
     }
 
     pub fn set_articulate_start(&mut self, percent: Option<Rational>) -> Result<(), Refusal> {
-        self.put(
-            SceneSetting::ARTICULATE_START,
-            Data::optional_exact(percent),
-        )
+        self.put(SceneSetting::ARTICULATE_START, Data::optional_exact(percent))
     }
 
     /// Where the scene's articulate shape ends, as a percentage; None where blank.
@@ -417,14 +371,12 @@ impl Scene {
 
     /// How long the scene's articulate shape takes to go from start to end; None where it takes the whole scene.
     pub fn articulate_over(&self) -> Option<TimeLength> {
-        self.stored_value(SceneSetting::ARTICULATE_OVER)
-            .and_then(|over| time_length(over).ok())
+        self.stored_value(SceneSetting::ARTICULATE_OVER).and_then(|over| time_length(over).ok())
     }
 
     /// What the scene's articulate shape does after it ends: holds, repeats or bounces; None where blank.
     pub fn articulate_then(&self) -> Option<String> {
-        self.text(SceneSetting::ARTICULATE_THEN)
-            .filter(|then| !then.is_empty())
+        self.text(SceneSetting::ARTICULATE_THEN).filter(|then| !then.is_empty())
     }
 
     pub fn set_articulate_then(&mut self, then: Option<String>) -> Result<(), Refusal> {
@@ -522,10 +474,7 @@ impl Scene {
     }
 
     pub fn set_density_over(&mut self, over: Option<String>) -> Result<(), Refusal> {
-        self.put(
-            SceneSetting::DENSITY_OVER,
-            over.map(|over| length_data(&over)),
-        )
+        self.put(SceneSetting::DENSITY_OVER, over.map(|over| length_data(&over)))
     }
 
     /// How long the scene's articulate shape takes, as the file writes it: bars or a length; None where blank.
@@ -536,10 +485,7 @@ impl Scene {
     }
 
     pub fn set_articulate_over(&mut self, over: Option<String>) -> Result<(), Refusal> {
-        self.put(
-            SceneSetting::ARTICULATE_OVER,
-            over.map(|over| length_data(&over)),
-        )
+        self.put(SceneSetting::ARTICULATE_OVER, over.map(|over| length_data(&over)))
     }
 
     /// The scene's loudness as a percentage of its clips'; None where it leaves them as they are.
@@ -752,16 +698,8 @@ impl SceneField {
         let ways = [RampWay::IN, RampWay::OUT];
         let parts = [RampPart::START, RampPart::END, RampPart::OVER];
         let fields = [
-            [
-                SceneField::VelocityInStart,
-                SceneField::VelocityInEnd,
-                SceneField::VelocityInOver,
-            ],
-            [
-                SceneField::VelocityOutStart,
-                SceneField::VelocityOutEnd,
-                SceneField::VelocityOutOver,
-            ],
+            [SceneField::VelocityInStart, SceneField::VelocityInEnd, SceneField::VelocityInOver],
+            [SceneField::VelocityOutStart, SceneField::VelocityOutEnd, SceneField::VelocityOutOver],
         ];
         let way = ways.iter().position(|each| *each == way)?;
         let part = parts.iter().position(|each| *each == part)?;
@@ -773,16 +711,8 @@ impl SceneField {
         let ways = [RampWay::IN, RampWay::OUT];
         let parts = [RampPart::START, RampPart::END, RampPart::OVER];
         let fields = [
-            [
-                SceneField::TempoInStart,
-                SceneField::TempoInEnd,
-                SceneField::TempoInOver,
-            ],
-            [
-                SceneField::TempoOutStart,
-                SceneField::TempoOutEnd,
-                SceneField::TempoOutOver,
-            ],
+            [SceneField::TempoInStart, SceneField::TempoInEnd, SceneField::TempoInOver],
+            [SceneField::TempoOutStart, SceneField::TempoOutEnd, SceneField::TempoOutOver],
         ];
         let way = ways.iter().position(|each| *each == way)?;
         let part = parts.iter().position(|each| *each == part)?;
@@ -792,12 +722,7 @@ impl SceneField {
     /// One part of one of the scene's shapes (density or articulation), by the file format's shape and part.
     pub fn shape(shape: &str, part: &str) -> Option<SceneField> {
         let shapes = [Shape::DENSITY, Shape::ARTICULATE];
-        let parts = [
-            RampPart::START,
-            RampPart::END,
-            RampPart::OVER,
-            ShapePart::THEN,
-        ];
+        let parts = [RampPart::START, RampPart::END, RampPart::OVER, ShapePart::THEN];
         let fields = [
             [
                 SceneField::DensityStart,
@@ -864,10 +789,7 @@ impl Scene {
     /// A copy holding only the scene's own settings, none of what it holds under it, for working out what
     /// its settings play: no setting's default depends on what it holds.
     pub fn with_settings_only(&self) -> Scene {
-        Scene {
-            settings: self.settings.clone(),
-            clip_slots: None,
-        }
+        Scene { settings: self.settings.clone(), clip_slots: None }
     }
 
     /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of

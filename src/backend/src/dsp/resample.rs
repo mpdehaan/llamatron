@@ -27,10 +27,7 @@ struct Ring {
 
 impl Ring {
     fn new() -> Ring {
-        Ring {
-            samples: [0.0; RING],
-            latest: 0,
-        }
+        Ring { samples: [0.0; RING], latest: 0 }
     }
 
     #[inline]
@@ -59,9 +56,8 @@ struct Kernel {
 impl Kernel {
     /// `cutoff` is the band kept, against half the rate of the samples it weighs.
     fn new(cutoff: f64) -> Kernel {
-        let rows = (0..=PLACES)
-            .map(|place| kernel_row(cutoff, place as f64 / PLACES as f64))
-            .collect();
+        let rows =
+            (0..=PLACES).map(|place| kernel_row(cutoff, place as f64 / PLACES as f64)).collect();
         Kernel { rows }
     }
 
@@ -172,10 +168,7 @@ mod tests {
         let mut squares = 0.0;
         for place in 0..SECOND {
             let sample = sine(hertz, 1.0, place);
-            let sides = Sides {
-                left: sample,
-                right: sample,
-            };
+            let sides = Sides { left: sample, right: sample };
             let out = resampler.process(sides, |sides| sides);
             if place >= TENTH_SECOND {
                 squares += out.left * out.left;

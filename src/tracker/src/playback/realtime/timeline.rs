@@ -119,20 +119,12 @@ pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Pl
             if column.mute {
                 continue;
             }
-            let tag = ClipTag {
-                scene: place,
-                track: column.name.clone(),
-                play: 0,
-            };
+            let tag = ClipTag { scene: place, track: column.name.clone(), play: 0 };
             events.extend(clip_timeline(
                 clip,
                 route,
                 &tag,
-                &ScenePlace {
-                    start: starts[place],
-                    seconds: scene_seconds,
-                    clock: &clock,
-                },
+                &ScenePlace { start: starts[place], seconds: scene_seconds, clock: &clock },
             )?);
         }
         scene_seconds += clock.seconds_at_exact(row.length()?);
@@ -156,11 +148,7 @@ pub fn clip_timeline(
     tag: &ClipTag,
     scene: &ScenePlace<'_>,
 ) -> Rendered<Vec<Playing>> {
-    let ScenePlace {
-        start: scene_start,
-        seconds: scene_seconds,
-        clock,
-    } = *scene;
+    let ScenePlace { start: scene_start, seconds: scene_seconds, clock } = *scene;
     let sent_from = scene_seconds - route.early;
     let at = |time: Rational, kind: i64, number: i64, value: i64| Playing {
         whole: scene_start + time,
@@ -178,28 +166,14 @@ pub fn clip_timeline(
         events.push(at(Rational::ZERO, PROGRAM_CHANGE, program, NO_VELOCITY));
     }
     if let Some(pan) = route.pan {
-        events.push(at(
-            Rational::ZERO,
-            CONTROL_CHANGE,
-            i64::from(midi::PAN_CONTROL),
-            pan,
-        ));
+        events.push(at(Rational::ZERO, CONTROL_CHANGE, i64::from(midi::PAN_CONTROL), pan));
     }
     let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
     if route.sound.is_some() {
-        events.push(at(
-            Rational::ZERO,
-            CONTROL_CHANGE,
-            SCENE_STARTED,
-            NO_VELOCITY,
-        ));
+        events.push(at(Rational::ZERO, CONTROL_CHANGE, SCENE_STARTED, NO_VELOCITY));
         // The tempo the clip starts at and each change of it while the clip plays, for LFOs that follow the tempo.
         for (start, tempo) in clock.tempos() {
-            let start = if *start < Rational::ZERO {
-                Rational::ZERO
-            } else {
-                *start
-            };
+            let start = if *start < Rational::ZERO { Rational::ZERO } else { *start };
             if start > Rational::ZERO && start >= clip_length {
                 continue;
             }

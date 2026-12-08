@@ -79,63 +79,38 @@ pub struct DrawnBox {
 }
 
 pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView) -> DrawnBox {
-    let BoxView {
-        chosen,
-        cursor,
-        width,
-        window,
-    } = *view;
+    let BoxView { chosen, cursor, width, window } = *view;
     let inner = inner_width(width);
     let height = box_rows(options, tab_box, width);
     let on_tabs = cursor == Some(BoxCursor::Tabs);
     let field = cursor.and_then(BoxCursor::field);
-    let TabContents {
-        mut lines,
-        cursor_line,
-        hidden,
-        remark,
-        boxes,
-        rule,
-    } = tab_contents(options, &tab_box.tabs[chosen], inner, field);
+    let TabContents { mut lines, cursor_line, hidden, remark, boxes, rule } =
+        tab_contents(options, &tab_box.tabs[chosen], inner, field);
     if tab_box.tabs[chosen].not_ready {
         dim_lines(&mut lines);
     }
     let row_count = lines.len();
     let foot = foot_lines(tab_box);
     lines.resize_with(height.max(row_count + foot) - foot, || rule_line(rule));
-    let rows = Rows {
-        lines,
-        cursor: cursor_line,
-        boxes,
-    };
+    let rows = Rows { lines, cursor: cursor_line, boxes };
     // The foot stands under the rows that scroll, so that a box cut to fit still says it.
     let window = window.map(|window| BoxWindow {
         max_rows: window.max_rows.saturating_sub(foot).max(1),
         ..window
     });
     let (mut shown, first_row) = rows.visible(window);
-    let hidden_rows = HiddenRows {
-        above: first_row,
-        below: row_count.saturating_sub(first_row + shown.len()),
-    };
+    let hidden_rows =
+        HiddenRows { above: first_row, below: row_count.saturating_sub(first_row + shown.len()) };
     if foot > 0 {
         shown.push(foot_line(&tab_box.tabs[chosen], inner, rule));
     }
     let names: Vec<TabName> = tab_box.tabs.iter().map(Tab::tab_name).collect();
-    let bar = TabBar {
-        tabs: &names,
-        chosen,
-        has_cursor: on_tabs,
-    };
+    let bar = TabBar { tabs: &names, chosen, has_cursor: on_tabs };
     let mut result = boxed_tabs(bar, width, &shown);
     // The bottom edge shows what is hidden, and what the cursor's row does, so that neither takes a
     // line.
     if hidden.is_any() || hidden_rows.is_any() || remark.is_some() {
-        let text = BottomEdge {
-            remark: remark.as_deref(),
-            columns: hidden,
-            rows: hidden_rows,
-        };
+        let text = BottomEdge { remark: remark.as_deref(), columns: hidden, rows: hidden_rows };
         result.pop();
         result.push(draw_bottom_edge(&text, width));
     }
@@ -145,29 +120,19 @@ pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView)
     } else {
         cursor_line.map(|line| TAB_ROW_LINES + line - first_row)
     };
-    DrawnBox {
-        lines: result,
-        cursor_line,
-        first_row,
-    }
+    DrawnBox { lines: result, cursor_line, first_row }
 }
 
 /// Where a rule between columns reaches the box's top or bottom edge, as a tree's rule does, the edge takes the
 /// joint the rule makes with it.
 fn join_rules_to_edges(lines: &mut [Text]) {
     let top = TAB_ROW_LINES - 1;
-    let below_top = Arms {
-        down: Weight::Light,
-        ..Arms::default()
-    };
+    let below_top = Arms { down: Weight::Light, ..Arms::default() };
     join_edge(lines, top, TAB_ROW_LINES, below_top);
     let Some(bottom) = lines.len().checked_sub(1) else {
         return;
     };
-    let above_bottom = Arms {
-        up: Weight::Light,
-        ..Arms::default()
-    };
+    let above_bottom = Arms { up: Weight::Light, ..Arms::default() };
     join_edge(lines, bottom, bottom.saturating_sub(1), above_bottom);
 }
 
@@ -260,11 +225,7 @@ impl Rows {
             shown[last - first] = self.lines[bottom].clone();
         }
         if boxes.is_edge_alone(first, last) {
-            let edge = if first == boxes.bottom {
-                0
-            } else {
-                last - first
-            };
+            let edge = if first == boxes.bottom { 0 } else { last - first };
             shown[edge] = Text::default();
         }
         (shown, first)
@@ -313,11 +274,7 @@ fn column_positions(
     let mut positions = Vec::new();
     let mut line = usize::from(column.boxed) + column.blank_lines_above;
     let mut lines = Vec::new();
-    let place = RowDrawing {
-        is_selected: false,
-        label_width: 0,
-        width: inner,
-    };
+    let place = RowDrawing { is_selected: false, label_width: 0, width: inner };
     for (index, field) in column.fields.iter().enumerate() {
         if index == column.fields_above_heading {
             line += column.heading_lines();
@@ -346,26 +303,16 @@ fn column_positions(
 pub fn field_positions(options: &DrawOptions<'_>, tab: &Tab, width: usize) -> Vec<TabPosition> {
     let inner = inner_width(width);
     let mut positions: Vec<TabPosition> = (0..tab.top.len())
-        .map(|place| TabPosition {
-            band: TOP_BAND,
-            column: 0,
-            line: place as i64,
-        })
+        .map(|place| TabPosition { band: TOP_BAND, column: 0, line: place as i64 })
         .collect();
     let drawn = draw_columns(options, tab, inner, None);
     let widths: Vec<usize> = drawn.iter().map(|(lines, _)| column_width(lines)).collect();
-    for (band_index, band) in column_bands(&widths, &footer_columns(tab))
-        .into_iter()
-        .enumerate()
-    {
+    for (band_index, band) in column_bands(&widths, &footer_columns(tab)).into_iter().enumerate() {
         // A column with fields beside it counts as two, so that Left and Right can reach them.
         let mut column_index = 0i64;
         for place in band {
             let column = &tab.columns[place];
-            let position = ColumnPosition {
-                band: band_index as i64,
-                column: column_index,
-            };
+            let position = ColumnPosition { band: band_index as i64, column: column_index };
             positions.extend(column_positions(column, options, inner, position));
             column_index += 1 + i64::from(column.fields_beside().next().is_some());
         }
@@ -412,10 +359,7 @@ fn tab_contents(
     if let Some(line) = band_cursor_line {
         cursor_line = Some(lines.len() + line);
     }
-    let rule = bands
-        .first()
-        .filter(|_| tab.has_tree())
-        .and_then(rule_column);
+    let rule = bands.first().filter(|_| tab.has_tree()).and_then(rule_column);
     let has_boxes = tab.columns.iter().any(|column| column.boxed);
     let boxes = has_boxes.then_some(BoxEdges {
         top: lines.len(),
@@ -431,14 +375,7 @@ fn tab_contents(
             lines.push(Text::styled(remark, Style::DIM));
         }
     }
-    TabContents {
-        lines,
-        cursor_line,
-        hidden,
-        remark,
-        boxes,
-        rule,
-    }
+    TabContents { lines, cursor_line, hidden, remark, boxes, rule }
 }
 
 /// The cell a line's first rule stands at, as between a tree and its panel.

@@ -21,12 +21,8 @@ const WRITTEN_BARS: i128 = 2;
 /// A player's Musician playing very busily.
 fn very_busy(instrument: &str) -> GeneratorSettings {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
-    musician
-        .set_player_name(Some(instrument.to_string()))
-        .expect("a player");
-    musician
-        .set_activity(Some(VERY_BUSY.to_string()))
-        .expect("an activity");
+    musician.set_player_name(Some(instrument.to_string())).expect("a player");
+    musician.set_activity(Some(VERY_BUSY.to_string())).expect("an activity");
     musician
 }
 
@@ -34,12 +30,8 @@ fn very_busy(instrument: &str) -> GeneratorSettings {
 fn clip_length(accompaniment: &GeneratorSettings, musician: &GeneratorSettings) -> Rational {
     let set = played_by_musician_c_then_f(accompaniment, musician, MIDDLE_OCTAVE);
     let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid = SongRealizer::new(&set, song, Some(SEED))
-        .render()
-        .expect("the scenario renders");
-    let clip = grid.rows[0]
-        .clip_of(PLAYER_TRACK)
-        .expect("the player's clip");
+    let grid = SongRealizer::new(&set, song, Some(SEED)).render().expect("the scenario renders");
+    let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     clip.total_length().expect("the clip's length")
 }
 

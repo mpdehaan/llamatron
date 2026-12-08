@@ -26,9 +26,7 @@ const BIT_PATTERNS: [&[u8]; WAVE_COUNT] = [
     &[1, 1, 0, 1, 0, 0, 0],
     &[1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0],
     &[1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0],
-    &[
-        1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0,
-    ],
+    &[1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0],
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -88,9 +86,8 @@ struct Integral {
 impl Integral {
     fn of(source: Source, wave: usize) -> Integral {
         let phase_of = |point: usize| (point as f64 + HALF_CYCLE) / POINTS as f64;
-        let values: Vec<f64> = (0..POINTS)
-            .map(|point| source.value(wave, phase_of(point)))
-            .collect();
+        let values: Vec<f64> =
+            (0..POINTS).map(|point| source.value(wave, phase_of(point))).collect();
         let mean = values.iter().sum::<f64>() / POINTS as f64;
         let mut points = vec![0.0];
         let mut sum = 0.0;
@@ -127,9 +124,7 @@ impl SourceWaves {
         let sources: [Source; SOURCE_COUNT] =
             [Source::Waves, Source::Pulses, Source::Bits, Source::Folds];
         let built = sources.iter().map(|source| SourceWaves {
-            integrals: (0..WAVE_COUNT)
-                .map(|wave| Integral::of(*source, wave))
-                .collect(),
+            integrals: (0..WAVE_COUNT).map(|wave| Integral::of(*source, wave)).collect(),
         });
         built.collect()
     }

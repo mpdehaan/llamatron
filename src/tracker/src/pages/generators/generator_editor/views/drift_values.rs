@@ -39,17 +39,14 @@ impl DriftCell {
     /// Stores a scale's or a root's name in the generator, or takes it out with None.
     fn write_text(&self, app: &mut App, name: Option<String>) {
         let (letter, value) = (self.letter, self.value);
-        self.generator_ref.change(app, |settings| {
-            settings.set_version_text(letter, value, name)
-        });
+        self.generator_ref.change(app, |settings| settings.set_version_text(letter, value, name));
     }
 
     /// Stores a number in the generator, or takes it out with None.
     fn write_number_value(&self, app: &mut App, number: Option<i64>) {
         let (letter, value) = (self.letter, self.value);
-        self.generator_ref.change(app, |settings| {
-            settings.set_version_number(letter, value, number)
-        });
+        self.generator_ref
+            .change(app, |settings| settings.set_version_number(letter, value, number));
     }
 
     /// Takes the value out of the generator.
@@ -134,11 +131,7 @@ impl DriftCell {
 
     fn name_field(self, app: &App) -> Field {
         let name = self.name(app);
-        let shown = if name == NO_NAME {
-            marks::MSG_NONE_SHOWN
-        } else {
-            &name
-        };
+        let shown = if name == NO_NAME { marks::MSG_NONE_SHOWN } else { &name };
         let (asking, stepping) = (self.clone(), self.clone());
         Field::stepped_picker(&self.label, shown)
             .with_question(move |app| asking.name_question(app))
@@ -156,14 +149,9 @@ impl DriftCell {
 
     fn field(self, app: &App) -> Field {
         let cleared = self.clone();
-        let field = if self.is_chosen_by_name() {
-            self.name_field(app)
-        } else {
-            self.number_field(app)
-        };
-        field
-            .with_clear(legends::What::CLEAR)
-            .on_clear(move |app| cleared.clear(app))
+        let field =
+            if self.is_chosen_by_name() { self.name_field(app) } else { self.number_field(app) };
+        field.with_clear(legends::What::CLEAR).on_clear(move |app| cleared.clear(app))
     }
 }
 

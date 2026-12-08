@@ -45,13 +45,7 @@ pub struct SceneRoll {
 impl SceneRoll {
     fn draw_column(&self, line: &mut Text, column: &DrawnColumn) {
         let has_gap = column.ends && self.zoom > 1;
-        let middle = (self.zoom
-            - if has_gap {
-                CELLS_AFTER_MIDDLE_WITH_GAP
-            } else {
-                1
-            })
-            / 2;
+        let middle = (self.zoom - if has_gap { CELLS_AFTER_MIDDLE_WITH_GAP } else { 1 }) / 2;
         let plain = style_of(Role::Plain);
         for cell in 0..self.zoom {
             if has_gap && cell == self.zoom - 1 {
@@ -60,11 +54,7 @@ impl SceneRoll {
             }
             let is_after_first = column.fill == Fill::First && cell > 0;
             let is_off_middle = column.shared && cell != middle;
-            let character = if is_after_first || is_off_middle {
-                SPACE
-            } else {
-                column.character
-            };
+            let character = if is_after_first || is_off_middle { SPACE } else { column.character };
             match &column.style {
                 Some(style) => line.append_style(&character.to_string(), style.clone()),
                 None => line.append(&character.to_string(), plain),
@@ -86,25 +76,15 @@ impl SceneRoll {
         Some(Area {
             left: label + column * self.zoom,
             top: row,
-            size: Size {
-                width: self.zoom,
-                height: 1,
-            },
+            size: Size { width: self.zoom, height: 1 },
         })
     }
 }
 
 impl Widget for SceneRoll {
     fn measure(&self, _width: usize) -> Size {
-        let widest = self
-            .lines
-            .iter()
-            .map(|row| self.row_line(row).cell_len())
-            .max();
-        Size {
-            width: widest.unwrap_or(0),
-            height: self.lines.len(),
-        }
+        let widest = self.lines.iter().map(|row| self.row_line(row).cell_len()).max();
+        Size { width: widest.unwrap_or(0), height: self.lines.len() }
     }
 
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
@@ -120,13 +100,7 @@ mod tests {
     use super::*;
 
     fn column(character: char, fill: Fill, ends: bool) -> DrawnColumn {
-        DrawnColumn {
-            character,
-            style: None,
-            ends,
-            shared: false,
-            fill,
-        }
+        DrawnColumn { character, style: None, ends, shared: false, fill }
     }
 
     #[test]

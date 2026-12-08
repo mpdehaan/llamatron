@@ -97,22 +97,14 @@ const HIGH_TOM: &[Preset] = &[
 /// What each voice starts as, in order. Every hit has one peak, so the levels are what balances the kit to the ear
 /// (.claude/notes/synthesis/QUALITY_RESEARCH.md, 9.8).
 static STARTING_VOICES: [Preset; VOICE_COUNT] = [
-    Preset::Map(&[
-        machine(spec::KICK),
-        note(GmDrum::KICK),
-        (spec::LEVEL, Preset::Whole(100)),
-    ]),
+    Preset::Map(&[machine(spec::KICK), note(GmDrum::KICK), (spec::LEVEL, Preset::Whole(100))]),
     Preset::Map(&[
         machine(spec::KICK),
         (spec::KICK_MODEL, Preset::Text(spec::HARD)),
         note(GmDrum::KICK_2),
         (spec::LEVEL, Preset::Whole(92)),
     ]),
-    Preset::Map(&[
-        machine(spec::SNARE),
-        note(GmDrum::SNARE),
-        (spec::LEVEL, Preset::Whole(68)),
-    ]),
+    Preset::Map(&[machine(spec::SNARE), note(GmDrum::SNARE), (spec::LEVEL, Preset::Whole(68))]),
     Preset::Map(&[
         machine(spec::KARPLUS),
         note(GmDrum::HIGH_CONGA),
@@ -152,21 +144,9 @@ static STARTING_VOICES: [Preset; VOICE_COUNT] = [
         CHOKED,
         (spec::LEVEL, Preset::Whole(48)),
     ]),
-    Preset::Map(&[
-        machine(spec::RIM),
-        note(GmDrum::RIM),
-        (spec::LEVEL, Preset::Whole(60)),
-    ]),
-    Preset::Map(&[
-        machine(spec::CLAP),
-        note(GmDrum::CLAP),
-        (spec::LEVEL, Preset::Whole(68)),
-    ]),
-    Preset::Map(&[
-        machine(spec::COWBELL),
-        note(GmDrum::COWBELL),
-        (spec::LEVEL, Preset::Whole(44)),
-    ]),
+    Preset::Map(&[machine(spec::RIM), note(GmDrum::RIM), (spec::LEVEL, Preset::Whole(60))]),
+    Preset::Map(&[machine(spec::CLAP), note(GmDrum::CLAP), (spec::LEVEL, Preset::Whole(68))]),
+    Preset::Map(&[machine(spec::COWBELL), note(GmDrum::COWBELL), (spec::LEVEL, Preset::Whole(44))]),
 ];
 
 pub static VOICES: Setting = Setting::new(

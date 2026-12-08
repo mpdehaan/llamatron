@@ -112,10 +112,7 @@ static FORMS: [Share<Form>; 3] = [
     share(&THREE_SOLOS_TOGETHER, 20.0),
 ];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 55.0),
-    share(Arc::LoudChoruses, 45.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 55.0), share(Arc::LoudChoruses, 45.0)];
 
 /// The drummer: the kick on every beat under the hats in eighths, then the template's kick driving on every eighth,
 /// then the hats half open, then the ride with the snare on every beat.
@@ -163,20 +160,14 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The guitarist over held power chords: downstrokes on the beat, then palm-muted eighths, then the shuffle's chug,
 /// then downstrokes on every eighth. The retired blues rhythm player's second level.
 static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(QUARTER_DOWNS),
-        Some(PALM_MUTED),
-        Some(BOOGIE_CHUG),
-        Some(EIGHTH_DOWNS),
-    ],
+    bars: [Some(QUARTER_DOWNS), Some(PALM_MUTED), Some(BOOGIE_CHUG), Some(EIGHTH_DOWNS)],
     spread: 10,
     loose_timing: 6,
 };
 
 /// The bass: a walking line into each next root while light, then the root in eighths and the boogie as written.
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [Some(AccompanimentStyle::WalkingBass), None, None, None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [Some(AccompanimentStyle::WalkingBass), None, None, None] };
 
 static PLAYERS: [PlayerStyle; 3] = [
     PlayerStyle {
@@ -243,10 +234,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static DRIVING_SHUFFLE_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: DRIVING_SHUFFLE,
-    tempo: TempoBand {
-        slowest: 140,
-        fastest: 164,
-    },
+    tempo: TempoBand { slowest: 140, fastest: 164 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),
@@ -268,10 +256,7 @@ pub static DRIVING_SHUFFLE_PRESETS: Subgenre = Subgenre {
     swing: Swing::Straight,
     solo: SoloStyle::Blues,
     twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
-    riff: Some(RiffStyle {
-        job: Job::Chords,
-        kind: RiffKind::GuitarRiff,
-    }),
+    riff: Some(RiffStyle { job: Job::Chords, kind: RiffKind::GuitarRiff }),
     forms: Shares::new(&FORMS),
     energy: PartEnergy {
         intro: 5,

@@ -63,11 +63,8 @@ const LEAD_OCTAVE: i64 = 5;
 const VOICES_OCTAVE: i64 = 4;
 const BASS_OCTAVE: i64 = 2;
 
-static VERSE: [Share<ChordLoop>; 3] = [
-    share(THREE_CHORD_VERSE, 50.0),
-    share(ONE_AND_FOUR_VERSE, 25.0),
-    share(DOO_WOP_VERSE, 25.0),
-];
+static VERSE: [Share<ChordLoop>; 3] =
+    [share(THREE_CHORD_VERSE, 50.0), share(ONE_AND_FOUR_VERSE, 25.0), share(DOO_WOP_VERSE, 25.0)];
 
 static CHORUS: [Share<ChordLoop>; 3] = [
     share(THREE_CHORD_CHORUS, 50.0),
@@ -187,12 +184,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The strummed guitar: half-note strums, then downstrokes on the beat, then the template's strum, then down and up
 /// on every eighth. The retired sixties rhythm player's second level.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(HALF_STRUMS),
-        Some(QUARTER_DOWNS),
-        Some(FOLK_STRUM),
-        Some(DOWN_UP_EIGHTHS),
-    ],
+    bars: [Some(HALF_STRUMS), Some(QUARTER_DOWNS), Some(FOLK_STRUM), Some(DOWN_UP_EIGHTHS)],
     spread: 12,
     loose_timing: 6,
 };
@@ -216,12 +208,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR),
     },
@@ -232,12 +219,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: BACKING_ORGAN,
         player_type: PlayerType::Busy,
         octave: ORGAN_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_OFFBEATS),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_OFFBEATS), Some(&TRIAD_HELD)],
         enters: [1, 5, 7, 9],
         accompaniment: Accompaniment::KeysBand(&ORGAN_FIGURES),
     },
@@ -259,12 +241,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&VOICES_ANSWER),
-            Some(&TRIAD_QUARTERS),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&VOICES_ANSWER), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
         enters: [5, 5, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -303,18 +280,13 @@ static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 
 static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
 
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_PLANS: [Share<LinePlan>; 2] = [
-    share(LinePlan::VerseTwoPairs, 60.0),
-    share(LinePlan::VerseOneLineTurning, 40.0),
-];
+static VERSE_PLANS: [Share<LinePlan>; 2] =
+    [share(LinePlan::VerseTwoPairs, 60.0), share(LinePlan::VerseOneLineTurning, 40.0)];
 
 pub static BUBBLEGUM_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: BUBBLEGUM,
-    tempo: TempoBand {
-        slowest: 124,
-        fastest: 140,
-    },
+    tempo: TempoBand { slowest: 124, fastest: 140 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

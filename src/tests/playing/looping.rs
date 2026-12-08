@@ -27,17 +27,13 @@ struct ScenesSent {
 
 impl ScenesSent {
     fn first_scene_events(&self) -> usize {
-        self.scenes
-            .iter()
-            .filter(|scene| **scene == FIRST_SCENE)
-            .count()
+        self.scenes.iter().filter(|scene| **scene == FIRST_SCENE).count()
     }
 }
 
 impl Sender for ScenesSent {
     fn add(&mut self, events: Vec<Playing>) {
-        self.scenes
-            .extend(events.iter().map(|event| event.tag.scene));
+        self.scenes.extend(events.iter().map(|event| event.tag.scene));
     }
 
     fn forget(&mut self, _tag: &ClipTag, _after: f64) {}
@@ -49,12 +45,7 @@ impl Sender for ScenesSent {
 
 fn scenario_player() -> Player {
     let document = Document::new(read_set(SCENARIO), None);
-    let score = Score::new(
-        document.setlist(),
-        document.song(),
-        &routes(&document),
-        Some(SEED),
-    );
+    let score = Score::new(document.setlist(), document.song(), &routes(&document), Some(SEED));
     let no_lead = 0.0;
     Player::new(score.expect("the song renders"), no_lead)
 }

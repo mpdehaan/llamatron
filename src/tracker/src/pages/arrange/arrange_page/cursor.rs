@@ -12,12 +12,7 @@ use crate::page_core::app::App;
 
 impl ArrangePage {
     pub(super) fn tracks(app: &App) -> Vec<String> {
-        app.document
-            .song()
-            .shown_tracks()
-            .into_iter()
-            .map(|(name, _)| name.clone())
-            .collect()
+        app.document.song().shown_tracks().into_iter().map(|(name, _)| name.clone()).collect()
     }
 
     pub(super) fn places(app: &App) -> Vec<Place> {
@@ -44,9 +39,7 @@ impl ArrangePage {
     }
 
     pub(super) fn place_of(app: &App, track: &str) -> Option<usize> {
-        Self::places(app)
-            .iter()
-            .position(|place| *place == Place::Track(track.to_string()))
+        Self::places(app).iter().position(|place| *place == Place::Track(track.to_string()))
     }
 
     /// The place after the main tracks and their +.

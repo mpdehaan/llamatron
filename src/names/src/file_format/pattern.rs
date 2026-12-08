@@ -119,16 +119,8 @@ impl Accidental {
     pub const FLAT: &'static str = "b";
 }
 
-pub static CHORD_ROWS: &[&str] = &[
-    "chord",
-    "tension",
-    "chord_scale",
-    "inversion",
-    "double",
-    "omit",
-    "bass",
-    "bass_octave",
-];
+pub static CHORD_ROWS: &[&str] =
+    &["chord", "tension", "chord_scale", "inversion", "double", "omit", "bass", "bass_octave"];
 
 pub static PITCH_ROWS: &[&str] = &[
     "degree",

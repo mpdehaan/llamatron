@@ -111,10 +111,7 @@ fn call<T: Copy>(library: &Library, name: &'static str) -> Result<T, FluidProble
         library
             .get::<T>(symbol.as_bytes())
             .map(|found| *found)
-            .map_err(|problem| FluidProblem::Missing {
-                name,
-                reason: problem.to_string(),
-            })
+            .map_err(|problem| FluidProblem::Missing { name, reason: problem.to_string() })
     }
 }
 
@@ -160,11 +157,9 @@ impl Fluid {
         gain: f64,
     ) -> Result<Fluid, FluidProblem> {
         // SAFETY: loading a library runs its initializers; FluidSynth's do nothing but set up its own tables.
-        let library =
-            unsafe { Library::new(library_path) }.map_err(|problem| FluidProblem::Library {
-                path: library_path.to_string(),
-                reason: problem.to_string(),
-            })?;
+        let library = unsafe { Library::new(library_path) }.map_err(|problem| {
+            FluidProblem::Library { path: library_path.to_string(), reason: problem.to_string() }
+        })?;
         let calls = calls_of(&library)?;
         // SAFETY: every call below is made with the pointers FluidSynth itself returned, checked for null, and with C strings
         // that live until the call returns.
@@ -184,16 +179,9 @@ impl Fluid {
                 (calls.delete_settings)(settings);
                 return Err(FluidProblem::NoSynth);
             }
-            let fluid = Fluid {
-                calls,
-                settings,
-                synth,
-                _library: library,
-            };
+            let fluid = Fluid { calls, settings, synth, _library: library };
             if (fluid.calls.load_soundfont)(synth, text(soundfont).as_ptr(), 1) == FAILED {
-                return Err(FluidProblem::SoundFont {
-                    path: soundfont.to_string(),
-                });
+                return Err(FluidProblem::SoundFont { path: soundfont.to_string() });
             }
             Ok(fluid)
         }
@@ -287,10 +275,7 @@ impl FluidBlock {
     /// One MIDI channel's two sides in the block, counted from 0.
     pub fn channel(&self, channel: usize) -> (&[f32], &[f32]) {
         let left = STEREO * channel;
-        (
-            &self.dry[left][..self.frames],
-            &self.dry[left + 1][..self.frames],
-        )
+        (&self.dry[left][..self.frames], &self.dry[left + 1][..self.frames])
     }
 
     /// One MIDI channel's two sides in the block, counted from 0, to shape in place.

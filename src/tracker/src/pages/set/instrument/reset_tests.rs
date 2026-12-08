@@ -125,10 +125,7 @@ fn an_effect_reset_keeps_its_effect_and_leaves_the_others() {
     offered.retain(|(name, _)| *name != spec::NONE);
     let (effect, _) = offered[0];
     let quiet = Data::Whole(1);
-    let values = [
-        (spec::EFFECT, Data::text(effect)),
-        (spec::MIX, quiet.clone()),
-    ];
+    let values = [(spec::EFFECT, Data::text(effect)), (spec::MIX, quiet.clone())];
     let mut made = sound(&tracker);
     for number in 1..=EFFECT_BLOCKS as usize {
         let with_effect = made.with_item_values(spec::EFFECTS, number, &values);

@@ -15,12 +15,7 @@ use super::{
 use crate::parts::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub(crate) static RULES: FilterRules = FilterRules {
-    modes: &[
-        FilterMode::Low,
-        FilterMode::Band,
-        FilterMode::High,
-        FilterMode::Notch,
-    ],
+    modes: &[FilterMode::Low, FilterMode::Band, FilterMode::High, FilterMode::Notch],
     push: 1.0,
     own_settings: no_own_settings,
 };
@@ -28,10 +23,7 @@ pub(crate) static RULES: FilterRules = FilterRules {
 pub static MODE: Setting = Setting::new(
     spec::MODE,
     texts::MSG_MODE,
-    Control::choice(
-        &[spec::BAND, spec::HIGH, spec::LOW, spec::NOTCH],
-        &texts::MSG_MULTIMODE_MODES,
-    ),
+    Control::choice(&[spec::BAND, spec::HIGH, spec::LOW, spec::NOTCH], &texts::MSG_MULTIMODE_MODES),
     Preset::Text(spec::LOW),
 );
 

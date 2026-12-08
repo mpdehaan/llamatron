@@ -50,14 +50,9 @@ fn open_density() -> Tracker {
 
 /// A generator's settings as the set holds them.
 fn settings_of(tracker: &Tracker, generator: &str, kind: &'static str) -> GeneratorSettings {
-    let editor = GeneratorEditor {
-        kind,
-        name: generator.to_string(),
-    };
+    let editor = GeneratorEditor { kind, name: generator.to_string() };
     let generator_ref = editor.generator_ref();
-    generator_ref
-        .settings(&tracker.app.document)
-        .expect("the generator")
+    generator_ref.settings(&tracker.app.document).expect("the generator")
 }
 
 fn cursor_row_shows(tracker: &Tracker, text: &str) -> bool {
@@ -75,10 +70,7 @@ fn a_shapes_start_can_be_nothing_at_all() {
     assert!(cursor_row_shows(&tracker, &shown::percent(0)));
     let settings = settings_of(&tracker, generator_names::SHAPES, generator_names::SHAPES);
     let nothing = 0;
-    assert_eq!(
-        settings.own_shape_start(file_format::Shape::DENSITY),
-        Some(nothing)
-    );
+    assert_eq!(settings.own_shape_start(file_format::Shape::DENSITY), Some(nothing));
 }
 
 #[test]
@@ -102,26 +94,15 @@ fn a_musician_sits_out_a_section_and_plays_it_another_way() {
     press(&mut tracker, &Keys::TOGGLE);
     assert!(cursor_row_shows(&tracker, generator_names::HITS));
     tracker.press(keys::RIGHT);
-    press_until_visible(
-        &mut tracker,
-        first_key(&Keys::LESS),
-        generator_names::SOFTER,
-    );
+    press_until_visible(&mut tracker, first_key(&Keys::LESS), generator_names::SOFTER);
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, generator_names::WHOLE));
-    let settings = settings_of(
-        &tracker,
-        generator_names::MUSICIAN,
-        generator_names::MUSICIAN,
-    );
+    let settings = settings_of(&tracker, generator_names::MUSICIAN, generator_names::MUSICIAN);
     let is_unwritten = |kind: &&str| {
         settings.own_plays_in_section(kind).is_none()
             && settings.own_played_in_section(kind).is_none()
     };
-    assert!(
-        SECTION_KINDS.iter().all(is_unwritten),
-        "nothing is left to write for the verse"
-    );
+    assert!(SECTION_KINDS.iter().all(is_unwritten), "nothing is left to write for the verse");
 }
 
 #[test]
@@ -175,11 +156,7 @@ fn mode_value_columns(tracker: &mut Tracker, mode_label: &str) -> Vec<Option<usi
 /// How many lines of the screen name a mode, in any case, such as the Mode field's own line.
 fn lines_naming_a_mode(screen: &Screen) -> usize {
     let mode = accompaniment::MSG_MODE_LABEL.to_lowercase();
-    screen
-        .lines()
-        .iter()
-        .filter(|line| line.to_lowercase().contains(&mode))
-        .count()
+    screen.lines().iter().filter(|line| line.to_lowercase().contains(&mode)).count()
 }
 
 /// The label of the first setting of the Accompaniment's column under a heading.
@@ -238,14 +215,8 @@ fn in_guitar_mode_an_accompaniments_fingering_and_strokes_stand_side_by_side() {
     let screen = Screen::of(&tracker);
     let headings = screen.row_with(accompaniment::MSG_FINGERING_HEADING);
     assert!(headings.is_some_and(|row| row.contains(accompaniment::MSG_STROKES_HEADING)));
-    assert!(screen
-        .row_with(fretting)
-        .is_some_and(|row| row.contains(striking)));
-    assert_eq!(
-        lines_naming_a_mode(&screen),
-        1,
-        "only the Mode names a mode"
-    );
+    assert!(screen.row_with(fretting).is_some_and(|row| row.contains(striking)));
+    assert_eq!(lines_naming_a_mode(&screen), 1, "only the Mode names a mode");
     go_to(&mut tracker, &[accompaniment::MSG_MODE_LABEL]);
     press(&mut tracker, &Keys::MORE);
     press(&mut tracker, &Keys::MORE);
@@ -254,11 +225,7 @@ fn in_guitar_mode_an_accompaniments_fingering_and_strokes_stand_side_by_side() {
     assert!(!screen.shows(accompaniment::MSG_FINGERING_HEADING));
     assert!(!screen.shows(accompaniment::MSG_STROKES_HEADING));
     assert!(screen.shows(labels::MSG_RESTART_LABEL));
-    assert_eq!(
-        lines_naming_a_mode(&screen),
-        1,
-        "only the Mode names a mode"
-    );
+    assert_eq!(lines_naming_a_mode(&screen), 1, "only the Mode names a mode");
 }
 
 /// The label of a setting a toggle or a choice shows.
@@ -283,15 +250,12 @@ fn labels_shown_in(mode: &str) -> Vec<&'static str> {
 
 /// The label of the first setting that shows in a mode and in no other mode.
 fn first_label_shown_in(mode: &str) -> &'static str {
-    let elsewhere: Vec<&str> = [
-        generator_names::GUITAR,
-        generator_names::KEYS_BAND,
-        generator_names::STRUM,
-    ]
-    .into_iter()
-    .filter(|other| *other != mode)
-    .flat_map(labels_shown_in)
-    .collect();
+    let elsewhere: Vec<&str> =
+        [generator_names::GUITAR, generator_names::KEYS_BAND, generator_names::STRUM]
+            .into_iter()
+            .filter(|other| *other != mode)
+            .flat_map(labels_shown_in)
+            .collect();
     labels_shown_in(mode)
         .into_iter()
         .find(|label| !elsewhere.contains(label))
@@ -300,10 +264,7 @@ fn first_label_shown_in(mode: &str) -> &'static str {
 
 /// The one Accompaniment the set holds, by its name.
 fn made_accompaniment(tracker: &Tracker) -> String {
-    let names = tracker
-        .app
-        .document
-        .names_of(generator_names::ACCOMPANIMENTS);
+    let names = tracker.app.document.names_of(generator_names::ACCOMPANIMENTS);
     names.first().cloned().expect("the Accompaniment made")
 }
 
@@ -364,10 +325,7 @@ fn a_keys_band_accompaniments_style_steps_to_the_next_by_name() {
     let boom_chick = AccompanimentStyle::BoomChick.word().to_string();
     assert_eq!(style(&tracker), Some(boom_chick));
     press(&mut tracker, &Keys::LESS);
-    assert!(cursor_row_shows(
-        &tracker,
-        accompaniment::MSG_SHORT_BEAT_CHORDS
-    ));
+    assert!(cursor_row_shows(&tracker, accompaniment::MSG_SHORT_BEAT_CHORDS));
     assert_eq!(style(&tracker), None);
 }
 
@@ -376,10 +334,7 @@ fn every_generators_mode_lists_its_choices_by_name() {
     let tracker = Scenario::GENERATORS_WITH_CELLS.on_generators();
     let mode_place = 1;
     for (kind, _) in VIEWS.iter().filter(|(_, view)| view.mode.is_some()) {
-        let editor = GeneratorEditor {
-            kind,
-            name: kind.to_string(),
-        };
+        let editor = GeneratorEditor { kind, name: kind.to_string() };
         let generator_ref = editor.generator_ref();
         let mut builder = GeneratorFieldBuilder::of(&tracker.app, kind, &generator_ref)
             .expect("a generator's view");

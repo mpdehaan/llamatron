@@ -31,9 +31,7 @@ impl ChordBar {
         let picked = texts.iter().position(|text| text == chosen);
         let chord = picked.and_then(|place| CHORD_CHOICES.get(place)).copied();
         if chord.is_some() {
-            self.state
-                .borrow_mut()
-                .set_chord(self.part, self.bar, chord);
+            self.state.borrow_mut().set_chord(self.part, self.bar, chord);
         }
     }
 
@@ -53,10 +51,8 @@ impl ChordTexts {
         let frame = chart.frame;
         let shape = frame.shape();
         let scale = ChordScale::new(frame.key, &frame.scale_kind());
-        let numerals: Vec<String> = CHORD_CHOICES
-            .iter()
-            .map(|chord| wizard_numeral(*chord, shape))
-            .collect();
+        let numerals: Vec<String> =
+            CHORD_CHOICES.iter().map(|chord| wizard_numeral(*chord, shape)).collect();
         let names = CHORD_CHOICES
             .iter()
             .zip(&numerals)
@@ -66,10 +62,7 @@ impl ChordTexts {
     }
 
     fn numeral_of(&self, chord: Numeral) -> &str {
-        let place = CHORD_CHOICES
-            .iter()
-            .position(|each| *each == chord)
-            .unwrap_or(0);
+        let place = CHORD_CHOICES.iter().position(|each| *each == chord).unwrap_or(0);
         self.numerals.get(place).map_or("", String::as_str)
     }
 }
@@ -80,10 +73,7 @@ fn chord_name(chord: Numeral, numeral: &str, scale: Option<&ChordScale>) -> Stri
     let spelled = ChordInWords::of_degree(scale.cloned(), chord.degree(), kind).name();
     named(
         labels::MSG_WIZARD_CHORD_CHOICE,
-        &[
-            (fill::DEGREE, numeral.into()),
-            (fill::CHORD, spelled.as_str().into()),
-        ],
+        &[(fill::DEGREE, numeral.into()), (fill::CHORD, spelled.as_str().into())],
     )
 }
 
@@ -97,11 +87,7 @@ pub(super) fn chords_field(state: &SharedState, chart: &Chart, place: usize) -> 
         .iter()
         .enumerate()
         .map(|(bar, chord)| {
-            let chord_bar = ChordBar {
-                state: state.clone(),
-                part: section.part,
-                bar,
-            };
+            let chord_bar = ChordBar { state: state.clone(), part: section.part, bar };
             let is_own = own.get(bar).copied().flatten().is_some();
             chord_cell(&chord_bar, &texts, *chord, is_own)
         })
@@ -111,10 +97,8 @@ pub(super) fn chords_field(state: &SharedState, chart: &Chart, place: usize) -> 
 
 /// One bar's cell: its chord's numeral, its picker the chords with their names, Bksp giving a chosen bar back.
 fn chord_cell(bar: &ChordBar, texts: &ChordTexts, chord: Numeral, is_own: bool) -> Field {
-    let label = named(
-        labels::MSG_WIZARD_CHORD_BAR_LABEL,
-        &[(fill::BAR, (bar.bar as i64 + 1).into())],
-    );
+    let label =
+        named(labels::MSG_WIZARD_CHORD_BAR_LABEL, &[(fill::BAR, (bar.bar as i64 + 1).into())]);
     let chosen = bar.clone();
     let numerals = texts.numerals.clone();
     let cleared = bar.clone();

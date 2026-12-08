@@ -60,10 +60,7 @@ fn one_leap_recovered_scores_full_two_leaps_none_and_steps_half() {
 
 #[test]
 fn a_peak_heard_once_on_a_beat_scores_full_and_twice_none() {
-    assert_eq!(
-        single_peak_on_stress(&notes_of(RISING_TO_A_LONG_FIFTH)),
-        FULL
-    );
+    assert_eq!(single_peak_on_stress(&notes_of(RISING_TO_A_LONG_FIFTH)), FULL);
     assert_eq!(single_peak_on_stress(&notes_of(PEAK_TWICE)), NONE);
 }
 

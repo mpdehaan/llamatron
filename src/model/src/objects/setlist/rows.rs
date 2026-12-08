@@ -34,32 +34,22 @@ impl SetField {
             SetField::Title => (labels::MSG_TITLE_LABEL, Allowed::Text, Control::Typed),
             SetField::Author => (labels::MSG_AUTHOR_LABEL, Allowed::Text, Control::Typed),
             SetField::Description => (labels::MSG_DESCRIPTION_LABEL, Allowed::Text, Control::Typed),
-            SetField::Protected => (
-                labels::MSG_PROTECTED_LABEL,
-                Allowed::YesOrNo,
-                Control::Toggle,
-            ),
-            SetField::OctaveLabels => (
-                labels::MSG_OCTAVE_LABELS_LABEL,
-                Allowed::OneOf(octave_labels),
-                Control::Chosen,
-            ),
+            SetField::Protected => (labels::MSG_PROTECTED_LABEL, Allowed::YesOrNo, Control::Toggle),
+            SetField::OctaveLabels => {
+                (labels::MSG_OCTAVE_LABELS_LABEL, Allowed::OneOf(octave_labels), Control::Chosen)
+            }
             SetField::DefaultFollowAction => (
                 labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
                 Allowed::OneOf(follow_actions),
                 Control::Chosen,
             ),
             SetField::Notes => (labels::MSG_NOTES_LABEL, Allowed::Text, Control::Typed),
-            SetField::Visualizer => (
-                labels::MSG_VISUALIZER_LABEL,
-                Allowed::OneOf(visualizers),
-                Control::Chosen,
-            ),
-            SetField::HiddenVisualizers => (
-                labels::MSG_HIDE_VISUALIZERS_LABEL,
-                Allowed::OneOf(visualizers),
-                Control::Chosen,
-            ),
+            SetField::Visualizer => {
+                (labels::MSG_VISUALIZER_LABEL, Allowed::OneOf(visualizers), Control::Chosen)
+            }
+            SetField::HiddenVisualizers => {
+                (labels::MSG_HIDE_VISUALIZERS_LABEL, Allowed::OneOf(visualizers), Control::Chosen)
+            }
             SetField::DefaultDrumOctave => (
                 labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
                 described_range(SetField::DefaultDrumOctave.described()),
@@ -70,11 +60,9 @@ impl SetField {
                 described_range(SetField::DefaultOctave.described()),
                 Control::StepOnly,
             ),
-            SetField::StepSize => (
-                labels::MSG_STEP_SIZE_LABEL,
-                Allowed::OneOf(step_sizes),
-                Control::Chosen,
-            ),
+            SetField::StepSize => {
+                (labels::MSG_STEP_SIZE_LABEL, Allowed::OneOf(step_sizes), Control::Chosen)
+            }
         };
         Row {
             label,
@@ -97,10 +85,7 @@ fn visualizers(_set: &Setlist, _around: &()) -> Vec<Choice> {
 }
 
 fn step_sizes(_set: &Setlist, _around: &()) -> Vec<Choice> {
-    STEP_SIZE_CHOICES
-        .iter()
-        .map(|size| choice_of(size, Names::AsWritten))
-        .collect()
+    STEP_SIZE_CHOICES.iter().map(|size| choice_of(size, Names::AsWritten)).collect()
 }
 
 fn octave_labels(_set: &Setlist, _around: &()) -> Vec<Choice> {

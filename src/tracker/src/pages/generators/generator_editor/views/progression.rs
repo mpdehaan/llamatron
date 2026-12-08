@@ -25,11 +25,7 @@ const MAJOR_SHAPE: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 pub(crate) const ROMAN_NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
 fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String {
     let has_accidental = accidental.is_some_and(|accidental| !accidental.is_empty());
-    let place = if has_accidental {
-        0
-    } else {
-        (degree - 1).rem_euclid(shape.len() as i64)
-    };
+    let place = if has_accidental { 0 } else { (degree - 1).rem_euclid(shape.len() as i64) };
     let third = half_steps_above(shape, place, THIRD_STEPS);
     let fifth = half_steps_above(shape, place, FIFTH_STEPS);
     let quality = triad_quality(third, fifth);
@@ -77,11 +73,7 @@ impl View for ProgressionView {
         let GeneratorRef::Named { section, name } = generator_ref else {
             return None;
         };
-        let editor = ChordsEditor {
-            section,
-            name,
-            edited_row: 0,
-        };
+        let editor = ChordsEditor { section, name, edited_row: 0 };
         Some(Box::new(OneRowEditor::new(editor)))
     }
 }

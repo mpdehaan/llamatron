@@ -25,21 +25,12 @@ const A_CLASS: i64 = 9;
 /// The pitch classes the player's track sounds in a bar.
 fn classes_in_bar(bar: i128) -> Vec<i64> {
     let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    guitar
-        .set_chords_from(Some(CHORDS_TRACK.to_string()))
-        .expect("the chords track");
-    let step = AccompanimentStep {
-        name: PLAYER_TRACK,
-        settings: guitar,
-    };
+    guitar.set_chords_from(Some(CHORDS_TRACK.to_string())).expect("the chords track");
+    let step = AccompanimentStep { name: PLAYER_TRACK, settings: guitar };
     let set = accompanied_c_then_f(vec![step], Written::HeldRootUnderChordsTrack, MIDDLE_OCTAVE);
     let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid = SongRealizer::new(&set, song, Some(SEED))
-        .render()
-        .expect("the scenario renders");
-    let clip = grid.rows[0]
-        .clip_of(PLAYER_TRACK)
-        .expect("the player's clip");
+    let grid = SongRealizer::new(&set, song, Some(SEED)).render().expect("the scenario renders");
+    let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
     let (start, end) = (Rational::whole(bar), Rational::whole(bar + 1));
     parts_of(&sounds)

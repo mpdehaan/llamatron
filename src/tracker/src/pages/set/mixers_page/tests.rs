@@ -48,20 +48,14 @@ fn a_submixers_volume_and_character_are_set_on_its_tab_and_the_song_keeps_them()
     press(&mut tracker, &FieldKeys::LESS);
     let stepped_down = MAX_PERCENT - 1;
     let volume = stored_setting(&tracker, second_index, MixerSetting::VOLUME);
-    assert_eq!(
-        volume.and_then(|volume| volume.as_i64()),
-        Some(stepped_down)
-    );
+    assert_eq!(volume.and_then(|volume| volume.as_i64()), Some(stepped_down));
     assert!(!Screen::of(&tracker).shows(MSG_DRIVE), "Clean has no Drive");
     go_to(&mut tracker, &[synths::MSG_CHARACTER_LABEL]);
     press(&mut tracker, &FieldKeys::MORE);
     let character = stored_setting(&tracker, second_index, MixerSetting::CHARACTER);
     let kind = character.and_then(|character| character.get(spec::TYPE).cloned());
     assert!(kind.is_some_and(|kind| kind.as_str() != Some(spec::CLEAN)));
-    assert!(
-        Screen::of(&tracker).shows(MSG_DRIVE),
-        "the next Character drives"
-    );
+    assert!(Screen::of(&tracker).shows(MSG_DRIVE), "the next Character drives");
     assert!(stored_setting(&tracker, 0, MixerSetting::VOLUME).is_none());
 }
 
@@ -76,17 +70,9 @@ fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
     let muted = stored_setting(&tracker, third_index, MixerSetting::MUTE);
     assert!(muted.is_some_and(|muted| muted.is_true()));
     let sent = mixers_spec(tracker.app.document.song(), &FluidChannels::default());
-    let submixers = sent
-        .get(spec::MIXERS)
-        .and_then(Data::as_list)
-        .expect("the submixers");
+    let submixers = sent.get(spec::MIXERS).and_then(Data::as_list).expect("the submixers");
     let silent = Some(0.0);
-    assert_eq!(
-        submixers[third_index]
-            .get(spec::VOLUME)
-            .and_then(Data::as_f64),
-        silent
-    );
+    assert_eq!(submixers[third_index].get(spec::VOLUME).and_then(Data::as_f64), silent);
     assert_ne!(
         submixers[0].get(spec::VOLUME).and_then(Data::as_f64),
         silent,
@@ -103,9 +89,8 @@ const GAUGE_END: &str = "▏";
 fn gauge_place(row: &str, edges_before: usize) -> (usize, usize) {
     let cells: Vec<String> = row.chars().map(String::from).collect();
     let place_of = |wanted: &str| cells.iter().position(|cell| cell == wanted);
-    let edges: Vec<usize> = (0..cells.len())
-        .filter(|place| cells[*place] == BoxCharacters::BAR)
-        .collect();
+    let edges: Vec<usize> =
+        (0..cells.len()).filter(|place| cells[*place] == BoxCharacters::BAR).collect();
     let edge = edges[edges_before - 1];
     let start = place_of(GAUGE_START).expect("a gauge");
     let end = place_of(GAUGE_END).expect("its end");
@@ -148,29 +133,16 @@ fn the_program_eq_stands_in_low_and_high_columns_under_its_choice() {
     turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(1));
     let first_slot = named(MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, 1.into())]);
     go_to(&mut tracker, &[&first_slot]);
-    press_until_visible(
-        &mut tracker,
-        keys::RIGHT_BRACKET,
-        program_eq::MSG_NAME_SHOWN,
-    );
+    press_until_visible(&mut tracker, keys::RIGHT_BRACKET, program_eq::MSG_NAME_SHOWN);
     let screen = Screen::of(&tracker);
-    let (choice_line, _) = screen
-        .place_of(program_eq::MSG_NAME_SHOWN)
-        .expect("the choice");
+    let (choice_line, _) = screen.place_of(program_eq::MSG_NAME_SHOWN).expect("the choice");
     let headings = screen.row_with(program_eq::MSG_LOW_HEADING).expect("LOW");
-    assert!(
-        headings.contains(program_eq::MSG_HIGH_HEADING),
-        "{headings}"
-    );
+    assert!(headings.contains(program_eq::MSG_HIGH_HEADING), "{headings}");
     let (heading_line, _) = screen.place_of(program_eq::MSG_LOW_HEADING).expect("LOW");
     assert_eq!(heading_line, choice_line + 1);
     let freqs = &screen.lines()[heading_line + 1];
     let low_and_high = 2;
-    assert_eq!(
-        freqs.matches(program_eq::MSG_FREQ_SHOWN).count(),
-        low_and_high,
-        "{freqs}"
-    );
+    assert_eq!(freqs.matches(program_eq::MSG_FREQ_SHOWN).count(), low_and_high, "{freqs}");
 }
 
 #[test]

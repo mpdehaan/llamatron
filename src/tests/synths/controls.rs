@@ -36,14 +36,7 @@ const VELOCITY: f64 = 0.9;
 
 /// The scenario's first note: the test pitch struck at the very start, at the test velocity, on the first instrument.
 fn first_note() -> Struck {
-    Struck {
-        id: 1,
-        instrument: 0,
-        pitch: PITCH,
-        start: 0,
-        level: VELOCITY,
-        hit: None,
-    }
+    Struck { id: 1, instrument: 0, pitch: PITCH, start: 0, level: VELOCITY, hit: None }
 }
 const HELD_SECONDS: f64 = 0.5;
 const RINGING_SECONDS: f64 = 0.5;
@@ -128,10 +121,7 @@ fn route(source: &str, destination: &str, amount: i128) -> Data {
 /// The trials of the controls tried apart, from their data file: each control's name, and a sound before and after.
 fn trials() -> Vec<(String, Data, Data)> {
     let data = load(&set_text(TRIALS_FILE)).expect("the trials' file is YAML");
-    let entries = data
-        .get(test_names::TRIALS)
-        .and_then(Data::as_list)
-        .expect("the trials' list");
+    let entries = data.get(test_names::TRIALS).and_then(Data::as_list).expect("the trials' list");
     entries
         .iter()
         .map(|entry| {
@@ -140,14 +130,8 @@ fn trials() -> Vec<(String, Data, Data)> {
                 .and_then(Data::as_str)
                 .expect("a trial's name")
                 .to_string();
-            let before = entry
-                .get(test_names::BEFORE)
-                .cloned()
-                .expect("a trial's sound before");
-            let after = entry
-                .get(test_names::AFTER)
-                .cloned()
-                .expect("a trial's sound after");
+            let before = entry.get(test_names::BEFORE).cloned().expect("a trial's sound before");
+            let after = entry.get(test_names::AFTER).cloned().expect("a trial's sound after");
             (name, before, after)
         })
         .collect()
@@ -156,9 +140,7 @@ fn trials() -> Vec<(String, Data, Data)> {
 /// The instrument with its sound replaced.
 fn with_sound(instrument: &Instrument, sound: Data) -> Instrument {
     let mut changed = instrument.clone();
-    changed
-        .set_sound(Some(sound))
-        .expect("a sound the synth plays");
+    changed.set_sound(Some(sound)).expect("a sound the synth plays");
     changed
 }
 
@@ -224,16 +206,8 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
     };
     engine.schedule(note(0, llamatron_names::wire::event::NOTE_ON, first));
     engine.schedule(note(held, llamatron_names::wire::event::NOTE_ON, second));
-    engine.schedule(note(
-        held + overlap,
-        llamatron_names::wire::event::NOTE_OFF,
-        first,
-    ));
-    engine.schedule(note(
-        NOTES_HELD * held,
-        llamatron_names::wire::event::NOTE_OFF,
-        second,
-    ));
+    engine.schedule(note(held + overlap, llamatron_names::wire::event::NOTE_OFF, first));
+    engine.schedule(note(NOTES_HELD * held, llamatron_names::wire::event::NOTE_OFF, second));
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let mut out = Vec::new();
     let mut start = 0;
@@ -257,11 +231,8 @@ fn energy_of(samples: &[f32]) -> f64 {
 
 /// Whether two playings differ by more than LEAST_CHANGE of the louder's energy.
 fn differs(first: &[f32], second: &[f32]) -> bool {
-    let difference: f64 = first
-        .iter()
-        .zip(second)
-        .map(|(a, b)| squared(*a as f64 - *b as f64))
-        .sum();
+    let difference: f64 =
+        first.iter().zip(second).map(|(a, b)| squared(*a as f64 - *b as f64)).sum();
     let louder = energy_of(first).max(energy_of(second));
     louder > 0.0 && difference > LEAST_CHANGE * louder
 }
@@ -281,26 +252,15 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
             choices.iter().map(|choice| Data::text(choice)).collect()
         }
         Control::Toggle => vec![Data::Bool(false), Data::Bool(true)],
-        Control::Number {
-            lowest, highest, ..
-        }
-        | Control::Bounded {
-            lowest, highest, ..
-        }
-        | Control::Gauge {
-            lowest, highest, ..
-        }
-        | Control::Scaled {
-            lowest, highest, ..
-        }
+        Control::Number { lowest, highest, .. }
+        | Control::Bounded { lowest, highest, .. }
+        | Control::Gauge { lowest, highest, .. }
+        | Control::Scaled { lowest, highest, .. }
         | Control::Milliseconds { lowest, highest } => {
             vec![Data::whole(lowest), Data::whole(highest)]
         }
         Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
-        Control::Shelf {
-            most,
-            steps_a_decibel,
-        } => {
+        Control::Shelf { most, steps_a_decibel } => {
             let steps = most * steps_a_decibel;
             vec![Data::Whole(-(steps as i128)), Data::whole(steps)]
         }
@@ -329,26 +289,12 @@ const FIFTH_UP: i128 = 7;
 /// The sound a type of part is tried in: a synth whose other parts let the part be heard, such as a held envelope's
 /// sustain or a filter at a cutoff Env2 moves.
 fn tried_in(part: &str, part_type: &str) -> Data {
-    let oscillators = if part == spec::OSCILLATORS {
-        oscillators_of(part_type)
-    } else {
-        one_saw_oscillator()
-    };
-    let filter = if part == spec::FILTER {
-        a_filter_env2_moves(part_type)
-    } else {
-        a_resonant_ladder()
-    };
-    let amp = if part == spec::AMP {
-        typed(part_type)
-    } else {
-        typed(spec::CLEAN)
-    };
-    let engine = if part_type == spec::DRUM {
-        spec::DRUM
-    } else {
-        spec::BASIC
-    };
+    let oscillators =
+        if part == spec::OSCILLATORS { oscillators_of(part_type) } else { one_saw_oscillator() };
+    let filter =
+        if part == spec::FILTER { a_filter_env2_moves(part_type) } else { a_resonant_ladder() };
+    let amp = if part == spec::AMP { typed(part_type) } else { typed(spec::CLEAN) };
+    let engine = if part_type == spec::DRUM { spec::DRUM } else { spec::BASIC };
     let envelopes =
         [spec::ENV1, spec::ENV2, spec::ENV3].map(|place| envelope_at(place, part, part_type));
     let pitch_route = route(spec::ENV3, spec::PITCH, TRIED_PITCH_AMOUNT_PERCENT);
@@ -369,29 +315,20 @@ fn oscillators_of(part_type: &str) -> Data {
             (spec::TYPE, text(spec::BASIC)),
             (spec::OSCILLATORS, list(vec![a_detuned_pulse()])),
         ]),
-        spec::SID => sound(&[
-            (spec::TYPE, text(spec::SID)),
-            (spec::WAVE, text(spec::PULSE)),
-        ]),
+        spec::SID => sound(&[(spec::TYPE, text(spec::SID)), (spec::WAVE, text(spec::PULSE))]),
         other => typed(other),
     }
 }
 
 /// One of Basic's oscillators: a pulse, a little detuned.
 fn a_detuned_pulse() -> Data {
-    sound(&[
-        (spec::WAVEFORM, text(spec::PULSE)),
-        (spec::DETUNE, whole(TRIED_DETUNE_CENTS)),
-    ])
+    sound(&[(spec::WAVEFORM, text(spec::PULSE)), (spec::DETUNE, whole(TRIED_DETUNE_CENTS))])
 }
 
 /// Basic's oscillators: one saw.
 fn one_saw_oscillator() -> Data {
     let saw = sound(&[(spec::WAVEFORM, text(spec::SAW))]);
-    sound(&[
-        (spec::TYPE, text(spec::BASIC)),
-        (spec::OSCILLATORS, list(vec![saw])),
-    ])
+    sound(&[(spec::TYPE, text(spec::BASIC)), (spec::OSCILLATORS, list(vec![saw]))])
 }
 
 /// The envelope in a place: the part tried, where the part is that envelope, and a held envelope otherwise.
@@ -441,29 +378,25 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (file_format::OscillatorType::SID, file_format::PartSetting::INTERVAL) => {
             &[(spec::RING_ON, yaml_words::TRUE)]
         }
-        (file_format::OscillatorType::POCKET, file_format::PartSetting::WAVE_SHAPE) => &[(
-            file_format::PartSetting::CHIP_VOICE,
-            file_format::PartSetting::WAVE,
-        )],
-        (file_format::OscillatorType::POCKET, file_format::PartSetting::NOISE) => &[(
-            file_format::PartSetting::CHIP_VOICE,
-            file_format::PartSetting::NOISE,
-        )],
+        (file_format::OscillatorType::POCKET, file_format::PartSetting::WAVE_SHAPE) => {
+            &[(file_format::PartSetting::CHIP_VOICE, file_format::PartSetting::WAVE)]
+        }
+        (file_format::OscillatorType::POCKET, file_format::PartSetting::NOISE) => {
+            &[(file_format::PartSetting::CHIP_VOICE, file_format::PartSetting::NOISE)]
+        }
         (file_format::OscillatorType::POCKET, file_format::PartSetting::SWEEP_STEP)
         | (file_format::OscillatorType::POCKET, file_format::PartSetting::SWEEP_DIRECTION) => {
             &[(file_format::PartSetting::SWEEP_PACE, "3")]
         }
-        (spec::POWER_CART, file_format::PartSetting::NOISE) => &[(
-            file_format::PartSetting::CHIP_VOICE,
-            file_format::PartSetting::NOISE,
-        )],
+        (spec::POWER_CART, file_format::PartSetting::NOISE) => {
+            &[(file_format::PartSetting::CHIP_VOICE, file_format::PartSetting::NOISE)]
+        }
         (spec::POWER_CART, spec::SWEEP_STEP | spec::SWEEP_DIRECTION) => {
             &[(file_format::PartSetting::SWEEP_PACE, "3")]
         }
-        (spec::POWER_CART, spec::CHANNEL) => &[
-            (spec::SWEEP_PACE, "3"),
-            (spec::SWEEP_DIRECTION, file_format::ChipDirection::UP),
-        ],
+        (spec::POWER_CART, spec::CHANNEL) => {
+            &[(spec::SWEEP_PACE, "3"), (spec::SWEEP_DIRECTION, file_format::ChipDirection::UP)]
+        }
         (spec::CHIP_FALL, spec::LOOP) => &[(spec::LEVEL_PACE, "1")],
         (file_format::EnvelopeType::CHIP_STEPS, file_format::PartSetting::LEVEL_DIRECTION) => &[
             (file_format::PartSetting::START_LEVEL, "8"),
@@ -482,15 +415,13 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
             (file_format::PartSetting::ACCENT_THRESHOLD, "127"),
         ],
         (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::RESONANCE)
-        | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::RESONANCE) => &[(
-            file_format::PartSetting::GATE_MODE,
-            file_format::GateMode::LOWPASS,
-        )],
+        | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::RESONANCE) => {
+            &[(file_format::PartSetting::GATE_MODE, file_format::GateMode::LOWPASS)]
+        }
         (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::PING_TIME)
-        | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::PING_TIME) => &[(
-            file_format::PartSetting::SIGNAL,
-            file_format::GateInput::PING,
-        )],
+        | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::PING_TIME) => {
+            &[(file_format::PartSetting::SIGNAL, file_format::GateInput::PING)]
+        }
         (file_format::EnvelopeType::ACID_GATE, part_values::CIRCUIT) => {
             &[(file_format::PartSetting::AMP_DECAY, "300")]
         }
@@ -523,19 +454,11 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
         (part_type, setting),
-        (
-            file_format::OscillatorType::SID,
-            file_format::PartSetting::ARPEGGIO
-        ) | (
-            file_format::EnvelopeType::VACTROL,
-            file_format::PartSetting::MEMORY
-        ) | (
-            file_format::FilterType::LOW_PASS_GATE,
-            file_format::PartSetting::MEMORY
-        ) | (
-            part_values::LOW_PASS_GATE_AMP,
-            file_format::PartSetting::MEMORY
-        ) | (file_format::TrackSetting::DRUM, _)
+        (file_format::OscillatorType::SID, file_format::PartSetting::ARPEGGIO)
+            | (file_format::EnvelopeType::VACTROL, file_format::PartSetting::MEMORY)
+            | (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::MEMORY)
+            | (part_values::LOW_PASS_GATE_AMP, file_format::PartSetting::MEMORY)
+            | (file_format::TrackSetting::DRUM, _)
     )
 }
 
@@ -544,9 +467,7 @@ fn written(value: &str) -> Data {
     match value {
         yaml_words::TRUE => Data::Bool(true),
         yaml_words::FALSE => Data::Bool(false),
-        _ => value
-            .parse::<i128>()
-            .map_or_else(|_| Data::text(value), Data::Whole),
+        _ => value.parse::<i128>().map_or_else(|_| Data::text(value), Data::Whole),
     }
 }
 
@@ -557,9 +478,7 @@ fn every_synth_control_changes_the_sound() {
     let trials: Vec<(&str, &str)> = VOICE_PARTS
         .iter()
         .flat_map(|part| {
-            offered_types(part)
-                .into_iter()
-                .map(move |(part_type, _)| (*part, part_type))
+            offered_types(part).into_iter().map(move |(part_type, _)| (*part, part_type))
         })
         .collect();
     let unwired: Vec<String> = std::thread::scope(|scope| {
@@ -572,10 +491,7 @@ fn every_synth_control_changes_the_sound() {
             .flat_map(|thread| thread.join().expect("a trial runs to its end"))
             .collect()
     });
-    assert!(
-        unwired.is_empty(),
-        "these controls change nothing: {unwired:#?}"
-    );
+    assert!(unwired.is_empty(), "these controls change nothing: {unwired:#?}");
 }
 
 /// The controls of one type of part that change nothing, each named by its part, type and setting.
@@ -591,25 +507,14 @@ fn unwired_controls(part: &str, part_type: &str) -> Vec<String> {
         };
         let mut base = plain.clone();
         for (name, value) in company(part_type, setting) {
-            base = with_sound(
-                &base,
-                Sound::of(&base).with_part_value(part, name, written(value)),
-            );
+            base = with_sound(&base, Sound::of(&base).with_part_value(part, name, written(value)));
         }
         let sound = Sound::of(&base);
         let playings: Vec<Vec<f32>> = values_of(kind)
             .into_iter()
-            .map(|value| {
-                played(&with_sound(
-                    &base,
-                    sound.with_part_value(part, setting, value),
-                ))
-            })
+            .map(|value| played(&with_sound(&base, sound.with_part_value(part, setting, value))))
             .collect();
-        let any_differ = playings
-            .iter()
-            .skip(1)
-            .any(|playing| differs(&playings[0], playing));
+        let any_differ = playings.iter().skip(1).any(|playing| differs(&playings[0], playing));
         if !any_differ {
             unwired.push(format!("{part} {part_type} {setting}"));
         }
@@ -625,10 +530,7 @@ fn unheard_trials() -> Vec<String> {
             .into_iter()
             .map(|(control, first, second)| {
                 scope.spawn(move || {
-                    (
-                        control,
-                        differs(&played(&instrument(first)), &played(&instrument(second))),
-                    )
+                    (control, differs(&played(&instrument(first)), &played(&instrument(second))))
                 })
             })
             .collect();
@@ -648,15 +550,9 @@ fn unheard_memories() -> Vec<String> {
     let basic = (spec::ENGINE, text(spec::BASIC));
     let (forgetting, most_memory) = (0, 100);
     let remembering = |memory: i128| {
-        let vactrol = sound(&[
-            (spec::TYPE, text(spec::VACTROL)),
-            (spec::MEMORY, whole(memory)),
-        ]);
+        let vactrol = sound(&[(spec::TYPE, text(spec::VACTROL)), (spec::MEMORY, whole(memory))]);
         played_notes(
-            &instrument(sound(&[
-                basic.clone(),
-                (spec::ENVELOPES, list(vec![vactrol])),
-            ])),
+            &instrument(sound(&[basic.clone(), (spec::ENVELOPES, list(vec![vactrol]))])),
             &[PITCH, PITCH],
         )
     };
@@ -687,22 +583,11 @@ fn unheard_memories() -> Vec<String> {
     // A gate's own cell remembers the note before as the vactrol envelope does, in the Filter's place and the Amp's.
     let gate_remembering = |part: &str, kind: &str, memory: i128| {
         let gate = sound(&[(spec::TYPE, text(kind)), (spec::MEMORY, whole(memory))]);
-        played_notes(
-            &instrument(sound(&[basic.clone(), (part, gate)])),
-            &[PITCH, PITCH],
-        )
+        played_notes(&instrument(sound(&[basic.clone(), (part, gate)])), &[PITCH, PITCH])
     };
     for (part, kind, control) in [
-        (
-            spec::FILTER,
-            spec::LOW_PASS_GATE,
-            "filter low_pass_gate memory",
-        ),
-        (
-            spec::AMP,
-            part_values::LOW_PASS_GATE_AMP,
-            "amp low_pass_gate_amp memory",
-        ),
+        (spec::FILTER, spec::LOW_PASS_GATE, "filter low_pass_gate memory"),
+        (spec::AMP, part_values::LOW_PASS_GATE_AMP, "amp low_pass_gate_amp memory"),
     ] {
         if !differs(
             &gate_remembering(part, kind, forgetting),
@@ -731,25 +616,17 @@ fn unheard_voice_controls() -> Vec<String> {
         slid(&instrument(acid), PITCH, PITCH + a_fifth)
     };
     let (glide_on, glide_off) = (true, false);
-    if !differs(
-        &sliding(quick_glide_ms, glide_on),
-        &sliding(slow_glide_ms, glide_on),
-    ) {
+    if !differs(&sliding(quick_glide_ms, glide_on), &sliding(slow_glide_ms, glide_on)) {
         unwired.push("voice glide".to_string());
     }
-    if !differs(
-        &sliding(slow_glide_ms, glide_on),
-        &sliding(slow_glide_ms, glide_off),
-    ) {
+    if !differs(&sliding(slow_glide_ms, glide_on), &sliding(slow_glide_ms, glide_off)) {
         unwired.push("voice glides".to_string());
     }
     // Volume is the engine's, applied to the patch's buffer as it mixes, so it is read from the compiled patch.
     let (loud_percent, quiet_percent) = (80, 20);
     let volume = |percent: i128| {
-        let played_sound = Sound::of(&instrument(sound(&[
-            basic.clone(),
-            (spec::VOLUME, whole(percent)),
-        ])));
+        let played_sound =
+            Sound::of(&instrument(sound(&[basic.clone(), (spec::VOLUME, whole(percent))])));
         let value = llamatron_tracker::playback::msgpack::value_of(
             &llamatron_tracker::playback::sound_spec::synth_spec(&played_sound, DRUMS_FROM),
         );
@@ -776,10 +653,7 @@ fn unheard_glide_shapes() -> Vec<String> {
         ]);
         slid(&instrument(basic), PITCH, PITCH + a_fifth)
     };
-    let heard: Vec<_> = file_format::GLIDE_SHAPES
-        .iter()
-        .map(|shape| shaped(shape))
-        .collect();
+    let heard: Vec<_> = file_format::GLIDE_SHAPES.iter().map(|shape| shaped(shape)).collect();
     let mut unwired = Vec::new();
     for (place, shape) in file_format::GLIDE_SHAPES.iter().enumerate() {
         let next = (place + 1) % heard.len();
@@ -797,10 +671,7 @@ fn every_control_tried_apart_changes_the_sound() {
     unwired.extend(unheard_memories());
     unwired.extend(unheard_voice_controls());
     unwired.extend(unheard_glide_shapes());
-    assert!(
-        unwired.is_empty(),
-        "these controls change nothing: {unwired:#?}"
-    );
+    assert!(unwired.is_empty(), "these controls change nothing: {unwired:#?}");
 }
 
 /// The energy of a playing from a time on, in seconds from the note's start.
@@ -816,18 +687,9 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
     let placed = |pairs: &[(&str, Data)]| {
         let mut instrument = settings(&[
             (file_format::FileLayout::NAME, text(problem_keys::TRIED)),
-            (
-                file_format::InstrumentSetting::KIND,
-                text(file_format::InstrumentKind::BUILT_IN),
-            ),
-            (
-                file_format::InstrumentSetting::ROLE,
-                text(file_format::InstrumentRole::NORMAL),
-            ),
-            (
-                file_format::InstrumentSetting::SOUND,
-                sound(&[(spec::ENGINE, text(spec::BASIC))]),
-            ),
+            (file_format::InstrumentSetting::KIND, text(file_format::InstrumentKind::BUILT_IN)),
+            (file_format::InstrumentSetting::ROLE, text(file_format::InstrumentRole::NORMAL)),
+            (file_format::InstrumentSetting::SOUND, sound(&[(spec::ENGINE, text(spec::BASIC))])),
         ]);
         for (key, value) in pairs {
             instrument.set(key, value.clone());
@@ -840,11 +702,7 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
     };
     let plain = placed(&[]);
     assert_eq!(plain.submixer, 0, "the first submixer by default");
-    assert_eq!(
-        plain.pan,
-        llamatron_backend::mixers::CENTER,
-        "the middle by default"
-    );
+    assert_eq!(plain.pan, llamatron_backend::mixers::CENTER, "the middle by default");
     let moved = placed(&[
         (file_format::InstrumentSetting::MIXER, whole(last_mixer)),
         (file_format::InstrumentSetting::PAN, whole(hard_left)),
@@ -862,10 +720,7 @@ fn every_effect_at_full_mix_sounds() {
     let asheville = (spec::ENGINE, text(spec::ASHEVILLE));
     let through = |effect: &str| {
         let block = sound(&[(spec::EFFECT, text(effect)), (spec::MIX, whole(full_mix))]);
-        played(&instrument(sound(&[
-            asheville.clone(),
-            (spec::EFFECTS, list(vec![block])),
-        ])))
+        played(&instrument(sound(&[asheville.clone(), (spec::EFFECTS, list(vec![block]))])))
     };
     let dry = played(&instrument(sound(std::slice::from_ref(&asheville))));
     let delayed = through(llamatron_backend::parts::effects::multitap::names::NAME);
@@ -873,10 +728,7 @@ fn every_effect_at_full_mix_sounds() {
         energy_after(&delayed, after_the_note) > energy_after(&dry, after_the_note),
         "MultiTap's echoes ring on after the note"
     );
-    for effect in llamatron_backend::parts::effects::REGISTRY
-        .iter()
-        .map(|entry| entry.part.name)
-    {
+    for effect in llamatron_backend::parts::effects::REGISTRY.iter().map(|entry| entry.part.name) {
         let wet = through(effect);
         let audible_share = 0.01;
         assert!(
@@ -897,26 +749,17 @@ fn every_effect_bypassed_leaves_the_sound_as_it_was() {
             (spec::MIX, whole(full_mix)),
             (spec::BYPASS, bypass),
         ]);
-        played(&instrument(sound(&[
-            asheville.clone(),
-            (spec::EFFECTS, list(vec![block])),
-        ])))
+        played(&instrument(sound(&[asheville.clone(), (spec::EFFECTS, list(vec![block]))])))
     };
     let dry = played(&instrument(sound(std::slice::from_ref(&asheville))));
-    for effect in llamatron_backend::parts::effects::REGISTRY
-        .iter()
-        .map(|entry| entry.part.name)
-    {
+    for effect in llamatron_backend::parts::effects::REGISTRY.iter().map(|entry| entry.part.name) {
         assert!(
             !differs(&through(effect, switched_on()), &dry),
             "{effect} bypassed changes the sound"
         );
     }
     let echoes = llamatron_backend::parts::effects::multitap::names::NAME;
-    assert!(
-        differs(&through(echoes, switched_off()), &dry),
-        "MultiTap not bypassed is heard"
-    );
+    assert!(differs(&through(echoes, switched_off()), &dry), "MultiTap not bypassed is heard");
 }
 
 /// Each of MechaDrum's five knobs changes each drum's hit, moved from its lowest to its highest with the others in the
@@ -953,10 +796,7 @@ fn every_drum_knob_changes_the_hit() {
             }
         }
     }
-    assert!(
-        unwired.is_empty(),
-        "these drum knobs change nothing: {unwired:#?}"
-    );
+    assert!(unwired.is_empty(), "these drum knobs change nothing: {unwired:#?}");
 }
 
 /// A MIDI CC routed through the Mod Matrix moves what it is routed to: the same note with CC 74 at its lowest and at its
@@ -967,10 +807,7 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
     let control = format!("{}{cutoff_cc}", spec::CC);
     let instrument = instrument(sound(&[
         (spec::ENGINE, text(spec::BASIC)),
-        (
-            spec::MATRIX,
-            list(vec![route(&control, spec::CUTOFF, amount)]),
-        ),
+        (spec::MATRIX, list(vec![route(&control, spec::CUTOFF, amount)])),
     ]));
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(&instrument), DRUMS_FROM);
@@ -991,10 +828,7 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
         }
         out
     };
-    assert!(
-        differs(&at(cutoff_cc, lowest), &at(cutoff_cc, highest)),
-        "CC 74 moves the cutoff"
-    );
+    assert!(differs(&at(cutoff_cc, lowest), &at(cutoff_cc, highest)), "CC 74 moves the cutoff");
     assert!(
         !differs(&at(other_cc, lowest), &at(other_cc, highest)),
         "a CC the matrix does not read changes nothing"
@@ -1014,10 +848,7 @@ fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
         (spec::ENGINE, text(spec::BASIC)),
         (spec::EFFECTS, list(vec![empty, rotary])),
         (spec::LFOS, list(vec![quick_lfo])),
-        (
-            spec::MATRIX,
-            list(vec![route(source, destination, whole_amount)]),
-        ),
+        (spec::MATRIX, list(vec![route(source, destination, whole_amount)])),
     ]))
 }
 
@@ -1071,9 +902,8 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
     let held = (HELD_SECONDS * RATE) as i64;
     let overlap = (OVERLAP_SECONDS * RATE) as i64;
     let (first_voice, glide_ms) = (1, 60);
-    for engine_name in file_format::SOUND_ENGINES
-        .iter()
-        .filter(|name| **name != file_format::TrackSetting::DRUM)
+    for engine_name in
+        file_format::SOUND_ENGINES.iter().filter(|name| **name != file_format::TrackSetting::DRUM)
     {
         let one_voice_gliding = sound(&[
             (spec::ENGINE, text(engine_name)),
@@ -1100,11 +930,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
         };
         engine.schedule(note(0, llamatron_names::wire::event::NOTE_ON, first));
         engine.schedule(note(held, llamatron_names::wire::event::NOTE_ON, second));
-        engine.schedule(note(
-            held + overlap,
-            llamatron_names::wire::event::NOTE_OFF,
-            first,
-        ));
+        engine.schedule(note(held + overlap, llamatron_names::wire::event::NOTE_OFF, first));
         let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
         let mut start = 0;
         while start < held + OVERLAPS_PLAYED * overlap {
@@ -1128,10 +954,8 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
 #[test]
 fn oscillators_in_tune_mix_rather_than_lock() {
     let notes = [PITCH; NOTES_PLAYED];
-    let (eight_foot, quiet_mix) = (
-        llamatron_backend::parts::synth::oscillators::names::FOOTAGE_8,
-        100,
-    );
+    let (eight_foot, quiet_mix) =
+        (llamatron_backend::parts::synth::oscillators::names::FOOTAGE_8, 100);
     let energy = |waves: &[(&str, Data)]| {
         let mut oscillators = vec![
             (spec::TYPE, text(spec::ASHEVILLE)),
@@ -1150,9 +974,7 @@ fn oscillators_in_tune_mix_rather_than_lock() {
         ]);
         let out = played_notes(&instrument(played_sound), &notes);
         let note = out.len() / notes.len();
-        (0..notes.len())
-            .map(|n| energy_of(&out[n * note..(n + 1) * note]))
-            .collect::<Vec<f64>>()
+        (0..notes.len()).map(|n| energy_of(&out[n * note..(n + 1) * note])).collect::<Vec<f64>>()
     };
     let saw_alone = [
         (spec::OSC1_WAVE, text(spec::SAW)),
@@ -1176,10 +998,7 @@ fn oscillators_in_tune_mix_rather_than_lock() {
     );
     let spread = mixed.iter().cloned().fold(f64::MIN, f64::max)
         / mixed.iter().cloned().fold(f64::MAX, f64::min);
-    assert!(
-        spread > STARTS_APART,
-        "each note starts the oscillators afresh: {spread}"
-    );
+    assert!(spread > STARTS_APART, "each note starts the oscillators afresh: {spread}");
 }
 
 /// The loudness of each fiftieth of a second of the held part of a note, as the root of its mean square.
@@ -1199,20 +1018,15 @@ fn window_levels(samples: &[f32]) -> Vec<f64> {
 fn ashevilles_drift_makes_oscillators_in_tune_beat() {
     let (full_sustain, short_release_ms) = (100, 50);
     let drifting = |drift: i128| {
-        let mut oscillators = vec![
-            (spec::TYPE, text(spec::ASHEVILLE)),
-            (spec::DRIFT, whole(drift)),
-        ];
+        let mut oscillators =
+            vec![(spec::TYPE, text(spec::ASHEVILLE)), (spec::DRIFT, whole(drift))];
         for (range, wave, tune) in [
             (spec::OSC1_RANGE, spec::OSC1_WAVE, spec::OSC1_TUNE),
             (spec::OSC2_RANGE, spec::OSC2_WAVE, spec::OSC2_TUNE),
             (spec::OSC3_RANGE, spec::OSC3_WAVE, spec::OSC3_TUNE),
         ] {
             oscillators.extend([
-                (
-                    range,
-                    text(llamatron_backend::parts::synth::oscillators::names::FOOTAGE_8),
-                ),
+                (range, text(llamatron_backend::parts::synth::oscillators::names::FOOTAGE_8)),
                 (wave, text(spec::SAW)),
                 (tune, whole(0)),
             ]);
@@ -1227,20 +1041,15 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
         sound(&[
             (spec::ENGINE, text(spec::ASHEVILLE)),
             (spec::OSCILLATORS, sound(&oscillators)),
-            (
-                spec::ENVELOPES,
-                list(vec![held, typed(spec::NONE), typed(spec::NONE)]),
-            ),
+            (spec::ENVELOPES, list(vec![held, typed(spec::NONE), typed(spec::NONE)])),
             (spec::FILTER, typed(spec::NONE)),
         ])
     };
     let swing = |drift: i128| {
         let levels = window_levels(&played(&instrument(drifting(drift))));
-        let (most, least) = levels
-            .iter()
-            .fold((f64::MIN, f64::MAX), |(most, least), level| {
-                (most.max(*level), least.min(*level))
-            });
+        let (most, least) = levels.iter().fold((f64::MIN, f64::MAX), |(most, least), level| {
+            (most.max(*level), least.min(*level))
+        });
         most / least
     };
     let steady = swing(0);
@@ -1266,14 +1075,8 @@ fn every_engine_plays_the_same_twice_within_its_headroom() {
     for engine in engines {
         let plain = sound(&[(spec::ENGINE, text(engine))]);
         let first = played(&instrument(plain.clone()));
-        assert_eq!(
-            first,
-            played(&instrument(plain)),
-            "{engine} plays the same twice"
-        );
-        let peak = first
-            .iter()
-            .fold(0.0f32, |most, sample| most.max(sample.abs()));
+        assert_eq!(first, played(&instrument(plain)), "{engine} plays the same twice");
+        let peak = first.iter().fold(0.0f32, |most, sample| most.max(sample.abs()));
         assert!(peak > 0.0 && peak < headroom, "{engine}: {peak}");
     }
 }
@@ -1290,36 +1093,18 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
     let (engine, snail) = ("basic", "snail");
     let snail_slot = settings(&[
         (file_format::ScaleSetting::TYPE, Data::text(snail)),
-        (
-            file_format::VactrolCell::SLOW,
-            Data::Whole(weighting.into()),
-        ),
+        (file_format::VactrolCell::SLOW, Data::Whole(weighting.into())),
         (spec::SLOW_SPEED, Data::Whole(seconds.into())),
     ]);
     let sound = settings(&[
         (file_format::SoundSetting::ENGINE, Data::text(engine)),
-        (
-            file_format::SoundSetting::LFOS,
-            Data::List(vec![snail_slot]),
-        ),
-        (
-            file_format::SoundSetting::MATRIX,
-            Data::List(routes.to_vec()),
-        ),
+        (file_format::SoundSetting::LFOS, Data::List(vec![snail_slot])),
+        (file_format::SoundSetting::MATRIX, Data::List(routes.to_vec())),
     ]);
     let instrument = settings(&[
-        (
-            file_format::FileLayout::NAME,
-            Data::text(problem_keys::TRIED),
-        ),
-        (
-            file_format::FileLayout::KIND,
-            Data::text(file_format::TrackSetting::BUILT_IN),
-        ),
-        (
-            file_format::InstrumentSetting::ROLE,
-            Data::text(file_format::InstrumentRole::NORMAL),
-        ),
+        (file_format::FileLayout::NAME, Data::text(problem_keys::TRIED)),
+        (file_format::FileLayout::KIND, Data::text(file_format::TrackSetting::BUILT_IN)),
+        (file_format::InstrumentSetting::ROLE, Data::text(file_format::InstrumentRole::NORMAL)),
         (file_format::InstrumentSetting::SOUND, sound),
     ]);
     Instrument::from_data(&instrument).expect("the scenario's instrument is valid")
@@ -1387,15 +1172,8 @@ fn every_source_moves_a_snails_weighting() {
 #[test]
 fn a_snail_moves_its_destinations_and_its_settings_move_it() {
     let (cutoff, full, center, leaning) = ("cutoff", 100, 0, 100);
-    let silent = played(&snail_instrument(
-        center,
-        &[route(spec::LFO1_SLOW_X, cutoff, 0)],
-    ));
-    for circuit in [
-        file_format::VactrolCell::SLOW,
-        spec::SLOWER,
-        test_names::SLOWEST,
-    ] {
+    let silent = played(&snail_instrument(center, &[route(spec::LFO1_SLOW_X, cutoff, 0)]));
+    for circuit in [file_format::VactrolCell::SLOW, spec::SLOWER, test_names::SLOWEST] {
         for axis in [test_names::X, test_names::Y, test_names::Z] {
             let output = format!("lfo1_{circuit}_{axis}");
             let heard = played(&snail_instrument(center, &[route(&output, cutoff, full)]));
@@ -1424,10 +1202,7 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
     let asheville = |destination: &str, amount: i128| {
         let oscillator = |on: bool| settings(&[(file_format::LfoSetting::ON, Data::Bool(on))]);
         let sound = settings(&[
-            (
-                file_format::SoundSetting::ENGINE,
-                Data::text(file_format::OscillatorType::ASHEVILLE),
-            ),
+            (file_format::SoundSetting::ENGINE, Data::text(file_format::OscillatorType::ASHEVILLE)),
             (
                 file_format::SoundSetting::OSCILLATORS,
                 settings(&[
@@ -1443,29 +1218,14 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
             ),
             (
                 file_format::SoundSetting::LFOS,
-                Data::List(vec![settings(&[(
-                    file_format::LfoSetting::ON,
-                    Data::Bool(true),
-                )])]),
+                Data::List(vec![settings(&[(file_format::LfoSetting::ON, Data::Bool(true))])]),
             ),
-            (
-                file_format::SoundSetting::MATRIX,
-                Data::List(vec![route(lfo, destination, amount)]),
-            ),
+            (file_format::SoundSetting::MATRIX, Data::List(vec![route(lfo, destination, amount)])),
         ]);
         let instrument = settings(&[
-            (
-                file_format::FileLayout::NAME,
-                Data::text(problem_keys::TRIED),
-            ),
-            (
-                file_format::FileLayout::KIND,
-                Data::text(file_format::TrackSetting::BUILT_IN),
-            ),
-            (
-                file_format::InstrumentSetting::ROLE,
-                Data::text(file_format::InstrumentRole::NORMAL),
-            ),
+            (file_format::FileLayout::NAME, Data::text(problem_keys::TRIED)),
+            (file_format::FileLayout::KIND, Data::text(file_format::TrackSetting::BUILT_IN)),
+            (file_format::InstrumentSetting::ROLE, Data::text(file_format::InstrumentRole::NORMAL)),
             (file_format::InstrumentSetting::SOUND, sound),
         ]);
         played(&Instrument::from_data(&instrument).expect("the scenario's instrument is valid"))
@@ -1513,36 +1273,16 @@ fn a_low_pass_gate_unhooks_the_envelopes_it_stands_for() {
     let in_amp = low_pass_gate::IN_AMP.name;
     let in_filter = low_pass_gate::IN_FILTER.name;
     let unhooked = routed(ladder, in_amp, &[]);
-    assert!(
-        !envelope_heard(&unhooked, spec::ENV1),
-        "Env 1 opens no Amp after the LPG"
-    );
-    assert!(
-        !envelope_heard(&unhooked, spec::ENV2),
-        "Env 2 sweeps no Ladder before it"
-    );
-    let switched_back = [
-        (spec::DISCONNECT_AMP, switched_off()),
-        (spec::DISCONNECT_FILTER, switched_off()),
-    ];
+    assert!(!envelope_heard(&unhooked, spec::ENV1), "Env 1 opens no Amp after the LPG");
+    assert!(!envelope_heard(&unhooked, spec::ENV2), "Env 2 sweeps no Ladder before it");
+    let switched_back =
+        [(spec::DISCONNECT_AMP, switched_off()), (spec::DISCONNECT_FILTER, switched_off())];
     let rewired = routed(ladder, in_amp, &switched_back);
-    assert!(
-        envelope_heard(&rewired, spec::ENV1),
-        "To Amp on: Env 1 rides the Amp after the LPG"
-    );
-    assert!(
-        envelope_heard(&rewired, spec::ENV2),
-        "To Filter on: Env 2 sweeps the Ladder"
-    );
+    assert!(envelope_heard(&rewired, spec::ENV1), "To Amp on: Env 1 rides the Amp after the LPG");
+    assert!(envelope_heard(&rewired, spec::ENV2), "To Filter on: Env 2 sweeps the Ladder");
     let gate_filter = routed(in_filter, clean, &[]);
-    assert!(
-        envelope_heard(&gate_filter, spec::ENV1),
-        "Env 1 still opens the Amp"
-    );
-    assert!(
-        !envelope_heard(&gate_filter, spec::ENV2),
-        "Env 2 sweeps no LPG"
-    );
+    assert!(envelope_heard(&gate_filter, spec::ENV1), "Env 1 still opens the Amp");
+    assert!(!envelope_heard(&gate_filter, spec::ENV2), "Env 2 sweeps no LPG");
 }
 
 /// With To Amp off and no low-pass gate on the Amp tab, the note's gate opens the Amp, as a gate patched into an amp
@@ -1556,28 +1296,15 @@ fn to_amp_off_opens_the_amp_by_the_notes_gate_without_a_click() {
         amp::clean::CLEAN.name,
         &[(spec::DISCONNECT_AMP, switched_on())],
     );
-    assert!(
-        !envelope_heard(&gated, spec::ENV1),
-        "Env 1 shapes nothing heard"
-    );
+    assert!(!envelope_heard(&gated, spec::ENV1), "Env 1 shapes nothing heard");
     let playing = played(&instrument(gated));
     let (first_sample, quiet) = (0, 1e-3);
-    assert!(
-        f64::from(playing[first_sample].abs()) < quiet,
-        "no click as it starts"
-    );
+    assert!(f64::from(playing[first_sample].abs()) < quiet, "no click as it starts");
     let held_most = playing[..(HELD_SECONDS * RATE) as usize]
         .iter()
         .fold(0.0_f32, |most, sample| most.max(sample.abs()));
     let heard = 0.1;
-    assert!(
-        f64::from(held_most) > heard,
-        "sounds while held: {held_most}"
-    );
+    assert!(f64::from(held_most) > heard, "sounds while held: {held_most}");
     let after_release = HELD_SECONDS + TAIL_AFTER_SECONDS;
-    assert_eq!(
-        energy_after(&playing, after_release),
-        0.0,
-        "silent just after its release"
-    );
+    assert_eq!(energy_after(&playing, after_release), 0.0, "silent just after its release");
 }

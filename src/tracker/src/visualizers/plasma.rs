@@ -151,11 +151,7 @@ impl Plasma {
             edges: Vec::new(),
             time: 0.0,
             nudge: 0.0,
-            energy: Energy::new(
-                ENERGY_PER_NOTE,
-                ENERGY_RISE_PER_SECOND,
-                ENERGY_KEPT_PER_SECOND,
-            ),
+            energy: Energy::new(ENERGY_PER_NOTE, ENERGY_RISE_PER_SECOND, ENERGY_KEPT_PER_SECOND),
             colors: BTreeMap::new(),
             palette: palette_of(&QUIET_COLORS),
             limiter: Limiter::new(
@@ -250,13 +246,7 @@ impl Painter for Plasma {
                 );
             }
         }
-        let picture = Picture {
-            rows: self.rows,
-            columns: self.columns,
-            cells,
-        };
-        self.limiter
-            .limited(picture.derezzed(SUPERSAMPLE), seconds)
-            .stepped(COLOR_STEP_SHIFT)
+        let picture = Picture { rows: self.rows, columns: self.columns, cells };
+        self.limiter.limited(picture.derezzed(SUPERSAMPLE), seconds).stepped(COLOR_STEP_SHIFT)
     }
 }

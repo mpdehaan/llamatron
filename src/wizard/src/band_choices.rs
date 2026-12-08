@@ -35,10 +35,7 @@ pub struct PlayerChoice {
 impl PlayerChoice {
     /// The touch setting a person set, by the setting's field.
     pub fn touch_of(&self, setting: GeneratorField) -> Option<&Plain> {
-        self.touch
-            .iter()
-            .find(|(field, _)| *field == setting)
-            .map(|(_, value)| value)
+        self.touch.iter().find(|(field, _)| *field == setting).map(|(_, value)| value)
     }
 
     /// The choice with one touch setting set, or given back to the type with None.
@@ -111,10 +108,7 @@ impl PlayerType {
             }
             PlayerType::ShowsOff => vec![
                 activity(VERY_BUSY),
-                (
-                    GeneratorField::Looseness,
-                    Plain::Whole(SHOWING_OFF_LOOSENESS),
-                ),
+                (GeneratorField::Looseness, Plain::Whole(SHOWING_OFF_LOOSENESS)),
             ],
         }
     }

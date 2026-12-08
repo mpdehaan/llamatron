@@ -60,33 +60,18 @@ pub enum Control {
     /// A MIDI note, shown by its name.
     Note,
     /// A whole number between its ends drawn as a gauge, its value shown in its unit, or by a word where it is zero.
-    Bounded {
-        lowest: i64,
-        highest: i64,
-        unit: &'static str,
-        zero: Option<&'static str>,
-    },
+    Bounded { lowest: i64, highest: i64, unit: &'static str, zero: Option<&'static str> },
     /// A number between its ends drawn as a gauge, shown in its unit.
-    Gauge {
-        lowest: i64,
-        highest: i64,
-        unit: Unit,
-    },
+    Gauge { lowest: i64, highest: i64, unit: Unit },
     /// A lift or a cut in decibels, up to a most either way, drawn as a gauge from its middle, written in steps of
     /// which a number make a decibel, such as two for half decibels.
     Shelf { most: i64, steps_a_decibel: i64 },
     /// On or off.
     Toggle,
     /// One of a list of choices, each shown by the name at its place.
-    Choice {
-        choices: &'static [&'static str],
-        names: &'static [&'static str],
-    },
+    Choice { choices: &'static [&'static str], names: &'static [&'static str] },
     /// One of a list of names, each shown by its table; the first where the one written is none of them.
-    Named {
-        choices: &'static [&'static str],
-        shown: &'static [(&'static str, &'static str)],
-    },
+    Named { choices: &'static [&'static str], shown: &'static [(&'static str, &'static str)] },
     /// One of a list of sample rates, the first of which leaves the rate as it is.
     SampleRate { rates: &'static [i64] },
     /// One of the parts its kind registers, the empty one first, then each by its name.
@@ -111,25 +96,14 @@ pub enum Control {
     ByTab,
     /// A whole number between its ends drawn as a gauge, shown in its unit once divided by the divisor, such as a
     /// time held in tenths of a minute.
-    Scaled {
-        lowest: i64,
-        highest: i64,
-        unit: &'static str,
-        divisor: i64,
-    },
+    Scaled { lowest: i64, highest: i64, unit: &'static str, divisor: i64 },
     /// A time in milliseconds from none to its highest drawn as a gauge growing finer near none, shown by a word at
     /// none.
     TimeOrOff { highest: i64, off: &'static str },
     /// A list of whole numbers from none to its highest, each a gauge under its own label, as many as its labels.
-    Gauges {
-        highest: i64,
-        labels: &'static [&'static str],
-    },
+    Gauges { highest: i64, labels: &'static [&'static str] },
     /// A whole number from none to its highest drawn as a gauge, shown as the zone that it is in says.
-    Zoned {
-        highest: i64,
-        zones: &'static [Zone],
-    },
+    Zoned { highest: i64, zones: &'static [Zone] },
 }
 
 /// The part of a gauge that starts at a number, and how it shows a number in it.
@@ -249,21 +223,12 @@ const LONGEST_TIME_MS: i64 = 10_000;
 impl Control {
     /// A number between its ends drawn as a gauge, shown in its unit.
     pub const fn gauge(lowest: i64, highest: i64, unit: Unit) -> Control {
-        Control::Gauge {
-            lowest,
-            highest,
-            unit,
-        }
+        Control::Gauge { lowest, highest, unit }
     }
 
     /// A whole number between its ends drawn as a gauge, its value shown in its unit, zero as any other value.
     pub const fn bounded(lowest: i64, highest: i64, unit: &'static str) -> Control {
-        Control::Bounded {
-            lowest,
-            highest,
-            unit,
-            zero: None,
-        }
+        Control::Bounded { lowest, highest, unit, zero: None }
     }
 
     /// One of a list of choices, each shown by the name at its place.
@@ -304,14 +269,7 @@ impl Setting {
         control: Control,
         default: Preset,
     ) -> Setting {
-        Setting {
-            key,
-            label,
-            shown: None,
-            control,
-            default,
-            read: Read::AsWritten,
-        }
+        Setting { key, label, shown: None, control, default, read: Read::AsWritten }
     }
 
     /// A share from none to all, in percent, drawn as a gauge and read as a fraction.
@@ -445,17 +403,11 @@ pub struct Unhook {
 
 impl Unhook {
     pub const fn always(connection: &'static str) -> Unhook {
-        Unhook {
-            connection,
-            condition: None,
-        }
+        Unhook { connection, condition: None }
     }
 
     pub const fn when(connection: &'static str, condition: Condition) -> Unhook {
-        Unhook {
-            connection,
-            condition: Some(condition),
-        }
+        Unhook { connection, condition: Some(condition) }
     }
 }
 
@@ -469,25 +421,18 @@ pub struct Offers {
 
 impl Offers {
     /// Nothing beyond what every instrument has.
-    pub const NOTHING: Offers = Offers {
-        sources: &[],
-        destinations: &[],
-    };
+    pub const NOTHING: Offers = Offers { sources: &[], destinations: &[] };
 }
 
 impl Part {
     /// One of the part's settings, by its key; None for a key the part has no setting of.
     pub fn setting(&self, key: &str) -> Option<&'static Setting> {
-        self.settings
-            .iter()
-            .copied()
-            .find(|setting| setting.key == key)
+        self.settings.iter().copied().find(|setting| setting.key == key)
     }
 
     /// The default of one of the part's settings: what it starts on, else the setting's own default.
     pub fn default_of(&self, key: &str) -> Option<Preset> {
         let own = self.starts_on.iter().find(|(name, _)| *name == key);
-        own.map(|(_, preset)| *preset)
-            .or_else(|| self.setting(key).map(|setting| setting.default))
+        own.map(|(_, preset)| *preset).or_else(|| self.setting(key).map(|setting| setting.default))
     }
 }

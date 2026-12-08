@@ -41,12 +41,7 @@ impl<'a> SongForm<'a> {
         scale: KeyScale,
         kind: SongKind,
     ) -> SongForm<'a> {
-        SongForm {
-            choices,
-            form,
-            scale,
-            kind,
-        }
+        SongForm { choices, form, scale, kind }
     }
 }
 
@@ -97,20 +92,12 @@ pub struct SongTunes {
 
 /// The song's tunes, each written from those before it.
 pub(crate) fn song_tunes(song: &SongForm<'_>, loops: &Loops, draws: &Draws) -> SongTunes {
-    let riff = song
-        .choices
-        .subgenre()
-        .riff
-        .map(|style| drawn_riff(style, &mut draws.from(Source::Riff)));
+    let riff =
+        song.choices.subgenre().riff.map(|style| drawn_riff(style, &mut draws.from(Source::Riff)));
     let chorus =
         song_chorus_tune(song, loops, draws).map(|tune| song.in_riffs_gaps(tune, riff.as_ref()));
     let verse = song_verse_tune(song, chorus.as_ref(), loops, draws);
-    let mut tunes = SongTunes {
-        riff,
-        chorus,
-        verse,
-        pre_chorus: None,
-    };
+    let mut tunes = SongTunes { riff, chorus, verse, pre_chorus: None };
     tunes.pre_chorus = song_pre_chorus_tune(song, &tunes, loops, draws);
     tunes
 }

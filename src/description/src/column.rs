@@ -16,10 +16,7 @@ impl<O, C> Column<O, C> {
     /// A column with no heading and one group of rows.
     #[cfg(test)]
     pub(crate) fn of_rows(rows: Vec<Row<O, C>>) -> Column<O, C> {
-        Column {
-            heading: None,
-            groups: vec![rows],
-        }
+        Column { heading: None, groups: vec![rows] }
     }
 
     /// Every row of the column, its groups in order.

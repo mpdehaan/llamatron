@@ -93,12 +93,8 @@ pub fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
 }
 
 pub fn arrows_joined(items: Vec<KeyItem>) -> Vec<KeyItem> {
-    let up_down = items
-        .iter()
-        .position(|item| item.label == legends::KeyName::UP_DOWN);
-    let left_right = items
-        .iter()
-        .position(|item| item.label == legends::KeyName::LEFT_RIGHT);
+    let up_down = items.iter().position(|item| item.label == legends::KeyName::UP_DOWN);
+    let left_right = items.iter().position(|item| item.label == legends::KeyName::LEFT_RIGHT);
     let (Some(up_down), Some(left_right)) = (up_down, left_right) else {
         return items;
     };

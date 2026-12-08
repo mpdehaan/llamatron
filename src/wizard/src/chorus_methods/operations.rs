@@ -78,19 +78,11 @@ impl Operation {
 }
 
 fn is_pentatonic(notes: &[TuneNote]) -> bool {
-    notes
-        .iter()
-        .all(|note| PENTATONIC.contains(&degree_of(note.step)))
+    notes.iter().all(|note| PENTATONIC.contains(&degree_of(note.step)))
 }
 
 fn moved_by(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
-    notes
-        .iter()
-        .map(|note| TuneNote {
-            step: note.step + steps,
-            ..*note
-        })
-        .collect()
+    notes.iter().map(|note| TuneNote { step: note.step + steps, ..*note }).collect()
 }
 
 /// The hook moved, among some moves taken nearest first, by the one that puts the most of its strong-beat notes on its
@@ -121,27 +113,17 @@ fn strong_tones(notes: &[TuneNote], chords: &[Numeral]) -> usize {
 fn renoted(source: &LineSource<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let rhythm = rhythm_of(source.hook);
     let from = source.hook.first().map_or(0, |note| note.step);
-    let line = NewNotes {
-        rhythm: &rhythm,
-        from,
-        chords: source.chords,
-    };
+    let line = NewNotes { rhythm: &rhythm, from, chords: source.chords };
     source.writer.notes_on(&line, generator)
 }
 
 /// The hook's first bar, then new notes on the hook's second-bar rhythm, starting near the first bar's last note.
 fn with_new_tail(source: &LineSource<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
-    let (head, tail): (Vec<TuneNote>, Vec<TuneNote>) = source
-        .hook
-        .iter()
-        .partition(|note| note.start < TICKS_IN_A_BAR);
+    let (head, tail): (Vec<TuneNote>, Vec<TuneNote>) =
+        source.hook.iter().partition(|note| note.start < TICKS_IN_A_BAR);
     let from = head.last().map_or(0, |note| note.step);
     let rhythm = rhythm_of(&tail);
-    let line = NewNotes {
-        rhythm: &rhythm,
-        from,
-        chords: source.chords,
-    };
+    let line = NewNotes { rhythm: &rhythm, from, chords: source.chords };
     let mut notes = head;
     notes.extend(source.writer.notes_on(&line, generator));
     notes
@@ -161,11 +143,8 @@ fn peak_lifted(source: &LineSource<'_>) -> Vec<TuneNote> {
 
 /// The hook's first half bar said at each half bar of the line, each a step higher, its last note held to the end.
 fn cut_short_and_repeated(hook: &[TuneNote]) -> Vec<TuneNote> {
-    let unit: Vec<TuneNote> = hook
-        .iter()
-        .filter(|note| note.start < STRONG_BEAT_TICKS)
-        .copied()
-        .collect();
+    let unit: Vec<TuneNote> =
+        hook.iter().filter(|note| note.start < STRONG_BEAT_TICKS).copied().collect();
     let statements = LINE_TICKS / STRONG_BEAT_TICKS;
     let mut notes = Vec::new();
     for statement in 0..statements {

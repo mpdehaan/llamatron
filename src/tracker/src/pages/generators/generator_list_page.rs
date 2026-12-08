@@ -60,10 +60,7 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, moves_cursor: bool) {
         let offered = generators_to_add(setlist, holder.track_kind(app.document.song()));
         if offered.is_empty() {
             let lines = vec![errors::ERR_MAKE_A_GENERATOR_FIRST.to_string()];
-            app.show_dialog(Box::new(MessageDialog::new(
-                errors::ERR_NOTHING_TO_ADD_TITLE,
-                lines,
-            )));
+            app.show_dialog(Box::new(MessageDialog::new(errors::ERR_NOTHING_TO_ADD_TITLE, lines)));
             return;
         }
         let mut picks = Vec::new();
@@ -76,10 +73,7 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, moves_cursor: bool) {
             picks,
             FIRST_CHOICE,
             move |app: &mut App, generator: &String| {
-                let page = GeneratorListPage {
-                    holder: holder.clone(),
-                    opener_crumbs: Vec::new(),
-                };
+                let page = GeneratorListPage { holder: holder.clone(), opener_crumbs: Vec::new() };
                 let mut names = page.names(app);
                 names.push(generator.clone());
                 let added = (names.len() - 1).to_string();
@@ -181,11 +175,8 @@ impl Listing for GeneratorListPage {
     }
 }
 
-static KEY_ENTRIES: &[ListKeyEntry<GeneratorListPage>] = &[ListKeyEntry {
-    binding: &Keys::REMOVE,
-    when: on_item,
-    action: GeneratorListPage::remove,
-}];
+static KEY_ENTRIES: &[ListKeyEntry<GeneratorListPage>] =
+    &[ListKeyEntry { binding: &Keys::REMOVE, when: on_item, action: GeneratorListPage::remove }];
 
 impl GeneratorListPage {
     fn remove(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {

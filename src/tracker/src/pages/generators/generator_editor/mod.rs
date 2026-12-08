@@ -68,10 +68,7 @@ pub fn caption_word(kind: &str) -> &'static str {
 
 impl GeneratorEditor {
     fn generator_ref(&self) -> GeneratorRef {
-        GeneratorRef::Named {
-            section: self.section(),
-            name: self.name.clone(),
-        }
+        GeneratorRef::Named { section: self.section(), name: self.name.clone() }
     }
 
     fn section(&self) -> &'static str {
@@ -103,17 +100,11 @@ impl Identity for GeneratorEditor {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::GENERATORS.to_string(),
-            item_crumb(self.name.as_str()),
-        ]
+        vec![labels::Crumb::GENERATORS.to_string(), item_crumb(self.name.as_str())]
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
-        Some(editing_caption(
-            &caption_word(self.kind).to_uppercase(),
-            self.name.as_str(),
-        ))
+        Some(editing_caption(&caption_word(self.kind).to_uppercase(), self.name.as_str()))
     }
 
     fn theme(&self) -> Option<Color> {
@@ -190,11 +181,9 @@ impl GeneratorEditor {
     /// The page's parts: its fields one under another, or its Name, Enabled and Mode above its columns in a tab box.
     fn nodes(&self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Node> {
         match builder.view.page_layout {
-            PageLayout::Rows => self
-                .rows(builder)
-                .into_iter()
-                .map(|field| Node::Field(Box::new(field)))
-                .collect(),
+            PageLayout::Rows => {
+                self.rows(builder).into_iter().map(|field| Node::Field(Box::new(field))).collect()
+            }
             PageLayout::Columns => vec![Node::TabBox(self.tab_box(builder))],
         }
     }
@@ -216,10 +205,7 @@ impl GeneratorEditor {
         let mut tab = builder.tab(self.kind_label());
         tab.top.insert(0, Field::name(&self.name));
         tab.on = None;
-        TabBox {
-            label: labels::MSG_TABS_LABEL.to_string(),
-            tabs: vec![tab],
-        }
+        TabBox { label: labels::MSG_TABS_LABEL.to_string(), tabs: vec![tab] }
     }
 
     /// The labels of every field of a page of rows, in any mode; a page of columns keeps its labels in its tab box.

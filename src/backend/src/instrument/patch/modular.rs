@@ -91,10 +91,7 @@ impl Modular {
         if !self.amp_on_whole {
             return;
         }
-        let open = Opening {
-            level: 1.0,
-            moved: 1.0,
-        };
+        let open = Opening { level: 1.0, moved: 1.0 };
         for sample in buffer.iter_mut() {
             *sample = self.amp.process(state, f64::from(*sample), open) as f32;
         }

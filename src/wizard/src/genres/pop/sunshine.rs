@@ -141,10 +141,7 @@ static FORMS: [Share<Form>; 3] = [
     share(&WITH_A_BREAK, 20.0),
 ];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 65.0),
-    share(Arc::LoudChoruses, 35.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 65.0), share(Arc::LoudChoruses, 35.0)];
 
 /// The drummer: a side stick and the hats in quarters, then the template's light bouncing kick with the hats in
 /// eighths, then the tambourine on two and four, then the tambourine on every eighth.
@@ -192,12 +189,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The strummed guitar: half-note strums, then downstrokes on the beat, then the template's strum, then down and up
 /// on every eighth. The retired sixties rhythm player's second level.
 static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(HALF_STRUMS),
-        Some(QUARTER_DOWNS),
-        Some(FOLK_STRUM),
-        Some(DOWN_UP_EIGHTHS),
-    ],
+    bars: [Some(HALF_STRUMS), Some(QUARTER_DOWNS), Some(FOLK_STRUM), Some(DOWN_UP_EIGHTHS)],
     spread: 12,
     loose_timing: 6,
 };
@@ -221,12 +213,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Busy,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR),
     },
@@ -237,12 +224,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: BACKING_ORGAN,
         player_type: PlayerType::Anchors,
         octave: ORGAN_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&HIGH_TRIAD_HELD)],
         enters: [3, 5, 7, 9],
         accompaniment: Accompaniment::KeysBand(&ORGAN_FIGURES),
     },
@@ -253,12 +235,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         musician: ANSWERING_PLAYER,
         player_type: PlayerType::Melodic,
         octave: LEAD_OCTAVE,
-        ways: [
-            None,
-            Some(&LITTLE_RUN_UP),
-            Some(&ANSWER_RISING),
-            Some(&ANSWER_FALLING),
-        ],
+        ways: [None, Some(&LITTLE_RUN_UP), Some(&ANSWER_RISING), Some(&ANSWER_FALLING)],
         enters: [1, 6, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -318,10 +295,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static SUNSHINE_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: SUNSHINE,
-    tempo: TempoBand {
-        slowest: 116,
-        fastest: 136,
-    },
+    tempo: TempoBand { slowest: 116, fastest: 136 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

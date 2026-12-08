@@ -85,8 +85,6 @@ impl RowSection {
 
     /// The section a word names; None for a word no section has.
     pub(crate) fn named(word: &str) -> Option<RowSection> {
-        RowSection::ALL
-            .into_iter()
-            .find(|section| section.word() == word)
+        RowSection::ALL.into_iter().find(|section| section.word() == word)
     }
 }

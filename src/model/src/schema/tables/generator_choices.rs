@@ -91,11 +91,8 @@ pub static BREATH_CHOICES: &[Plain] = &[
 ];
 
 /// The choices of the field RiseAndFall.
-pub static RISE_AND_FALL_CHOICES: &[Plain] = &[
-    Plain::Text(file_format::MatrixSource::NONE),
-    Plain::Text("a little"),
-    Plain::Text("a lot"),
-];
+pub static RISE_AND_FALL_CHOICES: &[Plain] =
+    &[Plain::Text(file_format::MatrixSource::NONE), Plain::Text("a little"), Plain::Text("a lot")];
 
 /// The choices of the field NoteJoin.
 pub static NOTE_JOIN_CHOICES: &[Plain] = &[

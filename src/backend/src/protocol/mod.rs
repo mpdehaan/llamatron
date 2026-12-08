@@ -27,12 +27,7 @@ pub fn message(kind: &str, items: Vec<Value>) -> Value {
 
 /// A mapping of names to values, for statistics.
 pub fn mapping(pairs: Vec<(&str, Value)>) -> Value {
-    Value::Map(
-        pairs
-            .into_iter()
-            .map(|(name, value)| (Value::from(name), value))
-            .collect(),
-    )
+    Value::Map(pairs.into_iter().map(|(name, value)| (Value::from(name), value)).collect())
 }
 
 /// Where a serving loop reads its messages from: the tracker's pipe when the daemon runs as its own program, or a channel

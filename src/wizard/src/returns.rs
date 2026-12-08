@@ -28,12 +28,8 @@ pub enum VerseChange {
 
 /// The changes a person picks among for a returning verse: every change but half its length, which a verse's bars
 /// make.
-pub const PICKED_CHANGES: [VerseChange; 4] = [
-    VerseChange::NewPickups,
-    VerseChange::SplitNote,
-    VerseChange::JoinedNotes,
-    VerseChange::Fills,
-];
+pub const PICKED_CHANGES: [VerseChange; 4] =
+    [VerseChange::NewPickups, VerseChange::SplitNote, VerseChange::JoinedNotes, VerseChange::Fills];
 
 /// A person's second change for a returning verse: another change, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,26 +106,17 @@ impl VerseReturns {
     /// The changes of every verse after the first in a form, drawn.
     pub fn drawn(form: &[OwnSection], length: VerseLength, draws: &Draws) -> VerseReturns {
         let mut generator = draws.from(Source::VerseReturns);
-        let verses: Vec<&OwnSection> = form
-            .iter()
-            .filter(|own| own.section.part == Part::Verse)
-            .collect();
+        let verses: Vec<&OwnSection> =
+            form.iter().filter(|own| own.section.part == Part::Verse).collect();
         let drawn: Vec<Vec<VerseChange>> = verses
             .iter()
             .skip(1)
             .map(|own| {
-                own.kept_or(drawn_changes(
-                    may_halve(length, own.section.bars),
-                    &mut generator,
-                ))
+                own.kept_or(drawn_changes(may_halve(length, own.section.bars), &mut generator))
             })
             .collect();
-        let changes = verses
-            .iter()
-            .skip(1)
-            .zip(&drawn)
-            .map(|(own, drawn)| own.changes.over(drawn))
-            .collect();
+        let changes =
+            verses.iter().skip(1).zip(&drawn).map(|(own, drawn)| own.changes.over(drawn)).collect();
         VerseReturns { drawn, changes }
     }
 
@@ -145,24 +132,18 @@ impl VerseReturns {
     /// The changes the wizard drew for a verse, by its number among the verses, counted from 1: none for the first.
     pub fn drawn_of_verse(&self, number: i64) -> &[VerseChange] {
         let returns = usize::try_from(number - SECOND_VERSE).ok();
-        returns
-            .and_then(|place| self.drawn.get(place))
-            .map_or(&[], Vec::as_slice)
+        returns.and_then(|place| self.drawn.get(place)).map_or(&[], Vec::as_slice)
     }
 
     /// The changes a verse takes, by its number among the verses, counted from 1: none for the first.
     pub fn of_verse(&self, number: i64) -> &[VerseChange] {
         let returns = usize::try_from(number - SECOND_VERSE).ok();
-        returns
-            .and_then(|place| self.changes.get(place))
-            .map_or(&[], Vec::as_slice)
+        returns.and_then(|place| self.changes.get(place)).map_or(&[], Vec::as_slice)
     }
 
     /// A form with each verse that returns at half length halved.
     pub fn shortened(&self, mut form: Vec<OwnSection>) -> Vec<OwnSection> {
-        let verses = form
-            .iter_mut()
-            .filter(|own| own.section.part == Part::Verse);
+        let verses = form.iter_mut().filter(|own| own.section.part == Part::Verse);
         for (number, own) in (1..).zip(verses) {
             own.section.bars = self.bars_of(number, own.section.bars);
         }
@@ -199,9 +180,7 @@ impl OwnSection {
 /// One change or two for a returning verse, half length only where the verse may be halved.
 fn drawn_changes(halves: bool, generator: &mut MersenneTwister) -> Vec<VerseChange> {
     let allowed = |change: &VerseChange| halves || *change != VerseChange::HalfLength;
-    let first = *CHANGES
-        .draw_among(allowed, generator)
-        .unwrap_or(&VerseChange::NewPickups);
+    let first = *CHANGES.draw_among(allowed, generator).unwrap_or(&VerseChange::NewPickups);
     let mut changes = vec![first];
     if generator.random() < SECOND_CHANGE_CHANCE {
         let other = |change: &VerseChange| allowed(change) && *change != first;
@@ -217,9 +196,7 @@ pub fn changed_verse(notes: &[TuneNote], changes: &[VerseChange]) -> Vec<TuneNot
     if changes.is_empty() {
         return notes.to_vec();
     }
-    let changed = changes
-        .iter()
-        .fold(notes.to_vec(), |changed, change| change.applied(&changed));
+    let changed = changes.iter().fold(notes.to_vec(), |changed, change| change.applied(&changed));
     if changed != notes || changes.contains(&VerseChange::HalfLength) {
         return changed;
     }
@@ -231,11 +208,8 @@ pub fn changed_verse(notes: &[TuneNote], changes: &[VerseChange]) -> Vec<TuneNot
 }
 
 /// The changes made to a verse's own notes, in the order a verse that finds nothing to change tries them.
-const NOTE_CHANGES: [VerseChange; 3] = [
-    VerseChange::NewPickups,
-    VerseChange::SplitNote,
-    VerseChange::JoinedNotes,
-];
+const NOTE_CHANGES: [VerseChange; 3] =
+    [VerseChange::NewPickups, VerseChange::SplitNote, VerseChange::JoinedNotes];
 
 impl VerseChange {
     /// A verse's notes with this change made, where it changes the notes.
@@ -251,10 +225,7 @@ impl VerseChange {
 
 /// The notes of each line changed by a function of the line.
 fn by_line(notes: &[TuneNote], change: fn(&[TuneNote]) -> Vec<TuneNote>) -> Vec<TuneNote> {
-    lines_of(notes)
-        .iter()
-        .flat_map(|line| change(line))
-        .collect()
+    lines_of(notes).iter().flat_map(|line| change(line)).collect()
 }
 
 /// The notes grouped into their lines of two bars, in order.
@@ -289,10 +260,7 @@ fn pickups_into(first: &TuneNote, notes: &[TuneNote]) -> Vec<TuneNote> {
     let Some(start) = line_start.checked_sub(PICKUP_TICKS) else {
         return Vec::new();
     };
-    if notes
-        .iter()
-        .any(|note| note.end() > start && note.start < line_start)
-    {
+    if notes.iter().any(|note| note.end() > start && note.start < line_start) {
         return Vec::new();
     }
     PICKUP_STEPS
@@ -318,15 +286,8 @@ fn split_longest(line: &[TuneNote]) -> Vec<TuneNote> {
     };
     let first = note.length / SPLIT_LEAST * TICKS_IN_AN_EIGHTH;
     let halves = [
-        TuneNote {
-            length: first,
-            ..*note
-        },
-        TuneNote {
-            start: note.start + first,
-            length: note.length - first,
-            ..*note
-        },
+        TuneNote { length: first, ..*note },
+        TuneNote { start: note.start + first, length: note.length - first, ..*note },
     ];
     let mut changed = line.to_vec();
     changed.splice(place..=place, halves);

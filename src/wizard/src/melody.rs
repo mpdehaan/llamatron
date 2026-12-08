@@ -33,18 +33,8 @@ const ANSWER_BELOW: i64 = -1;
 /// How far under the hook's peak the verse's highest note stays, in scale steps: a third or more.
 const VERSE_UNDER_PEAK: i64 = 2;
 /// The verse's line, in eighths: even eighths rising to two quarters, then a shorter bar that leaves a beat's breath.
-const VERSE_LINE: [(usize, usize); 10] = [
-    (0, 1),
-    (1, 1),
-    (2, 1),
-    (3, 1),
-    (4, 2),
-    (6, 2),
-    (8, 1),
-    (9, 1),
-    (10, 2),
-    (12, 2),
-];
+const VERSE_LINE: [(usize, usize); 10] =
+    [(0, 1), (1, 1), (2, 1), (3, 1), (4, 2), (6, 2), (8, 1), (9, 1), (10, 2), (12, 2)];
 /// The verse's moves from note to note, drawn: mostly a step or no move.
 const VERSE_MOVES: [i64; 5] = [-1, 0, 0, 1, -1];
 /// The ticks of the half bar whose start is a strong beat.
@@ -137,11 +127,7 @@ pub fn verse_fills(
     tune: &[TuneNote],
     context: &TuneContext<'_>,
 ) -> Vec<TuneNote> {
-    let fills = context
-        .plan
-        .returns
-        .of_verse(number)
-        .contains(&VerseChange::Fills);
+    let fills = context.plan.returns.of_verse(number).contains(&VerseChange::Fills);
     if part != Part::Verse || !fills {
         return Vec::new();
     }
@@ -151,22 +137,14 @@ pub fn verse_fills(
 /// A pre-chorus's tune: the song's pre-chorus tune where it has one, else a reciting tune.
 fn pre_chorus_tune_over(chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
     let Some(tune) = context.pre_chorus else {
-        return reciting_tune(
-            chords,
-            context,
-            Source::PreChorusTune,
-            PRE_CHORUS_UNDER_PEAK,
-        );
+        return reciting_tune(chords, context, Source::PreChorusTune, PRE_CHORUS_UNDER_PEAK);
     };
     tune.over_bars(chords.len())
 }
 
 /// The song's main tune laid over a section of some bars, where it is laid over this part.
 fn main_tune_over(context: &TuneContext<'_>, part: Part, bars: usize) -> Option<Vec<TuneNote>> {
-    context
-        .chorus
-        .filter(|tune| tune.part == part)
-        .and_then(|tune| tune.over_bars(bars))
+    context.chorus.filter(|tune| tune.part == part).and_then(|tune| tune.over_bars(bars))
 }
 
 /// A reciting tune drawn from its own source, kept a number of scale steps under the hook's peak.
@@ -183,19 +161,12 @@ fn reciting_tune(
 /// The solo the lead plays over a section's chords, from the song's hook (235 A), as the song's plan says it solos.
 pub fn solo_line(chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
     let mut generator = context.draws.from(Source::SoloLine);
-    written_solo(
-        chords,
-        &context.main_idea.notes,
-        context.plan.solo,
-        &mut generator,
-    )
+    written_solo(chords, &context.main_idea.notes, context.plan.solo, &mut generator)
 }
 
 /// The hook stated in every line.
 fn repeated_hook(bars: usize, idea: &MainIdea) -> Vec<TuneNote> {
-    (0..bars / LINE_BARS)
-        .flat_map(|line| moved(&idea.notes, line, 0))
-        .collect()
+    (0..bars / LINE_BARS).flat_map(|line| moved(&idea.notes, line, 0)).collect()
 }
 
 /// The chorus: the hook in the odd lines, its answer in the even ones, the last landing home.
@@ -223,10 +194,7 @@ fn reciting_line(
     ceiling: i64,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let first_tones = chords
-        .first()
-        .map(|chord| chord.tones_in_key())
-        .unwrap_or_default();
+    let first_tones = chords.first().map(|chord| chord.tones_in_key()).unwrap_or_default();
     let mut step = nearest_tone(ceiling - VERSE_UNDER_PEAK, &first_tones).min(ceiling);
     let mut notes = Vec::new();
     for line in 0..chords.len() / LINE_BARS {
@@ -242,11 +210,7 @@ fn reciting_line(
 /// The hook's highest step, or the singer's middle home note where the hook has none.
 fn peak_of(idea: &MainIdea) -> i64 {
     let middle = step_of(HOME_DEGREE, MIDDLE_OCTAVE);
-    idea.notes
-        .iter()
-        .map(|note| note.step)
-        .max()
-        .unwrap_or(middle)
+    idea.notes.iter().map(|note| note.step).max().unwrap_or(middle)
 }
 
 /// One line of the verse in its own rhythm, each note a drawn move from the last, never over the ceiling.
@@ -274,11 +238,7 @@ fn held_home(idea: &MainIdea) -> Vec<TuneNote> {
     let middle = step_of(HOME_DEGREE, MIDDLE_OCTAVE);
     let last = idea.notes.last().map_or(middle, |note| note.step);
     let step = nearest_tone(last, &[HOME_DEGREE]);
-    vec![TuneNote {
-        start: 0,
-        length: TICKS_IN_A_BAR,
-        step,
-    }]
+    vec![TuneNote { start: 0, length: TICKS_IN_A_BAR, step }]
 }
 
 /// Notes moved to a line of the section and a number of scale steps up or down.
@@ -296,10 +256,7 @@ fn moved(notes: &[TuneNote], line: usize, steps: i64) -> Vec<TuneNote> {
 
 /// The notes on beats 1 and 3 moved to the nearest tone of the chord under them.
 fn settle(notes: &mut [TuneNote], chords: &[Numeral]) {
-    for note in notes
-        .iter_mut()
-        .filter(|note| note.start.is_multiple_of(TICKS_IN_A_STRONG_BEAT))
-    {
+    for note in notes.iter_mut().filter(|note| note.start.is_multiple_of(TICKS_IN_A_STRONG_BEAT)) {
         if let Some(chord) = chords.get(note.start / TICKS_IN_A_BAR) {
             note.step = nearest_tone(note.step, &chord.tones_in_key());
         }

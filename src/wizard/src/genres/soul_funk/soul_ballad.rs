@@ -83,12 +83,8 @@ static ROOT_CLIMB: Way = Way {
     ],
 };
 
-static VERSE: [Share<ChordLoop>; 4] = [
-    share(DOO_WOP, 40.0),
-    share(CIRCLE, 25.0),
-    share(THREE_CHORD, 20.0),
-    share(STEPPING_UP, 15.0),
-];
+static VERSE: [Share<ChordLoop>; 4] =
+    [share(DOO_WOP, 40.0), share(CIRCLE, 25.0), share(THREE_CHORD, 20.0), share(STEPPING_UP, 15.0)];
 
 static BRIDGE: [Share<ChordLoop>; 4] = [
     share(DOO_WOP_BRIDGE, 40.0),
@@ -141,15 +137,10 @@ static WITH_A_SOLO: [FormSection; 13] = [
     section(Part::Ending, 2),
 ];
 
-static FORMS: [Share<Form>; 2] = [
-    share(&VERSES_AND_A_BRIDGE_TWICE, 60.0),
-    share(&WITH_A_SOLO, 40.0),
-];
+static FORMS: [Share<Form>; 2] =
+    [share(&VERSES_AND_A_BRIDGE_TWICE, 60.0), share(&WITH_A_SOLO, 40.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::OneLongClimb, 60.0),
-    share(Arc::RisingInSteps, 40.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::OneLongClimb, 60.0), share(Arc::RisingInSteps, 40.0)];
 
 /// The drummer, in twelve-eight on the triplets (the drumming styles' soul ballad): a side stick under the hats loud,
 /// ghost, ghost; then the snare, the kick on triplets 0, 5 and 6; then the ride on all twelve, the kick adding 10;
@@ -198,26 +189,15 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The guitarist: the strings picked a beat apart, then the template's picking up and down the chord, then
 /// half-note strums, then the strum. The retired soul rhythm player's second level.
 static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(PICKED_HALVES),
-        Some(ARPEGGIO_UP_DOWN),
-        Some(HALF_STRUMS),
-        Some(FOLK_STRUM),
-    ],
+    bars: [Some(PICKED_HALVES), Some(ARPEGGIO_UP_DOWN), Some(HALF_STRUMS), Some(FOLK_STRUM)],
     spread: 12,
     loose_timing: 8,
 };
 
 /// The organ: a chord held, then half-note chords as written, then quarter-note chords, then the chord an octave up
 /// held (catalog: soul ballad, 12).
-static ORGAN_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [
-        None,
-        None,
-        Some(AccompanimentStyle::QuarterNoteChords),
-        None,
-    ],
-};
+static ORGAN_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, None, Some(AccompanimentStyle::QuarterNoteChords), None] };
 
 static PLAYERS: [PlayerStyle; 6] = [
     PlayerStyle {
@@ -227,12 +207,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Busy,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 7, 10],
         accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
@@ -243,12 +218,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: BACKING_ORGAN,
         player_type: PlayerType::Anchors,
         octave: ORGAN_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HALVES),
-            Some(&TRIAD_HELD),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HALVES), Some(&TRIAD_HELD), Some(&HIGH_TRIAD_HELD)],
         enters: [1, 5, 7, 9],
         accompaniment: Accompaniment::KeysBand(&ORGAN_FIGURES),
     },
@@ -259,12 +229,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: HORN_SECTION,
         player_type: PlayerType::LeavesMostOut,
         octave: HORNS_OCTAVE,
-        ways: [
-            None,
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HALVES),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_HALVES), Some(&HIGH_TRIAD_HELD)],
         enters: [5, 5, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -286,12 +251,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HALVES),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_HALVES), Some(&HIGH_TRIAD_HELD)],
         enters: [5, 5, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -314,16 +274,12 @@ static PLAYERS: [PlayerStyle; 6] = [
 ];
 
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Share<SongKind>; 2] = [
-    share(SongKind::VerseWithRefrain, 60.0),
-    share(SongKind::ContrastingVerseAndChorus, 40.0),
-];
+static KINDS: [Share<SongKind>; 2] =
+    [share(SongKind::VerseWithRefrain, 60.0), share(SongKind::ContrastingVerseAndChorus, 40.0)];
 
 /// The plans of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_PLANS: [Share<LinePlan>; 2] = [
-    share(LinePlan::HookAnswerHookClose, 60.0),
-    share(LinePlan::BuildToTheHook, 40.0),
-];
+static CHORUS_PLANS: [Share<LinePlan>; 2] =
+    [share(LinePlan::HookAnswerHookClose, 60.0), share(LinePlan::BuildToTheHook, 40.0)];
 
 /// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
 static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
@@ -337,10 +293,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static SOUL_BALLAD_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: SOUL_BALLAD,
-    tempo: TempoBand {
-        slowest: 54,
-        fastest: 68,
-    },
+    tempo: TempoBand { slowest: 54, fastest: 68 },
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

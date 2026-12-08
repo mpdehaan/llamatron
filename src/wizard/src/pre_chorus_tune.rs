@@ -66,12 +66,8 @@ const LONG_NOTE: usize = eighths(6);
 /// under the hand-off.
 const RISING_LINE: [(usize, usize, i64); 3] = [(0, 1, 2), (1, 1, 1), (2, 2, 0)];
 /// The first plan's units: where each starts, in half bars, and whether it says the whole cell or its first half.
-const SENTENCE_UNITS: [(usize, Saying); 4] = [
-    (0, Saying::Whole),
-    (2, Saying::Whole),
-    (4, Saying::FirstHalf),
-    (5, Saying::FirstHalf),
-];
+const SENTENCE_UNITS: [(usize, Saying); 4] =
+    [(0, Saying::Whole), (2, Saying::Whole), (4, Saying::FirstHalf), (5, Saying::FirstHalf)];
 /// A thinned bar keeps every other note.
 const EVERY_OTHER: usize = 2;
 /// The tightening plan's last bar: the held pitch twice in eighths, then the hand-off a step or a third above it.
@@ -274,9 +270,7 @@ impl Measures {
         };
         let near_the_verse = (hand_off - AIMED_CLIMB)
             .clamp(self.verse_middle - DIP, self.verse_middle + ABOVE_THE_VERSE);
-        near_the_verse
-            .min(self.verse_top)
-            .min(hand_off - least_climb)
+        near_the_verse.min(self.verse_top).min(hand_off - least_climb)
     }
 
     /// Whether the pre-chorus must pull back: after a busy verse, or a verse on the chorus's chords and close to it in
@@ -323,11 +317,7 @@ impl PreChorusFrame<'_> {
             .draw_among(|plan| plan.fits(needed, motion), generator)
             .copied()
             .unwrap_or(fallback);
-        PreChorusChoices {
-            plan,
-            cell: *style.cells.draw(generator),
-            ending: style.ending,
-        }
+        PreChorusChoices { plan, cell: *style.cells.draw(generator), ending: style.ending }
     }
 
     /// The cell: one bar's notes from its source, narrowed to a fourth with one leap at most, its top at step 0.
@@ -358,15 +348,8 @@ impl PreChorusFrame<'_> {
     /// the downbeat where the hook starts on it.
     fn new_cell_rhythm(&self) -> Rhythm {
         let hook_on_the_bar_line = self.chorus.hook.first().is_some_and(|note| note.start == 0);
-        let start = if hook_on_the_bar_line {
-            TICKS_IN_AN_EIGHTH
-        } else {
-            0
-        };
-        let taken = [
-            first_bar_of(&self.verse.notes),
-            first_bar_of(&self.chorus.hook),
-        ];
+        let start = if hook_on_the_bar_line { TICKS_IN_AN_EIGHTH } else { 0 };
+        let taken = [first_bar_of(&self.verse.notes), first_bar_of(&self.chorus.hook)];
         let cells: Vec<Rhythm> = NEW_CELLS.iter().map(|cell| in_ticks(cell, start)).collect();
         cells
             .iter()
@@ -388,9 +371,7 @@ fn motion_of(chords: &[Numeral]) -> ChordMotion {
 
 /// A cell's rhythm in eighths as ticks, started some ticks into the bar.
 fn in_ticks(cell: &[(usize, usize)], start: usize) -> Rhythm {
-    cell.iter()
-        .map(|(at, length)| (start + eighths(*at), eighths(*length)))
-        .collect()
+    cell.iter().map(|(at, length)| (start + eighths(*at), eighths(*length))).collect()
 }
 
 /// The rhythm of the first bar of some notes.
@@ -416,10 +397,7 @@ fn last_bar_of(notes: &[TuneNote], bars: usize) -> Rhythm {
 
 /// A riff's hits as a rhythm in ticks.
 fn riff_rhythm(riff: &Riff) -> Rhythm {
-    riff.hits
-        .iter()
-        .map(|hit| (eighths(hit.at), eighths(hit.eighths)))
-        .collect()
+    riff.hits.iter().map(|hit| (eighths(hit.at), eighths(hit.eighths))).collect()
 }
 
 /// Notes whose moves are a step or none, but for one leap of a fourth at most, kept within a fourth and moved so that
@@ -436,10 +414,7 @@ fn narrowed(notes: &[TuneNote]) -> Vec<TuneNote> {
     let top = peak_of(&narrow);
     narrow
         .iter()
-        .map(|note| TuneNote {
-            step: note.step.max(top - CELL_SPAN) - top,
-            ..*note
-        })
+        .map(|note| TuneNote { step: note.step.max(top - CELL_SPAN) - top, ..*note })
         .collect()
 }
 
@@ -485,19 +460,14 @@ impl Layout {
 fn levels(count: usize, first: i64, last: i64) -> Vec<i64> {
     let rise = (last - first).max(0);
     let spans = count.saturating_sub(1).max(1) as i64;
-    (0..count as i64)
-        .map(|place| first + rise * place / spans)
-        .collect()
+    (0..count as i64).map(|place| first + rise * place / spans).collect()
 }
 
 /// The notes of a cell that start in its first half, the first note at least.
 fn first_half(cell: &[TuneNote]) -> Vec<TuneNote> {
     let cell_end = cell.iter().map(|note| note.end()).max().unwrap_or(0);
-    let half: Vec<TuneNote> = cell
-        .iter()
-        .filter(|note| note.start * 2 < cell_end)
-        .copied()
-        .collect();
+    let half: Vec<TuneNote> =
+        cell.iter().filter(|note| note.start * 2 < cell_end).copied().collect();
     if half.is_empty() {
         return cell.iter().take(1).copied().collect();
     }
@@ -555,9 +525,8 @@ fn short_short_long(cell: &[TuneNote], aim: &Aim) -> Layout {
 fn climbing_steps(cell: &[TuneNote], aim: &Aim) -> Layout {
     let sayings = PRE_CHORUS_BARS - 1;
     let first = aim.hand_off - 1 - sayings as i64;
-    let units = (0..sayings)
-        .map(|bar| moved(cell, bar * TICKS_IN_A_BAR, first + bar as i64))
-        .collect();
+    let units =
+        (0..sayings).map(|bar| moved(cell, bar * TICKS_IN_A_BAR, first + bar as i64)).collect();
     let approach = ending_on(cell, sayings * TICKS_IN_A_BAR, aim);
     Layout { units, approach }
 }
@@ -565,11 +534,7 @@ fn climbing_steps(cell: &[TuneNote], aim: &Aim) -> Layout {
 /// One long note a bar, starting where the cell starts, each higher, the last the hand-off.
 fn long_rising_notes(cell: &[TuneNote], aim: &Aim) -> Layout {
     let start = cell.first().map_or(0, |note| note.start);
-    let long = vec![TuneNote {
-        start,
-        length: LONG_NOTE.min(TICKS_IN_A_BAR - start),
-        step: 0,
-    }];
+    let long = vec![TuneNote { start, length: LONG_NOTE.min(TICKS_IN_A_BAR - start), step: 0 }];
     let sayings = PRE_CHORUS_BARS - 1;
     let tops = levels(sayings, aim.first_top, aim.hand_off - 1);
     let units = tops
@@ -595,9 +560,8 @@ fn one_note_tightening(cell: &[TuneNote], aim: &Aim) -> Layout {
         rhythm = split_long(&rhythm);
     }
     let last_bar = (PRE_CHORUS_BARS - 1) * TICKS_IN_A_BAR;
-    let repeats: Rhythm = (0..TIGHTENED_REPEATS)
-        .map(|place| (eighths(place), TICKS_IN_AN_EIGHTH))
-        .collect();
+    let repeats: Rhythm =
+        (0..TIGHTENED_REPEATS).map(|place| (eighths(place), TICKS_IN_AN_EIGHTH)).collect();
     let mut approach = on_one_pitch(&repeats, last_bar, pitch);
     approach.push(TuneNote {
         start: last_bar + eighths(TIGHTENED_REPEATS),
@@ -611,11 +575,7 @@ fn one_note_tightening(cell: &[TuneNote], aim: &Aim) -> Layout {
 fn on_one_pitch(rhythm: &[(usize, usize)], at: usize, step: i64) -> Vec<TuneNote> {
     rhythm
         .iter()
-        .map(|(start, length)| TuneNote {
-            start: at + start,
-            length: *length,
-            step,
-        })
+        .map(|(start, length)| TuneNote { start: at + start, length: *length, step })
         .collect()
 }
 
@@ -625,10 +585,7 @@ fn line_and_line_raised(cell: &[TuneNote], aim: &Aim, raise: i64) -> Layout {
     line.extend(moved(&first_half(cell), TICKS_IN_A_BAR, 0));
     let level = aim.hand_off - 1 - raise;
     let half_way = PRE_CHORUS_BARS / 2 * TICKS_IN_A_BAR;
-    Layout {
-        units: vec![moved(&line, 0, level)],
-        approach: ending_on(&line, half_way, aim),
-    }
+    Layout { units: vec![moved(&line, 0, level)], approach: ending_on(&line, half_way, aim) }
 }
 
 /// How high a unit may sit: its top no lower than the unit's before it, and no higher than the ceiling.
@@ -675,10 +632,7 @@ fn fitted_units(units: &[Vec<TuneNote>], chords: &[Numeral], climb: &Climb) -> V
     let mut notes = Vec::new();
     let mut floor = i64::MIN;
     for (place, unit) in units.iter().enumerate() {
-        let bounds = Bounds {
-            floor,
-            ceiling: climb.ceiling_of(place, units.len()),
-        };
+        let bounds = Bounds { floor, ceiling: climb.ceiling_of(place, units.len()) };
         let fitted = fitted_unit(unit, chords, &bounds);
         floor = match climb.rise {
             Rise::EachHigher => peak_of(&fitted) + 1,
@@ -710,17 +664,12 @@ fn ends_open(notes: &[TuneNote], chords: &[Numeral]) -> bool {
         return true;
     };
     let degree = last.degree();
-    let chord = chords
-        .get(last.start / TICKS_IN_A_BAR)
-        .copied()
-        .unwrap_or(I);
+    let chord = chords.get(last.start / TICKS_IN_A_BAR).copied().unwrap_or(I);
     MOVING_DEGREES.contains(&degree) || (degree == FIFTH_DEGREE && !chord.is_home())
 }
 
 fn starts_on_its_chord(notes: &[TuneNote], chords: &[Numeral]) -> bool {
-    notes
-        .first()
-        .is_some_and(|first| tones_at(chords, first.start).contains(&first.degree()))
+    notes.first().is_some_and(|first| tones_at(chords, first.start).contains(&first.degree()))
 }
 
 /// The note the pre-chorus hands off on, by the chorus's first strong note's degree, best first: a step under or over
@@ -737,9 +686,7 @@ fn hand_off_step(chorus_first: i64, last_chord: Numeral, ceiling: i64) -> i64 {
         .into_iter()
         .find(|step| allowed(step))
         .or_else(|| {
-            (chorus_first - DEGREES_IN_A_SCALE..chorus_first)
-                .rev()
-                .find(|step| allowed(step))
+            (chorus_first - DEGREES_IN_A_SCALE..chorus_first).rev().find(|step| allowed(step))
         })
         .unwrap_or(chorus_first - 1)
 }
@@ -776,26 +723,13 @@ pub fn written_pre_chorus_tune(
     let ceiling = measures.ceiling();
     let last_chord = frame.chords.last().copied().unwrap_or(I);
     let hand_off = hand_off_step(measures.chorus_first, last_chord, ceiling);
-    let aim = Aim {
-        first_top: measures.first_top(hand_off, choices.plan.rise()),
-        hand_off,
-    };
+    let aim = Aim { first_top: measures.first_top(hand_off, choices.plan.rise()), hand_off };
     let cell = frame.cell(choices.cell, generator);
     let layout = choices.plan.layout(&cell, &aim, generator);
-    let climb = Climb {
-        rise: choices.plan.rise(),
-        ceiling: ceiling.min(hand_off - 1),
-    };
+    let climb = Climb { rise: choices.plan.rise(), ceiling: ceiling.min(hand_off - 1) };
     let notes = layout.placed(choices.plan, frame.chords, &climb);
-    let finish = Finish {
-        measures: &measures,
-        ceiling,
-        ending: choices.ending,
-    };
-    PreChorusTune {
-        choices,
-        notes: finish.finished(notes),
-    }
+    let finish = Finish { measures: &measures, ceiling, ending: choices.ending };
+    PreChorusTune { choices, notes: finish.finished(notes) }
 }
 
 /// What the written notes are checked against at the end: the measures, the ceiling, and how the pre-chorus stops.
@@ -849,9 +783,8 @@ impl Finish<'_> {
             return;
         };
         let spent = self.measures.chorus_first;
-        for note in before_the_last
-            .iter_mut()
-            .filter(|note| note.start >= last_bar && note.step == spent)
+        for note in
+            before_the_last.iter_mut().filter(|note| note.start >= last_bar && note.step == spent)
         {
             note.step -= 1;
         }
@@ -894,10 +827,7 @@ impl PreChorusTune {
     /// The tune with the notes a person wrote by hand in place of the wizard's, where there are any.
     pub fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> PreChorusTune {
         match by_hand {
-            Some(notes) => PreChorusTune {
-                notes: notes.to_vec(),
-                ..self
-            },
+            Some(notes) => PreChorusTune { notes: notes.to_vec(), ..self },
             None => self,
         }
     }
@@ -912,10 +842,7 @@ impl PreChorusTune {
                 .notes
                 .iter()
                 .filter(|note| note.start >= from)
-                .map(|note| TuneNote {
-                    start: note.start - from,
-                    ..*note
-                })
+                .map(|note| TuneNote { start: note.start - from, ..*note })
                 .collect();
         }
         if bars < 2 * PRE_CHORUS_BARS {

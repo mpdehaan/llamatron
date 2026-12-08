@@ -33,46 +33,30 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
         _ => ChipVoice::Pulse,
     };
     let (tables, noise) = match voice {
-        ChipVoice::Pulse => (
-            Some(tables::duty_tables(
-                duty_share(word(spec, spec::DUTY, "")),
-                rate,
-            )),
-            None,
-        ),
-        ChipVoice::Wave => (
-            Some(tables::shape_tables(
-                word(spec, spec::WAVE_SHAPE, spec::TRIANGLE),
-                rate,
-            )),
-            None,
-        ),
+        ChipVoice::Pulse => {
+            (Some(tables::duty_tables(duty_share(word(spec, spec::DUTY, "")), rate)), None)
+        }
+        ChipVoice::Wave => {
+            (Some(tables::shape_tables(word(spec, spec::WAVE_SHAPE, spec::TRIANGLE), rate)), None)
+        }
         ChipVoice::Noise => (
             None,
-            Some(tables::shift_register_noise(
-                word(spec, spec::NOISE, spec::LONG) == spec::SHORT,
-            )),
+            Some(tables::shift_register_noise(word(spec, spec::NOISE, spec::LONG) == spec::SHORT)),
         ),
     };
     OscillatorPart::Pocket {
         tables,
         noise,
         sweep_pace: number(spec, spec::SWEEP_PACE, 0.0) as i64,
-        sweep_up: word(
-            spec,
-            spec::SWEEP_DIRECTION,
-            file_format::ChipDirection::DOWN,
-        ) == file_format::ChipDirection::UP,
+        sweep_up: word(spec, spec::SWEEP_DIRECTION, file_format::ChipDirection::DOWN)
+            == file_format::ChipDirection::UP,
         sweep_step: number(spec, spec::SWEEP_STEP, DEFAULT_SWEEP_STEP) as i64,
     }
 }
 
 /// The share of each cycle a duty's pulse is high.
 fn duty_share(duty: &str) -> f64 {
-    DUTY_SHARES
-        .iter()
-        .find(|(name, _)| *name == duty)
-        .map_or(UNKNOWN_DUTY, |(_, share)| *share)
+    DUTY_SHARES.iter().find(|(name, _)| *name == duty).map_or(UNKNOWN_DUTY, |(_, share)| *share)
 }
 
 impl OscillatorPart {
@@ -83,14 +67,7 @@ impl OscillatorPart {
         moves: Moves,
         rate: f64,
     ) -> (f64, bool) {
-        let OscillatorPart::Pocket {
-            tables,
-            noise,
-            sweep_pace,
-            sweep_up,
-            sweep_step,
-            ..
-        } = self
+        let OscillatorPart::Pocket { tables, noise, sweep_pace, sweep_up, sweep_step, .. } = self
         else {
             return (0.0, false);
         };
@@ -99,11 +76,7 @@ impl OscillatorPart {
             let due = (seconds * SWEEP_TICKS / *sweep_pace as f64) as i64;
             while state.ticks < due {
                 let change = state.period >> sweep_step;
-                let period = if *sweep_up {
-                    state.period + change
-                } else {
-                    state.period - change
-                };
+                let period = if *sweep_up { state.period + change } else { state.period - change };
                 state.ticks += 1;
                 if period > LONGEST_PERIOD {
                     silent = true;

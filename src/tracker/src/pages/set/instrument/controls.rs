@@ -40,12 +40,7 @@ pub(super) struct ControlContext<'a> {
 
 impl InstrumentEditor {
     pub(super) fn control_field(place: &ControlContext<'_>, wiring: &mut Wiring) -> Field {
-        let ControlContext {
-            label,
-            value,
-            write,
-            ..
-        } = *place;
+        let ControlContext { label, value, write, .. } = *place;
         let control = place.setting.control;
         match control {
             Control::Number { .. } | Control::Milliseconds { .. } => {
@@ -70,18 +65,12 @@ impl InstrumentEditor {
             Control::SidTime { times, .. } => {
                 wiring.connected(write, Self::sid_time_field(times, label, value))
             }
-            Control::Shelf {
-                most,
-                steps_a_decibel,
-            } => wiring.connected(
+            Control::Shelf { most, steps_a_decibel } => wiring.connected(
                 write,
                 Self::shelf_field(
                     label,
                     value.as_i64().unwrap_or(0),
-                    ShelfRange {
-                        most,
-                        steps_a_decibel,
-                    },
+                    ShelfRange { most, steps_a_decibel },
                 ),
             ),
             Control::Toggle => wiring.connected(write, Field::toggle(label, flag(value))),
@@ -96,10 +85,8 @@ impl InstrumentEditor {
             Control::Rate { .. } => {
                 let percent = value.as_i64().unwrap_or(0);
                 let most = lfo_speed::MOST_PERCENT as i64;
-                let shown = named(
-                    synths::MSG_SOUND_PERCENT_SHOWN,
-                    &[(fill::NUMBER, percent.into())],
-                );
+                let shown =
+                    named(synths::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, percent.into())]);
                 let rate = BoundedNumber {
                     number: percent,
                     lowest: 0,
@@ -113,11 +100,7 @@ impl InstrumentEditor {
             // The tabs build their own fields for these.
             Control::ByTab | Control::Gauges { .. } => wiring.connected(
                 write,
-                Field::number(NumberField {
-                    label,
-                    start: 1,
-                    ..NumberField::default()
-                }),
+                Field::number(NumberField { label, start: 1, ..NumberField::default() }),
             ),
             Control::Scaled { .. } => wiring.connected(write, Self::scaled_field(place)),
             Control::TimeOrOff { .. } => wiring.connected(write, Self::time_or_off_field(place)),
@@ -137,17 +120,8 @@ impl InstrumentEditor {
     }
 
     fn bounded_field(control: Control, label: &str, value: &Data) -> Field {
-        let Control::Bounded {
-            lowest,
-            highest,
-            unit,
-            zero,
-        } = control
-        else {
-            return Field::number(NumberField {
-                label,
-                ..NumberField::default()
-            });
+        let Control::Bounded { lowest, highest, unit, zero } = control else {
+            return Field::number(NumberField { label, ..NumberField::default() });
         };
         let number = value.as_i64().unwrap_or(0);
         let bounded = BoundedNumber {
@@ -165,10 +139,7 @@ impl InstrumentEditor {
         let milliseconds = SID_ATTACK_MS.get(rate as usize).copied().unwrap_or(0) * times;
         let shown = named(
             synths::MSG_SID_RATE_SHOWN,
-            &[
-                (fill::NUMBER, rate.into()),
-                (fill::MILLISECONDS, milliseconds.into()),
-            ],
+            &[(fill::NUMBER, rate.into()), (fill::MILLISECONDS, milliseconds.into())],
         );
         Field::number(NumberField {
             label,
@@ -182,27 +153,12 @@ impl InstrumentEditor {
 
     fn scaled_field(place: &ControlContext<'_>) -> Field {
         let label = place.label;
-        let Control::Scaled {
-            lowest,
-            highest,
-            unit,
-            divisor,
-        } = place.setting.control
-        else {
-            return Field::number(NumberField {
-                label,
-                ..NumberField::default()
-            });
+        let Control::Scaled { lowest, highest, unit, divisor } = place.setting.control else {
+            return Field::number(NumberField { label, ..NumberField::default() });
         };
         let number = place.value.as_i64().unwrap_or(0);
-        let scaled = HorizontalGauge {
-            number,
-            lowest,
-            highest,
-            unit,
-            growth: Growth::Even,
-            divisor,
-        };
+        let scaled =
+            HorizontalGauge { number, lowest, highest, unit, growth: Growth::Even, divisor };
         let start = match place.setting.default {
             Preset::Whole(default) => default,
             _ => lowest,
@@ -223,10 +179,7 @@ impl InstrumentEditor {
     fn time_or_off_field(place: &ControlContext<'_>) -> Field {
         let ControlContext { label, value, .. } = *place;
         let Control::TimeOrOff { highest, off } = place.setting.control else {
-            return Field::number(NumberField {
-                label,
-                ..NumberField::default()
-            });
+            return Field::number(NumberField { label, ..NumberField::default() });
         };
         let milliseconds = value.as_i64().unwrap_or(0);
         if milliseconds > 0 {
@@ -240,12 +193,7 @@ impl InstrumentEditor {
             };
             return gauge(label, &time);
         }
-        let none = TextGauge {
-            origin: 0.0,
-            share: 0.0,
-            value: off,
-            layout: GaugeLayout::Field,
-        };
+        let none = TextGauge { origin: 0.0, share: 0.0, value: off, layout: GaugeLayout::Field };
         let shown = none.shown();
         Field::number(NumberField {
             label,
@@ -280,12 +228,7 @@ impl InstrumentEditor {
     }
 
     pub(super) fn number_field(place: &ControlContext<'_>, wiring: &mut Wiring) -> Field {
-        let ControlContext {
-            label,
-            value,
-            write,
-            ..
-        } = *place;
+        let ControlContext { label, value, write, .. } = *place;
         let control = place.setting.control;
         let number = value.as_i64().unwrap_or(0);
         match control {
@@ -324,19 +267,12 @@ impl InstrumentEditor {
     }
 
     fn gauge_field(place: &ControlContext<'_>, wiring: &mut Wiring) -> Field {
-        let ControlContext {
-            label,
-            value,
-            write,
-            ..
-        } = *place;
+        let ControlContext { label, value, write, .. } = *place;
         let number = value.as_i64().unwrap_or(0);
         match place.setting.control {
             Control::NarrowPercent { cells } => {
-                let percent = named(
-                    synths::MSG_SOUND_PERCENT_SHOWN,
-                    &[(fill::NUMBER, number.into())],
-                );
+                let percent =
+                    named(synths::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, number.into())]);
                 let narrow = TextGauge {
                     origin: 0.0,
                     share: number as f64 / MAX_PERCENT as f64,
@@ -357,11 +293,7 @@ impl InstrumentEditor {
                     }),
                 )
             }
-            Control::Gauge {
-                lowest,
-                highest,
-                unit,
-            } => {
+            Control::Gauge { lowest, highest, unit } => {
                 let shown = unit_display(unit);
                 let measured = HorizontalGauge {
                     number,
@@ -385,12 +317,7 @@ impl InstrumentEditor {
     }
 
     pub(super) fn choice_field(place: &ControlContext<'_>, wiring: &mut Wiring) -> Field {
-        let ControlContext {
-            label,
-            value,
-            write,
-            ..
-        } = *place;
+        let ControlContext { label, value, write, .. } = *place;
         let control = place.setting.control;
         match control {
             Control::Division { divisions, shown } => {
@@ -406,12 +333,7 @@ impl InstrumentEditor {
                 let choices: Vec<&str> = written.iter().map(String::as_str).collect();
                 wiring.connected(
                     write,
-                    chosen(
-                        label,
-                        &choices,
-                        &names,
-                        &value.as_i64().unwrap_or(0).to_string(),
-                    ),
+                    chosen(label, &choices, &names, &value.as_i64().unwrap_or(0).to_string()),
                 )
             }
             Control::Named { choices, shown } => {
@@ -421,10 +343,7 @@ impl InstrumentEditor {
                 } else {
                     choices[0].to_string()
                 };
-                wiring.connected(
-                    write,
-                    chosen(label, choices, &names_in(shown, choices), &current),
-                )
+                wiring.connected(write, chosen(label, choices, &names_in(shown, choices), &current))
             }
             _ => wiring.connected(write, chosen(label, &[], &[], &text(value))),
         }
@@ -441,10 +360,7 @@ pub(super) fn bounded_text(number: i64, unit: &str, zero: Option<&str>) -> Strin
 
 /// How a bounded number steps: a percentage, signed or not, by fives, and anything else by ones.
 fn bounded_strides(unit: &str) -> Strides {
-    let percentages = [
-        synths::MSG_SOUND_PERCENT_SHOWN,
-        synths::MSG_SIGNED_PERCENT_SHOWN,
-    ];
+    let percentages = [synths::MSG_SOUND_PERCENT_SHOWN, synths::MSG_SIGNED_PERCENT_SHOWN];
     if percentages.contains(&unit) {
         PERCENT_STRIDES
     } else {
@@ -475,18 +391,11 @@ impl ShelfRange {
     fn shown(self, steps: i64) -> String {
         let is_lift = steps > 0;
         if self.steps_a_decibel == 1 {
-            let template = if is_lift {
-                synths::MSG_LIFT_DB_SHOWN
-            } else {
-                synths::MSG_DB_SHOWN
-            };
+            let template = if is_lift { synths::MSG_LIFT_DB_SHOWN } else { synths::MSG_DB_SHOWN };
             return named(template, &[(fill::NUMBER, steps.into())]);
         }
-        let template = if is_lift {
-            synths::MSG_LIFT_TENTHS_DB_SHOWN
-        } else {
-            synths::MSG_TENTHS_DB_SHOWN
-        };
+        let template =
+            if is_lift { synths::MSG_LIFT_TENTHS_DB_SHOWN } else { synths::MSG_TENTHS_DB_SHOWN };
         let decibels = steps as f64 / self.steps_a_decibel as f64;
         named(template, &[(fill::NUMBER, decibels.into())])
     }
@@ -517,9 +426,5 @@ pub(super) fn unit_display(unit: Unit) -> UnitDisplay {
         Unit::TenthMilliseconds | Unit::TenthCents | Unit::TenthSeconds => TENTHS,
         Unit::Milliseconds | Unit::Hertz | Unit::Percent => 1,
     };
-    UnitDisplay {
-        template,
-        growth,
-        divisor,
-    }
+    UnitDisplay { template, growth, divisor }
 }

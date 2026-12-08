@@ -32,24 +32,9 @@ const BEATS_A_BACKBEAT: i128 = 2;
 /// Each player's range, lowest and highest note, how it gives way to the tune and how it plays its notes where its
 /// settings leave that out; and a player's range that none names.
 const PLAYERS: [(&str, (i64, i64), &str, &str); 12] = [
-    (
-        generator_names::BACKING_PIANO,
-        (36, 96),
-        generator_names::SOME,
-        generator_names::AS_WRITTEN,
-    ),
-    (
-        generator_names::BACKING_ORGAN,
-        (36, 84),
-        generator_names::SOME,
-        generator_names::HELD,
-    ),
-    (
-        generator_names::BACKING_SYNTH,
-        (36, 96),
-        generator_names::SOME,
-        generator_names::HELD,
-    ),
+    (generator_names::BACKING_PIANO, (36, 96), generator_names::SOME, generator_names::AS_WRITTEN),
+    (generator_names::BACKING_ORGAN, (36, 84), generator_names::SOME, generator_names::HELD),
+    (generator_names::BACKING_SYNTH, (36, 96), generator_names::SOME, generator_names::HELD),
     (
         generator_names::LEAD_GUITARIST,
         (52, 88),
@@ -80,24 +65,9 @@ const PLAYERS: [(&str, (i64, i64), &str, &str); 12] = [
         generator_names::PLAYS_IN_THE_GAPS,
         generator_names::AS_WRITTEN,
     ),
-    (
-        generator_names::BACKUP_SINGERS,
-        (48, 79),
-        generator_names::SOME,
-        generator_names::HELD,
-    ),
-    (
-        generator_names::HORN_SECTION,
-        (46, 82),
-        generator_names::SOME,
-        generator_names::SHORT,
-    ),
-    (
-        generator_names::STRING_SECTION,
-        (36, 96),
-        generator_names::SOME,
-        generator_names::HELD,
-    ),
+    (generator_names::BACKUP_SINGERS, (48, 79), generator_names::SOME, generator_names::HELD),
+    (generator_names::HORN_SECTION, (46, 82), generator_names::SOME, generator_names::SHORT),
+    (generator_names::STRING_SECTION, (36, 96), generator_names::SOME, generator_names::HELD),
     (
         generator_names::RHYTHM_GUITARIST,
         (40, 76),
@@ -137,28 +107,18 @@ struct Instrument {
 
 fn instrument(name: &str) -> Instrument {
     let (range, gives_way, notes) = match name {
-        generator_names::BASSIST => (
-            Some(BASS_RANGE),
-            generator_names::NONE,
-            generator_names::AS_WRITTEN,
-        ),
+        generator_names::BASSIST => {
+            (Some(BASS_RANGE), generator_names::NONE, generator_names::AS_WRITTEN)
+        }
         generator_names::DRUMMER | generator_names::PERCUSSIONIST => {
             (None, generator_names::NONE, generator_names::AS_WRITTEN)
         }
         _ => match PLAYERS.iter().find(|(player, ..)| *player == name) {
             Some((_, range, gives_way, notes)) => (Some(*range), *gives_way, *notes),
-            None => (
-                Some(DEFAULT_RANGE),
-                generator_names::SOME,
-                generator_names::AS_WRITTEN,
-            ),
+            None => (Some(DEFAULT_RANGE), generator_names::SOME, generator_names::AS_WRITTEN),
         },
     };
-    Instrument {
-        range,
-        gives_way,
-        notes,
-    }
+    Instrument { range, gives_way, notes }
 }
 
 /// What a musician hears round its clip: the kind of section the scene is, the chords of the track it reads them from, and
@@ -216,12 +176,8 @@ impl Musician {
             |section| settings.played_in_section(section),
         );
         Musician {
-            gives_way: settings
-                .own_gives_way()
-                .unwrap_or_else(|| player.gives_way.to_string()),
-            notes: settings
-                .own_notes()
-                .unwrap_or_else(|| player.notes.to_string()),
+            gives_way: settings.own_gives_way().unwrap_or_else(|| player.gives_way.to_string()),
+            notes: settings.own_notes().unwrap_or_else(|| player.notes.to_string()),
             instrument: player,
             bar,
             beat,
@@ -259,13 +215,7 @@ impl Musician {
         for sound in clip.resolved_sounds()? {
             settled.push(match (&sound, clip.scale.as_ref()) {
                 (
-                    Sound::Degree {
-                        length,
-                        number,
-                        octave,
-                        scale_notes,
-                        half_steps,
-                    },
+                    Sound::Degree { length, number, octave, scale_notes, half_steps },
                     Some(scale),
                 ) => Sound::Note(
                     scale_sound(
@@ -294,9 +244,8 @@ impl Musician {
             Musician::play_loud,
         ];
         for stage in stages {
-            let notes: Vec<usize> = (0..parts.len())
-                .filter(|place| parts[*place].is_note())
-                .collect();
+            let notes: Vec<usize> =
+                (0..parts.len()).filter(|place| parts[*place].is_note()).collect();
             stage(self, &mut parts, &notes);
         }
         Ok(finished(parts.iter().flat_map(Part::sounds).collect()))
@@ -480,11 +429,8 @@ impl Musician {
         };
         let reach = self.looseness * LOOSE_REACH;
         for place in notes {
-            let wander = if reach != 0 {
-                dice.randint(-reach as i128, reach as i128) as i64
-            } else {
-                0
-            };
+            let wander =
+                if reach != 0 { dice.randint(-reach as i128, reach as i128) as i64 } else { 0 };
             if self.loudness != 0 || wander != 0 {
                 parts[*place].louder_by(self.loudness * LOUDNESS_STEP + wander);
             }

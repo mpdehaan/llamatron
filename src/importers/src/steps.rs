@@ -85,11 +85,7 @@ pub struct SceneSpan {
 
 /// A voice's steps over a scene's span, in a key.
 pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSteps {
-    let SceneSpan {
-        start,
-        end,
-        step_size,
-    } = span;
+    let SceneSpan { start, end, step_size } = span;
     let mut steps = held_on_steps(voice, start, end, step_size);
     let mut gated = Vec::new();
     let (mut lengths_changed, mut too_low) = (0, 0);
@@ -136,14 +132,7 @@ pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSte
     let changes = voice.lanes.iter().zip(&lanes).any(|(number, values)| {
         lane_changes(values, value_in_force(voice, *number, at(start), before_it))
     });
-    SceneSteps {
-        steps,
-        gated,
-        lanes,
-        changes,
-        lengths_changed,
-        too_low,
-    }
+    SceneSteps { steps, gated, lanes, changes, lengths_changed, too_low }
 }
 
 fn note_step(
@@ -154,11 +143,7 @@ fn note_step(
     drum: bool,
 ) -> Step {
     let (degree, accidental, octave) = written;
-    let bass = if drum {
-        None
-    } else {
-        bass_note_of(played, key)
-    };
+    let bass = if drum { None } else { bass_note_of(played, key) };
     Step::Note(Box::new(NoteStep {
         degree,
         accidental,
@@ -234,11 +219,7 @@ fn lane_values(
     end: i64,
     step_size: Rational,
 ) -> Vec<Option<i64>> {
-    let sent: Vec<_> = voice
-        .controls
-        .iter()
-        .filter(|control| control.number == number)
-        .collect();
+    let sent: Vec<_> = voice.controls.iter().filter(|control| control.number == number).collect();
     (start..end)
         .map(|step| {
             let time = step_size * Rational::whole(step as i128);
@@ -269,17 +250,11 @@ fn pass_controls(lanes: &[Vec<Option<i64>>], begin: usize, length: usize) -> Con
     }
     let mut slides = vec![false; length];
     for place in 0..length {
-        let holding: Vec<usize> = (0..lanes.len())
-            .filter(|lane| points[*lane][place].is_some())
-            .collect();
+        let holding: Vec<usize> =
+            (0..lanes.len()).filter(|lane| points[*lane][place].is_some()).collect();
         let runs: Vec<(usize, Option<usize>)> = holding
             .iter()
-            .map(|lane| {
-                (
-                    *lane,
-                    straight_run(&lanes[*lane], begin + place, begin + length - 1),
-                )
-            })
+            .map(|lane| (*lane, straight_run(&lanes[*lane], begin + place, begin + length - 1)))
             .collect();
         let steady = runs
             .iter()
@@ -304,10 +279,8 @@ fn pass_controls(lanes: &[Vec<Option<i64>>], begin: usize, length: usize) -> Con
         .map(|place| {
             let values: Vec<Option<i64>> =
                 (0..lanes.len()).map(|lane| points[lane][place]).collect();
-            (!values.iter().all(Option::is_none)).then_some(ControlStep {
-                values,
-                slide: slides[place],
-            })
+            (!values.iter().all(Option::is_none))
+                .then_some(ControlStep { values, slide: slides[place] })
         })
         .collect()
 }
@@ -320,9 +293,7 @@ fn straight_run(values: &[Option<i64>], begin: usize, last: usize) -> Option<usi
     while end > begin + 1 {
         if values[end].is_some()
             && values[end] != values[begin]
-            && run_ends(&runs, end)
-                .iter()
-                .all(|step| on_the_line(begin, end, values, *step))
+            && run_ends(&runs, end).iter().all(|step| on_the_line(begin, end, values, *step))
         {
             return Some(end);
         }
@@ -447,11 +418,7 @@ pub fn controls_between_steps(
             continue;
         }
         let place = offset - Rational::whole(offset.floor().div_euclid(length) * length);
-        let lane = voice
-            .lanes
-            .iter()
-            .position(|number| *number == control.number)
-            .unwrap_or(0);
+        let lane = voice.lanes.iter().position(|number| *number == control.number).unwrap_or(0);
         if !on_a_slide(controls, lane, place, control.value, step_size) {
             count += 1;
         }
@@ -471,11 +438,8 @@ fn slides_astray(
         .lanes
         .iter()
         .map(|number| {
-            let sent: Vec<_> = voice
-                .controls
-                .iter()
-                .filter(|control| control.number == *number)
-                .collect();
+            let sent: Vec<_> =
+                voice.controls.iter().filter(|control| control.number == *number).collect();
             (
                 sent.iter().map(|control| control.time).collect(),
                 sent.iter().map(|control| control.value).collect(),
@@ -492,25 +456,16 @@ fn slides_astray(
             };
             for (lane, value) in step.values.iter().enumerate() {
                 let following = (place + 1..length).find(|later| {
-                    controls[*later]
-                        .as_ref()
-                        .is_some_and(|step| step.values[lane].is_some())
+                    controls[*later].as_ref().is_some_and(|step| step.values[lane].is_some())
                 });
                 let (Some(value), Some(following)) = (value, following) else {
                     continue;
                 };
                 let begin = step_size * Rational::whole((pass_start + place as i64) as i128);
                 let finish = step_size * Rational::whole((pass_start + following as i64) as i128);
-                let target = controls[following]
-                    .as_ref()
-                    .and_then(|step| step.values[lane])
-                    .unwrap_or(0);
-                let slide = Slide {
-                    start: begin,
-                    value: *value,
-                    end: finish,
-                    target,
-                };
+                let target =
+                    controls[following].as_ref().and_then(|step| step.values[lane]).unwrap_or(0);
+                let slide = Slide { start: begin, value: *value, end: finish, target };
                 if slide.strays_from(&held[lane], slide_step) {
                     count += 1;
                 }
@@ -535,11 +490,7 @@ pub fn control_error(
     for control in &voice.controls {
         if begin <= control.time && control.time < finish {
             let step = ((control.time - begin) / step_size).floor() as usize;
-            let lane = voice
-                .lanes
-                .iter()
-                .position(|number| *number == control.number)
-                .unwrap_or(0);
+            let lane = voice.lanes.iter().position(|number| *number == control.number).unwrap_or(0);
             let held = found.lanes[lane][step].unwrap_or(control.value);
             error = error.max((control.value - held).abs());
         }
@@ -555,11 +506,8 @@ fn on_a_slide(
     step_size: Rational,
 ) -> bool {
     let first = place.floor() as usize;
-    let holds = |step: usize| {
-        controls[step]
-            .as_ref()
-            .is_some_and(|step| step.values[lane].is_some())
-    };
+    let holds =
+        |step: usize| controls[step].as_ref().is_some_and(|step| step.values[lane].is_some());
     let Some(start) = (0..=first).rev().find(|step| holds(*step)) else {
         return false;
     };
@@ -573,12 +521,8 @@ fn on_a_slide(
     if !(time / Rational::new(SLIDE_STEP.0, SLIDE_STEP.1)).is_whole() {
         return false;
     }
-    let lane_value = |step: usize| {
-        controls[step]
-            .as_ref()
-            .and_then(|step| step.values[lane])
-            .unwrap_or(0)
-    };
+    let lane_value =
+        |step: usize| controls[step].as_ref().and_then(|step| step.values[lane]).unwrap_or(0);
     value_on_the_way(
         Rational::ZERO,
         lane_value(start),
@@ -618,28 +562,15 @@ pub fn repeated_pattern(
             continue;
         }
         let passes: Vec<&[Option<Step>]> = steps.chunks(length).collect();
-        let controls: Vec<ControlSteps> = (0..count)
-            .step_by(length)
-            .map(|at| pass_controls(lanes, at, length))
-            .collect();
-        let pattern = if passes.len() > 1 {
-            passes[1]
-        } else {
-            passes[0]
-        };
-        let pattern_controls = if controls.len() > 1 {
-            &controls[1]
-        } else {
-            &controls[0]
-        };
+        let controls: Vec<ControlSteps> =
+            (0..count).step_by(length).map(|at| pass_controls(lanes, at, length)).collect();
+        let pattern = if passes.len() > 1 { passes[1] } else { passes[0] };
+        let pattern_controls = if controls.len() > 1 { &controls[1] } else { &controls[0] };
         if passes[1..].iter().all(|each| *each == pattern)
             && passes[0] == leading_ties_cleared(pattern).as_slice()
             && controls.iter().all(|each| each == pattern_controls)
         {
-            return (
-                (pattern.to_vec(), pattern_controls.clone()),
-                passes.len() as i64,
-            );
+            return ((pattern.to_vec(), pattern_controls.clone()), passes.len() as i64);
         }
     }
     ((steps.to_vec(), pass_controls(lanes, 0, count)), 1)

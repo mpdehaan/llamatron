@@ -129,16 +129,10 @@ static SHORT: [FormSection; 7] = [
     section(Part::Ending, 2),
 ];
 
-static FORMS: [Share<Form>; 3] = [
-    share(&WITH_A_SOLO, 50.0),
-    share(&WITH_A_BRIDGE, 30.0),
-    share(&SHORT, 20.0),
-];
+static FORMS: [Share<Form>; 3] =
+    [share(&WITH_A_SOLO, 50.0), share(&WITH_A_BRIDGE, 30.0), share(&SHORT, 20.0)];
 
-static ARCS: [Share<Arc>; 2] = [
-    share(Arc::RisingInSteps, 60.0),
-    share(Arc::LoudChoruses, 40.0),
-];
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::LoudChoruses, 40.0)];
 
 /// The drummer: a plain backbeat with the hats in quarters, then the plain backbeat with the hats in eighths, then the
 /// template's snare on every beat with the tambourine on two and four, then the tambourine on every eighth (the
@@ -187,12 +181,7 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The guitarist: one chord rung, then the template's chops on two and four, then chops with a pickup, then the
 /// strum. The retired soul rhythm player's second level.
 static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(ONE_STRUM),
-        Some(CHOPS_TWO_FOUR),
-        Some(CHOPS_WITH_PICKUP),
-        Some(FOLK_STRUM),
-    ],
+    bars: [Some(ONE_STRUM), Some(CHOPS_TWO_FOUR), Some(CHOPS_WITH_PICKUP), Some(FOLK_STRUM)],
     spread: 12,
     loose_timing: 8,
 };
@@ -216,12 +205,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 7, 10],
         accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
@@ -232,12 +216,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: BACKING_PIANO,
         player_type: PlayerType::Anchors,
         octave: PIANO_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_EIGHTHS),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_EIGHTHS)],
         enters: [1, 5, 7, 9],
         accompaniment: Accompaniment::KeysBand(&PIANO_FIGURES),
     },
@@ -275,12 +254,7 @@ static PLAYERS: [PlayerStyle; 6] = [
         musician: BACKUP_SINGERS,
         player_type: PlayerType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [
-            None,
-            Some(&VOICES_ANSWER),
-            Some(&TRIAD_QUARTERS),
-            Some(&HIGH_TRIAD_HELD),
-        ],
+        ways: [None, Some(&VOICES_ANSWER), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
         enters: [6, 6, 7, 9],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -303,10 +277,8 @@ static PLAYERS: [PlayerStyle; 6] = [
 ];
 
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Share<SongKind>; 2] = [
-    share(SongKind::VerseAndChorusOnOneLoop, 60.0),
-    share(SongKind::VerseWithRefrain, 40.0),
-];
+static KINDS: [Share<SongKind>; 2] =
+    [share(SongKind::VerseAndChorusOnOneLoop, 60.0), share(SongKind::VerseWithRefrain, 40.0)];
 
 /// The plans of the style's choruses, with shares (judgment, from the subgenre research).
 static CHORUS_PLANS: [Share<LinePlan>; 3] = [
@@ -316,10 +288,8 @@ static CHORUS_PLANS: [Share<LinePlan>; 3] = [
 ];
 
 /// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_PLANS: [Share<LinePlan>; 2] = [
-    share(LinePlan::LineRefrainLineRefrain, 60.0),
-    share(LinePlan::VerseWithRefrain, 40.0),
-];
+static REFRAIN_PLANS: [Share<LinePlan>; 2] =
+    [share(LinePlan::LineRefrainLineRefrain, 60.0), share(LinePlan::VerseWithRefrain, 40.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
@@ -330,10 +300,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static SIXTIES_SOUL_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: SIXTIES_SOUL,
-    tempo: TempoBand {
-        slowest: 112,
-        fastest: 128,
-    },
+    tempo: TempoBand { slowest: 112, fastest: 128 },
     keys: Shares::new(&PIANO_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

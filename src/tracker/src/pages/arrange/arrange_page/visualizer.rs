@@ -18,11 +18,7 @@ use crate::widgets::Widget;
 
 impl ArrangePage {
     pub(super) fn visible_modes(app: &App) -> Vec<&'static str> {
-        let hidden = app
-            .document
-            .setlist()
-            .hidden_visualizers()
-            .unwrap_or_default();
+        let hidden = app.document.setlist().hidden_visualizers().unwrap_or_default();
         visualizers::ported_modes()
             .into_iter()
             .filter(|mode| !hidden.iter().any(|each| each == mode))
@@ -40,11 +36,7 @@ impl ArrangePage {
     }
 
     pub fn show_visualizer(&self, app: &App, mode: &str) {
-        let hidden = app
-            .document
-            .setlist()
-            .hidden_visualizers()
-            .unwrap_or_default();
+        let hidden = app.document.setlist().hidden_visualizers().unwrap_or_default();
         *self.visualizer.borrow_mut() = Showing::of(mode, &hidden);
     }
 

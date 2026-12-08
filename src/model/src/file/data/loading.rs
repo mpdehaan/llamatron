@@ -43,9 +43,7 @@ pub fn load(text: &str) -> Result<Data, NotYaml> {
     let mut parser = Parser::new_from_str(text);
     let mut builder = Builder::default();
     loop {
-        let (event, mark) = parser
-            .next_token()
-            .map_err(|problem| NotYaml(problem.to_string()))?;
+        let (event, mark) = parser.next_token().map_err(|problem| NotYaml(problem.to_string()))?;
         match event {
             Event::StreamEnd => break,
             Event::Nothing | Event::StreamStart | Event::DocumentStart | Event::DocumentEnd => {}
@@ -81,16 +79,12 @@ impl Builder {
             }
             Event::MappingStart(anchor, _) => self.open.push((Data::Map(Vec::new()), anchor, None)),
             Event::SequenceEnd | Event::MappingEnd => {
-                let (done, anchor, _) = self
-                    .open
-                    .pop()
-                    .ok_or(errors::ERR_YAML_END_WITH_NOTHING_OPEN)?;
+                let (done, anchor, _) =
+                    self.open.pop().ok_or(errors::ERR_YAML_END_WITH_NOTHING_OPEN)?;
                 self.add(done, anchor);
             }
             Event::Scalar(value, style, anchor, tag) => {
-                let tagged_text = tag
-                    .as_ref()
-                    .is_some_and(|tag| tag.suffix == yaml_words::STR);
+                let tagged_text = tag.as_ref().is_some_and(|tag| tag.suffix == yaml_words::STR);
                 let data = if style == TScalarStyle::Plain && !tagged_text {
                     resolved(&value)
                 } else {
@@ -199,10 +193,7 @@ fn whole_of(text: &str) -> Option<i128> {
     };
     if let Some(binary) = body.strip_prefix("0b") {
         return all(binary, |digit| {
-            matches!(
-                digit,
-                LOWEST_DIGIT | HIGHEST_BINARY_DIGIT | characters::DIGIT_GROUPING
-            )
+            matches!(digit, LOWEST_DIGIT | HIGHEST_BINARY_DIGIT | characters::DIGIT_GROUPING)
         })
         .then(|| digits(binary, BINARY))
         .flatten()
@@ -221,10 +212,7 @@ fn whole_of(text: &str) -> Option<i128> {
     }
     if let Some(octal) = body.strip_prefix(OCTAL_PREFIX) {
         return all(octal, |digit| {
-            matches!(
-                digit,
-                LOWEST_DIGIT..=HIGHEST_OCTAL_DIGIT | characters::DIGIT_GROUPING
-            )
+            matches!(digit, LOWEST_DIGIT..=HIGHEST_OCTAL_DIGIT | characters::DIGIT_GROUPING)
         })
         .then(|| digits(octal, OCTAL))
         .flatten()
@@ -235,9 +223,7 @@ fn whole_of(text: &str) -> Option<i128> {
     }
     let first = body.chars().next()?;
     ((LOWEST_LEADING_DIGIT..=HIGHEST_DIGIT).contains(&first)
-        && all(body, |digit| {
-            digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING
-        }))
+        && all(body, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING))
     .then(|| digits(body, DECIMAL_RADIX))
     .flatten()
     .map(|value| sign * value)
@@ -248,9 +234,7 @@ fn base_sixty(body: &str) -> Option<i128> {
     let mut parts = body.split(SEXAGESIMAL_SEPARATOR);
     let first = parts.next()?;
     if !first.starts_with(|digit: char| (LOWEST_LEADING_DIGIT..=HIGHEST_DIGIT).contains(&digit))
-        || !all(first, |digit| {
-            digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING
-        })
+        || !all(first, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
     {
         return None;
     }
@@ -294,9 +278,8 @@ fn float_of(text: &str) -> Option<f64> {
     if mantissa.contains(SEXAGESIMAL_SEPARATOR) {
         let (whole, fraction) = mantissa.split_once(characters::DECIMAL_POINT)?;
         if exponent.is_some()
-            || !all(fraction, |digit| {
-                digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING
-            }) && !fraction.is_empty()
+            || !all(fraction, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
+                && !fraction.is_empty()
         {
             return None;
         }
@@ -308,9 +291,8 @@ fn float_of(text: &str) -> Option<f64> {
     }
     let (whole, fraction) = mantissa.split_once(characters::DECIMAL_POINT)?;
     let whole_ok = whole.is_empty() && !fraction.is_empty()
-        || all(whole, |digit| {
-            digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING
-        }) && whole.starts_with(|digit: char| digit.is_ascii_digit());
+        || all(whole, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
+            && whole.starts_with(|digit: char| digit.is_ascii_digit());
     if !whole_ok
         || !fraction
             .chars()
@@ -346,17 +328,12 @@ mod tests {
         // word, and a mapping whose c is YAML 1.1's on.
         let (first_key, second_key, inner_key, quoted, word) = ("b", "a", "c", "2", "x");
         let data = load(ORDER_AND_QUOTING).unwrap();
-        let Data::Map(pairs) = &data else {
-            panic!("a mapping")
-        };
+        let Data::Map(pairs) = &data else { panic!("a mapping") };
         assert_eq!(pairs[0].0, Data::text(first_key));
         assert_eq!(
             data.get(first_key).unwrap(),
             &Data::List(vec![Data::Whole(1), Data::text(quoted), Data::text(word)])
         );
-        assert_eq!(
-            data.get(second_key).unwrap().get(inner_key),
-            Some(&Data::Bool(true))
-        );
+        assert_eq!(data.get(second_key).unwrap().get(inner_key), Some(&Data::Bool(true)));
     }
 }

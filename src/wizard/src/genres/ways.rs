@@ -25,19 +25,13 @@ pub(crate) const HALF: usize = 4;
 pub(crate) const WHOLE: usize = 8;
 
 /// A power chord struck once and left to ring through the bar.
-pub static POWER_RINGING: Way = Way {
-    hits: &[hit(ONE, WHOLE, Tone::Power, Touch::Accent)],
-};
+pub static POWER_RINGING: Way = Way { hits: &[hit(ONE, WHOLE, Tone::Power, Touch::Accent)] };
 
 /// A chord held through the bar.
-pub static TRIAD_HELD: Way = Way {
-    hits: &[hit(ONE, WHOLE, Tone::Triad, Touch::Plain)],
-};
+pub static TRIAD_HELD: Way = Way { hits: &[hit(ONE, WHOLE, Tone::Triad, Touch::Plain)] };
 
 /// A chord an octave up held through the bar, struck harder.
-pub static HIGH_TRIAD_HELD: Way = Way {
-    hits: &[hit(ONE, WHOLE, Tone::HighTriad, Touch::Accent)],
-};
+pub static HIGH_TRIAD_HELD: Way = Way { hits: &[hit(ONE, WHOLE, Tone::HighTriad, Touch::Accent)] };
 
 /// A chord held for half the bar and struck again on three.
 pub static TRIAD_HALVES: Way = Way {
@@ -48,9 +42,7 @@ pub static TRIAD_HALVES: Way = Way {
 };
 
 /// The root held through the bar.
-pub static ROOT_HELD: Way = Way {
-    hits: &[hit(ONE, WHOLE, Tone::Root, Touch::Plain)],
-};
+pub static ROOT_HELD: Way = Way { hits: &[hit(ONE, WHOLE, Tone::Root, Touch::Plain)] };
 
 /// The root on the kick's places, one, the and of two and three: locked with the kick.
 pub static ROOT_WITH_THE_KICK: Way = Way {
@@ -90,9 +82,7 @@ pub static ROOT_EIGHTHS_TO_OCTAVE: Way = Way {
 };
 
 /// A held note at the bar's end, where the tune has landed: the lead's answer.
-pub static ANSWER_AT_THE_END: Way = Way {
-    hits: &[hit(FOUR, QUARTER, Tone::Octave, Touch::Plain)],
-};
+pub static ANSWER_AT_THE_END: Way = Way { hits: &[hit(FOUR, QUARTER, Tone::Octave, Touch::Plain)] };
 
 /// The fifth then the octave, rising into the next bar: a fuller answer.
 pub static ANSWER_RISING: Way = Way {
@@ -176,9 +166,7 @@ pub static HORN_PUSH_TO_THREE: Way = Way {
 };
 
 /// One short chord on the first beat, the rest of the bar left open: a stab.
-pub static HORN_STAB_ON_ONE: Way = Way {
-    hits: &[hit(ONE, EIGHTH, Tone::Triad, Touch::Accent)],
-};
+pub static HORN_STAB_ON_ONE: Way = Way { hits: &[hit(ONE, EIGHTH, Tone::Triad, Touch::Accent)] };
 
 /// A short chord on the and of three and a held one on four, answering the line before.
 pub static HORN_ANSWER_LATE: Way = Way {
@@ -210,10 +198,7 @@ pub static ROOT_QUARTERS: Way = Way {
 
 /// The root held for half the bar and the fifth for the other half.
 pub static ROOT_AND_FIFTH_HALVES: Way = Way {
-    hits: &[
-        hit(ONE, HALF, Tone::Root, Touch::Accent),
-        hit(THREE, HALF, Tone::Fifth, Touch::Plain),
-    ],
+    hits: &[hit(ONE, HALF, Tone::Root, Touch::Accent), hit(THREE, HALF, Tone::Fifth, Touch::Plain)],
 };
 
 /// The root and the fifth, each a dotted quarter with a pickup of its own: the retired templates' "roots and fifths".

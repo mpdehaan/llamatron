@@ -16,12 +16,7 @@ pub static MACHINE: Setting = Setting {
         names::MACHINE,
         texts::MSG_MACHINE_LABEL,
         Control::named(
-            &[
-                names::STUDIO_REEL,
-                names::HOME_REEL,
-                names::CASSETTE,
-                names::PORTABLE,
-            ],
+            &[names::STUDIO_REEL, names::HOME_REEL, names::CASSETTE, names::PORTABLE],
             texts::MSG_MACHINE_NAMES,
         ),
         Preset::Text(names::CASSETTE),
@@ -59,9 +54,7 @@ pub static STEREO: Setting = Setting {
 pub static WOW_FLUTTER: Part = Part {
     name: names::NAME,
     shown_name: texts::MSG_NAME_SHOWN,
-    settings: &[
-        &MACHINE, &WOW, &FLUTTER, &UNEVEN, &DRIFT, &SCRAPE, &CATCHES, &STEREO,
-    ],
+    settings: &[&MACHINE, &WOW, &FLUTTER, &UNEVEN, &DRIFT, &SCRAPE, &CATCHES, &STEREO],
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],

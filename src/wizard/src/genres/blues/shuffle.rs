@@ -54,11 +54,8 @@ const LEAD_OCTAVE: i64 = 5;
 const BASS_OCTAVE: i64 = 2;
 
 /// The retired template's twelve-bar progressions, the quick change the commonest.
-static CHORUSES: [Share<ChordLoop>; 3] = [
-    share(QUICK_CHANGE, 50.0),
-    share(TWELVE_BAR, 33.0),
-    share(SLOW_CHANGE, 17.0),
-];
+static CHORUSES: [Share<ChordLoop>; 3] =
+    [share(QUICK_CHANGE, 50.0), share(TWELVE_BAR, 33.0), share(SLOW_CHANGE, 17.0)];
 
 static HARMONY: [Share<ScaleHarmony>; 1] = [share(
     ScaleHarmony {
@@ -163,21 +160,15 @@ const DRUMS: DrumStyle = DrumStyle {
 /// The guitarist over held power chords: chops on two and four, then palm-muted eighths, then the shuffle's chug,
 /// then downstrokes on every eighth. The retired blues rhythm player's second level.
 static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [
-        Some(CHOPS_TWO_FOUR),
-        Some(PALM_MUTED),
-        Some(BOOGIE_CHUG),
-        Some(EIGHTH_DOWNS),
-    ],
+    bars: [Some(CHOPS_TWO_FOUR), Some(PALM_MUTED), Some(BOOGIE_CHUG), Some(EIGHTH_DOWNS)],
     spread: 10,
     loose_timing: 6,
 };
 
 /// The bass: a walking line, quarters climbing each chord and stepping a half step into the next root, once the
 /// shuffle moves; the boogie lines as written above it.
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [None, Some(AccompanimentStyle::WalkingBass), None, None],
-};
+static BASS_FIGURES: KeysBandStyle =
+    KeysBandStyle { styles: [None, Some(AccompanimentStyle::WalkingBass), None, None] };
 
 static PLAYERS: [PlayerStyle; 3] = [
     PlayerStyle {
@@ -187,12 +178,7 @@ static PLAYERS: [PlayerStyle; 3] = [
         musician: RHYTHM_GUITARIST,
         player_type: PlayerType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
-        ],
+        ways: [Some(&TRIAD_HELD), Some(&POWER_RINGING), Some(&POWER_RINGING), Some(&POWER_RINGING)],
         enters: [1, 4, 6, 9],
         accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
@@ -203,12 +189,7 @@ static PLAYERS: [PlayerStyle; 3] = [
         musician: ANSWERING_PLAYER,
         player_type: PlayerType::Melodic,
         octave: LEAD_OCTAVE,
-        ways: [
-            None,
-            Some(&ANSWER_AT_THE_END),
-            Some(&ANSWER_FALLING),
-            Some(&ANSWER_RISING),
-        ],
+        ways: [None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_FALLING), Some(&ANSWER_RISING)],
         enters: [1, 4, 6, 8],
         accompaniment: Accompaniment::AsWritten,
     },
@@ -241,10 +222,8 @@ static CHORUS_PLANS: [Share<LinePlan>; 1] =
 static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
-static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] = [
-    share(TwelveBarForm::SungLines, 60.0),
-    share(TwelveBarForm::RiffChorus, 40.0),
-];
+static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 2] =
+    [share(TwelveBarForm::SungLines, 60.0), share(TwelveBarForm::RiffChorus, 40.0)];
 
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
@@ -252,10 +231,7 @@ static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 
 pub static SHUFFLE_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: SHUFFLE,
-    tempo: TempoBand {
-        slowest: 110,
-        fastest: 132,
-    },
+    tempo: TempoBand { slowest: 110, fastest: 132 },
     keys: Shares::new(&GUITAR_KEYS),
     harmony: Shares::new(&HARMONY),
     kinds: Shares::new(&KINDS),

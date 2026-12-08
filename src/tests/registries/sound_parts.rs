@@ -41,9 +41,7 @@ fn written_type(spec: &Data, part: &str) -> String {
             .and_then(|envelope| envelope.get(spec::TYPE))
             .cloned()
     } else {
-        spec.get(part)
-            .and_then(|written| written.get(spec::TYPE))
-            .cloned()
+        spec.get(part).and_then(|written| written.get(spec::TYPE)).cloned()
     };
     found
         .and_then(|name| name.as_str().map(str::to_string))
@@ -53,10 +51,7 @@ fn written_type(spec: &Data, part: &str) -> String {
 /// The names a backend registry holds for a part of a voice.
 fn registered(part: &str) -> BTreeSet<&'static str> {
     match part {
-        spec::OSCILLATORS => oscillators::REGISTRY
-            .iter()
-            .map(|entry| entry.name)
-            .collect(),
+        spec::OSCILLATORS => oscillators::REGISTRY.iter().map(|entry| entry.name).collect(),
         spec::FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
         spec::AMP => amp::REGISTRY.iter().map(|entry| entry.name).collect(),
         envelope if envelope.starts_with(test_names::ENV) => {
@@ -121,22 +116,11 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
 /// the spec as itself.
 #[test]
 fn every_registered_effect_is_offered_once_and_written_as_itself() {
-    let offered: Vec<&str> = effects::offered()
-        .into_iter()
-        .map(|(name, _)| name)
-        .collect();
+    let offered: Vec<&str> = effects::offered().into_iter().map(|(name, _)| name).collect();
     let once: BTreeSet<&str> = offered.iter().copied().collect();
     assert_eq!(once.len(), offered.len(), "no effect is offered twice");
-    assert_eq!(
-        offered.first(),
-        Some(&spec::NONE),
-        "the empty block comes first"
-    );
-    assert_eq!(
-        offered.len(),
-        effects::REGISTRY.len() + 1,
-        "every registered effect is offered"
-    );
+    assert_eq!(offered.first(), Some(&spec::NONE), "the empty block comes first");
+    assert_eq!(offered.len(), effects::REGISTRY.len() + 1, "every registered effect is offered");
     for name in offered.iter().filter(|name| **name != spec::NONE) {
         let effect = settings(&[(spec::EFFECT, Data::text(name))]);
         let written_spec = spec_of(settings(&[
@@ -149,11 +133,7 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
             .and_then(|blocks| blocks.first())
             .and_then(|block| block.get(spec::EFFECT))
             .and_then(Data::as_str);
-        assert_eq!(
-            written,
-            Some(*name),
-            "the effect {name} is written as itself"
-        );
+        assert_eq!(written, Some(*name), "the effect {name} is written as itself");
     }
 }
 
@@ -169,19 +149,13 @@ fn every_lfo_shape_offered_is_registered_and_every_registered_shape_is_offered()
 /// names.
 #[test]
 fn every_matrix_source_and_destination_offered_is_registered_and_every_registered_one_is_offered() {
-    let sources: BTreeSet<&str> = MATRIX_SOURCES
-        .iter()
-        .copied()
-        .filter(|name| *name != spec::NONE)
-        .collect();
+    let sources: BTreeSet<&str> =
+        MATRIX_SOURCES.iter().copied().filter(|name| *name != spec::NONE).collect();
     let registered_sources: BTreeSet<&str> =
         matrix::SOURCES.iter().map(|choice| choice.name).collect();
     assert_eq!(sources, registered_sources);
-    let destinations: BTreeSet<&str> = MATRIX_DESTINATIONS
-        .iter()
-        .copied()
-        .filter(|name| *name != spec::NONE)
-        .collect();
+    let destinations: BTreeSet<&str> =
+        MATRIX_DESTINATIONS.iter().copied().filter(|name| *name != spec::NONE).collect();
     let registered_destinations: BTreeSet<&str> = matrix::DESTINATIONS
         .iter()
         .map(|choice| choice.name)

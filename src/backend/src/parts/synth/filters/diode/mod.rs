@@ -24,11 +24,8 @@ const ENV_MOD_DIP: f64 = 0.5;
 /// How many octaves Filter FM moves the cutoff at full, by the oscillator at full level.
 const FM_OCTAVES: f64 = 2.0;
 
-pub(crate) static RULES: FilterRules = FilterRules {
-    modes: &[FilterMode::Low],
-    push: DIODE_PUSH,
-    own_settings,
-};
+pub(crate) static RULES: FilterRules =
+    FilterRules { modes: &[FilterMode::Low], push: DIODE_PUSH, own_settings };
 
 /// The acid bass's measured mapping: the Env amount sets how far the envelope sweeps, and lowers where the sweep starts,
 /// by the cutoff's place in the circuit's range; an amount below zero closes the filter instead. The Filter FM, the
@@ -57,25 +54,14 @@ pub static FILTER_FM: Setting = Setting::percent(spec::FILTER_FM, texts::MSG_FIL
 pub static DIODE: Part = Part {
     name: spec::DIODE,
     shown_name: texts::MSG_DIODE_NAME,
-    settings: &[
-        &CIRCUIT,
-        &CUTOFF,
-        &RESONANCE,
-        &ENV_AMOUNT,
-        &FILTER_FM,
-        &KEY_TRACK,
-        &DRIVE,
-    ],
+    settings: &[&CIRCUIT, &CUTOFF, &RESONANCE, &ENV_AMOUNT, &FILTER_FM, &KEY_TRACK, &DRIVE],
     layout: Layout::Items(&[
         LayoutItem::Setting(&CIRCUIT),
         LayoutItem::Setting(&CUTOFF),
         LayoutItem::Setting(&RESONANCE),
         LayoutItem::Setting(&ENV_AMOUNT),
         // The Filter FM is a modification: it shows only with the Circuit set to Modded.
-        LayoutItem::When(
-            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
-            &FILTER_FM,
-        ),
+        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &FILTER_FM),
         LayoutItem::Setting(&KEY_TRACK),
         LayoutItem::Setting(&DRIVE),
     ]),

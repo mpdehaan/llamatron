@@ -26,10 +26,7 @@ pub const LONGEST_BEND_MS: i64 = 1000;
 pub static MODE: Setting = Setting::new(
     spec::MODE,
     texts::MSG_MODE,
-    Control::choice(
-        &[spec::BENT, spec::METAL, spec::NORMAL],
-        &texts::MSG_MODE_NAMES,
-    ),
+    Control::choice(&[spec::BENT, spec::METAL, spec::NORMAL], &texts::MSG_MODE_NAMES),
     Preset::Text(spec::BENT),
 );
 pub static SOURCE: Setting = Setting::new(
@@ -61,22 +58,12 @@ pub static ATTACK: Setting = Setting {
         Preset::Whole(50),
     )
 };
-pub static HOLD: Setting = milliseconds(
-    spec::HOLD,
-    texts::MSG_HOLD,
-    Range {
-        lowest: 0,
-        highest: LONGEST_HOLD_MS,
-    },
-    12,
-);
+pub static HOLD: Setting =
+    milliseconds(spec::HOLD, texts::MSG_HOLD, Range { lowest: 0, highest: LONGEST_HOLD_MS }, 12);
 pub static DECAY: Setting = milliseconds(
     spec::DECAY,
     texts::MSG_DECAY,
-    Range {
-        lowest: SHORTEST_DECAY_MS,
-        highest: LONGEST_DECAY_MS,
-    },
+    Range { lowest: SHORTEST_DECAY_MS, highest: LONGEST_DECAY_MS },
     420,
 );
 pub static CURVE: Setting = Setting::percent(spec::CURVE, texts::MSG_CURVE, 60);
@@ -89,10 +76,7 @@ pub static BEND: Setting = Setting::new(
 pub static BEND_TIME: Setting = milliseconds(
     spec::BEND_TIME,
     texts::MSG_BEND_TIME,
-    Range {
-        lowest: SHORTEST_BEND_MS,
-        highest: LONGEST_BEND_MS,
-    },
+    Range { lowest: SHORTEST_BEND_MS, highest: LONGEST_BEND_MS },
     40,
 );
 

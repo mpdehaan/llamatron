@@ -33,33 +33,20 @@ pub fn padded(text: &str, room: usize) -> String {
 }
 
 pub fn cell_width(text: &str) -> usize {
-    text.chars()
-        .map(|character| character.width().unwrap_or(0))
-        .sum()
+    text.chars().map(|character| character.width().unwrap_or(0)).sum()
 }
 
 impl Text {
     pub fn plain(text: &str) -> Text {
-        Text {
-            characters: text.chars().collect(),
-            ..Text::default()
-        }
+        Text { characters: text.chars().collect(), ..Text::default() }
     }
 
     pub fn styled(text: &str, style: &str) -> Text {
-        Text {
-            characters: text.chars().collect(),
-            style: Style::parse(style),
-            spans: Vec::new(),
-        }
+        Text { characters: text.chars().collect(), style: Style::parse(style), spans: Vec::new() }
     }
 
     pub fn with_style(text: &str, style: Style) -> Text {
-        Text {
-            characters: text.chars().collect(),
-            style,
-            spans: Vec::new(),
-        }
+        Text { characters: text.chars().collect(), style, spans: Vec::new() }
     }
 
     pub fn append(&mut self, text: &str, style: &str) -> &mut Text {
@@ -79,8 +66,7 @@ impl Text {
         let start = self.characters.len();
         self.characters.extend(other.characters.iter());
         if !other.style.is_null() && !other.characters.is_empty() {
-            self.spans
-                .push((start, self.characters.len(), other.style.clone()));
+            self.spans.push((start, self.characters.len(), other.style.clone()));
         }
         for (from, to, style) in &other.spans {
             self.spans.push((start + from, start + to, style.clone()));
@@ -101,10 +87,7 @@ impl Text {
     }
 
     pub fn cell_len(&self) -> usize {
-        self.characters
-            .iter()
-            .map(|character| character.width().unwrap_or(0))
-            .sum()
+        self.characters.iter().map(|character| character.width().unwrap_or(0)).sum()
     }
 
     pub fn truncate(&mut self, width: usize) {
@@ -164,18 +147,10 @@ impl Text {
             .iter()
             .filter(|(from, to, _)| *to > start && *from < end)
             .map(|(from, to, style)| {
-                (
-                    (*from).max(start) - start,
-                    (*to).min(end) - start,
-                    style.clone(),
-                )
+                ((*from).max(start) - start, (*to).min(end) - start, style.clone())
             })
             .collect();
-        Text {
-            characters: self.characters[start..end].to_vec(),
-            style: self.style.clone(),
-            spans,
-        }
+        Text { characters: self.characters[start..end].to_vec(), style: self.style.clone(), spans }
     }
 
     pub fn segments(&self) -> Vec<Segment> {
@@ -201,10 +176,7 @@ impl Text {
                     style = style.and(over);
                 }
             }
-            segments.push(Segment {
-                text: self.characters[start..end].iter().collect(),
-                style,
-            });
+            segments.push(Segment { text: self.characters[start..end].iter().collect(), style });
         }
         segments
     }

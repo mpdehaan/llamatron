@@ -122,12 +122,7 @@ impl Tuning {
     fn compiled(spec: &Value) -> Tuning {
         let of = |key: &str| number(spec, key, 0.0);
         let position = |key: &str, most: f64| ((of(key) - 1.0) / most).clamp(0.0, 1.0);
-        let placed = |back: f64| {
-            (
-                1.0 - EARLY_FADE * back,
-                LATE_FRONT + (1.0 - LATE_FRONT) * back,
-            )
-        };
+        let placed = |back: f64| (1.0 - EARLY_FADE * back, LATE_FRONT + (1.0 - LATE_FRONT) * back);
         let in_room = |key: &str| of(key) / MILLISECONDS_A_SECOND;
         match word(spec, names::PROGRAM, names::STEREO_ROOM) {
             names::ROOM => {
@@ -139,23 +134,15 @@ impl Tuning {
                     diffusion: ROOM_DIFFUSION,
                     early,
                     late,
-                    low: Band {
-                        hertz: ROOM_LOW_HERTZ,
-                        factor: ROOM_LOW_FACTOR,
-                    },
-                    high: Band {
-                        hertz: ROOM_HIGH_HERTZ,
-                        factor: ROOM_HIGH_FACTOR,
-                    },
+                    low: Band { hertz: ROOM_LOW_HERTZ, factor: ROOM_LOW_FACTOR },
+                    high: Band { hertz: ROOM_HIGH_HERTZ, factor: ROOM_HIGH_FACTOR },
                     input: TankInput::Mono,
                 }
             }
             names::PLATE => plate(&PLATE, of(names::DECAY), in_room(names::PRE_DELAY)),
-            names::DENSE_PLATE => plate(
-                &DENSE_PLATE,
-                of(names::DENSE_DECAY),
-                in_room(names::PRE_DELAY),
-            ),
+            names::DENSE_PLATE => {
+                plate(&DENSE_PLATE, of(names::DENSE_DECAY), in_room(names::PRE_DELAY))
+            }
             _ => {
                 let (early, late) = placed(position(names::HALL_POSITION, MOST_POSITION_HALL));
                 Tuning {
@@ -165,14 +152,8 @@ impl Tuning {
                     diffusion: diffusion_of(word(spec, names::DIFFUSION, names::HIGH)),
                     early,
                     late,
-                    low: Band {
-                        hertz: of(names::LOW_ROLLOFF),
-                        factor: of(names::LOW_FACTOR),
-                    },
-                    high: Band {
-                        hertz: of(names::HIGH_ROLLOFF),
-                        factor: of(names::HIGH_FACTOR),
-                    },
+                    low: Band { hertz: of(names::LOW_ROLLOFF), factor: of(names::LOW_FACTOR) },
+                    high: Band { hertz: of(names::HIGH_ROLLOFF), factor: of(names::HIGH_FACTOR) },
                     input: TankInput::Stereo,
                 }
             }
@@ -188,14 +169,8 @@ fn plate(program: &'static Program, decay_tenths: f64, pre_delay: f64) -> Tuning
         diffusion: PLATE_DIFFUSION,
         early: 0.0,
         late: 1.0,
-        low: Band {
-            hertz: ROOM_LOW_HERTZ,
-            factor: PLATE_LOW_FACTOR,
-        },
-        high: Band {
-            hertz: PLATE_HIGH_HERTZ,
-            factor: PLATE_HIGH_FACTOR,
-        },
+        low: Band { hertz: ROOM_LOW_HERTZ, factor: PLATE_LOW_FACTOR },
+        high: Band { hertz: PLATE_HIGH_HERTZ, factor: PLATE_HIGH_FACTOR },
         input: TankInput::Mono,
     }
 }
@@ -270,10 +245,7 @@ impl Tank {
         self.band_right.reset();
         self.pre_left.reset();
         self.pre_right.reset();
-        let diffusers = self
-            .diffuse_left
-            .iter_mut()
-            .chain(self.diffuse_right.iter_mut());
+        let diffusers = self.diffuse_left.iter_mut().chain(self.diffuse_right.iter_mut());
         for diffuser in diffusers {
             diffuser.line.reset();
         }
@@ -288,16 +260,11 @@ impl Tank {
             TankInput::Stereo => input,
             TankInput::Mono => {
                 let middle = (input.left + input.right) / 2.0;
-                Sides {
-                    left: middle,
-                    right: middle,
-                }
+                Sides { left: middle, right: middle }
             }
         };
-        self.pre_left
-            .push(word_of(self.band_left.process(taken.left) * HEADROOM));
-        self.pre_right
-            .push(word_of(self.band_right.process(taken.right) * HEADROOM));
+        self.pre_left.push(word_of(self.band_left.process(taken.left) * HEADROOM));
+        self.pre_right.push(word_of(self.band_right.process(taken.right) * HEADROOM));
         let early = self.early();
         let late = self.late();
         let program = self.tuning.program;
@@ -390,10 +357,7 @@ fn word_of(sample: f64) -> f64 {
 
 impl AllPass {
     fn new(length: usize) -> AllPass {
-        AllPass {
-            line: DelayLine::new(length),
-            length,
-        }
+        AllPass { line: DelayLine::new(length), length }
     }
 
     #[inline]
@@ -465,12 +429,7 @@ mod tests {
 
     /// A tone in the band whose decay is the one set.
     const MIDDLE_HERTZ: f64 = 1_000.0;
-    const PROGRAMS: [&str; 4] = [
-        names::STEREO_ROOM,
-        names::ROOM,
-        names::PLATE,
-        names::DENSE_PLATE,
-    ];
+    const PROGRAMS: [&str; 4] = [names::STEREO_ROOM, names::ROOM, names::PLATE, names::DENSE_PLATE];
 
     fn reverb(program: &str, decay: f64) -> Reverb2 {
         let mut spec = vec![(Value::from(names::PROGRAM), Value::from(program))];
@@ -495,15 +454,9 @@ mod tests {
         let mut reverb = reverb(program, decay);
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for place in 0..seconds * SECOND {
-            let sample = if place < TENTH_SECOND / SIDES {
-                sine(MIDDLE_HERTZ, 1.0, place)
-            } else {
-                0.0
-            };
-            let sides = Sides {
-                left: sample,
-                right: sample,
-            };
+            let sample =
+                if place < TENTH_SECOND / SIDES { sine(MIDDLE_HERTZ, 1.0, place) } else { 0.0 };
+            let sides = Sides { left: sample, right: sample };
             let out = reverb.process(sides);
             left.push(out.left as f32);
             right.push(out.right as f32);
@@ -520,10 +473,7 @@ mod tests {
             let fallen = level(SECOND / SIDES) - level(SECOND + SECOND / SIDES);
             // Half of 60 dB in half the decay, more or less for what the highs lose.
             let (least, most) = (20.0, 48.0);
-            assert!(
-                (least..most).contains(&fallen),
-                "{program}: {fallen:.1} dB a second"
-            );
+            assert!((least..most).contains(&fallen), "{program}: {fallen:.1} dB a second");
         }
     }
 

@@ -72,13 +72,7 @@ pub(super) const HIGH_STEPS: FrequencySteps = FrequencySteps {
 
 /// The high cut's shelf steps, 20 kHz by default, past where it takes anything away that is heard.
 pub(super) const SHELF_STEPS: FrequencySteps = FrequencySteps {
-    words: &[
-        words::KHZ_5,
-        words::KHZ_7_5,
-        words::KHZ_10,
-        words::KHZ_15,
-        words::KHZ_20,
-    ],
+    words: &[words::KHZ_5, words::KHZ_7_5, words::KHZ_10, words::KHZ_15, words::KHZ_20],
     shown: &[
         synths::MSG_5_KHZ,
         synths::MSG_7_5_KHZ,
@@ -94,10 +88,7 @@ pub(super) const SHELF_STEPS: FrequencySteps = FrequencySteps {
 /// evenly in the logs of both, so that a swept low frequency moves smoothly from one step's capacitor to the next.
 pub(super) fn low_capacitor_at(hertz: f64) -> f64 {
     let steps = LOW_STEPS.hertz;
-    let above = steps
-        .iter()
-        .position(|step| *step >= hertz)
-        .unwrap_or(steps.len() - 1);
+    let above = steps.iter().position(|step| *step >= hertz).unwrap_or(steps.len() - 1);
     let below = above.saturating_sub(1);
     if above == below {
         return LOW_CAPACITORS[above];

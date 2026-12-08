@@ -31,10 +31,7 @@ const LOWEST_HERTZ: i64 = 100;
 const HIGHEST_HERTZ: i64 = 10_900;
 
 const fn field(shown: &'static str, setting: Setting) -> Setting {
-    Setting {
-        shown: Some(shown),
-        ..setting
-    }
+    Setting { shown: Some(shown), ..setting }
 }
 
 pub static PROGRAM: Setting = field(

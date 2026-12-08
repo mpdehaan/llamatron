@@ -44,11 +44,7 @@ fn changed(change: impl FnOnce(&mut Setlist)) -> Setlist {
 }
 
 fn sound_of(setlist: &Setlist, track: &str) -> Option<i128> {
-    setlist
-        .song(spec::SONG)?
-        .track_instrument(track)?
-        .gm_sound()
-        .map(i128::from)
+    setlist.song(spec::SONG)?.track_instrument(track)?.gm_sound().map(i128::from)
 }
 
 /// The track whose instrument a track plays through, or None where it holds a sound of its own.

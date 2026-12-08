@@ -149,11 +149,7 @@ fn root_keyboard() -> Vec<Vec<GridCell>> {
     let mut flats = Vec::new();
     for (sharp, flat) in SHARP_NAMES.iter().zip(FLAT_NAMES) {
         sharps.push(root_index(sharp).map_or(GridCell::Gap, GridCell::Choice));
-        let flat_index = if flat == sharp {
-            None
-        } else {
-            root_index(flat)
-        };
+        let flat_index = if flat == sharp { None } else { root_index(flat) };
         flats.push(flat_index.map_or(GridCell::Gap, GridCell::Choice));
     }
     vec![sharps, flats]

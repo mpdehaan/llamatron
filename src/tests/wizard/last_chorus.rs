@@ -27,23 +27,13 @@ fn made(subgenre: &'static Subgenre, seed: i64) -> (Chart, Setlist) {
 /// Each scene's own scale's name, in order.
 fn scene_scales(set: &Setlist) -> Vec<Option<String>> {
     let song = set.song(SONG).expect("the song");
-    song.scenes()
-        .iter()
-        .map(|scene| scene.scale_name())
-        .collect()
+    song.scenes().iter().map(|scene| scene.scale_name()).collect()
 }
 
 /// The place of a song's last chorus, where its chorus returns.
 fn last_chorus(chart: &Chart) -> Option<usize> {
-    let choruses = chart
-        .sections
-        .iter()
-        .filter(|section| section.part == Part::Chorus)
-        .count();
-    let place = chart
-        .sections
-        .iter()
-        .rposition(|section| section.part == Part::Chorus);
+    let choruses = chart.sections.iter().filter(|section| section.part == Part::Chorus).count();
+    let place = chart.sections.iter().rposition(|section| section.part == Part::Chorus);
     place.filter(|_| choruses > 1)
 }
 
@@ -54,10 +44,7 @@ fn a_song_that_changes_key_does_so_from_its_last_chorus_on() {
     for seed in SEEDS {
         let (chart, set) = made(arena_rock, seed);
         let Some(raised_key) = chart.frame.raised_key else {
-            assert!(
-                scene_scales(&set).iter().all(Option::is_none),
-                "seed {seed}"
-            );
+            assert!(scene_scales(&set).iter().all(Option::is_none), "seed {seed}");
             continue;
         };
         raised += 1;
@@ -65,14 +52,9 @@ fn a_song_that_changes_key_does_so_from_its_last_chorus_on() {
         let scales = scene_scales(&set);
         assert!(scales[..from].iter().all(Option::is_none), "seed {seed}");
         let lifted = scales[from..].iter().flatten();
+        assert!(lifted.clone().count() == scales.len() - from, "seed {seed}: {scales:?}");
         assert!(
-            lifted.clone().count() == scales.len() - from,
-            "seed {seed}: {scales:?}"
-        );
-        assert!(
-            lifted
-                .into_iter()
-                .all(|scale| scale.starts_with(raised_key)),
+            lifted.into_iter().all(|scale| scale.starts_with(raised_key)),
             "seed {seed}: {raised_key}"
         );
     }
@@ -85,10 +67,7 @@ fn a_style_that_never_changes_key_keeps_its_scale() {
     for seed in SEEDS {
         let (chart, set) = made(shuffle, seed);
         assert_eq!(chart.frame.raised_key, None, "seed {seed}");
-        assert!(
-            scene_scales(&set).iter().all(Option::is_none),
-            "seed {seed}"
-        );
+        assert!(scene_scales(&set).iter().all(Option::is_none), "seed {seed}");
     }
 }
 

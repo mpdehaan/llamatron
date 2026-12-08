@@ -28,11 +28,7 @@ pub struct TabName {
 
 impl TabName {
     pub fn plain(name: &str) -> TabName {
-        TabName {
-            name: name.to_string(),
-            dim: false,
-            starts_group: false,
-        }
+        TabName { name: name.to_string(), dim: false, starts_group: false }
     }
 
     fn width(&self) -> usize {
@@ -114,11 +110,7 @@ pub fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
 }
 
 fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
-    let TabBar {
-        tabs,
-        chosen,
-        has_cursor,
-    } = bar;
+    let TabBar { tabs, chosen, has_cursor } = bar;
     let (names, chosen_index) = visible_tabs(tabs, chosen, width);
     let frame = Frame::new(Weight::Light);
     let gap = SPACE.repeat(GAP_CELLS);
@@ -137,10 +129,7 @@ fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
             }
             middle.append(frame.bar(), Style::PLAIN);
         }
-        middle.append(
-            &padded(&tab.name),
-            &tab_style(tab, index == chosen_index, has_cursor),
-        );
+        middle.append(&padded(&tab.name), &tab_style(tab, index == chosen_index, has_cursor));
         middle.append(frame.bar(), Style::PLAIN);
     }
     vec![
@@ -168,17 +157,11 @@ fn top_edge(edges: &TabEdges, chosen: usize, width: usize) -> String {
     let mut line = ArmLine::new(last + 1);
     line.add_run(0, edges.left[chosen], Weight::Light);
     line.add_run(edges.right[chosen], last, Weight::Light);
-    let up = Arms {
-        up: Weight::Light,
-        ..Arms::default()
-    };
+    let up = Arms { up: Weight::Light, ..Arms::default() };
     for column in edges.left.iter().chain(&edges.right) {
         line.add(*column, up);
     }
-    let down = Arms {
-        down: Weight::Light,
-        ..Arms::default()
-    };
+    let down = Arms { down: Weight::Light, ..Arms::default() };
     line.add(0, down);
     line.add(width - 1, down);
     line.drawn()
@@ -186,16 +169,10 @@ fn top_edge(edges: &TabEdges, chosen: usize, width: usize) -> String {
 
 fn visible_tabs(names: &[TabName], chosen: usize, width: usize) -> (Vec<TabName>, usize) {
     let row_width = |first: usize, last: usize| {
-        let gaps = names[first + 1..=last]
-            .iter()
-            .filter(|tab| tab.starts_group)
-            .count();
+        let gaps = names[first + 1..=last].iter().filter(|tab| tab.starts_group).count();
         let mut total = 1
             + gaps * GAP_CELLS
-            + names[first..=last]
-                .iter()
-                .map(|tab| tab.width() + 1)
-                .sum::<usize>();
+            + names[first..=last].iter().map(|tab| tab.width() + 1).sum::<usize>();
         if first > 0 {
             total += cell_width(&padded(marks::MSG_TABS_HIDDEN_BEFORE)) + 1;
         }
@@ -245,11 +222,7 @@ mod tests {
         let mut later = TabName::plain("Later");
         later.starts_group = true;
         let names = [TabName::plain("First"), TabName::plain("Second"), later];
-        let bar = TabBar {
-            tabs: &names,
-            chosen: 0,
-            has_cursor: false,
-        };
+        let bar = TabBar { tabs: &names, chosen: 0, has_cursor: false };
         let lines: Vec<String> = tab_row(bar, width).iter().map(Text::text).collect();
         let cells = |line: &str| line.chars().collect::<Vec<char>>();
         let (top_line, edge_line) = (0, 2);

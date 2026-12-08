@@ -20,10 +20,7 @@ use crate::playback::instrument_sound::{PresetData, Sound};
 impl InstrumentEditor {
     pub(super) fn effects_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
         let blocks = EFFECT_BLOCKS as usize;
-        Tab::new(
-            synths::MSG_FX_TAB,
-            Self::effect_columns(sound, wiring, blocks),
-        )
+        Tab::new(synths::MSG_FX_TAB, Self::effect_columns(sound, wiring, blocks))
     }
 
     /// The boxes of a sound's effect slots, one for each, each with the columns of its effect inside it.
@@ -43,11 +40,7 @@ impl InstrumentEditor {
                 Write::Item(spec::EFFECTS, number, spec::EFFECT),
                 type_choice(&label, effect_types, &chosen_effect),
             )];
-            let slot = Slot {
-                list: spec::EFFECTS,
-                number,
-                value: Sound::effect_setting,
-            };
+            let slot = Slot { list: spec::EFFECTS, number, value: Sound::effect_setting };
             let mut further = Vec::new();
             let mut first_heading = None;
             if let Some(part) = effects::effect(&chosen_effect) {
@@ -123,15 +116,6 @@ pub(super) fn starting_point(
     let effect = text(&sound.effect_setting(number, spec::EFFECT));
     let given = value.and_then(Data::as_str)?;
     let part = effects::effect(&effect)?;
-    let change = part
-        .changes
-        .iter()
-        .find(|change| change.key == name && change.value == given)?;
-    Some(
-        change
-            .sets
-            .iter()
-            .map(|(key, preset)| (*key, preset.to_data()))
-            .collect(),
-    )
+    let change = part.changes.iter().find(|change| change.key == name && change.value == given)?;
+    Some(change.sets.iter().map(|(key, preset)| (*key, preset.to_data())).collect())
 }

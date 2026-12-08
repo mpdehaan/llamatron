@@ -29,28 +29,16 @@ fn refusals() -> Vec<(&'static str, String)> {
     vec![
         (
             "instrument_used_from_a_user.yml",
-            named(
-                errors::ERR_NO_INSTRUMENT_ON_TRACK,
-                &[(fill::NAME, "echo track".into())],
-            ),
+            named(errors::ERR_NO_INSTRUMENT_ON_TRACK, &[(fill::NAME, "echo track".into())]),
         ),
         (
             "morph_with_one_repeat.yml",
-            named(
-                errors::ERR_MORPH_TOO_FEW_REPEATS,
-                &[(fill::LOWEST, MIN_MORPH_REPEAT.into())],
-            ),
+            named(errors::ERR_MORPH_TOO_FEW_REPEATS, &[(fill::LOWEST, MIN_MORPH_REPEAT.into())]),
         ),
-        (
-            "morph_without_its_style.yml",
-            errors::ERR_MORPH_NEEDS_BOTH.to_string(),
-        ),
+        ("morph_without_its_style.yml", errors::ERR_MORPH_NEEDS_BOTH.to_string()),
         (
             "degree_not_a_degree.yml",
-            named(
-                errors::ERR_NOT_DEGREE,
-                &[(fill::LOWEST, limits::MIN_DEGREE.into())],
-            ),
+            named(errors::ERR_NOT_DEGREE, &[(fill::LOWEST, limits::MIN_DEGREE.into())]),
         ),
         (
             "velocity_out_of_range.yml",
@@ -62,14 +50,8 @@ fn refusals() -> Vec<(&'static str, String)> {
                 ],
             ),
         ),
-        (
-            "chord_on_a_drum_pattern.yml",
-            errors::ERR_CHORD_ON_DRUMS.to_string(),
-        ),
-        (
-            "tie_on_a_note.yml",
-            named(errors::ERR_TIE_ON_A_NOTE, &[(fill::STEP, TIED_STEP.into())]),
-        ),
+        ("chord_on_a_drum_pattern.yml", errors::ERR_CHORD_ON_DRUMS.to_string()),
+        ("tie_on_a_note.yml", named(errors::ERR_TIE_ON_A_NOTE, &[(fill::STEP, TIED_STEP.into())])),
         (
             "track_octaves_backwards.yml",
             named(
@@ -101,10 +83,7 @@ fn refusals() -> Vec<(&'static str, String)> {
                 ],
             ),
         ),
-        (
-            "groove_named_as_a_factory_groove.yml",
-            "(swing 54)".to_string(),
-        ),
+        ("groove_named_as_a_factory_groove.yml", "(swing 54)".to_string()),
     ]
 }
 
@@ -119,11 +98,9 @@ fn each_refused_set_says_why_it_does_not_open() {
     for (file, message) in refusals() {
         match Setlist::read_text(&refused(file)) {
             Ok(_) => panic!("{file} opened"),
-            Err(problem) => assert!(
-                problem.message.contains(&message),
-                "{file}: {}",
-                problem.message
-            ),
+            Err(problem) => {
+                assert!(problem.message.contains(&message), "{file}: {}", problem.message);
+            }
         }
     }
 }
@@ -149,9 +126,7 @@ fn a_set_with_values_out_of_range_opens_corrected() {
     let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
     let loudest = llamatron_model::file::data::Data::whole(midi::MAX_VELOCITY);
     assert_eq!(
-        pattern
-            .row(file_format::TrackSetting::VELOCITY)
-            .and_then(|steps| steps.first()),
+        pattern.row(file_format::TrackSetting::VELOCITY).and_then(|steps| steps.first()),
         Some(&loudest)
     );
     let changed_steps = 1;

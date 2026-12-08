@@ -44,15 +44,9 @@ impl ArrangePage {
         let length = clock(lengths.scene_seconds(index));
         let row = named(
             marks::MSG_SCENE_ROW,
-            &[
-                (fill::NUMBER, (index + 1).into()),
-                (fill::NAME, name.as_str().into()),
-            ],
+            &[(fill::NUMBER, (index + 1).into()), (fill::NAME, name.as_str().into())],
         );
-        format!(
-            "{}{length}",
-            fit(&row, SCENE_LABEL_WIDTH - cell_width(&length) - 1)
-        )
+        format!("{}{length}", fit(&row, SCENE_LABEL_WIDTH - cell_width(&length) - 1))
     }
 
     fn draw_track_heading(
@@ -71,11 +65,7 @@ impl ArrangePage {
         } else {
             name.clone()
         };
-        let mut room = if Self::real_time_on(app) {
-            width - SOUNDING_MARK_WIDTH
-        } else {
-            width
-        };
+        let mut room = if Self::real_time_on(app) { width - SOUNDING_MARK_WIDTH } else { width };
         let mark = if Self::is_soloed(app, name) {
             Some((marks::MSG_SOLOED_MARK, TextKind::Soloed))
         } else if Self::is_muted(app, name) {
@@ -85,20 +75,12 @@ impl ArrangePage {
         };
         if let Some((text, kind)) = mark {
             room -= MARK_WIDTH;
-            lines[1].push(Piece::Text {
-                column: column + room,
-                text: text.to_string(),
-                kind,
-            });
+            lines[1].push(Piece::Text { column: column + room, text: text.to_string(), kind });
         }
         lines[1].push(Piece::Text {
             column,
             text: fit(&format!(" {shown}"), room),
-            kind: if Self::is_silenced(app, name) {
-                TextKind::Faint
-            } else {
-                TextKind::Name
-            },
+            kind: if Self::is_silenced(app, name) { TextKind::Faint } else { TextKind::Name },
         });
         if Self::real_time_on(app) && app.transport.is_track_sounding(name) {
             lines[1].push(Piece::Text {
@@ -114,10 +96,7 @@ impl ArrangePage {
         let here = self.on_header() && !self.on_corner() && self.track_place() == place;
         let end = count - LINES_UNDER_A_TRACK;
         let shown_tracks = Self::tracks(app);
-        let shown = shown_tracks
-            .iter()
-            .position(|track| track == name)
-            .unwrap_or(0);
+        let shown = shown_tracks.iter().position(|track| track == name).unwrap_or(0);
         let drawn = DetailsDrawn {
             details: &layout.track_details[shown],
             column: column + TRACK_DETAIL_INDENT,
@@ -128,12 +107,7 @@ impl ArrangePage {
     }
 
     pub(super) fn draw_header(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>]) {
-        let GridDrawing {
-            app,
-            layout,
-            window: (first, last),
-            ..
-        } = grid;
+        let GridDrawing { app, layout, window: (first, last), .. } = grid;
         let places = Self::places(app);
         let count = lines.len();
         let dividers = self.dividers(grid);
@@ -142,20 +116,12 @@ impl ArrangePage {
         }
         if Self::real_time_on(app) {
             let playing = app.transport.is_playing();
-            let mark = if playing {
-                marks::MSG_STOP_MARK
-            } else {
-                marks::MSG_PLAY_MARK
-            };
+            let mark = if playing { marks::MSG_STOP_MARK } else { marks::MSG_PLAY_MARK };
             let button = named(marks::MSG_SONG_BUTTON, &[(fill::MARK, mark.into())]);
             lines[1].push(Piece::Text {
                 column: SCENE_LABEL_COLUMN,
                 text: button,
-                kind: if playing {
-                    TextKind::Playing
-                } else {
-                    TextKind::Faint
-                },
+                kind: if playing { TextKind::Playing } else { TextKind::Faint },
             });
         }
         for place in first..last {
@@ -166,9 +132,7 @@ impl ArrangePage {
             }
         }
         if last < places.len() {
-            lines[1].push(Piece::More {
-                column: self.cell_column(app, layout, last),
-            });
+            lines[1].push(Piece::More { column: self.cell_column(app, layout, last) });
         }
         let above = if self.shows_visualizer() {
             AboveRule::HeadingsOverVisualizer
@@ -184,12 +148,7 @@ impl ArrangePage {
         lines: &mut [Vec<Piece>],
         index: usize,
     ) {
-        let GridDrawing {
-            app,
-            layout,
-            lengths,
-            ..
-        } = grid;
+        let GridDrawing { app, layout, lengths, .. } = grid;
         let count = lines.len();
         lines[1].push(Piece::Text {
             column: SCENE_LABEL_COLUMN,
@@ -208,20 +167,14 @@ impl ArrangePage {
             };
             self.draw_details(app, &mut lines[FIRST_DETAIL_LINE..end], drawn);
         }
-        let scene_bar = LengthBar {
-            width: SCENE_WIDTH - SCENE_BAR_COLUMN - FRAME_SIDES,
-            hatched: true,
-        };
+        let scene_bar =
+            LengthBar { width: SCENE_WIDTH - SCENE_BAR_COLUMN - FRAME_SIDES, hatched: true };
         lines[BAR_LINE].push(Piece::Text {
             column: SCENE_BAR_COLUMN,
             text: scene_bar.draw_played(
                 lengths.scene_seconds(index),
                 lengths.longest_scene_seconds(),
-                if Self::real_time_on(app) {
-                    app.transport.scene_elapsed(index)
-                } else {
-                    None
-                },
+                if Self::real_time_on(app) { app.transport.scene_elapsed(index) } else { None },
             ),
             kind: TextKind::Plain,
         });

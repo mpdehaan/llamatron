@@ -73,29 +73,19 @@ struct ListedGenerator<'g> {
 }
 
 fn rename_generator(app: &mut App, generator: &ListedGenerator<'_>) {
-    let prompt = named(
-        messages::MSG_RENAME_GENERATOR_PROMPT,
-        &[(fill::LABEL, generator.label.into())],
-    );
+    let prompt =
+        named(messages::MSG_RENAME_GENERATOR_PROMPT, &[(fill::LABEL, generator.label.into())]);
     ask_rename(app, generator.section, generator.name, &prompt);
 }
 
 fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
-    let ListedGenerator {
-        name,
-        section,
-        label,
-        ..
-    } = *generator;
+    let ListedGenerator { name, section, label, .. } = *generator;
     let what = named(
         legends::MSG_GENERATOR_WHAT,
         &[(fill::LABEL, label.into()), (fill::NAME, name.into())],
     );
     let lines = usage_lines(&uses_of(app.document.setlist(), section, name));
-    let question = named(
-        messages::MSG_DELETE_QUESTION,
-        &[(fill::WHAT, what.as_str().into())],
-    );
+    let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let name = name.to_string();
     let confirm = ConfirmDialog::new(&question, lines, OpensOn::Yes, TitleKind::Delete).then(
         Box::new(move |app: &mut App, _: &Answer| {
@@ -136,13 +126,10 @@ pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
 
 pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
     match GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind) {
-        Some(entry) => Box::new(FieldPage::new(GeneratorEditor {
-            kind: entry.name,
-            name: name.to_string(),
-        })),
-        None => Box::new(ListPage::new(ChainEditor {
-            name: name.to_string(),
-        })),
+        Some(entry) => {
+            Box::new(FieldPage::new(GeneratorEditor { kind: entry.name, name: name.to_string() }))
+        }
+        None => Box::new(ListPage::new(ChainEditor { name: name.to_string() })),
     }
 }
 
@@ -186,17 +173,8 @@ pub struct GeneratorsPage {
 fn find_generator<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> {
     let setlist = app.document.setlist();
     for (kind, section, label) in listed_kinds() {
-        if setlist
-            .items(section)
-            .iter()
-            .any(|(found, _)| found == name)
-        {
-            return Some(ListedGenerator {
-                kind,
-                name,
-                section,
-                label,
-            });
+        if setlist.items(section).iter().any(|(found, _)| found == name) {
+            return Some(ListedGenerator { kind, name, section, label });
         }
     }
     None
@@ -230,10 +208,7 @@ impl GeneratorsPage {
         let generator = find_generator(app, row?)?;
         match app.document.copy_named(generator.section, generator.name) {
             Ok(new) => {
-                app.say(&named(
-                    messages::MSG_COPIED_TO,
-                    &[(fill::NAME, new.as_str().into())],
-                ));
+                app.say(&named(messages::MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]));
                 Some(new)
             }
             Err(problem) => {
@@ -251,26 +226,10 @@ impl GeneratorsPage {
 }
 
 static KEY_ENTRIES: &[ListKeyEntry<GeneratorsPage>] = &[
-    ListKeyEntry {
-        binding: &Keys::EDIT,
-        when: on_item,
-        action: GeneratorsPage::open,
-    },
-    ListKeyEntry {
-        binding: &Keys::RENAME,
-        when: on_item,
-        action: GeneratorsPage::rename,
-    },
-    ListKeyEntry {
-        binding: &Keys::COPY,
-        when: on_item,
-        action: GeneratorsPage::copy,
-    },
-    ListKeyEntry {
-        binding: &Keys::DELETE,
-        when: on_item,
-        action: GeneratorsPage::delete,
-    },
+    ListKeyEntry { binding: &Keys::EDIT, when: on_item, action: GeneratorsPage::open },
+    ListKeyEntry { binding: &Keys::RENAME, when: on_item, action: GeneratorsPage::rename },
+    ListKeyEntry { binding: &Keys::COPY, when: on_item, action: GeneratorsPage::copy },
+    ListKeyEntry { binding: &Keys::DELETE, when: on_item, action: GeneratorsPage::delete },
 ];
 
 impl Named for GeneratorsPage {

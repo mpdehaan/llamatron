@@ -14,11 +14,7 @@ use crate::tables::sounds::{first_engine, KIT_ENGINE};
 
 /// A new instrument's data, for a track of a kind.
 pub fn new_instrument(kind: TrackKind) -> Data {
-    let role = if kind.is_drum() {
-        InstrumentRole::PERCUSSION
-    } else {
-        InstrumentRole::NORMAL
-    };
+    let role = if kind.is_drum() { InstrumentRole::PERCUSSION } else { InstrumentRole::NORMAL };
     let engine = match kind {
         TrackKind::Kit => KIT_ENGINE,
         TrackKind::Normal | TrackKind::Drum => first_engine(role),
@@ -29,10 +25,7 @@ pub fn new_instrument(kind: TrackKind) -> Data {
     }
     Data::map_of(vec![
         (InstrumentSetting::ROLE, Data::text(role)),
-        (
-            InstrumentSetting::KIND,
-            Data::text(InstrumentKind::BUILT_IN),
-        ),
+        (InstrumentSetting::KIND, Data::text(InstrumentKind::BUILT_IN)),
         (InstrumentSetting::SOUND, sound),
     ])
 }
@@ -46,10 +39,7 @@ mod tests {
     #[test]
     fn a_new_instrument_of_each_kind_of_track_is_one_the_set_accepts() {
         for kind in [TrackKind::Normal, TrackKind::Drum, TrackKind::Kit] {
-            assert!(
-                Instrument::from_data(&new_instrument(kind)).is_ok(),
-                "{kind:?}"
-            );
+            assert!(Instrument::from_data(&new_instrument(kind)).is_ok(), "{kind:?}");
         }
     }
 }

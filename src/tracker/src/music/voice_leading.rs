@@ -23,20 +23,10 @@ fn movement(pitches: &[i64], before: &[i64]) -> i64 {
     let mut now = pitches.to_vec();
     now.sort_unstable();
     if now.len() == before.len() {
-        return now
-            .iter()
-            .zip(before)
-            .map(|(pitch, other)| (pitch - other).abs())
-            .sum();
+        return now.iter().zip(before).map(|(pitch, other)| (pitch - other).abs()).sum();
     }
     now.iter()
-        .map(|pitch| {
-            before
-                .iter()
-                .map(|other| (pitch - other).abs())
-                .min()
-                .unwrap_or(0)
-        })
+        .map(|pitch| before.iter().map(|other| (pitch - other).abs()).min().unwrap_or(0))
         .sum()
 }
 
@@ -46,13 +36,15 @@ fn invert(pitches: &[i64], inversion: usize) -> Vec<i64> {
     pitches
         .iter()
         .enumerate()
-        .map(|(position, pitch)| {
-            if position < moved {
-                pitch + HALF_STEPS_PER_OCTAVE
-            } else {
-                *pitch
-            }
-        })
+        .map(
+            |(position, pitch)| {
+                if position < moved {
+                    pitch + HALF_STEPS_PER_OCTAVE
+                } else {
+                    *pitch
+                }
+            },
+        )
         .collect()
 }
 
@@ -66,10 +58,8 @@ fn voice_chord(pitches: &[i64], inversion: usize, shift: i64) -> Vec<i64> {
 fn tone_half_steps(tone: &Tone, scale: &ChordScale) -> i64 {
     let (degree, octave, accidental) = tone;
     let length = scale.shape.len() as i64;
-    let (octaves_above, position) = (
-        (degree - MIN_DEGREE).div_euclid(length),
-        (degree - MIN_DEGREE).rem_euclid(length),
-    );
+    let (octaves_above, position) =
+        ((degree - MIN_DEGREE).div_euclid(length), (degree - MIN_DEGREE).rem_euclid(length));
     let shift = match accidental.as_deref() {
         Some("#") => 1,
         Some(file_format::Accidental::FLAT) => -1,
@@ -79,9 +69,7 @@ fn tone_half_steps(tone: &Tone, scale: &ChordScale) -> i64 {
 }
 
 fn octave_at(pattern: &Pattern, step: usize, default_octave: i64) -> i64 {
-    value(pattern, Row::OCTAVE, step)
-        .and_then(Data::as_i64)
-        .unwrap_or(default_octave)
+    value(pattern, Row::OCTAVE, step).and_then(Data::as_i64).unwrap_or(default_octave)
 }
 
 fn chord_pitches(
@@ -91,12 +79,9 @@ fn chord_pitches(
     default_octave: i64,
 ) -> Result<Vec<i64>, InvalidValue> {
     let octave = octave_at(pattern, step, default_octave);
-    let degree = value(pattern, Row::DEGREE, step)
-        .and_then(Data::as_whole)
-        .unwrap_or(1) as i64;
-    let accidental = value(pattern, Row::ACCIDENTAL, step)
-        .and_then(Data::as_str)
-        .map(str::to_string);
+    let degree = value(pattern, Row::DEGREE, step).and_then(Data::as_whole).unwrap_or(1) as i64;
+    let accidental =
+        value(pattern, Row::ACCIDENTAL, step).and_then(Data::as_str).map(str::to_string);
     let mut rooted = pattern.clone();
     rooted.set_value(Row::INVERSION, step, None)?;
     let tones = chord_tones(&rooted, step, octave, Some(scale));
@@ -104,10 +89,7 @@ fn chord_pitches(
         return Ok(Vec::new());
     }
     let root: Tone = (degree, octave, accidental);
-    Ok(std::iter::once(&root)
-        .chain(&tones)
-        .map(|tone| tone_half_steps(tone, scale))
-        .collect())
+    Ok(std::iter::once(&root).chain(&tones).map(|tone| tone_half_steps(tone, scale)).collect())
 }
 
 fn nearest_voicing(
@@ -116,14 +98,9 @@ fn nearest_voicing(
     can_move_octaves: bool,
     before: &[i64],
 ) -> (usize, i64) {
-    let shifts: &[i64] = if can_move_octaves {
-        &OCTAVE_SHIFTS
-    } else {
-        &OCTAVE_SHIFTS[..1]
-    };
-    let inversions: Vec<usize> = std::iter::once(0)
-        .chain(INVERSIONS.iter().map(|inversion| *inversion as usize))
-        .collect();
+    let shifts: &[i64] = if can_move_octaves { &OCTAVE_SHIFTS } else { &OCTAVE_SHIFTS[..1] };
+    let inversions: Vec<usize> =
+        std::iter::once(0).chain(INVERSIONS.iter().map(|inversion| *inversion as usize)).collect();
     let mut best: Option<(i64, usize, usize, i64)> = None;
     let mut position = 0;
     for shift in shifts {
@@ -160,9 +137,8 @@ pub fn apply_voice_leading(
             continue;
         }
         let Some(previous) = &before else {
-            let inversion = value(pattern, Row::INVERSION, step)
-                .and_then(Data::as_whole)
-                .unwrap_or(0) as usize;
+            let inversion =
+                value(pattern, Row::INVERSION, step).and_then(Data::as_whole).unwrap_or(0) as usize;
             let mut first = invert(&pitches, inversion);
             first.sort_unstable();
             before = Some(first);

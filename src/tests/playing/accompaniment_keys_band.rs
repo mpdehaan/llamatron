@@ -30,12 +30,8 @@ const PERFECT_FIFTH: i64 = 7;
 fn heard(style: AccompanimentStyle, written: Written, octave: i64) -> Vec<(Rational, Vec<i64>)> {
     let set = keys_band_over_c_then_f(style.word(), written, octave);
     let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid = SongRealizer::new(&set, song, Some(SEED))
-        .render()
-        .expect("the scenario renders");
-    let clip = grid.rows[0]
-        .clip_of(PLAYER_TRACK)
-        .expect("the player's clip");
+    let grid = SongRealizer::new(&set, song, Some(SEED)).render().expect("the scenario renders");
+    let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
     let mut heard = Vec::new();
     for part in parts_of(&sounds).iter().filter(|part| part.is_note()) {
@@ -49,9 +45,7 @@ fn heard(style: AccompanimentStyle, written: Written, octave: i64) -> Vec<(Ratio
 /// The lowest pitch class struck at a time, where a note starts then.
 fn class_at(heard: &[(Rational, Vec<i64>)], time: Rational) -> Option<i64> {
     let (_, pitches) = heard.iter().find(|(start, _)| *start == time)?;
-    pitches
-        .first()
-        .map(|lowest| lowest.rem_euclid(HALF_STEPS_PER_OCTAVE))
+    pitches.first().map(|lowest| lowest.rem_euclid(HALF_STEPS_PER_OCTAVE))
 }
 
 fn quarter(beats: i128) -> Rational {
@@ -60,14 +54,11 @@ fn quarter(beats: i128) -> Rational {
 
 #[test]
 fn walking_bass_walks_one_held_note_through_each_chord_the_chords_track_plays() {
-    let line: Vec<i64> = heard(
-        AccompanimentStyle::WalkingBass,
-        Written::HeldRootUnderChordsTrack,
-        BASS_OCTAVE,
-    )
-    .into_iter()
-    .map(|(_, pitches)| pitches[0])
-    .collect();
+    let line: Vec<i64> =
+        heard(AccompanimentStyle::WalkingBass, Written::HeldRootUnderChordsTrack, BASS_OCTAVE)
+            .into_iter()
+            .map(|(_, pitches)| pitches[0])
+            .collect();
     let c = BASS_OCTAVE * HALF_STEPS_PER_OCTAVE;
     let f = c + F_CLASS;
     let half_step = 1;
@@ -86,20 +77,11 @@ fn walking_bass_walks_one_held_note_through_each_chord_the_chords_track_plays() 
 
 #[test]
 fn short_beat_chords_strike_the_clips_own_chords_on_every_beat() {
-    let played = heard(
-        AccompanimentStyle::ShortBeatChords,
-        Written::OwnChords,
-        MIDDLE_OCTAVE,
-    );
+    let played = heard(AccompanimentStyle::ShortBeatChords, Written::OwnChords, MIDDLE_OCTAVE);
     let c = MIDDLE_OCTAVE * HALF_STEPS_PER_OCTAVE;
     let f = c + F_CLASS;
     let triad_and_octave = |root: i64| {
-        vec![
-            root,
-            root + MAJOR_THIRD,
-            root + PERFECT_FIFTH,
-            root + HALF_STEPS_PER_OCTAVE,
-        ]
+        vec![root, root + MAJOR_THIRD, root + PERFECT_FIFTH, root + HALF_STEPS_PER_OCTAVE]
     };
     let mut expected = Vec::new();
     for (bar, root) in [c, f].into_iter().enumerate() {
@@ -114,10 +96,8 @@ fn short_beat_chords_strike_the_clips_own_chords_on_every_beat() {
 #[test]
 fn every_style_starts_each_chord_on_its_root_from_a_chords_track_and_from_the_clips_own_chords() {
     let bar = Rational::whole(1);
-    let ways = [
-        (Written::HeldRootUnderChordsTrack, BASS_OCTAVE),
-        (Written::OwnChords, MIDDLE_OCTAVE),
-    ];
+    let ways =
+        [(Written::HeldRootUnderChordsTrack, BASS_OCTAVE), (Written::OwnChords, MIDDLE_OCTAVE)];
     for style in AccompanimentStyle::ALL {
         for (written, octave) in ways {
             let played = heard(style, written, octave);

@@ -20,22 +20,12 @@ pub struct Steps {
 
 impl Steps {
     pub(crate) fn from(choices: Vec<String>, current: &str) -> Steps {
-        let current = choices
-            .iter()
-            .position(|choice| choice == current)
-            .unwrap_or(0);
-        Steps {
-            choices,
-            current,
-            ends: EndBehavior::Stop,
-        }
+        let current = choices.iter().position(|choice| choice == current).unwrap_or(0);
+        Steps { choices, current, ends: EndBehavior::Stop }
     }
 
     pub(crate) fn from_question(question: Question) -> Option<Steps> {
-        let Question::Choice {
-            picks, opens_on, ..
-        } = question
-        else {
+        let Question::Choice { picks, opens_on, .. } = question else {
             return None;
         };
         Some(Steps {
@@ -59,9 +49,6 @@ impl Steps {
 
 /// Starts in the middle if the current value is not in the list. Stops at both ends.
 pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
-    let index = values
-        .iter()
-        .position(|value| value == current)
-        .unwrap_or(values.len() / 2) as i64;
+    let index = values.iter().position(|value| value == current).unwrap_or(values.len() / 2) as i64;
     values[(index + offset).clamp(0, values.len() as i64 - 1) as usize].clone()
 }

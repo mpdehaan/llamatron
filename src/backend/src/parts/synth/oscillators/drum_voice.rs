@@ -33,26 +33,14 @@ pub static KICK_MODEL: Setting = model(
     &[spec::SINE, spec::HARD, spec::HELD, spec::MORPH],
     &texts::MSG_KICK_MODEL_NAMES,
 );
-pub static SNARE_MODEL: Setting = model(
-    spec::SNARE_MODEL,
-    &[spec::CLASSIC, spec::GATED],
-    &texts::MSG_SNARE_MODEL_NAMES,
-);
-pub static CLAP_MODEL: Setting = model(
-    spec::CLAP_MODEL,
-    &[spec::LOOSE, spec::EVEN],
-    &texts::MSG_CLAP_MODEL_NAMES,
-);
-pub static RIM_MODEL: Setting = model(
-    spec::RIM_MODEL,
-    &[spec::PLAIN, spec::CLIPPED],
-    &texts::MSG_RIM_MODEL_NAMES,
-);
-pub static TOM_MODEL: Setting = model(
-    spec::TOM_MODEL,
-    &[spec::SKIN, spec::TRIANGLE],
-    &texts::MSG_TOM_MODEL_NAMES,
-);
+pub static SNARE_MODEL: Setting =
+    model(spec::SNARE_MODEL, &[spec::CLASSIC, spec::GATED], &texts::MSG_SNARE_MODEL_NAMES);
+pub static CLAP_MODEL: Setting =
+    model(spec::CLAP_MODEL, &[spec::LOOSE, spec::EVEN], &texts::MSG_CLAP_MODEL_NAMES);
+pub static RIM_MODEL: Setting =
+    model(spec::RIM_MODEL, &[spec::PLAIN, spec::CLIPPED], &texts::MSG_RIM_MODEL_NAMES);
+pub static TOM_MODEL: Setting =
+    model(spec::TOM_MODEL, &[spec::SKIN, spec::TRIANGLE], &texts::MSG_TOM_MODEL_NAMES);
 
 /// The Model of a machine, starting on its first.
 const fn model(
@@ -60,12 +48,7 @@ const fn model(
     models: &'static [&'static str],
     names: &'static [&'static str],
 ) -> Setting {
-    Setting::new(
-        key,
-        texts::MSG_MODEL,
-        Control::choice(models, names),
-        Preset::Text(models[0]),
-    )
+    Setting::new(key, texts::MSG_MODEL, Control::choice(models, names), Preset::Text(models[0]))
 }
 
 pub static CHOKE: Setting = Setting::new(
@@ -85,10 +68,7 @@ pub static OVERLAP: Setting = Setting::off(spec::OVERLAP, texts::MSG_OVERLAP);
 pub static KNOBS: Setting = Setting::new(
     spec::KNOBS,
     texts::MSG_KNOBS,
-    Control::Gauges {
-        highest: MAX_CC_VALUE,
-        labels: &texts::MSG_KNOB_LABELS,
-    },
+    Control::Gauges { highest: MAX_CC_VALUE, labels: &texts::MSG_KNOB_LABELS },
     Preset::List(&[
         Preset::Whole(64),
         Preset::Whole(64),

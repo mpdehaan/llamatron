@@ -89,13 +89,7 @@ pub static BASIC: Part = Part {
     // One oscillator's sources and destinations, and its Level.
     offers: Offers {
         sources: super::ONE_OSCILLATOR.sources,
-        destinations: &[
-            spec::PITCH,
-            spec::PULSE_WIDTH,
-            spec::DETUNE,
-            spec::FINE,
-            spec::LEVEL,
-        ],
+        destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE, spec::LEVEL],
     },
     unhooks: &[],
 };

@@ -26,19 +26,13 @@ const SEED: i64 = 7;
 fn keyswitched() -> Grid {
     let setlist = read_set("playing/keyswitched.yml");
     let song = setlist.song(spec::SONG).expect("the song");
-    SongRealizer::new(&setlist, song, Some(SEED))
-        .render()
-        .expect("the song renders")
+    SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders")
 }
 
 /// The keyswitch notes a track's clip sends: start, end and note.
 fn switches(grid: &Grid, track: &str) -> Vec<(Rational, Rational, i64)> {
-    let clip = &grid.rows[0]
-        .clips
-        .iter()
-        .find(|(name, _)| name == track)
-        .expect("the track's clip")
-        .1;
+    let clip =
+        &grid.rows[0].clips.iter().find(|(name, _)| name == track).expect("the track's clip").1;
     let length = Rational::whole(1);
     keyswitch_events(clip, length)
         .iter()
@@ -85,15 +79,9 @@ fn the_midi_file_carries_keyswitches_and_the_general_midi_file_leaves_them_out()
         lead.notes.iter().map(|note| note.pitch).collect()
     };
     let midi = pitches(SongFileKind::Plain);
-    assert!(
-        midi.contains(&SUSTAIN_NOTE) && midi.contains(&STACCATO_NOTE),
-        "{midi:?}"
-    );
+    assert!(midi.contains(&SUSTAIN_NOTE) && midi.contains(&STACCATO_NOTE), "{midi:?}");
     let general = pitches(SongFileKind::GeneralMidi);
-    assert!(
-        !general.contains(&SUSTAIN_NOTE) && !general.contains(&STACCATO_NOTE),
-        "{general:?}"
-    );
+    assert!(!general.contains(&SUSTAIN_NOTE) && !general.contains(&STACCATO_NOTE), "{general:?}");
 }
 
 /// Real time sends a MIDI port the keyswitch, marked as one, before the note it changes at the same instant, and a route
@@ -110,10 +98,7 @@ fn real_time_sends_a_port_the_keyswitch_before_its_note() {
         sound: None,
         early: 0.0,
     };
-    let taking_none = Route {
-        keyswitches: false,
-        ..taking_keyswitches.clone()
-    };
+    let taking_none = Route { keyswitches: false, ..taking_keyswitches.clone() };
     let events = song_timeline(
         &grid,
         &[
@@ -122,14 +107,8 @@ fn real_time_sends_a_port_the_keyswitch_before_its_note() {
         ],
     )
     .expect("a timeline");
-    let lead: Vec<_> = events
-        .iter()
-        .filter(|event| event.tag.track == test_names::LEAD)
-        .collect();
-    let first_on = lead
-        .iter()
-        .find(|event| event.value > 0)
-        .expect("a note on");
+    let lead: Vec<_> = events.iter().filter(|event| event.tag.track == test_names::LEAD).collect();
+    let first_on = lead.iter().find(|event| event.value > 0).expect("a note on");
     assert!(first_on.switch && first_on.number == SUSTAIN_NOTE);
     let sampled_switches = events
         .iter()
@@ -154,8 +133,5 @@ fn the_live_set_holds_keyswitches_in_its_clips() {
         .filter(|element| element.tag == "MidiKey")
         .filter_map(|element| element.get("Value")?.parse().ok())
         .collect();
-    assert!(
-        keys.contains(&SUSTAIN_NOTE) && keys.contains(&STACCATO_NOTE),
-        "{keys:?}"
-    );
+    assert!(keys.contains(&SUSTAIN_NOTE) && keys.contains(&STACCATO_NOTE), "{keys:?}");
 }

@@ -17,10 +17,7 @@ use crate::parts::{
 pub static MODEL: Setting = Setting::new(
     spec::MODEL,
     texts::MSG_MODEL,
-    Control::choice(
-        &[spec::CLASSIC, spec::CONTINUOUS],
-        &texts::MSG_ASHEVILLE_MODEL_NAMES,
-    ),
+    Control::choice(&[spec::CLASSIC, spec::CONTINUOUS], &texts::MSG_ASHEVILLE_MODEL_NAMES),
     Preset::Text(spec::CLASSIC),
 );
 pub static CHARACTER: Setting = Setting::new(
@@ -49,9 +46,7 @@ pub static OSC1_RATE: Setting = Setting {
     ..Setting::new(
         spec::OSC1_RATE,
         texts::MSG_OSC1_RATE,
-        Control::Rate {
-            speed: spec::OSC1_SPEED,
-        },
+        Control::Rate { speed: spec::OSC1_SPEED },
         Preset::Whole(74),
     )
 };
@@ -79,14 +74,7 @@ pub static OSC1_WAVE: Setting = Setting {
         spec::OSC1_WAVE,
         texts::MSG_OSC1_WAVE,
         Control::choice(
-            &[
-                spec::TRIANGLE,
-                spec::SHARK,
-                spec::SAW,
-                spec::SQUARE,
-                spec::WIDE,
-                spec::NARROW,
-            ],
+            &[spec::TRIANGLE, spec::SHARK, spec::SAW, spec::SQUARE, spec::WIDE, spec::NARROW],
             &texts::MSG_ASHEVILLE_OSC1_WAVE_NAMES,
         ),
         Preset::Text(spec::SAW),
@@ -130,10 +118,8 @@ pub static OSC1_SUB: Setting = Setting {
         Preset::Text(spec::OFF),
     )
 };
-pub static OSC1_ON: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_ON),
-    ..Setting::on(spec::OSC1_ON, texts::MSG_OSC1_ON)
-};
+pub static OSC1_ON: Setting =
+    Setting { shown: Some(texts::MSG_SHORT_ON), ..Setting::on(spec::OSC1_ON, texts::MSG_OSC1_ON) };
 pub static OSC2_SPEED: Setting = Setting {
     shown: Some(texts::MSG_SHORT_SPEED),
     ..Setting::new(
@@ -151,9 +137,7 @@ pub static OSC2_RATE: Setting = Setting {
     ..Setting::new(
         spec::OSC2_RATE,
         texts::MSG_OSC2_RATE,
-        Control::Rate {
-            speed: spec::OSC2_SPEED,
-        },
+        Control::Rate { speed: spec::OSC2_SPEED },
         Preset::Whole(74),
     )
 };
@@ -181,14 +165,7 @@ pub static OSC2_WAVE: Setting = Setting {
         spec::OSC2_WAVE,
         texts::MSG_OSC2_WAVE,
         Control::choice(
-            &[
-                spec::TRIANGLE,
-                spec::SHARK,
-                spec::SAW,
-                spec::SQUARE,
-                spec::WIDE,
-                spec::NARROW,
-            ],
+            &[spec::TRIANGLE, spec::SHARK, spec::SAW, spec::SQUARE, spec::WIDE, spec::NARROW],
             &texts::MSG_ASHEVILLE_OSC2_WAVE_NAMES,
         ),
         Preset::Text(spec::SAW),
@@ -232,10 +209,8 @@ pub static OSC2_SUB: Setting = Setting {
         Preset::Text(spec::OFF),
     )
 };
-pub static OSC2_ON: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_ON),
-    ..Setting::on(spec::OSC2_ON, texts::MSG_OSC2_ON)
-};
+pub static OSC2_ON: Setting =
+    Setting { shown: Some(texts::MSG_SHORT_ON), ..Setting::on(spec::OSC2_ON, texts::MSG_OSC2_ON) };
 pub static OSC3_SPEED: Setting = Setting {
     shown: Some(texts::MSG_SHORT_SPEED),
     ..Setting::new(
@@ -253,9 +228,7 @@ pub static OSC3_RATE: Setting = Setting {
     ..Setting::new(
         spec::OSC3_RATE,
         texts::MSG_OSC3_RATE,
-        Control::Rate {
-            speed: spec::OSC3_SPEED,
-        },
+        Control::Rate { speed: spec::OSC3_SPEED },
         Preset::Whole(74),
     )
 };
@@ -284,14 +257,7 @@ pub static OSC3_WAVE: Setting = Setting {
         spec::OSC3_WAVE,
         texts::MSG_OSC3_WAVE,
         Control::choice(
-            &[
-                spec::TRIANGLE,
-                spec::REVERSE_SAW,
-                spec::SAW,
-                spec::SQUARE,
-                spec::WIDE,
-                spec::NARROW,
-            ],
+            &[spec::TRIANGLE, spec::REVERSE_SAW, spec::SAW, spec::SQUARE, spec::WIDE, spec::NARROW],
             &texts::MSG_ASHEVILLE_OSC3_WAVE_NAMES,
         ),
         Preset::Text(spec::SQUARE),
@@ -335,10 +301,8 @@ pub static OSC3_SUB: Setting = Setting {
         Preset::Text(spec::OFF),
     )
 };
-pub static OSC3_ON: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_ON),
-    ..Setting::on(spec::OSC3_ON, texts::MSG_OSC3_ON)
-};
+pub static OSC3_ON: Setting =
+    Setting { shown: Some(texts::MSG_SHORT_ON), ..Setting::on(spec::OSC3_ON, texts::MSG_OSC3_ON) };
 pub static NOISE_LEVEL: Setting = Setting::percent(spec::NOISE_LEVEL, texts::MSG_NOISE_LEVEL, 0);
 pub static RING: Setting = Setting::percent(spec::RING, texts::MSG_RING, 0);
 pub static TUNE_SNAP: Setting = Setting::off(spec::TUNE_SNAP, texts::MSG_TUNE_SNAP);
@@ -399,10 +363,7 @@ pub static ASHEVILLE: Part = Part {
                     Condition::IsNot(spec::OSC1_SPEED, part_values::AUDIO),
                     &OSC1_RATE,
                 ),
-                LayoutItem::When(
-                    Condition::Is(spec::OSC1_SPEED, part_values::AUDIO),
-                    &OSC1_RANGE,
-                ),
+                LayoutItem::When(Condition::Is(spec::OSC1_SPEED, part_values::AUDIO), &OSC1_RANGE),
                 // The Classic model's oscillators have a Wave, the Continuous model's a Shape in its place.
                 LayoutItem::When(Condition::IsNot(spec::MODEL, spec::CONTINUOUS), &OSC1_WAVE),
                 LayoutItem::When(Condition::Is(spec::MODEL, spec::CONTINUOUS), &OSC1_SHAPE),
@@ -422,10 +383,7 @@ pub static ASHEVILLE: Part = Part {
                     Condition::IsNot(spec::OSC2_SPEED, part_values::AUDIO),
                     &OSC2_RATE,
                 ),
-                LayoutItem::When(
-                    Condition::Is(spec::OSC2_SPEED, part_values::AUDIO),
-                    &OSC2_RANGE,
-                ),
+                LayoutItem::When(Condition::Is(spec::OSC2_SPEED, part_values::AUDIO), &OSC2_RANGE),
                 // The Classic model's oscillators have a Wave, the Continuous model's a Shape in its place.
                 LayoutItem::When(Condition::IsNot(spec::MODEL, spec::CONTINUOUS), &OSC2_WAVE),
                 LayoutItem::When(Condition::Is(spec::MODEL, spec::CONTINUOUS), &OSC2_SHAPE),
@@ -445,10 +403,7 @@ pub static ASHEVILLE: Part = Part {
                     Condition::IsNot(spec::OSC3_SPEED, part_values::AUDIO),
                     &OSC3_RATE,
                 ),
-                LayoutItem::When(
-                    Condition::Is(spec::OSC3_SPEED, part_values::AUDIO),
-                    &OSC3_RANGE,
-                ),
+                LayoutItem::When(Condition::Is(spec::OSC3_SPEED, part_values::AUDIO), &OSC3_RANGE),
                 // The Classic model's oscillators have a Wave, the Continuous model's a Shape in its place.
                 LayoutItem::When(Condition::IsNot(spec::MODEL, spec::CONTINUOUS), &OSC3_WAVE),
                 LayoutItem::When(Condition::Is(spec::MODEL, spec::CONTINUOUS), &OSC3_SHAPE),

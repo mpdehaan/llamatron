@@ -40,11 +40,7 @@ pub(super) fn hard_kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let mut body: Vec<f64> = (0..length(decay + hold, rate))
         .map(|place| {
             let t = place as f64 / rate;
-            let level = if t < hold {
-                1.0
-            } else {
-                (-T60 * (t - hold) / decay).exp()
-            };
+            let level = if t < hold { 1.0 } else { (-T60 * (t - hold) / decay).exp() };
             let mut sample = phase.next(f0 * (1.0 + sweep * (-t / tau).exp())).sin() * level;
             if place < tick {
                 sample += strike.color * (HALF + HALF * strike.hardness);
@@ -53,14 +49,7 @@ pub(super) fn hard_kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         })
         .collect();
     let noise_level = HARD_KICK_NOISE_LEVEL + HARD_KICK_NOISE_COLOR * strike.color;
-    noise_burst(
-        &mut body,
-        noise,
-        rate,
-        noise_level,
-        HARD_KICK_NOISE_DECAY,
-        HARD_KICK_NOISE_HERTZ,
-    );
+    noise_burst(&mut body, noise, rate, noise_level, HARD_KICK_NOISE_DECAY, HARD_KICK_NOISE_HERTZ);
     clip(&mut body, HARD_KICK_DRIVE);
     body
 }

@@ -85,11 +85,7 @@ const PRE_CHORUS_AT_HOME: f64 = 0.25;
 pub fn verse_fit(chords: &ChordLoop) -> f64 {
     let at_home = chords.iter().filter(|chord| chord.is_home()).count() as f64;
     let share = at_home / chords.len().max(1) as f64;
-    let dominant_fit = if chords.contains(&V) {
-        1.0
-    } else {
-        VERSE_WITHOUT_THE_DOMINANT
-    };
+    let dominant_fit = if chords.contains(&V) { 1.0 } else { VERSE_WITHOUT_THE_DOMINANT };
     (1.0 + share) * dominant_fit
 }
 

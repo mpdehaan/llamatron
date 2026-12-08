@@ -21,11 +21,7 @@ const LOW_OCTAVE: i64 = 3;
 const HIGH_OCTAVE: i64 = 4;
 
 const fn piece(name: &'static str, sharp: bool, octave: i64) -> KitPiece {
-    KitPiece {
-        name,
-        sharp,
-        octave,
-    }
+    KitPiece { name, sharp, octave }
 }
 
 pub const KICK: KitPiece = piece(NoteName::C, false, LOW_OCTAVE);

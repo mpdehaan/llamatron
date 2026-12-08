@@ -27,8 +27,5 @@ pub const MSG_SPEED_SHOWN: &str = "Speed";
 pub const MSG_BUMP_SHOWN: &str = "Bump";
 pub const MSG_STEREO_LABEL: &str = "FX {number} stereo";
 pub const MSG_STEREO_SHOWN: &str = "Stereo";
-pub static MSG_SPEED_NAMES: &[(&str, &str)] = &[
-    (names::IPS_7, "7.5 IPS"),
-    (names::IPS_15, "15 IPS"),
-    (names::IPS_30, "30 IPS"),
-];
+pub static MSG_SPEED_NAMES: &[(&str, &str)] =
+    &[(names::IPS_7, "7.5 IPS"), (names::IPS_15, "15 IPS"), (names::IPS_30, "30 IPS")];

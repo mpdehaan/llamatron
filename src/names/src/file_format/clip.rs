@@ -43,15 +43,8 @@ impl PatternOrder {
     pub const FIRST_THEN_RANDOM: &'static str = "first_then_random";
 }
 
-pub static PATTERN_ORDERS: &[&str] = &[
-    "forward",
-    "reverse_a",
-    "reverse_b",
-    "alternate",
-    "pendulum",
-    "random",
-    "first_then_random",
-];
+pub static PATTERN_ORDERS: &[&str] =
+    &["forward", "reverse_a", "reverse_b", "alternate", "pendulum", "random", "first_then_random"];
 
 pub struct FollowAction;
 
@@ -64,8 +57,5 @@ impl FollowAction {
 pub static FOLLOW_ACTION_CHOICES: &[&str] = &["with_scene", "next", "off"];
 
 /// Where a clip's morph sweeps in from, in the order its picker lists them.
-pub static MORPH_STYLE_CHOICES: &[&str] = &[
-    crate::morph_styles::LEFT,
-    crate::morph_styles::MIDDLE,
-    crate::morph_styles::RIGHT,
-];
+pub static MORPH_STYLE_CHOICES: &[&str] =
+    &[crate::morph_styles::LEFT, crate::morph_styles::MIDDLE, crate::morph_styles::RIGHT];

@@ -161,24 +161,15 @@ impl Tracker {
     /// F1 does not work in a dialog, so this is always about a page.
     fn make_help(&self) -> HelpDialog {
         let (_, page) = self.pages.under_dialogs();
-        let place = page
-            .identity()
-            .crumbs(&self.app)
-            .join(marks::MSG_CRUMB_SEPARATOR);
+        let place = page.identity().crumbs(&self.app).join(marks::MSG_CRUMB_SEPARATOR);
         // F1 only closes its own dialog. Leaving it out also puts Undo and Redo in one column.
-        let everywhere: Vec<KeyItem> = self
-            .everywhere_keys()
-            .into_iter()
-            .filter(|item| !item.is(&PageKeys::HELP))
-            .collect();
+        let everywhere: Vec<KeyItem> =
+            self.everywhere_keys().into_iter().filter(|item| !item.is(&PageKeys::HELP)).collect();
         HelpDialog::new(&place, everywhere, page.page_key_table(&self.app))
     }
 
     fn everywhere_keys(&self) -> Vec<KeyItem> {
-        EVERYWHERE_KEYS
-            .iter()
-            .map(|key| KeyItem::of(&PageKeys::CLASS, key.binding))
-            .collect()
+        EVERYWHERE_KEYS.iter().map(|key| KeyItem::of(&PageKeys::CLASS, key.binding)).collect()
     }
 
     pub fn press(&mut self, key: &str) {
@@ -208,10 +199,7 @@ impl Tracker {
             self.preview_depth = None;
         } else if !was_previewing {
             self.preview_depth = Some(depth);
-        } else if self
-            .preview_depth
-            .is_some_and(|from| self.pages.count() < from)
-        {
+        } else if self.preview_depth.is_some_and(|from| self.pages.count() < from) {
             stop_every_preview(&mut self.app);
             self.preview_depth = None;
         }
@@ -227,9 +215,7 @@ impl Tracker {
         if !self.pages.top_is_dialog() {
             self.app.status.clear();
         }
-        let everywhere = EVERYWHERE_KEYS
-            .iter()
-            .find(|everywhere| item.is(everywhere.binding));
+        let everywhere = EVERYWHERE_KEYS.iter().find(|everywhere| item.is(everywhere.binding));
         match everywhere {
             Some(everywhere) => (everywhere.action)(self),
             None => self.pages.top_mut().press(&mut self.app, &item, key),
@@ -360,10 +346,7 @@ impl Tracker {
         let left_page = crumbs.unwrap_or_default().join(marks::MSG_CRUMB_SEPARATOR);
         let back_from = named(
             messages::MSG_BACK_FROM,
-            &[
-                (fill::STATUS, status.into()),
-                (fill::PAGE, left_page.as_str().into()),
-            ],
+            &[(fill::STATUS, status.into()), (fill::PAGE, left_page.as_str().into())],
         );
         self.pages.close_from(missing);
         self.app.say(&back_from);
@@ -371,11 +354,8 @@ impl Tracker {
 
     pub fn follow(&mut self, names: &[String]) {
         let stack_names = self.pages.stack_names();
-        let matching_count = stack_names
-            .iter()
-            .zip(names)
-            .take_while(|(mine, theirs)| mine == theirs)
-            .count();
+        let matching_count =
+            stack_names.iter().zip(names).take_while(|(mine, theirs)| mine == theirs).count();
         if matching_count == stack_names.len() && matching_count == names.len() {
             return;
         }

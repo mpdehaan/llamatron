@@ -21,10 +21,8 @@ pub static SHAPE: Setting = Setting {
         Preset::Text(spec::SINE),
     )
 };
-pub static SYNC: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_SYNC),
-    ..Setting::off(spec::SYNC, texts::MSG_SYNC)
-};
+pub static SYNC: Setting =
+    Setting { shown: Some(texts::MSG_SHORT_SYNC), ..Setting::off(spec::SYNC, texts::MSG_SYNC) };
 pub static SPEED: Setting = Setting {
     shown: Some(texts::MSG_SHORT_SPEED),
     ..Setting::new(
@@ -61,20 +59,15 @@ pub static RATIO: Setting = Setting {
         Preset::Text(speed::DEFAULT_RATIO),
     )
 };
-pub static KEY: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_KEY),
-    ..Setting::off(spec::KEY, texts::MSG_KEY)
-};
+pub static KEY: Setting =
+    Setting { shown: Some(texts::MSG_SHORT_KEY), ..Setting::off(spec::KEY, texts::MSG_KEY) };
 pub static FADE_IN: Setting = Setting {
     shown: Some(texts::MSG_SHORT_FADE_IN),
     read: Read::Seconds,
     ..Setting::new(
         spec::FADE_IN,
         texts::MSG_FADE_IN,
-        Control::TimeOrOff {
-            highest: 10_000,
-            off: texts::MSG_FADE_IN_OFF,
-        },
+        Control::TimeOrOff { highest: 10_000, off: texts::MSG_FADE_IN_OFF },
         Preset::Whole(0),
     )
 };
@@ -107,9 +100,7 @@ const AT_ITS_RATE: Condition = Condition::All(&[
 pub static LFO: Part = Part {
     name: spec::LFO,
     shown_name: texts::MSG_LFO_NAME,
-    settings: &[
-        &SHAPE, &SYNC, &SPEED, &DIVISION, &RATE, &RATIO, &KEY, &FADE_IN, &RESTART, &ON,
-    ],
+    settings: &[&SHAPE, &SYNC, &SPEED, &DIVISION, &RATE, &RATIO, &KEY, &FADE_IN, &RESTART, &ON],
     layout: Layout::Items(&[
         LayoutItem::Setting(&SHAPE),
         LayoutItem::Setting(&SYNC),
@@ -128,9 +119,6 @@ pub static LFO: Part = Part {
     starts_on: &[],
     changes: &[],
     // The LFO's value to read, and its rate to move.
-    offers: Offers {
-        sources: &[names::SLOT_ITSELF],
-        destinations: &[names::RATE],
-    },
+    offers: Offers { sources: &[names::SLOT_ITSELF], destinations: &[names::RATE] },
     unhooks: &[],
 };

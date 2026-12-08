@@ -14,20 +14,14 @@ pub mod ListPage {
     pub static ADD_HERE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ADD);
     pub use crate::keys::bindings::Page::BACK;
     pub static CARRY: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::UP],
-            forward: &[keys::DOWN],
-        },
+        keys: Keys::Steps { back: &[keys::UP], forward: &[keys::DOWN] },
         name: KeyName::UP_DOWN,
         what: What::CARRY,
     };
     pub static COPY: Binding = Binding::one(keys::C, KeyName::C, What::COPY);
     pub static DELETE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::DELETE);
-    pub static DROP: Binding = Binding::many(
-        &[keys::ENTER, keys::ESCAPE, keys::M],
-        KeyName::ENTER_ESC_M,
-        What::DROP,
-    );
+    pub static DROP: Binding =
+        Binding::many(&[keys::ENTER, keys::ESCAPE, keys::M], KeyName::ENTER_ESC_M, What::DROP);
     pub use crate::keys::bindings::ValueField::ENTER as EDIT;
     pub static MOVE: Binding = Binding::one(keys::M, KeyName::M, What::MOVE);
     pub use crate::keys::bindings::ListCursor::{
@@ -75,10 +69,7 @@ pub mod NamedListPage {
 pub mod FieldPage {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, Keys, What};
     pub static ACROSS: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::LEFT],
-            forward: &[keys::RIGHT],
-        },
+        keys: Keys::Steps { back: &[keys::LEFT], forward: &[keys::RIGHT] },
         name: KeyName::LEFT_RIGHT,
         what: What::MOVE,
     };

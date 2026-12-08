@@ -27,10 +27,8 @@ fn numeral_half_steps(numeral: &str) -> i64 {
         } else {
             (0, numeral)
         };
-    let index = ROMAN_NUMERALS
-        .iter()
-        .position(|each| *each == bare_numeral.to_uppercase())
-        .unwrap_or(0);
+    let index =
+        ROMAN_NUMERALS.iter().position(|each| *each == bare_numeral.to_uppercase()).unwrap_or(0);
     MAJOR_SHAPE[index] + shift
 }
 
@@ -59,12 +57,10 @@ fn shown_numerals(numerals: &str) -> String {
     let flat = AccidentalSign::Flat.shown_name();
     let shown: Vec<String> = numerals
         .split_whitespace()
-        .map(
-            |numeral| match numeral.strip_prefix(file_format::Accidental::FLAT) {
-                Some(rest) => format!("{flat}{rest}"),
-                None => numeral.to_string(),
-            },
-        )
+        .map(|numeral| match numeral.strip_prefix(file_format::Accidental::FLAT) {
+            Some(rest) => format!("{flat}{rest}"),
+            None => numeral.to_string(),
+        })
         .collect();
     shown.join(marks::MSG_PRESET_NUMERALS_SEPARATOR)
 }
@@ -83,11 +79,7 @@ impl ChordsEditor {
             doubling: None,
         };
         let mut qualities = vec![None];
-        qualities.extend(
-            PROGRESSION_CHORDS
-                .iter()
-                .map(|symbol| Some(symbol.to_string())),
-        );
+        qualities.extend(PROGRESSION_CHORDS.iter().map(|symbol| Some(symbol.to_string())));
         let mut quality_names = vec![messages::MSG_QUALITY_FROM_SCALE.to_string()];
         quality_names.extend(PROGRESSION_CHORDS.iter().map(|symbol| {
             let said = chord_said(symbol);
@@ -105,10 +97,7 @@ impl ChordsEditor {
         };
         let where_ = named(
             messages::MSG_CHORD_OF_PROGRESSION,
-            &[
-                (fill::CHORD, (index + 1).into()),
-                (fill::PROGRESSION, self.name.as_str().into()),
-            ],
+            &[(fill::CHORD, (index + 1).into()), (fill::PROGRESSION, self.name.as_str().into())],
         );
         let describing_editor = ChordsEditor {
             section: self.section,
@@ -171,30 +160,16 @@ impl ChordsEditor {
     pub(super) fn pick_progression(&self, app: &mut App) {
         use crate::dialogs::{grouped_grid, GridChoiceDialog, WhenChosen};
         use crate::tables::choices::progressions::{NamedProgression, NAMED_PROGRESSIONS};
-        let keys: Vec<NamedProgression> = NAMED_PROGRESSIONS
-            .iter()
-            .flat_map(|column| column.iter().copied())
-            .collect();
+        let keys: Vec<NamedProgression> =
+            NAMED_PROGRESSIONS.iter().flat_map(|column| column.iter().copied()).collect();
         let mut columns = Vec::new();
         let mut index = 0;
-        for (heading, column) in labels::MSG_PROGRESSION_GROUPS
-            .iter()
-            .zip(NAMED_PROGRESSIONS)
-        {
-            columns.push(vec![(
-                heading.to_string(),
-                (index..index + column.len()).collect(),
-            )]);
+        for (heading, column) in labels::MSG_PROGRESSION_GROUPS.iter().zip(NAMED_PROGRESSIONS) {
+            columns.push(vec![(heading.to_string(), (index..index + column.len()).collect())]);
             index += column.len();
         }
-        let options = keys
-            .iter()
-            .map(|progression| progression.shown.to_string())
-            .collect();
-        let details = keys
-            .iter()
-            .map(|progression| shown_numerals(progression.numerals))
-            .collect();
+        let options = keys.iter().map(|progression| progression.shown.to_string()).collect();
+        let details = keys.iter().map(|progression| shown_numerals(progression.numerals)).collect();
         let pages = vec![GridPage::unnamed(grouped_grid(&columns))];
         let first = 0;
         let grid = GridChoices::new(options, pages, first);
@@ -203,10 +178,8 @@ impl ChordsEditor {
             name: self.name.clone(),
             edited_row: self.edited_row,
         };
-        let numerals: Vec<&'static str> = keys
-            .iter()
-            .map(|progression| progression.numerals)
-            .collect();
+        let numerals: Vec<&'static str> =
+            keys.iter().map(|progression| progression.numerals).collect();
         let fill = move |app: &mut App, numerals: &&'static str| editor.fill_with(app, numerals);
         let dialog = GridChoiceDialog::new(
             messages::MSG_PROGRESSION_PICKER_TITLE,

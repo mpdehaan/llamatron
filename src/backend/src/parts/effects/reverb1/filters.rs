@@ -11,17 +11,10 @@ use crate::dsp::{flushed, Biquad};
 const PAIRS: usize = 3;
 const REAL_POLE_HERTZ: f64 = 3_954.14;
 /// Each pair's pole, its real and imaginary parts, and its null, in hertz.
-const POLES: [(f64, f64); PAIRS] = [
-    (2_947.92, 4_798.98),
-    (1_385.15, 7_332.0),
-    (371.49, 8_215.47),
-];
+const POLES: [(f64, f64); PAIRS] = [(2_947.92, 4_798.98), (1_385.15, 7_332.0), (371.49, 8_215.47)];
 const NULLS: [f64; PAIRS] = [19_120.0, 11_815.0, 10_240.0];
 /// The emphasis of the highs, which turned round undoes it.
-pub(super) const EMPHASIS: ShelfCorners = ShelfCorners {
-    zero_hertz: 2_000.0,
-    pole_hertz: 6_300.0,
-};
+pub(super) const EMPHASIS: ShelfCorners = ShelfCorners { zero_hertz: 2_000.0, pole_hertz: 6_300.0 };
 
 /// A seven-pole elliptic low pass, each pole and null at its own frequency whatever the rate.
 pub(super) struct Elliptic {
@@ -64,15 +57,7 @@ fn pair((real, imaginary): (f64, f64), null: f64, rate: f64) -> Biquad {
     let a2 = radius * radius;
     let turn = -2.0 * (TAU * null / rate).cos();
     let gain = (1.0 + a1 + a2) / (1.0 + turn + 1.0);
-    Biquad {
-        b0: gain,
-        b1: gain * turn,
-        b2: gain,
-        a1,
-        a2,
-        s1: 0.0,
-        s2: 0.0,
-    }
+    Biquad { b0: gain, b1: gain * turn, b2: gain, a1, a2, s1: 0.0, s2: 0.0 }
 }
 
 #[cfg(test)]
@@ -83,9 +68,8 @@ mod tests {
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
 
     fn level(mut process: impl FnMut(f64) -> f64, hertz: f64) -> f64 {
-        let played: Vec<f32> = (0..SECOND)
-            .map(|place| process(sine(hertz, 1.0, place)) as f32)
-            .collect();
+        let played: Vec<f32> =
+            (0..SECOND).map(|place| process(sine(hertz, 1.0, place)) as f32).collect();
         let full = FRAC_1_SQRT_2;
         decibels(rms(&played[TENTH_SECOND..]) / full)
     }

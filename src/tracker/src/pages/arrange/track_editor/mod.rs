@@ -44,9 +44,8 @@ impl TrackEditor {
         let fields = (0..CC_ROWS.len())
             .map(|lane| {
                 let number = lanes.get(lane).copied().flatten();
-                let shown = number.map_or(marks::MSG_NONE_SHOWN.to_string(), |number| {
-                    number.to_string()
-                });
+                let shown =
+                    number.map_or(marks::MSG_NONE_SHOWN.to_string(), |number| number.to_string());
                 let field = Field::number(NumberField {
                     label: &named(labels::MSG_CC_LABEL, &[(fill::NUMBER, (lane + 1).into())]),
                     number,
@@ -78,10 +77,7 @@ impl TrackEditor {
             };
             if arrange_tabs::is_built_in_on(clip.built_in(kind)) {
                 let name = scene.name().unwrap_or_else(|| {
-                    named(
-                        names::MSG_NEW_SCENE_NAME,
-                        &[(fill::NUMBER, (index + 1).into())],
-                    )
+                    named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())])
                 });
                 overriding.push(named(
                     messages::MSG_BUILT_IN_OVERRIDING_CLIP,
@@ -140,10 +136,7 @@ impl Identity for TrackEditor {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::ARRANGE.to_string(),
-            named(
-                labels::MSG_TRACK_CRUMB,
-                &[(fill::NAME, self.name.as_str().into())],
-            ),
+            named(labels::MSG_TRACK_CRUMB, &[(fill::NAME, self.name.as_str().into())]),
         ]
     }
 
@@ -190,11 +183,7 @@ impl SettingsPage for TrackEditor {
             name: self.name.clone(),
             prompt: messages::MSG_RENAME_TRACK_PROMPT,
         };
-        PageLayout {
-            name: Some(name),
-            tabs,
-            ..PageLayout::default()
-        }
+        PageLayout { name: Some(name), tabs, ..PageLayout::default() }
     }
 
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
@@ -228,10 +217,7 @@ fn routing_column() -> ColumnLayout<TrackField> {
         layout::FieldLayout::new(TrackField::Mute),
         layout::FieldLayout::new(TrackField::Groove),
     ];
-    ColumnLayout {
-        heading: Some(labels::MSG_ROUTING_HEADING),
-        fields,
-    }
+    ColumnLayout { heading: Some(labels::MSG_ROUTING_HEADING), fields }
 }
 
 fn notes_column() -> ColumnLayout<TrackField> {
@@ -243,10 +229,7 @@ fn notes_column() -> ColumnLayout<TrackField> {
         layout::FieldLayout::new(TrackField::Accent),
         layout::FieldLayout::new(TrackField::Velocity),
     ];
-    ColumnLayout {
-        heading: Some(labels::MSG_NOTES_HEADING),
-        fields,
-    }
+    ColumnLayout { heading: Some(labels::MSG_NOTES_HEADING), fields }
 }
 
 /// A track's CC numbers with one lane's set or cleared; None where no lane sends a number.
@@ -266,9 +249,7 @@ fn write_cc_lane(app: &mut App, track: &str, lane: usize, number: Option<i64>) {
     let lanes = set_cc_lane(written, lane, number);
     let song_name = app.document.current_song_name().to_string();
     app.document.change_set(|setlist| {
-        let held = setlist
-            .song_mut(&song_name)
-            .and_then(|song| song.track_mut(track));
+        let held = setlist.song_mut(&song_name).and_then(|song| song.track_mut(track));
         if let Some(held) = held {
             // The lanes hold numbers the CC fields allow, so the track's check passes them.
             let _ = held.set_cc_numbers(lanes);

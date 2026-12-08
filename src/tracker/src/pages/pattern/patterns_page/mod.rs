@@ -125,11 +125,8 @@ impl PatternsPage {
     }
 
     fn pattern_tabs(&self, app: &App) -> Vec<PatternTab> {
-        let mut tabs: Vec<PatternTab> = self
-            .groups(app)
-            .into_iter()
-            .map(PatternTab::Group)
-            .collect();
+        let mut tabs: Vec<PatternTab> =
+            self.groups(app).into_iter().map(PatternTab::Group).collect();
         if !self.patterns_in(app, None).is_empty() {
             tabs.push(PatternTab::Ungrouped);
         }
@@ -149,10 +146,7 @@ impl PatternsPage {
         let tabs = self.pattern_tabs(app);
         let labels: Vec<String> = tabs.iter().map(Self::tab_label).collect();
         let chosen = chosen_tab(app, Keys::CLASS.name, &labels);
-        let place = labels
-            .iter()
-            .position(|label| *label == chosen)
-            .unwrap_or(0);
+        let place = labels.iter().position(|label| *label == chosen).unwrap_or(0);
         tabs[place].clone()
     }
 
@@ -191,10 +185,7 @@ impl PatternsPage {
     }
 
     fn group_of_pattern(app: &App, name: &str) -> Option<String> {
-        app.document
-            .setlist()
-            .pattern(name)
-            .and_then(Pattern::group)
+        app.document.setlist().pattern(name).and_then(Pattern::group)
     }
 
     fn on_a_pattern(&self, _app: &App, row: Option<&str>) -> bool {
@@ -238,10 +229,7 @@ impl PatternsPage {
     }
 
     fn listen(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let listened = ListenedPattern {
-            pattern: row?.to_string(),
-            opened_track: None,
-        };
+        let listened = ListenedPattern { pattern: row?.to_string(), opened_track: None };
         listen_to_pattern(app, &listened);
         None
     }
@@ -296,11 +284,7 @@ static TAB_KEY_ENTRIES: &[ListKeyEntry<PatternsPage>] = &[
         when: PatternsPage::on_the_new_tab,
         action: PatternsPage::new_group,
     },
-    ListKeyEntry {
-        binding: &Keys::ADD,
-        when: PatternsPage::on_a_group,
-        action: PatternsPage::add,
-    },
+    ListKeyEntry { binding: &Keys::ADD, when: PatternsPage::on_a_group, action: PatternsPage::add },
     ListKeyEntry {
         binding: &Keys::RENAME,
         when: PatternsPage::on_a_group,
@@ -341,10 +325,7 @@ impl Identity for PatternsPage {
         if !renames.made_here {
             return;
         }
-        let renamed = renames
-            .named
-            .iter()
-            .find(|(section, _, _)| section == Section::PATTERNS);
+        let renamed = renames.named.iter().find(|(section, _, _)| section == Section::PATTERNS);
         if let Some((_, _, new)) = renamed {
             self.requested_row = Some(new.clone());
         }
@@ -373,17 +354,13 @@ impl Listing for PatternsPage {
 
     fn rows(&self, app: &App) -> Vec<Row> {
         match self.chosen(app) {
-            PatternTab::New => vec![Row::new(
-                BUTTON_ROW.to_string(),
-                Self::one_cell(labels::MSG_NEW_GROUP_BUTTON),
-            )],
+            PatternTab::New => {
+                vec![Row::new(BUTTON_ROW.to_string(), Self::one_cell(labels::MSG_NEW_GROUP_BUTTON))]
+            }
             PatternTab::Ungrouped => self.pattern_rows(app, None),
             PatternTab::Group(group) => {
                 let mut rows = self.pattern_rows(app, Some(&group));
-                rows.push(Row::new(
-                    BUTTON_ROW.to_string(),
-                    Self::one_cell(marks::MSG_NEW_ROW),
-                ));
+                rows.push(Row::new(BUTTON_ROW.to_string(), Self::one_cell(marks::MSG_NEW_ROW)));
                 rows
             }
         }

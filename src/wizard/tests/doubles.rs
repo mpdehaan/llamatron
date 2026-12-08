@@ -25,11 +25,7 @@ type Case = (i64, i64, i64);
 
 /// Holds a lead's double of a song's first chorus to its octave and its instrument's highest note.
 fn assert_double(chart: &Chart, (sound, moved, highest): Case) {
-    let Some(chorus) = chart
-        .sections
-        .iter()
-        .find(|section| section.part == Part::Chorus)
-    else {
+    let Some(chorus) = chart.sections.iter().find(|section| section.part == Part::Chorus) else {
         return;
     };
     let frame = chart.frame;
@@ -41,11 +37,8 @@ fn assert_double(chart: &Chart, (sound, moved, highest): Case) {
     if let (Some(tune), Some(double)) = (chorus.tune.first(), line.first()) {
         assert_eq!(double.step - tune.step, moved, "{name}: {sound}");
     }
-    let top = line
-        .iter()
-        .map(|note| midi_of(note.step, pitches.tonic, pitches.shape))
-        .max()
-        .unwrap_or(0);
+    let top =
+        line.iter().map(|note| midi_of(note.step, pitches.tonic, pitches.shape)).max().unwrap_or(0);
     assert!(top <= highest, "{name}: {sound} reaches {top}");
 }
 

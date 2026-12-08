@@ -183,8 +183,7 @@ impl Drift {
         while self.walk.len() as i128 <= trigger {
             let step = *self.chooser.choice(&[STEP_TOWARD_A, STEP_TOWARD_B]);
             let last = *self.walk.last().unwrap_or(&0);
-            self.walk
-                .push((last + step).clamp(0, self.steps_to_b as i64));
+            self.walk.push((last + step).clamp(0, self.steps_to_b as i64));
         }
         self.walk[trigger.max(0) as usize] as i128
     }
@@ -252,13 +251,7 @@ impl DriftPlay {
         bar: Rational,
         settings: HashMap<String, GeneratorSettings>,
     ) -> DriftPlay {
-        DriftPlay {
-            seed,
-            bar,
-            settings,
-            at_defaults: drift_at_defaults(),
-            drifts: HashMap::new(),
-        }
+        DriftPlay { seed, bar, settings, at_defaults: drift_at_defaults(), drifts: HashMap::new() }
     }
 
     /// A drift's settings as the set writes them, or none for a drift the set does not hold.

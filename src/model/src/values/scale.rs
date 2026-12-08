@@ -25,10 +25,7 @@ impl ScaleType {
     /// The scale type a file's name names, lowercase as a file writes it (`harmonic_minor`), aliases leading to their member.
     pub fn named(name: &str) -> Option<ScaleType> {
         let entry = entry_named(name)?;
-        Some(ScaleType {
-            name: entry.member(),
-            shape: entry.shape(),
-        })
+        Some(ScaleType { name: entry.member(), shape: entry.shape() })
     }
 
     /// The name a page shows a file's scale type word by: its shorter name where it has one, otherwise its words.
@@ -39,10 +36,7 @@ impl ScaleType {
 
     /// Every name a file may write a scale type as, aliases included, in Python's order.
     pub fn file_names() -> Vec<String> {
-        SCALE_TYPES
-            .iter()
-            .map(|entry| entry.name().to_ascii_lowercase())
-            .collect()
+        SCALE_TYPES.iter().map(|entry| entry.name().to_ascii_lowercase()).collect()
     }
 
     /// The name a file writes, lowercase, the member's own, so that an alias is written as its member.
@@ -60,10 +54,7 @@ impl ScaleType {
         SCALE_TYPES
             .iter()
             .filter(|entry| entry.is_member() && entry.shape().len() == SEVEN_NOTES)
-            .map(|entry| ScaleType {
-                name: entry.member(),
-                shape: entry.shape(),
-            })
+            .map(|entry| ScaleType { name: entry.member(), shape: entry.shape() })
             .collect()
     }
 
@@ -113,11 +104,7 @@ impl Scale {
 
     /// The note a degree of the scale plays, moved along the scale and then by half steps.
     pub fn note_at(&self, moved: DegreeMoved, expression: Expression) -> Result<Note, ValueError> {
-        let DegreeMoved {
-            degree,
-            scale_notes,
-            half_steps,
-        } = moved;
+        let DegreeMoved { degree, scale_notes, half_steps } = moved;
         if degree < FIRST_DEGREE {
             return Err(ValueError(named(
                 errors::ERR_BAD_DEGREE,

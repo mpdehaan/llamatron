@@ -30,10 +30,7 @@ fn one_saw() -> Value {
         (spec::TYPE.into(), spec::BASIC.into()),
         (
             spec::OSCILLATORS.into(),
-            Value::Array(vec![Value::Map(vec![(
-                spec::WAVEFORM.into(),
-                spec::SAW.into(),
-            )])]),
+            Value::Array(vec![Value::Map(vec![(spec::WAVEFORM.into(), spec::SAW.into())])]),
         ),
     ])
 }
@@ -51,10 +48,7 @@ fn basic_with_voices(voices: i64) -> Box<Patch> {
     ]);
     let spec = Value::Map(vec![
         (spec::OSCILLATORS.into(), oscillators),
-        (
-            spec::ENVELOPES.into(),
-            Value::Array(vec![envelope.clone(), envelope.clone(), envelope]),
-        ),
+        (spec::ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
         (spec::VOICES.into(), voices.into()),
         (spec::GLIDE.into(), GLIDE_SECONDS.into()),
     ]);
@@ -69,15 +63,7 @@ fn gliding_one_voice() -> Box<Patch> {
 }
 
 fn note(sample: i64, kind: i64, pitch: f64) -> Event {
-    Event {
-        sample,
-        order: 0,
-        kind,
-        instrument: 0,
-        pitch,
-        velocity: VELOCITY,
-        hit: None,
-    }
+    Event { sample, order: 0, kind, instrument: 0, pitch, velocity: VELOCITY, hit: None }
 }
 
 /// A ladder-filtered saw whose Env 2 sweeps a low cutoff through an Env amount, with Disconnect filter on or off.
@@ -101,10 +87,7 @@ fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Value>) -> Vec<f3
     ]);
     let spec = Value::Map(vec![
         (spec::OSCILLATORS.into(), oscillators),
-        (
-            spec::ENVELOPES.into(),
-            Value::Array(vec![envelope.clone(), envelope.clone(), envelope]),
-        ),
+        (spec::ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
         (spec::FILTER.into(), filter),
         (spec::DISCONNECT_FILTER.into(), disconnected.into()),
         (spec::MATRIX.into(), Value::Array(routes)),
@@ -158,35 +141,17 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     ]);
     let milliseconds = 1000.0;
     let delay = Value::Map(vec![
-        (
-            spec::EFFECT.into(),
-            crate::parts::effects::multitap::names::NAME.into(),
-        ),
+        (spec::EFFECT.into(), crate::parts::effects::multitap::names::NAME.into()),
         (spec::SYNC.into(), false.into()),
         (
             crate::parts::effects::multitap::names::TAP1_MS.into(),
             (echo_seconds * milliseconds).into(),
         ),
-        (
-            crate::parts::effects::multitap::names::TAP1_LEVEL.into(),
-            1.0.into(),
-        ),
-        (
-            crate::parts::effects::multitap::names::TAP1_ON.into(),
-            true.into(),
-        ),
-        (
-            crate::parts::effects::multitap::names::TAP2_ON.into(),
-            false.into(),
-        ),
-        (
-            crate::parts::effects::multitap::names::TAP3_ON.into(),
-            false.into(),
-        ),
-        (
-            crate::parts::effects::multitap::names::TAP4_ON.into(),
-            false.into(),
-        ),
+        (crate::parts::effects::multitap::names::TAP1_LEVEL.into(), 1.0.into()),
+        (crate::parts::effects::multitap::names::TAP1_ON.into(), true.into()),
+        (crate::parts::effects::multitap::names::TAP2_ON.into(), false.into()),
+        (crate::parts::effects::multitap::names::TAP3_ON.into(), false.into()),
+        (crate::parts::effects::multitap::names::TAP4_ON.into(), false.into()),
         (spec::FEEDBACK.into(), feedback.into()),
         (spec::MIX.into(), 1.0.into()),
     ]);
@@ -213,9 +178,7 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     while start < (1.0 * rate) as i64 {
         engine.render(start, &mut left, &mut right);
         if start >= echo_from && start < echo_to {
-            loudest_echo = left
-                .iter()
-                .fold(loudest_echo, |most, sample| most.max(sample.abs()));
+            loudest_echo = left.iter().fold(loudest_echo, |most, sample| most.max(sample.abs()));
         }
         start += chunk as i64;
     }
@@ -298,27 +261,15 @@ fn a_one_voice_instrument_slides_only_into_a_real_overlap() {
     };
     let (jitter, overlap) = (20, 1000);
     let first_voice = Some(1);
-    assert_ne!(
-        sounding_voice(jitter),
-        first_voice,
-        "struck afresh on a voice of its own"
-    );
-    assert_eq!(
-        sounding_voice(overlap),
-        first_voice,
-        "slid on the first note's voice"
-    );
+    assert_ne!(sounding_voice(jitter), first_voice, "struck afresh on a voice of its own");
+    assert_eq!(sounding_voice(overlap), first_voice, "slid on the first note's voice");
 }
 
 /// A one-voice instrument given a chord plays its lowest note, whichever order the chord's notes arrive in.
 #[test]
 fn a_one_voice_instrument_plays_a_chords_lowest_note() {
     let (low, middle, high) = (48.0, 52.0, 55.0);
-    for order in [
-        [high, low, middle],
-        [low, high, middle],
-        [middle, high, low],
-    ] {
+    for order in [[high, low, middle], [low, high, middle], [middle, high, low]] {
         let mut engine = Engine::new(RATE, None);
         engine.set_instrument(0, basic_with_voices(1));
         for pitch in order {
@@ -326,11 +277,7 @@ fn a_one_voice_instrument_plays_a_chords_lowest_note() {
         }
         let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
         engine.render(0, &mut left, &mut right);
-        let sounding: Vec<f64> = engine
-            .sounding()
-            .into_iter()
-            .map(|(_, pitch)| pitch)
-            .collect();
+        let sounding: Vec<f64> = engine.sounding().into_iter().map(|(_, pitch)| pitch).collect();
         assert_eq!(sounding, vec![low], "{order:?}");
     }
 }
@@ -357,10 +304,7 @@ fn a_one_voice_instrument_restruck_rises_from_where_it_was() {
         1,
         "one voice, not a cut one fading beside a new one"
     );
-    assert!(
-        engine.voices_in_order()[0].envelope_starts()[0] > 0.0,
-        "Env1 rose from where it was"
-    );
+    assert!(engine.voices_in_order()[0].envelope_starts()[0] > 0.0, "Env1 rose from where it was");
 }
 
 /// Several instruments shared among helper threads sound exactly as they do worked out on the audio thread alone,
@@ -377,11 +321,8 @@ fn instruments_shared_among_helpers_sound_the_same_as_on_one_thread() {
         for instrument in 0..instruments {
             engine.set_instrument(instrument, basic_with_voices(chord.len() as i64));
             for (place, step) in chord.iter().enumerate() {
-                let mut event = note(
-                    place as i64 * CHUNK as i64,
-                    NOTE_ON,
-                    LOW_C + instrument as f64 + step,
-                );
+                let mut event =
+                    note(place as i64 * CHUNK as i64, NOTE_ON, LOW_C + instrument as f64 + step);
                 event.instrument = instrument;
                 engine.schedule(event);
             }
@@ -396,15 +337,8 @@ fn instruments_shared_among_helpers_sound_the_same_as_on_one_thread() {
         heard
     };
     let alone = played(false);
-    assert!(
-        alone.iter().any(|sample| *sample != 0.0),
-        "the instruments sound"
-    );
-    assert_eq!(
-        played(true),
-        alone,
-        "shared among helpers, every sample the same"
-    );
+    assert!(alone.iter().any(|sample| *sample != 0.0), "the instruments sound");
+    assert_eq!(played(true), alone, "shared among helpers, every sample the same");
 }
 
 /// An instrument whose every voice is busy takes its oldest for a new note and restarts it in place, as an analog
@@ -425,21 +359,10 @@ fn a_busy_instrument_restarts_its_oldest_voice_in_place() {
     for chunk in 0..FORTY_CHUNKS {
         engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
     }
-    let pitches: Vec<f64> = engine
-        .voices_in_order()
-        .iter()
-        .map(|voice| voice.pitch)
-        .collect();
-    assert_eq!(
-        pitches,
-        vec![third, fourth],
-        "the oldest taken each time, no voice beside"
-    );
+    let pitches: Vec<f64> = engine.voices_in_order().iter().map(|voice| voice.pitch).collect();
+    assert_eq!(pitches, vec![third, fourth], "the oldest taken each time, no voice beside");
     assert!(
-        engine
-            .voices_in_order()
-            .iter()
-            .all(|voice| voice.envelope_starts()[0] > 0.0),
+        engine.voices_in_order().iter().all(|voice| voice.envelope_starts()[0] > 0.0),
         "each new note rose from where its voice was"
     );
 }
@@ -470,10 +393,7 @@ fn tremolo(second_note: Option<f64>) -> Vec<f32> {
     engine.schedule(note(0, NOTE_ON, LOW_C));
     if let Some(pitch) = second_note {
         let later = 1_000;
-        engine.schedule(Event {
-            velocity: 0.0,
-            ..note(later, NOTE_ON, pitch)
-        });
+        engine.schedule(Event { velocity: 0.0, ..note(later, NOTE_ON, pitch) });
     }
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let mut heard = Vec::new();
@@ -502,17 +422,10 @@ fn key_tracking_follows_a_glide() {
     let mut followed = Vec::new();
     for chunk in 0..FORTY_CHUNKS {
         engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-        followed.extend(
-            engine
-                .voices_in_order()
-                .iter()
-                .map(|voice| voice.gliding_pitch()),
-        );
+        followed.extend(engine.voices_in_order().iter().map(|voice| voice.gliding_pitch()));
     }
     assert!(followed.is_sorted(), "{followed:?}");
-    let between = followed
-        .iter()
-        .filter(|pitch| **pitch > low && **pitch < high);
+    let between = followed.iter().filter(|pitch| **pitch > low && **pitch < high);
     let fewest = 5;
     assert!(between.count() > fewest, "{followed:?}");
 }
@@ -549,10 +462,8 @@ fn a_cut_note_fades_alone() {
     let together = stopped_hits(&[low, low]);
     let as_one = stopped_hits(&[high]);
     let near = 1e-5;
-    let most = together
-        .iter()
-        .zip(&as_one)
-        .fold(0.0f32, |most, (two, one)| most.max((two - one).abs()));
+    let most =
+        together.iter().zip(&as_one).fold(0.0f32, |most, (two, one)| most.max((two - one).abs()));
     assert!(most < near, "{most}");
 }
 
@@ -573,10 +484,7 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
             let start = (chunk * CHUNK) as i64;
             for number in 0..instruments {
                 let pitch = MIDDLE_C + number as f64;
-                engine.schedule(Event {
-                    instrument: number,
-                    ..note(start, NOTE_ON, pitch)
-                });
+                engine.schedule(Event { instrument: number, ..note(start, NOTE_ON, pitch) });
                 engine.schedule(Event {
                     instrument: number,
                     ..note(start + released, NOTE_OFF, pitch)
@@ -590,11 +498,7 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
     assert_no_alloc::assert_no_alloc(|| {
         played(&mut engine, &mut left, &mut right, FORTY_CHUNKS);
     });
-    assert_eq!(
-        assert_no_alloc::violation_count(),
-        0,
-        "the callback's work allocated"
-    );
+    assert_eq!(assert_no_alloc::violation_count(), 0, "the callback's work allocated");
 }
 
 /// A spec of a type of part, each of its description's settings at its default as the backend reads it, a list's items
@@ -623,12 +527,9 @@ fn preset_value(preset: crate::parts::Preset, divisor: Option<f64>) -> Option<Va
                 .filter_map(|(key, item)| Some(((*key).into(), preset_value(*item, None)?)))
                 .collect(),
         ),
-        (Preset::List(items), _) => Value::Array(
-            items
-                .iter()
-                .filter_map(|item| preset_value(*item, None))
-                .collect(),
-        ),
+        (Preset::List(items), _) => {
+            Value::Array(items.iter().filter_map(|item| preset_value(*item, None)).collect())
+        }
         (Preset::Null, _) => return None,
     })
 }
@@ -639,10 +540,7 @@ fn one_voice_of(oscillators: &Value, glides: bool) -> Box<Patch> {
     let adsr = spec_of_defaults(&crate::parts::synth::envelopes::adsr::ADSR);
     let spec = Value::Map(vec![
         (spec::OSCILLATORS.into(), oscillators.clone()),
-        (
-            spec::ENVELOPES.into(),
-            Value::Array(vec![adsr.clone(), adsr.clone(), adsr]),
-        ),
+        (spec::ENVELOPES.into(), Value::Array(vec![adsr.clone(), adsr.clone(), adsr])),
         (spec::VOICES.into(), 1.into()),
     ]);
     let mut patch = Box::new(Patch::compiled(&spec, RATE));
@@ -733,14 +631,8 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
             alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let fresh = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
             let half = 0.5;
-            assert!(
-                carried > fresh.0 * half,
-                "{from_name} carried into {to_name}: {carried}"
-            );
-            assert!(
-                restruck.0 > fresh.0 * half,
-                "{from_name} to {to_name} restruck: {restruck:?}"
-            );
+            assert!(carried > fresh.0 * half, "{from_name} carried into {to_name}: {carried}");
+            assert!(restruck.0 > fresh.0 * half, "{from_name} to {to_name} restruck: {restruck:?}");
             assert!(
                 restruck.1.abs_diff(fresh.1) <= RISES_APART,
                 "{from_name} to {to_name} restruck at its pitch: {restruck:?} against {fresh:?}"
@@ -810,19 +702,14 @@ fn a_route_to_an_oscillators_level_moves_it_unrounded() {
             let mut energy = 0.0_f64;
             for chunk in 0..PLAYED_CHUNKS {
                 engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-                energy += left
-                    .iter()
-                    .map(|sample| f64::from(*sample) * f64::from(*sample))
-                    .sum::<f64>();
+                energy +=
+                    left.iter().map(|sample| f64::from(*sample) * f64::from(*sample)).sum::<f64>();
             }
             energy
         };
         let (none, lowered, lowered_further) = (0.0, -0.30, -0.31);
         let (full, less, lesser) = (loudness(none), loudness(lowered), loudness(lowered_further));
         assert!(less < full, "{destination}: {less} against {full}");
-        assert!(
-            lesser < less,
-            "{destination} moved by a hundredth: {lesser} against {less}"
-        );
+        assert!(lesser < less, "{destination} moved by a hundredth: {lesser} against {less}");
     }
 }

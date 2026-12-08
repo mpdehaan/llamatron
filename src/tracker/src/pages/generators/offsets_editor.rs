@@ -35,8 +35,7 @@ const NO_OFFSET: i64 = 0;
 
 impl OffsetsEditor {
     fn store(&self, app: &mut App, offsets: Option<Vec<Option<i64>>>) {
-        self.generator_ref
-            .change(app, |settings| settings.set_offsets(offsets));
+        self.generator_ref.change(app, |settings| settings.set_offsets(offsets));
     }
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
@@ -58,20 +57,13 @@ fn value_text(value: Option<i64>, levels: i64, cursor: bool) -> String {
                 ""
             };
             named(
-                if value > 0 {
-                    marks::MSG_POSITIVE_VALUE
-                } else {
-                    marks::MSG_OTHER_VALUE
-                },
+                if value > 0 { marks::MSG_POSITIVE_VALUE } else { marks::MSG_OTHER_VALUE },
                 &[(fill::VALUE, value.into()), (fill::MARK, mark.into())],
             )
         }
     };
     if cursor {
-        named(
-            marks::MSG_CURSOR_VALUE_MARKS,
-            &[(fill::TEXT, text.as_str().into())],
-        )
+        named(marks::MSG_CURSOR_VALUE_MARKS, &[(fill::TEXT, text.as_str().into())])
     } else {
         text
     }
@@ -170,12 +162,7 @@ impl OneRow for OffsetsEditor {
         heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
-        let RowWindow {
-            first,
-            last,
-            height,
-            step,
-        } = window;
+        let RowWindow { first, last, height, step } = window;
         let offsets = self.offsets(app);
         let levels =
             (height.saturating_sub(LINES_AROUND_GAUGE) / 2).clamp(1, MAX_GAUGE_LEVELS) as i64;
@@ -193,16 +180,11 @@ impl OneRow for OffsetsEditor {
         let mut lines = vec![
             heading(messages::MSG_OFFSETS_NOTE.to_string(), HeadingStyle::Dim),
             GridLine::Drawn(Text::default()),
-            GridLine::Rule {
-                edge: Edge::Top,
-                count,
-            },
+            GridLine::Rule { edge: Edge::Top, count },
         ];
         lines.push(GridLine::Row {
             label: labels::MSG_STEP_ROW_LABEL.to_string(),
-            cells: (first..last)
-                .map(|place| (place, step_text(place)))
-                .collect(),
+            cells: (first..last).map(|place| (place, step_text(place))).collect(),
             selected: Some(step),
             bold: true,
         });
@@ -216,10 +198,7 @@ impl OneRow for OffsetsEditor {
                 bold: false,
             });
         }
-        lines.push(GridLine::Rule {
-            edge: Edge::Between,
-            count,
-        });
+        lines.push(GridLine::Rule { edge: Edge::Between, count });
         for level in (-levels..=-1).rev() {
             lines.push(GridLine::Row {
                 label: String::new(),
@@ -238,10 +217,7 @@ impl OneRow for OffsetsEditor {
             selected: Some(step),
             bold: false,
         });
-        lines.push(GridLine::Rule {
-            edge: Edge::Bottom,
-            count,
-        });
+        lines.push(GridLine::Rule { edge: Edge::Bottom, count });
         lines
     }
 
@@ -269,11 +245,7 @@ impl OffsetsEditor {
     }
 
     fn switch_silent(&mut self, app: &mut App, step: usize) {
-        let value = if self.on_a_playing_step(app, step) {
-            None
-        } else {
-            Some(NO_OFFSET)
-        };
+        let value = if self.on_a_playing_step(app, step) { None } else { Some(NO_OFFSET) };
         self.set_value(app, step, value);
     }
 }

@@ -49,12 +49,8 @@ const RESTING_SECONDS: f64 = 60.0;
 const TIRED_SLOWER: f64 = 1.0;
 /// The cells the Response passes through, from fast to lazy, each its place along the gauge, its rise and its fall in
 /// seconds: the fast, classic, slow and lazy cells of the vactrol's datasheets.
-const RESPONSE_CELLS: [(f64, f64, f64); 4] = [
-    (0.0, 0.0025, 0.035),
-    (0.33, 0.005, 0.08),
-    (SLOW_RESPONSE, 0.012, 0.25),
-    (1.0, 0.02, 0.6),
-];
+const RESPONSE_CELLS: [(f64, f64, f64); 4] =
+    [(0.0, 0.0025, 0.035), (0.33, 0.005, 0.08), (SLOW_RESPONSE, 0.012, 0.25), (1.0, 0.02, 0.6)];
 /// The Response of a slow cell, the vactrol's default: two thirds of the way from fast to lazy.
 pub const SLOW_RESPONSE: f64 = 0.67;
 
@@ -138,11 +134,8 @@ impl Cell {
             Lit::WhileHeld => (true, settings.flash),
             Lit::ByFlash => (false, settings.flash),
         };
-        let full = if gated {
-            1.0
-        } else {
-            1.0 - (-width / (rise * light.powf(-RISE_POWER))).exp()
-        };
+        let full =
+            if gated { 1.0 } else { 1.0 - (-width / (rise * light.powf(-RISE_POWER))).exp() };
         Cell {
             rise,
             fall,
@@ -170,13 +163,9 @@ impl Cell {
         if let Some((mut last, began)) = memory.last_note {
             let age = (seconds - began).max(0.0);
             // A gated note was held until its release, or until now if it is still held.
-            let held = memory
-                .released_at
-                .map_or(age, |released| (released - began).clamp(0.0, age));
-            let note = NoteTime {
-                age,
-                released: self.gated.then_some(held),
-            };
+            let held =
+                memory.released_at.map_or(age, |released| (released - began).clamp(0.0, age));
+            let note = NoteTime { age, released: self.gated.then_some(held) };
             memory.left = self.level(&mut last, note) * self.full;
             memory.left_at = seconds;
             // The last note lit the cell while held, or for its strike, and on through its fall.
@@ -213,11 +202,7 @@ impl Cell {
     /// The cell's light at a time into its note, as a share of full; marks the state done once it has fallen silent.
     #[inline]
     pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
-        let lit = if self.gated {
-            note.released.unwrap_or(f64::INFINITY)
-        } else {
-            self.width
-        };
+        let lit = if self.gated { note.released.unwrap_or(f64::INFINITY) } else { self.width };
         let rising = |age: f64| {
             state.drive + (state.start_level - state.drive) * (-age.min(lit) / state.rise).exp()
         };

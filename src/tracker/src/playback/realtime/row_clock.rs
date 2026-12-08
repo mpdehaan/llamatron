@@ -56,11 +56,7 @@ impl RowClock {
         if self.starts.len() == 1 {
             return time * self.wholes[0];
         }
-        let place = self
-            .starts
-            .iter()
-            .rposition(|start| *start <= time)
-            .unwrap_or(0);
+        let place = self.starts.iter().rposition(|start| *start <= time).unwrap_or(0);
         self.seconds[place] + (time - self.starts[place]) * self.wholes[place]
     }
 
@@ -74,21 +70,13 @@ impl RowClock {
         if self.starts.len() == 1 {
             return seconds / self.wholes[0];
         }
-        let place = self
-            .seconds
-            .iter()
-            .rposition(|start| *start <= seconds)
-            .unwrap_or(0);
+        let place = self.seconds.iter().rposition(|start| *start <= seconds).unwrap_or(0);
         self.starts[place] + (seconds - self.seconds[place]) / self.wholes[place]
     }
 
     /// How long a whole note lasts at a moment of the row, in seconds.
     pub fn seconds_per_whole_at(&self, seconds: f64) -> f64 {
-        let place = self
-            .seconds
-            .iter()
-            .rposition(|start| *start <= seconds)
-            .unwrap_or(0);
+        let place = self.seconds.iter().rposition(|start| *start <= seconds).unwrap_or(0);
         self.wholes[place]
     }
 }

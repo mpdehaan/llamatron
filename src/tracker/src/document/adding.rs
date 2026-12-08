@@ -27,9 +27,7 @@ const FIRST_NUMBER: i64 = 1;
 
 /// A new generator of a section's kind, at its defaults, a new Arp playing up; None for a section of no generator kind.
 fn new_generator(section: &str) -> Option<GeneratorSettings> {
-    let entry = GENERATOR_REGISTRY
-        .iter()
-        .find(|entry| entry.section == section)?;
+    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section)?;
     let mut settings = GeneratorSettings::of_kind(entry.name)?;
     if section == generator_names::ARPS {
         settings.set_order(Some(ArpOrder::Up)).ok()?;
@@ -63,9 +61,7 @@ impl Document {
     pub fn add_items(&mut self, section: &str, items: Vec<(String, Item)>) -> Result<(), String> {
         let mut changed = self.setlist().clone();
         for (name, item) in items {
-            changed
-                .add_item(section, &name, item)
-                .map_err(Refusal::into_message)?;
+            changed.add_item(section, &name, item).map_err(Refusal::into_message)?;
         }
         self.change_set(|setlist| *setlist = changed);
         Ok(())
@@ -77,18 +73,11 @@ impl Document {
         let scale = self.names_of(Section::SCALES).first().cloned();
         let instrument = Instrument::from_data(&new_instrument(TrackKind::Normal))
             .map_err(|problem| problem.message)?;
-        let scene = named(
-            names::MSG_NEW_SCENE_NAME,
-            &[(fill::NUMBER, FIRST_NUMBER.into())],
-        );
+        let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
         let mut song = Song::blank(DEFAULT_TEMPO, &scene);
         song.set_scale(scale).map_err(Refusal::into_message)?;
         let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
-        let track = NewTrack {
-            name: &main,
-            place: None,
-            kind: TrackKind::Normal,
-        };
+        let track = NewTrack { name: &main, place: None, kind: TrackKind::Normal };
         song.add_track(&track, instrument);
         self.add_item(Section::SONGS, name, Item::Song(Box::new(song)))?;
         self.select_song(name);
@@ -118,9 +107,6 @@ impl Document {
 fn numbered_name(word: &str) -> String {
     named(
         names::MSG_JOINED_NUMBERED_NAME,
-        &[
-            (fill::BASE, word.into()),
-            (fill::NUMBER, FIRST_NUMBER.into()),
-        ],
+        &[(fill::BASE, word.into()), (fill::NUMBER, FIRST_NUMBER.into())],
     )
 }

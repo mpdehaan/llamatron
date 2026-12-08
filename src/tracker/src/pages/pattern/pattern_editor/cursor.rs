@@ -40,13 +40,8 @@ impl RollCursor {
     fn scroll_top_pitch(&mut self, roll: &Roll<'_>, span: &PitchSpan<'_>) {
         let PitchSpan { rows, pitch, room } = *span;
         let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
-        let top_pitch = self
-            .top_pitch
-            .unwrap_or_else(|| rows[cursor.saturating_sub(room / 2)]);
-        let top = rows
-            .iter()
-            .position(|row| *row <= top_pitch)
-            .unwrap_or(cursor);
+        let top_pitch = self.top_pitch.unwrap_or_else(|| rows[cursor.saturating_sub(room / 2)]);
+        let top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(cursor);
         let window = VariableSizeList {
             item_count: rows.len(),
             visible_size: room,
@@ -138,11 +133,7 @@ impl PatternEditor {
     fn scroll_rows_to_cursor(&mut self, app: &App, room: usize) {
         let mut rows = self.rows(app);
         let screen_height = app.screen.height;
-        rows.fit_gauge(
-            screen_height,
-            header_lines(self, screen_height),
-            LEGEND_LINES,
-        );
+        rows.fit_gauge(screen_height, header_lines(self, screen_height), LEGEND_LINES);
         self.rows.gauge_rows = rows.gauge_rows;
         let (place, _) = self.row_cursor(&rows);
         self.rows.row = place;
@@ -154,11 +145,8 @@ impl PatternEditor {
         let rows = roll.rows();
         let pitch = self.cursor_pitch(roll, &rows);
         self.roll.pitch = Some(pitch);
-        let span = PitchSpan {
-            rows: &rows,
-            pitch,
-            room: room.saturating_sub(LINES_AROUND_ROWS).max(1),
-        };
+        let span =
+            PitchSpan { rows: &rows, pitch, room: room.saturating_sub(LINES_AROUND_ROWS).max(1) };
         self.roll.scroll_top_pitch(roll, &span);
     }
 

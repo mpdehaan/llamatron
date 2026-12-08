@@ -150,11 +150,7 @@ pub fn sha512(message: &[u8]) -> [u8; DIGEST_BYTES] {
 /// One block's compression of the state, by the standard's eighty rounds.
 fn compress(state: &mut [u64; WORDS], block: &[u8]) {
     let mut schedule = [0u64; ROUNDS];
-    for (word, bytes) in schedule
-        .iter_mut()
-        .zip(block.chunks(WORD_BYTES))
-        .take(BLOCK_WORDS)
-    {
+    for (word, bytes) in schedule.iter_mut().zip(block.chunks(WORD_BYTES)).take(BLOCK_WORDS) {
         let mut read = [0u8; WORD_BYTES];
         read.copy_from_slice(bytes);
         *word = u64::from_be_bytes(read);
@@ -180,16 +176,8 @@ fn compress(state: &mut [u64; WORDS], block: &[u8]) {
         let big_a = big_sigma(a, BIG_SIGMA_0);
         let majority = (a & b) ^ (a & c) ^ (b & c);
         let second = big_a.wrapping_add(majority);
-        (h, g, f, e, d, c, b, a) = (
-            g,
-            f,
-            e,
-            d.wrapping_add(first),
-            c,
-            b,
-            a,
-            first.wrapping_add(second),
-        );
+        (h, g, f, e, d, c, b, a) =
+            (g, f, e, d.wrapping_add(first), c, b, a, first.wrapping_add(second));
     }
     for (word, added) in state.iter_mut().zip([a, b, c, d, e, f, g, h]) {
         *word = word.wrapping_add(added);

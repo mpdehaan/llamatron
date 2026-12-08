@@ -30,11 +30,7 @@ impl Control for SectionHeading {
     }
 
     fn value_keys(&self, row: &Field, at: &KeyContext) -> Vec<KeyItem> {
-        let binding = if at.open {
-            &TreeKeys::CLOSE
-        } else {
-            &TreeKeys::OPEN
-        };
+        let binding = if at.open { &TreeKeys::CLOSE } else { &TreeKeys::OPEN };
         let mut keys = vec![KeyItem::of(&TreeKeys::CLASS, binding)];
         keys.extend(clear_key(row, at));
         keys

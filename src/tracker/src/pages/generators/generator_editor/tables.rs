@@ -64,10 +64,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
                 file_format::RampPart::END,
                 shape_end_field(shape, file_format::RampPart::END, end.as_ref()),
             ),
-            (
-                file_format::RampPart::OVER,
-                self.shape_over_field(shape, over),
-            ),
+            (file_format::RampPart::OVER, self.shape_over_field(shape, over)),
             (file_format::ShapePart::THEN, shape_then_field(shape, then)),
         ];
         let mut fields = vec![heading];
@@ -126,10 +123,7 @@ fn shape_label(shape: &str, part: &str) -> String {
 }
 
 fn shape_percent_text(percent: i64) -> String {
-    named(
-        marks::MSG_SHAPE_PERCENT_SHOWN,
-        &[(fill::PERCENT, percent.into())],
-    )
+    named(marks::MSG_SHAPE_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
 }
 
 fn shape_percents(shape: &str) -> (i64, i64) {

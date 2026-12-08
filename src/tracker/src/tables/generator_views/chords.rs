@@ -23,18 +23,14 @@ pub static CHORDS: GeneratorView = GeneratorView {
                     setting: GeneratorField::ChordsEvery,
                     first: Some(chords::MSG_N_1_BAR_CHOICE),
                 }),
-                SettingView::Progression(ProgressionView {
-                    label: chords::MSG_LABEL,
-                }),
+                SettingView::Progression(ProgressionView { label: chords::MSG_LABEL }),
             ],
             modes: &[Plain::Text(generator_names::PROGRESSION)],
             under: false,
         },
         ColumnView {
             heading: Some(chords::MSG_FOLLOW_HEADING),
-            settings: &[SettingView::Track(TrackView {
-                setting: GeneratorField::ChordsFrom,
-            })],
+            settings: &[SettingView::Track(TrackView { setting: GeneratorField::ChordsFrom })],
             modes: &[Plain::Text(generator_names::FOLLOW_PROGRESSION)],
             under: false,
         },

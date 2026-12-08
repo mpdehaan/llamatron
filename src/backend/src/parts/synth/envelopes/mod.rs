@@ -66,14 +66,8 @@ const SID_PERIODS: [f64; 16] = [
 ];
 const SID_TOP: f64 = 255.0;
 const SID_SUSTAIN_STEP: f64 = 17.0;
-const SID_DIVISIONS: [(f64, f64); 6] = [
-    (93.0, 1.0),
-    (54.0, 2.0),
-    (26.0, 4.0),
-    (14.0, 8.0),
-    (6.0, 16.0),
-    (0.0, 30.0),
-];
+const SID_DIVISIONS: [(f64, f64); 6] =
+    [(93.0, 1.0), (54.0, 2.0), (26.0, 4.0), (14.0, 8.0), (6.0, 16.0), (0.0, 30.0)];
 
 /// What a note tells its envelope: its age and, once it has ended, its age then, in seconds.
 #[derive(Clone, Copy)]
@@ -159,10 +153,7 @@ impl EnvelopeMemory {
     /// A note that began at a time was released at another: kept when it is the last note, so that a gated vactrol
     /// knows how long its light was held.
     pub fn note_released(&mut self, began: f64, released: f64) {
-        if self
-            .last_note
-            .is_some_and(|(_, last_began)| last_began == began)
-        {
+        if self.last_note.is_some_and(|(_, last_began)| last_began == began) {
             self.released_at = Some(released);
         }
     }
@@ -209,8 +200,7 @@ impl Registered for Entry {
     }
 
     fn shown_name(&self) -> &'static str {
-        self.part
-            .map_or(texts::MSG_OFF_NAME, |part| part.shown_name)
+        self.part.map_or(texts::MSG_OFF_NAME, |part| part.shown_name)
     }
 }
 
@@ -246,11 +236,7 @@ pub static REGISTRY: &[Entry] = &[
         part: Some(&chip_steps::CHIP_STEPS),
         build: |spec, _resonance| chip_steps::compiled(spec),
     },
-    Entry {
-        name: OFF,
-        part: None,
-        build: |_spec, _resonance| EnvelopePart::Off,
-    },
+    Entry { name: OFF, part: None, build: |_spec, _resonance| EnvelopePart::Off },
     Entry {
         name: sid_adsr::SID_ADSR.name,
         part: Some(&sid_adsr::SID_ADSR),
@@ -279,11 +265,7 @@ fn spec_number(spec: &Value, key: &str) -> Option<f64> {
     spec.as_map()?
         .iter()
         .find(|(name, _)| name.as_str() == Some(key))
-        .and_then(|(_, value)| {
-            value
-                .as_f64()
-                .or_else(|| value.as_i64().map(|whole| whole as f64))
-        })
+        .and_then(|(_, value)| value.as_f64().or_else(|| value.as_i64().map(|whole| whole as f64)))
 }
 
 impl EnvelopePart {
@@ -309,12 +291,7 @@ impl EnvelopePart {
         match self {
             EnvelopePart::Photocell(cell) => (cell.start(memory, velocity, seconds), 0.0, None),
             EnvelopePart::AcidGate {
-                accent,
-                threshold,
-                sweep,
-                accent_decay,
-                resonance,
-                ..
+                accent, threshold, sweep, accent_decay, resonance, ..
             } => {
                 let accented = (velocity * MAX_VELOCITY).round() >= *threshold;
                 memory.charge *= (-(seconds - memory.charged_at) / CHARGE_SECONDS).exp();
@@ -324,11 +301,7 @@ impl EnvelopePart {
                     return (state, 0.0, None);
                 }
                 memory.charge = (memory.charge + CHARGE_STEP * sweep * resonance).min(1.0);
-                (
-                    state,
-                    ACCENT_DEEPER * accent + memory.charge * ENV_MOD_SHARE,
-                    Some(*accent_decay),
-                )
+                (state, ACCENT_DEEPER * accent + memory.charge * ENV_MOD_SHARE, Some(*accent_decay))
             }
             _ => (state, 0.0, None),
         }
@@ -350,25 +323,12 @@ impl EnvelopePart {
                 sid_adsr::sid_level(held, *release_step, state, note)
             }
             EnvelopePart::Photocell(cell) => cell.level(state, note),
-            EnvelopePart::AcidGate {
-                accent,
-                accent_decay,
-                amp_decay,
-                soft_attack,
-                ..
-            } => acid_gate::acid_level(
-                state,
-                note,
-                *accent,
-                *accent_decay,
-                *amp_decay,
-                *soft_attack,
-            ),
-            EnvelopePart::ChipSteps {
-                start_level,
-                pace,
-                up,
-            } => chip_steps::chip_level(state, note, *start_level, *pace, *up),
+            EnvelopePart::AcidGate { accent, accent_decay, amp_decay, soft_attack, .. } => {
+                acid_gate::acid_level(state, note, *accent, *accent_decay, *amp_decay, *soft_attack)
+            }
+            EnvelopePart::ChipSteps { start_level, pace, up } => {
+                chip_steps::chip_level(state, note, *start_level, *pace, *up)
+            }
             EnvelopePart::ChipFall(fall) => fall.level(state, note),
             EnvelopePart::Off => 0.0,
         }

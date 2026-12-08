@@ -50,11 +50,7 @@ impl MultimodeState {
         let fast = rate * (1usize << HALFBANDS) as f64;
         self.circuit.gain = prewarped(tuned.held(rate) / fast);
         self.circuit.damping = 1.0 / (LOWEST_Q + Q_SPAN * tuned.resonance);
-        let MultimodeState {
-            halfbands,
-            drive,
-            circuit,
-        } = self;
+        let MultimodeState { halfbands, drive, circuit } = self;
         halfbands.run(HALFBANDS, sample.input, &mut |input| {
             circuit.step(settings.mode, drive.process(input, settings.push))
         })

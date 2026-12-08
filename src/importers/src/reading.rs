@@ -142,9 +142,8 @@ impl Bytes<'_> {
 }
 
 fn key_name(sharps: i8, minor: u8) -> String {
-    let majors = [
-        "Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#",
-    ];
+    let majors =
+        ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
     let minors = [
         "Abm", "Ebm", "Bbm", "Fm", "Cm", "Gm", "Dm", "Am", "Em", "Bm", "F#m", "C#m", "G#m", "D#m",
         "A#m",
@@ -249,17 +248,8 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
 /// nothing there.
 fn from_the_start<T: Clone + PartialEq>(mut changes: Vec<Change<T>>, default: T) -> Vec<Change<T>> {
     changes.sort_by_key(|change| change.time);
-    if changes
-        .first()
-        .is_none_or(|change| change.time != Rational::ZERO)
-    {
-        changes.insert(
-            0,
-            Change {
-                time: Rational::ZERO,
-                value: default,
-            },
-        );
+    if changes.first().is_none_or(|change| change.time != Rational::ZERO) {
+        changes.insert(0, Change { time: Rational::ZERO, value: default });
     }
     let mut kept: Vec<Change<T>> = Vec::new();
     for change in changes {
@@ -283,12 +273,7 @@ fn end_held_notes(
         for (start, velocity) in starts {
             unended += 1;
             if end > *start {
-                let note = PartNote {
-                    start: *start,
-                    end,
-                    pitch: *pitch,
-                    velocity: *velocity,
-                };
+                let note = PartNote { start: *start, end, pitch: *pitch, velocity: *velocity };
                 push_onto(notes_by_channel, *channel, note);
             }
         }
@@ -308,17 +293,9 @@ fn parts_of_track(
     let mut parts = Vec::new();
     for (channel, mut notes) in notes_by_channel {
         notes.sort();
-        let controls = lookup(controls_by_channel, &channel)
-            .cloned()
-            .unwrap_or_default();
+        let controls = lookup(controls_by_channel, &channel).cloned().unwrap_or_default();
         let program = lookup(programs, &channel).copied();
-        parts.push(MidiPart {
-            name: name.to_string(),
-            channel,
-            notes,
-            controls,
-            program,
-        });
+        parts.push(MidiPart { name: name.to_string(), channel, notes, controls, program });
     }
     parts
 }
@@ -347,11 +324,7 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         left_out: 0,
         controls_without_notes: 0,
     };
-    let mut reading = FileReading {
-        contents,
-        programs: Vec::new(),
-        next_number: 1,
-    };
+    let mut reading = FileReading { contents, programs: Vec::new(), next_number: 1 };
     while bytes.place + midi::CHUNK_ID_BYTES + midi::CHUNK_LENGTH_BYTES <= data.len() {
         let name = bytes.take(midi::CHUNK_ID_BYTES)?.to_vec();
         let size = bytes.chunk_length()?;
@@ -361,19 +334,13 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         }
         read_track(&chunk, &whole_notes, &mut reading)?;
     }
-    let FileReading {
-        mut contents,
-        programs: programs_in_file,
-        ..
-    } = reading;
+    let FileReading { mut contents, programs: programs_in_file, .. } = reading;
     for part in &mut contents.parts {
         if part.program.is_none() {
             part.program = lookup(&programs_in_file, &part.channel).copied();
         }
     }
-    contents
-        .keys
-        .sort_by_key(|change: &Change<String>| change.time);
+    contents.keys.sort_by_key(|change: &Change<String>| change.time);
     contents.tempos = from_the_start(contents.tempos, midi::DEFAULT_TEMPO);
     contents.time_signatures = from_the_start(contents.time_signatures, (COMMON_TIME, COMMON_TIME));
     Ok(contents)
@@ -395,11 +362,7 @@ fn read_track(
     whole_notes: &dyn Fn(u64) -> Rational,
     reading: &mut FileReading,
 ) -> Result<(), NotMidi> {
-    let FileReading {
-        contents,
-        programs: programs_in_file,
-        next_number: numbered,
-    } = reading;
+    let FileReading { contents, programs: programs_in_file, next_number: numbered } = reading;
     let mut tick = 0u64;
     let mut track_name: Option<String> = None;
     let mut held: Vec<Held> = Vec::new();
@@ -411,16 +374,13 @@ fn read_track(
         let time = whole_notes(tick);
         match message {
             Message::TrackName(text) if track_name.is_none() => {
-                track_name = Some(
-                    text.trim_matches(|character| " \t:".contains(character))
-                        .to_string(),
-                );
+                track_name =
+                    Some(text.trim_matches(|character| " \t:".contains(character)).to_string());
             }
             Message::Tempo(tempo) => contents.tempos.push(Change { time, value: tempo }),
-            Message::TimeSignature(beats, unit) => contents.time_signatures.push(Change {
-                time,
-                value: (beats, unit),
-            }),
+            Message::TimeSignature(beats, unit) => {
+                contents.time_signatures.push(Change { time, value: (beats, unit) });
+            }
             Message::Key(key) => contents.keys.push(Change { time, value: key }),
             Message::LeftOut => contents.left_out += 1,
             Message::Program(channel, program) => {
@@ -428,11 +388,7 @@ fn read_track(
                 put_first(programs_in_file, channel, program);
             }
             Message::Control(channel, number, value) => {
-                let control = HeardControl {
-                    time,
-                    number,
-                    value,
-                };
+                let control = HeardControl { time, number, value };
                 push_onto(&mut controls_by_channel, channel, control);
             }
             Message::NoteOn(channel, note, velocity) if velocity > 0 => {
@@ -447,12 +403,7 @@ fn read_track(
                 };
                 let (start, velocity) = starts.remove(0);
                 if time > start {
-                    let note = PartNote {
-                        start,
-                        end: time,
-                        pitch: note,
-                        velocity,
-                    };
+                    let note = PartNote { start, end: time, pitch: note, velocity };
                     push_onto(&mut notes_by_channel, channel, note);
                 }
             }
@@ -468,21 +419,11 @@ fn read_track(
     if notes_by_channel.is_empty() {
         return Ok(());
     }
-    let name = track_name
-        .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| {
-            named(
-                importing::MSG_IMPORTED_TRACK_NAME,
-                &[(fill::NUMBER, (numbered).to_string().into())],
-            )
-        });
+    let name = track_name.filter(|name| !name.is_empty()).unwrap_or_else(|| {
+        named(importing::MSG_IMPORTED_TRACK_NAME, &[(fill::NUMBER, (numbered).to_string().into())])
+    });
     *numbered += 1;
-    contents.parts.extend(parts_of_track(
-        &name,
-        notes_by_channel,
-        &controls_by_channel,
-        &programs,
-    ));
+    contents.parts.extend(parts_of_track(&name, notes_by_channel, &controls_by_channel, &programs));
     Ok(())
 }
 

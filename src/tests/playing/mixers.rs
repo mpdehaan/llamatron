@@ -47,31 +47,18 @@ fn a_songs_mixers_reach_the_engine_as_its_file_holds_them() {
     let setlist = read_set(MIXERS_SET);
     let song = setlist.song(spec::SONG).expect("the song");
     let mixers = mixers_spec(song, &FluidChannels::default());
-    let submixers = mixers
-        .get(spec::MIXERS)
-        .and_then(Data::as_list)
-        .expect("the submixers");
+    let submixers = mixers.get(spec::MIXERS).and_then(Data::as_list).expect("the submixers");
     assert_eq!(submixers.len(), SUBMIXERS);
     let (whole, second_volume, master_volume) = (1.0, 0.6, 0.8);
     assert_eq!(number(submixers[0].get(spec::VOLUME)), whole);
     let second = &submixers[1];
     assert_eq!(number(second.get(spec::VOLUME)), second_volume);
     let character = second.get(spec::CHARACTER).expect("a Character");
-    assert_eq!(
-        character.get(spec::TYPE).and_then(Data::as_str),
-        Some(spec::TRANSISTOR)
-    );
-    let effects = second
-        .get(spec::EFFECTS)
-        .and_then(Data::as_list)
-        .expect("its effects");
+    assert_eq!(character.get(spec::TYPE).and_then(Data::as_str), Some(spec::TRANSISTOR));
+    let effects = second.get(spec::EFFECTS).and_then(Data::as_list).expect("its effects");
     assert_eq!(effects.len(), 1);
     let last = &submixers[SUBMIXERS - 1];
-    assert_eq!(
-        number(last.get(spec::VOLUME)),
-        whole,
-        "a mixer left out is plain"
-    );
+    assert_eq!(number(last.get(spec::VOLUME)), whole, "a mixer left out is plain");
     let master = mixers.get(spec::MASTER).expect("the master");
     assert_eq!(number(master.get(spec::VOLUME)), master_volume);
 }
@@ -81,10 +68,7 @@ fn each_fluidsynth_channel_plays_into_the_submixer_its_tracks_instrument_chose()
     let document = Document::new(read_set(FLUIDSYNTH_SET), None);
     let routes = routes(&document);
     let channel_of = |track: &str| {
-        let (_, route) = routes
-            .iter()
-            .find(|(name, _)| name == track)
-            .expect("the track's route");
+        let (_, route) = routes.iter().find(|(name, _)| name == track).expect("the track's route");
         usize::try_from(route.channel).expect("a channel")
     };
     let song = document.song();

@@ -34,10 +34,7 @@ fn subgenre(genre: &str, name: &str) -> &'static Subgenre {
 
 /// Whether a part's riding hand plays the floor tom, or the section holds no fill of its own to test.
 fn rides_the_floor_tom_or_ends(part: Part) -> bool {
-    matches!(
-        part,
-        Part::PreChorus | Part::Intro | Part::Bridge | Part::Ending
-    )
+    matches!(part, Part::PreChorus | Part::Intro | Part::Bridge | Part::Ending)
 }
 
 #[test]
@@ -60,18 +57,14 @@ fn discos_kick_strikes_every_beat_through_its_fills() {
         let song = MadeSong::of(subgenre(FUNK_GENRE, DISCO), seed);
         let scenes = song.scenes();
         for (place, section) in song.chart.sections.iter().enumerate() {
-            let stops = song
-                .chart
-                .sections
-                .get(place + 1)
-                .is_some_and(|next| next.part == Part::Chorus)
-                && matches!(section.part, Part::Bridge | Part::Solo);
+            let stops =
+                song.chart.sections.get(place + 1).is_some_and(|next| next.part == Part::Chorus)
+                    && matches!(section.part, Part::Bridge | Part::Solo);
             if rides_the_floor_tom_or_ends(section.part) || stops {
                 continue;
             }
-            let kick = song
-                .pattern_in(&scenes[place], MSG_WIZARD_KICK_TRACK)
-                .expect("disco's kick plays");
+            let kick =
+                song.pattern_in(&scenes[place], MSG_WIZARD_KICK_TRACK).expect("disco's kick plays");
             let every_beat = beats_of(steps_in_a_bar(&kick));
             assert_eq!(
                 struck_in_last_bar(&kick, section),
@@ -100,10 +93,7 @@ fn the_sixties_tambourine_plays_on_through_a_fill() {
             let steps = steps_in_a_bar(&tambourine);
             let beat_four = BEAT_FOUR * steps / EIGHTHS_IN_A_BAR;
             let last_bar = struck_in_last_bar(&tambourine, section);
-            assert!(
-                last_bar.contains(&beat_four),
-                "seed {seed}, scene {place}: {last_bar:?}"
-            );
+            assert!(last_bar.contains(&beat_four), "seed {seed}, scene {place}: {last_bar:?}");
             heard += 1;
         }
     }
@@ -140,9 +130,7 @@ fn a_twelve_bar_chorus_turns_around_into_the_next_on_its_last_beat() {
         let song = MadeSong::of(subgenre(BLUES, SHUFFLE), seed);
         let scenes = song.scenes();
         let sections = &song.chart.sections;
-        let last_chorus = sections
-            .iter()
-            .rposition(|section| section.part == Part::Chorus);
+        let last_chorus = sections.iter().rposition(|section| section.part == Part::Chorus);
         for place in 0..sections.len().saturating_sub(1) {
             let into_another = sections[place].part == Part::Chorus
                 && sections[place + 1].part == Part::Chorus
@@ -159,15 +147,11 @@ fn a_twelve_bar_chorus_turns_around_into_the_next_on_its_last_beat() {
                 vec![steps - 1],
                 "seed {seed}, scene {place}"
             );
-            let snare = song
-                .pattern_in(&scenes[place], MSG_WIZARD_SNARE_TRACK)
-                .expect("the snare plays");
+            let snare =
+                song.pattern_in(&scenes[place], MSG_WIZARD_SNARE_TRACK).expect("the snare plays");
             let last_beat = steps - steps / BEATS_IN_A_BAR;
             let struck = struck_in_last_bar(&snare, &sections[place]);
-            assert!(
-                struck.contains(&last_beat),
-                "seed {seed}, scene {place}: {struck:?}"
-            );
+            assert!(struck.contains(&last_beat), "seed {seed}, scene {place}: {struck:?}");
             turned += 1;
         }
     }
@@ -203,8 +187,5 @@ fn a_ballad_leads_into_some_choruses_with_a_beat_of_silence() {
             })
             .count();
     }
-    assert!(
-        silences > 0,
-        "some rock ballad leads into a chorus with a beat of silence"
-    );
+    assert!(silences > 0, "some rock ballad leads into a chorus with a beat of silence");
 }

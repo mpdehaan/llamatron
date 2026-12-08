@@ -27,36 +27,18 @@ impl Part {
             other => other.clone(),
         };
         let heard = sound.length().unwrap_or(place);
-        Part {
-            start,
-            place,
-            heard,
-            sound,
-            strikes: 1,
-        }
+        Part { start, place, heard, sound, strikes: 1 }
     }
 
     /// A note or chord struck at a time, heard for its own length, in a place that lasts until the next part starts.
     pub fn struck(start: Rational, place: Rational, sound: Sound) -> Part {
         let heard = sound.length().unwrap_or(place);
-        Part {
-            start,
-            place,
-            heard,
-            sound,
-            strikes: 1,
-        }
+        Part { start, place, heard, sound, strikes: 1 }
     }
 
     /// A rest that fills a place.
     pub fn rest(start: Rational, place: Rational) -> Part {
-        Part {
-            start,
-            place,
-            heard: place,
-            sound: Sound::Rest(place),
-            strikes: 1,
-        }
+        Part { start, place, heard: place, sound: Sound::Rest(place), strikes: 1 }
     }
 
     /// Whether the sound is a note or a chord, which a generator reshapes; a rest and a phrase are left as they are.
@@ -70,11 +52,7 @@ impl Part {
 
     /// The highest pitch that sounds.
     pub fn pitch(&self) -> i64 {
-        self.notes()
-            .iter()
-            .map(|note| note.midi)
-            .max()
-            .unwrap_or(-1)
+        self.notes().iter().map(|note| note.midi).max().unwrap_or(-1)
     }
 
     /// How loud the sound is, the loudest of a chord's notes, or None for one with no loudness of its own.
@@ -96,11 +74,8 @@ impl Part {
 
     /// Move every note of the sound some half steps, or leave it where any note would pass out of the MIDI range.
     pub fn moved_by(&mut self, half_steps: i64) {
-        let moved: Option<Vec<NoteSound>> = self
-            .notes()
-            .iter()
-            .map(|note| note.half_step(half_steps))
-            .collect();
+        let moved: Option<Vec<NoteSound>> =
+            self.notes().iter().map(|note| note.half_step(half_steps)).collect();
         match (&self.sound, moved) {
             (Sound::Chord { .. }, Some(notes)) => self.sound = Sound::chord(notes),
             (Sound::Note(_), Some(notes)) => self.sound = Sound::Note(notes[0]),
@@ -170,13 +145,7 @@ pub fn parts_of(sounds: &[Sound]) -> Vec<Part> {
 pub fn lasting(sound: &Sound, heard: Rational) -> Sound {
     match sound {
         Sound::Chord { notes, .. } => Sound::chord(
-            notes
-                .iter()
-                .map(|note| NoteSound {
-                    length: Some(heard),
-                    ..*note
-                })
-                .collect(),
+            notes.iter().map(|note| NoteSound { length: Some(heard), ..*note }).collect(),
         ),
         other => other.with_length(Some(heard)),
     }

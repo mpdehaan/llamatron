@@ -79,10 +79,7 @@ pub(super) struct GridCursor {
 
 impl GridCursor {
     pub(super) fn on_name_of_scene(scene: usize) -> GridCursor {
-        GridCursor {
-            row: GridRow::Scene(scene),
-            column: GridColumn::SceneNames,
-        }
+        GridCursor { row: GridRow::Scene(scene), column: GridColumn::SceneNames }
     }
 
     pub(super) fn scene(self) -> Option<usize> {

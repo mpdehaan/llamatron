@@ -78,10 +78,7 @@ impl PatternEditor {
             name: name.to_string(),
             step: 0,
             first_step: 0,
-            rows: RowsCursor {
-                gauge_rows: DIATONIC_NOTES,
-                ..RowsCursor::default()
-            },
+            rows: RowsCursor { gauge_rows: DIATONIC_NOTES, ..RowsCursor::default() },
             roll: RollCursor::default(),
             kit: KitCursor::default(),
             opener_crumbs: None,
@@ -98,17 +95,11 @@ impl PatternEditor {
     }
 
     fn listened(&self) -> ListenedPattern {
-        ListenedPattern {
-            pattern: self.name.clone(),
-            opened_track: self.opened_track.clone(),
-        }
+        ListenedPattern { pattern: self.name.clone(), opened_track: self.opened_track.clone() }
     }
 
     pub fn opened_for_preview(key: &str, opener_crumbs: Vec<String>) -> PatternEditor {
-        PatternEditor {
-            opener_crumbs: Some(opener_crumbs),
-            ..PatternEditor::new(key)
-        }
+        PatternEditor { opener_crumbs: Some(opener_crumbs), ..PatternEditor::new(key) }
     }
 
     fn on_roll(&self, app: &App) -> bool {
@@ -138,9 +129,7 @@ impl PatternEditor {
             clippy::expect_used,
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
-        let pattern = setlist
-            .pattern(&self.name)
-            .expect("the editor's pattern is in the set");
+        let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
         let default_octave = if pattern.is_drum() {
             setlist.default_drum_octave()
         } else {
@@ -150,9 +139,7 @@ impl PatternEditor {
             slot_rows(app, &self.name, self.opened_track.as_deref());
         let (instrument, _) = keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
         let keyswitches = instrument_keyswitches(app, instrument.as_deref());
-        let slot_names = (0..keyswitches.len())
-            .map(|slot| slot_name(&keyswitches, slot))
-            .collect();
+        let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
         Rows {
             setlist,
             song,
@@ -194,21 +181,12 @@ impl PatternEditor {
             clippy::expect_used,
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
-        let pattern = setlist
-            .pattern(&self.name)
-            .expect("the editor's pattern is in the set");
+        let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
         let kind = pattern.kind();
-        let default_octave = if kind.is_drum() {
-            setlist.default_drum_octave()
-        } else {
-            setlist.default_octave()
-        };
+        let default_octave =
+            if kind.is_drum() { setlist.default_drum_octave() } else { setlist.default_octave() };
         let scale_size = (!kind.is_drum())
-            .then(|| {
-                scales_of_pattern(setlist, app.document.song(), &self.name)
-                    .first()
-                    .cloned()
-            })
+            .then(|| scales_of_pattern(setlist, app.document.song(), &self.name).first().cloned())
             .flatten()
             .map(|scale| scale_half_steps(setlist, &scale).len() as i64);
         super::whole_pattern::PatternTarget {
@@ -273,30 +251,22 @@ impl Identity for PatternEditor {
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
         let Some(opener) = &self.opener_crumbs else {
-            return vec![
-                labels::Crumb::PATTERNS.to_string(),
-                item_crumb(self.name.as_str()),
-            ];
+            return vec![labels::Crumb::PATTERNS.to_string(), item_crumb(self.name.as_str())];
         };
         let mut crumbs = opener.clone();
         if instrument_previews::is_preview(&self.name) {
             crumbs.push(labels::MSG_PREVIEW_PATTERN_CRUMB.to_string());
             return crumbs;
         }
-        crumbs.push(named(
-            labels::MSG_PATTERN_CRUMB,
-            &[(fill::NAME, self.name.as_str().into())],
-        ));
+        crumbs.push(named(labels::MSG_PATTERN_CRUMB, &[(fill::NAME, self.name.as_str().into())]));
         crumbs
     }
 
     fn caption(&self, app: &App) -> Option<String> {
         if self.view(app) == View::Kit {
             let name = patterns::shown_pattern_name(&self.name);
-            let words = [
-                (fill::NAME, name.as_str().into()),
-                (fill::COUNT, self.voice_count(app).into()),
-            ];
+            let words =
+                [(fill::NAME, name.as_str().into()), (fill::COUNT, self.voice_count(app).into())];
             return Some(named(labels::MSG_KIT_PATTERN_CAPTION, &words));
         }
         let what = SetSection::Patterns.shown_name().to_uppercase();
@@ -304,10 +274,7 @@ impl Identity for PatternEditor {
             labels::MSG_EDITING_CAPTION,
             &[
                 (fill::WHAT, what.as_str().into()),
-                (
-                    fill::NAME,
-                    patterns::shown_pattern_name(&self.name).as_str().into(),
-                ),
+                (fill::NAME, patterns::shown_pattern_name(&self.name).as_str().into()),
             ],
         ))
     }
@@ -400,19 +367,14 @@ impl PatternEditor {
             return String::new();
         }
         let song = app.document.song();
-        let scale = scales_of_pattern(setlist, song, &self.name)
-            .first()
-            .and_then(|name| {
-                let held = setlist.named_scale(name)?;
-                ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
-            });
+        let scale = scales_of_pattern(setlist, song, &self.name).first().and_then(|name| {
+            let held = setlist.named_scale(name)?;
+            ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
+        });
         let tensions = value(pattern, Row::TENSION, step)
             .and_then(Data::as_list)
             .map(|tensions| {
-                tensions
-                    .iter()
-                    .filter_map(|tension| tension.as_str().map(str::to_string))
-                    .collect()
+                tensions.iter().filter_map(|tension| tension.as_str().map(str::to_string)).collect()
             })
             .unwrap_or_default();
         let chord = ChordInWords {
@@ -426,10 +388,7 @@ impl PatternEditor {
             single_note: true,
             doubling: None,
         };
-        chord.status_text(&named(
-            messages::MSG_RESTING_STEP,
-            &[(fill::STEP, (step + 1).into())],
-        ))
+        chord.status_text(&named(messages::MSG_RESTING_STEP, &[(fill::STEP, (step + 1).into())]))
     }
 }
 

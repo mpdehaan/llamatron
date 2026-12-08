@@ -69,14 +69,8 @@ fn another_take_of_the_main_idea_draws_a_new_hook() {
 fn another_take_of_the_verse_leaves_the_chorus_alone() {
     let first = song_with(Composition::default()).expect(WRITES_ARENA_ROCK);
     let again = song_with(another_take_of(TuneNode::Verse)).expect(WRITES_ARENA_ROCK);
-    assert_eq!(
-        first.chorus.map(|tune| tune.notes),
-        again.chorus.map(|tune| tune.notes)
-    );
-    assert_ne!(
-        first.verse.map(|tune| tune.notes),
-        again.verse.map(|tune| tune.notes)
-    );
+    assert_eq!(first.chorus.map(|tune| tune.notes), again.chorus.map(|tune| tune.notes));
+    assert_ne!(first.verse.map(|tune| tune.notes), again.verse.map(|tune| tune.notes));
 }
 
 #[test]
@@ -88,14 +82,8 @@ fn the_chosen_writer_and_plans_are_the_ones_written_to() {
     composition.thread = Some(Thread::OppositeShape);
     composition.pre_chorus_plan = Some(PreChorusPlan::LineAndLineRaised);
     let chart = song_with(composition).expect(WRITES_ARENA_ROCK);
-    assert_eq!(
-        chart.chorus.map(|tune| tune.plan),
-        Some(LinePlan::QuestionAndAnswerTwice)
-    );
-    assert_eq!(
-        chart.verse.map(|tune| tune.plan),
-        Some(LinePlan::VerseOneLineTurning)
-    );
+    assert_eq!(chart.chorus.map(|tune| tune.plan), Some(LinePlan::QuestionAndAnswerTwice));
+    assert_eq!(chart.verse.map(|tune| tune.plan), Some(LinePlan::VerseOneLineTurning));
     if let Some(pre_chorus) = chart.pre_chorus {
         assert_eq!(pre_chorus.choices.plan, PreChorusPlan::LineAndLineRaised);
     }
@@ -109,10 +97,7 @@ fn notes_written_by_hand_stand_and_a_hook_by_hand_is_the_chorus_hook() {
     composition.set_by_hand(TuneNode::Verse, Some(notes_by_hand(verse_bars)));
     composition.set_by_hand(TuneNode::MainIdea, Some(notes_by_hand(hook_bars)));
     let chart = song_with(composition).expect(WRITES_ARENA_ROCK);
-    assert_eq!(
-        chart.verse.map(|tune| tune.notes),
-        Some(notes_by_hand(verse_bars))
-    );
+    assert_eq!(chart.verse.map(|tune| tune.notes), Some(notes_by_hand(verse_bars)));
     let hook = chart.chorus.map(|tune| tune.hook).unwrap_or_default();
     let written = notes_by_hand(hook_bars);
     assert_eq!(all_but_the_last(&hook), all_but_the_last(&written));
@@ -120,9 +105,5 @@ fn notes_written_by_hand_stand_and_a_hook_by_hand_is_the_chorus_hook() {
 
 /// Each note's start and step but the last's, which a line's plan ends as it has it.
 fn all_but_the_last(notes: &[TuneNote]) -> Vec<(usize, i64)> {
-    notes
-        .iter()
-        .take(notes.len().saturating_sub(1))
-        .map(|note| (note.start, note.step))
-        .collect()
+    notes.iter().take(notes.len().saturating_sub(1)).map(|note| (note.start, note.step)).collect()
 }

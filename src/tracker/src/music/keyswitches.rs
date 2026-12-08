@@ -58,9 +58,7 @@ pub fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<Keyswi
                 .get(file_format::FileLayout::NAME)
                 .and_then(Data::as_str)
                 .map(str::to_string),
-            note: slot
-                .get(file_format::KeyswitchSetting::NOTE)
-                .and_then(Data::as_i64),
+            note: slot.get(file_format::KeyswitchSetting::NOTE).and_then(Data::as_i64),
         })
         .collect();
     keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, Keyswitch::default());
@@ -68,33 +66,18 @@ pub fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<Keyswi
 }
 
 pub fn slot_name(keyswitches: &[Keyswitch], slot: usize) -> String {
-    match keyswitches
-        .get(slot)
-        .and_then(|keyswitch| keyswitch.name.clone())
-    {
+    match keyswitches.get(slot).and_then(|keyswitch| keyswitch.name.clone()) {
         Some(name) => name,
-        None => named(
-            marks::MSG_KEYSWITCH_SLOT_NAMED,
-            &[(fill::SLOT, slot.into())],
-        ),
+        None => named(marks::MSG_KEYSWITCH_SLOT_NAMED, &[(fill::SLOT, slot.into())]),
     }
 }
 
 pub fn note_text(app: &App, note: i64) -> String {
-    let octave = shown_octave(
-        app.document.setlist(),
-        note.div_euclid(HALF_STEPS_PER_OCTAVE),
-    );
-    let name = format!(
-        "{}{octave}",
-        SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize]
-    );
+    let octave = shown_octave(app.document.setlist(), note.div_euclid(HALF_STEPS_PER_OCTAVE));
+    let name = format!("{}{octave}", SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize]);
     named(
         marks::MSG_KEYSWITCH_NOTE,
-        &[
-            (fill::NAME, name.as_str().into()),
-            (fill::NUMBER, note.into()),
-        ],
+        &[(fill::NAME, name.as_str().into()), (fill::NUMBER, note.into())],
     )
 }
 
@@ -124,10 +107,7 @@ pub fn keyswitch_instrument(
         return (Some(only.clone()), instrument_label(only).to_string());
     }
     if names.len() > 1 {
-        return (
-            None,
-            messages::MSG_KEYSWITCH_SEVERAL_INSTRUMENTS.to_string(),
-        );
+        return (None, messages::MSG_KEYSWITCH_SEVERAL_INSTRUMENTS.to_string());
     }
     (None, messages::MSG_KEYSWITCH_NO_INSTRUMENT.to_string())
 }
@@ -140,12 +120,7 @@ fn used_slots(app: &App, pattern: &str) -> Vec<usize> {
     for step in 0..held.step_count().max(0) as usize {
         let written = crate::music::patterns::value(held, file_format::Row::KEYSWITCH, step);
         let slots = written.and_then(Data::as_list).unwrap_or(&[]);
-        used.extend(
-            slots
-                .iter()
-                .filter_map(Data::as_whole)
-                .map(|slot| slot as usize),
-        );
+        used.extend(slots.iter().filter_map(Data::as_whole).map(|slot| slot as usize));
     }
     used
 }
@@ -167,11 +142,5 @@ pub fn slot_rows(app: &App, pattern: &str, opened_track: Option<&str>) -> (Vec<u
     used.extend(mapped);
     used.sort_unstable();
     used.dedup();
-    (
-        used,
-        named(
-            messages::MSG_KEYSWITCH_SECTION_HINT,
-            &[(fill::INSTRUMENT, hint.as_str().into())],
-        ),
-    )
+    (used, named(messages::MSG_KEYSWITCH_SECTION_HINT, &[(fill::INSTRUMENT, hint.as_str().into())]))
 }

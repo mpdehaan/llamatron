@@ -51,11 +51,7 @@ impl GuitarBar {
         for stroke in ready.strokes {
             strokes.push(stroke.to_string());
         }
-        GuitarBar {
-            strokes,
-            accents: ready.accents.to_vec(),
-            cell: ready.cell.to_string(),
-        }
+        GuitarBar { strokes, accents: ready.accents.to_vec(), cell: ready.cell.to_string() }
     }
 
     /// The bar an Accompaniment's settings play: its strokes, its accents and its cell, each the folk strum's where
@@ -71,10 +67,7 @@ impl GuitarBar {
 
     /// The name of the ready-made bar the bar matches, as the picker shows it.
     pub fn ready_shown_name(&self) -> Option<&'static str> {
-        READY_BARS
-            .iter()
-            .find(|ready| GuitarBar::ready(ready) == *self)
-            .map(|ready| ready.shown)
+        READY_BARS.iter().find(|ready| GuitarBar::ready(ready) == *self).map(|ready| ready.shown)
     }
 }
 
@@ -100,17 +93,10 @@ impl GuitarBarEditor {
     }
 
     fn pick_ready_bar(&self, app: &mut App, bar: &GuitarBar) {
-        let options: Vec<String> = READY_BARS
-            .iter()
-            .map(|ready| ready.shown.to_string())
-            .collect();
-        let current = READY_BARS
-            .iter()
-            .position(|ready| GuitarBar::ready(ready) == *bar)
-            .unwrap_or(0);
-        let page = GuitarBarEditor {
-            generator_ref: self.generator_ref.clone(),
-        };
+        let options: Vec<String> = READY_BARS.iter().map(|ready| ready.shown.to_string()).collect();
+        let current =
+            READY_BARS.iter().position(|ready| GuitarBar::ready(ready) == *bar).unwrap_or(0);
+        let page = GuitarBarEditor { generator_ref: self.generator_ref.clone() };
         let mut picks = Vec::new();
         for (shown, ready) in options.iter().zip(READY_BARS) {
             picks.push(Pick::of(shown, GuitarBar::ready(ready)));
@@ -149,10 +135,7 @@ impl Identity for GuitarBarEditor {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        Some(
-            self.generator_ref
-                .caption(app, caption_word(generator_names::ACCOMPANIMENT)),
-        )
+        Some(self.generator_ref.caption(app, caption_word(generator_names::ACCOMPANIMENT)))
     }
 
     fn theme(&self) -> Option<Color> {
@@ -203,9 +186,7 @@ impl OneRow for GuitarBarEditor {
         heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
-        let RowWindow {
-            first, last, step, ..
-        } = window;
+        let RowWindow { first, last, step, .. } = window;
         let bar = self.bar(app);
         let count = last - first;
         let note = if bar.accents[step] {
@@ -216,36 +197,22 @@ impl OneRow for GuitarBarEditor {
         let stroke = stroke_text(&bar.strokes[step], GuitarStroke::shown_name);
         vec![
             heading(
-                named(
-                    messages::MSG_GUITAR_BAR_NOTE,
-                    &[(fill::CELL, bar.cell.as_str().into())],
-                ),
+                named(messages::MSG_GUITAR_BAR_NOTE, &[(fill::CELL, bar.cell.as_str().into())]),
                 HeadingStyle::Dim,
             ),
             GridLine::Drawn(Text::plain(&named(
                 note,
-                &[
-                    (fill::NUMBER, (step + 1).into()),
-                    (fill::STROKE, stroke.as_str().into()),
-                ],
+                &[(fill::NUMBER, (step + 1).into()), (fill::STROKE, stroke.as_str().into())],
             ))),
             GridLine::Drawn(Text::default()),
-            GridLine::Rule {
-                edge: Edge::Top,
-                count,
-            },
+            GridLine::Rule { edge: Edge::Top, count },
             GridLine::Row {
                 label: labels::MSG_CELL_ROW_LABEL.to_string(),
-                cells: (first..last)
-                    .map(|place| (place, (place + 1).to_string()))
-                    .collect(),
+                cells: (first..last).map(|place| (place, (place + 1).to_string())).collect(),
                 selected: None,
                 bold: true,
             },
-            GridLine::Rule {
-                edge: Edge::Between,
-                count,
-            },
+            GridLine::Rule { edge: Edge::Between, count },
             GridLine::Row {
                 label: labels::MSG_STROKE_ROW_LABEL.to_string(),
                 cells: (first..last)
@@ -272,10 +239,7 @@ impl OneRow for GuitarBarEditor {
                 selected: None,
                 bold: false,
             },
-            GridLine::Rule {
-                edge: Edge::Bottom,
-                count,
-            },
+            GridLine::Rule { edge: Edge::Bottom, count },
         ]
     }
 

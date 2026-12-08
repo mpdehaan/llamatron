@@ -48,10 +48,7 @@ const GAUGE_LINES: i64 = (MAX_PROGRESSION_DEGREE + 1) / 2;
 const FIGURE_DEGREE: i64 = 1;
 const MAX_CELL_TEXT: usize = 5;
 
-const ACCIDENTAL_CYCLE: [&str; 2] = [
-    file_format::Accidental::SHARP,
-    file_format::Accidental::FLAT,
-];
+const ACCIDENTAL_CYCLE: [&str; 2] = [file_format::Accidental::SHARP, file_format::Accidental::FLAT];
 
 pub struct ChordsEditor {
     pub section: &'static str,
@@ -86,10 +83,7 @@ fn ordered_tensions(held: Option<Vec<String>>) -> Vec<String> {
 
 impl ChordsEditor {
     fn generator_ref(&self) -> GeneratorRef {
-        GeneratorRef::Named {
-            section: self.section,
-            name: self.name.clone(),
-        }
+        GeneratorRef::Named { section: self.section, name: self.name.clone() }
     }
 
     fn rows(&self, app: &App) -> Rows {
@@ -98,30 +92,22 @@ impl ChordsEditor {
         let Some(settings) = settings else {
             return Rows::default();
         };
-        let chords = settings
-            .own_progression_chords()
-            .unwrap_or_else(|| settings.progression_chords());
+        let chords =
+            settings.own_progression_chords().unwrap_or_else(|| settings.progression_chords());
         let count = chords.len();
         Rows {
             accidentals: settings.accidentals(count),
             qualities: settings.qualities(count),
             scales: settings.scale_names(count),
             inversions: settings.inversions(count),
-            tensions: settings
-                .tensions(count)
-                .into_iter()
-                .map(ordered_tensions)
-                .collect(),
+            tensions: settings.tensions(count).into_iter().map(ordered_tensions).collect(),
             chords,
         }
     }
 
     fn store(&self, app: &mut App, rows: Rows) {
-        let tensions: Vec<Option<Vec<String>>> = rows
-            .tensions
-            .into_iter()
-            .map(|held| (!held.is_empty()).then_some(held))
-            .collect();
+        let tensions: Vec<Option<Vec<String>>> =
+            rows.tensions.into_iter().map(|held| (!held.is_empty()).then_some(held)).collect();
         self.generator_ref().change(app, |settings| {
             settings.set_progression_chords(Some(rows.chords))?;
             settings.set_accidentals(row_of(rows.accidentals))?;
@@ -210,10 +196,7 @@ impl OneRow for ChordsEditor {
 
     fn status_text(&self, app: &App, step: usize) -> String {
         let rows = self.rows(app);
-        let index = named(
-            messages::MSG_RESTING_CHORD,
-            &[(fill::CHORD, (step + 1).into())],
-        );
+        let index = named(messages::MSG_RESTING_CHORD, &[(fill::CHORD, (step + 1).into())]);
         Self::in_words(app, &rows, step).status_text(&index)
     }
 
@@ -223,28 +206,19 @@ impl OneRow for ChordsEditor {
         heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
-        let RowWindow {
-            first, last, step, ..
-        } = window;
+        let RowWindow { first, last, step, .. } = window;
         let rows = self.rows(app);
         let count = last - first;
         let selected = |row: usize| (self.edited_row == row).then_some(step);
-        let row =
-            |label: &str, cells: Vec<(usize, String)>, selected: Option<usize>| GridLine::Row {
-                label: label.to_string(),
-                cells,
-                selected,
-                bold: false,
-            };
+        let row = |label: &str, cells: Vec<(usize, String)>, selected: Option<usize>| {
+            GridLine::Row { label: label.to_string(), cells, selected, bold: false }
+        };
         let cells = |text: &dyn Fn(usize) -> String| -> Vec<(usize, String)> {
             (first..last).map(|index| (index, text(index))).collect()
         };
         let mut lines = vec![
             heading(messages::MSG_CHORDS_NOTE.to_string(), HeadingStyle::Dim),
-            GridLine::Rule {
-                edge: Edge::Top,
-                count,
-            },
+            GridLine::Rule { edge: Edge::Top, count },
             GridLine::Row {
                 label: labels::MSG_CHORD_ROW_LABEL.to_string(),
                 cells: cells(&|index| (index + 1).to_string()),
@@ -259,17 +233,10 @@ impl OneRow for ChordsEditor {
             lines.push(row("", gauge, None));
         }
         let numerals = cells(&|index| Self::numeral(app, &rows, index));
-        lines.push(row(
-            labels::MSG_NUMERAL_ROW_LABEL,
-            numerals,
-            selected(CHORD_ROW),
-        ));
+        lines.push(row(labels::MSG_NUMERAL_ROW_LABEL, numerals, selected(CHORD_ROW)));
         let names = cells(&|index| Self::in_words(app, &rows, index).name());
         lines.push(row(labels::MSG_CHORD_NAME_ROW_LABEL, names, None));
-        lines.push(GridLine::Rule {
-            edge: Edge::Between,
-            count,
-        });
+        lines.push(GridLine::Rule { edge: Edge::Between, count });
         let accidentals =
             cells(&|index| accidental_mark(rows.accidentals[index].as_deref()).to_string());
         lines.push(row(
@@ -290,23 +257,12 @@ impl OneRow for ChordsEditor {
             selected(TENSION_ROW),
         ));
         let scales = cells(&|index| scale_text(rows.scales[index].as_deref()));
-        lines.push(row(
-            labels::MSG_PROGRESSION_SCALE_ROW_LABEL,
-            scales,
-            selected(SCALE_ROW),
-        ));
+        lines.push(row(labels::MSG_PROGRESSION_SCALE_ROW_LABEL, scales, selected(SCALE_ROW)));
         let inversions = cells(&|index| {
             rows.inversions[index].map_or(String::new(), |inversion| inversion.to_string())
         });
-        lines.push(row(
-            labels::MSG_INVERSION_ROW_LABEL,
-            inversions,
-            selected(INVERSION_ROW),
-        ));
-        lines.push(GridLine::Rule {
-            edge: Edge::Bottom,
-            count,
-        });
+        lines.push(row(labels::MSG_INVERSION_ROW_LABEL, inversions, selected(INVERSION_ROW)));
+        lines.push(GridLine::Rule { edge: Edge::Bottom, count });
         lines
     }
 

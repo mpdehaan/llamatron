@@ -69,7 +69,5 @@ impl MarkedChoice<'_> {
 /// The name a value is shown by, or the value itself.
 fn name_of(values: &[String], names: &[String], value: &str) -> String {
     let place = values.iter().position(|each| each == value);
-    place
-        .and_then(|place| names.get(place))
-        .map_or(value.to_string(), String::clone)
+    place.and_then(|place| names.get(place)).map_or(value.to_string(), String::clone)
 }

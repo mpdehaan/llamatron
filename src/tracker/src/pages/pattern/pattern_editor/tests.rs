@@ -23,28 +23,19 @@ fn a_pattern_under_a_scale_of_another_size_says_what_it_was_written_for() {
     let scale_length = 5;
     let written_for = named(
         labels::MSG_WRITTEN_FOR,
-        &[
-            (fill::SCALE, "".into()),
-            (fill::LENGTH, scale_length.into()),
-        ],
+        &[(fill::SCALE, "".into()), (fill::LENGTH, scale_length.into())],
     );
     let screen = Screen::of(&tracker);
-    let written = written_for
-        .trim_start_matches(messages::MSG_LIST_JOIN)
-        .trim();
+    let written = written_for.trim_start_matches(messages::MSG_LIST_JOIN).trim();
     assert!(screen.shows(written), "{:#?}", screen.lines());
 }
 
 #[test]
 fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
     let mut tracker = Scenario::ONE_CLIP.on_clip_pattern(test_names::ONE, test_names::LEAD);
-    let before = Screen::of(&tracker)
-        .cursor_area()
-        .expect("the cursor is reported");
+    let before = Screen::of(&tracker).cursor_area().expect("the cursor is reported");
     tracker.press(keys::RIGHT);
-    let after = Screen::of(&tracker)
-        .cursor_area()
-        .expect("the cursor is reported");
+    let after = Screen::of(&tracker).cursor_area().expect("the cursor is reported");
     assert_eq!(after.top, before.top);
     assert!(after.left > before.left, "{before:?} then {after:?}");
 }

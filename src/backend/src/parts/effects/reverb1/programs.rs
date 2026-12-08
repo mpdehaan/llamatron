@@ -46,12 +46,7 @@ const fn half(
     second_all_pass: usize,
     second_delay: usize,
 ) -> HalfLengths {
-    HalfLengths {
-        first_all_pass,
-        first_delay,
-        second_all_pass,
-        second_delay,
-    }
+    HalfLengths { first_all_pass, first_delay, second_all_pass, second_delay }
 }
 
 pub(super) static PROGRAMS: [Program; 8] = [

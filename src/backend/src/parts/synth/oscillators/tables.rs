@@ -90,14 +90,8 @@ fn from_spectrum(planner: &mut FftPlanner<f64>, spectrum: &[Complex<f64>]) -> Ve
         }
     }
     planner.plan_fft_inverse(TABLE_SIZE).process(&mut full);
-    let table: Vec<f64> = full
-        .iter()
-        .map(|value| value.re / TABLE_SIZE as f64)
-        .collect();
-    let peak = table
-        .iter()
-        .fold(0.0_f64, |most, sample| most.max(sample.abs()))
-        .max(SMALLEST_PEAK);
+    let table: Vec<f64> = full.iter().map(|value| value.re / TABLE_SIZE as f64).collect();
+    let peak = table.iter().fold(0.0_f64, |most, sample| most.max(sample.abs())).max(SMALLEST_PEAK);
     table.iter().map(|sample| (sample / peak) as f32).collect()
 }
 
@@ -132,17 +126,18 @@ pub fn cycle_tables(cycle: &[f64], rate: f64) -> Tables {
         (0..OCTAVE_BANDS)
             .map(|band| {
                 let highest = highest_in_band(band, rate).clamp(1, TABLE_SIZE / 2 - 1);
-                let kept: Vec<Complex<f64>> = spectrum
-                    .iter()
-                    .enumerate()
-                    .map(|(bin, value)| {
-                        if (1..=highest).contains(&bin) {
-                            *value
-                        } else {
-                            Complex::new(0.0, 0.0)
-                        }
-                    })
-                    .collect();
+                let kept: Vec<Complex<f64>> =
+                    spectrum
+                        .iter()
+                        .enumerate()
+                        .map(|(bin, value)| {
+                            if (1..=highest).contains(&bin) {
+                                *value
+                            } else {
+                                Complex::new(0.0, 0.0)
+                            }
+                        })
+                        .collect();
                 from_spectrum(&mut planner, &kept)
             })
             .collect(),
@@ -152,9 +147,8 @@ pub fn cycle_tables(cycle: &[f64], rate: f64) -> Tables {
 /// The tables of a chip's pulse of a duty, the share of its eight steps it is high.
 pub fn duty_tables(duty: f64, rate: f64) -> Tables {
     let high = (duty * PULSE_STEPS_SHARE).round() as usize;
-    let cycle: Vec<f64> = (0..PULSE_STEPS)
-        .map(|step| if step < high { 1.0 } else { -1.0 })
-        .collect();
+    let cycle: Vec<f64> =
+        (0..PULSE_STEPS).map(|step| if step < high { 1.0 } else { -1.0 }).collect();
     cycle_tables(&cycle, rate)
 }
 
@@ -179,21 +173,14 @@ pub fn shape_tables(shape: &str, rate: f64) -> Tables {
         }),
         _ => drawn(|x| 1.0 - TRIANGLE_SLOPE * (x - HALF).abs()),
     };
-    let cycle: Vec<f64> = steps
-        .iter()
-        .map(|step| step / FOUR_BIT_MIDDLE - 1.0)
-        .collect();
+    let cycle: Vec<f64> = steps.iter().map(|step| step / FOUR_BIT_MIDDLE - 1.0).collect();
     cycle_tables(&cycle, rate)
 }
 
 /// A chip's noise as the values a shift register gives in turn, -1 or 1: 32767 of the long hiss from 15 bits, or 127 of the
 /// short metallic buzz from 7, the register's two lowest bits made one by exclusive or and fed back at the top.
 pub fn shift_register_noise(short: bool) -> Arc<Vec<f32>> {
-    let width = if short {
-        SHORT_NOISE_BITS
-    } else {
-        LONG_NOISE_BITS
-    };
+    let width = if short { SHORT_NOISE_BITS } else { LONG_NOISE_BITS };
     let mut register: u32 = (1 << width) - 1;
     let mut values = Vec::with_capacity((1 << width) - 1);
     for _ in 0..((1 << width) - 1) {
@@ -222,11 +209,7 @@ fn sid_dac() -> Vec<f64> {
         // The ladder's tail below the bit, with no termination at bit 0.
         let mut tail = f64::INFINITY;
         for _ in 0..set_bit {
-            tail = if tail.is_infinite() {
-                r + two_r
-            } else {
-                r + two_r * tail / (two_r + tail)
-            };
+            tail = if tail.is_infinite() { r + two_r } else { r + two_r * tail / (two_r + tail) };
         }
         let mut level = 1.0;
         if tail.is_infinite() {
@@ -250,13 +233,15 @@ fn sid_dac() -> Vec<f64> {
             let sum: f64 = bit_voltages
                 .iter()
                 .enumerate()
-                .map(|(bit, voltage)| {
-                    if word >> bit & 1 == 1 {
-                        *voltage
-                    } else {
-                        SID_LEAKAGE * voltage
-                    }
-                })
+                .map(
+                    |(bit, voltage)| {
+                        if word >> bit & 1 == 1 {
+                            *voltage
+                        } else {
+                            SID_LEAKAGE * voltage
+                        }
+                    },
+                )
                 .sum();
             sum / most
         })
@@ -274,18 +259,11 @@ pub fn sid_wave_tables(rate: f64) -> (Tables, Tables) {
     let triangle: Vec<f64> = (0..TABLE_SIZE)
         .map(|place| {
             let word = words(place);
-            let folded = if word >> (SID_DAC_BITS - 1) == 1 {
-                !word
-            } else {
-                word
-            };
+            let folded = if word >> (SID_DAC_BITS - 1) == 1 { !word } else { word };
             level(folded << 1)
         })
         .collect();
-    (
-        cycle_tables(&without_offset(saw), rate),
-        cycle_tables(&without_offset(triangle), rate),
-    )
+    (cycle_tables(&without_offset(saw), rate), cycle_tables(&without_offset(triangle), rate))
 }
 
 /// A cycle with its average taken out, so that an uneven DAC adds no offset.
@@ -307,9 +285,7 @@ pub fn sid_noise() -> Arc<Vec<f32>> {
         register = ((register << 1) | bit) & SID_NOISE_MASK;
         let word = SID_NOISE_WORD_BITS
             .iter()
-            .fold(register & 1, |word, (place, to)| {
-                word | (((register >> place) & 1) << to)
-            });
+            .fold(register & 1, |word, (place, to)| word | (((register >> place) & 1) << to));
         values.push((2.0 * dac[(word as usize) << noise_shift] - 1.0) as f32);
     }
     Arc::new(values)
@@ -323,14 +299,11 @@ mod tests {
     #[test]
     fn a_table_peaks_at_one_and_the_top_band_holds_few_harmonics() {
         let (rate, steps, high_steps, few, tolerance) = (44100.0, 32, 16, 4, 1e-6);
-        let cycle: Vec<f64> = (0..steps)
-            .map(|step| if step < high_steps { 1.0 } else { -1.0 })
-            .collect();
+        let cycle: Vec<f64> =
+            (0..steps).map(|step| if step < high_steps { 1.0 } else { -1.0 }).collect();
         let tables = cycle_tables(&cycle, rate);
         assert_eq!(tables.len(), OCTAVE_BANDS);
-        let peak = tables[0]
-            .iter()
-            .fold(0.0_f32, |most, sample| most.max(sample.abs()));
+        let peak = tables[0].iter().fold(0.0_f32, |most, sample| most.max(sample.abs()));
         assert!((peak - 1.0).abs() < tolerance);
         assert!(highest_in_band(OCTAVE_BANDS - 1, rate) < few);
     }
@@ -349,10 +322,7 @@ mod tests {
         let dac = sid_dac();
         let (bit_0_alone, bit_1_alone, about, tolerance) = (1, 2, 0.05, 1e-9);
         let (bit_0, bit_1) = (dac[bit_0_alone], dac[bit_1_alone]);
-        assert!(
-            (bit_0 - bit_1).abs() < bit_1 * about,
-            "bit 0 {bit_0} is about bit 1 {bit_1}"
-        );
+        assert!((bit_0 - bit_1).abs() < bit_1 * about, "bit 0 {bit_0} is about bit 1 {bit_1}");
         assert!((dac[dac.len() - 1] - 1.0).abs() < tolerance);
     }
 }

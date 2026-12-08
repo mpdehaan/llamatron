@@ -49,35 +49,23 @@ fn refused<T>(message: &str) -> Rendered<T> {
 
 /// The refusal of a template that lacks an element the set needs, named by its path.
 fn lacking<T>(path: &str) -> Rendered<T> {
-    refused(&named(
-        errors::ERR_LIVE_TEMPLATE_LACKS,
-        &[(fill::PATH, path.to_string().into())],
-    ))
+    refused(&named(errors::ERR_LIVE_TEMPLATE_LACKS, &[(fill::PATH, path.to_string().into())]))
 }
 
 /// A float written as Python's '{:.17g}' writes it.
 fn general_17(value: f64) -> String {
     if value == 0.0 {
-        return if value.is_sign_negative() {
-            "-0".to_string()
-        } else {
-            "0".to_string()
-        };
+        return if value.is_sign_negative() { "-0".to_string() } else { "0".to_string() };
     }
     let scientific = format!("{value:.16e}");
-    let (digits, exponent) = scientific
-        .split_once(characters::EXPONENT_MARK)
-        .unwrap_or((&scientific, "0"));
+    let (digits, exponent) =
+        scientific.split_once(characters::EXPONENT_MARK).unwrap_or((&scientific, "0"));
     let exponent: i32 = exponent.parse().unwrap_or(0);
     if !(SMALLEST_PLAIN_EXPONENT..SIGNIFICANT_DIGITS).contains(&exponent) {
         let digits = digits
             .trim_end_matches(characters::TRAILING_ZERO)
             .trim_end_matches(characters::DECIMAL_POINT);
-        let sign = if exponent < 0 {
-            characters::MINUS_SIGN
-        } else {
-            characters::PLUS_SIGN
-        };
+        let sign = if exponent < 0 { characters::MINUS_SIGN } else { characters::PLUS_SIGN };
         return format!("{digits}e{sign}{:02}", exponent.abs());
     }
     let places = (SIGNIFICANT_DIGITS - 1 - exponent).max(0) as usize;
@@ -140,14 +128,12 @@ pub fn live_set(grid: &Grid, template: &[u8]) -> Rendered<Vec<u8>> {
         return refused(errors::ERR_LIVE_SET_NEEDS_SCENES_AND_TRACKS);
     }
     let mut unzipped = String::new();
-    flate2::read::GzDecoder::new(template)
-        .read_to_string(&mut unzipped)
-        .map_err(|problem| {
-            RenderError::Refused(named(
-                errors::ERR_LIVE_TEMPLATE_UNREADABLE,
-                &[(fill::PROBLEM, (problem).to_string().into())],
-            ))
-        })?;
+    flate2::read::GzDecoder::new(template).read_to_string(&mut unzipped).map_err(|problem| {
+        RenderError::Refused(named(
+            errors::ERR_LIVE_TEMPLATE_UNREADABLE,
+            &[(fill::PROBLEM, (problem).to_string().into())],
+        ))
+    })?;
     let mut root = parse(&unzipped).map_err(|problem| RenderError::Refused(problem.0))?;
     let minor_version = root.get(live_xml::MINOR_VERSION).unwrap_or("");
     let saved_by_live_12 = root.get(live_xml::MAJOR_VERSION)
@@ -169,11 +155,7 @@ pub fn live_set(grid: &Grid, template: &[u8]) -> Rendered<Vec<u8>> {
     set_time_signature(grid, live_set)?;
     build_scenes(grid, live_set)?;
     build_tracks(grid, live_set, &mut next_shared_id, &starts)?;
-    set_value(
-        live_set,
-        live_xml::NEXT_POINTEE_ID,
-        &next_shared_id.to_string(),
-    )?;
+    set_value(live_set, live_xml::NEXT_POINTEE_ID, &next_shared_id.to_string())?;
     let mut xml = XML_DECLARATION.to_string();
     root.write(&mut xml);
     Ok(xml.into_bytes())
@@ -198,11 +180,7 @@ fn scene_tempo(grid: &Grid, row: &GridRow) -> String {
 /// A scene's tempos, each with when it starts inside the scene: its own at its start, then each change.
 fn tempos_in(grid: &Grid, row: &GridRow) -> Vec<(Rational, String)> {
     let mut tempos = vec![(Rational::ZERO, scene_tempo(grid, row))];
-    tempos.extend(
-        row.tempo_changes
-            .iter()
-            .map(|(time, tempo)| (*time, scene_tempo_text(*tempo))),
-    );
+    tempos.extend(row.tempo_changes.iter().map(|(time, tempo)| (*time, scene_tempo_text(*tempo))));
     tempos
 }
 
@@ -243,11 +221,7 @@ fn set_tempo(grid: &Grid, live_set: &mut Element, starts: &[Rational]) -> Render
         return lacking(live_xml::MAIN_TRACK);
     };
     let song_tempo = song_tempo_text(grid.tempo);
-    set_value(
-        main_track,
-        live_xml::DEVICE_CHAIN_MIXER_TEMPO_MANUAL,
-        &song_tempo,
-    )?;
+    set_value(main_track, live_xml::DEVICE_CHAIN_MIXER_TEMPO_MANUAL, &song_tempo)?;
     let Some(events) = envelope_events(main_track, live_xml::DEVICE_CHAIN_MIXER_TEMPO)? else {
         return Ok(());
     };
@@ -279,11 +253,7 @@ fn set_time_signature(grid: &Grid, live_set: &mut Element) -> Rendered<()> {
         return lacking(live_xml::MAIN_TRACK);
     };
     let code = live_time_signature(&grid.time_signature).to_string();
-    set_value(
-        main_track,
-        live_xml::DEVICE_CHAIN_MIXER_TIME_SIGNATURE_MANUAL,
-        &code,
-    )?;
+    set_value(main_track, live_xml::DEVICE_CHAIN_MIXER_TIME_SIGNATURE_MANUAL, &code)?;
     if let Some(events) = envelope_events(main_track, live_xml::DEVICE_CHAIN_MIXER_TIME_SIGNATURE)?
     {
         for event in &mut events.children {
@@ -307,11 +277,7 @@ fn build_scenes(grid: &Grid, live_set: &mut Element) -> Rendered<()> {
         scene.set(live_xml::ID, &number.to_string());
         set_value(&mut scene, live_xml::NAME, &row.name)?;
         set_value(&mut scene, live_xml::TEMPO, &scene_tempo(grid, row))?;
-        set_value(
-            &mut scene,
-            live_xml::IS_TEMPO_ENABLED,
-            live_boolean(row.tempo.is_some()),
-        )?;
+        set_value(&mut scene, live_xml::IS_TEMPO_ENABLED, live_boolean(row.tempo.is_some()))?;
         built.push(scene);
     }
     scenes.children = built;
@@ -378,10 +344,7 @@ fn controllers_of(track: &Element) -> Vec<Controller> {
 fn controller_of(item: &Element) -> Option<Controller> {
     let tagged = item.tag.split(TAG_SEPARATOR).nth(1)?.parse::<i64>().ok()?;
     let target = item.get(live_xml::ID)?.to_string();
-    Some(Controller {
-        number: tagged - FIRST_CC_TARGET,
-        target,
-    })
+    Some(Controller { number: tagged - FIRST_CC_TARGET, target })
 }
 
 /// A copy of a track's empty clip slot, numbered for its scene.
@@ -422,9 +385,7 @@ fn fill_clips(
     slots.children = built_slots;
     if let Some(frozen) = track.find_mut(live_xml::DEVICE_CHAIN_FREEZE_SEQUENCER_CLIP_SLOT_LIST) {
         let scenes = template.grid.rows.len();
-        frozen.children = (0..scenes)
-            .map(|place| numbered_slot(&empty_slot, place))
-            .collect();
+        frozen.children = (0..scenes).map(|place| numbered_slot(&empty_slot, place)).collect();
     }
     let mut arranged = Vec::new();
     for (place, (clip, start)) in clips.iter().zip(starts).enumerate() {
@@ -467,18 +428,10 @@ fn build_tracks(
         name_track(&mut track, column, number)?;
         set_value(&mut track, live_xml::COLOR, color)?;
         let speaker_on = live_boolean(!column.mute);
-        set_value(
-            &mut track,
-            live_xml::DEVICE_CHAIN_MIXER_SPEAKER_MANUAL,
-            speaker_on,
-        )?;
+        set_value(&mut track, live_xml::DEVICE_CHAIN_MIXER_SPEAKER_MANUAL, speaker_on)?;
         let controllers = controllers_of(&track);
-        let template = ClipTemplate {
-            grid,
-            prototype: &clip_prototype,
-            color,
-            controllers: &controllers,
-        };
+        let template =
+            ClipTemplate { grid, prototype: &clip_prototype, color, controllers: &controllers };
         fill_clips(&mut track, &template, &clips_of(grid, &column.name), starts)?;
         built.push(track);
     }
@@ -489,28 +442,19 @@ fn build_tracks(
 
 /// Copies of the tracks of a kind, by their tag, in the template's order.
 fn tracks_tagged(tracks: &[Element], tag: &str) -> Vec<Element> {
-    tracks
-        .iter()
-        .filter(|track| track.tag == tag)
-        .cloned()
-        .collect()
+    tracks.iter().filter(|track| track.tag == tag).cloned().collect()
 }
 
 /// A template track's color, or Live's first where it has none.
 fn color_of(track: &Element) -> String {
-    let color = track
-        .find(live_xml::COLOR)
-        .and_then(|found| found.get(live_xml::VALUE));
+    let color = track.find(live_xml::COLOR).and_then(|found| found.get(live_xml::VALUE));
     color.unwrap_or(live_xml::FIRST_COLOR).to_string()
 }
 
 /// The first track id past every one the template uses.
 fn first_free_id(tracks: &[Element]) -> i64 {
     let ids = tracks.iter().filter_map(|track| track.get(live_xml::ID));
-    ids.filter_map(|id| id.parse::<i64>().ok())
-        .max()
-        .unwrap_or(0)
-        + 1
+    ids.filter_map(|id| id.parse::<i64>().ok()).max().unwrap_or(0) + 1
 }
 
 /// A track's names: the one it shows, the song's track's name or a numbered one for a track with no name, and the
@@ -551,18 +495,11 @@ fn build_clip(
     start: Option<Rational>,
 ) -> Rendered<Element> {
     let (notes, length) = timed_events(clip, clip.scale.as_ref())?;
-    let clip_beats = if length > Rational::ZERO {
-        beats(length)
-    } else {
-        EMPTY_CLIP_BEATS.to_string()
-    };
+    let clip_beats =
+        if length > Rational::ZERO { beats(length) } else { EMPTY_CLIP_BEATS.to_string() };
     let mut element = template.prototype.clone();
     element.set(live_xml::ID, &place.to_string());
-    set_value(
-        &mut element,
-        live_xml::NAME,
-        clip.name.as_deref().unwrap_or(""),
-    )?;
+    set_value(&mut element, live_xml::NAME, clip.name.as_deref().unwrap_or(""))?;
     set_value(&mut element, live_xml::COLOR, template.color)?;
     match start {
         None => place_in_slot(&mut element, &clip_beats)?,
@@ -686,11 +623,7 @@ fn write_notes(element: &mut Element, mut notes: Vec<KeyNote>) -> Rendered<()> {
         }
         key_track.add(live_xml::MIDI_KEY, &[(live_xml::VALUE, &pitch.to_string())]);
     }
-    set_value(
-        element,
-        live_xml::NOTE_ID_GENERATOR_NEXT_ID,
-        &note_id.to_string(),
-    )
+    set_value(element, live_xml::NOTE_ID_GENERATOR_NEXT_ID, &note_id.to_string())
 }
 
 /// One clip envelope for each CC number the clip sends, its points as Live draws them: a straight line where a value slides,
@@ -707,10 +640,8 @@ fn write_envelopes(
     for (envelope_id, (number, lane)) in lanes.iter().enumerate() {
         let controller = controllers.iter().find(|found| found.number == *number);
         let target = controller.map_or(live_xml::ZERO, |found| found.target.as_str());
-        let envelope = envelopes.add(
-            live_xml::CLIP_ENVELOPE,
-            &[(live_xml::ID, &envelope_id.to_string())],
-        );
+        let envelope =
+            envelopes.add(live_xml::CLIP_ENVELOPE, &[(live_xml::ID, &envelope_id.to_string())]);
         envelope
             .add(live_xml::ENVELOPE_TARGET, &[])
             .add(live_xml::POINTEE_ID, &[(live_xml::VALUE, target)]);
@@ -734,14 +665,9 @@ fn write_envelopes(
             );
         }
         let view = automation.add(live_xml::AUTOMATION_TRANSFORM_VIEW_STATE, &[]);
-        view.add(
-            live_xml::IS_TRANSFORM_PENDING,
-            &[(live_xml::VALUE, yaml_words::FALSE)],
-        );
+        view.add(live_xml::IS_TRANSFORM_PENDING, &[(live_xml::VALUE, yaml_words::FALSE)]);
         view.add(live_xml::TIME_AND_VALUE_TRANSFORMS, &[]);
-        envelope
-            .add(live_xml::LOOP_SLOT, &[])
-            .add(live_xml::VALUE, &[]);
+        envelope.add(live_xml::LOOP_SLOT, &[]).add(live_xml::VALUE, &[]);
         let scroller = envelope.add(live_xml::SCROLLER_TIME_PRESERVER, &[]);
         scroller.add(live_xml::LEFT_TIME, &[(live_xml::VALUE, live_xml::ZERO)]);
         scroller.add(live_xml::RIGHT_TIME, &[(live_xml::VALUE, live_xml::ZERO)]);

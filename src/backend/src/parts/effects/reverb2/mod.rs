@@ -17,10 +17,7 @@ use crate::parts::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset,
 const START_MIX: i64 = 30;
 
 const fn field(shown: &'static str, setting: Setting) -> Setting {
-    Setting {
-        shown: Some(shown),
-        ..setting
-    }
+    Setting { shown: Some(shown), ..setting }
 }
 
 const fn tenth_seconds(key: &'static str, highest: i64, default: i64) -> Setting {
@@ -42,12 +39,7 @@ pub static PROGRAM: Setting = field(
         names::PROGRAM,
         texts::MSG_PROGRAM_LABEL,
         Control::named(
-            &[
-                names::STEREO_ROOM,
-                names::ROOM,
-                names::PLATE,
-                names::DENSE_PLATE,
-            ],
+            &[names::STEREO_ROOM, names::ROOM, names::PLATE, names::DENSE_PLATE],
             texts::MSG_PROGRAM_NAMES,
         ),
         Preset::Text(names::STEREO_ROOM),
@@ -97,10 +89,7 @@ pub static DIFFUSION: Setting = field(
     Setting::new(
         names::DIFFUSION,
         texts::MSG_DIFFUSION_LABEL,
-        Control::named(
-            &[names::LOW, names::MEDIUM, names::HIGH],
-            texts::MSG_DIFFUSION_NAMES,
-        ),
+        Control::named(&[names::LOW, names::MEDIUM, names::HIGH], texts::MSG_DIFFUSION_NAMES),
         Preset::Text(names::HIGH),
     ),
 );

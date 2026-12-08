@@ -48,25 +48,10 @@ pub struct NoteSound {
 pub enum Sound {
     Rest(Rational),
     Note(NoteSound),
-    Chord {
-        length: Option<Rational>,
-        notes: Vec<NoteSound>,
-    },
-    Degree {
-        length: Option<Rational>,
-        number: i64,
-        octave: i64,
-        scale_notes: i64,
-        half_steps: i64,
-    },
-    Held {
-        length: Rational,
-        sound: Box<Sound>,
-    },
-    Phrase {
-        length: Rational,
-        parts: Vec<Sound>,
-    },
+    Chord { length: Option<Rational>, notes: Vec<NoteSound> },
+    Degree { length: Option<Rational>, number: i64, octave: i64, scale_notes: i64, half_steps: i64 },
+    Held { length: Rational, sound: Box<Sound> },
+    Phrase { length: Rational, parts: Vec<Sound> },
 }
 
 impl Sound {
@@ -90,23 +75,11 @@ impl Sound {
         if (MIN_OCTAVE..=MAX_OCTAVE).contains(&octave)
             && (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi)
         {
-            return Ok(NoteSound {
-                length,
-                midi,
-                velocity,
-                glide,
-                name: spelled(name),
-            });
+            return Ok(NoteSound { length, midi, velocity, glide, name: spelled(name) });
         }
-        let expression = Expression {
-            velocity,
-            glide,
-            ..Expression::default()
-        };
-        let refusal = Note::new(spelling, expression)
-            .err()
-            .map(|problem| problem.0)
-            .unwrap_or_default();
+        let expression = Expression { velocity, glide, ..Expression::default() };
+        let refusal =
+            Note::new(spelling, expression).err().map(|problem| problem.0).unwrap_or_default();
         Err(OutOfRange(refusal))
     }
 
@@ -131,10 +104,7 @@ impl Sound {
 
     /// A note, chord or degree held past its place: the next position starts after length while the sound lasts its own.
     pub fn held(sound: Sound, length: Rational) -> Sound {
-        Sound::Held {
-            length,
-            sound: Box::new(sound),
-        }
+        Sound::Held { length, sound: Box::new(sound) }
     }
 
     /// Sounds played one after another from a held place, while the next position starts after length.
@@ -181,31 +151,20 @@ impl Sound {
         match self {
             Sound::Rest(_) => Sound::Rest(length.unwrap_or(Rational::ZERO)),
             Sound::Note(note) => Sound::Note(NoteSound { length, ..*note }),
-            Sound::Chord { notes, .. } => Sound::Chord {
-                length,
-                notes: notes.clone(),
-            },
-            Sound::Degree {
-                number,
-                octave,
-                scale_notes,
-                half_steps,
-                ..
-            } => Sound::Degree {
+            Sound::Chord { notes, .. } => Sound::Chord { length, notes: notes.clone() },
+            Sound::Degree { number, octave, scale_notes, half_steps, .. } => Sound::Degree {
                 length,
                 number: *number,
                 octave: *octave,
                 scale_notes: *scale_notes,
                 half_steps: *half_steps,
             },
-            Sound::Held { sound, .. } => Sound::Held {
-                length: length.unwrap_or(Rational::ZERO),
-                sound: sound.clone(),
-            },
-            Sound::Phrase { parts, .. } => Sound::Phrase {
-                length: length.unwrap_or(Rational::ZERO),
-                parts: parts.clone(),
-            },
+            Sound::Held { sound, .. } => {
+                Sound::Held { length: length.unwrap_or(Rational::ZERO), sound: sound.clone() }
+            }
+            Sound::Phrase { parts, .. } => {
+                Sound::Phrase { length: length.unwrap_or(Rational::ZERO), parts: parts.clone() }
+            }
         }
     }
 
@@ -214,10 +173,7 @@ impl Sound {
         match self {
             Sound::Chord { notes, .. } => Sound::Chord {
                 length,
-                notes: notes
-                    .iter()
-                    .map(|note| NoteSound { length, ..*note })
-                    .collect(),
+                notes: notes.iter().map(|note| NoteSound { length, ..*note }).collect(),
             },
             other => other.with_length(length),
         }
@@ -232,11 +188,7 @@ impl NoteSound {
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
             return None;
         }
-        let names = if self.name.ends_with(FLAT_SIGN) {
-            FLAT_NAMES
-        } else {
-            SHARP_NAMES
-        };
+        let names = if self.name.ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
         Some(NoteSound {
             midi,
             name: names[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
@@ -247,11 +199,7 @@ impl NoteSound {
 
 /// A note name as one of the names the program spells with, for a sound to keep.
 fn spelled(name: &str) -> &'static str {
-    NOTE_NAMES
-        .iter()
-        .copied()
-        .find(|known| *known == name)
-        .unwrap_or(NoteName::C)
+    NOTE_NAMES.iter().copied().find(|known| *known == name).unwrap_or(NoteName::C)
 }
 
 /// The note a degree of a scale plays, as the render makes it: its root's MIDI number, moved by
@@ -281,11 +229,7 @@ pub fn scale_sound(
             ))
         }));
     }
-    let names = if root.name().ends_with(FLAT_SIGN) {
-        FLAT_NAMES
-    } else {
-        SHARP_NAMES
-    };
+    let names = if root.name().ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
     Ok(NoteSound {
         length,
         midi,
@@ -356,10 +300,7 @@ pub fn along_scale(
 
 /// Which note of a scale's octave, counted from 0, is at or just below some half steps above its root.
 pub fn scale_place(shape: &[i64], half_steps: i64) -> usize {
-    shape
-        .iter()
-        .rposition(|step| *step <= half_steps)
-        .unwrap_or(0)
+    shape.iter().rposition(|step| *step <= half_steps).unwrap_or(0)
 }
 
 /// The steps of the scale a triad's third and fifth stand above its root.

@@ -224,10 +224,7 @@ pub const EFFECT_BLOCKS: i64 = 2;
 
 /// The Mod Matrix names that a block's effect gives, from their endings and the block's number.
 pub fn in_block(endings: &[&str], number: usize) -> Vec<String> {
-    endings
-        .iter()
-        .map(|ending| format!("{}{number}{ending}", spec::FX))
-        .collect()
+    endings.iter().map(|ending| format!("{}{number}{ending}", spec::FX)).collect()
 }
 
 /// The setting every block has first, its effect.
@@ -267,10 +264,7 @@ pub fn default_of(effect_name: &str, key: &str) -> Option<Preset> {
     if let Some((_, preset)) = own {
         return Some(*preset);
     }
-    every_setting()
-        .into_iter()
-        .find(|setting| setting.key == key)
-        .map(|setting| setting.default)
+    every_setting().into_iter().find(|setting| setting.key == key).map(|setting| setting.default)
 }
 
 /// A chunk through an effect heard whole, with no Mix.
@@ -372,10 +366,7 @@ impl Effect {
     pub fn apply_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {
         let mix = self.mix;
         for (left, right) in left.iter_mut().zip(right.iter_mut()) {
-            let mut dry = Sides {
-                left: *left as f64,
-                right: *right as f64,
-            };
+            let mut dry = Sides { left: *left as f64, right: *right as f64 };
             let wet = match &mut self.kind {
                 Kind::Reverb1(reverb) => reverb.process(dry),
                 Kind::Reverb2(reverb) => reverb.process(dry),
@@ -511,19 +502,14 @@ mod tests {
 
     fn effect(pairs: &[(&str, Value)]) -> Effect {
         let spec = Value::Map(
-            pairs
-                .iter()
-                .map(|(key, value)| (Value::from(*key), value.clone()))
-                .collect(),
+            pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect(),
         );
         compiled(&[spec], testing::RATE).remove(0)
     }
 
     /// A tenth of a second of the tests' tone at an amplitude.
     fn sine(amplitude: f64) -> Vec<f32> {
-        (0..TENTH_SECOND)
-            .map(|place| testing::sine(TONE_HERTZ, amplitude, place) as f32)
-            .collect()
+        (0..TENTH_SECOND).map(|place| testing::sine(TONE_HERTZ, amplitude, place) as f32).collect()
     }
 
     /// MultiTap keeps the sound whole and adds its echoes by Mix: a click comes through at full level, and its first echo
@@ -548,11 +534,7 @@ mod tests {
         let echo =
             (ECHO_QUARTERS * SECONDS_A_MINUTE / FIRST_TEMPO * testing::RATE).round() as usize;
         assert_eq!(buffer[0], 1.0);
-        assert!(
-            (buffer[echo] as f64 - level * mix).abs() < EXACT,
-            "{}",
-            buffer[echo]
-        );
+        assert!((buffer[echo] as f64 - level * mix).abs() < EXACT, "{}", buffer[echo]);
     }
 
     /// Bitcrush's Bits gives a converter's codes, two to the bits: one bit gives two levels, three bits eight.
@@ -566,10 +548,8 @@ mod tests {
             ]);
             let mut buffer = sine(1.0);
             crush.apply(&mut buffer);
-            let mut levels: Vec<i64> = buffer
-                .iter()
-                .map(|sample| (*sample as f64 / EXACT).round() as i64)
-                .collect();
+            let mut levels: Vec<i64> =
+                buffer.iter().map(|sample| (*sample as f64 / EXACT).round() as i64).collect();
             levels.sort();
             levels.dedup();
             assert_eq!(levels.len(), codes, "{bits} bits");
@@ -591,15 +571,9 @@ mod tests {
             let mut buffer = sine(quiet);
             let original = buffer.clone();
             crush.apply(&mut buffer);
-            let along: f64 = buffer
-                .iter()
-                .zip(&original)
-                .map(|(out, sine)| *out as f64 * *sine as f64)
-                .sum();
-            let energy: f64 = original
-                .iter()
-                .map(|sine| *sine as f64 * *sine as f64)
-                .sum();
+            let along: f64 =
+                buffer.iter().zip(&original).map(|(out, sine)| *out as f64 * *sine as f64).sum();
+            let energy: f64 = original.iter().map(|sine| *sine as f64 * *sine as f64).sum();
             along / energy
         };
         assert_eq!(heard(false), 0.0, "rounded to silence");
@@ -629,10 +603,7 @@ mod tests {
                 (code - code.round()).abs() > EXACT
             })
             .count();
-        assert!(
-            off_the_codes > 0,
-            "the smoothing is snapped back onto the codes"
-        );
+        assert!(off_the_codes > 0, "the smoothing is snapped back onto the codes");
     }
 
     /// Bitcrush's Rate holds at its own rate even where it does not divide the sample rate: a ramp held at 7000 Hz
@@ -646,25 +617,15 @@ mod tests {
             (bitcrush::names::BITS, uncrushed_bits.into()),
             (spec::RATE, hold_rate.into()),
         ]);
-        let mut buffer: Vec<f32> = (0..SECOND)
-            .map(|place| place as f32 / SECOND as f32)
-            .collect();
+        let mut buffer: Vec<f32> = (0..SECOND).map(|place| place as f32 / SECOND as f32).collect();
         crush.apply(&mut buffer);
         // Each hold is a step up, smoothed over two samples: count each run of rising samples once.
         let flat = 1e-7;
-        let rises: Vec<bool> = buffer
-            .windows(PAIR)
-            .map(|pair| (pair[1] - pair[0]) as f64 > flat)
-            .collect();
-        let steps = rises
-            .windows(PAIR)
-            .filter(|pair| pair[1] && !pair[0])
-            .count();
+        let rises: Vec<bool> =
+            buffer.windows(PAIR).map(|pair| (pair[1] - pair[0]) as f64 > flat).collect();
+        let steps = rises.windows(PAIR).filter(|pair| pair[1] && !pair[0]).count();
         let share_off = 0.02;
-        assert!(
-            (steps as f64 - hold_rate).abs() < hold_rate * share_off,
-            "{steps}"
-        );
+        assert!((steps as f64 - hold_rate).abs() < hold_rate * share_off, "{steps}");
         // And each step of the ramp is as high as the next, as a hold every 1/7000 s makes it; holds landing only on
         // whole samples, six or seven apart, would make steps a seventh apart.
         // A step is smoothed over two samples, one of which may be nearly flat, so rises fewer than two flat samples apart
@@ -689,9 +650,7 @@ mod tests {
         let whole = &heights[1..heights.len() - 1];
         let (lowest, highest) = whole
             .iter()
-            .fold((f64::MAX, f64::MIN), |(low, high), each| {
-                (low.min(*each), high.max(*each))
-            });
+            .fold((f64::MAX, f64::MIN), |(low, high), each| (low.min(*each), high.max(*each)));
         let even = 1.05;
         assert!(highest / lowest < even, "{highest} against {lowest}");
     }

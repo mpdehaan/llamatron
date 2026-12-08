@@ -34,9 +34,8 @@ fn a_use_draws_row_shows_what_each_step_does() {
     };
     let row = DRAW_NOTE_ROWS[0].1;
     let visible_step_count = 4;
-    let shown: Vec<String> = (0..visible_step_count)
-        .map(|step| rows.cell_text(row, step))
-        .collect();
+    let shown: Vec<String> =
+        (0..visible_step_count).map(|step| rows.cell_text(row, step)).collect();
     let expected = [
         marks::MSG_REGISTER_ADDS,
         marks::MSG_REGISTER_SUBTRACTS,
@@ -69,11 +68,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
         keyswitch_hint: String::new(),
     };
     let item = KeyItem::of(&StatementRow::CLASS, &StatementRow::CHOOSE);
-    let pressed = RowKey {
-        item: &item,
-        key: llamatron_names::keys::ENTER,
-        typed: "",
-    };
+    let pressed = RowKey { item: &item, key: llamatron_names::keys::ENTER, typed: "" };
     let first_step = 0;
     let edit = rows.edit(row, first_step, &pressed);
     let Some(RowQuestion::Statement(question)) = edit.question else {
@@ -99,18 +94,9 @@ fn enter_on_the_draw_tested_picks_among_the_draws() {
     let part = |name: &str| statement.get(name).cloned();
     let below = "<";
     let number = 2;
-    assert_eq!(
-        part(file_format::StatementPart::REGISTER),
-        Some(Data::text(chosen))
-    );
-    assert_eq!(
-        part(file_format::StatementPart::OPERATOR),
-        Some(Data::text(below))
-    );
-    assert_eq!(
-        part(file_format::StatementPart::VALUE),
-        Some(Data::whole(number))
-    );
+    assert_eq!(part(file_format::StatementPart::REGISTER), Some(Data::text(chosen)));
+    assert_eq!(part(file_format::StatementPart::OPERATOR), Some(Data::text(below)));
+    assert_eq!(part(file_format::StatementPart::VALUE), Some(Data::whole(number)));
 }
 
 #[test]

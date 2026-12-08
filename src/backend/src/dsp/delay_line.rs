@@ -17,11 +17,7 @@ const READ_AHEAD: usize = 4;
 impl DelayLine {
     pub fn new(longest: usize) -> DelayLine {
         let length = (longest + READ_AHEAD).next_power_of_two();
-        DelayLine {
-            samples: vec![0.0; length],
-            mask: length - 1,
-            latest: 0,
-        }
+        DelayLine { samples: vec![0.0; length], mask: length - 1, latest: 0 }
     }
 
     pub fn reset(&mut self) {

@@ -35,10 +35,7 @@ pub struct GeneratorFieldBuilder<'a> {
 /// Whether a column shows in the chosen mode; a column that lists no modes shows in every mode.
 pub(super) fn shows_in(column: &ColumnView, chosen: Option<&str>) -> bool {
     column.modes.is_empty()
-        || column
-            .modes
-            .iter()
-            .any(|each| Some(plain_text(each).as_str()) == chosen)
+        || column.modes.iter().any(|each| Some(plain_text(each).as_str()) == chosen)
 }
 
 impl<'a> GeneratorFieldBuilder<'a> {
@@ -92,10 +89,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
     pub fn is_enabled(&self) -> bool {
         match self.settings.own_switched_on() {
             Some(on) => on,
-            None => !self
-                .generator_ref
-                .as_ref()
-                .is_some_and(GeneratorRef::is_built_in),
+            None => !self.generator_ref.as_ref().is_some_and(GeneratorRef::is_built_in),
         }
     }
 
@@ -162,21 +156,15 @@ impl<'a> GeneratorFieldBuilder<'a> {
     }
 
     pub(super) fn chosen(&self, setting: &SettingView) -> String {
-        let SettingView::Choice(ChoiceView {
-            setting, default, ..
-        }) = setting
-        else {
+        let SettingView::Choice(ChoiceView { setting, default, .. }) = setting else {
             return String::new();
         };
-        self.own_value(*setting)
-            .map_or_else(|| plain_text(default), |value| data_text(&value))
+        self.own_value(*setting).map_or_else(|| plain_text(default), |value| data_text(&value))
     }
 
     pub(super) fn limits_of(&self, field: GeneratorField) -> (Option<i64>, Option<i64>) {
         match field.described_in(self.table).copied() {
-            Some(Described::WholeNumber {
-                lowest, highest, ..
-            }) => (lowest, highest),
+            Some(Described::WholeNumber { lowest, highest, .. }) => (lowest, highest),
             _ => (None, None),
         }
     }
@@ -219,11 +207,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         if handled.is_empty() {
             return handled;
         }
-        let view_edit = ViewEdit {
-            generator_ref,
-            kind: self.kind,
-            view: setting,
-        };
+        let view_edit = ViewEdit { generator_ref, kind: self.kind, view: setting };
         let first = handled.remove(0);
         handled.insert(0, with_view_handlers(first, view_edit));
         handled

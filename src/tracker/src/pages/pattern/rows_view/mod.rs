@@ -67,15 +67,8 @@ pub struct Rows<'a> {
     reason = "the rows view's sections hold only rows the schema describes, every one reached by the key tour's sweep"
 )]
 fn described(row: &str) -> &'static RowDescription {
-    let row = if slot_of_row(row).is_some() {
-        Row::KEYSWITCH
-    } else {
-        row
-    };
-    ROW_DESCRIPTIONS
-        .iter()
-        .find(|found| found.name == row)
-        .expect("every row is described")
+    let row = if slot_of_row(row).is_some() { Row::KEYSWITCH } else { row };
+    ROW_DESCRIPTIONS.iter().find(|found| found.name == row).expect("every row is described")
 }
 
 fn plain_text(value: &Plain) -> String {
@@ -94,11 +87,7 @@ fn data_text(value: &Data) -> String {
         Data::Bool(flag) => if *flag { "True" } else { "False" }.to_string(),
         Data::List(items) => format!(
             "[{}]",
-            items
-                .iter()
-                .map(data_text)
-                .collect::<Vec<_>>()
-                .join(reprs::REPR_ITEMS_JOIN)
+            items.iter().map(data_text).collect::<Vec<_>>().join(reprs::REPR_ITEMS_JOIN)
         ),
         _ => String::new(),
     }
@@ -136,12 +125,9 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
         ],
         RowSection::Timing => vec![Row::TIE, Row::GATE, Row::DOT, Row::GLIDE],
         RowSection::Keyswitch => vec![Row::KEYSWITCH],
-        RowSection::Advanced => vec![
-            Row::PROBABILITY,
-            Row::RATCHET,
-            Row::RATCHET_OFFSET,
-            Row::GRAB,
-        ],
+        RowSection::Advanced => {
+            vec![Row::PROBABILITY, Row::RATCHET, Row::RATCHET_OFFSET, Row::GRAB]
+        }
         RowSection::Ccs => {
             let mut rows = CC_ROWS.to_vec();
             rows.push(Row::SLIDE);
@@ -160,9 +146,7 @@ impl<'a> Rows<'a> {
     }
 
     fn scale_size(&self) -> Option<usize> {
-        self.scale
-            .as_ref()
-            .map(|scale| patterns::scale_half_steps(self.setlist, scale).len())
+        self.scale.as_ref().map(|scale| patterns::scale_half_steps(self.setlist, scale).len())
     }
 
     pub fn section_rows(&self, section: &str) -> Vec<&'static str> {
@@ -170,11 +154,7 @@ impl<'a> Rows<'a> {
             if self.is_drum() && !described(Row::KEYSWITCH).in_drum_patterns {
                 return Vec::new();
             }
-            return self
-                .keyswitch_slots
-                .iter()
-                .map(|slot| SLOT_ROWS[*slot])
-                .collect();
+            return self.keyswitch_slots.iter().map(|slot| SLOT_ROWS[*slot]).collect();
         }
         let mut names = section_rows_of(section);
         if section == page_names::DRAW_APPLY {
@@ -192,10 +172,7 @@ impl<'a> Rows<'a> {
                 .iter()
                 .flat_map(|by_draw| {
                     filled.iter().filter_map(|draw| {
-                        by_draw
-                            .iter()
-                            .find(|(name, _)| name == draw)
-                            .map(|(_, row)| *row)
+                        by_draw.iter().find(|(name, _)| name == draw).map(|(_, row)| *row)
                     })
                 })
                 .collect();
@@ -309,11 +286,7 @@ impl<'a> Rows<'a> {
     fn slot_is_on(&self, slot: usize, step: usize) -> bool {
         value(self.pattern, Row::KEYSWITCH, step)
             .and_then(Data::as_list)
-            .is_some_and(|slots| {
-                slots
-                    .iter()
-                    .any(|each| each.as_whole() == Some(slot as i128))
-            })
+            .is_some_and(|slots| slots.iter().any(|each| each.as_whole() == Some(slot as i128)))
     }
 
     fn applies_to_rests(&self, name: &str) -> bool {
@@ -336,19 +309,15 @@ impl<'a> Rows<'a> {
 
     fn statement_place(name: &str) -> Option<(&'static str, usize)> {
         STATEMENT_ROWS.iter().find_map(|(kind, rows)| {
-            rows.iter()
-                .position(|row| *row == name)
-                .map(|place| (*kind, place))
+            rows.iter().position(|row| *row == name).map(|place| (*kind, place))
         })
     }
 
     /// The parts of a step's statement, or None if the step has no statement of this kind.
     fn statement(&self, kind: &str, step: usize) -> Option<Vec<Option<&'a Data>>> {
         let rows = STATEMENT_ROWS.iter().find(|(found, _)| *found == kind)?.1;
-        let parts: Vec<Option<&Data>> = rows
-            .iter()
-            .map(|row| value(self.pattern, row, step))
-            .collect();
+        let parts: Vec<Option<&Data>> =
+            rows.iter().map(|row| value(self.pattern, row, step)).collect();
         parts[0]?;
         Some(parts)
     }
@@ -372,9 +341,7 @@ impl<'a> Rows<'a> {
             if place == 0 {
                 return false;
             }
-            return self
-                .statement(kind, step)
-                .is_none_or(|parts| parts[place].is_none());
+            return self.statement(kind, step).is_none_or(|parts| parts[place].is_none());
         }
         !(self.is_note(step) || self.applies_to_rests(name))
     }

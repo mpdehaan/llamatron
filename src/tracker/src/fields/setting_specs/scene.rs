@@ -44,14 +44,8 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
         }),
         ..SettingSpec::hints(SceneField::Scale)
     },
-    SettingSpec {
-        build_with: Some(groove_field),
-        ..SettingSpec::hints(SceneField::Groove)
-    },
-    SettingSpec {
-        build_with: Some(tempo_field),
-        ..SettingSpec::hints(SceneField::Tempo)
-    },
+    SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(SceneField::Groove) },
+    SettingSpec { build_with: Some(tempo_field), ..SettingSpec::hints(SceneField::Tempo) },
 ];
 
 pub(crate) fn scene_name(app: &App, scene: &SceneRef) -> String {
@@ -76,10 +70,7 @@ fn groove_text(song: &Song, scene: &Scene) -> String {
     match scene.groove() {
         None => {
             let song_groove = song.groove();
-            let from_song = FromAbove {
-                value: &song_groove,
-                above: Above::Song,
-            };
+            let from_song = FromAbove { value: &song_groove, above: Above::Song };
             from_song.shown()
         }
         Some(GrooveChoice::Without) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
@@ -148,10 +139,7 @@ pub(crate) fn played_tempo(app: &App, scene: &Scene) -> Rational {
 }
 
 pub(crate) fn percent_and_tempo(percent: &str, tempo: Rational) -> String {
-    let words = [
-        (fill::PERCENT, percent.into()),
-        (fill::TEMPO, tempo_text(tempo).as_str().into()),
-    ];
+    let words = [(fill::PERCENT, percent.into()), (fill::TEMPO, tempo_text(tempo).as_str().into())];
     named(marks::MSG_TEMPO_PERCENT_SHOWN, &words)
 }
 

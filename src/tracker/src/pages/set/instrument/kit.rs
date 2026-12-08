@@ -93,11 +93,7 @@ impl ChosenVoice<'_> {
         let name = self.name(number);
         let words = [(fill::NAME, name.as_str().into())];
         let title = named(messages::MSG_RENAME_VOICE_PROMPT, &words);
-        let chosen = if number == self.number {
-            Chosen::Yes
-        } else {
-            Chosen::No
-        };
+        let chosen = if number == self.number { Chosen::Yes } else { Chosen::No };
         let starting = self.layout.names.get(number - 1).copied();
         let field = Field::list_item(&name, &title, chosen)
             .with_clear(starting.unwrap_or_default())
@@ -127,12 +123,8 @@ impl ChosenVoice<'_> {
             Control::Gauges { highest, labels } => {
                 let mut fields = Vec::new();
                 for (index, label) in labels.iter().enumerate() {
-                    let entry = ItemEntry {
-                        part: spec::OSCILLATORS,
-                        number: self.number,
-                        setting,
-                        index,
-                    };
+                    let entry =
+                        ItemEntry { part: spec::OSCILLATORS, number: self.number, setting, index };
                     let knob = self.knob_field(label, entry, highest);
                     fields.push(wiring.connected(Write::ListItemEntry(entry), knob));
                 }
@@ -177,15 +169,10 @@ impl ChosenVoice<'_> {
         let value = self.value(setting);
         let number = value.as_i64().unwrap_or(0);
         let (lowest, highest, shown) = match setting.control {
-            Control::Bounded {
-                lowest,
-                highest,
-                unit,
-                zero,
-            } => (lowest, highest, bounded_text(number, unit, zero)),
-            Control::Gauge {
-                lowest, highest, ..
-            } => (lowest, highest, shown::percent(number)),
+            Control::Bounded { lowest, highest, unit, zero } => {
+                (lowest, highest, bounded_text(number, unit, zero))
+            }
+            Control::Gauge { lowest, highest, .. } => (lowest, highest, shown::percent(number)),
             _ => {
                 let place = ControlContext {
                     setting,
@@ -230,13 +217,8 @@ impl InstrumentEditor {
             return Vec::new();
         };
         let last = layout.names.len();
-        let voice = ChosenVoice {
-            app,
-            sound,
-            layout,
-            list,
-            number: (app.session.kit_voice + 1).min(last),
-        };
+        let voice =
+            ChosenVoice { app, sound, layout, list, number: (app.session.kit_voice + 1).min(last) };
         let mut columns = vec![voice.names_column(wiring)];
         for column in layout.columns {
             columns.push(voice.settings_column(column, wiring));
