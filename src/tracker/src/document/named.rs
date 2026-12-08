@@ -5,17 +5,16 @@
 //! of thing it is, and the current song's tracks count as one.
 
 use llamatron_engine::groove::FACTORY_GROOVES;
+use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::{copy_name, new_name};
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format;
 use llamatron_names::file_format::Section;
 use llamatron_strings::errors;
 
 use crate::document::Document;
-
-const SIXTEENTHS: (i128, i128) = (1, 16);
 
 pub fn is_factory_groove(name: &str) -> bool {
     FACTORY_GROOVES.iter().any(|(found, _, _)| *found == name)
@@ -105,18 +104,11 @@ impl Document {
             section,
             FACTORY_GROOVES.iter().find(|(each, ..)| *each == name),
         ) {
-            let mut groove = vec![(
-                Data::text(file_format::GrooveSetting::CELLS),
-                Data::List(cells.iter().map(|cell| Data::whole(*cell)).collect()),
-            )];
-            if *length != SIXTEENTHS {
-                groove.push((
-                    Data::text(file_format::GrooveSetting::CELL_LENGTH),
-                    Data::text(&format!("{}/{}", length.0, length.1)),
-                ));
-            }
-            let groove = Data::Map(groove);
-            self.edit_data(|data| with_item(data, Section::GROOVES, &new, groove))?;
+            let cell_length = Rational::new(length.0, length.1);
+            let groove = Groove::of_cells(cells, &cell_length.to_string());
+            self.change_set(|setlist| {
+                setlist.add_item(Section::GROOVES, &new, Item::Groove(groove));
+            });
         } else {
             self.change_set(|setlist| setlist.copy_item(section, name, &new));
         }

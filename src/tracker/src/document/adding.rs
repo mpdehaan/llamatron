@@ -5,6 +5,8 @@
 
 use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::{Groove, NamedScale};
+use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_names::file_format::{ChipDirection, Quality, Section};
@@ -99,24 +101,15 @@ impl Document {
     }
 
     pub fn add_scale(&mut self, name: &str) -> Result<(), String> {
-        let scale = Data::Map(vec![
-            (
-                Data::text(file_format::ScaleSetting::ROOT),
-                Data::text(NEW_SCALE_ROOT),
-            ),
-            (
-                Data::text(file_format::ScaleSetting::TYPE),
-                Data::text(Quality::MAJOR),
-            ),
-        ]);
-        self.edit_data(|data| with_item(data, Section::SCALES, name, scale))
+        let scale =
+            NamedScale::of(NEW_SCALE_ROOT, Quality::MAJOR).map_err(|problem| problem.message)?;
+        self.change_set(|setlist| setlist.add_item(Section::SCALES, name, Item::Scale(scale)));
+        Ok(())
     }
 
     pub fn add_groove(&mut self, name: &str) -> Result<(), String> {
-        let groove = Data::Map(vec![(
-            Data::text(file_format::GrooveSetting::CELLS),
-            Data::List(vec![Data::Whole(0); NEW_GROOVE_CELLS]),
-        )]);
-        self.edit_data(|data| with_item(data, Section::GROOVES, name, groove))
+        let groove = Groove::straight(NEW_GROOVE_CELLS);
+        self.change_set(|setlist| setlist.add_item(Section::GROOVES, name, Item::Groove(groove)));
+        Ok(())
     }
 }
