@@ -6,12 +6,13 @@
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::Data;
+use llamatron_model::names::problem_keys;
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_names::file_format::{Row, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, HALVES};
-use llamatron_names::{
-    command_names, edit_names, file_format, fill, keys, problem_keys, style_names,
-};
+use llamatron_names::{command_names, edit_names, file_format, fill};
+use llamatron_tracker::keys::names::keys;
+use llamatron_tracker::screen::names::style_names;
 
 use super::tour::{
     DIVIDED_STEP_PARTS, EDITED_SECTIONS, EVERY_OTHER, INVERTED_OCTAVE, INVERTED_SCALE, RENAMED,

@@ -7,12 +7,12 @@
 //! keys. The research note (genres/SIXTIES_POP.md) gives a dance backbeat on every beat, a tambourine and a busy
 //! melodic bass; every state and share is judgment.
 
+use llamatron_model::schema::tables::names::genre_names::{POP, SOUL_POP};
 use llamatron_music_theory::numeral::{KeyScale, I, II, IV, V};
 use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{
     ANSWERING_PLAYER, BACKING_PIANO, BACKUP_SINGERS, BASSIST, HORN_SECTION, RHYTHM_GUITARIST,
 };
-use llamatron_names::genre_names::{POP, SOUL_POP};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_LEAD_TRACK,
     MSG_WIZARD_PIANO_TRACK, MSG_WIZARD_VOICES_TRACK,

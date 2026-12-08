@@ -8,9 +8,11 @@
 //! the long rising notes are one note a bar, each higher.
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
+use llamatron_model::schema::tables::names::genre_names::{
+    ARENA_ROCK, NEW_WAVE, ROCK, ROCK_BALLAD,
+};
 use llamatron_music_theory::numeral::{KeyScale, Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
-use llamatron_names::genre_names::{ARENA_ROCK, NEW_WAVE, ROCK, ROCK_BALLAD};
 use llamatron_names::units::PAIR;
 use llamatron_song_writing::chart::{Chart, Choices, Part};
 use llamatron_song_writing::chorus_methods::lines::STRONG_BEAT_TICKS;

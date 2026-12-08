@@ -6,11 +6,11 @@
 use std::process::ExitCode;
 
 use llamatron_exporters::names::export_kinds;
+use llamatron_model::names::problem_keys;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::{
-    characters, command_names, file_format, fill, generator_names, keys, problem_keys, spec,
-};
+use llamatron_names::{characters, command_names, file_format, fill, generator_names, spec};
 use llamatron_strings::named;
+use llamatron_tracker::keys::names::keys;
 use llamatron_tracker::names::svg::SCREENSHOT_TITLE;
 
 use super::edits::{HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS, VERSION_PLACEHOLDER};

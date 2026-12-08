@@ -5,8 +5,8 @@
 //! section of the kind, the last bar into a chorus included, while the other bars and the other kinds keep the style's;
 //! and a bar given back plays the style's chord again.
 
+use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::numeral::{Numeral, FLAT_VII, VI};
-use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_song_writing::chart::{Chart, Choices, Part};
 use llamatron_song_writing::genres::presets_of;
 

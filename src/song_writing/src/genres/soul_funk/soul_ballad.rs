@@ -10,12 +10,12 @@
 //! each such verse is written as a verse and a four-bar chorus that holds the refrain. Every state and share is
 //! judgment.
 
+use llamatron_model::schema::tables::names::genre_names::{FUNK_GENRE, SOUL_BALLAD};
 use llamatron_music_theory::numeral::{KeyScale, V};
 use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{
     ANSWERING_PLAYER, BACKING_ORGAN, BACKUP_SINGERS, BASSIST, HORN_SECTION, RHYTHM_GUITARIST,
 };
-use llamatron_names::genre_names::{FUNK_GENRE, SOUL_BALLAD};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_LEAD_TRACK,
     MSG_WIZARD_ORGAN_TRACK, MSG_WIZARD_VOICES_TRACK,

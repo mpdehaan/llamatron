@@ -4,6 +4,7 @@
 //! Styled text, colors and drawing helpers that the whole tracker uses, and screens as SVG pictures.
 
 pub mod drawing;
+pub mod names;
 pub mod style;
 pub mod svg;
 pub mod text;

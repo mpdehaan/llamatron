@@ -14,7 +14,6 @@ use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{Row, SectionKind};
 use llamatron_names::generator_names::MUSICIAN;
-use llamatron_names::keys;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::grid::{Grid, GRIDS};
 use llamatron_song_writing::last_chorus::LEAD_DOUBLES;
@@ -29,6 +28,7 @@ use crate::keybindings::{
     ArrangePage as ArrangeKeys, ChoiceDialog as ChoiceKeys, ConfirmDialog as ConfirmKeys,
     Page as PageKeys, PatternEditor as EditorKeys, WizardPage as Keys,
 };
+use crate::keys::names::keys;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters as Boxes;

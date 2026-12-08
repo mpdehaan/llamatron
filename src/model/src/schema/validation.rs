@@ -12,14 +12,14 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_names::{
-    characters, file_format, fill, generator_names, genre_names, problem_keys, spec,
-};
+use llamatron_names::{characters, file_format, fill, generator_names, spec};
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::file::data::Data;
+use crate::names::problem_keys;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::limits;
+use crate::schema::tables::names::genre_names;
 use crate::schema::tables::settings::{Check, Described, Nearest, Plain, Setting};
 use crate::values::tables::note::ROOT_NAMES;
 use crate::values::time_signature::TimeSignature;

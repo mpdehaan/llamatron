@@ -94,9 +94,8 @@ impl Widget for PickList {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::keys;
-
     use super::*;
+    use crate::keys::names::keys;
 
     #[test]
     fn space_turns_choices_over_and_enter_finishes_with_them_in_the_lists_order() {

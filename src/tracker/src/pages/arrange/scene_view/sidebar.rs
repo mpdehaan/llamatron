@@ -6,7 +6,6 @@
 use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::characters::SPACE;
-use llamatron_names::style_names;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use super::roll::color_style;
@@ -15,6 +14,7 @@ use crate::document::settings::shown_octave;
 use crate::music::scene_notes::SceneNotes;
 use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
 use crate::prelude::*;
+use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::screen::themes::text_style;
 use crate::widgets::panels::inset_window::cut_line;

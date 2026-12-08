@@ -16,12 +16,13 @@
 use llamatron_names::file_format::{
     FileLayout, PatternSetting, Section, TrackSetting, PATTERN_ROWS,
 };
-use llamatron_names::{fill, problem_keys};
+use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::file::names::yaml_words;
+use crate::names::problem_keys;
 use crate::objects::generators::generator_setting_table;
 use crate::objects::step_checks::{check_step, nearest_step};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;

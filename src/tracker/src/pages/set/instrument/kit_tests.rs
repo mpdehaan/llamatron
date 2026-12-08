@@ -7,12 +7,12 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{DrumMachine, InstrumentSetting, KitVoiceSetting, SectionKind};
-use llamatron_names::keys;
 use llamatron_names::spec::{self, DRUMS};
 
 use crate::keybindings::{
     ChoiceDialog, ConfirmDialog, InstrumentEditor as Keys, KitGrid, PatternEditor, ValueField,
 };
+use crate::keys::names::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};

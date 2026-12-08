@@ -13,10 +13,11 @@ use llamatron_names::file_format::{
     DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
 };
 use llamatron_names::pairs::lookup;
-use llamatron_names::{file_format, fill, problem_keys, spec};
+use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
+use crate::names::problem_keys;
 use crate::objects::clip::ClipSlot;
 use crate::objects::fracturing::Fracturing;
 use crate::objects::generators::generator_setting_table;

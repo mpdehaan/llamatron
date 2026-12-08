@@ -11,7 +11,7 @@ use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
-use llamatron_names::{file_format, generator_names, keys};
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::generator_texts::arp;
 use llamatron_strings::{errors, synths};
 
@@ -25,6 +25,7 @@ use crate::keybindings::{
     FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,
     PromptDialog as PromptKeys, ValueField as ValueKeys,
 };
+use crate::keys::names::keys;
 use crate::main::tracker::Tracker;
 use crate::pages::arrange::track_sides::track_page;
 use crate::screen::drawing::{BoxCharacters, SPACE};
@@ -199,9 +200,10 @@ fn on_the_bass_track() -> Tracker {
 /// and a kit no arpeggiator; a melodic track offers them all.
 #[test]
 fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
-    use crate::pages::arrange::arrange_tabs::suits;
     use llamatron_model::objects::track_kind::TrackKind;
     use llamatron_strings::generator_texts::{accompaniment, chords, phrasing};
+
+    use crate::pages::arrange::arrange_tabs::suits;
     let kit_track = "drums";
     let tracker = Scenario::KITS.on_track(kit_track);
     let shown = Screen::of(&tracker).lines().join("\n");

@@ -8,10 +8,11 @@
 //! The arithmetic follows Rich's operation for operation, since a float printed differently would change every file.
 
 use llamatron_math::number::shortest_float_text;
-use llamatron_names::{characters, file_format, style_names};
+use llamatron_names::{characters, file_format};
 
 use crate::names::svg;
 use crate::prelude::*;
+use crate::screen::names::style_names;
 use crate::screen::style::{hex_channel, HEX_PLACES};
 use crate::screen::text::cell_width;
 

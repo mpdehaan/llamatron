@@ -4,9 +4,10 @@
 //! The layout checks every screen passes (.claude/rules/TESTING.md, "Layout without baselines"): no line wider than the
 //! screen, and every box character's arms met by its neighbors', so that no line of a box is broken.
 
-use llamatron_names::{fill, style_names};
+use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 use llamatron_tracker::screen::drawing::{SELECTED_MARK, SPACE};
+use llamatron_tracker::screen::names::style_names;
 use llamatron_tracker::screen::style::Style;
 use llamatron_tracker::screen::text::cell_width;
 use llamatron_tracker::widgets::boxes::{arms_of, Arms, Weight};

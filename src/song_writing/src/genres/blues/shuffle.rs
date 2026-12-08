@@ -8,10 +8,10 @@
 //! short; the boogie guitar's sixth and the answers in the second bar of every line are not written yet. Every state
 //! and share is judgment.
 
+use llamatron_model::schema::tables::names::genre_names::{BLUES, SHUFFLE};
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{ANSWERING_PLAYER, BASSIST, RHYTHM_GUITARIST};
-use llamatron_names::genre_names::{BLUES, SHUFFLE};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK,
 };

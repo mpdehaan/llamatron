@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the main screen.
 
-use llamatron_names::keys;
-
 use super::*;
 use crate::document::Document;
+use crate::keys::names::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
 use crate::testing::screen_reader::{go_to_cell, Screen};

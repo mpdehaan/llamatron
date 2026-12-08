@@ -169,9 +169,8 @@ impl Widget for ButtonRow {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::keys;
-
     use super::*;
+    use crate::keys::names::keys;
     use crate::screen::drawing::BoxCharacters as Box;
 
     fn ok_and_cancel() -> ButtonRow {

@@ -11,5 +11,6 @@ pub mod defaults;
 pub mod genres;
 pub mod generator_choices;
 pub mod generator_registry;
+pub mod names;
 pub mod pattern_rows;
 pub mod settings;

@@ -4,13 +4,14 @@
 //! Tests putting the part of a sound under the cursor back as it starts.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::{keys, spec};
+use llamatron_names::spec;
 use llamatron_parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_strings::synths;
 
 use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::keybindings::{ConfirmDialog, FieldPage, InstrumentEditor as Keys, Page};
+use crate::keys::names::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};

@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A list of choices to pick from, with a search.
 
-use llamatron_names::keys;
-
 use crate::keybindings::Picker as PickerKeys;
+use crate::keys::names::keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::prelude::*;

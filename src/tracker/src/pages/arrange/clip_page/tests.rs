@@ -137,7 +137,7 @@ fn move_carries_a_pattern_down_the_list_in_one_undo() {
     let mut tracker = clip_of_two_patterns();
     go_to(&mut tracker, &[labels::MSG_PATTERNS_LABEL, test_names::TUNE]);
     press(&mut tracker, &Keys::MOVE_PATTERN);
-    tracker.press(llamatron_names::keys::DOWN);
+    tracker.press(crate::keys::names::keys::DOWN);
     press(&mut tracker, &Keys::DROP);
     assert_eq!(clip_patterns(&tracker), [test_names::HOOK, test_names::TUNE]);
     let cursor = Screen::of(&tracker).cursor_row().unwrap_or_default().to_string();
@@ -166,7 +166,7 @@ fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
         [test_names::TUNE, test_names::HOOK, file_format::SectionKind::BRIDGE]
     );
     press(&mut tracker, &Keys::ADD_PATTERN);
-    tracker.press(llamatron_names::keys::DOWN);
+    tracker.press(crate::keys::names::keys::DOWN);
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     press(&mut tracker, &PromptKeys::DONE);
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
@@ -185,7 +185,7 @@ fn a_new_pattern_added_is_an_undo_step_of_its_own() {
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     let with_the_bridge = clip_patterns(&tracker);
     press(&mut tracker, &Keys::ADD_PATTERN);
-    tracker.press(llamatron_names::keys::DOWN);
+    tracker.press(crate::keys::names::keys::DOWN);
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     press(&mut tracker, &PromptKeys::DONE);
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
@@ -332,7 +332,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
     press(&mut tracker, &FieldKeys::TO_TABS);
     let arp_tab = arp::MSG_TAB_LABEL;
-    turn_to_tab(&mut tracker, llamatron_names::keys::RIGHT, arp_tab);
+    turn_to_tab(&mut tracker, crate::keys::names::keys::RIGHT, arp_tab);
     go_down_to(&mut tracker, label);
     press(&mut tracker, &FieldKeys::ENTER);
     let what = generator_names::ARPEGGIATOR.to_uppercase();
@@ -357,7 +357,7 @@ fn on_the_clips_lowest_octave() -> Tracker {
     go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
     press(&mut tracker, &FieldKeys::TO_TABS);
     let chords_tab = chords::MSG_TAB_LABEL;
-    turn_to_tab(&mut tracker, llamatron_names::keys::RIGHT, chords_tab);
+    turn_to_tab(&mut tracker, crate::keys::names::keys::RIGHT, chords_tab);
     go_down_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL);
     tracker
 }
@@ -397,7 +397,7 @@ fn enter_on_a_built_in_octave_asks_for_it() {
 #[test]
 fn pgdn_turns_past_an_empty_tab() {
     let mut tracker = clip_of_two_patterns();
-    let page_down = llamatron_names::keys::PAGEDOWN;
+    let page_down = crate::keys::names::keys::PAGEDOWN;
     go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
     let empty_tab = labels::MSG_RESET_DRAWS_TAB;
     turn_to_tab(&mut tracker, page_down, empty_tab);

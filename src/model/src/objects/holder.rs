@@ -5,9 +5,8 @@
 //! class's description table with the value the file writes for it, or nothing where the file leaves it out, checked as they
 //! are read and written back in the table's order.
 
-use llamatron_names::problem_keys;
-
 use crate::file::data::Data;
+use crate::names::problem_keys;
 use crate::objects::rename::Rename;
 use crate::schema::tables::settings::Setting;
 use crate::schema::validation::{check, Context, InvalidValue};

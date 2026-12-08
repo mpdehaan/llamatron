@@ -193,7 +193,7 @@ impl SoundDialog {
 
     fn type_key(&mut self, key: &str) {
         let typed = self.typed.get_or_insert_with(String::new);
-        let character = if key == llamatron_names::keys::SPACE { SPACE } else { key };
+        let character = if key == crate::keys::names::keys::SPACE { SPACE } else { key };
         typed.push_str(character);
         self.found_index = 0;
     }

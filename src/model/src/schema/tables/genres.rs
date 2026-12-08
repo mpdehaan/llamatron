@@ -4,7 +4,7 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
-use llamatron_names::genre_names;
+use crate::schema::tables::names::genre_names;
 
 pub const MASHUP: &str = "Mashup";
 pub const MASHUP_SUFFIX: &str = " Mashup";

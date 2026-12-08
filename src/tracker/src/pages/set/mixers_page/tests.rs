@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::file_format::MixerSetting;
-use llamatron_names::{keys, spec};
+use llamatron_names::spec;
 use llamatron_parts::effects::program_eq::texts as program_eq;
 use llamatron_parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_parts::effects::tilt_eq::texts as tilt_eq;
@@ -15,6 +15,7 @@ use llamatron_strings::synths;
 
 use crate::document::Document;
 use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};
+use crate::keys::names::keys;
 use crate::main::tracker::Tracker;
 use crate::playback::sound_spec::{mixers_spec, FluidChannels};
 use crate::prelude::*;

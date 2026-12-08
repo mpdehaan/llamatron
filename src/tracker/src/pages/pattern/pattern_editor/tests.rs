@@ -6,10 +6,10 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_names::file_format::{DrumMachine, Row, SectionKind};
-use llamatron_names::keys;
 
 use super::*;
 use crate::keybindings::{ChoiceDialog, DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};
+use crate::keys::names::keys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to_line, press, Screen};

@@ -9,12 +9,12 @@
 //! not written yet, and its form of verses in a row is written as twelve-bar choruses. Every state and share is
 //! judgment.
 
+use llamatron_model::schema::tables::names::genre_names::{FUNK_GENRE, NEW_ORLEANS};
 use llamatron_music_theory::numeral::{KeyScale, V};
 use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{
     ANSWERING_PLAYER, BACKING_PIANO, BACKUP_SINGERS, BASSIST, HORN_SECTION, RHYTHM_GUITARIST,
 };
-use llamatron_names::genre_names::{FUNK_GENRE, NEW_ORLEANS};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_LEAD_TRACK,
     MSG_WIZARD_PIANO_TRACK, MSG_WIZARD_VOICES_TRACK,

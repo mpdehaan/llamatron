@@ -8,12 +8,12 @@
 //! stop. A twelve-bar section is a chorus, as blues players count one time through the twelve bars; the shuffle and
 //! the boogie guitar's sixth are not written yet. Every state and share is judgment.
 
+use llamatron_model::schema::tables::names::genre_names::{ROCK, ROCK_AND_ROLL};
 use llamatron_music_theory::numeral::{KeyScale, I, IV, V};
 use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{
     ANSWERING_PLAYER, BACKING_PIANO, BASSIST, RHYTHM_GUITARIST,
 };
-use llamatron_names::genre_names::{ROCK, ROCK_AND_ROLL};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_PIANO_TRACK,
 };

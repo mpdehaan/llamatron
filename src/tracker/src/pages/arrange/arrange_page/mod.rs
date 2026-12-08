@@ -20,11 +20,12 @@ mod track_edits;
 mod visualizer;
 
 pub use edits::new_pattern_steps;
+use llamatron_model::names::problem_keys;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::{file_format, page_names, problem_keys};
+use llamatron_names::{file_format, page_names};
 use llamatron_strings::{messages, names};
 pub use playing::play_through;
 
@@ -44,8 +45,8 @@ use crate::pages::pattern::open_clip_pattern;
 use crate::prelude::*;
 use crate::screen::text::cell_width;
 use crate::screen::themes::Color;
+use crate::visualizers;
 use crate::visualizers::showing::Showing;
-use crate::visualizers::{self};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 

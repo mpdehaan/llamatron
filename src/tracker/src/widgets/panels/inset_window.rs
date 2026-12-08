@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a window over a page, with a colored border, a title, and the key that closes it.
 
-use llamatron_names::style_names;
-
 use crate::prelude::*;
 use crate::screen::drawing::{fit, Style as Styles, SPACE};
+use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;

@@ -15,10 +15,11 @@ use llamatron_names::file_format::{
 };
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::PAIR;
-use llamatron_names::{file_format, fill, generator_names, problem_keys, spec};
+use llamatron_names::{file_format, fill, generator_names, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::names::problem_keys;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
 use crate::objects::step_checks::check_step;

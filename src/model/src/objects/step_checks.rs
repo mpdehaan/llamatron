@@ -14,10 +14,11 @@ use llamatron_names::file_format::{
     DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, STATEMENT_OF_ROW, TENSIONS,
     VALUE_NAMES,
 };
-use llamatron_names::{file_format, fill, problem_keys, spec};
+use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::names::problem_keys;
 use crate::schema::tables::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use crate::schema::tables::pattern_rows::described;
 use crate::schema::validation::{

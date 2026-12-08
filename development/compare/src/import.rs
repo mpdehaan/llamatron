@@ -6,7 +6,8 @@
 use llamatron_exporters::midi;
 use llamatron_model::file::data::json::json_written;
 use llamatron_model::file::data::Data;
-use llamatron_names::{file_format, problem_keys, spec};
+use llamatron_model::names::problem_keys;
+use llamatron_names::{file_format, spec};
 
 use super::edits::rational_text;
 use super::renders::NEW_SET;

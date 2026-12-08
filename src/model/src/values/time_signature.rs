@@ -5,9 +5,10 @@
 //! counts as a beat.
 
 use llamatron_math::Rational;
-use llamatron_names::{characters, file_format, problem_keys, spec};
+use llamatron_names::{characters, file_format, spec};
 use llamatron_strings::{errors, named};
 
+use crate::names::problem_keys;
 use crate::values::tables::time_signature::{
     COMPOUND_GROUP, MAX_BEATS, MIN_BEATS, SMALLEST_COMPOUND, UNITS, UNITS_LISTED,
 };
