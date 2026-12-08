@@ -7,6 +7,7 @@ mod drawing;
 mod edits;
 mod fitting;
 mod keys;
+pub(crate) mod sections;
 mod statements;
 
 use llamatron_model::file::data::Data;
@@ -20,29 +21,17 @@ use llamatron_names::file_format::{
     LfoSetting, Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
     DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
 };
-use llamatron_names::{generator_names, page_names};
+use llamatron_names::page_names;
 use llamatron_strings::reprs;
 
 pub use self::drawing::GridView;
 pub use self::edits::{RowEdit, RowQuestion};
 pub use self::keys::RowKey;
+use self::sections::RowSection;
 pub use self::statements::{StatementChange, StatementQuestion};
 use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
 use crate::music::patterns::{self, value};
 use crate::widgets::panels::tree_view::OpenHeadings;
-
-const SECTIONS: [&str; 10] = [
-    page_names::BASICS,
-    page_names::CHORD_SECTION,
-    generator_names::TIMING,
-    page_names::KEYSWITCH_SECTION,
-    page_names::ADVANCED,
-    TrackSetting::CC,
-    page_names::DRAW_APPLY,
-    page_names::STOP_WHEN,
-    page_names::RESTART_WHEN,
-    page_names::MUTE_WHEN,
-];
 
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
 const GAUGE_MIN_ROWS: usize = 3;
@@ -116,6 +105,9 @@ fn data_text(value: &Data) -> String {
 }
 
 fn section_rows_of(section: &str) -> Vec<&'static str> {
+    let Some(section) = RowSection::named(section) else {
+        return Vec::new();
+    };
     let draw_rows = || {
         DRAW_NOTE_ROWS
             .iter()
@@ -131,8 +123,8 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             .map_or(Vec::new(), |(_, rows)| rows.to_vec())
     };
     match section {
-        page_names::BASICS => vec![Row::ACCIDENTAL, Row::VELOCITY, Row::ACCENT],
-        page_names::CHORD_SECTION => vec![
+        RowSection::Basics => vec![Row::ACCIDENTAL, Row::VELOCITY, Row::ACCENT],
+        RowSection::Chord => vec![
             Row::CHORD,
             Row::TENSION,
             Row::CHORD_SCALE,
@@ -142,23 +134,23 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             Row::BASS,
             Row::BASS_OCTAVE,
         ],
-        generator_names::TIMING => vec![Row::TIE, Row::GATE, Row::DOT, Row::GLIDE],
-        page_names::KEYSWITCH_SECTION => vec![Row::KEYSWITCH],
-        page_names::ADVANCED => vec![
+        RowSection::Timing => vec![Row::TIE, Row::GATE, Row::DOT, Row::GLIDE],
+        RowSection::Keyswitch => vec![Row::KEYSWITCH],
+        RowSection::Advanced => vec![
             Row::PROBABILITY,
             Row::RATCHET,
             Row::RATCHET_OFFSET,
             Row::GRAB,
         ],
-        TrackSetting::CC => {
+        RowSection::Ccs => {
             let mut rows = CC_ROWS.to_vec();
             rows.push(Row::SLIDE);
             rows
         }
-        page_names::DRAW_APPLY => draw_rows(),
-        page_names::STOP_WHEN => statements(StepStatement::STOP),
-        page_names::RESTART_WHEN => statements(LfoSetting::RESTART),
-        _ => statements(TrackSetting::MUTE),
+        RowSection::UseDraws => draw_rows(),
+        RowSection::StopWhen => statements(StepStatement::STOP),
+        RowSection::RestartWhen => statements(LfoSetting::RESTART),
+        RowSection::MuteWhen => statements(TrackSetting::MUTE),
     }
 }
 
@@ -215,10 +207,10 @@ impl<'a> Rows<'a> {
     }
 
     pub fn shown_sections(&self) -> Vec<&'static str> {
-        SECTIONS
-            .iter()
+        RowSection::ALL
+            .into_iter()
+            .map(RowSection::word)
             .filter(|section| !self.section_rows(section).is_empty())
-            .copied()
             .collect()
     }
 
@@ -249,10 +241,10 @@ impl<'a> Rows<'a> {
     pub fn section_of(&self, row: &RowName) -> Option<&'static str> {
         match row {
             RowName::Section(section) => Some(section),
-            RowName::Row(name) => SECTIONS
-                .iter()
-                .find(|section| section_rows_of(section).contains(name))
-                .copied(),
+            RowName::Row(name) => RowSection::ALL
+                .into_iter()
+                .map(RowSection::word)
+                .find(|section| section_rows_of(section).contains(name)),
         }
     }
 

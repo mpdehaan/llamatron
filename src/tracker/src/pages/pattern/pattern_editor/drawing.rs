@@ -7,7 +7,7 @@ use llamatron_math::Rational;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_names::page_names;
 use llamatron_names::units::{HALVES, PAIR};
-use llamatron_strings::{labels, marks};
+use llamatron_strings::marks;
 
 use super::cursor::PitchSpan;
 use super::roll::Roll;
@@ -18,6 +18,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::Drawn;
 use crate::pages::listening::sounding_step;
 use crate::pages::pattern::pattern_editor::header::Header;
+use crate::pages::pattern::rows_view::sections::RowSection;
 use crate::pages::pattern::rows_view::GridView;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
@@ -296,12 +297,9 @@ impl PatternEditor {
                 Some(rows.keyswitch_hint.clone())
             }
             _ => section
-                .and_then(|section| {
-                    labels::MSG_SECTION_HINTS
-                        .iter()
-                        .find(|(found, _)| *found == section)
-                })
-                .map(|(_, hint)| hint.to_string()),
+                .and_then(RowSection::named)
+                .and_then(RowSection::hint)
+                .map(str::to_string),
         };
         let extra = vec![hint.unwrap_or_else(|| self.scale_text(app, &roll))];
         let header = Header {

@@ -6,6 +6,7 @@
 
 pub mod accidental_sign;
 pub mod chord_quality;
+pub mod drifted_value;
 pub mod follow_action;
 pub mod guitar_stroke;
 pub mod instrument_engine;
