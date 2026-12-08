@@ -504,7 +504,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let outer = [
             instrument.map(percent),
             track
-                .velocity_percent()
+                .own_velocity_percent()
                 .map(|velocity| Rational::whole(i128::from(velocity))),
         ];
         let velocity = Velocity::of(

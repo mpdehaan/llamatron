@@ -6,6 +6,7 @@
 
 use llamatron_description::allowed::{Allowed, Choice};
 use llamatron_description::control::Control;
+use llamatron_description::format::Format;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
 use llamatron_names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
@@ -19,6 +20,11 @@ use crate::objects::named_choice::shown_name_of;
 use crate::objects::row_choices::{choice_of, described_choices, described_range, Names};
 
 impl SetField {
+    /// How a page shows the field's value where it is a whole number.
+    fn format(self) -> Format {
+        Format::plain()
+    }
+
     /// The field's row on the set's page.
     pub fn row(self) -> Row<Setlist, ()> {
         let (label, allowed, control) = match self {
@@ -72,6 +78,7 @@ impl SetField {
             value: self.value(),
             allowed,
             control,
+            format: self.format(),
             shown: Shown::Always,
             above: None,
         }

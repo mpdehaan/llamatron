@@ -11,6 +11,7 @@ use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_names::file_format::{Section, TrackSetting};
 use llamatron_names::spec;
+use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -23,6 +24,7 @@ use crate::objects::rename::Rename;
 use crate::objects::song::{built_ins_passed_over, checked_octave_order};
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults;
+use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use crate::schema::tables::settings::{Described, TEXT_DESCRIBED, TRACK};
 use crate::schema::validation::{Context, InvalidValue};
 
@@ -241,8 +243,13 @@ impl Track {
     }
 
     /// The lowest octave the track's notes may reach; None where the file leaves it out.
-    pub fn lowest_octave(&self) -> Option<i64> {
+    pub fn own_lowest_octave(&self) -> Option<i64> {
         self.whole(TrackSetting::LOWEST_OCTAVE)
+    }
+
+    /// The lowest octave the track's notes may reach, the lowest there is where the file leaves it out.
+    pub fn lowest_octave(&self) -> i64 {
+        self.own_lowest_octave().unwrap_or(MIN_OCTAVE)
     }
 
     /// Refuses a lowest octave above the highest, as the file reader does.
@@ -251,8 +258,13 @@ impl Track {
     }
 
     /// The highest octave the track's notes may reach; None where the file leaves it out.
-    pub fn highest_octave(&self) -> Option<i64> {
+    pub fn own_highest_octave(&self) -> Option<i64> {
         self.whole(TrackSetting::HIGHEST_OCTAVE)
+    }
+
+    /// The highest octave the track's notes may reach, the highest there is where the file leaves it out.
+    pub fn highest_octave(&self) -> i64 {
+        self.own_highest_octave().unwrap_or(MAX_OCTAVE)
     }
 
     /// Refuses a highest octave below the lowest, as the file reader does.
@@ -347,8 +359,13 @@ impl Track {
     }
 
     /// The track's loudness as a percentage of its clips'; None where it leaves them as they are.
-    pub fn velocity_percent(&self) -> Option<i64> {
+    pub fn own_velocity_percent(&self) -> Option<i64> {
         self.whole(TrackSetting::VELOCITY)
+    }
+
+    /// The track's loudness as a percentage of its clips', all of it where the file leaves it out.
+    pub fn velocity_percent(&self) -> i64 {
+        self.own_velocity_percent().unwrap_or(UNCHANGED_PERCENT)
     }
 
     pub fn set_velocity_percent(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
@@ -400,19 +417,27 @@ impl TrackField {
             }
             TrackField::Drum => Value::held(Track::own_drum, Track::set_drum),
             TrackField::Groove => Value::held(Track::groove, Track::set_groove),
-            TrackField::HighestOctave => {
-                Value::held(Track::highest_octave, Track::set_highest_octave)
-            }
+            TrackField::HighestOctave => Value::of(
+                Track::own_highest_octave,
+                Track::set_highest_octave,
+                Track::highest_octave,
+            ),
             TrackField::Kit => Value::held(Track::own_kit, Track::set_kit),
-            TrackField::LowestOctave => Value::held(Track::lowest_octave, Track::set_lowest_octave),
+            TrackField::LowestOctave => Value::of(
+                Track::own_lowest_octave,
+                Track::set_lowest_octave,
+                Track::lowest_octave,
+            ),
             TrackField::Mute => Value::of(Track::own_mute, Track::set_mute, Track::is_muted),
             TrackField::Solo => Value::of(Track::own_solo, Track::set_solo, Track::is_soloed),
             TrackField::Transpose => {
                 Value::of(Track::own_transpose, Track::set_transpose, Track::transpose)
             }
-            TrackField::Velocity => {
-                Value::held(Track::velocity_percent, Track::set_velocity_percent)
-            }
+            TrackField::Velocity => Value::of(
+                Track::own_velocity_percent,
+                Track::set_velocity_percent,
+                Track::velocity_percent,
+            ),
         }
     }
 

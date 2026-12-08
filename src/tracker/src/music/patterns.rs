@@ -15,7 +15,7 @@ use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{Accidental, Row, Section};
@@ -223,10 +223,7 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
     }
     let (song, track) = &plays[0];
     let track = setlist.song(song)?.track(track)?;
-    Some((
-        track.lowest_octave().unwrap_or(MIN_OCTAVE),
-        track.highest_octave().unwrap_or(MAX_OCTAVE),
-    ))
+    Some((track.lowest_octave(), track.highest_octave()))
 }
 
 const SPLIT_ROWS: [&str; 5] = [

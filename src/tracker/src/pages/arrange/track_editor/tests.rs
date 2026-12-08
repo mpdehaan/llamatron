@@ -18,7 +18,7 @@ use super::*;
 use crate::document::settings::sorted_names;
 use crate::document::Document;
 use crate::fields::pickers::groove_names;
-use crate::fields::setting_specs::track::{fluidsynth_full, OctaveSide};
+use crate::fields::setting_specs::track::fluidsynth_full;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{
     FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,
@@ -334,8 +334,8 @@ fn enter_on_lowest_octave_asks_for_it_and_bksp_gives_back_the_lowest() {
 #[test]
 fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
     let mut tracker = on_the_bass_track();
-    let end = |tracker: &Tracker, side: OctaveSide| {
-        let written = track_written(&tracker.app, file_format::Row::BASS, side.setting());
+    let end = |tracker: &Tracker, side: TrackField| {
+        let written = track_written(&tracker.app, file_format::Row::BASS, side);
         written.and_then(|value| value.as_i64())
     };
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
@@ -343,20 +343,20 @@ fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
     go_down_to(&mut tracker, labels::MSG_HIGHEST_OCTAVE_LABEL);
     press(&mut tracker, &FieldKeys::MORE);
     assert_eq!(
-        end(&tracker, OctaveSide::Highest),
+        end(&tracker, TrackField::HighestOctave),
         None,
         "the top is its default"
     );
     press(&mut tracker, &FieldKeys::LESS);
     let highest = MAX_OCTAVE - 1;
-    assert_eq!(end(&tracker, OctaveSide::Highest), Some(highest));
+    assert_eq!(end(&tracker, TrackField::HighestOctave), Some(highest));
     // Lowest octave stands just above Highest octave, in the same column.
     tracker.press(keys::UP);
     assert!(Screen::of(&tracker).cursor_on(labels::MSG_LOWEST_OCTAVE_LABEL));
     for _ in MIN_OCTAVE..=MAX_OCTAVE {
         press(&mut tracker, &FieldKeys::MORE);
     }
-    assert_eq!(end(&tracker, OctaveSide::Lowest), Some(highest));
+    assert_eq!(end(&tracker, TrackField::LowestOctave), Some(highest));
 }
 
 fn track_names(tracker: &Tracker) -> Vec<String> {

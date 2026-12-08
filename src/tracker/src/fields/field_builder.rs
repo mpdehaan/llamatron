@@ -6,6 +6,7 @@
 
 use std::rc::Rc;
 
+use llamatron_description::format::Format;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::{Check, Described, Plain};
@@ -21,6 +22,7 @@ use crate::fields::layout::{
     ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, TabLayout,
 };
 use crate::fields::name_list;
+use crate::fields::number_format::{held_number, numbered, shown_number};
 use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
 };
@@ -44,6 +46,7 @@ struct SettingWriter<T: SettingsTarget> {
     target: T,
     spec: SettingSpec<T>,
     omitted_default: Option<Data>,
+    format: Format,
 }
 
 impl<T: SettingsTarget> SettingWriter<T> {
@@ -65,7 +68,10 @@ impl<T: SettingsTarget> SettingWriter<T> {
 
     fn change(&self, app: &mut App, change: &Edit) {
         match change {
-            Edit::Number(number) => self.write(app, self.unless_default(Data::whole(*number))),
+            Edit::Number(number) => {
+                let held = held_number(&self.format, *number, app.document.setlist());
+                self.write(app, self.unless_default(Data::whole(held)));
+            }
             Edit::Choice(chosen) if chosen == FROM_ABOVE => self.write(app, None),
             Edit::Choice(chosen) => self.write(app, self.unless_default(Data::text(chosen))),
             Edit::Text(text) => self.write(app, self.text_to_store(text)),
@@ -129,10 +135,12 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let spec_default = spec.omitted_default.or(schema_default(schema));
         let default =
             row_default.map_or_else(|| spec_default.map(|plain| plain_data(&plain)), data_of);
+        let format = facts.as_ref().map_or(Format::plain(), |facts| facts.format);
         let writer = SettingWriter {
             target: context.target.clone(),
             spec,
             omitted_default: default,
+            format,
         };
         BoundSetting {
             context,
@@ -241,18 +249,25 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn number_field(&self, lowest: Option<i64>, highest: Option<i64>) -> field::Field {
+        let format = self.writer.format;
+        let setlist = self.context.app.document.setlist();
+        let numbered = |held: i64| numbered(&format, held, setlist);
         let default = self.writer.omitted_default.as_ref().and_then(Data::as_i64);
-        let own = self.current.as_ref().and_then(Data::as_i64);
+        let held = self.current.as_ref().and_then(Data::as_i64).or(default);
         let mut field = field::Field::number(NumberField {
             label: self.label(),
-            number: own.or(default),
-            lowest,
-            highest,
-            start: default.or(lowest).unwrap_or(0),
-            shown: None,
+            number: held.map(numbered),
+            lowest: lowest.map(numbered),
+            highest: highest.map(numbered),
+            start: numbered(default.or(lowest).unwrap_or(0)),
+            shown: held.map(|held| shown_number(&format, held, setlist)),
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
+        if let Some(default) = default.filter(|_| self.spec().reset.is_none()) {
+            field.clear = Some(shown_number(&format, default, setlist));
+            field.handlers.clear = Some(self.writer.on_event(None));
+        }
         field
     }
 

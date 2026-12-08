@@ -4,17 +4,22 @@
 //! The track's description as its page shows it: each setting's row, with its label, its value, the values it allows
 //! and where its value comes from when the track leaves it out, worked out where the track stands.
 
+use std::ops::RangeInclusive;
+
 use llamatron_description::above::{Above, Source};
 use llamatron_description::allowed::Allowed;
 use llamatron_description::control::Control;
+use llamatron_description::format::Format;
 use llamatron_description::plain::Plain;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
-use llamatron_strings::labels;
+use llamatron_names::fill;
+use llamatron_strings::{labels, marks};
 
 use super::{Track, TrackField};
 use crate::objects::row_choices::described_range;
 use crate::objects::song::Song;
+use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 
 /// Where a track stands: its song, which holds the instrument it may play through from another track.
 pub struct TrackSurroundings<'a> {
@@ -22,6 +27,16 @@ pub struct TrackSurroundings<'a> {
 }
 
 impl TrackField {
+    /// How a page shows the field's value where it is a whole number.
+    fn format(self) -> Format {
+        match self {
+            TrackField::Transpose => Format::signed(),
+            TrackField::LowestOctave | TrackField::HighestOctave => Format::octave(),
+            TrackField::Velocity => Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT),
+            _ => Format::plain(),
+        }
+    }
+
     /// The field's row on the track's page; None for a field its page draws in its own way, its kind, its groove, its
     /// chains and its solo.
     pub fn row<'a>(self) -> Option<Row<Track, TrackSurroundings<'a>>> {
@@ -35,8 +50,10 @@ impl TrackField {
             TrackField::Velocity => (labels::MSG_VELOCITY_PERCENT_LABEL, Control::Stepped),
             _ => return None,
         };
-        let allowed = match control {
-            Control::Toggle => Allowed::YesOrNo,
+        let allowed = match self {
+            TrackField::Mute => Allowed::YesOrNo,
+            TrackField::LowestOctave => Allowed::Range(lowest_octaves),
+            TrackField::HighestOctave => Allowed::Range(highest_octaves),
             _ => described_range(self.described()),
         };
         Some(Row {
@@ -44,6 +61,7 @@ impl TrackField {
             value: self.value(),
             allowed,
             control,
+            format: self.format(),
             shown: Shown::Always,
             above: self.above(),
         })
@@ -62,6 +80,16 @@ impl TrackField {
 }
 
 /// The default velocity the track's instrument gives it.
+/// The octaves the track's lowest may take: up to its highest, so that the two never cross.
+fn lowest_octaves(track: &Track, _around: &TrackSurroundings<'_>) -> RangeInclusive<i64> {
+    MIN_OCTAVE..=track.highest_octave()
+}
+
+/// The octaves the track's highest may take: down to its lowest, so that the two never cross.
+fn highest_octaves(track: &Track, _around: &TrackSurroundings<'_>) -> RangeInclusive<i64> {
+    track.lowest_octave()..=MAX_OCTAVE
+}
+
 fn instrument_velocity(track: &Track, around: &TrackSurroundings<'_>) -> Plain {
     Plain::Whole(around.song.default_velocity_of(track))
 }
