@@ -12,14 +12,14 @@ make compare STEP=render                                       # one comparison 
 src/target/release/llamatron-compare explore SET               # a walk of the program on a set
 ```
 
-`make check` runs rustfmt and clippy, every test and a build of
-its own side by side, then the comparisons the changed crates can affect and
-the crash sweep where the tracker changed, side by side on that build. Its
+`make check` first runs the checks that take seconds, then rustfmt and
+clippy, every test and a build of its own side by side, then the comparisons
+of the exports the changed crates can affect, side by side on that build. Its
 build is as optimized as the release but quick to rebuild; `make build` always
-makes the full release, and `make push` tests it. It takes from a few seconds to
-about half a minute, and its
-exit code says whether everything passed. `make push` runs
-every check, whatever changed, before any push.
+makes the full release, and `make push` tests it. It prints each step's time,
+slowest first, and its exit code says whether everything passed. `make push`
+runs every check, whatever changed, before any push, with the screens'
+comparison, the crash sweep, the screenshots and the architecture diagram.
 
 ## The Rust's Own Tests
 
@@ -99,10 +99,8 @@ reach it, so no place sees what another did, and the places a step deeper are
 reached side by side. On four sets it reaches about 26,000 places on 43 pages
 in about 20 seconds.
 
-The commit check runs it as the crash sweep: a key that panics anywhere fails
-the check, with the keys that reach it. Beside it the check takes every
-screenshot into a scratch folder, so that a screenshot whose keys no longer
-reach its page fails the check and not the next push. The same walk writes
+The push runs it as the crash sweep (`make sweep`): a key that panics anywhere
+fails the push, with the keys that reach it. The same walk writes
 `.claude/reference/KEYMAP.md` (`make keymap`).
 
 ## Screenshots

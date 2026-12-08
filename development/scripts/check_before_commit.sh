@@ -11,6 +11,12 @@
 
 set -e
 cd "$(git rev-parse --show-toplevel)"
+check_started=$(date +%s)
+# The steps that take seconds run first, so that a mistake they find costs seconds and not a whole run (286 A): the
+# Python tools and tests name their values, and every path a document names must still exist, and no crate of the
+# program may use a development tool's crate.
+.venv/bin/python development/scripts/check_named_values.py
+.venv/bin/python -m unittest -q development.python.tests.test_doc_paths development.python.tests.test_record development.python.tests.test_check_named_values development.python.tests.test_bump_version development.python.tests.test_compare_answers development.python.tests.test_file_headers development.python.tests.test_tools_stay_out_of_the_program
 changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/)' || true)
 if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
@@ -25,11 +31,16 @@ if [ -n "$changed" ]; then
     # at once (one in a worktree) never read each other's results.
     mkdir -p /tmp/claude/llamatron
     results=$(mktemp -d /tmp/claude/llamatron/check_steps.XXXXXX)
-    # Run a step beside the others, its output and its exit code kept under its name.
+    # Run a step beside the others, its output, its exit code and its seconds kept under its name.
     beside() {
         name=$1
         shift
-        ( "$@" > "$results/$name" 2>&1 && code=0 || code=$?; echo "$code" > "$results/$name.code" ) &
+        (
+            started=$(date +%s)
+            "$@" > "$results/$name" 2>&1 && code=0 || code=$?
+            echo "$code" > "$results/$name.code"
+            echo $(( $(date +%s) - started )) > "$results/$name.seconds"
+        ) &
     }
     # Wait for the steps running beside each other, and stop the check where any failed, showing each failure's output.
     settle() {
@@ -105,11 +116,11 @@ if [ -n "$changed" ]; then
     for path in $changed; do
         case "$path" in
             src/model/*|src/math/*|src/strings/*|development/compare/*|development/comparisons/*|src/Cargo.*|examples/*|development/py_legacy/*|development/scripts/*)
-                add load layout migrate save edits pattern_edits render timeline player midi live import wav screens ;;
-            src/engine/*) add render timeline player midi live import wav screens ;;
+                add load layout migrate save edits pattern_edits render timeline player midi live import wav ;;
+            src/engine/*) add render timeline player midi live import wav ;;
             src/exporters/*) add midi live ;;
             src/importers/*) add import ;;
-            src/tracker/*) add edits timeline player screens ;;
+            src/tracker/*) add edits timeline player ;;
         esac
         # The built-in synths' sound, held by the WAV of each song played on them alone, besides any step above.
         case "$path" in
@@ -117,49 +128,23 @@ if [ -n "$changed" ]; then
         esac
     done
     # llamatron held to the Python program's frozen answers and its own committed ones, by the check's build, the steps
-    # side by side; a difference shows what differs and stops the check.
+    # side by side; a difference shows what differs and stops the check. The screens' comparison, the crash sweep, the
+    # screenshots and the architecture diagram are the push's (285 A).
     LLAMATRON_COMPARER="$built/llamatron-compare"
     export LLAMATRON_COMPARER
     for step in $steps; do
         beside "$step" .venv/bin/python development/scripts/compare_llamatron.py "$step"
     done
-    # The crash sweep, beside the comparisons: every key every page offers, at each kind of place, on sets that between
-    # them hold every kind of page, where the tracker changed; a key that panics fails the check, with the keys that
-    # reach it, and so does a layout problem at 80x24 or 160x50, with where it is.
-    sweep=/tmp/claude/llamatron/crash_sweep.txt
-    crash_sweep() {
-        swept=examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml,src/tests/data/pages/kits.yml
-        "$built/llamatron-compare" explore "$swept" > "$sweep" || { grep '^panic\|^layout' "$sweep"; return 1; }
-        echo "crash sweep: $(head -1 "$sweep")"
-    }
-    # The screenshots, beside the sweep: each taken into a scratch folder, never into the documents', so that a
-    # screenshot whose keys no longer reach its page fails the check and not the next push.
-    shots=/tmp/claude/llamatron/check_screenshots
-    take_screenshots() {
-        mkdir -p "$shots"
-        "$built/llamatron-compare" screenshots "$shots" > "$shots/taken.txt" 2>&1 || { grep -v '^wrote ' "$shots/taken.txt"; return 1; }
-        echo "screenshots: $(grep -c '^wrote ' "$shots/taken.txt") taken"
-    }
-    swept_steps=''
-    case " $steps " in
-        *" screens "*)
-            beside crash_sweep crash_sweep
-            beside take_screenshots take_screenshots
-            swept_steps='crash_sweep take_screenshots' ;;
-    esac
-    settle $steps $swept_steps
+    settle $steps
     for step in $steps; do
         echo "$step: $(grep 'sets differ\|stops differ' "$results/$step" | tr '\n' ' ')"
     done
-    for swept in $swept_steps; do
-        cat "$results/$swept"
-    done
 fi
-# The Python tools and tests name their values too, until they are replaced.
-.venv/bin/python development/scripts/check_named_values.py
-# The architecture diagram is made from the code, and fails the check where it is out of date.
-.venv/bin/python development/scripts/make_diagrams.py --check || { echo 'the architecture diagram is out of date: run development/scripts/make_diagrams.py'; exit 1; }
-# Every path a document names must still exist, and no crate of the program may use a development tool's crate.
-.venv/bin/python -m unittest -q development.python.tests.test_doc_paths development.python.tests.test_record development.python.tests.test_check_named_values development.python.tests.test_bump_version development.python.tests.test_compare_answers development.python.tests.test_file_headers development.python.tests.test_tools_stay_out_of_the_program
+# Each step's time, slowest first, and the whole check's (287 A).
+if [ -n "$changed" ]; then
+    times=$(for timed in "$results"/*.seconds; do echo "$(cat "$timed") $(basename "$timed" .seconds)"; done | sort -rn | awk '{ printf "%s%s %s s", (NR > 1 ? " · " : ""), $2, $1 }')
+    echo "check times: $times"
+fi
+echo "check took $(( $(date +%s) - check_started )) s"
 # Everything passed: the stamp of the files as they stand, which development/scripts/commit.sh asks for before committing code.
 sh development/scripts/tree_stamp.sh > /tmp/claude/llamatron/check_passed_stamp

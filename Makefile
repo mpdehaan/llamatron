@@ -15,7 +15,7 @@ STEPS := load layout migrate save edits pattern_edits render timeline player mid
 WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml,src/tests/data/pages/kits.yml
 
 .PHONY: help setup check-tools build run test test-release check audit-chains melodic-motion answer-change compare compare-all compare-tool shots site docs \
-	serve-docs keymap diagrams loc clean on-main bump bump-now push-main publish push
+	serve-docs keymap diagrams diagram-commit sweep loc clean on-main bump bump-now push-main publish push
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -38,7 +38,7 @@ test:  ## every crate's tests, in the quick build
 test-release:  ## every crate's tests, in the release build the push holds
 	$(CARGO) test $(MANIFEST) --workspace --release --quiet
 
-check:  ## the commit check: lints, tests, comparisons and the crash sweep
+check:  ## the commit check: lints, tests and the comparisons of the exports
 	development/scripts/check_before_commit.sh
 
 audit-chains:  ## list the program's iterator chains by what each asks, to find the functions they want (S6)
@@ -90,6 +90,12 @@ keymap: compare-tool  ## rewrite .claude/reference/KEYMAP.md from a walk of llam
 diagrams:  ## rewrite the architecture diagram from the code
 	.venv/bin/python development/scripts/make_diagrams.py
 
+diagram-commit: diagrams  ## rewrite the architecture diagram, committing it where the code changed it
+	git diff --quiet -- development/developer_docs/ARCHITECTURE.md || git commit -q -m 'The architecture diagram follows the code.' -- development/developer_docs/ARCHITECTURE.md
+
+sweep: compare-tool  ## the crash sweep: every key every page offers, on sets holding every kind of page
+	$(COMPARER) explore "$(WALKED)"
+
 loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
 	sh development/scripts/lines_of_code.sh
 
@@ -112,4 +118,4 @@ push-main:
 publish:  ## publish the built website to the gh-pages branch, once main is pushed
 	development/scripts/publish_docs.sh
 
-push: on-main bump test-release compare-all docs push-main publish  ## check everything, push main, publish the website
+push: on-main bump diagram-commit test-release compare-all sweep docs push-main publish  ## check everything, push main, publish the website
