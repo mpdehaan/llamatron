@@ -8,11 +8,11 @@
 use std::cell::RefCell;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::file::data::Data;
-use llamatron_model::schema::validation::{time_length, TimeLength};
+use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings, OctaveJump};
+use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
@@ -24,18 +24,9 @@ use crate::sound::{along_scale, NoteSound, Sound};
 /// The fewest notes a turn plays, its ends once each and a note between.
 const FEWEST_TURNED: usize = 3;
 
-#[derive(Clone, Copy, PartialEq)]
-enum Order {
-    Up,
-    Down,
-    UpDown,
-    DownUp,
-    Random,
-}
-
 pub struct Arp {
     step: Rational,
-    order: Order,
+    order: ArpOrder,
     seed: Option<i128>,
     octave_range: i64,
     after_each_note: bool,
@@ -49,47 +40,24 @@ impl Arp {
     /// An arpeggiator from its settings at a clip's place: the clip's pattern's step unless its own is set, a step in bars
     /// that many of the song's bars, and the seed its place gives.
     pub fn of(
-        settings: &Data,
+        settings: &GeneratorSettings,
         pattern_step: Rational,
         place: &GeneratorPlace,
         start_state: Option<GeneratorState>,
     ) -> Rendered<Arp> {
         let GeneratorPlace { bar, seed, .. } = *place;
-        let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
-        let step = match written(generator_names::STEP) {
+        let step = match settings.step() {
             None => pattern_step,
-            Some(step) => {
-                match time_length(step).map_err(|problem| RenderError::Refused(problem.message))? {
-                    TimeLength::Bars(count) => bar * Rational::whole(count as i128),
-                    TimeLength::Length(length) => length,
-                }
-            }
+            Some(TimeLength::Bars(count)) => bar * Rational::whole(count as i128),
+            Some(TimeLength::Length(length)) => length,
         };
-        let order = match written(generator_names::ORDER)
-            .map(Data::as_written)
-            .as_deref()
-        {
-            None | Some(file_format::ChipDirection::UP) => Order::Up,
-            Some(file_format::ChipDirection::DOWN) => Order::Down,
-            Some(generator_names::UP_DOWN) => Order::UpDown,
-            Some(file_format::StrumDirection::DOWN_UP) => Order::DownUp,
-            Some(_) => Order::Random,
-        };
-        let offsets = written(generator_names::OFFSETS)
-            .and_then(Data::as_list)
-            .map(|offsets| offsets.iter().map(|offset| offset.as_i64()).collect());
         Ok(Arp {
             step,
-            order,
+            order: settings.order(),
             seed,
-            octave_range: written(generator_names::OCTAVE_RANGE)
-                .and_then(Data::as_i64)
-                .unwrap_or(1),
-            after_each_note: written(generator_names::OCTAVE_JUMP)
-                .map(Data::as_written)
-                .as_deref()
-                == Some(generator_names::AFTER_EACH_NOTE),
-            offsets,
+            octave_range: settings.octave_range(),
+            after_each_note: settings.octave_jump() == OctaveJump::AfterEachNote,
+            offsets: settings.offsets(),
             start_state: match start_state {
                 Some(GeneratorState::Random(random)) => Some(*random),
                 _ => None,
@@ -256,11 +224,11 @@ impl Arp {
             notes[1..notes.len() - 1].iter().rev().copied().collect()
         };
         Some(match self.order {
-            Order::Up => notes.to_vec(),
-            Order::Down => down,
-            Order::UpDown => [notes.to_vec(), turn(notes)].concat(),
-            Order::DownUp => [down.clone(), turn(&down)].concat(),
-            Order::Random => return None,
+            ArpOrder::Up => notes.to_vec(),
+            ArpOrder::Down => down,
+            ArpOrder::UpDown => [notes.to_vec(), turn(notes)].concat(),
+            ArpOrder::DownUp => [down.clone(), turn(&down)].concat(),
+            ArpOrder::Random => return None,
         })
     }
 }
