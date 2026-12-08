@@ -438,7 +438,6 @@ impl GeneratorSettings {
         &self.data
     }
 
-    /// Set one setting, or leave it out with None, at its place where it is written and at the end where it is not.
     /// When the generator starts its run over; None where it says nothing or names no Restart.
     pub fn restart(&self) -> Option<Restart> {
         Restart::named(&self.written_text(GENERATOR_RESTART)?)
@@ -457,6 +456,15 @@ impl GeneratorSettings {
     /// Whether the generator is switched off: written off, where every generator is on unless it says so.
     pub fn is_switched_off(&self) -> bool {
         self.data.get(GENERATOR_ENABLED) == Some(&Data::Bool(false))
+    }
+
+    /// Whether the generator is switched on: written on, as a built-in generator plays only when it says so.
+    pub fn is_switched_on(&self) -> bool {
+        self.data.get(GENERATOR_ENABLED).is_some_and(Data::is_true)
+    }
+
+    pub fn set_switched_on(&mut self, on: Option<bool>) -> Result<(), Refusal> {
+        self.put(GENERATOR_ENABLED, on.map(Data::Bool))
     }
 
     /// A setting's value as text, where the generator writes one.

@@ -3,10 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a clip.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::Section;
 use llamatron_names::{file_format, fill};
@@ -32,7 +30,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{clock, editing_caption, follow_name, Duration, Identity, Named};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::arrange::arrange_tabs::{
-    self, built_in_kinds, built_in_on, tab_label_of, VelocityTab,
+    self, built_in_kinds, is_built_in_on, tab_label_of, VelocityTab,
 };
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
@@ -236,10 +234,6 @@ fn playing_column(track: TrackKind) -> Option<ColumnLayout<ClipField>> {
     })
 }
 
-fn has_built_in_on(built_ins: Option<&Data>, kind: &str) -> bool {
-    built_in_on(built_ins.and_then(|held| held.get(kind)))
-}
-
 impl ClipPage {
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::Tab> {
         let generator_ref = GeneratorRef::BuiltIn {
@@ -248,14 +242,14 @@ impl ClipPage {
             opener_crumbs: self.crumbs(app),
         };
         let mut tab = arrange_tabs::built_in_tab(app, &generator_ref, kind)?;
-        let document = &app.document;
+        let song = app.document.song();
         let own = self
             .target()
-            .clip_in(document.song())
-            .and_then(ClipSlot::built_ins);
+            .clip_in(song)
+            .and_then(|clip| clip.built_in(kind));
         let track = self.target().track_ref();
-        let tracks = track.track_in(document.song()).and_then(Track::built_ins);
-        if has_built_in_on(own, kind) && has_built_in_on(tracks, kind) {
+        let tracks = track.track_in(song).and_then(|track| track.built_in(kind));
+        if is_built_in_on(own) && is_built_in_on(tracks) {
             let word = tab_label_of(kind).to_lowercase();
             tab.remarks = vec![named(
                 messages::MSG_BUILT_IN_OVERRIDES_TRACKS,

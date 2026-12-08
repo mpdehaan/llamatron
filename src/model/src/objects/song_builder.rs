@@ -5,7 +5,7 @@
 //! the song, its scales, tracks, scenes, patterns, generators and clips, in turn, checked as the set reads each step.
 
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::{Section, GENERATOR_ENABLED};
+use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
@@ -57,22 +57,18 @@ impl<'c> NewClip<'c> {
             let chains = self.chains.iter().map(|name| name.to_string()).collect();
             clip.set_chains(Some(chains))?;
         }
-        if !self.built_ins.is_empty() {
-            let mut built_ins = Data::map_of(Vec::new());
-            for (kind, settings) in self.built_ins {
-                built_ins.set(kind, switched_on(settings));
-            }
-            clip.set_built_ins(Some(built_ins))?;
+        for (kind, settings) in self.built_ins {
+            clip.set_built_in(kind, Some(&switched_on(settings)?))?;
         }
         Ok(clip)
     }
 }
 
 /// A built-in generator's settings as a track or a clip holds them, switched on.
-fn switched_on(settings: &GeneratorSettings) -> Data {
-    let mut data = settings.to_data();
-    data.set(GENERATOR_ENABLED, Data::Bool(true));
-    data
+fn switched_on(settings: &GeneratorSettings) -> Result<GeneratorSettings, Refusal> {
+    let mut on = settings.clone();
+    on.set_switched_on(Some(true))?;
+    Ok(on)
 }
 
 /// A set with a song being added to it, and the song's name.
@@ -217,13 +213,8 @@ impl SongBuilder {
         let Some(track) = song.track_mut(track) else {
             return;
         };
-        let mut built_ins = track
-            .built_ins()
-            .cloned()
-            .unwrap_or_else(|| Data::map_of(Vec::new()));
-        built_ins.set(kind, switched_on(settings));
         // A built-in switched on with its kind's settings is what the track's check holds.
-        let _ = track.set_built_ins(Some(built_ins));
+        let _ = switched_on(settings).and_then(|on| track.set_built_in(kind, Some(&on)));
     }
 
     /// The set with the song in it, read again whole so that every setting that names another is checked.

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the clip page.
 
+use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
 use llamatron_names::{generator_names, label_keys, scenario, spec, test_names};
@@ -379,15 +380,14 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     );
     let first = |tracker: &Tracker| {
         let clip = tracker.app.document.song().scenes()[0].clip_slot(label_keys::LEAD)?;
-        let built_ins = clip.built_ins()?;
-        let offsets = built_ins
-            .get(generator_names::ARP)?
-            .get(generator_names::OFFSETS)?;
-        offsets.as_list()?.first().cloned()
+        let offsets = clip.built_in(generator_names::ARP)?.offsets()?;
+        offsets.first().copied().flatten()
     };
-    assert_eq!(first(&tracker), Some(Data::whole(0)));
+    let unmoved = 0;
+    let moved_up = 1;
+    assert_eq!(first(&tracker), Some(unmoved));
     press(&mut tracker, &OffsetsEditor::MORE);
-    assert_eq!(first(&tracker), Some(Data::whole(1)));
+    assert_eq!(first(&tracker), Some(moved_up));
 }
 
 fn on_the_clips_lowest_octave() -> Tracker {

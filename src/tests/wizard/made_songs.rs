@@ -8,11 +8,10 @@
 use std::thread::{spawn, JoinHandle};
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::SongBuilder;
-use llamatron_model::objects::track::Track;
-use llamatron_names::generator_names::{DRAG_AMOUNT, RUSH_AMOUNT, TIMING};
+use llamatron_names::generator_names::TIMING;
 use llamatron_names::genre_names::{ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_KICK_TRACK, MSG_WIZARD_SNARE_TRACK,
@@ -117,38 +116,34 @@ fn two_made_songs_in_one_set_save_and_open_again() {
 /// A drum track's Timing amount in a made song of a subgenre: how far it drags, or rushes, or None where it has no
 /// Timing of that row.
 #[cfg(test)]
-fn timing_amount(subgenre: &'static Subgenre, track: &str, row: &str) -> Option<i64> {
+fn timing_amount(subgenre: &'static Subgenre, track: &str, part: TimingPart) -> Option<i64> {
     let empty = Setlist::empty().ok()?;
     let set = make_song(&empty, &Choices::new(subgenre, SEEDS[0]), SONG).ok()?;
     let song = set.song(SONG)?;
-    song.track(track)
-        .and_then(Track::built_ins)
-        .and_then(|built_ins| built_ins.get(TIMING))
-        .and_then(|timing| timing.get(row))
-        .and_then(Data::as_i64)
+    song.track(track)?.built_in(TIMING)?.own_part_percent(part)
 }
 
 #[test]
 fn a_drummers_feel_moves_each_drum_track_on_its_timing_tab() {
     let laid_back = presets_of(ROCK, HARD_ROCK).expect("the wizard writes hard rock");
-    let snare = timing_amount(laid_back, MSG_WIZARD_SNARE_TRACK, DRAG_AMOUNT);
-    let kick = timing_amount(laid_back, MSG_WIZARD_KICK_TRACK, DRAG_AMOUNT);
+    let snare = timing_amount(laid_back, MSG_WIZARD_SNARE_TRACK, TimingPart::Drag);
+    let kick = timing_amount(laid_back, MSG_WIZARD_KICK_TRACK, TimingPart::Drag);
     assert!(snare > kick && kick.is_some(), "{snare:?} against {kick:?}");
     let soul = presets_of(FUNK_GENRE, SIXTIES_SOUL).expect("the wizard writes sixties soul");
-    let soul_snare = timing_amount(soul, MSG_WIZARD_SNARE_TRACK, DRAG_AMOUNT);
+    let soul_snare = timing_amount(soul, MSG_WIZARD_SNARE_TRACK, TimingPart::Drag);
     assert!(
         soul_snare.is_some() && soul_snare < snare,
         "{soul_snare:?} against {snare:?}"
     );
     assert_eq!(
-        timing_amount(soul, MSG_WIZARD_KICK_TRACK, DRAG_AMOUNT),
+        timing_amount(soul, MSG_WIZARD_KICK_TRACK, TimingPart::Drag),
         None
     );
     let pushed = presets_of(ROCK, PUNK).expect("the wizard writes punk");
-    assert!(timing_amount(pushed, MSG_WIZARD_SNARE_TRACK, RUSH_AMOUNT).is_some());
+    assert!(timing_amount(pushed, MSG_WIZARD_SNARE_TRACK, TimingPart::Rush).is_some());
     let on_the_beat = arena_rock();
     assert_eq!(
-        timing_amount(on_the_beat, MSG_WIZARD_SNARE_TRACK, DRAG_AMOUNT),
+        timing_amount(on_the_beat, MSG_WIZARD_SNARE_TRACK, TimingPart::Drag),
         None
     );
 }

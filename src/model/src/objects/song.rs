@@ -8,8 +8,7 @@ use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
 use llamatron_names::file_format::{
-    DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, GENERATOR_ENABLED,
-    VISUALIZER_NAMES,
+    DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
 };
 use llamatron_names::pairs::lookup;
 use llamatron_names::{file_format, fill, problem_keys, spec};
@@ -123,11 +122,6 @@ pub(crate) fn sensible_visualizer(value: Option<Data>) -> Option<Data> {
             .as_str()
             .is_some_and(|name| VISUALIZER_NAMES.contains(&name))
     })
-}
-
-/// Whether a built-in generator's settings switch it on.
-pub fn is_switched_on(settings: &Data) -> bool {
-    settings.get(GENERATOR_ENABLED).is_some_and(Data::is_true)
 }
 
 /// A file's built-in generators with each kind's unknown settings passed over, as reading the set's list does.

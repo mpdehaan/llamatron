@@ -5,10 +5,10 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
+use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track::Track;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{Row, SectionKind};
 use llamatron_names::generator_names::{ACTIVITY, MUSICIAN};
@@ -447,11 +447,9 @@ fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
     let song = applied(&mut tracker);
     let musician = song
         .track(player)
-        .and_then(Track::built_ins)
-        .and_then(|built_ins| built_ins.get(MUSICIAN))
+        .and_then(|track| track.built_in(MUSICIAN))
         .expect("the player's Musician tab");
-    let written = musician.get(ACTIVITY).map(|value| value.as_written());
-    assert_eq!(written.as_deref(), Some(chosen.as_str()));
+    assert_eq!(musician.activity(), chosen);
 }
 
 #[test]

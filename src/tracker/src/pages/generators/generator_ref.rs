@@ -4,8 +4,7 @@
 //! Finds and writes a generator's settings, whether it is the set's or is built into a track or a clip.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::named::generator_setting_table;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::named::{generator_setting_table, GeneratorSettings};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{Described, Setting};
 use llamatron_names::file_format::Section;
@@ -13,7 +12,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, named};
 
 use crate::document::history::Renames;
-use crate::document::settings::{named_in, with_inner_setting};
+use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{
@@ -49,10 +48,9 @@ impl GeneratorRef {
                 .setlist()
                 .generator(section, name)
                 .map(|settings| settings.written_data().clone()),
-            GeneratorRef::BuiltIn { holder, kind, .. } => {
-                let built_ins = built_ins_in(app.document.song(), holder);
-                built_ins.and_then(|built_ins| built_ins.get(kind).cloned())
-            }
+            GeneratorRef::BuiltIn { holder, kind, .. } => holder
+                .built_in(app.document.song(), kind)
+                .map(|settings| settings.written_data().clone()),
         };
         written.unwrap_or_else(|| Data::Map(Vec::new()))
     }
@@ -126,7 +124,7 @@ impl SettingsTarget for GeneratorRef {
     }
 
     fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
-        self.stored_in(document, setting).cloned()
+        self.stored_in(document, setting)
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
@@ -162,17 +160,14 @@ impl GeneratorRef {
         }
     }
 
-    fn stored_in<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        match self {
+    fn stored_in(&self, document: &Document, setting: &str) -> Option<Data> {
+        let settings = match self {
             GeneratorRef::Named { section, name } => {
-                let settings = document.setlist().generator(section, name)?;
-                settings.stored_value(setting)
+                document.setlist().generator(section, name)?.clone()
             }
-            GeneratorRef::BuiltIn { holder, kind, .. } => {
-                let built_ins = built_ins_in(document.song(), holder)?;
-                built_ins.get(kind)?.get(setting)
-            }
-        }
+            GeneratorRef::BuiltIn { holder, kind, .. } => holder.built_in(document.song(), kind)?,
+        };
+        settings.stored_value(setting).cloned()
     }
 
     fn write_in_place(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
@@ -186,9 +181,14 @@ impl GeneratorRef {
                 let Some(song) = edited.song() else {
                     return;
                 };
-                let built_ins = built_ins_in(song, holder);
-                let changed = with_inner_setting(built_ins, kind, setting, value);
-                holder.write_built_ins_in(edited, changed);
+                let held = holder.built_in(song, kind);
+                let Some(mut settings) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
+                    return;
+                };
+                // A built-in's changed setting moves to the end of its settings, as the saved file shows it.
+                settings.set_written(setting, None);
+                settings.set_written(setting, value);
+                holder.write_built_in_in(edited, kind, Some(&settings));
             }
         }
     }
@@ -208,10 +208,6 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
         .iter()
         .find(|entry| entry.section == section)?;
     Some(entry.name)
-}
-
-fn built_ins_in<'a>(song: &'a Song, holder: &GeneratorHolder) -> Option<&'a Data> {
-    holder.built_ins(song)
 }
 
 struct HolderDisplay {

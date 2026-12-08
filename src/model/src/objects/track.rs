@@ -12,9 +12,11 @@ use llamatron_names::spec;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
+use crate::objects::named::GeneratorSettings;
 use crate::objects::rename::Rename;
 use crate::objects::song::{built_ins_passed_over, checked_octave_order};
 use crate::objects::track_kind::TrackKind;
@@ -151,14 +153,20 @@ impl Track {
         self.put(TrackSetting::ACCENT, Data::optional_whole(accent))
     }
 
-    /// The track's built-in generators, by kind, each its settings; None where it has none. The generators are
-    /// objects of their own in a later step of OTH-109; until then they are handed over whole.
-    pub fn built_ins(&self) -> Option<&Data> {
-        self.stored_value(TrackSetting::BUILT_IN)
+    /// The settings of the generator of a kind built into the track; None where the track builds in none.
+    pub fn built_in(&self, kind: &str) -> Option<GeneratorSettings> {
+        built_in_of(self.stored_value(TrackSetting::BUILT_IN), kind)
     }
 
-    pub fn set_built_ins(&mut self, built_ins: Option<Data>) -> Result<(), Refusal> {
-        self.put(TrackSetting::BUILT_IN, built_ins)
+    /// Stores the settings of the generator of a kind built into the track, or takes it out with None.
+    pub fn set_built_in(
+        &mut self,
+        kind: &str,
+        settings: Option<&GeneratorSettings>,
+    ) -> Result<(), Refusal> {
+        let built_ins = self.stored_value(TrackSetting::BUILT_IN);
+        let changed = with_built_in(built_ins, kind, settings);
+        self.put(TrackSetting::BUILT_IN, changed)
     }
 
     /// The CC number each of the pattern editor's CC rows sends on the track, blank where a row sends none; None
