@@ -12,6 +12,7 @@ use llamatron_model::objects::named::ScaleField;
 use llamatron_model::objects::scene::rows::SceneSurroundings;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::{SetField, Setlist};
+use llamatron_model::objects::song::rows::SongSurroundings;
 use llamatron_model::objects::song::{Song, SongField};
 use llamatron_model::objects::track::rows::TrackSurroundings;
 use llamatron_model::objects::track::{Track, TrackField};
@@ -305,6 +306,15 @@ impl SettingsTarget for CurrentSong {
 
     fn exists(&self, _document: &Document) -> bool {
         true
+    }
+
+    fn row_facts(&self, document: &Document, setting: SongField) -> Option<RowFacts> {
+        let song = document.song();
+        let around = SongSurroundings {
+            set: document.setlist(),
+        };
+        let settings_only = song.with_settings_only();
+        Some(RowFacts::of(&setting.row(), song, &around, &settings_only))
     }
 }
 
