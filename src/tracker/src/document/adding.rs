@@ -5,13 +5,15 @@
 
 use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::named::{Groove, NamedScale};
+use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
+use llamatron_model::objects::named::{Chain, GeneratorSettings, Groove, NamedScale};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
-use llamatron_names::file_format::{ChipDirection, Quality, Section};
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_names::file_format::{Quality, Section};
 use llamatron_names::{file_format, fill, generator_names};
-use llamatron_strings::{named, names};
+use llamatron_strings::{errors, named, names};
 
 use crate::document::named::with_item;
 use crate::document::new_instrument::new_instrument;
@@ -21,27 +23,32 @@ const NEW_GROOVE_CELLS: usize = 16;
 const NEW_SCALE_ROOT: &str = "C";
 const FIRST_NUMBER: i64 = 1;
 
+/// A new generator of a section's kind, at its defaults, a new Arp playing up; None for a section of no generator kind.
+fn new_generator(section: &str) -> Option<GeneratorSettings> {
+    let entry = GENERATOR_REGISTRY
+        .iter()
+        .find(|entry| entry.section == section)?;
+    let mut settings = GeneratorSettings::of_kind(entry.name)?;
+    if section == generator_names::ARPS {
+        settings.set_order(Some(ArpOrder::Up)).ok()?;
+    }
+    Some(settings)
+}
+
 impl Document {
+    /// Adds a new chain, or a new generator of a section's kind at its defaults, a new Arp playing up.
     pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
         let item = if section == Section::CHAINS {
-            Data::List(Vec::new())
-        } else if section == generator_names::ARPS {
-            Data::Map(vec![(
-                Data::text(generator_names::ORDER),
-                Data::text(ChipDirection::UP),
-            )])
+            Item::Chain(Chain::default())
         } else {
-            Data::Map(Vec::new())
+            let Some(settings) = new_generator(section) else {
+                let words = [(fill::KIND, section.into()), (fill::NAME, name.into())];
+                return Err(named(errors::ERR_NO_SUCH_GENERATOR_OF_KIND, &words));
+            };
+            Item::Generator(settings)
         };
-        self.edit_data(|data| {
-            let mut data = data.clone();
-            let mut items = data.get(section).cloned().unwrap_or(Data::Map(Vec::new()));
-            if let Data::Map(pairs) = &mut items {
-                pairs.push((Data::text(name), item));
-            }
-            data.set(section, items);
-            data
-        })
+        self.change_set(|setlist| setlist.add_item(section, name, item));
+        Ok(())
     }
 
     pub fn add_song(&mut self, name: &str) -> Result<(), String> {

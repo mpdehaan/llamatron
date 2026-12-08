@@ -303,7 +303,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     seed,
                 };
                 Generator::Arp(Box::new(Arp::of(
-                    step.settings.written_data(),
+                    &step.settings,
                     self.pattern_step()?,
                     &place,
                     continuation.state,
