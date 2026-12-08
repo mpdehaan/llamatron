@@ -61,7 +61,7 @@ impl ClipField {
             ClipField::MorphTo => (
                 labels::MSG_MORPH_TO_LABEL,
                 Allowed::OneOf(morph_targets),
-                Control::Chosen,
+                Control::Picked,
             ),
             ClipField::MorphStyle => (
                 labels::MSG_MORPH_DIRECTION_LABEL,
@@ -76,12 +76,12 @@ impl ClipField {
             ClipField::Scale => (
                 labels::MSG_SCALE_LABEL,
                 Allowed::OneOf(scales),
-                Control::Chosen,
+                Control::Picked,
             ),
             ClipField::GrabTrack => (
                 labels::MSG_GRAB_TRACK_LABEL,
                 Allowed::OneOf(other_tracks),
-                Control::Chosen,
+                Control::Picked,
             ),
             _ => return None,
         };

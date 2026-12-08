@@ -22,7 +22,10 @@ use crate::objects::row_choices::{choice_of, described_choices, described_range,
 impl SetField {
     /// How a page shows the field's value where it is a whole number.
     fn format(self) -> Format {
-        Format::plain()
+        match self {
+            SetField::DefaultOctave | SetField::DefaultDrumOctave => Format::octave(),
+            _ => Format::plain(),
+        }
     }
 
     /// The field's row on the set's page.
@@ -60,12 +63,12 @@ impl SetField {
             SetField::DefaultDrumOctave => (
                 labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
                 described_range(SetField::DefaultDrumOctave.described()),
-                Control::Stepped,
+                Control::StepOnly,
             ),
             SetField::DefaultOctave => (
                 labels::MSG_DEFAULT_OCTAVE_LABEL,
                 described_range(SetField::DefaultOctave.described()),
-                Control::Stepped,
+                Control::StepOnly,
             ),
             SetField::StepSize => (
                 labels::MSG_STEP_SIZE_LABEL,

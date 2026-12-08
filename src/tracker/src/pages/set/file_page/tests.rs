@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the File/Global page.
 
+use llamatron_model::schema::tables::defaults::DEFAULT_STEP_SIZE;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_names::file_format::VISUALIZER_NAMES;
+use llamatron_names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use llamatron_names::test_names;
 
 use super::*;
@@ -36,6 +37,27 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
     }
     let setlist = tracker.app.document.setlist();
     assert_eq!(setlist.own_default_octave(), Some(MAX_OCTAVE));
+}
+
+#[test]
+fn step_size_shows_its_default_and_steps_to_the_next_size() {
+    let mut tracker = Tracker::new(new_set().document);
+    tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
+    tracker.process_requests();
+    let label = labels::MSG_STEP_SIZE_LABEL;
+    go_to(&mut tracker, &[label]);
+    go_right_to(&mut tracker, label);
+    let shown = Screen::of(&tracker)
+        .value_at_cursor(label)
+        .unwrap_or_default();
+    assert!(shown.starts_with(DEFAULT_STEP_SIZE), "{shown}");
+    press(&mut tracker, &FieldKeys::MORE);
+    let place = STEP_SIZE_CHOICES
+        .iter()
+        .position(|size| *size == DEFAULT_STEP_SIZE)
+        .unwrap_or_default();
+    let next = STEP_SIZE_CHOICES[place + 1].to_string();
+    assert_eq!(tracker.app.document.setlist().own_step_size(), Some(next));
 }
 
 #[test]
