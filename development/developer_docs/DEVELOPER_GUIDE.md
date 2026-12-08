@@ -38,8 +38,8 @@ sh setup.sh                                   # once: make, the tools' environme
 make build                                    # build llamatron after a change or a git pull
 make run SET=examples/learning/08_tie.yml     # the tracker on a set
 ./llamatron.sh SET --to midi                  # export without the tracker
-make test                                     # every crate's tests
-make check                                    # everything a change can affect, before a commit
+make -f Makefile.dev test                                     # every crate's tests
+make -f Makefile.dev check                                    # everything a change can affect, before a commit
 make docs                                     # the screenshots and the website
 ```
 
@@ -178,7 +178,7 @@ own class's bindings. A page lists each of its own keys in a key table
 binding, when the key is available and what it does, so that the keys the
 legend shows and the keys the page answers are always the same; a list page,
 a one-row editor and a settings page each give the entries of their own keys
-besides the ones their rows and fields share. After changing a key, `make keymap` writes
+besides the ones their rows and fields share. After changing a key, `make -f Makefile.dev keymap` writes
 `.claude/reference/KEYMAP.md` again.
 
 Every text the program shows is a constant in `src/strings/src/texts/`, by how

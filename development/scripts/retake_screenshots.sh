@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # What it does: retake the documents' screenshots in docs/screenshots/ from llamatron itself, print the lines a person
-# sees that changed in each changed shot, before and after, and commit the shots that changed. make shots runs it,
+# sees that changed in each changed shot, before and after, and commit the shots that changed. make -f Makefile.dev shots runs it,
 # after building the comparer it uses, so that no shot is taken from an older build.
 
 set -eu

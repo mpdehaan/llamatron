@@ -344,5 +344,5 @@ each a short, local change.
 The checks run the real program. llamatron was held, step by step, to the
 program it replaced: every example and test set loaded, saved, edited,
 rendered, played and exported, and every page the key tour reaches drawn and
-compared, through `make compare STEP=...`. Its own tests sit beside the code
+compared, through `make -f Makefile.dev compare STEP=...`. Its own tests sit beside the code
 they test, in each crate, and those of the program as a whole in `src/tests/`.

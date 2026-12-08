@@ -192,7 +192,7 @@ fn layout_report(explored: &[crate::key_walk::Explored], size: Size) -> usize {
 /// What KEYMAP.md says of itself above the pages.
 pub(super) const KEYMAP_HEADING: &str = "# Key Map
 
-Written by `make keymap` from a walk of llamatron (`llamatron-compare keymap`); never edit it by hand. For
+Written by `make -f Makefile.dev keymap` from a walk of llamatron (`llamatron-compare keymap`); never edit it by hand. For
 every page and dialog the walk reaches, it says what each key does with the cursor at each kind of place, as the page names
 the place. The keys that work everywhere are listed once:
 

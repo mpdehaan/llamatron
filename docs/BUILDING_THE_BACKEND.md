@@ -48,5 +48,5 @@ rustup toolchain install stable
 
 ## Developer Tools
 
-`make check` needs two more tools, cargo-deny and cargo-machete.
-`make check-tools` offers to install them.
+`make -f Makefile.dev check` needs two more tools, cargo-deny and cargo-machete.
+`make -f Makefile.dev check-tools` offers to install them.
