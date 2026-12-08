@@ -112,7 +112,7 @@ impl LadderSettings {
     /// The same settings with Newton's method run until it moves no more than a stage's precision allows: for the
     /// tests that measure how far CLOSE_ENOUGH moves the sound.
     #[cfg(test)]
-    pub fn solved_closely(self, close_enough: f64, most_passes: usize) -> LadderSettings {
+    pub(crate) fn solved_closely(self, close_enough: f64, most_passes: usize) -> LadderSettings {
         LadderSettings {
             close_enough,
             most_passes,

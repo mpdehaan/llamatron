@@ -71,7 +71,8 @@ pub struct Voice {
 
 impl Voice {
     /// Where each of its three envelopes started from: 0 for a fresh note, or where a restruck voice's had reached.
-    pub fn envelope_starts(&self) -> [f64; ENVELOPE_COUNT] {
+    #[cfg(test)]
+    pub(crate) fn envelope_starts(&self) -> [f64; ENVELOPE_COUNT] {
         std::array::from_fn(|place| self.envelopes[place].start_level)
     }
 

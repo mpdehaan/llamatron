@@ -14,52 +14,9 @@
 
 pub mod values;
 
-use std::io::{self, Read, Write};
+use std::io::{self};
 
-use llamatron_names::fill;
-use llamatron_strings::{errors, named};
 use rmpv::Value;
-
-/// The bytes of a message's length, before the message.
-const LENGTH_BYTES: usize = 4;
-
-/// The longest message the daemon reads, past which the stream is taken to be broken.
-const LONGEST_MESSAGE: usize = 64 << 20;
-
-/// Read one message, or None at the end of the stream.
-pub fn read_message(input: &mut impl Read) -> io::Result<Option<Value>> {
-    let mut length = [0u8; LENGTH_BYTES];
-    if let Err(problem) = input.read_exact(&mut length) {
-        if problem.kind() == io::ErrorKind::UnexpectedEof {
-            return Ok(None);
-        }
-        return Err(problem);
-    }
-    let length = u32::from_be_bytes(length) as usize;
-    if length > LONGEST_MESSAGE {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            named(
-                errors::ERR_MESSAGE_TOO_LONG,
-                &[(fill::LENGTH, (length).to_string().into())],
-            ),
-        ));
-    }
-    let mut body = vec![0u8; length];
-    input.read_exact(&mut body)?;
-    rmpv::decode::read_value(&mut body.as_slice())
-        .map(Some)
-        .map_err(|problem| io::Error::new(io::ErrorKind::InvalidData, problem.to_string()))
-}
-
-/// Write one message and flush it.
-pub fn write_message(output: &mut impl Write, message: &Value) -> io::Result<()> {
-    let mut body = Vec::new();
-    rmpv::encode::write_value(&mut body, message)?;
-    output.write_all(&(body.len() as u32).to_be_bytes())?;
-    output.write_all(&body)?;
-    output.flush()
-}
 
 /// A message of a kind and its items.
 pub fn message(kind: &str, items: Vec<Value>) -> Value {
@@ -88,32 +45,5 @@ pub trait Inbox {
 impl Inbox for std::sync::mpsc::Receiver<Value> {
     fn next_message(&mut self) -> io::Result<Option<Value>> {
         Ok(self.recv().ok())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use llamatron_names::wire;
-
-    use super::*;
-
-    #[test]
-    fn a_message_reads_back_as_written() {
-        let (at, instrument, pitch, velocity) = (1.5, 3, 60, 100);
-        let sent = message(
-            wire::NOTES,
-            vec![Value::Array(vec![Value::Array(vec![
-                at.into(),
-                0.into(),
-                instrument.into(),
-                pitch.into(),
-                velocity.into(),
-            ])])],
-        );
-        let mut wire = Vec::new();
-        write_message(&mut wire, &sent).unwrap();
-        let read = read_message(&mut wire.as_slice()).unwrap().unwrap();
-        assert_eq!(read, sent);
-        assert!(read_message(&mut [].as_slice()).unwrap().is_none());
     }
 }

@@ -348,6 +348,7 @@ impl LengthBar {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::area_of;
 
     #[test]
     fn the_grid_draws_and_reports_the_cursors_frame() {
@@ -382,7 +383,7 @@ mod tests {
         assert_eq!(at(&drawn[1], right).to_string(), Box::DOUBLE_BAR);
         assert!(drawn[1].contains(name));
         let first_frame = 0;
-        assert_eq!(map.area_of(first_frame), Some(frames[0].area()));
+        assert_eq!(area_of(&map, first_frame), Some(frames[0].area()));
     }
 
     fn rule_drawn(above: AboveRule) -> Vec<char> {

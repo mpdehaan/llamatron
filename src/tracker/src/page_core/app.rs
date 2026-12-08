@@ -16,8 +16,6 @@ use crate::widgets::panels::tree_view::OpenHeadings;
 
 pub const SMALL_WIDTH: usize = 80;
 pub const SMALL_HEIGHT: usize = 24;
-pub const LARGE_WIDTH: usize = 160;
-pub const LARGE_HEIGHT: usize = 50;
 
 #[derive(Default)]
 pub struct StatusMessage {

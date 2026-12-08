@@ -172,10 +172,6 @@ impl Field {
         self.control.is_chosen_node()
     }
 
-    pub fn is_toggle(&self) -> bool {
-        self.control.space_toggles()
-    }
-
     pub fn value(&self) -> &str {
         &self.value
     }

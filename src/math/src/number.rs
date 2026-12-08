@@ -61,19 +61,6 @@ impl Number {
         !matches!(self, Number::Float(float) if !float.is_finite())
     }
 
-    /// Floor division, //, as Python divides each kind.
-    pub fn floor_div(self, other: Number) -> Number {
-        match (self, other) {
-            (Number::Whole(first), Number::Whole(second)) => {
-                Number::Whole(floor_divided(first, second))
-            }
-            (Number::Float(_), _) | (_, Number::Float(_)) => {
-                Number::Float((self.to_float() / other.to_float()).floor())
-            }
-            _ => Number::Whole((self.to_rational() / other.to_rational()).floor()),
-        }
-    }
-
     /// The nearest whole number, a half to the even neighbor, as round() gives it.
     pub fn round(&self) -> i128 {
         match self {
@@ -329,11 +316,6 @@ mod tests {
         assert_eq!(Number::Float(quarter_float), quarter);
         // Each case's dividend, divisor and floor, which Python takes toward minus infinity.
         let floors = [(-7, 2, -4), (-32, -3, 10), (7, -2, -4)];
-        let (dividend, divisor, floor) = floors[0];
-        assert_eq!(
-            (Number::Whole(dividend)).floor_div(Number::Whole(divisor)),
-            Number::Whole(floor)
-        );
         for (dividend, divisor, floor) in floors {
             assert_eq!(floor_divided(dividend, divisor), floor);
         }

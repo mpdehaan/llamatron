@@ -309,7 +309,6 @@ pub const ERR_XML_EXPECTED_ELEMENT: &str = "expected an element at {at}";
 pub const ERR_XML_ELEMENT_NOT_CLOSED: &str = "the element {element} is not closed";
 pub const ERR_SAMPLE_FORMAT_NOT_PLAYED: &str = "the device's sample format {format} is not one the daemon plays";
 pub const ERR_NO_SUCH_MIDI_DESTINATION: &str = "no MIDI destination is called {name}";
-pub const ERR_MESSAGE_TOO_LONG: &str = "a message of {length} bytes is longer than any the tracker sends";
 pub const ERR_NOT_A_WAV_FILE: &str = "{path}: not a WAV file";
 pub const ERR_POSITION_HAS_NO_LENGTH: &str = "a position has no length and the clip no note length";
 pub const ERR_CLIP_PATTERN_MISSING: &str = "a clip's pattern is missing";

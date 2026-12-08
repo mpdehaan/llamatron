@@ -76,13 +76,6 @@ impl Map {
         self.spots.push(Spot { id, area });
     }
 
-    pub fn area_of(&self, id: usize) -> Option<Area> {
-        self.spots
-            .iter()
-            .find(|spot| spot.id == id)
-            .map(|spot| spot.area)
-    }
-
     pub fn spots(&self) -> &[Spot] {
         &self.spots
     }

@@ -10,7 +10,6 @@ use llamatron_names::{label_keys, scenario, test_names, units};
 use super::*;
 use crate::document::Document;
 use crate::keybindings::{ChoiceDialog, ConfirmDialog, Page};
-use crate::keys::shown::step_key;
 use crate::keys::stepping::Step;
 use crate::main::tracker::Tracker;
 use crate::playback::instrument_sound::Sound;
@@ -18,6 +17,7 @@ use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
 };
+use crate::testing::step_key;
 
 const PLUS: &str = "+";
 

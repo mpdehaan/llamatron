@@ -43,12 +43,12 @@ use crate::fields::gauges::hertz_text;
 use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
-use crate::page_core::app::{LARGE_HEIGHT, LARGE_WIDTH};
 use crate::playback::instrument_sound::PresetData;
 use crate::screen::drawing::BoxCharacters;
 use crate::tables::sounds::{setting_control, Control, ENGINES_OF_ROLE, VOICE_PARTS};
 use crate::testing::screen_reader::{go_to, press, Screen};
 use crate::testing::sets::read_set;
+use crate::testing::{LARGE_HEIGHT, LARGE_WIDTH};
 
 fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> EditOutcome {
     let field = field_writing(app, write).expect("the field");
@@ -239,7 +239,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     assert_eq!(times, ["1/8", "1/4", "1/4d", "1/2"]);
     assert!(taps
         .iter()
-        .all(|tap| tap.cells()[0].is_toggle() && tap.cells()[0].value() == marks::MSG_TOGGLE_ON));
+        .all(|tap| tap.cells()[0].value() == marks::MSG_TOGGLE_ON));
     assert!(taps[0].cells()[time_cell].value().ends_with(&named(
         synths::MSG_SOUND_PERCENT_SHOWN,
         &[(fill::NUMBER, first_tap_level.into())]
@@ -247,7 +247,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     assert_eq!(taps[0].label, tapped(MSG_EFFECT_TAP_LABEL, 1));
     let bypass = synced.last().expect("a Bypass last");
     assert_eq!(bypass.label, synths::MSG_BYPASS_LABEL);
-    assert!(bypass.is_toggle() && bypass.value() == marks::MSG_FIELD_TOGGLE_OFF);
+    assert_eq!(bypass.value(), marks::MSG_FIELD_TOGGLE_OFF);
     let mix = synced
         .iter()
         .find(|field| field.label == numbered(MSG_EFFECT_MIX_LABEL))

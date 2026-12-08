@@ -75,14 +75,6 @@ pub fn first_key(binding: &Binding) -> &'static str {
     keys_of(&binding.keys)[0]
 }
 
-pub fn step_key(binding: &Binding, step: Step) -> &'static str {
-    match (&binding.keys, step) {
-        (Keys::Steps { back, .. }, Step::Back) => back[0],
-        (Keys::Steps { forward, .. }, Step::Forward) => forward[0],
-        _ => first_key(binding),
-    }
-}
-
 pub fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
     let mut result = Vec::new();
     let mut run: Vec<KeyItem> = Vec::new();

@@ -11,61 +11,6 @@ use llamatron_names::{characters, yaml_words};
 use crate::file::data::written::json_text;
 use crate::file::data::Data;
 
-/// Data as JSON laid out a line for each member of a mapping and each item of a list that holds a mapping, nested ones
-/// indented; every other list and value written inline on one line, ended by a newline.
-pub fn json_with_inline_lists(data: &Data) -> String {
-    let mut out = String::new();
-    write_laid_out(data, "", &mut out);
-    out.push(characters::NEWLINE);
-    out
-}
-
-/// One value at an indent: a mapping or a list of mappings opened, a line for each entry one level deeper, then closed
-/// at the indent; any other value inline.
-fn write_laid_out(data: &Data, indent: &str, out: &mut String) {
-    let nested = format!("{indent}{}", yaml_words::INDENT);
-    match data {
-        Data::Map(pairs) => {
-            out.push(characters::OPENING_BRACE);
-            for (place, (key, value)) in pairs.iter().enumerate() {
-                start_entry(place, &nested, out);
-                out.push_str(&json_key(key));
-                out.push_str(yaml_words::KEY_SEPARATOR);
-                write_laid_out(value, &nested, out);
-            }
-            close(indent, characters::CLOSING_BRACE, out);
-        }
-        Data::List(items) if holds_a_mapping(items) => {
-            out.push(characters::OPENING_BRACKET);
-            for (place, item) in items.iter().enumerate() {
-                start_entry(place, &nested, out);
-                write_laid_out(item, &nested, out);
-            }
-            close(indent, characters::CLOSING_BRACKET, out);
-        }
-        other => out.push_str(&json(other)),
-    }
-}
-
-/// The start of an entry's line: the comma that ends the entry before it, if any, then a new line at the indent.
-fn start_entry(place: usize, indent: &str, out: &mut String) {
-    if place > 0 {
-        out.push(characters::LIST_SEPARATOR);
-    }
-    out.push(characters::NEWLINE);
-    out.push_str(indent);
-}
-
-fn close(indent: &str, bracket: char, out: &mut String) {
-    out.push(characters::NEWLINE);
-    out.push_str(indent);
-    out.push(bracket);
-}
-
-fn holds_a_mapping(items: &[Data]) -> bool {
-    items.iter().any(|item| matches!(item, Data::Map(_)))
-}
-
 /// Data as Python's json.dumps writes it, with its default separators, keys in their order, every key made text.
 pub fn json(data: &Data) -> String {
     match data {
@@ -175,44 +120,5 @@ pub fn json_written(data: &Data, out: &mut String) {
             }
             out.push(characters::CLOSING_BRACE);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::file::data::loading::load;
-
-    /// A mapping with a list of mappings, a nested mapping, inline lists of lists and a key that is not a plain word
-    /// reads back as the same data.
-    #[test]
-    fn json_with_inline_lists_reads_back_as_written() {
-        let count = 3;
-        let first = 1;
-        let second = 2;
-        let (window_key, next_key) = ("window", "next");
-        let (plain_key, spaced_key) = ("work", "a key with spaces");
-        let (nested_key, inner_key) = ("nested", "inner");
-        let (list_key, inner_value) = ("chains", "value");
-        let window = Data::List(vec![
-            Data::List(vec![Data::text("I"), Data::Whole(first)]),
-            Data::List(vec![Data::text("V7/IV"), Data::Whole(second)]),
-        ]);
-        let entry = Data::Map(vec![
-            (Data::text(window_key), window),
-            (Data::text(next_key), Data::List(vec![Data::Whole(count)])),
-        ]);
-        let pairs = vec![
-            (Data::text(plain_key), Data::text("a piece: with a colon")),
-            (Data::text(spaced_key), Data::Whole(count)),
-            (
-                Data::text(nested_key),
-                Data::Map(vec![(Data::text(inner_key), Data::text(inner_value))]),
-            ),
-            (Data::text(list_key), Data::List(vec![entry.clone(), entry])),
-        ];
-        let data = Data::Map(pairs);
-        let written = json_with_inline_lists(&data);
-        assert_eq!(load(&written).unwrap(), data);
     }
 }
