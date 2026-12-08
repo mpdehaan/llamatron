@@ -406,6 +406,17 @@ impl ClipSlot {
         self.put(ClipSlotSetting::SCALE, Data::optional_text(scale))
     }
 
+    /// Takes a generator or a chain out of the clip's chains.
+    pub(crate) fn forget_generator(&mut self, name: &str) {
+        self.settings.forget_listed(ClipSlotSetting::CHAINS, name);
+    }
+
+    /// Stops grabbing from a track that goes.
+    pub(crate) fn forget_grab(&mut self, track: &str) {
+        self.settings
+            .forget_name(ClipSlotSetting::GRAB_TRACK, track);
+    }
+
     /// Follows a rename through the clip: its patterns and the one it morphs into, the track it grabs, its scale, its
     /// chains, and, for a track renamed, its built-in generators.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {

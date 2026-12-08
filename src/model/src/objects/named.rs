@@ -254,6 +254,12 @@ impl Chain {
         Ok(Chain { steps })
     }
 
+    /// Takes a generator or a chain, named by a kind, out of the chain's steps.
+    pub(crate) fn forget_step(&mut self, kind: &str, name: &str) {
+        self.steps
+            .retain(|(each, held)| !(each == kind && held == name));
+    }
+
     /// Follows a rename of a generator or a chain, named by a kind, through the chain's steps.
     pub(crate) fn follow_rename(&mut self, kind: &str, rename: &Rename<'_>) {
         for (each, name) in &mut self.steps {

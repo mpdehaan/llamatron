@@ -27,9 +27,9 @@ use crate::objects::instrument_previews::preview_scale_instrument;
 use crate::objects::named::{
     generator_setting_table, Chain, GeneratorSettings, Groove, NamedScale,
 };
-use crate::objects::named_list::{move_named, sort_named};
+use crate::objects::named_list::{copy_named, move_named, sort_named};
 use crate::objects::pattern::Pattern;
-use crate::objects::rename::{rename_named, Rename};
+use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::song::{sensible_visualizer, Song};
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults;
@@ -400,11 +400,7 @@ impl Setlist {
     /// Renames an item of one of the set's sections, keeping its place, and everything that names it follows: the
     /// Generators page's order and every chain for a generator or a chain, and every song.
     pub fn rename_item(&mut self, section: &str, old: &str, new: &str) {
-        let held = self
-            .sections
-            .iter_mut()
-            .find(|held| held.section == section);
-        if let Some(items) = held.and_then(|held| held.items.as_mut()) {
+        if let Some(items) = self.section_items_mut(section) {
             rename_named(items, old, new);
         }
         let rename = Rename { section, old, new };
@@ -414,6 +410,45 @@ impl Setlist {
         for item in self.items_mut(Section::SONGS) {
             if let Item::Song(song) = item {
                 song.follow_rename(&rename);
+            }
+        }
+    }
+
+    /// Adds a copy of an item of a section at its end under a new name; a generator's copy comes straight after what it
+    /// copies in the Generators page's order, where the set keeps one.
+    pub fn copy_item(&mut self, section: &str, name: &str, new: &str) {
+        if let Some(items) = self.section_items_mut(section) {
+            copy_named(items, name, new);
+        }
+        let Some(kind) = step_kind(section) else {
+            return;
+        };
+        if let Some(Data::List(order)) = self.settings.value_mut(SetlistSetting::GENERATOR_ORDER) {
+            let step = |named: &str| Data::Map(vec![(Data::text(kind), Data::text(named))]);
+            order.retain(|each| *each != step(new));
+            if let Some(place) = order.iter().position(|each| *each == step(name)) {
+                order.insert(place + 1, step(new));
+            }
+        }
+    }
+
+    /// Takes an item out of a section; a generator or a chain goes out of every chain's steps and every song's lists of
+    /// generators as well.
+    pub fn remove_item(&mut self, section: &str, name: &str) {
+        if let Some(items) = self.section_items_mut(section) {
+            items.retain(|(each, _)| each != name);
+        }
+        let Some(kind) = step_kind(section) else {
+            return;
+        };
+        for item in self.items_mut(Section::CHAINS) {
+            if let Item::Chain(chain) = item {
+                chain.forget_step(kind, name);
+            }
+        }
+        for item in self.items_mut(Section::SONGS) {
+            if let Item::Song(song) = item {
+                song.forget_generator(name);
             }
         }
     }
@@ -476,23 +511,24 @@ impl Setlist {
 
     /// A section's items, to change; none for a section the file left out.
     fn items_mut(&mut self, section: &str) -> impl Iterator<Item = &mut Item> {
-        let held = self
-            .sections
-            .iter_mut()
-            .find(|held| held.section == section);
-        held.and_then(|held| held.items.as_mut())
+        self.section_items_mut(section)
             .into_iter()
             .flatten()
             .map(|(_, item)| item)
     }
 
-    /// Moves an item of a section up or down the section, as Move mode carries it; false where it would pass either end.
-    pub fn move_item(&mut self, section: &str, place: usize, offset: i64) -> bool {
+    /// A section's list of items by name, to change; None for a section the file left out.
+    fn section_items_mut(&mut self, section: &str) -> Option<&mut Vec<(String, Item)>> {
         let held = self
             .sections
             .iter_mut()
-            .find(|held| held.section == section);
-        let Some(items) = held.and_then(|held| held.items.as_mut()) else {
+            .find(|held| held.section == section)?;
+        held.items.as_mut()
+    }
+
+    /// Moves an item of a section up or down the section, as Move mode carries it; false where it would pass either end.
+    pub fn move_item(&mut self, section: &str, place: usize, offset: i64) -> bool {
+        let Some(items) = self.section_items_mut(section) else {
             return false;
         };
         move_named(items, place, offset)
@@ -500,11 +536,7 @@ impl Setlist {
 
     /// Sorts a section's items by name for good.
     pub fn sort_section(&mut self, section: &str) {
-        let held = self
-            .sections
-            .iter_mut()
-            .find(|held| held.section == section);
-        if let Some(items) = held.and_then(|held| held.items.as_mut()) {
+        if let Some(items) = self.section_items_mut(section) {
             sort_named(items);
         }
     }

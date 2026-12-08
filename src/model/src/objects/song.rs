@@ -735,6 +735,68 @@ impl Song {
         }
     }
 
+    /// Takes a generator or a chain out of every list of generators of the song: its tracks', its scenes' and its clips'.
+    pub(crate) fn forget_generator(&mut self, name: &str) {
+        for (_, track) in self.tracks.iter_mut().flatten() {
+            track.forget_generator(name);
+        }
+        for scene in self.scenes.iter_mut().flatten() {
+            scene.forget_generator(name);
+        }
+    }
+
+    /// Adds a copy of a track right after it, with a copy of its clip in every scene.
+    pub fn copy_track(&mut self, name: &str, new: &str) {
+        if let Some(tracks) = self.tracks.as_mut() {
+            if let Some(place) = tracks.iter().position(|(each, _)| each == name) {
+                let track = tracks[place].1.clone();
+                tracks.insert(place + 1, (new.to_string(), track));
+            }
+        }
+        for scene in self.scenes.iter_mut().flatten() {
+            scene.copy_clip(name, new);
+        }
+    }
+
+    /// Takes a track out with its clips: the first track that played through its instrument gets the instrument, the
+    /// others play through that track's, the song's preview instrument forgets it, and every clip that grabbed from it
+    /// grabs no more.
+    pub fn remove_track(&mut self, name: &str) {
+        self.hand_over_instrument(name);
+        if let Some(tracks) = self.tracks.as_mut() {
+            tracks.retain(|(each, _)| each != name);
+        }
+        self.settings
+            .forget_name(SongSetting::PREVIEW_INSTRUMENT, name);
+        for scene in self.scenes.iter_mut().flatten() {
+            scene.forget_track(name);
+        }
+    }
+
+    /// Gives the instrument of a track about to go to the first track that plays through it, and has the others that do
+    /// play through that track's.
+    fn hand_over_instrument(&mut self, name: &str) {
+        let Some(tracks) = self.tracks.as_mut() else {
+            return;
+        };
+        let leaving = tracks.iter().find(|(each, _)| each == name);
+        let Some(instrument) = leaving.map(|(_, track)| track.own_instrument().clone()) else {
+            return;
+        };
+        let mut users = tracks
+            .iter_mut()
+            .filter(|(_, track)| track.own_instrument().other_track() == Some(name));
+        let Some((heir, heirs_track)) = users.next() else {
+            return;
+        };
+        heirs_track.set_instrument(instrument);
+        let heir = heir.clone();
+        for (_, track) in users {
+            // The heir is a track of the song, which an instrument may play through.
+            let _ = track.instrument_mut().set_track(Some(heir.clone()));
+        }
+    }
+
     /// Renames a track, keeping its place: its clips in every scene keep their places under the new name, and every
     /// setting of the song that names it follows.
     pub fn rename_track(&mut self, old: &str, new: &str) {

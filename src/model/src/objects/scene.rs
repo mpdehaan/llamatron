@@ -20,6 +20,7 @@ use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::clip::ClipSlot;
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::holder::{in_table, passed_over, Holder};
+use crate::objects::named_list::copy_named;
 use crate::objects::rename::{rename_named, Rename};
 use crate::schema::tables::defaults::{self, DEFAULT_LAUNCH_TOGETHER};
 use crate::schema::tables::settings::{Described, SCENE, TEXT_DESCRIBED};
@@ -419,6 +420,32 @@ impl Scene {
         }
         for (_, clip) in self.clip_slots.iter_mut().flatten() {
             clip.follow_rename(rename);
+        }
+    }
+
+    /// Takes a generator or a chain out of the scene's chains and its clips'.
+    pub(crate) fn forget_generator(&mut self, name: &str) {
+        self.settings.forget_listed(SceneSetting::CHAINS, name);
+        for (_, clip) in self.clip_slots.iter_mut().flatten() {
+            clip.forget_generator(name);
+        }
+    }
+
+    /// Adds a copy of a track's clip for another track, where the track has one.
+    pub(crate) fn copy_clip(&mut self, track: &str, new: &str) {
+        if let Some(clips) = self.clip_slots.as_mut() {
+            copy_named(clips, track, new);
+        }
+    }
+
+    /// Takes a track's clip out, and every clip that grabbed from the track grabs no more.
+    pub(crate) fn forget_track(&mut self, track: &str) {
+        let Some(clips) = self.clip_slots.as_mut() else {
+            return;
+        };
+        clips.retain(|(each, _)| each != track);
+        for (_, clip) in clips.iter_mut() {
+            clip.forget_grab(track);
         }
     }
 
