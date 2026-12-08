@@ -5,7 +5,7 @@
 
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::schema::tables::limits::CC_LANES;
-use llamatron_names::file_format::{Section, TrackSetting, CC_ROWS};
+use llamatron_names::file_format::{Section, CC_ROWS};
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, names};
@@ -76,7 +76,7 @@ impl TrackEditor {
                 continue;
             };
             let on = clip
-                .stored_value(TrackSetting::BUILT_IN)
+                .built_ins()
                 .and_then(|built_ins| built_ins.get(kind))
                 .and_then(|settings| settings.get(file_format::GENERATOR_ENABLED))
                 .is_some_and(|value| value.is_true());

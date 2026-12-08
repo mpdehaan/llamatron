@@ -1,0 +1,824 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A clip as a set stores it: what a track plays in a scene, its settings each through a getter named for it, which
+//! gives its default where the file leaves it out, and a setter `set_` and its name, which runs the setting's own
+//! check and refuses a bad value with its text (rules OB2, OB3). Only this file knows the file's names for its
+//! settings (OB8).
+
+use llamatron_description::refusal::Refusal;
+use llamatron_description::value::Value;
+use llamatron_math::rational::Rational;
+use llamatron_names::file_format::{
+    ClipSlotSetting, FileLayout, RampPart, RampWay, Shape, ShapePart, TrackSetting, VelocitySetting,
+};
+use llamatron_names::{spec, test_names};
+use llamatron_strings::{errors, named};
+
+use crate::file::data::Data;
+use crate::objects::holder::{in_table, passed_over, Holder};
+use crate::objects::song::{built_ins_passed_over, is_switched_on};
+use crate::objects::track::Track;
+use crate::schema::tables::defaults::{self, DEFAULT_MORPH_STYLE};
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use crate::schema::tables::settings::{Described, CLIP_SLOT, TEXT_DESCRIBED};
+use crate::schema::validation::{number, time_length, Context, InvalidValue, TimeLength};
+
+/// The fewest repeats a morph needs: its first pass all the clip's own pattern and its last all the target.
+pub const MIN_MORPH_REPEAT: i64 = 2;
+
+/// Refuse a morph without both its settings, or without enough repeats to go from the pattern to its target.
+fn checked_morph(settings: &Holder) -> Result<(), InvalidValue> {
+    let written = |name: &str| settings.get(name).is_some_and(|value| !value.is_null());
+    let morphs = written(ClipSlotSetting::MORPH_TO);
+    if morphs != written(ClipSlotSetting::MORPH_STYLE) {
+        return Err(InvalidValue::new(errors::ERR_MORPH_NEEDS_BOTH.to_string()));
+    }
+    let repeat = settings
+        .get(ClipSlotSetting::REPEAT)
+        .and_then(Data::as_whole)
+        .map_or(defaults::DEFAULT_REPEAT, |repeat| repeat as i64);
+    if morphs && repeat < MIN_MORPH_REPEAT {
+        return Err(InvalidValue::new(named(
+            errors::ERR_MORPH_TOO_FEW_REPEATS,
+            &[(spec::LOWEST, MIN_MORPH_REPEAT.into())],
+        )));
+    }
+    Ok(())
+}
+
+/// What a track plays in a scene.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ClipSlot {
+    settings: Holder,
+}
+
+impl ClipSlot {
+    pub fn from_data(
+        data: &Data,
+        names: &dyn Context,
+        track: &str,
+    ) -> Result<ClipSlot, InvalidValue> {
+        if !matches!(data, Data::Map(_)) {
+            return Err(InvalidValue::new(named(
+                errors::ERR_CLIP_SLOT_EXPECTED_SETTINGS,
+                &[(spec::DATA, data.into())],
+            )));
+        }
+        let mut data = built_ins_passed_over(
+            &passed_over(data, &|name| {
+                in_table(CLIP_SLOT, name) || name == ClipSlotSetting::PATTERN
+            }),
+            ClipSlotSetting::BUILT_IN,
+        );
+        // One pattern, as a file names it, is read as a list of one.
+        if let Some(pattern) = data.get(ClipSlotSetting::PATTERN).cloned() {
+            if data.get(ClipSlotSetting::PATTERNS).is_some() {
+                return Err(InvalidValue::new(
+                    errors::ERR_PATTERN_AND_PATTERNS.to_string(),
+                ));
+            }
+            data = Data::Map(
+                data.as_map()
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(|(key, value)| {
+                        if key.as_str() == Some(ClipSlotSetting::PATTERN) {
+                            (
+                                Data::text(ClipSlotSetting::PATTERNS),
+                                Data::List(vec![pattern.clone()]),
+                            )
+                        } else {
+                            (key.clone(), value.clone())
+                        }
+                    })
+                    .collect(),
+            );
+        }
+        let settings = Holder::read(CLIP_SLOT, &data, Some(names), &[])?;
+        if settings
+            .get(ClipSlotSetting::GRAB_TRACK)
+            .and_then(Data::as_str)
+            == Some(track)
+        {
+            return Err(InvalidValue::new(errors::ERR_GRABS_ITSELF.to_string()));
+        }
+        if settings.get(ClipSlotSetting::PATTERNS).is_none() {
+            return Err(InvalidValue::new(errors::ERR_NEEDS_PATTERN.to_string()));
+        }
+        checked_morph(&settings)?;
+        Ok(ClipSlot { settings })
+    }
+
+    fn stored_value(&self, name: &str) -> Option<&Data> {
+        self.settings.get(name)
+    }
+
+    /// The clip as a file holds it: one pattern named as pattern, several listed as patterns.
+    pub fn to_data(&self) -> Data {
+        let pairs = self
+            .settings
+            .written()
+            .into_iter()
+            .map(|(key, value)| match (&value, key.as_str()) {
+                (Data::List(items), Some(ClipSlotSetting::PATTERNS)) if items.len() == 1 => {
+                    (Data::text(ClipSlotSetting::PATTERN), items[0].clone())
+                }
+                _ => (key, value),
+            })
+            .collect();
+        Data::Map(pairs)
+    }
+}
+
+impl ClipSlot {
+    pub fn pattern_names(&self) -> Vec<String> {
+        self.stored_value(ClipSlotSetting::PATTERNS)
+            .and_then(Data::as_list)
+            .unwrap_or(&[])
+            .iter()
+            .map(Data::as_written)
+            .collect()
+    }
+
+    pub fn first_pattern_name(&self) -> String {
+        self.pattern_names().into_iter().next().unwrap_or_default()
+    }
+
+    /// The chains the clip plays through, in order.
+    pub fn chain_names(&self) -> Vec<String> {
+        self.stored_value(ClipSlotSetting::CHAINS)
+            .and_then(Data::as_list)
+            .unwrap_or(&[])
+            .iter()
+            .map(Data::as_written)
+            .collect()
+    }
+
+    /// The built-in generators the clip plays through on its track, in the order their tabs run, each its kind and
+    /// its settings: of each kind the clip's own where it is switched on, otherwise the track's where that is.
+    pub fn built_ins_played<'s>(&'s self, track: &'s Track) -> Vec<(&'static str, &'s Data)> {
+        let mut kinds: Vec<_> = GENERATOR_REGISTRY
+            .iter()
+            .filter(|entry| entry.built_in_place.is_some())
+            .collect();
+        kinds.sort_by_key(|entry| entry.built_in_place);
+        kinds
+            .into_iter()
+            .filter_map(|entry| self.built_in_played(track, entry.name))
+            .collect()
+    }
+
+    /// The clip's own built-in generator of a kind where it is switched on, otherwise its track's where that is.
+    fn built_in_played<'s>(
+        &'s self,
+        track: &'s Track,
+        kind: &'static str,
+    ) -> Option<(&'static str, &'s Data)> {
+        [
+            self.stored_value(ClipSlotSetting::BUILT_IN),
+            track.built_ins(),
+        ]
+        .into_iter()
+        .flatten()
+        .filter_map(|built_ins| built_ins.get(kind))
+        .find(|settings| is_switched_on(settings))
+        .map(|settings| (kind, settings))
+    }
+
+    /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.
+    pub fn display_name(&self) -> String {
+        if let Some(name) = self
+            .stored_value(ClipSlotSetting::NAME)
+            .and_then(Data::as_text)
+            .filter(|name| !name.is_empty())
+        {
+            return name;
+        }
+        let names = self.pattern_names();
+        if names.len() == 1 {
+            return names[0].clone();
+        }
+        named(
+            llamatron_strings::marks::MSG_CLIP_PATTERNS_COUNTED,
+            &[
+                (FileLayout::NAME, names[0].as_str().into()),
+                (test_names::MORE, ((names.len() - 1) as i64).into()),
+            ],
+        )
+    }
+
+    pub fn loops(&self) -> bool {
+        self.stored_value(ClipSlotSetting::LOOP)
+            .is_some_and(Data::is_truthy)
+    }
+
+    pub fn repeat(&self) -> i64 {
+        self.settings
+            .whole_or(ClipSlotSetting::REPEAT, defaults::DEFAULT_REPEAT)
+    }
+
+    pub fn direction(&self) -> Option<String> {
+        self.stored_value(ClipSlotSetting::DIRECTION)
+            .and_then(Data::as_text)
+    }
+
+    pub fn scale_name(&self) -> Option<String> {
+        self.stored_value(ClipSlotSetting::SCALE)
+            .and_then(Data::as_text)
+    }
+
+    pub fn pattern_order(&self) -> Option<String> {
+        self.stored_value(ClipSlotSetting::PATTERN_ORDER)
+            .and_then(Data::as_text)
+            .filter(|order| !order.is_empty())
+    }
+}
+
+/// A text stored as the file holds it, or nothing.
+fn text_data(text: Option<String>) -> Option<Data> {
+    text.map(|text| Data::text(&text))
+}
+
+/// A whole number stored as the file holds it, or nothing.
+fn whole_data(whole: Option<i64>) -> Option<Data> {
+    whole.map(Data::whole)
+}
+
+/// An exact number stored as the file holds it: a whole number where it is whole, else a decimal; or nothing.
+fn exact_data(exact: Option<Rational>) -> Option<Data> {
+    exact.map(|exact| {
+        if exact.is_whole() {
+            Data::Whole(exact.numerator())
+        } else {
+            Data::Float(exact.to_float())
+        }
+    })
+}
+
+/// A length as the file holds it: a whole count of bars as a number, any other length as written.
+fn length_data(length: &str) -> Data {
+    length
+        .parse::<i64>()
+        .map_or_else(|_| Data::text(length), Data::whole)
+}
+
+/// Names stored as a list, or nothing where there are none.
+fn names_data(names: Option<Vec<String>>) -> Option<Data> {
+    names
+        .filter(|names| !names.is_empty())
+        .map(|names| Data::List(names.iter().map(|name| Data::text(name)).collect()))
+}
+
+impl ClipSlot {
+    fn text(&self, name: &str) -> Option<String> {
+        self.stored_value(name).and_then(Data::as_text)
+    }
+
+    fn whole(&self, name: &str) -> Option<i64> {
+        self.stored_value(name).and_then(Data::as_i64)
+    }
+
+    fn rational(&self, name: &str) -> Option<Rational> {
+        self.stored_value(name).and_then(|value| number(value).ok())
+    }
+
+    fn names(&self, name: &str) -> Option<Vec<String>> {
+        let names: Vec<String> = self
+            .stored_value(name)
+            .and_then(Data::as_list)
+            .unwrap_or(&[])
+            .iter()
+            .map(Data::as_written)
+            .collect();
+        Some(names).filter(|names| !names.is_empty())
+    }
+
+    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
+        self.settings
+            .put_checked(name, value)
+            .map_err(Refusal::from)
+    }
+
+    /// A change to the clip's settings, given back where the clip's morph would no longer hold together.
+    fn put_morphing(
+        &mut self,
+        change: impl FnOnce(&mut ClipSlot) -> Result<(), Refusal>,
+    ) -> Result<(), Refusal> {
+        let before = self.settings.clone();
+        let changed =
+            change(self).and_then(|()| checked_morph(&self.settings).map_err(Refusal::from));
+        if changed.is_err() {
+            self.settings = before;
+        }
+        changed
+    }
+
+    /// The clip's own name; None where it takes its pattern's.
+    pub fn name(&self) -> Option<String> {
+        self.text(ClipSlotSetting::NAME)
+    }
+
+    pub fn set_name(&mut self, name: Option<String>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::NAME, text_data(name))
+    }
+
+    /// The patterns the clip plays, in order; None where it names none.
+    pub fn own_patterns(&self) -> Option<Vec<String>> {
+        self.names(ClipSlotSetting::PATTERNS)
+    }
+
+    /// Refuses to leave the clip with no pattern, as the file reader does.
+    pub fn set_patterns(&mut self, patterns: Option<Vec<String>>) -> Result<(), Refusal> {
+        if patterns.as_ref().is_none_or(Vec::is_empty) {
+            return Err(Refusal::new(errors::ERR_NEEDS_PATTERN.to_string()));
+        }
+        self.put(ClipSlotSetting::PATTERNS, names_data(patterns))
+    }
+
+    /// The chains the clip holds, by their names; None where it holds none.
+    pub fn own_chains(&self) -> Option<Vec<String>> {
+        self.names(ClipSlotSetting::CHAINS)
+    }
+
+    pub fn set_chains(&mut self, chains: Option<Vec<String>>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::CHAINS, names_data(chains))
+    }
+
+    /// Whether the clip holds that it loops; None where the file leaves it out.
+    pub fn own_loop(&self) -> Option<bool> {
+        match self.stored_value(ClipSlotSetting::LOOP)? {
+            Data::Bool(loops) => Some(*loops),
+            _ => None,
+        }
+    }
+
+    pub fn set_loop(&mut self, loops: Option<bool>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::LOOP, loops.map(Data::Bool))
+    }
+
+    pub fn set_pattern_order(&mut self, order: Option<String>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::PATTERN_ORDER, text_data(order))
+    }
+
+    /// How many times the clip holds that it plays; None where the file leaves it out.
+    pub fn own_repeat(&self) -> Option<i64> {
+        self.whole(ClipSlotSetting::REPEAT)
+    }
+
+    /// A clip that no longer repeats cannot morph, so taking its repeat out takes its morph out too; refused where a
+    /// morph would be left with too few repeats.
+    pub fn set_repeat(&mut self, repeat: Option<i64>) -> Result<(), Refusal> {
+        self.put_morphing(|clip| {
+            if repeat.is_none() {
+                clip.put(ClipSlotSetting::MORPH_TO, None)?;
+                clip.put(ClipSlotSetting::MORPH_STYLE, None)?;
+            }
+            clip.put(ClipSlotSetting::REPEAT, whole_data(repeat))
+        })
+    }
+
+    pub fn set_direction(&mut self, direction: Option<String>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::DIRECTION, text_data(direction))
+    }
+
+    /// The pattern the clip morphs into across its repeats; None where it does not morph.
+    pub fn morph_to(&self) -> Option<String> {
+        self.text(ClipSlotSetting::MORPH_TO)
+    }
+
+    /// The morph's target and direction go together: setting a target keeps the clip's direction, or takes the
+    /// default, and taking it out takes the direction out too; refused where the clip repeats too few times.
+    pub fn set_morph_to(&mut self, pattern: Option<String>) -> Result<(), Refusal> {
+        let direction = pattern.as_ref().map(|_| {
+            self.morph_style()
+                .unwrap_or(DEFAULT_MORPH_STYLE.to_string())
+        });
+        self.put_morphing(|clip| {
+            clip.put(ClipSlotSetting::MORPH_TO, text_data(pattern))?;
+            clip.put(ClipSlotSetting::MORPH_STYLE, text_data(direction))
+        })
+    }
+
+    /// How the clip morphs into its target; None where it does not morph.
+    pub fn morph_style(&self) -> Option<String> {
+        self.text(ClipSlotSetting::MORPH_STYLE)
+    }
+
+    /// Refused where it would leave a morph's target without a direction, or a direction without a target.
+    pub fn set_morph_style(&mut self, style: Option<String>) -> Result<(), Refusal> {
+        self.put_morphing(|clip| clip.put(ClipSlotSetting::MORPH_STYLE, text_data(style)))
+    }
+
+    /// The track whose last note the clip's Grab plays; None where it grabs none.
+    pub fn grab_track(&self) -> Option<String> {
+        self.text(ClipSlotSetting::GRAB_TRACK)
+    }
+
+    pub fn set_grab_track(&mut self, track: Option<String>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::GRAB_TRACK, text_data(track))
+    }
+
+    /// What the clip does when it ends; None where it does what the set says.
+    pub fn follow_action(&self) -> Option<String> {
+        self.text(ClipSlotSetting::FOLLOW_ACTION)
+    }
+
+    pub fn set_follow_action(&mut self, action: Option<String>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::FOLLOW_ACTION, text_data(action))
+    }
+
+    pub fn set_scale(&mut self, scale: Option<String>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::SCALE, text_data(scale))
+    }
+
+    /// Whether the clip plays a pattern, by its name: one of its own, or the one it morphs into.
+    pub fn plays_pattern(&self, name: &str) -> bool {
+        let own = self.pattern_names().iter().any(|pattern| pattern == name);
+        own || self.morph_to().as_deref() == Some(name)
+    }
+
+    /// Whether the clip names a track, a scale, a chain or a generator: a track it grabs, the scale it plays in, a
+    /// chain or a generator in its chains.
+    pub fn names_track(&self, name: &str) -> bool {
+        self.grab_track().as_deref() == Some(name)
+    }
+
+    pub fn names_scale(&self, name: &str) -> bool {
+        self.scale_name().as_deref() == Some(name)
+    }
+
+    pub fn names_in_chains(&self, name: &str) -> bool {
+        self.own_chains()
+            .unwrap_or_default()
+            .iter()
+            .any(|chain| chain == name)
+    }
+
+    /// The clip's built-in generators, by kind, each its settings; None where it has none. The generators are
+    /// objects of their own in a later step of OTH-109; until then they are handed over whole.
+    pub fn built_ins(&self) -> Option<&Data> {
+        self.stored_value(ClipSlotSetting::BUILT_IN)
+    }
+
+    pub fn set_built_ins(&mut self, built_ins: Option<Data>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::BUILT_IN, built_ins)
+    }
+
+    /// The draws the clip starts again when it starts; none where it holds none.
+    pub fn draws_reset(&self) -> Vec<String> {
+        self.own_draws_reset().unwrap_or_default()
+    }
+
+    pub fn own_draws_reset(&self) -> Option<Vec<String>> {
+        self.names(ClipSlotSetting::RESET_DRAWS)
+    }
+
+    pub fn set_draws_reset(&mut self, draws: Option<Vec<String>>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::RESET_DRAWS, names_data(draws))
+    }
+
+    pub fn velocity_percent(&self) -> Option<i64> {
+        self.whole(TrackSetting::VELOCITY)
+    }
+
+    pub fn set_velocity_percent(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(TrackSetting::VELOCITY, whole_data(value))
+    }
+
+    pub fn velocity_in_start(&self) -> Option<i64> {
+        self.whole(VelocitySetting::IN_START)
+    }
+
+    pub fn set_velocity_in_start(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(VelocitySetting::IN_START, whole_data(value))
+    }
+
+    pub fn velocity_in_end(&self) -> Option<i64> {
+        self.whole(VelocitySetting::IN_END)
+    }
+
+    pub fn set_velocity_in_end(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(VelocitySetting::IN_END, whole_data(value))
+    }
+
+    pub fn velocity_in_over(&self) -> Option<i64> {
+        self.whole(VelocitySetting::IN_OVER)
+    }
+
+    pub fn set_velocity_in_over(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(VelocitySetting::IN_OVER, whole_data(value))
+    }
+
+    pub fn velocity_out_start(&self) -> Option<i64> {
+        self.whole(VelocitySetting::OUT_START)
+    }
+
+    pub fn set_velocity_out_start(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(VelocitySetting::OUT_START, whole_data(value))
+    }
+
+    pub fn velocity_out_end(&self) -> Option<i64> {
+        self.whole(VelocitySetting::OUT_END)
+    }
+
+    pub fn set_velocity_out_end(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(VelocitySetting::OUT_END, whole_data(value))
+    }
+
+    pub fn velocity_out_over(&self) -> Option<i64> {
+        self.whole(VelocitySetting::OUT_OVER)
+    }
+
+    pub fn set_velocity_out_over(&mut self, value: Option<i64>) -> Result<(), Refusal> {
+        self.put(VelocitySetting::OUT_OVER, whole_data(value))
+    }
+
+    pub fn density_start(&self) -> Option<Rational> {
+        self.rational(ClipSlotSetting::DENSITY_START)
+    }
+
+    pub fn set_density_start(&mut self, value: Option<Rational>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::DENSITY_START, exact_data(value))
+    }
+
+    pub fn density_end(&self) -> Option<Rational> {
+        self.rational(ClipSlotSetting::DENSITY_END)
+    }
+
+    pub fn set_density_end(&mut self, value: Option<Rational>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::DENSITY_END, exact_data(value))
+    }
+
+    pub fn articulate_start(&self) -> Option<Rational> {
+        self.rational(ClipSlotSetting::ARTICULATE_START)
+    }
+
+    pub fn set_articulate_start(&mut self, value: Option<Rational>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::ARTICULATE_START, exact_data(value))
+    }
+
+    pub fn articulate_end(&self) -> Option<Rational> {
+        self.rational(ClipSlotSetting::ARTICULATE_END)
+    }
+
+    pub fn set_articulate_end(&mut self, value: Option<Rational>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::ARTICULATE_END, exact_data(value))
+    }
+
+    pub fn density_then(&self) -> Option<String> {
+        self.text(ClipSlotSetting::DENSITY_THEN)
+            .filter(|then| !then.is_empty())
+    }
+
+    pub fn set_density_then(&mut self, value: Option<String>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::DENSITY_THEN, text_data(value))
+    }
+
+    pub fn articulate_then(&self) -> Option<String> {
+        self.text(ClipSlotSetting::ARTICULATE_THEN)
+            .filter(|then| !then.is_empty())
+    }
+
+    pub fn set_articulate_then(&mut self, value: Option<String>) -> Result<(), Refusal> {
+        self.put(ClipSlotSetting::ARTICULATE_THEN, text_data(value))
+    }
+
+    /// How long the clip's density shape takes to go from start to end; None where it takes the whole clip.
+    pub fn density_over(&self) -> Option<TimeLength> {
+        self.stored_value(ClipSlotSetting::DENSITY_OVER)
+            .and_then(|over| time_length(over).ok())
+    }
+
+    /// How long the clip's density shape takes, as the file writes it: bars or a length; None where blank.
+    pub fn own_density_over(&self) -> Option<String> {
+        self.stored_value(ClipSlotSetting::DENSITY_OVER)
+            .filter(|over| !over.is_null())
+            .map(Data::as_written)
+    }
+
+    pub fn set_density_over(&mut self, over: Option<String>) -> Result<(), Refusal> {
+        self.put(
+            ClipSlotSetting::DENSITY_OVER,
+            over.map(|over| length_data(&over)),
+        )
+    }
+
+    /// How long the clip's articulate shape takes to go from start to end; None where it takes the whole clip.
+    pub fn articulate_over(&self) -> Option<TimeLength> {
+        self.stored_value(ClipSlotSetting::ARTICULATE_OVER)
+            .and_then(|over| time_length(over).ok())
+    }
+
+    /// How long the clip's articulate shape takes, as the file writes it: bars or a length; None where blank.
+    pub fn own_articulate_over(&self) -> Option<String> {
+        self.stored_value(ClipSlotSetting::ARTICULATE_OVER)
+            .filter(|over| !over.is_null())
+            .map(Data::as_written)
+    }
+
+    pub fn set_articulate_over(&mut self, over: Option<String>) -> Result<(), Refusal> {
+        self.put(
+            ClipSlotSetting::ARTICULATE_OVER,
+            over.map(|over| length_data(&over)),
+        )
+    }
+}
+
+/// Each of a clip's settings a page names: a typed key, never the setting's name in the file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClipField {
+    Name,
+    Patterns,
+    Chains,
+    Loop,
+    PatternOrder,
+    Repeat,
+    Direction,
+    MorphTo,
+    MorphStyle,
+    GrabTrack,
+    FollowAction,
+    Scale,
+    Velocity,
+    VelocityInStart,
+    VelocityInEnd,
+    VelocityInOver,
+    VelocityOutStart,
+    VelocityOutEnd,
+    VelocityOutOver,
+    DensityStart,
+    DensityEnd,
+    DensityOver,
+    DensityThen,
+    ArticulateStart,
+    ArticulateEnd,
+    ArticulateOver,
+    ArticulateThen,
+    ResetDraws,
+}
+
+impl ClipField {
+    /// The setting's value through the clip's own getters and setter.
+    pub fn value(self) -> Value<ClipSlot> {
+        match self {
+            ClipField::Name => Value::held(ClipSlot::name, ClipSlot::set_name),
+            ClipField::Patterns => Value::held(ClipSlot::own_patterns, ClipSlot::set_patterns),
+            ClipField::Chains => Value::held(ClipSlot::own_chains, ClipSlot::set_chains),
+            ClipField::Loop => Value::of(ClipSlot::own_loop, ClipSlot::set_loop, ClipSlot::loops),
+            ClipField::PatternOrder => {
+                Value::held(ClipSlot::pattern_order, ClipSlot::set_pattern_order)
+            }
+            ClipField::Repeat => {
+                Value::of(ClipSlot::own_repeat, ClipSlot::set_repeat, ClipSlot::repeat)
+            }
+            ClipField::Direction => Value::held(ClipSlot::direction, ClipSlot::set_direction),
+            ClipField::MorphTo => Value::held(ClipSlot::morph_to, ClipSlot::set_morph_to),
+            ClipField::MorphStyle => Value::held(ClipSlot::morph_style, ClipSlot::set_morph_style),
+            ClipField::GrabTrack => Value::held(ClipSlot::grab_track, ClipSlot::set_grab_track),
+            ClipField::FollowAction => {
+                Value::held(ClipSlot::follow_action, ClipSlot::set_follow_action)
+            }
+            ClipField::Scale => Value::held(ClipSlot::scale_name, ClipSlot::set_scale),
+            ClipField::Velocity => {
+                Value::held(ClipSlot::velocity_percent, ClipSlot::set_velocity_percent)
+            }
+            ClipField::VelocityInStart => {
+                Value::held(ClipSlot::velocity_in_start, ClipSlot::set_velocity_in_start)
+            }
+            ClipField::VelocityInEnd => {
+                Value::held(ClipSlot::velocity_in_end, ClipSlot::set_velocity_in_end)
+            }
+            ClipField::VelocityInOver => {
+                Value::held(ClipSlot::velocity_in_over, ClipSlot::set_velocity_in_over)
+            }
+            ClipField::VelocityOutStart => Value::held(
+                ClipSlot::velocity_out_start,
+                ClipSlot::set_velocity_out_start,
+            ),
+            ClipField::VelocityOutEnd => {
+                Value::held(ClipSlot::velocity_out_end, ClipSlot::set_velocity_out_end)
+            }
+            ClipField::VelocityOutOver => {
+                Value::held(ClipSlot::velocity_out_over, ClipSlot::set_velocity_out_over)
+            }
+            ClipField::DensityStart => {
+                Value::held(ClipSlot::density_start, ClipSlot::set_density_start)
+            }
+            ClipField::DensityEnd => Value::held(ClipSlot::density_end, ClipSlot::set_density_end),
+            ClipField::DensityOver => {
+                Value::held(ClipSlot::own_density_over, ClipSlot::set_density_over)
+            }
+            ClipField::DensityThen => {
+                Value::held(ClipSlot::density_then, ClipSlot::set_density_then)
+            }
+            ClipField::ArticulateStart => {
+                Value::held(ClipSlot::articulate_start, ClipSlot::set_articulate_start)
+            }
+            ClipField::ArticulateEnd => {
+                Value::held(ClipSlot::articulate_end, ClipSlot::set_articulate_end)
+            }
+            ClipField::ArticulateOver => {
+                Value::held(ClipSlot::own_articulate_over, ClipSlot::set_articulate_over)
+            }
+            ClipField::ArticulateThen => {
+                Value::held(ClipSlot::articulate_then, ClipSlot::set_articulate_then)
+            }
+            ClipField::ResetDraws => {
+                Value::held(ClipSlot::own_draws_reset, ClipSlot::set_draws_reset)
+            }
+        }
+    }
+
+    /// The clip's loudness level, or one part of its ramp in or out, by the file format's way and part.
+    pub fn loudness(ramp: Option<(&str, &str)>) -> Option<ClipField> {
+        let Some((way, part)) = ramp else {
+            return Some(ClipField::Velocity);
+        };
+        let ways = [RampWay::IN, RampWay::OUT];
+        let parts = [RampPart::START, RampPart::END, RampPart::OVER];
+        let fields = [
+            [
+                ClipField::VelocityInStart,
+                ClipField::VelocityInEnd,
+                ClipField::VelocityInOver,
+            ],
+            [
+                ClipField::VelocityOutStart,
+                ClipField::VelocityOutEnd,
+                ClipField::VelocityOutOver,
+            ],
+        ];
+        let way = ways.iter().position(|each| *each == way)?;
+        let part = parts.iter().position(|each| *each == part)?;
+        Some(fields[way][part])
+    }
+
+    /// One part of one of the clip's shapes (density or articulation), by the file format's shape and part.
+    pub fn shape(shape: &str, part: &str) -> Option<ClipField> {
+        let shapes = [Shape::DENSITY, Shape::ARTICULATE];
+        let parts = [
+            RampPart::START,
+            RampPart::END,
+            RampPart::OVER,
+            ShapePart::THEN,
+        ];
+        let fields = [
+            [
+                ClipField::DensityStart,
+                ClipField::DensityEnd,
+                ClipField::DensityOver,
+                ClipField::DensityThen,
+            ],
+            [
+                ClipField::ArticulateStart,
+                ClipField::ArticulateEnd,
+                ClipField::ArticulateOver,
+                ClipField::ArticulateThen,
+            ],
+        ];
+        let shape = shapes.iter().position(|each| *each == shape)?;
+        let part = parts.iter().position(|each| *each == part)?;
+        Some(fields[shape][part])
+    }
+
+    /// What the schema says of the setting: its kind, its limits and its choices.
+    pub fn described(self) -> &'static Described {
+        let name = self.file_name();
+        let found = CLIP_SLOT.iter().find(|setting| setting.name == name);
+        found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
+    }
+
+    fn file_name(self) -> &'static str {
+        match self {
+            ClipField::Name => ClipSlotSetting::NAME,
+            ClipField::Patterns => ClipSlotSetting::PATTERNS,
+            ClipField::Chains => ClipSlotSetting::CHAINS,
+            ClipField::Loop => ClipSlotSetting::LOOP,
+            ClipField::PatternOrder => ClipSlotSetting::PATTERN_ORDER,
+            ClipField::Repeat => ClipSlotSetting::REPEAT,
+            ClipField::Direction => ClipSlotSetting::DIRECTION,
+            ClipField::MorphTo => ClipSlotSetting::MORPH_TO,
+            ClipField::MorphStyle => ClipSlotSetting::MORPH_STYLE,
+            ClipField::GrabTrack => ClipSlotSetting::GRAB_TRACK,
+            ClipField::FollowAction => ClipSlotSetting::FOLLOW_ACTION,
+            ClipField::Scale => ClipSlotSetting::SCALE,
+            ClipField::Velocity => TrackSetting::VELOCITY,
+            ClipField::VelocityInStart => VelocitySetting::IN_START,
+            ClipField::VelocityInEnd => VelocitySetting::IN_END,
+            ClipField::VelocityInOver => VelocitySetting::IN_OVER,
+            ClipField::VelocityOutStart => VelocitySetting::OUT_START,
+            ClipField::VelocityOutEnd => VelocitySetting::OUT_END,
+            ClipField::VelocityOutOver => VelocitySetting::OUT_OVER,
+            ClipField::DensityStart => ClipSlotSetting::DENSITY_START,
+            ClipField::DensityEnd => ClipSlotSetting::DENSITY_END,
+            ClipField::DensityOver => ClipSlotSetting::DENSITY_OVER,
+            ClipField::DensityThen => ClipSlotSetting::DENSITY_THEN,
+            ClipField::ArticulateStart => ClipSlotSetting::ARTICULATE_START,
+            ClipField::ArticulateEnd => ClipSlotSetting::ARTICULATE_END,
+            ClipField::ArticulateOver => ClipSlotSetting::ARTICULATE_OVER,
+            ClipField::ArticulateThen => ClipSlotSetting::ARTICULATE_THEN,
+            ClipField::ResetDraws => ClipSlotSetting::RESET_DRAWS,
+        }
+    }
+}

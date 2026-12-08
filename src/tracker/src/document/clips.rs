@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Changes a clip's settings, and keeps together the ones that depend on each other.
+//! Changes a clip's settings through the clip's own setters, which keep together the ones that depend on each other.
 
+use llamatron_description::refusal::Refusal;
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::defaults::DEFAULT_MORPH_STYLE;
-use llamatron_names::file_format::{ClipSlotSetting, PatternSetting};
+use llamatron_model::objects::clip::ClipSlot;
+use llamatron_names::file_format::PatternSetting;
 use llamatron_strings::errors;
 
 use crate::document::patterns::BlankPattern;
@@ -17,57 +18,57 @@ pub struct NewClipPattern<'a> {
 }
 
 impl Document {
-    /// None means that the clip plays once. A clip that does not repeat cannot morph, so its morph
-    /// is removed.
+    /// Changes the clip at a scene's place on a track through its own setters; the clip refuses what it cannot hold.
+    fn change_clip(
+        &mut self,
+        index: usize,
+        track: &str,
+        change: impl FnOnce(&mut ClipSlot) -> Result<(), Refusal>,
+    ) -> Result<(), Refusal> {
+        let song = self.current_song_name().to_string();
+        let mut changed = Ok(());
+        self.change_set(|setlist| {
+            let clip = setlist
+                .song_mut(&song)
+                .and_then(|song| song.scene_mut(index))
+                .and_then(|scene| scene.clip_slot_mut(track));
+            if let Some(clip) = clip {
+                changed = change(clip);
+            }
+        });
+        changed
+    }
+
+    /// None means that the clip plays once; the clip takes its morph out with its repeat, since a clip that does
+    /// not repeat cannot morph.
     pub fn set_clip_repeat(&mut self, index: usize, track: &str, repeat: Option<Data>) {
-        let repeats = repeat.is_some();
-        let mut settings = vec![(ClipSlotSetting::REPEAT, repeat)];
-        if !repeats {
-            settings.push((ClipSlotSetting::MORPH_TO, None));
-            settings.push((ClipSlotSetting::MORPH_STYLE, None));
-        }
-        self.write_clip_settings(index, track, settings);
+        let repeat = repeat.and_then(|repeat| repeat.as_i64());
+        // The count comes from the Repeat field's own range, so the clip's check passes it.
+        let _ = self.change_clip(index, track, |clip| clip.set_repeat(repeat));
     }
 
-    /// Writes the pattern and the direction together, because a file with only one of them is
-    /// refused.
+    /// The clip keeps its morph's target and direction together, the direction its own or the default.
     pub fn set_clip_morph_to(&mut self, index: usize, track: &str, pattern: Option<Data>) {
-        let morphs = pattern.is_some();
-        let direction = morphs.then(|| self.clip_morph_direction(index, track));
-        let settings = vec![
-            (ClipSlotSetting::MORPH_TO, pattern),
-            (ClipSlotSetting::MORPH_STYLE, direction),
-        ];
-        self.write_clip_settings(index, track, settings);
-    }
-
-    fn clip_morph_direction(&self, index: usize, track: &str) -> Data {
-        let scene = self.song().scenes().get(index);
-        let clip = scene.and_then(|scene| scene.clip_slot(track));
-        let settings = clip.and_then(|clip| clip.stored_value(ClipSlotSetting::MORPH_STYLE));
-        match settings {
-            Some(direction) if !direction.is_null() => direction.clone(),
-            _ => Data::text(DEFAULT_MORPH_STYLE),
-        }
+        let pattern = pattern.and_then(|pattern| pattern.as_text());
+        // The target is one of the song's patterns, which the field offers, so the clip's check passes it.
+        let _ = self.change_clip(index, track, |clip| clip.set_morph_to(pattern));
     }
 
     pub fn clip_patterns(&self, index: usize, track: &str) -> Vec<String> {
         let scene = self.song().scenes().get(index);
         let clip = scene.and_then(|scene| scene.clip_slot(track));
-        let settings = clip.and_then(|clip| clip.stored_value(ClipSlotSetting::PATTERNS));
-        let names = settings.and_then(Data::as_list).unwrap_or(&[]);
-        names.iter().map(Data::as_written).collect()
+        clip.map(ClipSlot::pattern_names).unwrap_or_default()
     }
 
-    fn write_clip_patterns(&mut self, index: usize, track: &str, names: &[String]) {
-        let list = Data::List(names.iter().map(|name| Data::text(name)).collect());
-        self.write_clip_settings(index, track, vec![(ClipSlotSetting::PATTERNS, Some(list))]);
+    fn write_clip_patterns(&mut self, index: usize, track: &str, names: Vec<String>) {
+        // The names are the clip's own and one of the set's patterns, so the clip's check passes them.
+        let _ = self.change_clip(index, track, |clip| clip.set_patterns(Some(names)));
     }
 
     pub fn add_clip_pattern(&mut self, index: usize, track: &str, name: &str) {
         let mut names = self.clip_patterns(index, track);
         names.push(name.to_string());
-        self.write_clip_patterns(index, track, &names);
+        self.write_clip_patterns(index, track, names);
     }
 
     /// Refuses to remove the last one, because a clip must play something.
@@ -82,7 +83,7 @@ impl Document {
             return Err(errors::ERR_CLIP_NEEDS_A_PATTERN);
         }
         names.remove(position);
-        self.write_clip_patterns(index, track, &names);
+        self.write_clip_patterns(index, track, names);
         Ok(())
     }
 
@@ -111,47 +112,24 @@ impl Document {
         Ok(())
     }
 
-    fn write_clip_settings(
-        &mut self,
-        index: usize,
-        track: &str,
-        settings: Vec<(&'static str, Option<Data>)>,
-    ) {
-        let song = self.current_song_name().to_string();
-        self.change_set(|setlist| {
-            let Some(song) = setlist.song_mut(&song) else {
-                return;
-            };
-            for (setting, value) in settings {
-                if let Some(clip) = song
-                    .scene_mut(index)
-                    .and_then(|scene| scene.clip_slot_mut(track))
-                {
-                    clip.set_written(setting, value);
-                }
-            }
-        });
-    }
-
-    fn grabbed_track(&self, index: usize, track: &str) -> Option<&str> {
+    fn grabbed_track(&self, index: usize, track: &str) -> Option<String> {
         let scene = self.song().scenes().get(index)?;
-        let clip = scene.clip_slot(track)?;
-        clip.stored_value(ClipSlotSetting::GRAB_TRACK)?.as_str()
+        scene.clip_slot(track)?.grab_track()
     }
 
     pub fn grab_circle(&self, index: usize, track: &str, other: &str) -> Option<Vec<String>> {
         let mut circle = vec![track.to_string(), other.to_string()];
-        let mut current = other;
+        let mut current = other.to_string();
         loop {
-            let next = self.grabbed_track(index, current)?;
+            let next = self.grabbed_track(index, &current)?;
             if next == track {
                 circle.push(track.to_string());
                 return Some(circle);
             }
-            if circle.iter().any(|each| each == next) {
+            if circle.contains(&next) {
                 return None;
             }
-            circle.push(next.to_string());
+            circle.push(next.clone());
             current = next;
         }
     }

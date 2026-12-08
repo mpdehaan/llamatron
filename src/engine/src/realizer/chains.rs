@@ -8,9 +8,7 @@ use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{
-    ClipSlotSetting, GeneratorKind, Restart, GENERATOR_ENABLED, GENERATOR_RESTART,
-};
+use llamatron_names::file_format::{GeneratorKind, Restart, GENERATOR_ENABLED, GENERATOR_RESTART};
 use llamatron_names::fill;
 use llamatron_strings::{errors, names};
 
@@ -100,7 +98,7 @@ impl<'a> SongRealizer<'a> {
                 settings.clone(),
             )?);
         }
-        let mut names = listed_names(clip_slot.stored_value(ClipSlotSetting::CHAINS));
+        let mut names = clip_slot.own_chains().unwrap_or_default();
         names.extend(scene.scene.chains());
         names.extend(on_track.own_chains().unwrap_or_default());
         for name in names {
@@ -222,13 +220,4 @@ impl<'a> SongRealizer<'a> {
                 + index,
         ))
     }
-}
-
-/// The names a clip or a track lists in a setting, in order.
-fn listed_names(list: Option<&Data>) -> Vec<String> {
-    list.and_then(Data::as_list)
-        .unwrap_or(&[])
-        .iter()
-        .map(Data::as_written)
-        .collect()
 }

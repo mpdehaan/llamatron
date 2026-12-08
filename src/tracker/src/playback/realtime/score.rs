@@ -20,7 +20,7 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults::DEFAULT_FOLLOW_ACTION;
-use llamatron_names::file_format::{ClipSlotSetting, FollowAction, SetlistSetting};
+use llamatron_names::file_format::{FollowAction, SetlistSetting};
 #[cfg(test)]
 use llamatron_names::spec;
 
@@ -61,6 +61,8 @@ pub struct Score {
     routes: Vec<(String, Route)>,
     /// Each scene's moments a draw drew, in seconds from the scene's start, with where every draw then stood.
     draw_lights: Vec<Vec<(f64, DrawPlaces)>>,
+    /// What a clip does when it ends where it says nothing: the set's default.
+    default_action: String,
 }
 
 impl Score {
@@ -96,19 +98,19 @@ impl Score {
             bar: song.time_signature().bar_length().to_float(),
             routes: routes.to_vec(),
             draw_lights: Vec::new(),
+            default_action: setlist
+                .stored_value(SetlistSetting::DEFAULT_FOLLOW_ACTION)
+                .and_then(Data::as_str)
+                .unwrap_or(DEFAULT_FOLLOW_ACTION)
+                .to_string(),
         };
-        let default_action = setlist
-            .stored_value(SetlistSetting::DEFAULT_FOLLOW_ACTION)
-            .and_then(Data::as_str)
-            .unwrap_or(DEFAULT_FOLLOW_ACTION)
-            .to_string();
         let mut song_start = 0.0;
         for (index, scene) in song.scenes().iter().enumerate() {
             score.launches_together.push(scene.launches_together());
             score.scene_starts.push(song_start);
             score.rows.push(Vec::new());
             score.draw_lights.push(Vec::new());
-            score.read_clip_slots(index, scene, &realizer, &default_action);
+            score.read_clip_slots(index, scene, &realizer);
             let scene_start = score.read_rows(index, &grid, &realizer)?;
             score.scene_seconds.push(scene_start);
             song_start += scene_start;
@@ -119,13 +121,7 @@ impl Score {
     /// Read how each track's clip slot in a scene plays: whether it loops, its follow action, from the set's default
     /// where it has none, and how many times it repeats; an empty slot is done when its scene is done and counts as With
     /// Scene, so the track below starts as the export has it start.
-    fn read_clip_slots(
-        &mut self,
-        index: usize,
-        scene: &Scene,
-        realizer: &SongRealizer<'_>,
-        default_action: &str,
-    ) {
+    fn read_clip_slots(&mut self, index: usize, scene: &Scene, realizer: &SongRealizer<'_>) {
         for track in &self.tracks.clone() {
             let key = (index, track.clone());
             self.events.insert(key.clone(), Vec::new());
@@ -143,9 +139,8 @@ impl Score {
                 continue;
             };
             let action = clip_slot
-                .stored_value(ClipSlotSetting::FOLLOW_ACTION)
-                .and_then(Data::as_str)
-                .map_or(default_action.to_string(), str::to_string);
+                .follow_action()
+                .unwrap_or_else(|| self.default_action.clone());
             self.follow_actions.insert(key.clone(), action);
             self.repeats
                 .insert(key, (!clip_slot.loops()).then(|| clip_slot.repeat()));

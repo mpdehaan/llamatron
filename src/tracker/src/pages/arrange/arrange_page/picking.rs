@@ -3,17 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picks a line of a cell's details on Arrange, and opens, adds or removes what it names.
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
-use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
-use llamatron_names::file_format::{ClipSlotSetting, SceneSetting};
 
 use super::{ArrangePage, CELL_PADDING};
 use crate::fields::field_page::FieldPage;
 use crate::fields::settings_target::ClipRef;
 use crate::page_core::app::{App, TrackSide};
-use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::arrange::details::{
     details_layout, CellPlace, DetailLine, DetailsLayout, Target,
 };
@@ -125,40 +122,36 @@ impl ArrangePage {
     }
 
     pub(super) fn remove_cell_chain(&self, app: &mut App, place: usize) {
-        use llamatron_names::file_format::TrackSetting;
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };
-        let setting = match cell {
-            CellPlace::Track(_) => TrackSetting::CHAINS,
-            CellPlace::Scene(_) => SceneSetting::CHAINS,
-            CellPlace::Clip(..) => ClipSlotSetting::CHAINS,
-        };
+        match cell {
+            CellPlace::Track(name) => self.remove_track_chain(app, &name, place),
+            CellPlace::Scene(index) => self.remove_scene_chain(app, index, place),
+            CellPlace::Clip(scene, track) => {
+                self.remove_clip_chain(app, &ClipRef { scene, track }, place);
+            }
+        }
+    }
+
+    /// Takes a chain out of a clip's chains, by its place, through the clip's own setter.
+    fn remove_clip_chain(&self, app: &mut App, clip: &ClipRef, place: usize) {
         let song_name = app.document.current_song_name().to_string();
-        let _song = app.document.song();
-        let written = match &cell {
-            CellPlace::Track(name) => {
-                self.remove_track_chain(app, name, place);
-                return;
-            }
-            CellPlace::Scene(index) => {
-                self.remove_scene_chain(app, *index, place);
-                return;
-            }
-            CellPlace::Clip(index, track) => {
-                Self::clip(app, *index, track).and_then(|clip| clip.stored_value(setting))
-            }
-        };
-        let mut names = chain_names(written);
+        let held = Self::clip(app, clip.scene, &clip.track).and_then(ClipSlot::own_chains);
+        let mut names = held.unwrap_or_default();
         if place >= names.len() {
             return;
         }
         names.remove(place);
-        let value =
-            (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
+        let kept = Some(names).filter(|names| !names.is_empty());
         app.document.change_set(|setlist| {
-            if let Some(song) = setlist.song_mut(&song_name) {
-                store_cell_chains(song, &cell, setting, value);
+            let held = setlist
+                .song_mut(&song_name)
+                .and_then(|song| song.scene_mut(clip.scene))
+                .and_then(|scene| scene.clip_slot_mut(&clip.track));
+            if let Some(held) = held {
+                // The chains kept are names the clip held, so the clip's check passes them.
+                let _ = held.set_chains(kept);
             }
         });
     }
@@ -208,21 +201,5 @@ impl ArrangePage {
         self.details_at_cursor(app, &layout)
             .get(place)
             .and_then(|line| line.target.clone())
-    }
-}
-
-/// A clip's chains stored in the song; a track's and a scene's are stored through their own setters.
-fn store_cell_chains(song: &mut Song, cell: &CellPlace, setting: &str, value: Option<Data>) {
-    match cell {
-        CellPlace::Track(_) => {}
-        CellPlace::Scene(_) => {}
-        CellPlace::Clip(index, track) => {
-            let clip = song
-                .scene_mut(*index)
-                .and_then(|scene| scene.clip_slot_mut(track));
-            if let Some(clip) = clip {
-                clip.set_written(setting, value);
-            }
-        }
     }
 }

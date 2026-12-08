@@ -4,27 +4,20 @@
 //! Finds what uses an item of the set, and describes it.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::{ClipSlot, Song};
+use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{ClipSlotSetting, Section, SongSetting};
+use llamatron_names::file_format::{Section, SongSetting};
 use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
 
 const SONG_REFERENCES: &[(&str, &[&str])] = &[
     (Section::SCALES, &[SongSetting::SCALE]),
     (Section::GROOVES, &[SongSetting::GROOVE]),
-];
-const CLIP_REFERENCES: &[(&str, &[&str])] = &[
-    (
-        Section::PATTERNS,
-        &[ClipSlotSetting::PATTERNS, ClipSlotSetting::MORPH_TO],
-    ),
-    (Section::TRACKS, &[ClipSlotSetting::GRAB_TRACK]),
-    (Section::SCALES, &[ClipSlotSetting::SCALE]),
 ];
 
 fn is_generator_section(section: &str) -> bool {
@@ -107,21 +100,15 @@ fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
     }
 }
 
+/// Whether a clip names an item of a section: a pattern it plays or morphs into, a track it grabs, the scale it plays
+/// in, a chain or a generator in its chains.
 fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
-    let get = |setting: &str| {
-        if setting == ClipSlotSetting::PATTERNS {
-            return Some(Data::List(
-                clip.pattern_names().into_iter().map(Data::Text).collect(),
-            ));
-        }
-        clip.stored_value(setting).cloned()
-    };
-    let clip = ReferenceSource {
-        get: &get,
-        references: CLIP_REFERENCES,
-        chains: Some(ClipSlotSetting::CHAINS),
-    };
-    clip.mentions_item(section, name)
+    match section {
+        Section::PATTERNS => clip.plays_pattern(name),
+        Section::TRACKS => clip.names_track(name),
+        Section::SCALES => clip.names_scale(name),
+        _ => is_generator_section(section) && clip.names_in_chains(name),
+    }
 }
 
 pub fn scene_label(number: usize, scene: &Scene) -> String {

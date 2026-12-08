@@ -17,9 +17,9 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
+use crate::objects::clip::ClipSlot;
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::holder::{in_table, passed_over, Holder};
-use crate::objects::song::ClipSlot;
 use crate::schema::tables::defaults::{self, DEFAULT_LAUNCH_TOGETHER};
 use crate::schema::tables::settings::{Described, SCENE, TEXT_DESCRIBED};
 use crate::schema::validation::{number, time_length, Context, InvalidValue, TimeLength};

@@ -24,9 +24,7 @@ use crate::widgets::controls::from_above::{Above, FromAbove};
 fn clip_name(tracker: &Tracker) -> Option<String> {
     let song = tracker.app.document.song();
     let clip = song.scenes()[0].clip_slot(label_keys::LEAD)?;
-    clip.stored_value(ClipSlotSetting::NAME)
-        .and_then(Data::as_str)
-        .map(str::to_string)
+    clip.name()
 }
 
 #[test]
@@ -118,7 +116,7 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     let lead = song.scenes()[0]
         .clip_slot(label_keys::LEAD)
         .expect("the lead's clip");
-    assert_eq!(lead.stored_value(ClipSlotSetting::GRAB_TRACK), None);
+    assert_eq!(lead.grab_track(), None);
 }
 
 fn clip_of_two_patterns() -> Tracker {
@@ -381,7 +379,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     );
     let first = |tracker: &Tracker| {
         let clip = tracker.app.document.song().scenes()[0].clip_slot(label_keys::LEAD)?;
-        let built_ins = clip.stored_value(ClipSlotSetting::BUILT_IN)?;
+        let built_ins = clip.built_ins()?;
         let offsets = built_ins
             .get(generator_names::ARP)?
             .get(generator_names::OFFSETS)?;

@@ -5,8 +5,8 @@
 //! format does not allow, and opening it fails with the message saying what.
 
 use llamatron_model::file::corrections::Correction;
+use llamatron_model::objects::clip::MIN_MORPH_REPEAT;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::MIN_MORPH_REPEAT;
 use llamatron_model::schema::tables::limits;
 use llamatron_names::{file_format, fill, midi, spec};
 use llamatron_strings::{errors, named};

@@ -4,14 +4,14 @@
 //! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::edits::new_clip;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
-use llamatron_names::file_format::{ClipSlotSetting, Section};
+use llamatron_names::file_format::Section;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, messages, named};
 
@@ -236,14 +236,12 @@ impl ArrangePage {
             return;
         }
         let mut clip = copied.clone();
-        let grab = clip
-            .stored_value(ClipSlotSetting::GRAB_TRACK)
-            .and_then(Data::as_str)
-            .map(str::to_string);
+        let grab = clip.grab_track();
         let dropped =
             grab.filter(|other| *other == track || Self::grab_circles(app, row, &track, other));
         if dropped.is_some() {
-            clip.set_written(ClipSlotSetting::GRAB_TRACK, None);
+            // Taking a grab out is always allowed.
+            let _ = clip.set_grab_track(None);
         }
         if Self::edited(app, |document| {
             document.put_clip(row, &track, &clip.to_data())

@@ -4,17 +4,16 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{ClipSlot, Song};
+use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::{
-    Described, Setting, CLIP_SLOT, INSTRUMENT, NAMED_SCALE, SETLIST, SONG,
+    Described, Setting, INSTRUMENT, NAMED_SCALE, SETLIST, SONG,
 };
-use llamatron_names::file_format::{
-    ClipSlotSetting, Section, TrackSetting, VELOCITY_RAMP_SETTINGS,
-};
+use llamatron_names::file_format::Section;
 
 use crate::document::history::Renames;
 use crate::document::Document;
@@ -23,7 +22,6 @@ use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
 use crate::page_core::app::App;
 use crate::page_core::page::follow_name;
-use crate::pages::arrange::arrange_tabs::find_for_ramp;
 
 pub struct EditedSet<'a> {
     pub setlist: &'a mut Setlist,
@@ -84,14 +82,6 @@ pub trait SettingsTarget: Clone + 'static {
                 self.write_in(&mut edited, setting, value);
             }
         });
-    }
-}
-
-/// The name of a loudness setting in the file: the level, or one part of a ramp in or out.
-fn named_loudness_key(ramp: Option<(&str, &str)>) -> &'static str {
-    match ramp {
-        None => TrackSetting::VELOCITY,
-        Some((way, part)) => find_for_ramp(VELOCITY_RAMP_SETTINGS, way, part),
     }
 }
 
@@ -361,43 +351,56 @@ impl SettingsTarget for SceneRef {
 }
 
 impl SettingsTarget for ClipRef {
-    type Key = &'static str;
-
-    fn shape_key(&self, shape: &str, part: &str) -> Option<&'static str> {
-        static_key(CLIP_SLOT, &shape_setting(shape, part))
-    }
-
-    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<&'static str> {
-        Some(named_loudness_key(ramp))
-    }
-
-    fn described(&self, setting: &'static str) -> Option<&'static Described> {
-        described_in(CLIP_SLOT, setting)
-    }
+    type Key = ClipField;
 
     fn setting_specs(&self) -> &'static [SettingSpec<ClipRef>] {
         setting_specs::clip::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
-        self.clip_in(document.song())?
-            .stored_value(setting)
-            .cloned()
+    fn stored_value(&self, document: &Document, setting: ClipField) -> Option<Data> {
+        let clip = self.clip_in(document.song())?;
+        data_of(setting.value().own(clip))
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
-        if let Some(song) = edited.song() {
-            if let Some(clip) = song
-                .scene_mut(self.scene)
-                .and_then(|scene| scene.clip_slot_mut(&self.track))
-            {
-                clip.set_written(setting, value);
-            }
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: ClipField, value: Option<Data>) {
+        let clip = edited
+            .song()
+            .and_then(|song| song.scene_mut(self.scene))
+            .and_then(|scene| scene.clip_slot_mut(&self.track));
+        if let Some(clip) = clip {
+            // A page's controls offer only values the setting holds, so the clip's check passes them.
+            let _ = setting.value().store(clip, &plain_of(value.as_ref()));
         }
     }
 
     fn exists(&self, document: &Document) -> bool {
         self.clip_in(document.song()).is_some()
+    }
+
+    fn described(&self, setting: ClipField) -> Option<&'static Described> {
+        Some(setting.described())
+    }
+
+    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<ClipField> {
+        ClipField::loudness(ramp)
+    }
+
+    fn shape_key(&self, shape: &str, part: &str) -> Option<ClipField> {
+        ClipField::shape(shape, part)
+    }
+}
+
+impl ClipRef {
+    /// Stores the clip's built-in generators, which are handed over whole until the generators move (OTH-109).
+    pub fn write_built_ins_in(&self, edited: &mut EditedSet<'_>, built_ins: Option<Data>) {
+        let clip = edited
+            .song()
+            .and_then(|song| song.scene_mut(self.scene))
+            .and_then(|scene| scene.clip_slot_mut(&self.track));
+        if let Some(clip) = clip {
+            // The built-ins come from the clip's own, changed by one generator's setting, which the clip's check holds.
+            let _ = clip.set_built_ins(built_ins);
+        }
     }
 }
 
@@ -414,7 +417,7 @@ impl GeneratorHolder {
         match self {
             GeneratorHolder::Track(track) => track.stored_value(document, TrackField::Chains),
             GeneratorHolder::Scene(scene) => scene.stored_value(document, SceneField::Chains),
-            GeneratorHolder::Clip(clip) => clip.stored_value(document, ClipSlotSetting::CHAINS),
+            GeneratorHolder::Clip(clip) => clip.stored_value(document, ClipField::Chains),
         }
     }
 
@@ -422,7 +425,7 @@ impl GeneratorHolder {
         match self {
             GeneratorHolder::Track(track) => track.write(app, TrackField::Chains, chains),
             GeneratorHolder::Scene(scene) => scene.write(app, SceneField::Chains, chains),
-            GeneratorHolder::Clip(clip) => clip.write(app, ClipSlotSetting::CHAINS, chains),
+            GeneratorHolder::Clip(clip) => clip.write(app, ClipField::Chains, chains),
         }
     }
 
@@ -431,9 +434,7 @@ impl GeneratorHolder {
         match self {
             GeneratorHolder::Track(_) => None,
             GeneratorHolder::Scene(scene) => scene.stored_value(document, SceneField::ResetDraws),
-            GeneratorHolder::Clip(clip) => {
-                clip.stored_value(document, ClipSlotSetting::RESET_DRAWS)
-            }
+            GeneratorHolder::Clip(clip) => clip.stored_value(document, ClipField::ResetDraws),
         }
     }
 
@@ -446,7 +447,7 @@ impl GeneratorHolder {
         match self {
             GeneratorHolder::Track(_) => {}
             GeneratorHolder::Scene(scene) => scene.write(app, SceneField::ResetDraws, draws),
-            GeneratorHolder::Clip(clip) => clip.write(app, ClipSlotSetting::RESET_DRAWS, draws),
+            GeneratorHolder::Clip(clip) => clip.write(app, ClipField::ResetDraws, draws),
         }
     }
 
@@ -455,9 +456,7 @@ impl GeneratorHolder {
         match self {
             GeneratorHolder::Track(track) => track.track_in(song)?.built_ins(),
             GeneratorHolder::Scene(_) => None,
-            GeneratorHolder::Clip(clip) => {
-                clip.clip_in(song)?.stored_value(ClipSlotSetting::BUILT_IN)
-            }
+            GeneratorHolder::Clip(clip) => clip.clip_in(song)?.built_ins(),
         }
     }
 
@@ -465,9 +464,7 @@ impl GeneratorHolder {
         match self {
             GeneratorHolder::Track(track) => track.write_built_ins_in(edited, built_ins),
             GeneratorHolder::Scene(_) => {}
-            GeneratorHolder::Clip(clip) => {
-                clip.write_in(edited, ClipSlotSetting::BUILT_IN, built_ins);
-            }
+            GeneratorHolder::Clip(clip) => clip.write_built_ins_in(edited, built_ins),
         }
     }
 

@@ -4,11 +4,11 @@
 //! The page that edits a clip.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{ClipSlotSetting, Section};
+use llamatron_names::file_format::Section;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, messages, named, names};
 
@@ -62,7 +62,7 @@ impl ClipPage {
 }
 
 const PATTERNS: NameList<ClipRef> = NameList {
-    setting: ClipSlotSetting::PATTERNS,
+    setting: ClipField::Patterns,
     label: labels::MSG_PATTERNS_LABEL,
     add: ask_to_add,
     open: open_pattern,
@@ -112,7 +112,7 @@ impl SettingsPage for ClipPage {
             app, &holder, crumbs,
         )));
         PageLayout {
-            name: Some(NameLayout::Setting(ClipSlotSetting::NAME)),
+            name: Some(NameLayout::Setting(ClipField::Name)),
             list: Some(PATTERNS),
             tabs,
             buttons: vec![self.listen_button(app)],
@@ -201,22 +201,21 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
 ];
 
 /// A kit's hits have no notes between two patterns to morph through.
-fn order_column(clip: &ClipSlot, track: TrackKind) -> ColumnLayout {
+fn order_column(clip: &ClipSlot, track: TrackKind) -> ColumnLayout<ClipField> {
     let mut fields = vec![
-        FieldLayout::new(ClipSlotSetting::PATTERN_ORDER),
-        FieldLayout::new(ClipSlotSetting::DIRECTION),
-        FieldLayout::new(ClipSlotSetting::REPEAT),
-        FieldLayout::new(ClipSlotSetting::LOOP),
+        FieldLayout::new(ClipField::PatternOrder),
+        FieldLayout::new(ClipField::Direction),
+        FieldLayout::new(ClipField::Repeat),
+        FieldLayout::new(ClipField::Loop),
     ];
     let repeats = clip.repeat() > 1 && track != TrackKind::Kit;
     if repeats {
-        fields.push(FieldLayout::new(ClipSlotSetting::MORPH_TO));
+        fields.push(FieldLayout::new(ClipField::MorphTo));
     }
-    let morph_to = clip.stored_value(ClipSlotSetting::MORPH_TO);
-    if repeats && morph_to.is_some_and(|pattern| pattern.as_str().is_some()) {
-        fields.push(FieldLayout::new(ClipSlotSetting::MORPH_STYLE));
+    if repeats && clip.morph_to().is_some() {
+        fields.push(FieldLayout::new(ClipField::MorphStyle));
     }
-    fields.push(FieldLayout::new(ClipSlotSetting::FOLLOW_ACTION));
+    fields.push(FieldLayout::new(ClipField::FollowAction));
     ColumnLayout {
         heading: Some(labels::MSG_ORDER_HEADING),
         fields,
@@ -224,15 +223,15 @@ fn order_column(clip: &ClipSlot, track: TrackKind) -> ColumnLayout {
 }
 
 /// A kit pattern has no scale and no step that grabs a note.
-fn playing_column(track: TrackKind) -> Option<ColumnLayout> {
+fn playing_column(track: TrackKind) -> Option<ColumnLayout<ClipField>> {
     if track == TrackKind::Kit {
         return None;
     }
     Some(ColumnLayout {
         heading: Some(labels::MSG_PLAYING_HEADING),
         fields: vec![
-            FieldLayout::new(ClipSlotSetting::SCALE),
-            FieldLayout::new(ClipSlotSetting::GRAB_TRACK),
+            FieldLayout::new(ClipField::Scale),
+            FieldLayout::new(ClipField::GrabTrack),
         ],
     })
 }
@@ -252,10 +251,11 @@ impl ClipPage {
         let document = &app.document;
         let own = self
             .target()
-            .stored_value(document, ClipSlotSetting::BUILT_IN);
+            .clip_in(document.song())
+            .and_then(ClipSlot::built_ins);
         let track = self.target().track_ref();
         let tracks = track.track_in(document.song()).and_then(Track::built_ins);
-        if has_built_in_on(own.as_ref(), kind) && has_built_in_on(tracks, kind) {
+        if has_built_in_on(own, kind) && has_built_in_on(tracks, kind) {
             let word = tab_label_of(kind).to_lowercase();
             tab.remarks = vec![named(
                 messages::MSG_BUILT_IN_OVERRIDES_TRACKS,
@@ -284,8 +284,7 @@ fn has_grab_steps(pattern: &Pattern) -> bool {
 }
 
 fn grabs_without_grab_steps(app: &App, clip: &ClipSlot) -> bool {
-    let grab = clip.stored_value(ClipSlotSetting::GRAB_TRACK);
-    if !grab.is_some_and(|value| !value.is_null()) {
+    if clip.grab_track().is_none() {
         return false;
     }
     let setlist = app.document.setlist();
@@ -374,7 +373,7 @@ fn listen_or_stop(app: &mut App, clip: &ClipRef) {
 }
 
 fn open_pattern(app: &mut App, clip: &ClipRef, place: usize) {
-    let names = listed_names(app, clip, ClipSlotSetting::PATTERNS);
+    let names = listed_names(app, clip, ClipField::Patterns);
     let Some(name) = names.get(place) else {
         return;
     };

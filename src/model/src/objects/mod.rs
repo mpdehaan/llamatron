@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The objects a set file stores.
 
+pub mod clip;
 pub mod edits;
 pub mod fluidsynth_tracks;
 pub mod groove_choice;

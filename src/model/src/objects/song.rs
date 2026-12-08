@@ -5,14 +5,15 @@
 //! (each scene in `scene.rs`), each scene's clips by track.
 
 use llamatron_names::file_format::{
-    ClipSlotSetting, DrawSetting, FileLayout, InstrumentKind, Section, SongSetting, TrackSetting,
-    DRAW_NAMES, GENERATOR_ENABLED, VISUALIZER_NAMES,
+    DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, GENERATOR_ENABLED,
+    VISUALIZER_NAMES,
 };
 use llamatron_names::pairs::lookup;
-use llamatron_names::{file_format, fill, problem_keys, spec, test_names};
+use llamatron_names::{file_format, fill, problem_keys, spec};
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
+use crate::objects::clip::ClipSlot;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
@@ -21,7 +22,7 @@ use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
-use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SONG};
+use crate::schema::tables::settings::{DRAW, SONG};
 use crate::schema::tables::{defaults, limits};
 use crate::schema::validation::{time_signature, Context, InvalidValue};
 use crate::values::time_signature::TimeSignature;
@@ -84,29 +85,6 @@ fn checked_draw_range(settings: &Holder) -> Result<(), InvalidValue> {
             );
             return Err(InvalidValue::new(message));
         }
-    }
-    Ok(())
-}
-
-/// The fewest repeats a morph needs: its first pass all the clip's own pattern and its last all the target.
-pub const MIN_MORPH_REPEAT: i64 = 2;
-
-/// Refuse a morph without both its settings, or without enough repeats to go from the pattern to its target.
-fn checked_morph(settings: &Holder) -> Result<(), InvalidValue> {
-    let written = |name: &str| settings.get(name).is_some_and(|value| !value.is_null());
-    let morphs = written(ClipSlotSetting::MORPH_TO);
-    if morphs != written(ClipSlotSetting::MORPH_STYLE) {
-        return Err(InvalidValue::new(errors::ERR_MORPH_NEEDS_BOTH.to_string()));
-    }
-    let repeat = settings
-        .get(ClipSlotSetting::REPEAT)
-        .and_then(Data::as_whole)
-        .map_or(defaults::DEFAULT_REPEAT, |repeat| repeat as i64);
-    if morphs && repeat < MIN_MORPH_REPEAT {
-        return Err(InvalidValue::new(named(
-            errors::ERR_MORPH_TOO_FEW_REPEATS,
-            &[(spec::LOWEST, MIN_MORPH_REPEAT.into())],
-        )));
     }
     Ok(())
 }
@@ -215,95 +193,6 @@ impl Draw {
 
     pub fn to_data(&self) -> Data {
         self.settings.to_data()
-    }
-}
-
-/// What a track plays in a scene.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ClipSlot {
-    settings: Holder,
-}
-
-impl ClipSlot {
-    pub fn from_data(
-        data: &Data,
-        names: &dyn Context,
-        track: &str,
-    ) -> Result<ClipSlot, InvalidValue> {
-        if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(
-                errors::ERR_CLIP_SLOT_EXPECTED_SETTINGS,
-                &[(spec::DATA, data.into())],
-            )));
-        }
-        let mut data = built_ins_passed_over(
-            &passed_over(data, &|name| {
-                in_table(CLIP_SLOT, name) || name == ClipSlotSetting::PATTERN
-            }),
-            ClipSlotSetting::BUILT_IN,
-        );
-        // One pattern, as a file names it, is read as a list of one.
-        if let Some(pattern) = data.get(ClipSlotSetting::PATTERN).cloned() {
-            if data.get(ClipSlotSetting::PATTERNS).is_some() {
-                return Err(InvalidValue::new(
-                    errors::ERR_PATTERN_AND_PATTERNS.to_string(),
-                ));
-            }
-            data = Data::Map(
-                data.as_map()
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(|(key, value)| {
-                        if key.as_str() == Some(ClipSlotSetting::PATTERN) {
-                            (
-                                Data::text(ClipSlotSetting::PATTERNS),
-                                Data::List(vec![pattern.clone()]),
-                            )
-                        } else {
-                            (key.clone(), value.clone())
-                        }
-                    })
-                    .collect(),
-            );
-        }
-        let settings = Holder::read(CLIP_SLOT, &data, Some(names), &[])?;
-        if settings
-            .get(ClipSlotSetting::GRAB_TRACK)
-            .and_then(Data::as_str)
-            == Some(track)
-        {
-            return Err(InvalidValue::new(errors::ERR_GRABS_ITSELF.to_string()));
-        }
-        if settings.get(ClipSlotSetting::PATTERNS).is_none() {
-            return Err(InvalidValue::new(errors::ERR_NEEDS_PATTERN.to_string()));
-        }
-        checked_morph(&settings)?;
-        Ok(ClipSlot { settings })
-    }
-
-    pub fn stored_value(&self, name: &str) -> Option<&Data> {
-        self.settings.get(name)
-    }
-
-    /// Write one of its settings as a file holds it, or take it out with None.
-    pub fn set_written(&mut self, name: &str, value: Option<Data>) {
-        self.settings.put(name, value);
-    }
-
-    /// The clip as a file holds it: one pattern named as pattern, several listed as patterns.
-    pub fn to_data(&self) -> Data {
-        let pairs = self
-            .settings
-            .written()
-            .into_iter()
-            .map(|(key, value)| match (&value, key.as_str()) {
-                (Data::List(items), Some(ClipSlotSetting::PATTERNS)) if items.len() == 1 => {
-                    (Data::text(ClipSlotSetting::PATTERN), items[0].clone())
-                }
-                _ => (key, value),
-            })
-            .collect();
-        Data::Map(pairs)
     }
 }
 
@@ -711,110 +600,6 @@ impl Song {
             .iter()
             .map(|(name, _)| name.as_str())
             .collect()
-    }
-}
-
-impl ClipSlot {
-    pub fn pattern_names(&self) -> Vec<String> {
-        self.stored_value(ClipSlotSetting::PATTERNS)
-            .and_then(Data::as_list)
-            .unwrap_or(&[])
-            .iter()
-            .map(Data::as_written)
-            .collect()
-    }
-
-    pub fn first_pattern_name(&self) -> String {
-        self.pattern_names().into_iter().next().unwrap_or_default()
-    }
-
-    /// The chains the clip plays through, in order.
-    pub fn chain_names(&self) -> Vec<String> {
-        self.stored_value(ClipSlotSetting::CHAINS)
-            .and_then(Data::as_list)
-            .unwrap_or(&[])
-            .iter()
-            .map(Data::as_written)
-            .collect()
-    }
-
-    /// The built-in generators the clip plays through on its track, in the order their tabs run, each its kind and
-    /// its settings: of each kind the clip's own where it is switched on, otherwise the track's where that is.
-    pub fn built_ins_played<'s>(&'s self, track: &'s Track) -> Vec<(&'static str, &'s Data)> {
-        let mut kinds: Vec<_> = GENERATOR_REGISTRY
-            .iter()
-            .filter(|entry| entry.built_in_place.is_some())
-            .collect();
-        kinds.sort_by_key(|entry| entry.built_in_place);
-        kinds
-            .into_iter()
-            .filter_map(|entry| self.built_in_played(track, entry.name))
-            .collect()
-    }
-
-    /// The clip's own built-in generator of a kind where it is switched on, otherwise its track's where that is.
-    fn built_in_played<'s>(
-        &'s self,
-        track: &'s Track,
-        kind: &'static str,
-    ) -> Option<(&'static str, &'s Data)> {
-        [
-            self.stored_value(ClipSlotSetting::BUILT_IN),
-            track.built_ins(),
-        ]
-        .into_iter()
-        .flatten()
-        .filter_map(|built_ins| built_ins.get(kind))
-        .find(|settings| is_switched_on(settings))
-        .map(|settings| (kind, settings))
-    }
-
-    /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.
-    pub fn display_name(&self) -> String {
-        if let Some(name) = self
-            .stored_value(ClipSlotSetting::NAME)
-            .and_then(Data::as_text)
-            .filter(|name| !name.is_empty())
-        {
-            return name;
-        }
-        let names = self.pattern_names();
-        if names.len() == 1 {
-            return names[0].clone();
-        }
-        named(
-            llamatron_strings::marks::MSG_CLIP_PATTERNS_COUNTED,
-            &[
-                (FileLayout::NAME, names[0].as_str().into()),
-                (test_names::MORE, ((names.len() - 1) as i64).into()),
-            ],
-        )
-    }
-
-    pub fn loops(&self) -> bool {
-        self.stored_value(ClipSlotSetting::LOOP)
-            .is_some_and(Data::is_truthy)
-    }
-
-    pub fn repeat(&self) -> i64 {
-        self.settings
-            .whole_or(ClipSlotSetting::REPEAT, defaults::DEFAULT_REPEAT)
-    }
-
-    pub fn direction(&self) -> Option<String> {
-        self.stored_value(ClipSlotSetting::DIRECTION)
-            .and_then(Data::as_text)
-    }
-
-    pub fn scale_name(&self) -> Option<String> {
-        self.stored_value(ClipSlotSetting::SCALE)
-            .and_then(Data::as_text)
-    }
-
-    pub fn pattern_order(&self) -> Option<String> {
-        self.stored_value(ClipSlotSetting::PATTERN_ORDER)
-            .and_then(Data::as_text)
-            .filter(|order| !order.is_empty())
     }
 }
 

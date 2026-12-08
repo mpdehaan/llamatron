@@ -4,14 +4,14 @@
 //! Specs for the settings of a clip.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
-use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::file_format::{ClipSlotSetting, Direction, Section, SetlistSetting};
+use llamatron_names::file_format::{Direction, Section, SetlistSetting};
 use llamatron_names::fill;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
@@ -41,14 +41,11 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             option: "",
             description: "",
         }),
-        ..SettingSpec::new(ClipSlotSetting::NAME, labels::MSG_NAME_LABEL)
+        ..SettingSpec::new(ClipField::Name, labels::MSG_NAME_LABEL)
     },
     SettingSpec {
         choice_labels: ChoiceLabels::Table(labels::MSG_PATTERN_ORDER_NAMES),
-        ..SettingSpec::new(
-            ClipSlotSetting::PATTERN_ORDER,
-            labels::MSG_PATTERN_ORDER_LABEL,
-        )
+        ..SettingSpec::new(ClipField::PatternOrder, labels::MSG_PATTERN_ORDER_LABEL)
     },
     SettingSpec {
         title: Some(messages::MSG_PLAY_DIRECTION_TITLE),
@@ -65,16 +62,16 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             description: legends::MSG_PATTERN_DIRECTION_WHAT,
         }),
         at_ends: EndBehavior::Wrap,
-        ..SettingSpec::new(ClipSlotSetting::DIRECTION, labels::MSG_DIRECTION_LABEL)
+        ..SettingSpec::new(ClipField::Direction, labels::MSG_DIRECTION_LABEL)
     },
     SettingSpec {
         omitted_default: Some(Plain::Whole(DEFAULT_REPEAT)),
         store_with: Some(store_repeat),
-        ..SettingSpec::new(ClipSlotSetting::REPEAT, labels::MSG_REPEAT_LABEL)
+        ..SettingSpec::new(ClipField::Repeat, labels::MSG_REPEAT_LABEL)
     },
     SettingSpec {
         omitted_default: Some(Plain::Flag(false)),
-        ..SettingSpec::new(ClipSlotSetting::LOOP, labels::MSG_LOOP_LABEL)
+        ..SettingSpec::new(ClipField::Loop, labels::MSG_LOOP_LABEL)
     },
     SettingSpec {
         reset: Some(TO_NONE),
@@ -84,22 +81,16 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             line: errors::ERR_ADD_ANOTHER_PATTERN,
         }),
         store_with: Some(store_morph),
-        ..SettingSpec::new(ClipSlotSetting::MORPH_TO, labels::MSG_MORPH_TO_LABEL)
+        ..SettingSpec::new(ClipField::MorphTo, labels::MSG_MORPH_TO_LABEL)
     },
-    SettingSpec::new(
-        ClipSlotSetting::MORPH_STYLE,
-        labels::MSG_MORPH_DIRECTION_LABEL,
-    ),
+    SettingSpec::new(ClipField::MorphStyle, labels::MSG_MORPH_DIRECTION_LABEL),
     SettingSpec {
         choice_labels: ChoiceLabels::Table(labels::MSG_FOLLOW_ACTION_NAMES),
         inherited: Some(Inherited {
             source: Above::Set,
             value: default_follow_action,
         }),
-        ..SettingSpec::new(
-            ClipSlotSetting::FOLLOW_ACTION,
-            labels::MSG_FOLLOW_ACTION_LABEL,
-        )
+        ..SettingSpec::new(ClipField::FollowAction, labels::MSG_FOLLOW_ACTION_LABEL)
     },
     SettingSpec {
         title: Some(messages::MSG_CLIP_SCALE_TITLE),
@@ -113,7 +104,7 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             description: "",
         }),
         choices: Some(scales),
-        ..SettingSpec::new(ClipSlotSetting::SCALE, labels::MSG_SCALE_LABEL)
+        ..SettingSpec::new(ClipField::Scale, labels::MSG_SCALE_LABEL)
     },
     SettingSpec {
         reset: Some(TO_NONE),
@@ -123,7 +114,7 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             line: errors::ERR_ADD_ANOTHER_TRACK,
         }),
         store_with: Some(store_grab_track),
-        ..SettingSpec::new(ClipSlotSetting::GRAB_TRACK, labels::MSG_GRAB_TRACK_LABEL)
+        ..SettingSpec::new(ClipField::GrabTrack, labels::MSG_GRAB_TRACK_LABEL)
     },
 ];
 
@@ -235,6 +226,6 @@ fn store_grab_track(app: &mut App, clip: &ClipRef, chosen: Option<Data>) {
         .and_then(|name| document.grab_circle(clip.scene, &clip.track, name));
     match (name, circle) {
         (Some(name), Some(circle)) => refuse_circle(app, &name, &circle),
-        _ => clip.write(app, ClipSlotSetting::GRAB_TRACK, chosen),
+        _ => clip.write(app, ClipField::GrabTrack, chosen),
     }
 }

@@ -5,7 +5,6 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::track::Track;
-use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::{label_keys, scenario, test_names, units};
 
 use super::*;
@@ -524,7 +523,6 @@ fn scenes_and_clips_are_cut_and_pasted() {
 
 #[test]
 fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
-    use crate::pages::arrange::arrange_tabs::chain_names;
     let mut tracker = Scenario::CLIP_AND_A_GENERATOR.on_arrange();
     // Arrange opens on the scene's name; the clip is the cell to its right.
     tracker.press(llamatron_names::keys::RIGHT);
@@ -543,7 +541,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
         .clip_slot(label_keys::LEAD)
         .expect("the clip")
         .clone();
-    let chains = chain_names(clip.stored_value(ClipSlotSetting::CHAINS));
+    let chains = clip.own_chains().unwrap_or_default();
     assert_eq!(chains, [label_keys::LIFT]);
 }
 

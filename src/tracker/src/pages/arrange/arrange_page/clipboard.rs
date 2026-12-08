@@ -3,9 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Cuts a scene, a track or a clip on Arrange, and pastes it.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::ClipSlot;
-use llamatron_names::file_format::ClipSlotSetting;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
@@ -117,17 +115,15 @@ impl ArrangePage {
         let ((from_row, from_track), (to_row, to_track)) = (from, to);
         let circles =
             |grab: &str| grab == to_track || Self::grab_circles(app, to_row, to_track, grab);
-        let grab = Self::clip(app, from_row, from_track)
-            .and_then(|clip| clip.stored_value(ClipSlotSetting::GRAB_TRACK))
-            .and_then(Data::as_str)
-            .map(str::to_string);
+        let grab = Self::clip(app, from_row, from_track).and_then(ClipSlot::grab_track);
         let dropped = grab.filter(|grab| circles(grab));
         let clears = dropped.is_some();
         let (from_track, to_track) = (from_track.to_string(), to_track.to_string());
         Self::change_song(app, |song| {
             if let Some(mut clip) = song.take_clip(from_row, &from_track) {
                 if clears {
-                    clip.set_written(ClipSlotSetting::GRAB_TRACK, None);
+                    // Taking a grab out is always allowed.
+                    let _ = clip.set_grab_track(None);
                 }
                 song.put_clip(to_row, &to_track, clip);
             }

@@ -8,16 +8,17 @@ use std::collections::BTreeMap;
 use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::instrument_label;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{ClipSlot, Song};
+use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::{Accidental, ClipSlotSetting, Row, Section};
+use llamatron_names::file_format::{Accidental, Row, Section};
 use llamatron_names::fill;
 use llamatron_strings::named;
 
@@ -115,12 +116,7 @@ pub fn partial_cell(pattern: &Pattern, step: usize, step_size: Rational) -> Opti
 }
 
 fn clip_plays(clip: &ClipSlot, name: &str) -> bool {
-    let own = clip.pattern_names().iter().any(|pattern| pattern == name);
-    let morph_to = clip
-        .stored_value(ClipSlotSetting::MORPH_TO)
-        .and_then(Data::as_str)
-        == Some(name);
-    own || morph_to
+    clip.plays_pattern(name)
 }
 
 fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
