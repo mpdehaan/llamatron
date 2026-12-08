@@ -12,7 +12,7 @@ use llamatron_names::file_format::{
 use llamatron_names::{generator_names, spec};
 
 use crate::file::data::Data;
-use crate::objects::naming::{copy_name, name_order};
+use crate::objects::naming::copy_name;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
@@ -260,29 +260,6 @@ fn chain_steps_mut(chain: &mut Data) -> Option<&mut Vec<Data>> {
         },
         _ => None,
     }
-}
-
-/// A set's data with an item of a section moved up or down its section, or None where that would pass either end.
-pub fn moved_in_section(items: &Data, place: usize, offset: i64) -> Option<Data> {
-    let Data::Map(pairs) = items else { return None };
-    let target = place as i64 + offset;
-    if place >= pairs.len() || target < 0 || target as usize >= pairs.len() {
-        return None;
-    }
-    let mut moved = pairs.clone();
-    let item = moved.remove(place);
-    moved.insert(target as usize, item);
-    Some(Data::Map(moved))
-}
-
-/// A section's items in order of name, ignoring capitals and reading a number a name ends in as a number.
-pub fn sorted_section(items: &Data) -> Data {
-    let Data::Map(pairs) = items else {
-        return items.clone();
-    };
-    let mut sorted = pairs.clone();
-    sorted.sort_by_key(|(name, _)| name_order(name.as_str().unwrap_or_default()));
-    Data::Map(sorted)
 }
 
 /// A set's data with a copy of an item of one of its own sections added at the end under a new name; a generator's copy

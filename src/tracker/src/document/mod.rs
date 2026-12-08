@@ -248,6 +248,16 @@ impl Document {
         self.revision += 1;
     }
 
+    /// Changes the set where the change can be made, and marks it changed only then; whether it was made.
+    pub fn change_set_where(&mut self, change: impl FnOnce(&mut Setlist) -> bool) -> bool {
+        let made = change(&mut self.setlist);
+        if made {
+            self.dirty = true;
+            self.revision += 1;
+        }
+        made
+    }
+
     fn snapshot(&self) -> Snapshot {
         Snapshot {
             set: self.setlist.clone(),

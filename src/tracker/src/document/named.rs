@@ -148,20 +148,26 @@ impl Document {
 
     pub fn move_named(&mut self, section: &str, index: usize, offset: i64) -> bool {
         let song = self.current_song_name().to_string();
-        let data = self.setlist().to_data();
-        let items = section_items(&data, section, &song);
-        let Some(moved) = edits::moved_in_section(&items, index, offset) else {
-            return false;
-        };
-        self.edit_data(|data| replace_section(data, section, &song, moved))
-            .is_ok()
+        self.change_set_where(|setlist| {
+            if section != Section::TRACKS {
+                return setlist.move_item(section, index, offset);
+            }
+            setlist
+                .song_mut(&song)
+                .is_some_and(|song| song.move_track(index, offset))
+        })
     }
 
     pub fn sort_named(&mut self, section: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        let data = self.setlist().to_data();
-        let sorted = edits::sorted_section(&section_items(&data, section, &song));
-        self.edit_data(|data| replace_section(data, section, &song, sorted))
+        self.change_set(|setlist| {
+            if section != Section::TRACKS {
+                setlist.sort_section(section);
+            } else if let Some(song) = setlist.song_mut(&song) {
+                song.sort_tracks();
+            }
+        });
+        Ok(())
     }
 }
 
@@ -185,44 +191,6 @@ pub(super) fn with_item(data: &Data, section: &str, name: &str, item: Data) -> D
                 Data::text(section),
                 Data::Map(vec![(Data::text(name), item)]),
             )),
-        }
-    }
-    data
-}
-
-fn section_items(data: &Data, section: &str, song: &str) -> Data {
-    let held = if section == Section::TRACKS {
-        data.get(Section::SONGS)
-            .and_then(|songs| songs.get(song))
-            .and_then(|song| song.get(Section::TRACKS))
-    } else {
-        data.get(section)
-    };
-    held.cloned().unwrap_or(Data::Map(Vec::new()))
-}
-
-fn replace_section(data: &Data, section: &str, song: &str, items: Data) -> Data {
-    let mut data = data.clone();
-    let replace = |pairs: &mut Vec<(Data, Data)>, name: &str, items: Data| {
-        if let Some(pair) = pairs.iter_mut().find(|(key, _)| key.as_str() == Some(name)) {
-            pair.1 = items;
-        }
-    };
-    let Data::Map(pairs) = &mut data else {
-        return data;
-    };
-    if section != Section::TRACKS {
-        replace(pairs, section, items);
-        return data;
-    }
-    if let Some((_, Data::Map(songs))) = pairs
-        .iter_mut()
-        .find(|(key, _)| key.as_str() == Some(Section::SONGS))
-    {
-        if let Some((_, Data::Map(settings))) =
-            songs.iter_mut().find(|(key, _)| key.as_str() == Some(song))
-        {
-            replace(settings, Section::TRACKS, items);
         }
     }
     data

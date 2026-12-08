@@ -40,7 +40,7 @@ pub(super) fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> 
         } else {
             names_in(&data, section)
         };
-        results.extend(section_edits(&data, section, &taken));
+        results.extend(section_edits(setlist, &data, section, &taken));
     }
     for song in setlist.song_names() {
         results.extend(song_edits(setlist, &data, song));
@@ -70,38 +70,15 @@ pub(super) fn edit_of(kind: &str, place: &str, name: &str, edited: Data) -> Data
     ])
 }
 
-/// The set with what a path of names leads to replaced by items, or as it is where there are none or the path leads
-/// nowhere.
-pub(super) fn with_at(data: &Data, path: &[&str], items: Option<Data>) -> Data {
-    let mut edited = data.clone();
-    if let Some(items) = items {
-        set_at(&mut edited, path, items);
-    }
-    edited
-}
-
-/// Replace what a path of names leads to in some data, where it leads anywhere.
-pub(super) fn set_at(data: &mut Data, path: &[&str], items: Data) {
-    let Some((first, rest)) = path.split_first() else {
-        *data = items;
-        return;
-    };
-    if let Data::Map(pairs) = data {
-        if let Some((_, held)) = pairs
-            .iter_mut()
-            .find(|(key, _)| key.as_str() == Some(first))
-        {
-            set_at(held, rest, items);
-        }
-    }
-}
-
 /// The edits of a section's first item: renamed, copied with a name none of taken holds, deleted, moved where there
 /// is another, and the section sorted.
-pub(super) fn section_edits(data: &Data, section: &str, taken: &[String]) -> Vec<Data> {
-    use llamatron_model::objects::edits::{
-        copied_in_set, moved_in_section, removed_from_set, renamed_in_set, sorted_section,
-    };
+pub(super) fn section_edits(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+    data: &Data,
+    section: &str,
+    taken: &[String],
+) -> Vec<Data> {
+    use llamatron_model::objects::edits::{copied_in_set, removed_from_set, renamed_in_set};
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
     let held = names_in(data, section);
@@ -127,21 +104,14 @@ pub(super) fn section_edits(data: &Data, section: &str, taken: &[String]) -> Vec
         first,
         removed_from_set(data, section, first),
     ));
-    let items = data.get(section).cloned().unwrap_or(Data::Null);
     if held.len() > 1 {
-        results.push(edit_of(
-            edit_names::MOVE,
-            section,
-            first,
-            with_at(data, &[section], moved_in_section(&items, 0, 1)),
-        ));
+        let mut moved = setlist.clone();
+        moved.move_item(section, 0, 1);
+        results.push(edit_of(edit_names::MOVE, section, first, moved.to_data()));
     }
-    results.push(edit_of(
-        edit_names::SORT,
-        section,
-        first,
-        with_at(data, &[section], Some(sorted_section(&items))),
-    ));
+    let mut sorted = setlist.clone();
+    sorted.sort_section(section);
+    results.push(edit_of(edit_names::SORT, section, first, sorted.to_data()));
     results
 }
 
@@ -195,9 +165,7 @@ pub(super) fn song_edits(
     data: &Data,
     song: &str,
 ) -> Vec<Data> {
-    use llamatron_model::objects::edits::{
-        copied_track, fractured, moved_in_section, removed_track, renamed_track, sorted_section,
-    };
+    use llamatron_model::objects::edits::{copied_track, fractured, removed_track, renamed_track};
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
     let Some(tracks) = data
@@ -237,35 +205,17 @@ pub(super) fn song_edits(
         removed_track(data, song, first),
     ));
     if names.len() > 1 {
-        results.push(edit_of(
-            edit_names::MOVE,
-            song,
-            first,
-            with_at(
-                data,
-                &[
-                    file_format::Section::SONGS,
-                    song,
-                    file_format::Section::TRACKS,
-                ],
-                moved_in_section(&tracks, 0, 1),
-            ),
-        ));
+        let mut moved = setlist.clone();
+        if let Some(held) = moved.song_mut(song) {
+            held.move_track(0, 1);
+        }
+        results.push(edit_of(edit_names::MOVE, song, first, moved.to_data()));
     }
-    results.push(edit_of(
-        edit_names::SORT,
-        song,
-        first,
-        with_at(
-            data,
-            &[
-                file_format::Section::SONGS,
-                song,
-                file_format::Section::TRACKS,
-            ],
-            Some(sorted_section(&tracks)),
-        ),
-    ));
+    let mut sorted = setlist.clone();
+    if let Some(held) = sorted.song_mut(song) {
+        held.sort_tracks();
+    }
+    results.push(edit_of(edit_names::SORT, song, first, sorted.to_data()));
     results.extend(track_additions(data, song));
     results.push(edit_of(
         edit_names::FRACTURE,
