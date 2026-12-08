@@ -9,7 +9,7 @@ use std::rc::Rc;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{GeneratorKind, Restart, GENERATOR_ENABLED, GENERATOR_RESTART};
+use llamatron_names::file_format::{GeneratorKind, Restart, GENERATOR_RESTART};
 use llamatron_names::fill;
 use llamatron_strings::{errors, names};
 
@@ -44,7 +44,7 @@ pub struct ChainStep {
 impl ChainStep {
     /// When the step's generator starts its run over, as its settings say, or None where they say nothing.
     pub fn restart(&self) -> Option<Restart> {
-        restart_of(self.settings.written_data())
+        self.settings.restart()
     }
 }
 
@@ -143,7 +143,7 @@ impl<'a> SongRealizer<'a> {
                 &[(fill::KIND, &kind), (fill::NAME, &name)],
             ));
         };
-        if settings.written_data().get(GENERATOR_ENABLED) == Some(&Data::Bool(false)) {
+        if settings.is_switched_off() {
             return Ok(None);
         }
         Ok(Some(settings.clone()))

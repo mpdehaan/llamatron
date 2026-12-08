@@ -18,6 +18,7 @@ use std::rc::Rc;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::hocket::HocketSettings;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::scene::Scene;
@@ -386,13 +387,7 @@ impl<'a> SongRealizer<'a> {
         if let Some(found) = self.clip_cache.hocket_parts(scene.number, &step.name) {
             return Ok(found);
         }
-        let source = step
-            .settings
-            .written_data()
-            .get(file_format::MatrixSetting::SOURCE)
-            .filter(|source| !source.is_null())
-            .map(Data::as_written)
-            .unwrap_or_default();
+        let source = step.settings.source().unwrap_or_default();
         let restart = step.restart();
         let mut dealt: HocketParts = Vec::new();
         let pool = self.pool(scene, &step.name, &source)?;

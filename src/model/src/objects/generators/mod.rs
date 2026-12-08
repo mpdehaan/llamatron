@@ -5,5 +5,6 @@
 //! Generators page, the song wizard, the set file and the engine all use. Each kind is a file of its own.
 
 pub mod arp;
+pub mod hocket;
 pub mod phrasing;
 pub mod timing;
