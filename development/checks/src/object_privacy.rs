@@ -24,7 +24,7 @@ const MODEL_INSIDE: &str = "/src/model/";
 /// The objects whose settings are still read and written by name: a generator's settings.
 const NOT_YET_MOVED_TYPES: [&str; 1] = ["GeneratorSettings"];
 /// The files outside the model that still use a generator's by-name doors.
-const NOT_YET_MOVED_FILES: [&str; 25] = [
+const NOT_YET_MOVED_FILES: [&str; 23] = [
     "development/song_analyzer/src/roles.rs",
     "src/tests/playing/accompaniment_guitar.rs",
     "src/tests/playing/musician_over_accompaniment.rs",
@@ -47,8 +47,6 @@ const NOT_YET_MOVED_FILES: [&str; 25] = [
     "src/tracker/src/pages/generators/generator_editor/views/toggle.rs",
     "src/tracker/src/pages/generators/generator_editor/views/track.rs",
     "src/tracker/src/pages/generators/generator_ref.rs",
-    "src/wizard/src/writing/guitarist.rs",
-    "src/wizard/src/writing/keys_band.rs",
     "src/wizard/src/writing/mod.rs",
 ];
 /// The arguments of each door: a read takes the setting's name, a write its name and its data. A method of the same

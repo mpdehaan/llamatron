@@ -5,10 +5,13 @@
 //! the notes each strike sounds, where it starts, how long it is heard, and the approach a bass line makes into the
 //! next root.
 
+use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_names::file_format::Quality;
+use llamatron_names::generator_names;
 
 use super::figures::{
     EIGHTHS_IN_A_BAR, FOUR, FOUR_AND, HALF, ONE, ONE_AND, QUARTER, SIXTEENTH, THREE, THREE_AND,
@@ -120,13 +123,19 @@ fn clip_of(sounds: Vec<Sound>) -> Clip {
     }
 }
 
+/// An Accompaniment's settings playing a keys/band style, or no style.
+fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSettings {
+    let mut settings = GeneratorSettings::of_kind(generator_names::ACCOMPANIMENT)
+        .expect("the Accompaniment's kind");
+    settings
+        .set_style_word(style.map(|style| style.word().to_string()))
+        .expect("a style word");
+    settings
+}
+
 /// What a keys/band Accompaniment in a style plays over a clip of sounds, its chords the clip's own.
 fn played(style: AccompanimentStyle, sounds: Vec<Sound>) -> Vec<Heard> {
-    let settings = Data::map_of(vec![(
-        AccompanimentSetting::STYLE,
-        Data::text(style.word()),
-    )]);
-    let keys_band = KeysBand::of(&settings, &place(), None);
+    let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), None);
     let clip = keys_band
         .generate(&clip_of(sounds))
         .expect("the figure plays");
@@ -541,11 +550,7 @@ fn ostinato_repeats_the_first_bar_moved_onto_each_later_chord() {
 #[test]
 fn every_figure_fills_each_written_chord_exactly() {
     for style in AccompanimentStyle::ALL {
-        let settings = Data::map_of(vec![(
-            AccompanimentSetting::STYLE,
-            Data::text(style.word()),
-        )]);
-        let keys_band = KeysBand::of(&settings, &place(), None);
+        let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), None);
         let clip = keys_band
             .generate(&clip_of(c_then_f_triads()))
             .expect("the figure plays");
@@ -559,7 +564,7 @@ fn every_figure_fills_each_written_chord_exactly() {
 
 #[test]
 fn a_style_left_out_plays_short_beat_chords() {
-    let keys_band = KeysBand::of(&Data::map_of(Vec::new()), &place(), None);
+    let keys_band = KeysBand::of(&style_settings(None), &place(), None);
     let clip = keys_band
         .generate(&clip_of(c_then_f_triads()))
         .expect("the figure plays");

@@ -463,7 +463,7 @@ impl<'a> SongRealizer<'a> {
         let mut found = None;
         for step in self.chains_of(scene, track)?.iter() {
             if step.kind == GeneratorKind::Accompaniment {
-                if let Some(values) = strum_values(step.settings.written_data()) {
+                if let Some(values) = strum_values(&step.settings) {
                     found = Some((values, step.restart()));
                 }
             }

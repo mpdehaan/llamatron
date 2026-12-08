@@ -5,10 +5,12 @@
 //! in the state's bar of strokes, placed on the subgenre's grid a cell a step, fingered as a hand plays it, each strum as wide and as loose as the
 //! subgenre's guitarist; the strings ring on unless the bar mutes them.
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::accompaniment::{
+    AccompanimentMode, AccompanimentSettings,
+};
 use llamatron_model::objects::named::GeneratorSettings;
-use llamatron_names::file_format::{AccompanimentSetting, Stroke};
-use llamatron_names::generator_names::{ACCOMPANIMENT, GUITAR};
+use llamatron_names::file_format::Stroke;
+use llamatron_names::generator_names::ACCOMPANIMENT;
 
 use crate::band::{GuitarStyle, State, StrokeBar, STATES};
 use crate::grid::Grid;
@@ -35,26 +37,22 @@ fn accompaniment_for(
     grid: Grid,
 ) -> Option<GeneratorSettings> {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
-    let strokes: Vec<Data> = strokes_on(bar, grid).into_iter().map(Data::text).collect();
+    let strokes: Vec<String> = strokes_on(bar, grid)
+        .into_iter()
+        .map(str::to_string)
+        .collect();
     let rings = !bar.contains(&Stroke::MUTE);
-    accompaniment.set_written(AccompanimentSetting::MODE, Some(Data::text(GUITAR)));
-    accompaniment.set_written(AccompanimentSetting::SHAPE, Some(Data::Bool(true)));
-    accompaniment.set_written(AccompanimentSetting::STROKES, Some(Data::Bool(true)));
-    accompaniment.set_written(AccompanimentSetting::BAR, Some(Data::List(strokes)));
-    accompaniment.set_written(
-        AccompanimentSetting::CELL,
-        Some(Data::text(grid.step_length())),
-    );
-    accompaniment.set_written(AccompanimentSetting::LET_RING, Some(Data::Bool(rings)));
-    accompaniment.set_written(
-        AccompanimentSetting::SPREAD,
-        Some(Data::whole(guitar.spread)),
-    );
-    accompaniment.set_written(
-        AccompanimentSetting::LOOSE_TIMING,
-        Some(Data::whole(guitar.loose_timing)),
-    );
-    Some(accompaniment)
+    let set_up = [
+        accompaniment.set_mode(Some(AccompanimentMode::Guitar)),
+        accompaniment.set_holds_shape(Some(true)),
+        accompaniment.set_strikes(Some(true)),
+        accompaniment.set_bar(Some(strokes)),
+        accompaniment.set_cell(Some(grid.step_length().to_string())),
+        accompaniment.set_lets_ring(Some(rings)),
+        accompaniment.set_spread(Some(guitar.spread)),
+        accompaniment.set_loose_timing(Some(guitar.loose_timing)),
+    ];
+    set_up.iter().all(Result::is_ok).then_some(accompaniment)
 }
 
 /// A bar of strokes in eighths placed on a grid, each stroke on its eighth's step and nothing between.
