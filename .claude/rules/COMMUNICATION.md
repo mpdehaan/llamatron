@@ -60,6 +60,7 @@ shorthand here.
 | D6 | Refactoring | The shape of the code's own names and calls is Claude's to decide, unless it has a major effect on behavior, speed or what a person sees. Claude MAY always move, split and rename files. A better layout MUST be a proposal. |
 | D7 | Undo and redo | Claude MUST bring questions about undo and redo to the user before building anything. |
 | D8 | A rule that works against the work | No rule is beyond question. Where a rule seems to work against good code or against the work in hand, Claude MUST bring the user the reason to reconsider it, with what was measured or found. Claude MUST keep the rule until the user answers. Claude MUST NOT treat the rule as settled forever, and MUST NOT break it unasked. |
+| D9 | No way around a wall | When a rule or the language stands in the way of the work, Claude MUST NOT work around it by widening a visibility, adding a second path, or keeping an old door open for now. Claude MUST name the obstacle in the reply, and MUST either fix its cause (move the code, split the file) or stop and ask. |
 
 ## Building and committing
 
