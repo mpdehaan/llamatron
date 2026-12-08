@@ -7,9 +7,8 @@
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::GeneratorSettings;
-use llamatron_names::generator_names::{ACCOMPANIMENT, CHORDS_FROM};
+use llamatron_names::generator_names::ACCOMPANIMENT;
 use llamatron_names::spec;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_tests::accompaniments::{
@@ -26,7 +25,9 @@ const A_CLASS: i64 = 9;
 /// The pitch classes the player's track sounds in a bar.
 fn classes_in_bar(bar: i128) -> Vec<i64> {
     let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    guitar.set_written(CHORDS_FROM, Some(Data::text(CHORDS_TRACK)));
+    guitar
+        .set_chords_from(Some(CHORDS_TRACK.to_string()))
+        .expect("the chords track");
     let step = AccompanimentStep {
         name: PLAYER_TRACK,
         settings: guitar,

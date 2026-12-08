@@ -7,6 +7,9 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::accompaniment::{
+    AccompanimentMode, AccompanimentSettings,
+};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, GeneratorSettings, NamedScale};
 use llamatron_model::objects::pattern::Pattern;
@@ -16,10 +19,8 @@ use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_names::file_format::{AccompanimentSetting, Quality, Row};
-use llamatron_names::generator_names::{
-    ACCOMPANIMENT, ACCOMPANIMENTS, CHORDS_FROM, KEYS_BAND, MUSICIAN, STRUM,
-};
+use llamatron_names::file_format::{Quality, Row};
+use llamatron_names::generator_names::{ACCOMPANIMENT, ACCOMPANIMENTS, MUSICIAN};
 use llamatron_names::{spec, test_names};
 
 /// The track that plays the chords, and the track whose clip plays through the Accompaniment.
@@ -48,16 +49,22 @@ pub struct AccompanimentStep {
 /// An Accompaniment in keys/band mode with a style.
 pub fn keys_band(style: &str) -> GeneratorSettings {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    accompaniment.set_written(AccompanimentSetting::MODE, Some(Data::text(KEYS_BAND)));
-    accompaniment.set_written(AccompanimentSetting::STYLE, Some(Data::text(style)));
+    accompaniment
+        .set_mode(Some(AccompanimentMode::KeysBand))
+        .expect("keys/band mode");
+    accompaniment
+        .set_style_word(Some(style.to_string()))
+        .expect("a style");
     accompaniment
 }
 
 /// An Accompaniment in strum mode whose strum takes a number of milliseconds from its first string to its last.
 pub fn strum(spread: i64) -> GeneratorSettings {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    accompaniment.set_written(AccompanimentSetting::MODE, Some(Data::text(STRUM)));
-    accompaniment.set_written(AccompanimentSetting::SPREAD, Some(Data::whole(spread)));
+    accompaniment
+        .set_mode(Some(AccompanimentMode::Strum))
+        .expect("strum mode");
+    accompaniment.set_spread(Some(spread)).expect("a spread");
     accompaniment
 }
 
@@ -66,7 +73,9 @@ pub fn strum(spread: i64) -> GeneratorSettings {
 pub fn keys_band_over_c_then_f(style: &str, written: Written, octave: i64) -> Setlist {
     let mut accompaniment = keys_band(style);
     if let Written::HeldRootUnderChordsTrack = written {
-        accompaniment.set_written(CHORDS_FROM, Some(Data::text(CHORDS_TRACK)));
+        accompaniment
+            .set_chords_from(Some(CHORDS_TRACK.to_string()))
+            .expect("the chords track");
     }
     let step = AccompanimentStep {
         name: PLAYER_TRACK,
