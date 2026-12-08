@@ -8,7 +8,8 @@
 //! are a 2 or a half that multiplies or divides, or stand where a value is
 //! given its name: a number or a character inside a constant or a static, as the whole value of a `let` (a plain value,
 //! or a tuple or list of them), or in an attribute. A repeated value's length is read even where a `let` names the
-//! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only in the names crate, so a constant elsewhere that retypes one is reported.
+//! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only where names are given, the names crate, a crate's `names/` folder or an owner's
+//! `names.rs`, so a constant elsewhere that retypes one is reported.
 //! A macro's tokens are read as the expressions they hold. Its format is a text a person may see or a name the program
 //! makes, and is reported where it holds a word, which belongs in a template of the strings crate or the names crate;
 //! a test's, a panic's and the comparer's formats are passed over, since no person sees them in the program. A text
@@ -76,6 +77,9 @@ const COUNTED: &str = "lines type a value in place";
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
+/// A crate's folder of the names its modules share, and an owner's own file of names (.claude/rules/RUST.md, S14).
+const NAMES_FOLDER: &str = "/src/names/";
+const NAMES_FILE: &str = "/names.rs";
 const DEFINING_PLACES: [&str; 13] = [
     "src/names/",
     "src/tracker/src/testing/test_names.rs",
@@ -503,6 +507,11 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
 const PARTS_FOLDER: &str = "src/parts/src/";
 const PART_DEFINING_FILES: [&str; 2] = ["/names.rs", "/texts.rs"];
 
+/// Whether a file gives names beside what owns them: a crate's `names/` folder, or an owner's own `names.rs`.
+fn is_names_file(path: &str) -> bool {
+    path.contains(NAMES_FOLDER) || path.ends_with(NAMES_FILE)
+}
+
 /// Whether a file is one the check reads: Rust, not built output, and no place where names are defined.
 fn is_read(path: &str) -> bool {
     let defines_a_part = path.starts_with(PARTS_FOLDER)
@@ -510,6 +519,7 @@ fn is_read(path: &str) -> bool {
     path.ends_with(RUST_SUFFIX)
         && !path.contains(BUILT)
         && !DEFINING_PLACES.iter().any(|place| path.starts_with(place))
+        && !is_names_file(path)
         && !defines_a_part
 }
 

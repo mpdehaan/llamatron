@@ -14,10 +14,11 @@ use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::{characters, fill, live_xml, name_templates, yaml_words};
+use llamatron_names::{characters, fill, name_templates, yaml_words};
 use llamatron_strings::{errors, named};
 
 use crate::midi::file_row_starts;
+use crate::names::live_xml;
 use crate::xml::{parse, Element};
 
 /// The point between a Live automation tag's name and its number.
