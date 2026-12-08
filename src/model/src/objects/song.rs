@@ -190,12 +190,119 @@ impl Draw {
         Ok(Draw { settings })
     }
 
-    pub fn stored_value(&self, name: &str) -> Option<&Data> {
+    fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
     pub fn to_data(&self) -> Data {
         self.settings.to_data()
+    }
+
+    /// The order the draw takes its slots in; None where it takes them forward.
+    pub fn direction(&self) -> Option<String> {
+        self.stored_value(DrawSetting::DIRECTION)
+            .and_then(Data::as_str)
+            .map(str::to_string)
+    }
+
+    pub fn set_direction(&mut self, direction: Option<String>) -> Result<(), Refusal> {
+        self.put(DrawSetting::DIRECTION, Data::optional_text(direction))
+    }
+
+    /// The draw's slots, each a value or empty; None where the file leaves them out.
+    pub fn slots(&self) -> Option<Vec<Option<i64>>> {
+        let slots = self.stored_value(DrawSetting::SLOTS)?.as_list()?;
+        Some(slots.iter().map(Data::as_i64).collect())
+    }
+
+    /// Stores the slots; a value out of the draw's range is refused when the song stores the draw.
+    pub fn set_slots(&mut self, slots: Option<Vec<Option<i64>>>) -> Result<(), Refusal> {
+        let listed = slots.map(|slots| {
+            let values = slots
+                .into_iter()
+                .map(|slot| slot.map_or(Data::Null, Data::whole));
+            Data::List(values.collect())
+        });
+        self.put(DrawSetting::SLOTS, listed)
+    }
+
+    /// Whether any of the draw's slots holds a value.
+    pub fn has_filled_slot(&self) -> bool {
+        self.slots()
+            .is_some_and(|slots| slots.iter().any(Option::is_some))
+    }
+
+    pub fn own_lowest(&self) -> Option<i64> {
+        self.stored_value(DrawSetting::VALUE_MIN)
+            .and_then(Data::as_i64)
+    }
+
+    /// The lowest value a slot may hold: the draw's own, else the lowest a draw takes.
+    pub fn lowest(&self) -> i64 {
+        self.own_lowest().unwrap_or(limits::MIN_DRAW_VALUE)
+    }
+
+    pub fn set_lowest(&mut self, lowest: Option<i64>) -> Result<(), Refusal> {
+        self.put(DrawSetting::VALUE_MIN, Data::optional_whole(lowest))
+    }
+
+    pub fn own_highest(&self) -> Option<i64> {
+        self.stored_value(DrawSetting::VALUE_MAX)
+            .and_then(Data::as_i64)
+    }
+
+    /// The highest value a slot may hold: the draw's own, else the highest a draw takes.
+    pub fn highest(&self) -> i64 {
+        self.own_highest().unwrap_or(limits::MAX_DRAW_VALUE)
+    }
+
+    pub fn set_highest(&mut self, highest: Option<i64>) -> Result<(), Refusal> {
+        self.put(DrawSetting::VALUE_MAX, Data::optional_whole(highest))
+    }
+
+    /// Whether a step's condition draws again; false where the file leaves it out.
+    pub fn redraws_in_conditions(&self) -> bool {
+        matches!(
+            self.stored_value(DrawSetting::CONDITIONS_REDRAW),
+            Some(Data::Bool(true))
+        )
+    }
+
+    pub fn set_redraws_in_conditions(&mut self, redraws: Option<bool>) -> Result<(), Refusal> {
+        self.put(DrawSetting::CONDITIONS_REDRAW, redraws.map(Data::Bool))
+    }
+
+    /// Holds every slot's value within the draw's values, or refuses values out of order.
+    fn hold_slots_within_values(&mut self) -> Result<(), InvalidValue> {
+        let (lowest, highest) = (self.lowest(), self.highest());
+        if lowest > highest {
+            return Err(InvalidValue::new(named(
+                errors::ERR_DRAW_VALUES_OUT_OF_ORDER,
+                &[
+                    (spec::LOWEST, lowest.into()),
+                    (spec::HIGHEST, highest.into()),
+                ],
+            )));
+        }
+        let Some(slots) = self.slots() else {
+            return Ok(());
+        };
+        let held = slots
+            .into_iter()
+            .map(|slot| slot.map(|value| value.clamp(lowest, highest)))
+            .collect();
+        self.set_slots(Some(held))
+            .map_err(|refusal| InvalidValue::new(refusal.into_message()))
+    }
+
+    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
+        self.settings
+            .put_checked(name, value)
+            .map_err(Refusal::from)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.settings.written().is_empty()
     }
 }
 
@@ -245,52 +352,23 @@ fn sensible_style(
 }
 
 impl Song {
-    /// Change one of the song's draws, AD to HD, as its settings' data, refusing values out of order and holding its slots
-    /// within its values; the file names only the draws whose settings differ from the default, in their order.
+    /// Change one of the song's draws, AD to HD, through its own setters: its slots are then held within its values, and
+    /// values out of order are refused. The file names only the draws whose settings differ from the default, in their
+    /// order.
     pub fn change_draw(
         &mut self,
         name: &str,
-        change: impl FnOnce(&mut Vec<(Data, Data)>),
+        change: impl FnOnce(&mut Draw) -> Result<(), Refusal>,
     ) -> Result<(), String> {
         let draws = self.draws.get_or_insert_with(Vec::new);
-        let held = lookup(draws, name).map(|draw| draw.to_data());
-        let mut pairs = held
-            .and_then(|data| data.as_map().map(<[(Data, Data)]>::to_vec))
-            .unwrap_or_default();
-        change(&mut pairs);
-        pairs.retain(|(_, value)| !value.is_null());
-        let of = |pairs: &[(Data, Data)], key: &str| {
-            pairs
-                .iter()
-                .find(|(found, _)| found.as_str() == Some(key))
-                .and_then(|(_, value)| value.as_whole())
-        };
-        let lowest = of(&pairs, DrawSetting::VALUE_MIN).unwrap_or(limits::MIN_DRAW_VALUE as i128);
-        let highest = of(&pairs, DrawSetting::VALUE_MAX).unwrap_or(limits::MAX_DRAW_VALUE as i128);
-        if lowest > highest {
-            return Err(named(
-                errors::ERR_DRAW_VALUES_OUT_OF_ORDER,
-                &[
-                    (spec::LOWEST, (lowest as i64).into()),
-                    (spec::HIGHEST, (highest as i64).into()),
-                ],
-            ));
-        }
-        let slots = pairs
-            .iter_mut()
-            .filter(|(key, _)| key.as_str() == Some(DrawSetting::SLOTS))
-            .filter_map(|(_, value)| match value {
-                Data::List(slots) => Some(slots),
-                _ => None,
-            });
-        for slot in slots.flatten() {
-            if let Some(number) = slot.as_whole() {
-                *slot = Data::Whole(number.clamp(lowest, highest));
-            }
-        }
-        let draw = Draw::from_data(&Data::Map(pairs.clone())).map_err(|problem| problem.message)?;
+        let mut draw = lookup(draws, name).cloned().unwrap_or_else(|| Draw {
+            settings: Holder::empty(DRAW),
+        });
+        change(&mut draw).map_err(Refusal::into_message)?;
+        draw.hold_slots_within_values()
+            .map_err(|problem| problem.message)?;
         draws.retain(|(found, _)| found != name);
-        if !pairs.is_empty() {
+        if !draw.is_empty() {
             draws.push((name.to_string(), draw));
             draws.sort_by_key(|(found, _)| {
                 DRAW_NAMES
