@@ -9,9 +9,10 @@
 use std::collections::BTreeSet;
 
 use llamatron_importers::reading::{MidiPart, PartNote};
+use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_names::generator_names::{MUSICIAN, MUSICIANS, TUNE_FROM};
+use llamatron_names::generator_names::{MUSICIAN, MUSICIANS};
 
 use crate::heard::Section;
 use crate::names::{
@@ -95,9 +96,7 @@ fn tune_named_by(set: &Setlist, kind: &str, name: &str) -> Option<String> {
     if kind != MUSICIAN {
         return None;
     }
-    set.generator(MUSICIANS, name)?
-        .stored_value(TUNE_FROM)
-        .and_then(|value| value.as_text())
+    set.generator(MUSICIANS, name)?.tune_from()
 }
 
 fn sounding_bass(parts: &[MidiPart]) -> Option<Role> {

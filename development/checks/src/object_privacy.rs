@@ -24,11 +24,7 @@ const MODEL_INSIDE: &str = "/src/model/";
 /// The objects whose settings are still read and written by name: a generator's settings.
 const NOT_YET_MOVED_TYPES: [&str; 1] = ["GeneratorSettings"];
 /// The files outside the model that still use a generator's by-name doors.
-const NOT_YET_MOVED_FILES: [&str; 23] = [
-    "development/song_analyzer/src/roles.rs",
-    "src/tests/playing/accompaniment_guitar.rs",
-    "src/tests/playing/musician_over_accompaniment.rs",
-    "src/tests/support/accompaniments.rs",
+const NOT_YET_MOVED_FILES: [&str; 19] = [
     "src/tracker/src/pages/generators/chords_editor/mod.rs",
     "src/tracker/src/pages/generators/generator_editor/generator_fields.rs",
     "src/tracker/src/pages/generators/generator_editor/tables.rs",

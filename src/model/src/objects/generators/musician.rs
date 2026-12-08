@@ -27,6 +27,7 @@ pub trait MusicianSettings {
     fn own_notes(&self) -> Option<String>;
     /// How busy it plays, as written where it names nothing.
     fn activity(&self) -> String;
+    fn set_activity(&mut self, activity: Option<String>) -> Result<(), Refusal>;
     /// How much louder or softer it plays; nothing where it names none.
     fn loudness(&self) -> i64;
     /// How loosely it plays against the beat; nothing where it names none.
@@ -77,6 +78,10 @@ impl MusicianSettings for GeneratorSettings {
     fn activity(&self) -> String {
         self.written_text(generator_names::ACTIVITY)
             .unwrap_or_else(|| generator_names::AS_WRITTEN.to_string())
+    }
+
+    fn set_activity(&mut self, activity: Option<String>) -> Result<(), Refusal> {
+        self.put(generator_names::ACTIVITY, Data::optional_text(activity))
     }
 
     fn loudness(&self) -> i64 {

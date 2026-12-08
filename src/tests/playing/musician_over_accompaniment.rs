@@ -6,11 +6,9 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::named::GeneratorSettings;
-use llamatron_names::generator_names::{
-    ACCOMPANIMENT, ACTIVITY, MUSICIAN, RHYTHM_GUITARIST, VERY_BUSY,
-};
+use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, RHYTHM_GUITARIST, VERY_BUSY};
 use llamatron_names::spec;
 use llamatron_tests::accompaniments::{played_by_musician_c_then_f, PLAYER_TRACK};
 
@@ -23,8 +21,12 @@ const WRITTEN_BARS: i128 = 2;
 /// A player's Musician playing very busily.
 fn very_busy(instrument: &str) -> GeneratorSettings {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
-    musician.set_written(spec::INSTRUMENT, Some(Data::text(instrument)));
-    musician.set_written(ACTIVITY, Some(Data::text(VERY_BUSY)));
+    musician
+        .set_player_name(Some(instrument.to_string()))
+        .expect("a player");
+    musician
+        .set_activity(Some(VERY_BUSY.to_string()))
+        .expect("an activity");
     musician
 }
 
