@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-use llamatron_backend::parts::Part;
-pub use llamatron_backend::parts::{Control, Preset, Unit};
 use llamatron_names::{file_format, spec};
+use llamatron_parts::Part;
+pub use llamatron_parts::{Control, Preset, Unit};
 
 /// Each engine's preset sound, by the engine's name.
 pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
@@ -315,7 +315,7 @@ pub const VOICE_PARTS: [&str; 6] =
 /// The types a part of a voice offers, each its name and its name on the picker, from its kind's registry: Env 1,
 /// which opens the Amp, is never off.
 pub fn offered_types(part: &str) -> Vec<(&'static str, &'static str)> {
-    use llamatron_backend::parts::synth::{amp, envelopes, filters, oscillators};
+    use llamatron_parts::synth::{amp, envelopes, filters, oscillators};
     match part {
         spec::OSCILLATORS => oscillators::offered(),
         spec::AMP => amp::offered(),
@@ -332,7 +332,7 @@ pub static SID_ATTACK_MS: &[i64] =
 
 /// The description of a type of a voice's part, where its kind has moved into the parts' subtree.
 pub fn described(kind: &str) -> Option<&'static Part> {
-    use llamatron_backend::parts::synth::{amp, envelopes, filters, oscillators};
+    use llamatron_parts::synth::{amp, envelopes, filters, oscillators};
     oscillators::oscillator(kind)
         .or_else(|| filters::filter(kind))
         .or_else(|| amp::amp_type(kind))

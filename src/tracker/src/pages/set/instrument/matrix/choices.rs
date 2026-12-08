@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds which sources and destinations the Mod Matrix offers, and their names in its pickers.
 
-use llamatron_backend::parts::effects::{self, EFFECT_BLOCKS};
-use llamatron_backend::parts::synth::{envelopes, modulators, oscillators};
 use llamatron_model::schema::tables::limits::LFO_COUNT;
 use llamatron_names::spec;
+use llamatron_parts::effects::{self, EFFECT_BLOCKS};
+use llamatron_parts::synth::{envelopes, modulators, oscillators};
 use llamatron_strings::synths;
 
 use crate::document::settings::named_in;
@@ -129,10 +129,10 @@ fn envelope_type(sound: &Sound, part: &str) -> Option<&'static str> {
     entry.part.map(|part| part.shown_name)
 }
 
-fn every_static(offers: llamatron_backend::parts::Offers) -> Vec<&'static str> {
+fn every_static(offers: llamatron_parts::Offers) -> Vec<&'static str> {
     offers.sources.iter().chain(offers.destinations).copied().collect()
 }
 
-fn every_name(offers: llamatron_backend::parts::Offers) -> Vec<String> {
+fn every_name(offers: llamatron_parts::Offers) -> Vec<String> {
     every_static(offers).into_iter().map(str::to_string).collect()
 }

@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The columns and cells of the Mod Matrix's table.
 
-use llamatron_backend::parts::synth::matrix::{self, slot};
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::MATRIX_POLARITIES;
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::spec;
+use llamatron_parts::synth::matrix::{self, slot};
 use llamatron_strings::synths;
 
 use super::choices::MatrixChoices;
@@ -82,7 +82,7 @@ impl MatrixColumn {
     }
 }
 
-pub(super) fn shown_name(setting: &llamatron_backend::parts::Setting) -> &'static str {
+pub(super) fn shown_name(setting: &llamatron_parts::Setting) -> &'static str {
     setting.shown.unwrap_or(setting.label)
 }
 

@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Effects tab.
 
-use llamatron_backend::parts::effects::EFFECT_BLOCKS;
-use llamatron_backend::parts::{effects, Column, Layout};
 use llamatron_model::file::data::Data;
 use llamatron_names::spec;
+use llamatron_parts::effects::EFFECT_BLOCKS;
+use llamatron_parts::{effects, Column, Layout};
 use llamatron_strings::synths;
 
 use super::slots::Slot;

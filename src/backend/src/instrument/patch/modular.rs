@@ -4,17 +4,18 @@
 //! A voice of parts: the oscillator, the envelopes, the filter, the low-pass gates, the amp, the modulators and
 //! the Mod Matrix an instrument's notes play through.
 
-use crate::dsp::Random;
+use llamatron_parts::dsp::Random;
+use llamatron_parts::effects::knobs::KnobMoves;
+use llamatron_parts::synth::amp::{AmpPart, AmpState, Opening};
+use llamatron_parts::synth::envelopes::{EnvelopeMemory, EnvelopePart, ENVELOPE_COUNT};
+use llamatron_parts::synth::filters::{FilterMoves, FilterPart, FilterState};
+use llamatron_parts::synth::low_pass_gate::GatePart;
+use llamatron_parts::synth::matrix::ModMatrix;
+use llamatron_parts::synth::modulators::snail::WEIGHTED_COUNT;
+use llamatron_parts::synth::modulators::LFO_COUNT;
+use llamatron_parts::synth::oscillators::OscillatorPart;
+
 use crate::instrument::patch::voice::GATE_COUNT;
-use crate::parts::effects::knobs::KnobMoves;
-use crate::parts::synth::amp::{AmpPart, AmpState, Opening};
-use crate::parts::synth::envelopes::{EnvelopeMemory, EnvelopePart, ENVELOPE_COUNT};
-use crate::parts::synth::filters::{FilterMoves, FilterPart, FilterState};
-use crate::parts::synth::low_pass_gate::GatePart;
-use crate::parts::synth::matrix::ModMatrix;
-use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
-use crate::parts::synth::modulators::LFO_COUNT;
-use crate::parts::synth::oscillators::OscillatorPart;
 
 /// A voice of parts.
 pub struct Modular {

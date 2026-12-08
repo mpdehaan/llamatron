@@ -3,12 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The columns of a kit: its voices' names, and the settings of the voice that is chosen.
 
-use llamatron_backend::parts::{
-    Column, Condition, Control, Layout, LayoutItem, OneOfList, Setting,
-};
 use llamatron_model::file::data::Data;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::spec;
+use llamatron_parts::{Column, Condition, Control, Layout, LayoutItem, OneOfList, Setting};
 use llamatron_strings::{messages, shown};
 
 use super::controls::{bounded_text, ControlContext};

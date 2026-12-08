@@ -7,11 +7,11 @@ mod choices;
 pub(super) mod sources;
 mod table;
 
-use llamatron_backend::parts::synth::matrix;
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_names::file_format::{BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::{page_names, spec};
+use llamatron_parts::synth::matrix;
 use llamatron_strings::{messages, synths};
 
 pub(super) use self::choices::MatrixChoices;

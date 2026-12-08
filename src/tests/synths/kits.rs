@@ -7,12 +7,12 @@
 use llamatron_backend::daemon::{HitStore, Struck};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_backend::parts::synth::oscillators::oscillator;
-use llamatron_backend::parts::{Condition, Control, Layout, LayoutItem, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{GmDrum, KitVoiceSetting};
 use llamatron_names::spec;
 use llamatron_names::wire::event;
+use llamatron_parts::synth::oscillators::oscillator;
+use llamatron_parts::{Condition, Control, Layout, LayoutItem, Setting};
 use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
 use llamatron_tracker::playback::instrument_sound::{ListItem, PartList, Sound};
 use llamatron_tracker::playback::msgpack::value_of;

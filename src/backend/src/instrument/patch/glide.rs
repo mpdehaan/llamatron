@@ -5,10 +5,9 @@
 
 use llamatron_names::file_format::GlideShape;
 use llamatron_names::spec;
+use llamatron_parts::dsp::SEMITONES_AN_OCTAVE;
+use llamatron_parts::values::{number, word};
 use rmpv::Value;
-
-use crate::dsp::SEMITONES_AN_OCTAVE;
-use crate::protocol::values::{number, word};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Shape {
@@ -57,8 +56,9 @@ impl Glide {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_parts::dsp::testing::RATE;
+
     use super::*;
-    use crate::dsp::testing::RATE;
 
     const GLIDE_SECONDS: f64 = 0.1;
     const A_FIFTH: f64 = 7.0;

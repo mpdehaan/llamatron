@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the mixers page as a person uses it, read from the drawn screen.
 
-use llamatron_backend::parts::effects::program_eq::texts as program_eq;
-use llamatron_backend::parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
-use llamatron_backend::parts::effects::tilt_eq::texts as tilt_eq;
-use llamatron_backend::parts::synth::amp::texts::MSG_DRIVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::file_format::MixerSetting;
 use llamatron_names::{keys, spec};
+use llamatron_parts::effects::program_eq::texts as program_eq;
+use llamatron_parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
+use llamatron_parts::effects::tilt_eq::texts as tilt_eq;
+use llamatron_parts::synth::amp::texts::MSG_DRIVE;
 use llamatron_strings::synths;
 
 use crate::document::Document;

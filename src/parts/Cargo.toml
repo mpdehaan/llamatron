@@ -1,0 +1,32 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-parts"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "llamatron's built-in synths' and effects' parts: each part's description, settings, texts and sound"
+publish = false
+
+[lib]
+name = "llamatron_parts"
+path = "src/lib.rs"
+
+[dependencies]
+llamatron-names = { path = "../names" }
+llamatron-strings = { path = "../strings" }
+rmpv = "1"
+rustfft = "6"
+
+[features]
+# The helpers the parts' tests share, which the engine's tests use too.
+testing = []
+
+[dev-dependencies]
+# The test that a part's sound allocates nothing (BSD-1-Clause), counting rather than aborting in both the quick and
+# the optimized builds.
+assert_no_alloc = { version = "1", default-features = false, features = ["warn_debug", "warn_release"] }
+
+[lints]
+workspace = true

@@ -5,16 +5,16 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
-use llamatron_backend::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
-use llamatron_backend::parts::synth::{self, amp, matrix, modulators};
-use llamatron_backend::parts::{effects, Part};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
 use llamatron_names::file_format::{MatrixSetting, MixerSetting};
 use llamatron_names::spec;
+use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
+use llamatron_parts::synth::{self, amp, matrix, modulators};
+use llamatron_parts::{effects, Part};
 
 use crate::playback::effect_blocks::blocks_spec;
 use crate::playback::instrument_sound::{PresetData, Sound, ENVELOPE_PARTS};

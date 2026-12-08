@@ -6,9 +6,6 @@
 //! instrument, starts the sender on the ports the routes need, launches through the player, ticks it from the app's loop,
 //! and answers the lights' questions.
 
-use llamatron_backend::dsp::{
-    MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,
-};
 use llamatron_backend::fluid::FLUID_CHANNELS;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::realizer::tempo::tempo_in;
@@ -26,6 +23,9 @@ use llamatron_names::midi::{
     BUILT_IN_PORT_PREFIX, DRUM_CHANNEL, FLUIDSYNTH_PORT_PREFIX, MELODIC_CHANNELS, MIN_CHANNEL,
 };
 use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
+use llamatron_parts::dsp::{
+    MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,
+};
 use llamatron_strings::{errors, messages};
 
 use crate::document::Document;

@@ -12,8 +12,6 @@
 //! From the daemon: `["ready", rate, delay]`, `["failed", problem, detail]`, `["load", {...}]` every half second while
 //! it plays, `["statistics", {...}]` as it closes, and, offline, `["rendered", {...}]`.
 
-pub mod values;
-
 use std::io::{self};
 
 use rmpv::Value;

@@ -4,9 +4,10 @@
 //! How the engine renders a block: the sampler's part and the built-in instruments, worked out on one thread or shared among the helpers, then mixed in their order.
 
 use llamatron_names::wire::event::NOTE_ON;
+use llamatron_parts::dsp::MOST_FRAMES;
 
 use super::voices::is_busy;
-use super::{Engine, Trash, FEWEST_SHARED, MOST_FRAMES, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
+use super::{Engine, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
 use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::Worked;
 

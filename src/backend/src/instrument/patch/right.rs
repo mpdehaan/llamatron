@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The right channel of a stereo instrument, whose left channel is the patch's own buffer. A mono instrument has none.
 
-use crate::dsp::stereo_chorus::StereoChorus;
-use crate::engine::MOST_FRAMES;
+use llamatron_parts::dsp::stereo_chorus::StereoChorus;
+use llamatron_parts::dsp::MOST_FRAMES;
+use llamatron_parts::effects::chain::ChainInput;
+use llamatron_parts::synth::filters::FilterState;
+
 use crate::instrument::patch::modular::Modular;
-use crate::parts::effects::chain::ChainInput;
-use crate::parts::synth::filters::FilterState;
 
 pub(crate) struct RightChannel {
     pub(super) buffer: Vec<f32>,

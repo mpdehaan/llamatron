@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Builds the fields of a sound's parts, such as its oscillators, filter and envelopes.
 
-use llamatron_backend::parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
-use llamatron_backend::parts::{Layout, LayoutItem, Part, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
 use llamatron_names::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
 use llamatron_names::spec;
+use llamatron_parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
+use llamatron_parts::{Layout, LayoutItem, Part, Setting};
 use llamatron_strings::synths;
 
 use super::controls::ControlContext;

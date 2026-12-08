@@ -5,8 +5,8 @@
 
 use std::rc::Rc;
 
-use llamatron_backend::parts::Setting;
 use llamatron_model::objects::instrument::InstrumentField;
+use llamatron_parts::Setting;
 
 use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;

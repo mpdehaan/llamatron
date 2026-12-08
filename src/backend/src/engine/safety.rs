@@ -17,10 +17,10 @@
 //! - and a latch: three faults within a second, or the limiter pulling down 20 dB for half a second, fade the output to
 //!   silence until the tracker's silence (Ctrl+T) clears it.
 
-use crate::dsp::{
+use llamatron_parts::dsp::{
     Biquad, BUTTERWORTH_FOUR_Q, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, HIGHEST_SHARE,
+    MOST_FRAMES,
 };
-use crate::engine::MOST_FRAMES;
 
 pub const RUNAWAY: f32 = 16.0;
 const LOWEST_KEPT: f64 = 18.0;
@@ -256,8 +256,9 @@ impl OutputGuard {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_parts::dsp::testing::RATE;
+
     use super::*;
-    use crate::dsp::testing::RATE;
 
     /// The chunk the tests guard at a time, in samples.
     const CHUNK: usize = 128;

@@ -1,0 +1,97 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The Multimode filter: a state-variable filter whose damping grows with its peak, as diodes across its damping path make
+//! it, so that a loud peak is held round and stays in tune. Its band-pass is solved each step by Newton's method at four
+//! times the rate (.claude/notes/synthesis/QUALITY_RESEARCH.md, 3.18).
+
+use crate::dsp::cutoff::prewarped;
+use crate::dsp::flushed;
+use crate::dsp::oversample::StackedHalfbands;
+use crate::dsp::saturation::DrivenInput;
+use crate::synth::filters::{FilterMode, Sample, Tuned};
+
+const HALFBANDS: usize = 2;
+const LOWEST_Q: f64 = 0.5;
+const Q_SPAN: f64 = 19.5;
+/// How much the peak's cube adds to the damping.
+const PEAK_DAMPING: f64 = 0.06;
+const CUBE: f64 = 3.0;
+const CLOSE_ENOUGH: f64 = 1e-6;
+const MOST_PASSES: usize = 8;
+
+/// What a Multimode is asked for: its mode, and how hard Drive pushes the sound in, at least 1.
+#[derive(Clone, Copy)]
+pub struct MultimodeSettings {
+    pub mode: FilterMode,
+    pub push: f64,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MultimodeState {
+    halfbands: StackedHalfbands,
+    drive: DrivenInput,
+    circuit: Circuit,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Circuit {
+    band: f64,
+    band_integrator: f64,
+    low_integrator: f64,
+    gain: f64,
+    damping: f64,
+}
+
+impl MultimodeState {
+    #[inline]
+    pub fn process(&mut self, settings: MultimodeSettings, tuned: Tuned, sample: Sample) -> f64 {
+        let rate = sample.rate;
+        let fast = rate * (1usize << HALFBANDS) as f64;
+        self.circuit.gain = prewarped(tuned.held(rate) / fast);
+        self.circuit.damping = 1.0 / (LOWEST_Q + Q_SPAN * tuned.resonance);
+        let MultimodeState { halfbands, drive, circuit } = self;
+        halfbands.run(HALFBANDS, sample.input, &mut |input| {
+            circuit.step(settings.mode, drive.process(input, settings.push))
+        })
+    }
+}
+
+impl Circuit {
+    #[inline]
+    fn step(&mut self, mode: FilterMode, input: f64) -> f64 {
+        let gain = self.gain;
+        let band = self.solved_band(input);
+        let low = self.low_integrator + gain * band;
+        let high = (band - self.band_integrator) / gain;
+        self.band = flushed(band);
+        self.band_integrator = flushed(2.0 * band - self.band_integrator);
+        self.low_integrator = flushed(low + gain * band);
+        match mode {
+            FilterMode::Low => low,
+            FilterMode::Band => band * self.damping,
+            FilterMode::High => high,
+            FilterMode::Notch => high + low,
+        }
+    }
+
+    /// The band-pass that the integrators' equations settle at: the error rises steadily with it, so there is one.
+    #[inline]
+    fn solved_band(&self, input: f64) -> f64 {
+        let Circuit { gain, damping, .. } = *self;
+        let fed = self.band_integrator + gain * (input - self.low_integrator);
+        let linear = 1.0 + gain * (damping + gain);
+        let cubed = gain * PEAK_DAMPING;
+        let mut band = self.band;
+        for _ in 0..MOST_PASSES {
+            let square = band * band;
+            let error = band * (linear + cubed * square) - fed;
+            let moved = error / (linear + CUBE * cubed * square);
+            band -= moved;
+            if moved.abs() < CLOSE_ENOUGH {
+                break;
+            }
+        }
+        band
+    }
+}

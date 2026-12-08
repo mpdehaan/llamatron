@@ -6,8 +6,8 @@
 use std::cmp::Ordering;
 
 use llamatron_names::wire::event::NOTE_OFF;
+use llamatron_parts::drums::Hit;
 
-use crate::drums::Hit;
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;

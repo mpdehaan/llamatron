@@ -9,11 +9,11 @@ use llamatron_names::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
     TEMPO_FINE,
 };
+use llamatron_parts::dsp::MAX_VELOCITY;
 
 use super::{
     Engine, Event, Trash, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART, TEMPO_TENTHS,
 };
-use crate::dsp::MAX_VELOCITY;
 use crate::instrument::patch::voice::{Struck, Voice};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound};

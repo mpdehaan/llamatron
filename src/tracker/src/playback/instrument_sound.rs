@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
 
-use llamatron_backend::parts::synth::oscillators;
-use llamatron_backend::parts::{Condition, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::PreviewKind;
@@ -14,6 +12,8 @@ use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
 use llamatron_names::file_format::MixerSetting;
 use llamatron_names::pairs::lookup;
 use llamatron_names::spec;
+use llamatron_parts::synth::oscillators;
+use llamatron_parts::{Condition, Setting};
 
 use crate::playback::effect_blocks::block_setting;
 use crate::playback::realtime::transport::is_built_in;
@@ -244,7 +244,7 @@ impl Sound {
 
     /// One setting of a Mod Matrix slot, by its number from 1: its own, else the slot's default.
     pub fn matrix_setting(&self, number: usize, name: &str) -> Data {
-        use llamatron_backend::parts::synth::matrix::slot::SLOT;
+        use llamatron_parts::synth::matrix::slot::SLOT;
         let stored = self
             .value(spec::MATRIX)
             .as_list()
@@ -257,7 +257,7 @@ impl Sound {
     /// One setting of a Modulators slot, by its number from 1: its own, else its type's default, the slot holding an
     /// LFO unless set.
     pub fn lfo_setting(&self, number: usize, name: &str) -> Data {
-        use llamatron_backend::parts::synth::modulators;
+        use llamatron_parts::synth::modulators;
         let slot = self
             .value(spec::LFOS)
             .as_list()

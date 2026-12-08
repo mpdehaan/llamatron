@@ -16,6 +16,7 @@ name = "llamatron-compare"
 path = "src/main.rs"
 
 [dependencies]
+llamatron-parts = { path = "../../src/parts" }
 llamatron-names = { path = "../../src/names" }
 llamatron-strings = { path = "../../src/strings" }
 llamatron-math = { path = "../../src/math" }

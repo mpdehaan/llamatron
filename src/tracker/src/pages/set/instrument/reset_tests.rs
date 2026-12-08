@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests putting the part of a sound under the cursor back as it starts.
 
-use llamatron_backend::parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_model::file::data::Data;
 use llamatron_names::{keys, spec};
+use llamatron_parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_strings::synths;
 
 use crate::document::settings::named_in;

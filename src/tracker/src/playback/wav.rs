@@ -9,7 +9,6 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use llamatron_backend::daemon::{render, Output};
-use llamatron_backend::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_exporters::midi::{song_seconds, timed_track, TimedTrack};
@@ -27,6 +26,7 @@ use llamatron_names::wire::event::{
 use llamatron_names::{
     command_names, environment, file_format, name_templates, page_names, playback_names, wav, wire,
 };
+use llamatron_parts::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use llamatron_strings::errors;
 
 use crate::document::Document;
