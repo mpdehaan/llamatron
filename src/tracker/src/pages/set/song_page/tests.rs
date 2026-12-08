@@ -3,8 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Song page.
 
+use llamatron_math::rational::Rational;
+use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
+use llamatron_names::fill;
+use llamatron_strings::{marks, named};
+
 use super::*;
-use crate::keybindings::FieldPage as FieldKeys;
+use crate::keybindings::{FieldPage as FieldKeys, ValueField as ValueKeys};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, Screen};
@@ -37,4 +42,23 @@ fn stepping_the_visualizer_back_to_the_sets_choice_leaves_the_songs_own_out() {
     press(&mut tracker, &FieldKeys::LESS);
     assert!(shows_sets_choice(&tracker));
     assert!(tracker.app.document.song().visualizer().is_none());
+}
+
+#[test]
+fn tempo_shows_beats_a_minute_steps_by_a_beat_and_bksp_brings_back_the_default() {
+    let mut tracker = Scenario::TWO_TRACKS.on_song();
+    let label = labels::MSG_TEMPO_LABEL;
+    let in_bpm = |tempo: i64| named(marks::MSG_TEMPO_SHOWN, &[(fill::TEMPO, tempo.into())]);
+    go_to(&mut tracker, &[label]);
+    let tempo = tracker.app.document.song().tempo().floor() as i64;
+    assert_eq!(
+        Screen::of(&tracker).value_at_cursor(label),
+        Some(in_bpm(tempo))
+    );
+    press(&mut tracker, &ValueKeys::MORE);
+    let stepped = Rational::whole(i128::from(tempo + 1));
+    assert_eq!(tracker.app.document.song().own_tempo(), Some(stepped));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, &in_bpm(DEFAULT_TEMPO)));
+    press(&mut tracker, &ValueKeys::CLEAR);
+    assert_eq!(tracker.app.document.song().own_tempo(), None);
 }

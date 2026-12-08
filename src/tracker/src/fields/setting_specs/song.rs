@@ -9,11 +9,11 @@ use llamatron_model::objects::song::{Song, SongField};
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::{characters, fill};
+use llamatron_names::fill;
 use llamatron_strings::{errors, labels, marks, messages, named};
 
-use crate::document::settings::{exact_text, mode_name, sorted_names};
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField, Steps};
+use crate::document::settings::{mode_name, sorted_names};
+use crate::fields::field::{ChoiceField, Edit, Field, Steps};
 use crate::fields::question::Question;
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
@@ -21,10 +21,7 @@ use crate::fields::settings_target::{CurrentSong, SettingsTarget};
 use crate::page_core::app::App;
 
 pub static SETTINGS: &[SettingSpec<CurrentSong>] = &[
-    SettingSpec {
-        build_with: Some(tempo_field),
-        ..SettingSpec::hints(SongField::Tempo)
-    },
+    SettingSpec::hints(SongField::Tempo),
     SettingSpec {
         build_with: Some(time_signature_field),
         ..SettingSpec::hints(SongField::TimeSignature)
@@ -69,22 +66,6 @@ fn optional_name_question(title: &str, none: &str, names: Vec<String>, current: 
     let mut choices = vec![String::new()];
     choices.extend(names);
     Question::choice_starting_at(title, options, choices, current)
-}
-
-fn tempo_field(app: &App, _song: &CurrentSong) -> Field {
-    let facts = facts_of(app, SongField::Tempo);
-    let tempo = exact_text(app.document.song().tempo());
-    let whole = tempo.split(characters::DECIMAL_POINT).next();
-    let words = [(fill::TEMPO, tempo.as_str().into())];
-    let made = NumberField {
-        label: facts.label,
-        number: whole.and_then(|whole| whole.parse().ok()),
-        lowest: facts.range.map(|(lowest, _)| lowest),
-        highest: facts.range.map(|(_, highest)| highest),
-        shown: Some(named(marks::MSG_TEMPO_SHOWN, &words)),
-        ..NumberField::default()
-    };
-    Field::number(made)
 }
 
 fn time_signature_steps(app: &App) -> Steps {

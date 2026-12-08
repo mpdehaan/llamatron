@@ -5,10 +5,12 @@
 //! the row's text, or with its sign.
 
 use llamatron_description::format::{Format, Numbering, Sign};
+use llamatron_description::plain::Plain;
+use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::{named, shown};
 
-use crate::document::settings::shown_octave;
+use crate::document::settings::{exact_text, shown_octave};
 
 /// A number as the field shows it, from the number the object holds.
 pub(crate) fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {
@@ -19,6 +21,35 @@ pub(crate) fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> Str
     match format.sign() {
         Sign::Always if number != 0 => shown::signed(number),
         _ => number.to_string(),
+    }
+}
+
+/// A value as the field shows it: a whole number as its format shows it, an exact one in full filled into the format's
+/// text; None for a value that is not a number.
+pub(crate) fn shown_value(format: &Format, value: &Plain, setlist: &Setlist) -> Option<String> {
+    match value {
+        Plain::Whole(whole) => Some(shown_number(format, *whole, setlist)),
+        Plain::Exact(exact) => Some(shown_exact(format, *exact)),
+        _ => None,
+    }
+}
+
+/// An exact number shown in full, filled into the format's text where it has one.
+fn shown_exact(format: &Format, exact: Rational) -> String {
+    let text = exact_text(exact);
+    match format.template() {
+        Some(template) => named(template.text, &[(template.field, text.as_str().into())]),
+        None => text,
+    }
+}
+
+/// The whole number a field steps from for a value: an exact one down to the whole number below it; None for a value that is not
+/// a number.
+pub(crate) fn whole_part(value: &Plain) -> Option<i64> {
+    match value {
+        Plain::Whole(whole) => Some(*whole),
+        Plain::Exact(exact) => i64::try_from(exact.floor()).ok(),
+        _ => None,
     }
 }
 
