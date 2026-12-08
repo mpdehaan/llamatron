@@ -33,7 +33,7 @@ use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_names::file_format::{Section as SetSection, SongSetting, TrackSetting};
+use llamatron_names::file_format::{Section as SetSection, SongSetting};
 use llamatron_names::generator_names::{
     ACCOMPANIMENT, BACKING_ORGAN, CHORDS_FROM, DRUMMER, LEAD_ORGAN, LOOSENESS, MUSICIAN, PHRASING,
     TIMING, TUNE_FROM,
@@ -228,9 +228,9 @@ impl SongWriter<'_> {
     /// The guide track, muted, the tune's track, the band's tracks in order, then the drum tracks.
     fn add_tracks(&mut self) -> Result<(), String> {
         self.add_pitched_track(MSG_WIZARD_CHORDS_TRACK, GUIDE_SOUND)?;
-        let muted = Some(Data::Bool(true));
-        self.builder
-            .set_track_value(MSG_WIZARD_CHORDS_TRACK, TrackSetting::MUTE, muted);
+        if let Some(guide) = self.builder.track_mut(MSG_WIZARD_CHORDS_TRACK) {
+            guide.set_mute(Some(true)).map_err(Refusal::into_message)?;
+        }
         self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.tune_sound)?;
         for member in &self.chart.band {
             self.add_normal_track(member.style.track, &instrument_of(member))?;

@@ -4,7 +4,6 @@
 //! Arrange's keys, with a table for each of its modes.
 
 use llamatron_names::file_format;
-use llamatron_names::file_format::TrackSetting;
 use llamatron_strings::messages;
 
 use super::edits::AfterNewPattern;
@@ -110,22 +109,30 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::MUTE_TRACK,
-            when: |page, app| page.track_flag_under_cursor(app, TrackSetting::MUTE) == Some(false),
+            when: |page, app| {
+                page.track_flag_under_cursor(app, ArrangePage::is_muted) == Some(false)
+            },
             action: |page, app, _| page.toggle_column_mute(app),
         },
         KeyEntry {
             binding: &Keys::UNMUTE_TRACK,
-            when: |page, app| page.track_flag_under_cursor(app, TrackSetting::MUTE) == Some(true),
+            when: |page, app| {
+                page.track_flag_under_cursor(app, ArrangePage::is_muted) == Some(true)
+            },
             action: |page, app, _| page.toggle_column_mute(app),
         },
         KeyEntry {
             binding: &Keys::SOLO_TRACK,
-            when: |page, app| page.track_flag_under_cursor(app, TrackSetting::SOLO) == Some(false),
+            when: |page, app| {
+                page.track_flag_under_cursor(app, ArrangePage::is_soloed) == Some(false)
+            },
             action: |page, app, _| page.toggle_column_solo(app),
         },
         KeyEntry {
             binding: &Keys::UNSOLO_TRACK,
-            when: |page, app| page.track_flag_under_cursor(app, TrackSetting::SOLO) == Some(true),
+            when: |page, app| {
+                page.track_flag_under_cursor(app, ArrangePage::is_soloed) == Some(true)
+            },
             action: |page, app, _| page.toggle_column_solo(app),
         },
         KeyEntry {
@@ -386,12 +393,12 @@ impl ArrangePage {
         self.is_clip_under_cursor_playing(app) == Some(true) && !Self::is_looping(app)
     }
 
-    fn track_flag_under_cursor(&self, app: &App, flag: &str) -> Option<bool> {
+    fn track_flag_under_cursor(&self, app: &App, flag: fn(&App, &str) -> bool) -> Option<bool> {
         if self.on_header() && !self.on_track_name(app) {
             return None;
         }
         let track = self.column_track(app)?;
-        Some(Self::track_flag(app, &track, flag))
+        Some(flag(app, &track))
     }
 
     fn can_paste(&self, _app: &App) -> bool {

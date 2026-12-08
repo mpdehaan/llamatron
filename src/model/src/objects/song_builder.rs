@@ -4,7 +4,7 @@
 //! A whole song added to a set through the model's own edits and objects, as the tracker's pages add each part of one:
 //! the song, its scales, tracks, scenes, patterns, generators and clips, in turn, checked as the set reads each step.
 
-use llamatron_names::file_format::{ClipSlotSetting, Section, TrackSetting, GENERATOR_ENABLED};
+use llamatron_names::file_format::{ClipSlotSetting, Section, GENERATOR_ENABLED};
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
@@ -16,6 +16,7 @@ use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::Pattern;
 use crate::objects::scene::Scene;
 use crate::objects::setlist::{Item, Setlist};
+use crate::objects::track::Track;
 
 /// A clip to put in a scene: the pattern it plays, how many times, and the chains it plays through, in order.
 pub struct NewClip<'c> {
@@ -209,11 +210,9 @@ impl SongBuilder {
         }
     }
 
-    /// Set one of a track's own settings.
-    pub fn set_track_value(&mut self, track: &str, name: &str, value: Option<Data>) {
-        if let Some(song) = self.set.song_mut(&self.song) {
-            song.set_track_written(track, name, value);
-        }
+    /// A track of the song being added, by its name, to change through its own setters.
+    pub fn track_mut(&mut self, name: &str) -> Option<&mut Track> {
+        self.set.song_mut(&self.song)?.track_mut(name)
     }
 
     /// Switch on a generator built into a track, with its settings.
@@ -221,13 +220,16 @@ impl SongBuilder {
         let Some(song) = self.set.song_mut(&self.song) else {
             return;
         };
-        let mut built_ins = song
-            .track(track)
-            .and_then(|held| held.stored_value(TrackSetting::BUILT_IN))
+        let Some(track) = song.track_mut(track) else {
+            return;
+        };
+        let mut built_ins = track
+            .built_ins()
             .cloned()
             .unwrap_or_else(|| Data::map_of(Vec::new()));
         built_ins.set(kind, switched_on(settings));
-        song.set_track_written(track, TrackSetting::BUILT_IN, Some(built_ins));
+        // A built-in switched on with its kind's settings is what the track's check holds.
+        let _ = track.set_built_ins(Some(built_ins));
     }
 
     /// Set the song's genre and subgenre.

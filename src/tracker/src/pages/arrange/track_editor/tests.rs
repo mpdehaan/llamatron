@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the track page.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
 use llamatron_names::scenario::LEAD;
@@ -14,6 +16,7 @@ use crate::document::settings::sorted_names;
 use crate::document::Document;
 use crate::fields::pickers::groove_names;
 use crate::fields::setting_specs::track::{fluidsynth_full, OctaveSide};
+use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{
     FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,
     PromptDialog as PromptKeys,
@@ -177,7 +180,7 @@ fn a_muted_track_past_the_last_fluidsynth_channel_stays_muted() {
     tracker.press(keys::SPACE);
     let refusal = fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL);
     assert!(Screen::of(&tracker).status().contains(&refusal));
-    let muted = track_written(&tracker.app, muted_track, TrackSetting::MUTE);
+    let muted = track_written(&tracker.app, muted_track, TrackField::Mute);
     assert_eq!(muted, Some(Data::Bool(true)));
 }
 
@@ -197,7 +200,7 @@ fn a_muted_track_is_unmuted_once_fluidsynth_has_a_channel() {
     tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
     tracker.press(keys::SPACE);
-    let muted = track_written(&tracker.app, muted_track, TrackSetting::MUTE);
+    let muted = track_written(&tracker.app, muted_track, TrackField::Mute);
     assert_ne!(muted, Some(Data::Bool(true)));
 }
 
@@ -240,9 +243,8 @@ fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
 fn groove_steps_through_from_above_off_and_the_grooves() {
     let mut tracker = on_the_bass_track();
     let label = labels::MSG_GROOVE_LABEL;
-    let groove = |tracker: &Tracker| {
-        track_written(&tracker.app, file_format::Row::BASS, TrackSetting::GROOVE)
-    };
+    let groove =
+        |tracker: &Tracker| track_written(&tracker.app, file_format::Row::BASS, TrackField::Groove);
     let shows = |tracker: &Tracker, value: &str| {
         let shown = Screen::of(tracker).value_at_cursor(label);
         shown.is_some_and(|shown| shown.starts_with(value))
@@ -275,7 +277,7 @@ fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
 fn bass_arp_offsets(tracker: &Tracker) -> Option<Data> {
     let song = tracker.app.document.song();
     let track = song.track(file_format::Row::BASS)?;
-    let built_ins = track.stored_value(TrackSetting::BUILT_IN)?;
+    let built_ins = track.built_ins()?;
     built_ins
         .get(generator_names::ARP)?
         .get(generator_names::OFFSETS)
@@ -404,4 +406,9 @@ fn the_track_editor_renames_its_track() {
         header.contains(SongSetting::GROOVE),
         "the page follows the rename: {header}"
     );
+}
+
+/// A track's setting as the track page's library reads it, blank where it holds none.
+fn track_written(app: &App, track: &str, setting: TrackField) -> Option<Data> {
+    TrackRef::named(track).stored_value(&app.document, setting)
 }

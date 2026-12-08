@@ -4,7 +4,7 @@
 //! Tests Arrange.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::Track;
+use llamatron_model::objects::track::Track;
 use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::{label_keys, scenario, test_names, units};
 

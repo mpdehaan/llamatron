@@ -203,11 +203,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// has no number for sends nothing.
     fn sent_controls(&self, controls: &[Control], end: Rational) -> Rendered<Vec<Control>> {
         let track = self.realizer.track(self.track_name)?;
-        let numbers: Vec<Option<i64>> =
-            match track.stored_value(TrackSetting::CC).and_then(Data::as_list) {
-                Some(numbers) => numbers.iter().map(|number| number.as_i64()).collect(),
-                None => vec![None; CC_ROWS.len()],
-            };
+        let numbers = track
+            .cc_numbers()
+            .unwrap_or_else(|| vec![None; CC_ROWS.len()]);
         Ok(controls
             .iter()
             .filter(|control| control.time < end)
@@ -542,7 +540,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .and_then(|instrument| instrument.stored_value(TrackSetting::VELOCITY));
         let outer = [
             percent(instrument),
-            percent(track.stored_value(TrackSetting::VELOCITY)),
+            track
+                .velocity_percent()
+                .map(|velocity| Rational::whole(i128::from(velocity))),
         ];
         let velocity = Velocity::of(
             &WrittenVelocity::of_scene(self.scene.scene),

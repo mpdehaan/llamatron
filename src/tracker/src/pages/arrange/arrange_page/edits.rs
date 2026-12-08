@@ -6,7 +6,8 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits::new_clip;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::song::{ClipSlot, Track};
+use llamatron_model::objects::song::ClipSlot;
+use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};

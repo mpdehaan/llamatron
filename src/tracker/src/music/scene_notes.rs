@@ -8,7 +8,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::scene::GrooveChoice;
+use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE;

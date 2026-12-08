@@ -216,13 +216,7 @@ fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool
     let song = document.song();
     song.track_names()
         .into_iter()
-        .filter(|track| {
-            song.track(track).is_some_and(|held| {
-                !held
-                    .stored_value(TrackSetting::MUTE)
-                    .is_some_and(Data::is_true)
-            })
-        })
+        .filter(|track| song.track(track).is_some_and(|held| !held.is_muted()))
         .filter(|track| passes(document, track))
         .map(str::to_string)
         .collect()

@@ -17,7 +17,7 @@ use llamatron_model::objects::song::{ClipSlot, Song};
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::{Accidental, ClipSlotSetting, Row, Section, TrackSetting};
+use llamatron_names::file_format::{Accidental, ClipSlotSetting, Row, Section};
 use llamatron_names::fill;
 use llamatron_strings::named;
 
@@ -227,15 +227,9 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
     }
     let (song, track) = &plays[0];
     let track = setlist.song(song)?.track(track)?;
-    let octave = |setting: &str, default: i64| {
-        track
-            .stored_value(setting)
-            .and_then(Data::as_i64)
-            .unwrap_or(default)
-    };
     Some((
-        octave(TrackSetting::LOWEST_OCTAVE, MIN_OCTAVE),
-        octave(TrackSetting::HIGHEST_OCTAVE, MAX_OCTAVE),
+        track.lowest_octave().unwrap_or(MIN_OCTAVE),
+        track.highest_octave().unwrap_or(MAX_OCTAVE),
     ))
 }
 

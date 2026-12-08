@@ -4,7 +4,6 @@
 //! Draws the headings of Arrange's tracks and scenes.
 
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_names::file_format::TrackSetting;
 use llamatron_names::{characters, fill};
 use llamatron_strings::{marks, named, shown};
 
@@ -77,9 +76,9 @@ impl ArrangePage {
         } else {
             width
         };
-        let mark = if Self::track_flag(app, name, TrackSetting::SOLO) {
+        let mark = if Self::is_soloed(app, name) {
             Some((marks::MSG_SOLOED_MARK, TextKind::Soloed))
-        } else if Self::track_flag(app, name, TrackSetting::MUTE) {
+        } else if Self::is_muted(app, name) {
             Some((marks::MSG_MUTED_MARK, TextKind::Muted))
         } else {
             None

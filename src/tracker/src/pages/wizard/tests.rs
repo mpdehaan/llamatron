@@ -8,8 +8,9 @@
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track::Track;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::{Row, SectionKind, TrackSetting};
+use llamatron_names::file_format::{Row, SectionKind};
 use llamatron_names::generator_names::{ACTIVITY, MUSICIAN};
 use llamatron_names::{fill, keys};
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
@@ -446,7 +447,7 @@ fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
     let song = applied(&mut tracker);
     let musician = song
         .track(player)
-        .and_then(|track| track.stored_value(TrackSetting::BUILT_IN))
+        .and_then(Track::built_ins)
         .and_then(|built_ins| built_ins.get(MUSICIAN))
         .expect("the player's Musician tab");
     let written = musician.get(ACTIVITY).map(|value| value.as_written());

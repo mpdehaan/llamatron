@@ -6,8 +6,9 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::ClipSlot;
+use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{ClipSlotSetting, Section, TrackSetting};
+use llamatron_names::file_format::{ClipSlotSetting, Section};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, messages, named, names};
 
@@ -253,8 +254,8 @@ impl ClipPage {
             .target()
             .stored_value(document, ClipSlotSetting::BUILT_IN);
         let track = self.target().track_ref();
-        let tracks = track.stored_value(document, TrackSetting::BUILT_IN);
-        if has_built_in_on(own.as_ref(), kind) && has_built_in_on(tracks.as_ref(), kind) {
+        let tracks = track.track_in(document.song()).and_then(Track::built_ins);
+        if has_built_in_on(own.as_ref(), kind) && has_built_in_on(tracks, kind) {
             let word = tab_label_of(kind).to_lowercase();
             tab.remarks = vec![named(
                 messages::MSG_BUILT_IN_OVERRIDES_TRACKS,

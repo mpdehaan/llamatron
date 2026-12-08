@@ -3,16 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of a track.
 
+use llamatron_description::plain::AsPlain;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
-use llamatron_model::objects::song::{Song, Track};
+use llamatron_model::objects::groove_choice::GrooveChoice;
+use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{
     MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::file_format::{SongSetting, TrackSetting};
+use llamatron_names::file_format::SongSetting;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};
@@ -34,47 +37,44 @@ const NO_TRANSPOSE: i64 = 0;
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec {
         build_with: Some(kind_field),
-        ..SettingSpec::new(TrackSetting::DRUM, labels::MSG_KIND_LABEL)
+        ..SettingSpec::new(TrackField::Drum, labels::MSG_KIND_LABEL)
     },
     SettingSpec {
         omitted_default: Some(Plain::Flag(false)),
         store_with: Some(store_mute),
-        ..SettingSpec::new(TrackSetting::MUTE, labels::MSG_MUTE_LABEL)
+        ..SettingSpec::new(TrackField::Mute, labels::MSG_MUTE_LABEL)
     },
     SettingSpec {
         build_with: Some(groove_field),
-        ..SettingSpec::new(TrackSetting::GROOVE, labels::MSG_GROOVE_LABEL)
+        ..SettingSpec::new(TrackField::Groove, labels::MSG_GROOVE_LABEL)
     },
     SettingSpec {
         omitted_default: Some(Plain::Whole(NO_TRANSPOSE)),
         build_with: Some(transpose_field),
-        ..SettingSpec::new(TrackSetting::TRANSPOSE, labels::MSG_TRANSPOSE_LABEL)
+        ..SettingSpec::new(TrackField::Transpose, labels::MSG_TRANSPOSE_LABEL)
     },
     SettingSpec {
         build_with: Some(lowest_octave_field),
-        ..SettingSpec::new(TrackSetting::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL)
+        ..SettingSpec::new(TrackField::LowestOctave, labels::MSG_LOWEST_OCTAVE_LABEL)
     },
     SettingSpec {
         build_with: Some(highest_octave_field),
-        ..SettingSpec::new(
-            TrackSetting::HIGHEST_OCTAVE,
-            labels::MSG_HIGHEST_OCTAVE_LABEL,
-        )
+        ..SettingSpec::new(TrackField::HighestOctave, labels::MSG_HIGHEST_OCTAVE_LABEL)
     },
     SettingSpec {
         build_with: Some(default_velocity_field),
         ..SettingSpec::new(
-            TrackSetting::DEFAULT_VELOCITY,
+            TrackField::DefaultVelocity,
             labels::MSG_DEFAULT_VELOCITY_LABEL,
         )
     },
     SettingSpec {
         build_with: Some(accent_field),
-        ..SettingSpec::new(TrackSetting::ACCENT, labels::MSG_ACCENT_LABEL)
+        ..SettingSpec::new(TrackField::Accent, labels::MSG_ACCENT_LABEL)
     },
     SettingSpec {
         build_with: Some(velocity_field),
-        ..SettingSpec::new(TrackSetting::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL)
+        ..SettingSpec::new(TrackField::Velocity, labels::MSG_VELOCITY_PERCENT_LABEL)
     },
 ];
 
@@ -86,7 +86,7 @@ pub(crate) fn store_mute(app: &mut App, track: &TrackRef, value: Option<Data>) {
         app.refuse(&fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL));
         return;
     }
-    track.write(app, TrackSetting::MUTE, value);
+    track.write(app, TrackField::Mute, value);
 }
 
 /// A text about a track that FluidSynth has no channel for.
@@ -118,11 +118,9 @@ fn scenes_choose_grooves(song: &Song) -> bool {
 }
 
 fn groove_text(song: &Song, track: &Track) -> String {
-    match track.stored_value(TrackSetting::GROOVE) {
-        None | Some(Data::Null) if scenes_choose_grooves(song) => {
-            marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string()
-        }
-        None | Some(Data::Null) => {
+    match track.groove() {
+        None if scenes_choose_grooves(song) => marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string(),
+        None => {
             let value = song.stored_value(SongSetting::GROOVE);
             let song_groove = value.and_then(Data::as_str);
             let from_song = FromAbove {
@@ -131,13 +129,13 @@ fn groove_text(song: &Song, track: &Track) -> String {
             };
             from_song.shown()
         }
-        Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
-        Some(value) => value.as_str().unwrap_or("").to_string(),
+        Some(GrooveChoice::Without) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
+        Some(GrooveChoice::Named(name)) => name,
     }
 }
 
 fn track_groove_question(app: &App, track: &TrackRef) -> Question {
-    let value = track.stored_value(&app.document, TrackSetting::GROOVE);
+    let value = track.stored_value(&app.document, TrackField::Groove);
     let current = value.filter(|value| !value.is_null());
     groove_question(
         app,
@@ -149,7 +147,7 @@ fn track_groove_question(app: &App, track: &TrackRef) -> Question {
 
 fn change_groove(app: &mut App, track: &TrackRef, change: &Edit) {
     if let Edit::Choice(chosen) = change {
-        track.write(app, TrackSetting::GROOVE, groove_answer(chosen));
+        track.write(app, TrackField::Groove, groove_answer(chosen));
     }
 }
 
@@ -175,8 +173,7 @@ fn transpose_field(app: &App, track: &TrackRef) -> Field {
     if held.is_some_and(Track::is_drum) {
         return Field::fixed(labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN);
     }
-    let value = held.and_then(|held| held.stored_value(TrackSetting::TRANSPOSE));
-    let number = value.and_then(Data::as_i64).unwrap_or(NO_TRANSPOSE);
+    let number = held.and_then(Track::own_transpose).unwrap_or(NO_TRANSPOSE);
     let shown = if number == NO_TRANSPOSE {
         NO_TRANSPOSE.to_string()
     } else {
@@ -200,10 +197,10 @@ pub(crate) enum OctaveSide {
 }
 
 impl OctaveSide {
-    pub(crate) fn setting(self) -> &'static str {
+    pub(crate) fn setting(self) -> TrackField {
         match self {
-            OctaveSide::Lowest => TrackSetting::LOWEST_OCTAVE,
-            OctaveSide::Highest => TrackSetting::HIGHEST_OCTAVE,
+            OctaveSide::Lowest => TrackField::LowestOctave,
+            OctaveSide::Highest => TrackField::HighestOctave,
         }
     }
 
@@ -238,8 +235,10 @@ impl OctaveSide {
 
 fn octave_limits(track: Option<&Track>) -> (i64, i64) {
     let value = |side: OctaveSide| {
-        let value = track.and_then(|track| track.stored_value(side.setting()));
-        value.and_then(Data::as_i64).unwrap_or(side.default())
+        let value = track.map(|track| side.setting().value().own(track));
+        value
+            .and_then(|value| i64::from_plain(&value))
+            .unwrap_or(side.default())
     };
     (value(OctaveSide::Lowest), value(OctaveSide::Highest))
 }
@@ -333,7 +332,7 @@ fn accent_field(app: &App, track: &TrackRef) -> Field {
 }
 
 fn velocity_field(app: &App, track: &TrackRef) -> Field {
-    let value = track.stored_value(&app.document, TrackSetting::VELOCITY);
+    let value = track.stored_value(&app.document, TrackField::Velocity);
     let percent = value
         .as_ref()
         .and_then(Data::as_i64)

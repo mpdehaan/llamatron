@@ -11,7 +11,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::SongBuilder;
-use llamatron_names::file_format::TrackSetting;
+use llamatron_model::objects::track::Track;
 use llamatron_names::generator_names::{DRAG_AMOUNT, RUSH_AMOUNT, TIMING};
 use llamatron_names::genre_names::{ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL};
 use llamatron_strings::song_wizard::{
@@ -122,7 +122,7 @@ fn timing_amount(subgenre: &'static Subgenre, track: &str, row: &str) -> Option<
     let set = make_song(&empty, &Choices::new(subgenre, SEEDS[0]), SONG).ok()?;
     let song = set.song(SONG)?;
     song.track(track)
-        .and_then(|held| held.stored_value(TrackSetting::BUILT_IN))
+        .and_then(Track::built_ins)
         .and_then(|built_ins| built_ins.get(TIMING))
         .and_then(|timing| timing.get(row))
         .and_then(Data::as_i64)

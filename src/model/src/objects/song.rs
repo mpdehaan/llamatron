@@ -17,10 +17,11 @@ use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
 use crate::objects::scene::Scene;
+use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
-use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SONG, TRACK};
+use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SONG};
 use crate::schema::tables::{defaults, limits};
 use crate::schema::validation::{time_signature, Context, InvalidValue};
 use crate::values::time_signature::TimeSignature;
@@ -32,7 +33,7 @@ pub struct Names<'a> {
 }
 
 /// Refuse a track whose Lowest octave is above its Highest, once each is checked on its own.
-fn checked_octave_order(settings: &Holder) -> Result<(), InvalidValue> {
+pub(crate) fn checked_octave_order(settings: &Holder) -> Result<(), InvalidValue> {
     let octave =
         |name: &str, default: i64| settings.get(name).and_then(Data::as_i64).unwrap_or(default);
     let lowest = octave(TrackSetting::LOWEST_OCTAVE, limits::MIN_OCTAVE);
@@ -146,7 +147,7 @@ pub fn is_switched_on(settings: &Data) -> bool {
 }
 
 /// A file's built-in generators with each kind's unknown settings passed over, as reading the set's list does.
-fn built_ins_passed_over(data: &Data, name: &str) -> Data {
+pub(crate) fn built_ins_passed_over(data: &Data, name: &str) -> Data {
     let mut data = data.clone();
     let Some(Data::Map(built_ins)) = data.get(name).cloned() else {
         return data;
@@ -214,75 +215,6 @@ impl Draw {
 
     pub fn to_data(&self) -> Data {
         self.settings.to_data()
-    }
-}
-
-/// A track's settings and its instrument.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Track {
-    settings: Holder,
-    instrument: Instrument,
-}
-
-impl Track {
-    pub fn from_data(data: &Data, names: &dyn Context) -> Result<Track, InvalidValue> {
-        let data = if data.is_null() {
-            Data::Map(Vec::new())
-        } else {
-            data.clone()
-        };
-        if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(
-                errors::ERR_TRACK_EXPECTED_SETTINGS,
-                &[(spec::DATA, (&data).into())],
-            )));
-        }
-        let instrument = match data.get(TrackSetting::INSTRUMENT) {
-            None | Some(Data::Null) => Instrument::off(),
-            Some(held) => Instrument::from_data(held)?,
-        };
-        let data = passed_over(&data, &|name| in_table(TRACK, name));
-        let data = built_ins_passed_over(&data, TrackSetting::BUILT_IN);
-        let settings = Holder::read(TRACK, &data, Some(names), &[])?;
-        checked_octave_order(&settings)?;
-        Ok(Track {
-            settings,
-            instrument,
-        })
-    }
-
-    /// The track's instrument, which may play through another track's.
-    pub fn own_instrument(&self) -> &Instrument {
-        &self.instrument
-    }
-
-    pub fn kind(&self) -> TrackKind {
-        let drum = self.settings.is_true(TrackSetting::DRUM);
-        TrackKind::of(drum, self.settings.is_true(TrackSetting::KIT))
-    }
-
-    /// Whether it plays drums: one drum, or a kit.
-    pub fn is_drum(&self) -> bool {
-        self.kind().is_drum()
-    }
-
-    pub fn stored_value(&self, name: &str) -> Option<&Data> {
-        self.settings.get(name)
-    }
-
-    /// Write one of its settings as a file holds it, or take it out with None.
-    pub fn set_written(&mut self, name: &str, value: Option<Data>) {
-        self.settings.put(name, value);
-    }
-
-    /// The settings the file writes, and the instrument last, unless it is off with nothing else set.
-    pub fn to_data(&self) -> Data {
-        let mut pairs = self.settings.written();
-        if self.instrument != Instrument::off() {
-            let instrument = self.instrument.to_data();
-            pairs.push((Data::text(TrackSetting::INSTRUMENT), instrument));
-        }
-        Data::Map(pairs)
     }
 }
 
@@ -531,16 +463,11 @@ impl Song {
         scene.put_clip(track, clip, &order);
     }
 
-    /// Write one of a track's settings, by the track's name.
-    pub fn set_track_written(&mut self, track: &str, name: &str, value: Option<Data>) {
-        if let Some((_, found)) = self
-            .tracks
-            .iter_mut()
-            .flatten()
-            .find(|(found, _)| found == track)
-        {
-            found.set_written(name, value);
-        }
+    /// A track, by its name, to change through its own setters.
+    pub fn track_mut(&mut self, name: &str) -> Option<&mut Track> {
+        let tracks = self.tracks.as_mut()?;
+        let (_, found) = tracks.iter_mut().find(|(found, _)| found == name)?;
+        Some(found)
     }
 
     /// The scene at a place, to change through its own setters.
@@ -833,7 +760,7 @@ impl ClipSlot {
     ) -> Option<(&'static str, &'s Data)> {
         [
             self.stored_value(ClipSlotSetting::BUILT_IN),
-            track.stored_value(TrackSetting::BUILT_IN),
+            track.built_ins(),
         ]
         .into_iter()
         .flatten()
@@ -888,26 +815,6 @@ impl ClipSlot {
         self.stored_value(ClipSlotSetting::PATTERN_ORDER)
             .and_then(Data::as_text)
             .filter(|order| !order.is_empty())
-    }
-}
-
-impl Track {
-    pub fn transpose(&self) -> i64 {
-        if self.is_drum() {
-            return defaults::DEFAULT_TRANSPOSE;
-        }
-        self.settings
-            .whole_or(TrackSetting::TRANSPOSE, defaults::DEFAULT_TRANSPOSE)
-    }
-
-    pub fn default_velocity(&self) -> Option<i64> {
-        self.stored_value(TrackSetting::DEFAULT_VELOCITY)
-            .and_then(Data::as_i64)
-    }
-
-    pub fn accent(&self) -> i64 {
-        self.settings
-            .whole_or(TrackSetting::ACCENT, defaults::DEFAULT_TRACK_ACCENT)
     }
 }
 
@@ -978,9 +885,7 @@ impl Song {
 
     /// A track's own instrument, by the track's name, to change.
     pub fn own_instrument_mut(&mut self, track: &str) -> Option<&mut Instrument> {
-        let tracks = self.tracks.as_mut()?;
-        let (_, found) = tracks.iter_mut().find(|(name, _)| name == track)?;
-        Some(&mut found.instrument)
+        Some(self.track_mut(track)?.instrument_mut())
     }
 
     /// The track whose instrument a track plays through, itself or another.
