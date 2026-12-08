@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use llamatron_description::control::Control;
 use llamatron_description::format::Format;
-use llamatron_description::plain::AsPlain;
+use llamatron_description::plain;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::{Check, Described, Plain};
@@ -25,7 +25,7 @@ use crate::fields::layout::{
     ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, TabLayout,
 };
 use crate::fields::name_list;
-use crate::fields::number_format::{held_number, numbered, shown_number};
+use crate::fields::number_format::{held_number, numbered, shown_value, whole_part};
 use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
 };
@@ -258,36 +258,41 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let format = self.writer.format;
         let setlist = self.context.app.document.setlist();
         let numbered = |held: i64| numbered(&format, held, setlist);
-        let default = self.writer.omitted_default.as_ref().and_then(Data::as_i64);
-        let above = self.number_from_above();
-        let own = self.current.as_ref().and_then(Data::as_i64);
-        let left_out = above.map(|(_, number)| number).or(default);
-        let held = own.or(left_out);
-        let shown = match (own, above) {
-            (None, Some((source, number))) => {
-                let value = shown_number(&format, number, setlist);
+        let default = self.default_value();
+        let above = self.value_from_above();
+        let own = self.own_value();
+        let left_out = above.clone().map(|(_, value)| value).or(default.clone());
+        let held = own.clone().or(left_out.clone());
+        let shown = match (&own, &above) {
+            (None, Some((source, value))) => {
+                let value = shown_value(&format, value, setlist).unwrap_or_default();
                 FromAbove {
                     value: &value,
-                    above: source,
+                    above: *source,
                 }
                 .shown()
             }
-            _ => held.map_or_else(String::new, |held| shown_number(&format, held, setlist)),
+            _ => held
+                .as_ref()
+                .and_then(|held| shown_value(&format, held, setlist))
+                .unwrap_or_default(),
         };
+        let held_number = held.as_ref().and_then(whole_part);
+        let start = left_out.as_ref().and_then(whole_part).or(lowest);
         let mut field = field::Field::number(NumberField {
             label: self.label(),
-            number: held.map(numbered),
+            number: held_number.map(numbered),
             lowest: lowest.map(numbered),
             highest: highest.map(numbered),
-            start: numbered(left_out.or(lowest).unwrap_or(0)),
-            shown: held.map(|_| shown),
+            start: numbered(start.unwrap_or(0)),
+            shown: held_number.map(|_| shown),
             typed_with: self.typed_with(),
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
         let cleared = match (above, default) {
             (Some((source, _)), _) => Some(source.legend().to_string()),
-            (None, Some(default)) => Some(shown_number(&format, default, setlist)),
+            (None, Some(default)) => shown_value(&format, &default, setlist),
             (None, None) => None,
         };
         if let Some(cleared) = cleared.filter(|_| self.spec().reset.is_none()) {
@@ -297,11 +302,31 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         field
     }
 
-    /// Where a number the object leaves out comes from, and the number there; None where it plays its default.
-    fn number_from_above(&self) -> Option<(Above, i64)> {
-        let (source, value) = self.facts.as_ref()?.above.clone()?;
-        let number = i64::from_plain(&value)?;
-        Some((source, number))
+    /// The number the object holds of its own, from its row where it has one, else as the file holds it.
+    fn own_value(&self) -> Option<plain::Plain> {
+        if let Some(facts) = &self.facts {
+            return (facts.own != plain::Plain::Nothing).then(|| facts.own.clone());
+        }
+        let own = self.current.as_ref().and_then(Data::as_i64)?;
+        Some(plain::Plain::Whole(own))
+    }
+
+    /// The number the object plays with the setting left out, where it plays one.
+    fn default_value(&self) -> Option<plain::Plain> {
+        if let Some(default) = self.facts.as_ref().and_then(|facts| facts.default.clone()) {
+            return Some(default);
+        }
+        let default = self
+            .writer
+            .omitted_default
+            .as_ref()
+            .and_then(Data::as_i64)?;
+        Some(plain::Plain::Whole(default))
+    }
+
+    /// Where a value the object leaves out comes from, and the value there; None where it plays its default.
+    fn value_from_above(&self) -> Option<(Above, plain::Plain)> {
+        self.facts.as_ref()?.above.clone()
     }
 
     /// The key that types the number: none for a row only stepped.
@@ -475,6 +500,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
                 Some(reset) => self.picker_field(&choices, reset),
                 None => self.choice_field(choices),
             };
+        }
+        if let Some((lowest, highest)) = self.facts.as_ref().and_then(|facts| facts.range) {
+            return self.number_field(Some(lowest), Some(highest));
         }
         match self.schema {
             Some(Described::Flag { .. }) => self.toggle_field(),
@@ -670,10 +698,10 @@ pub(crate) fn build_nodes<T: SettingsTarget>(
 }
 
 /// A plain value as a field shows it: a word as it is, a number in digits.
-fn plain_text(value: &llamatron_description::plain::Plain) -> String {
+fn plain_text(value: &plain::Plain) -> String {
     match value {
-        llamatron_description::plain::Plain::Text(text) => text.clone(),
-        llamatron_description::plain::Plain::Whole(whole) => whole.to_string(),
+        plain::Plain::Text(text) => text.clone(),
+        plain::Plain::Whole(whole) => whole.to_string(),
         _ => String::new(),
     }
 }

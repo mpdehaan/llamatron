@@ -12,7 +12,8 @@ use llamatron_description::shown::Shown;
 use llamatron_names::file_format::{
     Section, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
 };
-use llamatron_strings::labels;
+use llamatron_names::fill;
+use llamatron_strings::{labels, marks};
 
 use super::{Song, SongField};
 use crate::objects::choices::live_responsiveness::LiveResponsiveness;
@@ -32,7 +33,10 @@ pub struct SongSurroundings<'a> {
 impl SongField {
     /// How a page shows the field's value where it is a whole number.
     fn format(self) -> Format {
-        Format::plain()
+        match self {
+            SongField::Tempo => Format::filled(marks::MSG_TEMPO_SHOWN, fill::TEMPO),
+            _ => Format::plain(),
+        }
     }
 
     /// The field's row on the song's page.

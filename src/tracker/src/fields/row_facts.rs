@@ -16,6 +16,8 @@ use crate::widgets::controls::from_above::Above;
 /// A row's facts, worked out for one object where it stands.
 pub struct RowFacts {
     pub label: &'static str,
+    /// What the object itself holds; nothing where it leaves the setting out.
+    pub own: Plain,
     /// The values the setting allows, each shown by its name; None for a setting that is not one of a list.
     pub choices: Option<Vec<Choice>>,
     /// The value the object plays with the setting left out; None where it comes from above or plays nothing.
@@ -47,6 +49,7 @@ impl RowFacts {
             .then(|| row.allowed.choices(object, context));
         RowFacts {
             label: row.label,
+            own: row.value.own(object),
             choices,
             default: played_left_out(row, settings_only),
             range: row
