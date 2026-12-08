@@ -6,8 +6,8 @@
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_names::file_format::{Section, CC_ROWS};
+use llamatron_names::fill;
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, names};
 
 use crate::document::history::Renames;
@@ -75,12 +75,7 @@ impl TrackEditor {
             let Some(clip) = scene.clip_slot(&self.name) else {
                 continue;
             };
-            let on = clip
-                .built_ins()
-                .and_then(|built_ins| built_ins.get(kind))
-                .and_then(|settings| settings.get(file_format::GENERATOR_ENABLED))
-                .is_some_and(|value| value.is_true());
-            if on {
+            if arrange_tabs::is_built_in_on(clip.built_in(kind)) {
                 let name = scene.name().unwrap_or_else(|| {
                     named(
                         names::MSG_NEW_SCENE_NAME,

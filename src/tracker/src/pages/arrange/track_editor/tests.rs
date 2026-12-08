@@ -4,11 +4,12 @@
 //! Tests the track page.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
 use llamatron_names::scenario::LEAD;
-use llamatron_names::{generator_names, keys, label_keys};
+use llamatron_names::{file_format, generator_names, keys, label_keys};
 use llamatron_strings::{errors, synths};
 
 use super::*;
@@ -274,14 +275,10 @@ fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
     press(tracker, &PromptKeys::DONE);
 }
 
-fn bass_arp_offsets(tracker: &Tracker) -> Option<Data> {
+fn bass_arp_offsets(tracker: &Tracker) -> Option<Vec<Option<i64>>> {
     let song = tracker.app.document.song();
     let track = song.track(file_format::Row::BASS)?;
-    let built_ins = track.built_ins()?;
-    built_ins
-        .get(generator_names::ARP)?
-        .get(generator_names::OFFSETS)
-        .cloned()
+    track.built_in(generator_names::ARP)?.offsets()
 }
 
 #[test]
@@ -312,14 +309,12 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
         ],
     );
     assert!(Screen::of(&tracker).shows(&title), "{title}");
-    let unmoved = Data::whole(0);
-    let first = |tracker: &Tracker| {
-        let offsets = bass_arp_offsets(tracker)?;
-        offsets.as_list()?.first().cloned()
-    };
+    let unmoved = 0;
+    let moved_up = 1;
+    let first = |tracker: &Tracker| bass_arp_offsets(tracker)?.first().copied().flatten();
     assert_eq!(first(&tracker), Some(unmoved));
     press(&mut tracker, &OffsetsEditor::MORE);
-    assert_eq!(first(&tracker), Some(Data::whole(1)));
+    assert_eq!(first(&tracker), Some(moved_up));
 }
 
 #[test]

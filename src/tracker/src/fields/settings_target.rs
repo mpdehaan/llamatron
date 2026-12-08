@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
-use llamatron_model::objects::named::ScaleField;
+use llamatron_model::objects::named::{GeneratorSettings, ScaleField};
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::{Song, SongField};
@@ -131,11 +131,16 @@ pub struct ClipRef {
 }
 
 impl TrackRef {
-    /// Stores the track's built-in generators, which are handed over whole until the generators move (OTH-109).
-    pub fn write_built_ins_in(&self, edited: &mut EditedSet<'_>, built_ins: Option<Data>) {
+    /// Stores the settings of the track's built-in generator of a kind, or takes it out with None.
+    pub fn write_built_in_in(
+        &self,
+        edited: &mut EditedSet<'_>,
+        kind: &str,
+        settings: Option<&GeneratorSettings>,
+    ) {
         if let Some(track) = edited.song().and_then(|song| song.track_mut(&self.name)) {
-            // The built-ins come from the track's own, changed by one generator's setting, which the track's check holds.
-            let _ = track.set_built_ins(built_ins);
+            // The settings come from the track's own, changed through one generator's setter, which checked them.
+            let _ = track.set_built_in(kind, settings);
         }
     }
 
@@ -410,15 +415,20 @@ impl SettingsTarget for ClipRef {
 }
 
 impl ClipRef {
-    /// Stores the clip's built-in generators, which are handed over whole until the generators move (OTH-109).
-    pub fn write_built_ins_in(&self, edited: &mut EditedSet<'_>, built_ins: Option<Data>) {
+    /// Stores the settings of the clip's built-in generator of a kind, or takes it out with None.
+    pub fn write_built_in_in(
+        &self,
+        edited: &mut EditedSet<'_>,
+        kind: &str,
+        settings: Option<&GeneratorSettings>,
+    ) {
         let clip = edited
             .song()
             .and_then(|song| song.scene_mut(self.scene))
             .and_then(|scene| scene.clip_slot_mut(&self.track));
         if let Some(clip) = clip {
-            // The built-ins come from the clip's own, changed by one generator's setting, which the clip's check holds.
-            let _ = clip.set_built_ins(built_ins);
+            // The settings come from the clip's own, changed through one generator's setter, which checked them.
+            let _ = clip.set_built_in(kind, settings);
         }
     }
 }
@@ -470,20 +480,25 @@ impl GeneratorHolder {
         }
     }
 
-    /// The built-in generators the holder holds, where it can; None for a scene.
-    pub fn built_ins<'a>(&self, song: &'a Song) -> Option<&'a Data> {
+    /// The settings of the holder's built-in generator of a kind; None where it builds in none, as a scene never does.
+    pub fn built_in(&self, song: &Song, kind: &str) -> Option<GeneratorSettings> {
         match self {
-            GeneratorHolder::Track(track) => track.track_in(song)?.built_ins(),
+            GeneratorHolder::Track(track) => track.track_in(song)?.built_in(kind),
             GeneratorHolder::Scene(_) => None,
-            GeneratorHolder::Clip(clip) => clip.clip_in(song)?.built_ins(),
+            GeneratorHolder::Clip(clip) => clip.clip_in(song)?.built_in(kind),
         }
     }
 
-    pub fn write_built_ins_in(&self, edited: &mut EditedSet<'_>, built_ins: Option<Data>) {
+    pub fn write_built_in_in(
+        &self,
+        edited: &mut EditedSet<'_>,
+        kind: &str,
+        settings: Option<&GeneratorSettings>,
+    ) {
         match self {
-            GeneratorHolder::Track(track) => track.write_built_ins_in(edited, built_ins),
+            GeneratorHolder::Track(track) => track.write_built_in_in(edited, kind, settings),
             GeneratorHolder::Scene(_) => {}
-            GeneratorHolder::Clip(clip) => clip.write_built_ins_in(edited, built_ins),
+            GeneratorHolder::Clip(clip) => clip.write_built_in_in(edited, kind, settings),
         }
     }
 

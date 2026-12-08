@@ -4,6 +4,7 @@
 //! The tabs that the scene, clip and track pages share.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::objects::scene::SceneField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -12,9 +13,7 @@ use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
 };
-use llamatron_names::file_format::{
-    DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
-};
+use llamatron_names::file_format::{DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS};
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, messages, named, shown};
 
@@ -304,9 +303,9 @@ pub fn chain_names(chains: Option<&Data>) -> Vec<String> {
     })
 }
 
-pub fn built_in_on(data: Option<&Data>) -> bool {
-    data.and_then(|settings| settings.get(GENERATOR_ENABLED))
-        .is_some_and(|value| value.is_true())
+/// Whether a holder's built-in generator is there and switched on.
+pub fn is_built_in_on(settings: Option<GeneratorSettings>) -> bool {
+    settings.is_some_and(|settings| settings.is_switched_on())
 }
 
 pub fn built_in_tab(app: &App, generator_ref: &GeneratorRef, kind: &'static str) -> Option<Tab> {

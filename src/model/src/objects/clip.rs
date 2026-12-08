@@ -17,10 +17,11 @@ use llamatron_names::{spec, test_names};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::holder::{in_table, passed_over, Holder};
-use crate::objects::named::{generator_setting_table, GeneratorSettings};
+use crate::objects::named::GeneratorSettings;
 use crate::objects::rename::Rename;
-use crate::objects::song::{built_ins_passed_over, is_switched_on};
+use crate::objects::song::built_ins_passed_over;
 use crate::objects::track::Track;
 use crate::schema::tables::defaults::{self, DEFAULT_MORPH_STYLE};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -189,28 +190,24 @@ impl ClipSlot {
         kinds
             .into_iter()
             .filter_map(|entry| self.built_in_played(track, entry.name))
-            .filter_map(|(kind, data)| {
-                let table = generator_setting_table(kind)?;
-                Some((kind, GeneratorSettings::of_checked(table, data)))
-            })
             .collect()
     }
 
     /// The clip's own built-in generator of a kind where it is switched on, otherwise its track's where that is.
-    fn built_in_played<'s>(
-        &'s self,
-        track: &'s Track,
+    fn built_in_played(
+        &self,
+        track: &Track,
         kind: &'static str,
-    ) -> Option<(&'static str, &'s Data)> {
-        [
-            self.stored_value(ClipSlotSetting::BUILT_IN),
-            track.built_ins(),
-        ]
-        .into_iter()
-        .flatten()
-        .filter_map(|built_ins| built_ins.get(kind))
-        .find(|settings| is_switched_on(settings))
-        .map(|settings| (kind, settings))
+    ) -> Option<(&'static str, GeneratorSettings)> {
+        let own = self
+            .built_in(kind)
+            .filter(GeneratorSettings::is_switched_on);
+        let played = own.or_else(|| {
+            track
+                .built_in(kind)
+                .filter(GeneratorSettings::is_switched_on)
+        })?;
+        Some((kind, played))
     }
 
     /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.
@@ -492,14 +489,20 @@ impl ClipSlot {
             .any(|chain| chain == name)
     }
 
-    /// The clip's built-in generators, by kind, each its settings; None where it has none. The generators are
-    /// objects of their own in a later step of OTH-109; until then they are handed over whole.
-    pub fn built_ins(&self) -> Option<&Data> {
-        self.stored_value(ClipSlotSetting::BUILT_IN)
+    /// The settings of the generator of a kind built into the clip; None where the clip builds in none.
+    pub fn built_in(&self, kind: &str) -> Option<GeneratorSettings> {
+        built_in_of(self.stored_value(ClipSlotSetting::BUILT_IN), kind)
     }
 
-    pub fn set_built_ins(&mut self, built_ins: Option<Data>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::BUILT_IN, built_ins)
+    /// Stores the settings of the generator of a kind built into the clip, or takes it out with None.
+    pub fn set_built_in(
+        &mut self,
+        kind: &str,
+        settings: Option<&GeneratorSettings>,
+    ) -> Result<(), Refusal> {
+        let built_ins = self.stored_value(ClipSlotSetting::BUILT_IN);
+        let changed = with_built_in(built_ins, kind, settings);
+        self.put(ClipSlotSetting::BUILT_IN, changed)
     }
 
     /// The draws the clip starts again when it starts; none where it holds none.
