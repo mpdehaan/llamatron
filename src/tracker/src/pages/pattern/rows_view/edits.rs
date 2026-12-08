@@ -439,15 +439,15 @@ impl<'a> Rows<'a> {
     }
 
     fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
-        let step = self
+        let own = self
             .pattern
-            .stored_value(file_format::SetlistSetting::STEP_SIZE)
-            .or_else(|| {
-                self.setlist
-                    .stored_value(file_format::SetlistSetting::STEP_SIZE)
-            })
-            .and_then(Data::as_str)
-            .and_then(|text| Rational::parse(text).ok())
+            .stored_value(file_format::SetlistSetting::STEP_SIZE);
+        let written = match own {
+            Some(value) => value.as_str().map(str::to_string),
+            None => self.setlist.own_step_size(),
+        };
+        let step = written
+            .and_then(|text| Rational::parse(&text).ok())
             .unwrap_or_else(|| Rational::new(1, DEFAULT_STEP_DIVISOR));
         let now = held
             .and_then(Data::as_str)

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The File/Global page, which edits the set's settings.
 
-use llamatron_names::file_format::SetlistSetting;
+use llamatron_model::objects::setlist::SetField;
 use llamatron_names::{fill, page_names};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
@@ -41,16 +41,16 @@ fn exports_note(document: &Document) -> String {
     )
 }
 
-fn general_column() -> ColumnLayout {
+fn general_column() -> ColumnLayout<SetField> {
     let fields = vec![
-        layout::FieldLayout::new(SetlistSetting::TITLE),
-        layout::FieldLayout::new(SetlistSetting::AUTHOR),
-        layout::FieldLayout::new(SetlistSetting::DESCRIPTION),
-        layout::FieldLayout::new(SetlistSetting::NOTES),
-        layout::FieldLayout::new(SetlistSetting::PROTECTED),
-        layout::FieldLayout::new(SetlistSetting::OCTAVE_LABELS),
-        layout::FieldLayout::new(SetlistSetting::VISUALIZER),
-        layout::FieldLayout::new(SetlistSetting::HIDDEN_VISUALIZERS),
+        layout::FieldLayout::new(SetField::Title),
+        layout::FieldLayout::new(SetField::Author),
+        layout::FieldLayout::new(SetField::Description),
+        layout::FieldLayout::new(SetField::Notes),
+        layout::FieldLayout::new(SetField::Protected),
+        layout::FieldLayout::new(SetField::OctaveLabels),
+        layout::FieldLayout::new(SetField::Visualizer),
+        layout::FieldLayout::new(SetField::HiddenVisualizers),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_GENERAL_HEADING),
@@ -58,12 +58,12 @@ fn general_column() -> ColumnLayout {
     }
 }
 
-fn defaults_column() -> ColumnLayout {
+fn defaults_column() -> ColumnLayout<SetField> {
     let fields = vec![
-        layout::FieldLayout::new(SetlistSetting::DEFAULT_FOLLOW_ACTION),
-        layout::FieldLayout::new(SetlistSetting::DEFAULT_DRUM_OCTAVE),
-        layout::FieldLayout::new(SetlistSetting::DEFAULT_OCTAVE),
-        layout::FieldLayout::new(SetlistSetting::STEP_SIZE),
+        layout::FieldLayout::new(SetField::DefaultFollowAction),
+        layout::FieldLayout::new(SetField::DefaultDrumOctave),
+        layout::FieldLayout::new(SetField::DefaultOctave),
+        layout::FieldLayout::new(SetField::StepSize),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_DEFAULTS_HEADING),

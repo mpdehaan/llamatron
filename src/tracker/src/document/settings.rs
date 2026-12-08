@@ -7,8 +7,7 @@ use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::defaults;
-use llamatron_names::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS, VISUALIZER_NAMES};
+use llamatron_names::file_format::OCTAVE_LABEL_OFFSETS;
 use llamatron_names::pairs::{lookup, put};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::fill::shortest_float;
@@ -38,55 +37,9 @@ pub fn with_inner_setting(
     (!groups.is_empty()).then_some(Data::Map(groups))
 }
 
-pub fn text_of(setlist: &Setlist, name: &str) -> String {
-    setlist
-        .stored_value(name)
-        .and_then(Data::as_str)
-        .unwrap_or("")
-        .to_string()
-}
-
-pub fn whole_of(setlist: &Setlist, name: &str, default: i64) -> i64 {
-    setlist
-        .stored_value(name)
-        .and_then(Data::as_i64)
-        .unwrap_or(default)
-}
-
-pub fn choice_of(setlist: &Setlist, name: &str, default: &str) -> String {
-    setlist
-        .stored_value(name)
-        .and_then(Data::as_str)
-        .unwrap_or(default)
-        .to_string()
-}
-
-pub fn octave_labels(setlist: &Setlist) -> String {
-    choice_of(
-        setlist,
-        SetlistSetting::OCTAVE_LABELS,
-        defaults::DEFAULT_OCTAVE_LABELS,
-    )
-}
-
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
-    let labels = octave_labels(setlist);
+    let labels = setlist.octave_labels();
     octave - lookup(OCTAVE_LABEL_OFFSETS, &labels).copied().unwrap_or(0)
-}
-
-pub fn hidden_visualizers(setlist: &Setlist) -> Vec<String> {
-    let hidden: Vec<String> = setlist
-        .stored_value(SetlistSetting::HIDDEN_VISUALIZERS)
-        .and_then(Data::as_list)
-        .unwrap_or(&[])
-        .iter()
-        .filter_map(|name| name.as_str().map(str::to_string))
-        .collect();
-    VISUALIZER_NAMES
-        .iter()
-        .filter(|name| hidden.iter().any(|each| each == *name))
-        .map(|name| name.to_string())
-        .collect()
 }
 
 pub fn mode_name(name: &str) -> String {
@@ -119,10 +72,5 @@ pub fn sorted_names(names: &[String]) -> Vec<String> {
 }
 
 pub fn drums_from(setlist: &Setlist) -> i64 {
-    let octave = whole_of(
-        setlist,
-        SetlistSetting::DEFAULT_DRUM_OCTAVE,
-        defaults::DEFAULT_DRUM_OCTAVE,
-    );
-    octave * HALF_STEPS_PER_OCTAVE
+    setlist.default_drum_octave() * HALF_STEPS_PER_OCTAVE
 }

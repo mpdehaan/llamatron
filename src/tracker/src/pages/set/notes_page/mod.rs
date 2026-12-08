@@ -3,9 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that shows and edits the set's Notes. Edits stay in a draft until Save.
 
-use llamatron_model::file::data::Data;
 use llamatron_names::characters;
-use llamatron_names::file_format::SetlistSetting;
 use llamatron_strings::{labels, messages};
 
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
@@ -37,12 +35,7 @@ pub struct NotesPage {
 }
 
 fn stored_text(app: &App) -> String {
-    app.document
-        .setlist()
-        .stored_value(SetlistSetting::NOTES)
-        .and_then(Data::as_str)
-        .unwrap_or("")
-        .to_string()
+    app.document.setlist().notes().unwrap_or_default()
 }
 
 fn ask_clear(app: &mut App) {
@@ -53,8 +46,10 @@ fn ask_clear(app: &mut App) {
         TitleKind::Delete,
     )
     .then(Box::new(|app: &mut App, _: &Answer| {
-        app.document
-            .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None));
+        app.document.change_set(|setlist| {
+            // Taking the Notes out is always allowed.
+            let _ = setlist.set_notes(None);
+        });
     }));
     app.show_dialog(Box::new(dialog));
 }
@@ -75,12 +70,7 @@ fn stored_lines(app: &App) -> Vec<String> {
 }
 
 fn is_protected(app: &App) -> bool {
-    matches!(
-        app.document
-            .setlist()
-            .stored_value(SetlistSetting::PROTECTED),
-        Some(Data::Bool(true))
-    )
+    app.document.setlist().is_protected()
 }
 
 fn chars(line: &str) -> usize {
@@ -132,7 +122,8 @@ impl NotesPage {
         }
         let text = format!("{}\n", lines.join("\n"));
         app.document.change_set(|setlist| {
-            setlist.set_written(SetlistSetting::NOTES, Some(Data::Text(text)));
+            // The Notes take any text.
+            let _ = setlist.set_notes(Some(text));
         });
     }
 

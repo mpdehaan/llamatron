@@ -3,13 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the File/Global page.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::VISUALIZER_NAMES;
 use llamatron_names::test_names;
 
 use super::*;
-use crate::document::settings::{hidden_visualizers, mode_name};
+use crate::document::settings::mode_name;
 use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{
@@ -36,8 +35,7 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
         press(&mut tracker, &FieldKeys::MORE);
     }
     let setlist = tracker.app.document.setlist();
-    let written = setlist.stored_value(SetlistSetting::DEFAULT_OCTAVE);
-    assert_eq!(written.and_then(Data::as_i64), Some(MAX_OCTAVE));
+    assert_eq!(setlist.own_default_octave(), Some(MAX_OCTAVE));
 }
 
 #[test]
@@ -57,16 +55,14 @@ fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
         press(tracker, &PickKeys::DONE);
     };
     flip_the_mode(&mut tracker);
-    let hidden = hidden_visualizers(tracker.app.document.setlist());
-    assert_eq!(hidden, vec![hidden_mode.to_string()]);
+    let hidden = tracker.app.document.setlist().hidden_visualizers();
+    assert_eq!(hidden, Some(vec![hidden_mode.to_string()]));
     assert!(Screen::of(&tracker)
         .value_at_cursor(label)
         .is_some_and(|shown| shown.starts_with(&shown_mode)));
     flip_the_mode(&mut tracker);
     let setlist = tracker.app.document.setlist();
-    assert!(setlist
-        .stored_value(SetlistSetting::HIDDEN_VISUALIZERS)
-        .is_none());
+    assert!(setlist.hidden_visualizers().is_none());
 }
 
 #[test]
@@ -74,7 +70,9 @@ fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
     let path = set_path("pages/clip_of_two_patterns.yml");
     let mut document = Document::open(&path).expect("the scenario's set opens");
     document.change_set(|setlist| {
-        setlist.set_written(SetlistSetting::TITLE, Some(Data::text(test_names::CHANGED)));
+        setlist
+            .set_title(Some(test_names::CHANGED.to_string()))
+            .expect("a title");
     });
     let mut tracker = Tracker::new(document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));

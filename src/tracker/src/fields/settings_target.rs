@@ -6,13 +6,11 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::scene::{Scene, SceneField};
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::{Song, SongField};
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::settings::{
-    Described, Setting, INSTRUMENT, NAMED_SCALE, SETLIST,
-};
+use llamatron_model::schema::tables::settings::{Described, Setting, INSTRUMENT, NAMED_SCALE};
 use llamatron_names::file_format::Section;
 
 use crate::document::history::Renames;
@@ -177,22 +175,25 @@ impl ClipRef {
 }
 
 impl SettingsTarget for TheSet {
-    type Key = &'static str;
+    type Key = SetField;
 
-    fn described(&self, setting: &'static str) -> Option<&'static Described> {
-        described_in(SETLIST, setting)
+    fn described(&self, setting: SetField) -> Option<&'static Described> {
+        Some(setting.described())
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<TheSet>] {
         setting_specs::set::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: &'static str) -> Option<Data> {
-        document.setlist().stored_value(setting).cloned()
+    fn stored_value(&self, document: &Document, setting: SetField) -> Option<Data> {
+        data_of(setting.value().own(document.setlist()))
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &'static str, value: Option<Data>) {
-        edited.setlist.set_written(setting, value);
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: SetField, value: Option<Data>) {
+        // A page's controls offer only values the setting holds, so the set's check passes them.
+        let _ = setting
+            .value()
+            .store(edited.setlist, &plain_of(value.as_ref()));
     }
 
     fn exists(&self, _document: &Document) -> bool {

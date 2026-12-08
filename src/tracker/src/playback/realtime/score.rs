@@ -15,12 +15,10 @@ use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::defaults::DEFAULT_FOLLOW_ACTION;
-use llamatron_names::file_format::{FollowAction, SetlistSetting};
+use llamatron_names::file_format::FollowAction;
 #[cfg(test)]
 use llamatron_names::spec;
 
@@ -98,11 +96,7 @@ impl Score {
             bar: song.time_signature().bar_length().to_float(),
             routes: routes.to_vec(),
             draw_lights: Vec::new(),
-            default_action: setlist
-                .stored_value(SetlistSetting::DEFAULT_FOLLOW_ACTION)
-                .and_then(Data::as_str)
-                .unwrap_or(DEFAULT_FOLLOW_ACTION)
-                .to_string(),
+            default_action: setlist.default_follow_action(),
         };
         let mut song_start = 0.0;
         for (index, scene) in song.scenes().iter().enumerate() {
