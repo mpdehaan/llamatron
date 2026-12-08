@@ -24,13 +24,15 @@ use crate::fields::name_list;
 use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
 };
+use crate::fields::plain_data::data_of;
 use crate::fields::question::Question;
+use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::page_core::app::App;
 use crate::screen::text::cell_width;
-use crate::widgets::controls::from_above::FromAbove;
+use crate::widgets::controls::from_above::{Above, FromAbove};
 
 pub(crate) struct TargetContext<'a, T> {
     pub(crate) app: &'a App,
@@ -87,6 +89,8 @@ struct BoundSetting<'a, T: SettingsTarget> {
     writer: SettingWriter<T>,
     schema: Option<&'static Described>,
     current: Option<Data>,
+    /// What the object's own row says of the setting, where it describes it.
+    facts: Option<RowFacts>,
 }
 
 fn schema_default(schema: Option<&Described>) -> Option<Plain> {
@@ -119,23 +123,72 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn of(field: &FieldLayout<T::Key>, context: &'a TargetContext<'a, T>) -> BoundSetting<'a, T> {
         let spec = context.target.setting_spec(field.setting);
         let schema = context.target.described(field.setting);
-        let default = spec.omitted_default.or(schema_default(schema));
+        let document = &context.app.document;
+        let facts = context.target.row_facts(document, field.setting);
+        let row_default = facts.as_ref().and_then(|facts| facts.default.clone());
+        let spec_default = spec.omitted_default.or(schema_default(schema));
+        let default =
+            row_default.map_or_else(|| spec_default.map(|plain| plain_data(&plain)), data_of);
         let writer = SettingWriter {
             target: context.target.clone(),
             spec,
-            omitted_default: default.map(|plain| plain_data(&plain)),
+            omitted_default: default,
         };
-        let document = &context.app.document;
         BoundSetting {
             context,
             writer,
             schema,
             current: context.target.stored_value(document, field.setting),
+            facts,
         }
     }
 
     fn spec(&self) -> SettingSpec<T> {
         self.writer.spec
+    }
+
+    /// The setting's label: its row's, else its spec's.
+    fn label(&self) -> &'static str {
+        let spec_label = self.writer.spec.label;
+        self.facts.as_ref().map_or(spec_label, |facts| facts.label)
+    }
+
+    /// The title of the setting's picker or prompt: its spec's, else its label.
+    fn title(&self) -> &'static str {
+        self.writer.spec.title.unwrap_or_else(|| self.label())
+    }
+
+    /// The name a value of the setting shows by: its row's choice's, else as its spec names it.
+    fn shown_name(&self, value: &str) -> String {
+        let named = self
+            .facts
+            .as_ref()
+            .and_then(|facts| facts.shown_name(value));
+        named.unwrap_or_else(|| self.spec().choice_labels.label(value))
+    }
+
+    /// Where the setting's value comes from when the object leaves it out, and the value there, as text.
+    fn above_value(&self) -> Option<(Above, String)> {
+        if let Some((above, value)) = self.facts.as_ref().and_then(|facts| facts.above.clone()) {
+            return Some((above, plain_text(&value)));
+        }
+        let inherited = self.spec().inherited?;
+        Some((
+            inherited.source,
+            (inherited.value)(self.context.app, self.context.target),
+        ))
+    }
+
+    /// The names the setting is chosen from where its row lists them and its schema does not, else where its spec
+    /// finds them; None for a setting chosen otherwise.
+    fn listed_names(&self) -> Option<Vec<String>> {
+        let is_schema_choice = matches!(self.schema, Some(Described::Choice { .. }));
+        let from_row = self.facts.as_ref().and_then(RowFacts::choice_values);
+        if let Some(names) = from_row.filter(|_| !is_schema_choice) {
+            return Some(names);
+        }
+        let find_names = self.spec().choices?;
+        Some(find_names(self.context.app, self.context.target))
     }
 
     fn current_text(&self) -> Option<String> {
@@ -144,8 +197,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn inherited_value(&self) -> Option<String> {
-        let inherited = self.spec().inherited?;
-        Some((inherited.value)(self.context.app, self.context.target))
+        self.above_value().map(|(_, value)| value)
     }
 
     fn unset_text(&self) -> String {
@@ -156,11 +208,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         if let Some(text) = text {
             return text;
         }
-        if let Some(inherited) = spec.inherited {
-            let value = (inherited.value)(self.context.app, self.context.target);
+        if let Some((above, value)) = self.above_value() {
             let from_above = FromAbove {
-                value: &spec.choice_labels.label(&value),
-                above: inherited.source,
+                value: &self.shown_name(&value),
+                above,
             };
             return from_above.shown();
         }
@@ -183,7 +234,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn toggle_field(&self) -> field::Field {
         let on_by_default = self.writer.omitted_default == Some(Data::Bool(true));
         let on = self.current.as_ref().map_or(on_by_default, Data::is_truthy);
-        let mut field = field::Field::toggle(self.spec().label, on);
+        let mut field = field::Field::toggle(self.label(), on);
         let toggled = self.writer.unless_default(Data::Bool(!on));
         field.handlers.press = Some(self.writer.on_event(toggled));
         field
@@ -193,7 +244,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let default = self.writer.omitted_default.as_ref().and_then(Data::as_i64);
         let own = self.current.as_ref().and_then(Data::as_i64);
         let mut field = field::Field::number(NumberField {
-            label: self.spec().label,
+            label: self.label(),
             number: own.or(default),
             lowest,
             highest,
@@ -209,8 +260,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let spec = self.spec();
         let own = self.current_text().filter(|text| !text.is_empty());
         let shown = match &own {
-            Some(own) => spec.choice_labels.label(own),
-            None if spec.inherited.is_some() => self.unset_text(),
+            Some(own) => self.shown_name(own),
+            None if self.above_value().is_some() => self.unset_text(),
             None => self.unset_choice_label(),
         };
         let current = own
@@ -218,7 +269,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             .unwrap_or_else(|| self.fallback_text());
         let mut names = Vec::new();
         for choice in &choices {
-            names.push(spec.choice_labels.label(choice));
+            names.push(self.shown_name(choice));
         }
         let mut choices = choices;
         if let Some(none) = spec.none_label {
@@ -226,7 +277,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             names.insert(0, none.to_string());
         }
         let mut field = field::Field::choice(ChoiceField {
-            label: spec.label,
+            label: self.label(),
             choices,
             names: Some(names),
             current: &current,
@@ -241,7 +292,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let spec = self.spec();
         match spec.none_label {
             Some(none) => none.to_string(),
-            None => spec.choice_labels.label(&self.fallback_text()),
+            None => self.shown_name(&self.fallback_text()),
         }
     }
 
@@ -255,7 +306,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn text_field(&self) -> field::Field {
         let current = self.current_text().unwrap_or_default();
-        let mut field = field::Field::text(self.spec().label, &current, "");
+        let mut field = field::Field::text(self.label(), &current, "");
         field.handlers.change = Some(self.writer.on_change());
         field
     }
@@ -268,11 +319,11 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn picker_field(&self, choices: &[String], reset: ResetOption) -> field::Field {
         let spec = self.spec();
         let shown = match self.current_text() {
-            Some(own) => spec.choice_labels.label(&own),
+            Some(own) => self.shown_name(&own),
             None => self.unset_text(),
         };
         let question = self.choices_question(choices, reset);
-        let mut field = field::Field::stepped_picker(spec.label, &shown);
+        let mut field = field::Field::stepped_picker(self.label(), &shown);
         if let Some(mut steps) = Steps::from_question(question.clone()) {
             steps.ends = spec.at_ends;
             field.handlers.step = Some(Rc::new(move |_, offset| steps.stepped(offset)));
@@ -286,7 +337,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn choices_question(&self, choices: &[String], reset: ResetOption) -> Question {
         let spec = self.spec();
         let mut options = vec![reset.option.to_string()];
-        options.extend(choices.iter().map(|each| spec.choice_labels.label(each)));
+        options.extend(choices.iter().map(|each| self.shown_name(each)));
         if let Some(descriptions) = spec.descriptions {
             let mut text = vec![reset.description.to_string()];
             text.extend(choices.iter().map(|each| named_in(descriptions, each)));
@@ -296,21 +347,21 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let mut values = vec![FROM_ABOVE.to_string()];
         values.extend(choices.iter().cloned());
         let current = self.current_text().unwrap_or_default();
-        Question::choice_starting_at(spec.title(), options, values, &current)
+        Question::choice_starting_at(self.title(), options, values, &current)
     }
 
-    fn named_field(&self, find_names: fn(&App, &T) -> Vec<String>) -> field::Field {
+    fn named_field(&self, names: &[String]) -> field::Field {
         let spec = self.spec();
         let own = self.current_text();
         let shown = own.clone().unwrap_or_else(|| self.unset_text());
-        let mut field = field::Field::picker(spec.label, &shown);
-        let names = sorted_names(&find_names(self.context.app, self.context.target));
+        let mut field = field::Field::picker(self.label(), &shown);
+        let names = sorted_names(names);
         match spec.no_choices_explanation {
             Some(explanation) if names.is_empty() => {
                 field.handlers.open = Some(Rc::new(move |app| explanation.show(app)));
             }
             _ => {
-                let title = spec.title();
+                let title = self.title();
                 let question = match spec.reset {
                     Some(reset) => {
                         name_or_above_question(title, reset.option, names, own.as_deref())
@@ -353,8 +404,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         if let Some(made) = spec.build_with {
             return self.with_default_store_handlers(made(self.context.app, self.context.target));
         }
-        if let Some(find_names) = spec.choices {
-            return self.named_field(find_names);
+        if let Some(names) = self.listed_names() {
+            return self.named_field(&names);
         }
         match self.schema {
             Some(Described::Flag { .. }) => self.toggle_field(),
@@ -372,7 +423,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             Some(Described::Checked {
                 check: Check::Name, ..
             }) => self.name_field(),
-            _ => field::Field::fixed(spec.label, &self.unset_text()),
+            _ => field::Field::fixed(self.label(), &self.unset_text()),
         }
     }
 }
@@ -435,7 +486,7 @@ impl<T: SettingsTarget> NamePrompt<T> {
         let prompt_initial = spec.prompt_initial;
         let taken = spec.taken_names;
         NamePrompt {
-            prompt: spec.title(),
+            prompt: bound.title(),
             name: prompt_initial.map_or_else(
                 || bound.name_text(),
                 |name| name(context.app, context.target),
@@ -547,4 +598,13 @@ pub(crate) fn build_nodes<T: SettingsTarget>(
         nodes.push(node(build_button(button, context)));
     }
     nodes
+}
+
+/// A plain value as a field shows it: a word as it is, a number in digits.
+fn plain_text(value: &llamatron_description::plain::Plain) -> String {
+    match value {
+        llamatron_description::plain::Plain::Text(text) => text.clone(),
+        llamatron_description::plain::Plain::Whole(whole) => whole.to_string(),
+        _ => String::new(),
+    }
 }

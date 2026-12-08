@@ -16,6 +16,7 @@ pub mod name_list;
 pub mod pickers;
 pub(crate) mod plain_data;
 pub mod question;
+pub mod row_facts;
 pub mod setting_spec;
 pub mod setting_specs;
 pub mod settings_target;

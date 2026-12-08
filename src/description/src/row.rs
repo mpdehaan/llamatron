@@ -4,6 +4,7 @@
 //! One setting of an object as a page shows it: the data first (its label, its value through the object's getter and
 //! setter, the values it allows), then the control as a hint, then when it shows.
 
+use crate::above::Above;
 use crate::allowed::Allowed;
 use crate::control::Control;
 use crate::shown::Shown;
@@ -16,4 +17,6 @@ pub struct Row<O, C> {
     pub allowed: Allowed<O, C>,
     pub control: Control,
     pub shown: Shown<O>,
+    /// Where the value comes from when the object leaves the setting out; None where it then plays its default.
+    pub above: Option<Above<O, C>>,
 }

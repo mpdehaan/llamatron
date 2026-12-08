@@ -6,6 +6,7 @@
 //! gap between groups. A row is its label, its value (the object's own getter and setter), the values it allows, the
 //! control that suits it, and when it shows. Nothing here is a terminal's: no widths, characters, colors or keys.
 
+pub mod above;
 pub mod allowed;
 pub mod band;
 pub mod column;

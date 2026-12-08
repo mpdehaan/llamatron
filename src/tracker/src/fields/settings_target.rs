@@ -4,6 +4,7 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::clip::rows::ClipSurroundings;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
@@ -19,6 +20,7 @@ use llamatron_names::file_format::Section;
 use crate::document::history::Renames;
 use crate::document::Document;
 use crate::fields::plain_data::{data_of, plain_of};
+use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
 use crate::page_core::app::App;
@@ -48,6 +50,12 @@ pub trait SettingsTarget: Clone + 'static {
     fn exists(&self, document: &Document) -> bool;
 
     fn described(&self, setting: Self::Key) -> Option<&'static Described>;
+
+    /// What the object's own row says of a setting where the object stands; None for an object that does not yet
+    /// describe the setting, whose page keeps its facts in the setting's spec.
+    fn row_facts(&self, _document: &Document, _setting: Self::Key) -> Option<RowFacts> {
+        None
+    }
 
     /// The key of the target's loudness level, or of one part of its loudness ramp in or out (by the file format's way
     /// and part); None for a target with no loudness.
@@ -399,6 +407,19 @@ impl SettingsTarget for ClipRef {
 
     fn shape_key(&self, shape: &str, part: &str) -> Option<ClipField> {
         ClipField::shape(shape, part)
+    }
+
+    fn row_facts(&self, document: &Document, setting: ClipField) -> Option<RowFacts> {
+        let row = setting.row()?;
+        let song = document.song();
+        let clip = self.clip_in(song)?;
+        let around = ClipSurroundings {
+            set: document.setlist(),
+            song,
+            scene: self.scene,
+            track: &self.track,
+        };
+        Some(RowFacts::of(&row, clip, &around))
     }
 }
 
