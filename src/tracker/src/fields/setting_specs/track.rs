@@ -41,10 +41,7 @@ pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     },
     SettingSpec::hints(TrackField::LowestOctave),
     SettingSpec::hints(TrackField::HighestOctave),
-    SettingSpec {
-        build_with: Some(default_velocity_field),
-        ..SettingSpec::hints(TrackField::DefaultVelocity)
-    },
+    SettingSpec::hints(TrackField::DefaultVelocity),
     SettingSpec {
         build_with: Some(accent_field),
         ..SettingSpec::hints(TrackField::Accent)
@@ -161,38 +158,6 @@ fn transpose_field(app: &App, track: &TrackRef) -> Field {
         ..NumberField::default()
     };
     Field::number(made).with_clear(&none.to_string())
-}
-
-fn default_velocity_field(app: &App, track: &TrackRef) -> Field {
-    let song = app.document.song();
-    let (Some(held), Some(facts)) = (
-        track.track_in(song),
-        facts_of(app, track, TrackField::DefaultVelocity),
-    ) else {
-        return Field::fixed("", "");
-    };
-    let velocity = song.default_velocity_of(held);
-    let velocity_shown = if held.default_velocity().is_some() {
-        None
-    } else {
-        let instrument_velocity = velocity.to_string();
-        let from_instrument = FromAbove {
-            value: &instrument_velocity,
-            above: Above::Instrument,
-        };
-        Some(from_instrument.shown())
-    };
-    let clear_text = legends::MSG_FROM_INSTRUMENT_WHAT.to_string();
-    let made = NumberField {
-        label: facts.label,
-        number: Some(velocity),
-        lowest: facts.range.map(|(lowest, _)| lowest),
-        highest: facts.range.map(|(_, highest)| highest),
-        start: velocity,
-        shown: velocity_shown,
-        ..NumberField::default()
-    };
-    Field::number(made).with_clear(&clear_text)
 }
 
 fn accent_text(accent: i64) -> String {

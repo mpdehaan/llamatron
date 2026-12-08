@@ -4,7 +4,7 @@
 //! Shows a value that a field takes from somewhere else, such as A Minor (from scene).
 
 use llamatron_names::fill;
-use llamatron_strings::{marks, named};
+use llamatron_strings::{legends, marks, named};
 
 use crate::screen::text::Text;
 use crate::widgets::controls::label::Label;
@@ -37,6 +37,21 @@ impl Above {
             Above::Song => marks::MSG_FROM_SONG_VALUE_SHOWN,
             Above::Set => marks::MSG_FROM_SET_SHOWN,
             Above::Subgenre => marks::MSG_FROM_SUBGENRE_SHOWN,
+        }
+    }
+
+    /// What Bksp brings back, as its legend says: the value from this level.
+    pub fn legend(self) -> &'static str {
+        match self {
+            Above::Arc => legends::MSG_FROM_ARC_WHAT,
+            Above::Energy => legends::MSG_FROM_ENERGY_WHAT,
+            Above::Type => legends::MSG_FROM_TYPE_WHAT,
+            Above::Pattern => legends::MSG_FROM_PATTERN_WHAT,
+            Above::Instrument => legends::MSG_FROM_INSTRUMENT_WHAT,
+            Above::Scene => legends::MSG_FROM_SCENE_WHAT,
+            Above::Song => legends::MSG_FROM_SONG_WHAT,
+            Above::Set => legends::MSG_FROM_SET_WHAT,
+            Above::Subgenre => legends::MSG_FROM_SUBGENRE_WHAT,
         }
     }
 }

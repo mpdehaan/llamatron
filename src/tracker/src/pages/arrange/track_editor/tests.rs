@@ -22,7 +22,7 @@ use crate::fields::setting_specs::track::fluidsynth_full;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{
     FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,
-    PromptDialog as PromptKeys,
+    PromptDialog as PromptKeys, ValueField as ValueKeys,
 };
 use crate::main::tracker::Tracker;
 use crate::pages::arrange::track_sides::track_page;
@@ -32,6 +32,7 @@ use crate::testing::screen_reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
 use crate::testing::sets::read_set;
+use crate::widgets::controls::from_above::{Above, FromAbove};
 
 const USING_TRACK: &str = "echo track";
 const OWN_SYNTH_TRACK: &str = "other track";
@@ -401,6 +402,36 @@ fn the_track_editor_renames_its_track() {
 }
 
 /// A track's setting as the track page's library reads it, blank where it holds none.
+#[test]
+fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
+    let mut tracker = on_the_bass_track();
+    let label = labels::MSG_DEFAULT_VELOCITY_LABEL;
+    go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
+    go_right_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL);
+    go_down_to(&mut tracker, label);
+    let bass = file_format::Row::BASS;
+    let song = tracker.app.document.song();
+    let instruments = song
+        .track(bass)
+        .map(|track| song.default_velocity_of(track))
+        .unwrap_or_default();
+    let from_instrument = FromAbove {
+        value: &instruments.to_string(),
+        above: Above::Instrument,
+    }
+    .shown();
+    let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
+    assert_eq!(shown(&tracker), Some(from_instrument.clone()));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, Above::Instrument.legend()));
+    press(&mut tracker, &ValueKeys::LESS);
+    let own = |tracker: &Tracker| track_written(&tracker.app, bass, TrackField::DefaultVelocity);
+    assert_eq!(own(&tracker), Some(Data::whole(instruments - 1)));
+    assert_eq!(shown(&tracker), Some((instruments - 1).to_string()));
+    press(&mut tracker, &ValueKeys::CLEAR);
+    assert_eq!(own(&tracker), None);
+    assert_eq!(shown(&tracker), Some(from_instrument));
+}
+
 fn track_written(app: &App, track: &str, setting: TrackField) -> Option<Data> {
     TrackRef::named(track).stored_value(&app.document, setting)
 }
