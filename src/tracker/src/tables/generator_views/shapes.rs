@@ -5,6 +5,7 @@
 
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_names::file_format;
+use llamatron_strings::generator_texts::shapes;
 
 use crate::tables::generator_views::{
     ColumnView, GeneratorView, NumberView, PageLayout, RestartView, SettingView, ShapeView,
@@ -23,7 +24,7 @@ pub static SHAPES: GeneratorView = GeneratorView {
             }),
             SettingView::Number(NumberView {
                 setting: GeneratorField::SwellAccent,
-                label: "Swell accent",
+                label: shapes::MSG_SWELL_ACCENT_LABEL,
                 default: None,
                 shown: None,
                 zero_shown: None,

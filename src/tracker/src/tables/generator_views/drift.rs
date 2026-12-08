@@ -6,6 +6,7 @@
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::file_format;
+use llamatron_strings::generator_texts::drift;
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, DriftValuesView, GeneratorView, NumberView, PageLayout, RestartView,
@@ -19,19 +20,19 @@ pub static DRIFT: GeneratorView = GeneratorView {
         settings: &[
             SettingView::Time(TimeView {
                 setting: GeneratorField::DriftEvery,
-                label: "Every",
-                first: Some("1 bar"),
+                label: drift::MSG_EVERY_LABEL,
+                first: Some(drift::MSG_N_1_BAR_CHOICE),
             }),
             SettingView::Number(NumberView {
                 setting: GeneratorField::StepsToB,
-                label: "Steps to B",
+                label: drift::MSG_STEPS_TO_B_LABEL,
                 default: Some(Plain::Whole(16)),
                 shown: None,
                 zero_shown: None,
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::DriftPath,
-                label: "Direction",
+                label: drift::MSG_DIRECTION_LABEL,
                 choices: &[
                     Plain::Text(file_format::Direction::FORWARD),
                     Plain::Text(file_format::ClipSlotSetting::LOOP),

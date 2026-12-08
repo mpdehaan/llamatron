@@ -6,6 +6,7 @@
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, generator_names};
+use llamatron_strings::generator_texts::musician;
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GaugeView, GeneratorView, InheritedChoiceView, PageLayout,
@@ -16,11 +17,11 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
     page_layout: PageLayout::Rows,
     columns: &[
         ColumnView {
-            heading: Some("Player"),
+            heading: Some(musician::MSG_PLAYER_HEADING),
             settings: &[
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Player,
-                    label: "Instrument",
+                    label: musician::MSG_INSTRUMENT_LABEL,
                     choices: &[
                         Plain::Text("rhythm guitarist"),
                         Plain::Text(generator_names::BASSIST),
@@ -44,17 +45,17 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 SettingView::When(WhenView {
                     view: &SettingView::Track(TrackView {
                         setting: GeneratorField::ChordsFrom,
-                        label: "Chords from",
+                        label: musician::MSG_CHORDS_FROM_LABEL,
                     }),
                     when: generator_names::PLAYS_PITCHES,
                 }),
                 SettingView::Track(TrackView {
                     setting: GeneratorField::TuneFrom,
-                    label: "Tune from",
+                    label: musician::MSG_TUNE_FROM_LABEL,
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Activity,
-                    label: "Activity",
+                    label: musician::MSG_ACTIVITY_LABEL,
                     choices: &[
                         Plain::Text(generator_names::SPARSE),
                         Plain::Text(generator_names::LIGHT),
@@ -70,18 +71,18 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
             under: false,
         },
         ColumnView {
-            heading: Some("Touch"),
+            heading: Some(musician::MSG_TOUCH_HEADING),
             settings: &[
                 SettingView::Gauge(GaugeView {
                     setting: GeneratorField::Loudness,
-                    label: "Loudness",
+                    label: musician::MSG_LOUDNESS_LABEL,
                     lowest: -3,
                     highest: 3,
                     default: 0,
                 }),
                 SettingView::Gauge(GaugeView {
                     setting: GeneratorField::Looseness,
-                    label: "Looseness",
+                    label: musician::MSG_LOOSENESS_LABEL,
                     lowest: 0,
                     highest: 3,
                     default: 0,
@@ -89,22 +90,22 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 SettingView::When(WhenView {
                     view: &SettingView::InheritedChoice(InheritedChoiceView {
                         setting: GeneratorField::GivesWay,
-                        label: "Gives way",
+                        label: musician::MSG_GIVES_WAY_LABEL,
                         choices: &[
                             Plain::Text(file_format::MatrixSource::NONE),
                             Plain::Text(generator_names::SOME),
                             Plain::Text(generator_names::OFTEN),
                             Plain::Text("plays in the gaps"),
                         ],
-                        inherited_choice: "(instrument)",
-                        inherited_shown: "{value} (from instrument)",
-                        inherited_what: "from instrument",
+                        inherited_choice: musician::MSG_INSTRUMENT_CHOICE,
+                        inherited_shown: musician::MSG_VALUE_FROM_INSTRUMENT_SHOWN,
+                        inherited_what: musician::MSG_FROM_INSTRUMENT_WHAT,
                     }),
                     when: generator_names::NAMES_A_TUNE,
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::MusicianAccents,
-                    label: "Accents",
+                    label: musician::MSG_ACCENTS_LABEL,
                     choices: &[
                         Plain::Text(file_format::MatrixSource::NONE),
                         Plain::Text(generator_names::DOWNBEAT),
@@ -116,20 +117,20 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 }),
                 SettingView::InheritedChoice(InheritedChoiceView {
                     setting: GeneratorField::MusicianNotes,
-                    label: "Notes",
+                    label: musician::MSG_NOTES_LABEL,
                     choices: &[
                         Plain::Text("as written"),
                         Plain::Text(file_format::ReadyBar::HELD),
                         Plain::Text(file_format::Noise::SHORT),
                     ],
-                    inherited_choice: "(instrument)",
-                    inherited_shown: "{value} (from instrument)",
-                    inherited_what: "from instrument",
+                    inherited_choice: musician::MSG_INSTRUMENT_CHOICE,
+                    inherited_shown: musician::MSG_VALUE_FROM_INSTRUMENT_SHOWN,
+                    inherited_what: musician::MSG_FROM_INSTRUMENT_WHAT,
                 }),
                 SettingView::When(WhenView {
                     view: &SettingView::Choice(ChoiceView {
                         setting: GeneratorField::Range,
-                        label: "Range",
+                        label: musician::MSG_RANGE_LABEL,
                         choices: &[
                             Plain::Text(file_format::FilterMode::LOW),
                             Plain::Text("as written"),
@@ -147,9 +148,9 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
         ColumnView {
             heading: None,
             settings: &[SettingView::Sections(SectionsView {
-                caption: "Sections",
-                plays_label: "Plays",
-                played_label: "Played",
+                caption: musician::MSG_SECTIONS_CAPTION,
+                plays_label: musician::MSG_PLAYS_LABEL,
+                played_label: musician::MSG_PLAYED_LABEL,
                 played_choices: &[
                     Plain::Text(generator_names::WHOLE),
                     Plain::Text(generator_names::SOFTER),
