@@ -8,8 +8,7 @@ use llamatron_model::objects::named::ScaleField;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::Section;
-use llamatron_names::fill;
-use llamatron_strings::{labels, messages, named};
+use llamatron_strings::messages;
 
 use crate::document::history::Renames;
 use crate::document::uses::{
@@ -20,12 +19,11 @@ use crate::fields::settings_target::ScaleRef;
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::music::scales::scale_notes;
-use crate::page_core::app::App;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
+use crate::prelude::*;
 use crate::screen::drawing::{Style, INDENT};
-use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;

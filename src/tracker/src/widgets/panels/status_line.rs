@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the status line.
 
+use crate::prelude::*;
 use crate::screen::drawing::{fit, SPACE};
-use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};

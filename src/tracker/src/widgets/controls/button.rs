@@ -3,14 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a row of buttons, side by side or one per line.
 
-use llamatron_names::fill;
-use llamatron_strings::{marks, named};
-
 use crate::keybindings::ButtonRow as RowKeys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, padded, SPACE};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;

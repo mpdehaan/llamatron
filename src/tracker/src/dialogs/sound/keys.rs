@@ -8,9 +8,9 @@ use crate::dialogs::Answer;
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Keyed, Named};
+use crate::prelude::*;
 use crate::screen::drawing::SPACE;
 use crate::widgets::panels::picker::complete_search;
 

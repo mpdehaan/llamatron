@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of drawing a tab box.
 
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{marks, named};
+use llamatron_names::file_format;
 
 use super::*;
 use crate::fields::field::Field;
@@ -293,12 +292,9 @@ fn a_rule_under_an_open_tab_ends_short_of_the_tabs_opening() {
     let (nodes, settings) = (4, 2);
     let mut tab_box = tree_box(nodes, settings);
     let tree_tab = tab_box.tabs.remove(0);
-    let before = [
-        llamatron_strings::labels::MSG_WIZARD_GENRE_TAB,
-        llamatron_strings::labels::MSG_WIZARD_FORM_TAB,
-        llamatron_strings::labels::MSG_WIZARD_BAND_TAB,
-    ]
-    .map(|label| Tab::new(label, Vec::new()));
+    let before =
+        [labels::MSG_WIZARD_GENRE_TAB, labels::MSG_WIZARD_FORM_TAB, labels::MSG_WIZARD_BAND_TAB]
+            .map(|label| Tab::new(label, Vec::new()));
     let wide = Tab { label: "A tab wide enough to stand over the rule".to_string(), ..tree_tab };
     tab_box.tabs = before.into_iter().chain([wide]).collect();
     let options = DrawOptions { cell: 0, open: &|_| false };

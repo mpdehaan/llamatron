@@ -6,8 +6,9 @@
 use crate::keybindings::GridPicker as GridKeys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, Step};
+use crate::prelude::*;
 use crate::screen::drawing::{fit, Style, SPACE};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::{PressOutcome, Widget};

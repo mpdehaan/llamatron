@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a value as a horizontal bar followed by its text.
 
-use llamatron_names::fill;
-use llamatron_strings::{named, synths};
+use llamatron_strings::synths;
 
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

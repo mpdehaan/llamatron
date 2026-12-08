@@ -9,9 +9,8 @@ use crate::fields::layout::PageLayout;
 use crate::fields::name_list::MoveModeState;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keys::stepping::Step;
-use crate::page_core::app::App;
 use crate::page_core::page::Identity;
-use crate::screen::text::Text;
+use crate::prelude::*;
 
 pub trait SettingsPage: Identity + Sized + 'static {
     type Target: SettingsTarget;

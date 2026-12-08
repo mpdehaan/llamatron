@@ -11,7 +11,7 @@ use crate::fields::field::{Edit, Enter, Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::TreeView as TreeKeys;
 use crate::keys::shown::KeyItem;
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::tree_node::{Branch, Carried, Focus, NodeFigures, TreeNode};
 
 /// What a node of a tree is: one whose panel ENTER opens, one whose panel only reports and so takes no cursor, one

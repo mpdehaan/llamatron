@@ -10,18 +10,17 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Expression, Note, Spelling};
+use llamatron_names::file_format;
 use llamatron_names::file_format::{Row, LIVE_OCTAVE_OFFSET};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{messages, named};
+use llamatron_strings::messages;
 
 use super::roll::Roll;
 use super::{PatternEditor, LINES_AFTER_GRID, REFERENCE_OCTAVE};
 use crate::music::patterns::{self, scale_half_steps, scale_root, value};
-use crate::page_core::app::App;
 use crate::pages::pattern::pattern_editor::drawing::fraction;
+use crate::prelude::*;
 use crate::screen::drawing::{fit, Style, SPACE};
-use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
 
 fn data_text(value: &Data) -> String {

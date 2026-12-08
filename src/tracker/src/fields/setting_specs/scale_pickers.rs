@@ -5,13 +5,13 @@
 
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, messages, named};
+use llamatron_names::file_format;
+use llamatron_strings::messages;
 
 use crate::dialogs::grouped_grid;
 use crate::fields::question::Question;
 use crate::music::scales::scale_notes;
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::widgets::panels::grid_picker::{GridCell, GridPage};
 
 pub(crate) fn root_and_kind(app: &App, scale: &str) -> (String, String) {

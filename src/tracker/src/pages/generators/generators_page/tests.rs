@@ -4,7 +4,6 @@
 //! Tests the Generators page.
 
 use llamatron_names::generator_names;
-use llamatron_strings::marks;
 
 use super::*;
 use crate::keybindings::ChoiceDialog as ChoiceKeys;

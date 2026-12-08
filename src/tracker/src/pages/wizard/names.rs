@@ -3,12 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names the song wizard's page shows for the wizard's arcs, kinds of player, jobs and sections.
 
-use llamatron_names::fill;
-use llamatron_strings::{labels, named};
 use llamatron_wizard::band::{Job, PlayerType};
 use llamatron_wizard::chart::{Part, Section};
 use llamatron_wizard::energy::Arc;
 
+use crate::prelude::*;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 pub(super) fn arc_name(arc: Arc) -> &'static str {

@@ -12,9 +12,9 @@ use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_TEMPO_PERCENT, MIN_RAMP_BARS, MIN_TEMPO_PERCENT,
 };
+use llamatron_names::file_format;
 use llamatron_names::file_format::RAMP_WAYS;
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, marks, messages, named, shown};
+use llamatron_strings::{messages, shown};
 
 use crate::document::history::Renames;
 use crate::fields::field::{self, NumberField};
@@ -27,11 +27,10 @@ use crate::fields::tab_box::{self, columns_of_sections};
 use crate::fields::{ColumnLayout, FieldLayout, NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
-use crate::page_core::app::App;
 use crate::page_core::page::{clock, editing_caption, Duration, Identity, Named};
 use crate::pages::arrange::arrange_tabs::{self, bars_text, find_for_ramp, VelocityTab};
+use crate::prelude::*;
 use crate::screen::drawing::Style;
-use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 
 pub struct ScenePage {

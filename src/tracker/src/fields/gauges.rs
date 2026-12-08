@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Makes fields that are drawn as gauges.
 
-use llamatron_names::fill;
-use llamatron_strings::{named, shown, synths};
+use llamatron_strings::{shown, synths};
 
 use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
+use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };

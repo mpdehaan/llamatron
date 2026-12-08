@@ -5,17 +5,16 @@
 
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_names::fill;
 use llamatron_names::midi::MAX_VELOCITY;
-use llamatron_strings::{marks, messages, named, shown};
+use llamatron_strings::{messages, shown};
 
 use super::lane::{Lane, LANES};
 use super::{voice_line, Part};
 use crate::music::kit_rows::KitRow;
-use crate::page_core::app::App;
 use crate::page_core::page::Drawn;
 use crate::pages::listening::sounding_step;
 use crate::pages::pattern::pattern_editor::PatternEditor;
+use crate::prelude::*;
 use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::pattern_grid::{

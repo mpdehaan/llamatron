@@ -8,17 +8,16 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::file_format::Section;
-use llamatron_names::fill;
-use llamatron_strings::{errors, labels, messages, named, names};
+use llamatron_strings::{errors, messages, names};
 
 use super::{PatternTab, PatternsPage, BUTTON_ROW};
 use crate::dialogs::new_pattern::NewPatternDialog;
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick, PromptDialog};
 use crate::document::patterns::BlankPattern;
 use crate::keybindings::PatternsPage as Keys;
-use crate::page_core::app::App;
 use crate::pages::list_page::choose_tab;
 use crate::pages::pattern::open_pattern;
+use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 fn choose_tab_of(app: &mut App, name: &str) {

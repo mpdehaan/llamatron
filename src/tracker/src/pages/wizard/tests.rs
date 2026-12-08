@@ -14,9 +14,9 @@ use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{Row, SectionKind};
 use llamatron_names::generator_names::MUSICIAN;
-use llamatron_names::{fill, keys};
+use llamatron_names::keys;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
-use llamatron_strings::{labels, legends, marks, messages, named};
+use llamatron_strings::{legends, messages};
 use llamatron_wizard::genres::SUBGENRES;
 use llamatron_wizard::grid::{Grid, GRIDS};
 use llamatron_wizard::last_chorus::LEAD_DOUBLES;
@@ -30,6 +30,7 @@ use crate::keybindings::{
     Page as PageKeys, PatternEditor as EditorKeys, WizardPage as Keys,
 };
 use crate::main::tracker::Tracker;
+use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters as Boxes;
 use crate::screen::text::cell_width;
 use crate::tables::generator_views::{label_of, view_of, SettingView};

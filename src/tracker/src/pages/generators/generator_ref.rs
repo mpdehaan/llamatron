@@ -11,18 +11,16 @@ use llamatron_model::objects::generators::{generator_setting_table, GeneratorSet
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{Described, Setting};
-use llamatron_names::fill;
-use llamatron_strings::{labels, named};
 
 use crate::document::history::Renames;
 use crate::document::Document;
 use crate::fields::plain_data::{data_of, plain_of};
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{EditedSet, GeneratorHolder, SettingsTarget, TrackRef};
-use crate::page_core::app::App;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
+use crate::prelude::*;
 
 #[derive(Clone)]
 pub enum GeneratorRef {

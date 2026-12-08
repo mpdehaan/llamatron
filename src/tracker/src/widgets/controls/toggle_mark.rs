@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Gives the mark for something that is on or off.
 
-use llamatron_strings::marks;
+use crate::prelude::*;
 
 pub fn toggle_mark(on: bool) -> &'static str {
     if on {

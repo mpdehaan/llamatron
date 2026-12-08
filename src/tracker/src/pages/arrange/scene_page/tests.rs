@@ -6,8 +6,8 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_names::label_keys;
+use llamatron_strings::legends;
 use llamatron_strings::shown::percent;
-use llamatron_strings::{legends, marks};
 
 use super::*;
 use crate::fields::field_page::FieldPage;

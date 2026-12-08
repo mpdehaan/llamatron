@@ -5,12 +5,12 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{TimeLength, TIME_CHOICES};
-use llamatron_strings::labels;
 
 use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::data_text;
 use crate::fields::field::{ChoiceField, Field};
 use crate::pages::generators::view_edit::switch_enabled;
+use crate::prelude::*;
 
 /// The name a triplet or dotted length shows by; None for a length shown as written.
 fn time_name(length: &str) -> Option<&'static str> {

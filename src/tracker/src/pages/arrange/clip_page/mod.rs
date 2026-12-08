@@ -6,9 +6,9 @@
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_names::file_format;
 use llamatron_names::file_format::Section;
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, messages, named, names};
+use llamatron_strings::{messages, names};
 
 use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
 use crate::document::clips::NewClipPattern;
@@ -26,7 +26,6 @@ use crate::fields::{
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::{problem_line, Lengths};
-use crate::page_core::app::App;
 use crate::page_core::page::{clock, editing_caption, follow_name, Duration, Identity, Named};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::arrange::arrange_tabs::{
@@ -35,8 +34,8 @@ use crate::pages::arrange::arrange_tabs::{
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
+use crate::prelude::*;
 use crate::screen::drawing::Style;
-use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 
 pub struct ClipPage {

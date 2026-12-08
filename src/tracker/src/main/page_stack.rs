@@ -4,8 +4,8 @@
 //! The open pages and dialogs. The main screen is always at the bottom, so there is a page under
 //! every dialog.
 
-use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Layer, Page};
+use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
 pub struct PageStack {

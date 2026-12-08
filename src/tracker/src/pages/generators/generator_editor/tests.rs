@@ -17,7 +17,7 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_names::file_format::{AccompanimentStyle, SECTION_KINDS};
 use llamatron_names::{file_format, generator_names, keys};
 use llamatron_strings::generator_texts::{accompaniment, chords};
-use llamatron_strings::{labels, marks, shown};
+use llamatron_strings::shown;
 
 use super::writing::plain_text;
 use super::*;

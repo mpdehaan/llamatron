@@ -10,18 +10,17 @@ mod tabs;
 mod tests;
 
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::{fill, page_names, problem_keys};
-use llamatron_strings::{messages, named};
+use llamatron_names::{page_names, problem_keys};
+use llamatron_strings::messages;
 
 pub use self::tabs::{choose_tab, chosen_tab, TabbedListPage, TabbedListing};
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::Step;
-use crate::page_core::app::App;
 use crate::page_core::move_mode::MoveMode;
 use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
+use crate::prelude::*;
 use crate::screen::drawing::Style;
-use crate::screen::text::Text;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

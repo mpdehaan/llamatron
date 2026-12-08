@@ -11,8 +11,8 @@ mod writing;
 
 use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::{fill, generator_names, spec};
-use llamatron_strings::{labels, messages, named};
+use llamatron_names::{generator_names, spec};
+use llamatron_strings::messages;
 
 use self::generator_fields::shows_in;
 pub use self::generator_fields::GeneratorFieldBuilder;
@@ -25,13 +25,12 @@ use crate::fields::field_page::{Form, Node};
 use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
-use crate::page_core::app::App;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::listed_kinds;
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::tables::generator_views::PageLayout;
 

@@ -15,8 +15,8 @@ use crossterm::terminal::{
     LeaveAlternateScreen,
 };
 use crossterm::{cursor, queue};
-use llamatron_names::{characters, file_format, fill, keys, name_templates, style_names};
-use llamatron_strings::{errors, named};
+use llamatron_names::{characters, file_format, keys, name_templates, style_names};
+use llamatron_strings::errors;
 
 use crate::dialogs::MessageDialog;
 use crate::keybindings::StartScreen;
@@ -24,8 +24,8 @@ use crate::keys::shown::keys_of;
 use crate::main::launch::{Launch, LaunchProgress, Tick};
 use crate::main::startup::{start, ARRANGE_PAGE};
 use crate::main::tracker::Tracker;
+use crate::prelude::*;
 use crate::screen::style::{hex_channel, Style, HEX_PLACES};
-use crate::screen::text::Text;
 use crate::widgets::panels::title_card::{start_lines, title_lines};
 
 const TICK: std::time::Duration = std::time::Duration::from_millis(30);

@@ -20,7 +20,7 @@ use crate::fields::handlers::Handlers;
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::ValueField as ValueKeys;
 use crate::keys::shown::KeyItem;
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::widgets::controls::button::Button;
 
 #[derive(Clone, Debug, PartialEq)]

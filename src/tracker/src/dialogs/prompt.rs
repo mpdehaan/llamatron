@@ -4,18 +4,17 @@
 //! A dialog with a line to type on, and the functions that read a typed integer or length.
 
 use llamatron_math::Rational;
-use llamatron_names::fill;
-use llamatron_strings::{errors, marks, named};
+use llamatron_strings::errors;
 
 use super::{Answer, Then};
 use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::prelude::*;
 use crate::screen::drawing::{Style, SPACE};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 pub struct PromptDialog {

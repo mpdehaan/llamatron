@@ -6,8 +6,7 @@
 //! section's holds its kind, bars, chords, Energy and who plays in it.
 
 use llamatron_math::Rational;
-use llamatron_names::fill;
-use llamatron_strings::{labels, legends, named};
+use llamatron_strings::legends;
 use llamatron_wizard::chart::{Chart, OwnSection, Part, PARTS};
 use llamatron_wizard::energy::{ARCS, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST, MOST_ENERGY};
 use llamatron_wizard::form::{FEWEST_BARS, MOST_BARS};
@@ -25,8 +24,8 @@ use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::page_core::app::App;
 use crate::page_core::page::clock_from_rational;
+use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 use crate::widgets::controls::toggle_mark::toggle_mark;

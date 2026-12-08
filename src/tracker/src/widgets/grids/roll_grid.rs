@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's piano roll.
 
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::grids::pattern_grid::{
     roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head, GridWidths,
@@ -104,7 +104,6 @@ impl Widget for RollGrid {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_strings::marks;
 
     use super::*;
     use crate::widgets::grids::pattern_grid::{CellKind, Edge, LabelKind, RollCell, RuleKind};

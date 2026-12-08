@@ -7,8 +7,8 @@ use llamatron_backend::parts::synth::matrix::{self, slot};
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::MATRIX_POLARITIES;
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::{fill, spec};
-use llamatron_strings::{labels, named, synths};
+use llamatron_names::spec;
+use llamatron_strings::synths;
 
 use super::choices::MatrixChoices;
 use super::SourceCell;
@@ -18,6 +18,7 @@ use crate::pages::set::instrument::values::text;
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
+use crate::prelude::*;
 use crate::widgets::panels::table::{widths, TableColumn};
 
 pub(super) struct MatrixColumn {

@@ -4,16 +4,15 @@
 //! The field of an arpeggiator's offsets, which opens their editor.
 
 use llamatron_model::objects::generators::arp::ArpSettings;
-use llamatron_strings::marks;
 
 use crate::fields::field::Field;
-use crate::page_core::app::App;
 use crate::page_core::page::Page;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::{add_missing_offsets, GeneratorFieldBuilder};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::offsets_editor::OffsetsEditor;
 use crate::pages::one_row_editor::OneRowEditor;
+use crate::prelude::*;
 use crate::tables::generator_views::OffsetsView;
 
 fn offsets_text(offsets: &[Option<i64>]) -> String {

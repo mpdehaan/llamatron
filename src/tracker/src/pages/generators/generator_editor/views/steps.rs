@@ -3,16 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The field of a row of steps, which opens its editor.
 
-use llamatron_strings::marks;
-
 use crate::fields::field::Field;
-use crate::page_core::app::App;
 use crate::page_core::page::Page;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::step_row_editor::StepRowEditor;
 use crate::pages::one_row_editor::OneRowEditor;
+use crate::prelude::*;
 use crate::tables::generator_views::StepsView;
 
 impl View for StepsView {

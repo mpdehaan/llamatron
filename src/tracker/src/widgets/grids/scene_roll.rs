@@ -5,8 +5,8 @@
 
 use llamatron_names::characters::SPACE;
 
+use crate::prelude::*;
 use crate::screen::style::Style;
-use crate::screen::text::Text;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};

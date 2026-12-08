@@ -5,9 +5,10 @@
 
 use llamatron_names::{characters, file_format, style_names};
 
+use crate::prelude::*;
 use crate::screen::drawing::{fit, Style};
 use crate::screen::style::Style as RichStyle;
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::Size;

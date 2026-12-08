@@ -6,18 +6,18 @@
 use llamatron_model::objects::instrument_keys::HoldingTrack;
 use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::kit_hits::KitHit;
-use llamatron_names::fill;
-use llamatron_strings::{errors, named, synths};
+use llamatron_strings::{errors, synths};
 
 use crate::dialogs::{typed_integer, Answer, MessageDialog, PromptDialog};
 use crate::document::listened_instrument::ListenedInstrument;
 use crate::keybindings::InstrumentEditor as InstrumentEditorKeys;
 use crate::keys::stepping::Step;
-use crate::page_core::app::{App, TrackSide};
+use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::pattern::pattern_editor::PatternEditor;
 use crate::pages::pattern::whole_pattern::change_pattern;
 use crate::playback::realtime::preview::PatternPreview;
+use crate::prelude::*;
 
 impl PatternEditor {
     fn store_hit(&self, app: &mut App, hit: Option<KitHit>) {

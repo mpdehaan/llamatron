@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Renames, copies, deletes, sorts and moves the items of a list page.
 
-use llamatron_names::fill;
-use llamatron_strings::{errors, messages, named};
+use llamatron_strings::{errors, messages};
 
 use super::{ItemWords, ListPage, Listing, SharedKey, MAX_LISTED_USES};
 use crate::dialogs::rename::ask_rename;
@@ -13,8 +12,8 @@ use crate::document::uses::uses_of;
 use crate::keybindings::ListPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::Step;
-use crate::page_core::app::App;
 use crate::page_core::move_mode::say_carried;
+use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &str, name: &str) {

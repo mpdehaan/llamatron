@@ -13,7 +13,7 @@ use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs::scale_pickers::{kind_picker, root_and_kind, root_picker};
 use crate::fields::settings_target::ScaleRef;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
     SettingSpec { build_with: Some(root_field), ..SettingSpec::hints(ScaleField::Root) },

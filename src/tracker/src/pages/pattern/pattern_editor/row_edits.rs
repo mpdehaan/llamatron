@@ -6,16 +6,15 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_model::schema::tables::pattern_rows::row_label;
-use llamatron_names::fill;
-use llamatron_strings::{errors, named};
+use llamatron_strings::errors;
 
 use super::PatternEditor;
 use crate::dialogs::{typed_integer, typed_length, Answer, ChoiceDialog, Pick, PromptDialog, Then};
 use crate::keybindings::SectionRow;
 use crate::keys::shown::KeyItem;
-use crate::page_core::app::App;
 use crate::page_core::typed_digits::Digit;
 use crate::pages::pattern::rows_view::{RowEdit, RowKey, RowName, StatementQuestion};
+use crate::prelude::*;
 
 fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
     if let Some(refusal) = edit.refusal {

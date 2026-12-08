@@ -8,8 +8,8 @@ use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_names::file_format::{
     Row, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
-use llamatron_names::{fill, keys};
-use llamatron_strings::{legends, named};
+use llamatron_names::keys;
+use llamatron_strings::legends;
 
 use super::edits::{chord_prompt, type_number, RowEdit};
 use super::{RowName, Rows, DIGIT_KEYS};
@@ -17,6 +17,7 @@ use crate::document::settings::shown_octave;
 use crate::keybindings::{self as bindings, KeyClass};
 use crate::keys::shown::{in_order, keys_of, KeyItem};
 use crate::music::keyswitches::slot_of_row;
+use crate::prelude::*;
 
 #[derive(Clone, Copy)]
 pub(super) enum RowKind {

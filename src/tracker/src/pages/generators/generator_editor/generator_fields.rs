@@ -16,9 +16,9 @@ use super::writing::{data_text, plain_text};
 use crate::fields::field::Field;
 use crate::fields::plain_data::data_of;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::page_core::app::App;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::view_edit::{with_view_handlers, ViewEdit};
+use crate::prelude::*;
 use crate::tables::generator_views::{
     view_of, ChoiceView, ColumnView, GeneratorView, SettingView, VIEWS,
 };

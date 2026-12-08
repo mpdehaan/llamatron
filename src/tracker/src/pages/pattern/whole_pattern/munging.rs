@@ -10,9 +10,9 @@ use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use llamatron_model::schema::validation::{listed, InvalidValue};
+use llamatron_names::file_format;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{errors, labels, messages, named};
+use llamatron_strings::{errors, messages};
 
 use super::reconfiguring::other_pattern_names;
 use super::{
@@ -24,7 +24,7 @@ use crate::dialogs::{typed_integer, ChoiceDialog, MessageDialog, Pick};
 use crate::music::chord_text::ChordScale;
 use crate::music::patterns::{covering_notes, scale_root, scales_of_pattern};
 use crate::music::voice_leading::apply_voice_leading;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 thread_local! {
     static RANDOM: RefCell<MersenneTwister> = RefCell::new(MersenneTwister::unseeded());

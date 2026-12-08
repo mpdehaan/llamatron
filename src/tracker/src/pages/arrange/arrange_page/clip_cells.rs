@@ -5,8 +5,7 @@
 
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_names::fill;
-use llamatron_strings::{marks, named, shown};
+use llamatron_strings::shown;
 
 use super::{
     ArrangePage, GridDrawing, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE, FRAME_MARGIN,
@@ -14,6 +13,7 @@ use super::{
 };
 use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
 use crate::pages::arrange::details::{detailed_clip_text, CellPlace};
+use crate::prelude::*;
 use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
 use crate::widgets::grids::arrange_grid::{LengthBar, Piece, TextKind};

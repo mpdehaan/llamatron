@@ -5,8 +5,6 @@
 
 use llamatron_backend::parts::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
 use llamatron_model::file::data::Data;
-use llamatron_names::fill;
-use llamatron_strings::named;
 
 use super::controls::ControlContext;
 use super::fields::RateDisplay;
@@ -15,6 +13,7 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::Field;
 use crate::playback::instrument_sound::{condition_holds, Sound};
+use crate::prelude::*;
 
 #[derive(Clone, Copy)]
 struct SlotSetting<'a> {

@@ -13,8 +13,8 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_names::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
-use llamatron_names::{fill, page_names, spec};
-use llamatron_strings::{labels, marks, messages, named, synths};
+use llamatron_names::{page_names, spec};
+use llamatron_strings::{messages, synths};
 
 use super::gm_sounds::gm_sound_text;
 use super::plays::ENGINES;
@@ -24,7 +24,7 @@ use super::{InstrumentEditor, InstrumentView};
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, gauge, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge};
 
 /// What MIDI adds; what FluidSynth adds after its Mixer No.; and what FluidSynth's Voice tab holds: the General MIDI

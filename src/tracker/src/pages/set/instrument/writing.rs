@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, 
 use llamatron_names::file_format::{InstrumentKind, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::{page_names, spec};
-use llamatron_strings::{errors, named};
+use llamatron_strings::errors;
 
 use super::effects::starting_point;
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
@@ -21,8 +21,8 @@ use super::InstrumentEditor;
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
-use crate::page_core::app::App;
 use crate::playback::instrument_sound::{ListItemEntry, Sound};
+use crate::prelude::*;
 use crate::tables::sounds::{described, KIT_ENGINE};
 
 struct FieldWrite {

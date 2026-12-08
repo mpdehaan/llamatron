@@ -4,8 +4,8 @@
 //! Draws the help dialog's keys in columns.
 
 use crate::keys::shown::KeyItem;
+use crate::prelude::*;
 use crate::screen::drawing::SPACE;
-use crate::screen::text::Text;
 use crate::widgets::theme::{style_of, Role};
 
 pub struct KeyColumns<'a> {

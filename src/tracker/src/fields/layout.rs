@@ -6,7 +6,7 @@
 use crate::fields::name_list::NameList;
 use crate::fields::settings_target::SettingsTarget;
 use crate::fields::{field, tab_box};
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 /// A setting a page shows, by its target's key: a moved object's typed key, else the setting's name in the file.
 pub struct FieldLayout<K = &'static str> {

@@ -3,18 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The traits that pages and dialogs implement, and how a page is drawn on the screen.
 
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
-
 use crate::dialogs::Answer;
 use crate::document::history::Renames;
 use crate::document::named::is_factory_groove;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::{arrows_joined, in_order, KeyItem};
-use crate::page_core::app::App;
 use crate::pages::not_ported::NotPorted;
+use crate::prelude::*;
 use crate::screen::drawing::{self, Style};
-use crate::screen::text::Text;
 use crate::screen::themes::Color;
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};

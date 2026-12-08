@@ -8,9 +8,8 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_names::file_format::{Section, CC_ROWS};
-use llamatron_names::fill;
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_strings::{labels, marks, messages, named, names};
+use llamatron_strings::{messages, names};
 
 use crate::document::history::Renames;
 use crate::fields::field::{Edit, Field, NumberField};
@@ -19,13 +18,13 @@ use crate::fields::settings_target::{GeneratorHolder, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, ColumnLayout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
-use crate::page_core::app::{App, TrackSide};
+use crate::page_core::app::TrackSide;
 use crate::page_core::page::{editing_caption, follow_name, named_exists, Identity, Named};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::pages::generators::generator_ref::GeneratorRef;
+use crate::prelude::*;
 use crate::screen::drawing::Style;
-use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 
 const MAX_LISTED_CLIPS: usize = 3;

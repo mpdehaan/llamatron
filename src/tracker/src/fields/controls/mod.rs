@@ -27,8 +27,8 @@ use crate::fields::field::{Edit, Enter, Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
+use crate::prelude::*;
 use crate::screen::drawing::{Style, SPACE};
-use crate::screen::text::Text;
 use crate::widgets::controls::button::Button;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 

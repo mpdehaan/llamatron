@@ -3,11 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the heading of a section that can be opened and closed.
 
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
-
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, padded};
-use crate::screen::text::{self, Text};
+use crate::screen::text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

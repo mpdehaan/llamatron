@@ -11,9 +11,9 @@
 use llamatron_names::style_names;
 
 use super::{FrameClock, FrameInput, Mode};
+use crate::prelude::*;
 use crate::screen::drawing::SPACE;
 use crate::screen::style::Style;
-use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
 
 /// How many terminal columns and rows one big pixel takes: a terminal's cell is about twice as tall as it is wide.

@@ -8,8 +8,8 @@ use llamatron_backend::parts::{
 };
 use llamatron_model::file::data::Data;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::{fill, spec};
-use llamatron_strings::{messages, named, shown};
+use llamatron_names::spec;
+use llamatron_strings::{messages, shown};
 
 use super::controls::{bounded_text, ControlContext};
 use super::values::part_list;
@@ -19,8 +19,8 @@ use crate::fields::field::{Chosen, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge, BoundedNumber};
 use crate::fields::tab_box::TabColumn;
 use crate::music::keyswitches::note_text;
-use crate::page_core::app::App;
 use crate::playback::instrument_sound::{condition_holds, PartList, Sound};
+use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 /// A kit voice's gauges are narrow, so that its settings fit beside the list of voices at 80 columns.

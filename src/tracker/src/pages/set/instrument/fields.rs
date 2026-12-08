@@ -8,8 +8,8 @@ use llamatron_backend::parts::{Layout, LayoutItem, Part, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
 use llamatron_names::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
-use llamatron_names::{fill, spec};
-use llamatron_strings::{labels, named, synths};
+use llamatron_names::spec;
+use llamatron_strings::synths;
 
 use super::controls::ControlContext;
 use super::values::{
@@ -23,6 +23,7 @@ use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{gauge, hertz_text, strided_gauge};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
+use crate::prelude::*;
 use crate::tables::sounds::Control;
 use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge, TextGauge};
 

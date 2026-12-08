@@ -24,8 +24,8 @@ use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::{file_format, fill, page_names, problem_keys};
-use llamatron_strings::{labels, marks, messages, named, names};
+use llamatron_names::{file_format, page_names, problem_keys};
+use llamatron_strings::{messages, names};
 pub use playing::play_through;
 
 use self::grid_cursor::GridCursor;
@@ -34,7 +34,6 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::music::lengths::Lengths;
-use crate::page_core::app::App;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{body_room, Animated, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::pages::arrange::clip_page::ClipPage;
@@ -42,7 +41,8 @@ use crate::pages::arrange::details::{details_layout, CellPadding, CellPlace, Det
 use crate::pages::arrange::scene_view::{self, InsetFrame, SceneView};
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::pattern::open_clip_pattern;
-use crate::screen::text::{cell_width, Text};
+use crate::prelude::*;
+use crate::screen::text::cell_width;
 use crate::screen::themes::Color;
 use crate::visualizers::showing::Showing;
 use crate::visualizers::{self};

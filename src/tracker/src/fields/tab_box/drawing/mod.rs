@@ -5,9 +5,6 @@
 
 mod columns;
 
-use llamatron_names::fill;
-use llamatron_strings::{marks, named};
-
 use self::columns::{
     bands, column_bands, column_width, draw_columns, footer_columns, HiddenColumns, COLUMN_GAP,
 };
@@ -15,8 +12,9 @@ use super::layout::{TabPosition, TOP_BAND};
 use super::{BoxCursor, Tab, TabBox, TabColumn};
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field_column::FieldColumn;
+use crate::prelude::*;
 use crate::screen::drawing::{Style, SPACE};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::boxes::{arms_of, junction, Arms, Weight};
 use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::panels::legend::Legend;

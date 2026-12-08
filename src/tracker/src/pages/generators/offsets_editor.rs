@@ -4,18 +4,16 @@
 //! The page that edits an arpeggiator's offsets. A step without an offset is silent.
 
 use llamatron_model::objects::generators::arp::ArpSettings;
-use llamatron_names::fill;
 use llamatron_strings::generator_texts::arp;
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::messages;
 
 use crate::document::history::Renames;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
-use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
 use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};

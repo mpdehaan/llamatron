@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of a button that has two names.
 
-use llamatron_strings::{labels, legends};
+use llamatron_strings::legends;
 
 use super::*;
 use crate::screen::text::cell_width;

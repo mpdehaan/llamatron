@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Move mode for lists (LS2 in UX.md).
 
-use llamatron_names::fill;
-use llamatron_strings::{messages, named};
+use llamatron_strings::messages;
 
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct MoveMode {

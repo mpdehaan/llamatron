@@ -22,13 +22,12 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{Section, TrackSetting, PLACED_SHAPES};
-use llamatron_names::fill;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::fill::shortest_float;
-use llamatron_strings::{marks, named, shown};
+use llamatron_strings::shown;
 
-use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::shown_name;
+use crate::prelude::*;
 use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};

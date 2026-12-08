@@ -33,9 +33,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::fill;
 use llamatron_strings::legends::KeyName;
-use llamatron_strings::{errors, labels, messages, named};
+use llamatron_strings::{errors, messages};
 
 use self::apply_tab::{apply_tab, ApplyView};
 use self::band_tab::{band_tab, BandView};
@@ -55,9 +54,9 @@ use crate::fields::tab_box::{Tab, TabBox};
 use crate::keybindings::{KeyClass, WizardPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::Step;
-use crate::page_core::app::App;
 use crate::page_core::move_mode::say_carried;
 use crate::page_core::page::{Identity, Named};
+use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::dialog::TitleKind;
 

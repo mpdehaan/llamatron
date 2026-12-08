@@ -4,13 +4,13 @@
 //! The two sides of a track's page: the track's own settings, and its instrument.
 
 use llamatron_model::objects::instrument_keys::HoldingTrack;
-use llamatron_strings::labels;
 
 use crate::fields::field_page::{FieldPage, Form, Sides};
-use crate::page_core::app::{App, TrackSide};
+use crate::page_core::app::TrackSide;
 use crate::page_core::page::Page;
 use crate::pages::arrange::track_editor::TrackEditor;
 use crate::pages::set::instrument::InstrumentEditor;
+use crate::prelude::*;
 
 /// Where the cursor starts on a side that opens.
 #[derive(Clone, Copy, PartialEq, Eq)]

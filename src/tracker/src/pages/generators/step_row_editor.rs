@@ -5,17 +5,15 @@
 
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
-use llamatron_strings::{labels, marks};
 
 use crate::document::history::Renames;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
-use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};

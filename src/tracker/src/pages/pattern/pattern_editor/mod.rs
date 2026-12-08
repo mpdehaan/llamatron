@@ -21,8 +21,8 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{Row, Section};
-use llamatron_names::{fill, page_names};
-use llamatron_strings::{labels, messages, named};
+use llamatron_names::page_names;
+use llamatron_strings::messages;
 
 use self::cursor::{RollCursor, RowsCursor};
 use self::kit::KitCursor;
@@ -36,7 +36,6 @@ use crate::music::keyswitches::{
 use crate::music::patterns::{
     self, pattern_scale, scale_half_steps, scale_root, scales_of_pattern, value,
 };
-use crate::page_core::app::App;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
     body_room, clock_from_rational, follow_name, item_crumb, named_exists, Drawn, Duration,
@@ -44,6 +43,7 @@ use crate::page_core::page::{
 };
 use crate::pages::pattern::rows_view::Rows;
 use crate::playback::realtime::preview::ListenedPattern;
+use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::geometry::Size;
 

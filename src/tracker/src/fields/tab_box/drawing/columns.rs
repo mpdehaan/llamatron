@@ -3,14 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the columns of a tab.
 
-use llamatron_strings::marks;
-
 use crate::fields::controls::{DrawOptions, TABLE_CELL_GAP};
 use crate::fields::field::Field;
 use crate::fields::field_column::FieldColumn;
 use crate::fields::tab_box::{Tab, TabColumn};
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_mark, cursor_text, padded, wrapped, Style, INDENT, SPACE};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 use crate::widgets::panels::tab_bar::INSET;

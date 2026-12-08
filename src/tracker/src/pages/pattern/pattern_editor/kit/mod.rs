@@ -13,7 +13,7 @@ use self::lane::{Lane, LANES};
 use super::PatternEditor;
 use crate::keys::stepping::{stepped_place, Direction};
 use crate::music::kit_rows::{kit_rows, KitRow};
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::widgets::viewport::ScrollingList;
 
 /// The velocity of the first hit that a person puts in.

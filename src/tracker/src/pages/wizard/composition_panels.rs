@@ -9,8 +9,7 @@
 use std::rc::Rc;
 
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_names::fill;
-use llamatron_strings::{labels, legends, messages, named};
+use llamatron_strings::{legends, messages};
 use llamatron_wizard::chart::{Chart, Part, Section, PARTS};
 use llamatron_wizard::chorus_methods::lines::{LINES, STRONG_BEAT_TICKS};
 use llamatron_wizard::chorus_methods::operations::Operation;
@@ -32,7 +31,7 @@ use super::SharedState;
 use crate::fields::field::{Edit, Field};
 use crate::fields::tab_box::TabColumn;
 use crate::music::chord_text::{ChordInWords, ChordScale};
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
 /// What the Composition tab shows: the page's state, the chart of the song as chosen, and the chart of what the

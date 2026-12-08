@@ -26,7 +26,7 @@ use llamatron_names::spec;
 use llamatron_names::{file_format, midi, units};
 
 use crate::document::settings::mode_name;
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
 /// A value squared, as the modes' distances are reckoned.

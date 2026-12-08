@@ -5,7 +5,6 @@
 //! step, and the four strengths of contrast between verse and chorus, each the subgenre's until a person picks another,
 //! Bksp giving it back.
 
-use llamatron_strings::labels;
 use llamatron_wizard::chart::{Chart, Choices, KeyChanges};
 use llamatron_wizard::contrast::{Strength, STRENGTHS};
 use llamatron_wizard::song_kind::SongKind;
@@ -13,6 +12,7 @@ use llamatron_wizard::song_kind::SongKind;
 use super::marked_choice::MarkedChoice;
 use super::SharedState;
 use crate::fields::field::{Edit, Field};
+use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
 /// The choices of whether the last chorus rises.

@@ -8,16 +8,17 @@ use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
+use llamatron_names::file_format;
 use llamatron_names::file_format::{SHAPE_PARTS, SHAPE_THENS};
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, legends, marks, named};
+use llamatron_strings::legends;
 
 use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::data_text;
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::settings_target::SettingsTarget;
+use crate::prelude::*;
 use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_KINDS};
 
 impl<'a> GeneratorFieldBuilder<'a> {

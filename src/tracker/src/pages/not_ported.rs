@@ -5,9 +5,8 @@
 
 use crate::keybindings::{KeyClass, Page as PageKeys};
 use crate::keys::shown::KeyItem;
-use crate::page_core::app::App;
 use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
-use crate::screen::text::Text;
+use crate::prelude::*;
 
 pub struct NotPorted {
     pub name: String,

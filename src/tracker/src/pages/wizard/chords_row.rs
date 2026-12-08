@@ -7,8 +7,8 @@
 //! the subgenre, whose chords a cell says it shows.
 
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_names::{file_format::ScaleKind, fill};
-use llamatron_strings::{labels, legends, named};
+use llamatron_names::file_format::ScaleKind;
+use llamatron_strings::legends;
 use llamatron_wizard::chart::{Chart, Part};
 use llamatron_wizard::own_chords::CHORD_CHOICES;
 
@@ -16,6 +16,7 @@ use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::music::numerals::wizard_numeral;
+use crate::prelude::*;
 
 /// One bar of a kind of section's chords, and the page's state its cell changes.
 #[derive(Clone)]

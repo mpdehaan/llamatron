@@ -12,8 +12,7 @@ mod visible_fields;
 
 use std::rc::Rc;
 
-use llamatron_names::{fill, name_templates};
-use llamatron_strings::named;
+use llamatron_names::name_templates;
 
 pub use self::form::{on_any_row, Form, FormKeyEntry, FormKeyPress, Sides};
 pub use self::nodes::Node;
@@ -24,8 +23,8 @@ use crate::fields::question::{PendingAnswer, Question};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::KeyItem;
-use crate::page_core::app::App;
 use crate::page_core::page::{Drawn, Identity, Named, Page};
+use crate::prelude::*;
 use crate::widgets::map::Map;
 
 const BOX_WIDTH: usize = 80;

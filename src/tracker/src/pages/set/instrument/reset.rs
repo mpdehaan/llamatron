@@ -5,8 +5,8 @@
 
 use llamatron_backend::parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_model::file::data::Data;
-use llamatron_names::{fill, spec};
-use llamatron_strings::{labels, messages, named, synths};
+use llamatron_names::spec;
+use llamatron_strings::{messages, synths};
 
 use super::kit::voice_name;
 use super::values::part_list;
@@ -14,8 +14,8 @@ use super::wiring::Write;
 use super::InstrumentEditor;
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::document::settings::named_in;
-use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
+use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 /// What a reset puts back. Voices and slots are counted from 1.

@@ -6,15 +6,14 @@
 use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::Section;
-use llamatron_names::fill;
-use llamatron_strings::{errors, messages, named, names};
+use llamatron_strings::{errors, messages, names};
 
 use super::grid_cursor::{GridColumn, GridCursor, GridRow};
 use super::ArrangePage;
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
 use crate::fields::setting_specs::track::{fluidsynth_full, kind_name};
-use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
+use crate::prelude::*;
 
 /// Switch off the instrument of a track just copied, and say so, if FluidSynth has no channel for it.
 fn silence_past_fluidsynth(app: &mut App, track: &str) {

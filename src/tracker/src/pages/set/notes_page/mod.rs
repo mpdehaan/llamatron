@@ -4,17 +4,17 @@
 //! The page that shows and edits the set's Notes. Edits stay in a draft until Save.
 
 use llamatron_names::characters;
-use llamatron_strings::{labels, messages};
+use llamatron_strings::messages;
 
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{body_room, Drawn, Identity, Keyed, Named, Page};
+use crate::prelude::*;
 use crate::screen::drawing::{wrapped, Style, INDENT};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::geometry::Size;

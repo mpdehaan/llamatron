@@ -3,16 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the slots of a draw on the Draws page.
 
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
-
 use crate::fields::controls::{
     cell_under_cursor, cells_keys, pad_right, Control, DrawOptions, RowDrawing,
 };
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_mark, cursor_text, padded, Style};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::viewport::center_item;

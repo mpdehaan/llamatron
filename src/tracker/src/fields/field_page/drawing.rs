@@ -10,9 +10,9 @@ use crate::fields::field::Field;
 use crate::fields::tab_box::{
     box_rows, draw_tab_box, field_positions, BoxView, BoxWindow, TabLayout,
 };
-use crate::page_core::app::App;
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, INDENT};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::map::Map;

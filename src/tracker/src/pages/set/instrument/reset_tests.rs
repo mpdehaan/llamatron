@@ -6,7 +6,7 @@
 use llamatron_backend::parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_model::file::data::Data;
 use llamatron_names::{keys, spec};
-use llamatron_strings::{labels, synths};
+use llamatron_strings::synths;
 
 use crate::document::settings::named_in;
 use crate::document::Document;
@@ -15,6 +15,7 @@ use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::playback::instrument_sound::{PresetData, Sound};
+use crate::prelude::*;
 use crate::tables::sounds::{described, offered_types, SOUND_DEFAULTS};
 use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
 use crate::testing::sets::read_set;

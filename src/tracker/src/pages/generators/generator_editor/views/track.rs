@@ -5,13 +5,13 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_strings::marks;
 
 use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::data_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
+use crate::prelude::*;
 use crate::tables::generator_views::{label_of, TrackView};
 
 impl View for TrackView {

@@ -14,21 +14,21 @@ use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
 };
 use llamatron_names::file_format::TENSIONS;
-use llamatron_names::{file_format, fill, generator_names};
-use llamatron_strings::{labels, messages, named};
+use llamatron_names::{file_format, generator_names};
+use llamatron_strings::messages;
 
 use self::keys::KEY_ENTRIES;
 use self::shown::{scale_text, tensions_text};
 use crate::document::history::Renames;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::stepping::{arrow_step, stepped_place};
-use crate::page_core::app::App;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
+use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
 use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};

@@ -8,8 +8,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_names::file_format::Row;
-use llamatron_names::fill;
-use llamatron_strings::{errors, labels, marks, messages, named};
+use llamatron_strings::{errors, messages};
 
 use super::roll::Roll;
 use super::PatternEditor;
@@ -21,9 +20,8 @@ use crate::music::keyswitches::{instrument_keyswitches, keyswitch_instrument, no
 use crate::music::patterns::{
     self, scale_half_steps, scale_root, scales_of_pattern, value, NoteSpan, StepNote,
 };
-use crate::page_core::app::App;
 use crate::pages::pattern::whole_pattern;
-use crate::screen::text::Text;
+use crate::prelude::*;
 
 pub(super) fn switches_keys(roll: &Roll<'_>, step: usize) -> bool {
     let holds_slot = value(roll.pattern, Row::KEYSWITCH, step)

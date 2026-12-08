@@ -10,8 +10,7 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
 use llamatron_names::file_format::Section;
-use llamatron_names::fill;
-use llamatron_strings::{labels, messages, named};
+use llamatron_strings::messages;
 
 use super::grid_cursor::GridCursor;
 use super::ArrangePage;
@@ -20,9 +19,9 @@ use crate::document::patterns::BlankPattern;
 use crate::document::settings::sorted_names;
 use crate::document::Document;
 use crate::music::patterns::{pattern_scale, scale_half_steps};
-use crate::page_core::app::App;
 use crate::page_core::page::Identity;
 use crate::pages::pattern::open_clip_pattern;
+use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 const COPY_PATTERNS_CHOICE: usize = 1;

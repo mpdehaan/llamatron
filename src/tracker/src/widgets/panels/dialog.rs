@@ -4,8 +4,9 @@
 //! Draws a dialog in a box over its page, with an optional flyout over the dialog.
 
 use crate::keys::shown::KeyItem;
+use crate::prelude::*;
 use crate::screen::drawing::{wrapped, Style, SPACE};
-use crate::screen::text::{cell_width, centered_start, Text};
+use crate::screen::text::{cell_width, centered_start};
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};

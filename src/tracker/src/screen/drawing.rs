@@ -5,8 +5,9 @@
 
 use llamatron_names::{characters, style_names};
 
+use crate::prelude::*;
 use crate::screen::style::Style as RichStyle;
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 
 pub const SPACE: &str = " ";
 pub const INDENT: &str = "  ";

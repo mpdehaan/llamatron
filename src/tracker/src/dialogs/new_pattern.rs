@@ -7,16 +7,16 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::{
     MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH,
 };
-use llamatron_strings::{labels, marks, messages};
+use llamatron_strings::messages;
 
 use crate::fields::setting_specs::track::kind_name;
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
-use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
-use crate::screen::text::{cell_width, Text};
+use crate::prelude::*;
+use crate::screen::text::cell_width;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};

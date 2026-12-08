@@ -3,14 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks a question that is answered with YES or NO.
 
-use llamatron_strings::labels;
-
 use super::{message_lines, Answer, Then};
 use crate::keybindings::{Binding, ConfirmDialog as ConfirmKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Named};
-use crate::screen::text::Text;
+use crate::prelude::*;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::{PressOutcome, Widget};

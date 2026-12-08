@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the headings and rows of a list page.
 
-use llamatron_strings::marks;
-
+use crate::prelude::*;
 use crate::screen::drawing::{cursor_mark, cursor_text, fit_aligned, Style};
-use crate::screen::text::{cell_width, Text};
+use crate::screen::text::cell_width;
 use crate::widgets::panels::table::TableColumn;
 
 const MARK_AND_GAPS: usize = 3;

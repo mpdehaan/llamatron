@@ -7,15 +7,15 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_keys::instrument_label;
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_names::file_format;
 use llamatron_names::file_format::{Section, KEYSWITCH_SLOT_COUNT};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, fill};
-use llamatron_strings::{marks, messages, named};
+use llamatron_strings::messages;
 
 use crate::document::listened_instrument::instrument_key;
 use crate::document::settings::shown_octave;
 use crate::document::uses::clip_slots_naming;
-use crate::page_core::app::App;
+use crate::prelude::*;
 
 pub const KEYSWITCH_NOTE_WIDTH: usize = 12;
 /// Every one of these rows edits the same Keyswitch row of the pattern.
