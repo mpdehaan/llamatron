@@ -10,19 +10,15 @@
 //! type on the clip's root, or name a quality or tensions, which set the figure's third, fifth, seventh and the notes between.
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::fundamentals::voice_leading;
-use llamatron_model::objects::named::{
-    DEFAULT_VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE,
-};
-use llamatron_model::schema::validation::{time_length, TimeLength};
+use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
+use llamatron_model::objects::named::GeneratorSettings;
+use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
-use llamatron_names::file_format::{
-    PartSetting, Restart, ACCIDENTALS, GENERATOR_RESTART, ONE_BAR_WRITTEN, TENSIONS,
-};
+use llamatron_names::file_format::{Restart, ACCIDENTALS, TENSIONS};
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format, fill, generator_names};
+use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::errors;
 
 use crate::chord_source::{ChordSource, HeardChord};
@@ -57,129 +53,68 @@ pub struct Continuation {
     pub state: Option<super::GeneratorState>,
 }
 
-/// A Chords generator's settings as a clip or a chain holds them.
-pub struct ChordsSettings<'a> {
-    data: &'a Data,
+/// What a Chords generator's settings make at a clip's place: its progression, its voicing and its Auto chord.
+pub struct ChordsPlan<'a> {
+    settings: &'a GeneratorSettings,
 }
 
-fn row<'a>(data: &'a Data, name: &str, count: usize) -> Vec<Option<&'a Data>> {
-    let values = data.get(name).and_then(Data::as_list).unwrap_or(&[]);
-    (0..count)
-        .map(|place| values.get(place).filter(|value| !value.is_null()))
-        .collect()
-}
-
-impl<'a> ChordsSettings<'a> {
-    pub fn of(data: &'a Data) -> Rendered<ChordsSettings<'a>> {
-        Ok(ChordsSettings { data })
-    }
-
-    fn written(&self, name: &str) -> Option<&'a Data> {
-        self.data.get(name).filter(|value| !value.is_null())
-    }
-
-    pub fn mode(&self) -> String {
-        self.written(PartSetting::MODE)
-            .map(Data::as_written)
-            .unwrap_or(generator_names::VOICING.to_string())
+impl<'a> ChordsPlan<'a> {
+    pub fn of(settings: &'a GeneratorSettings) -> ChordsPlan<'a> {
+        ChordsPlan { settings }
     }
 
     pub fn restart(&self) -> Option<Restart> {
-        let written = self.written(GENERATOR_RESTART).map(Data::as_written)?;
-        Restart::named(&written)
+        self.settings.restart()
     }
 
     pub fn chords_from(&self) -> Option<String> {
-        self.written(generator_names::CHORDS_FROM)
-            .map(Data::as_written)
+        self.settings.chords_from()
     }
 
     /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
     fn voices(&self) -> bool {
-        match self.written(generator_names::VOICE_LEADING) {
-            Some(Data::Bool(on)) => *on,
-            Some(_) => true,
-            None => self.mode() == generator_names::VOICING,
+        match self.settings.voice_leading() {
+            Some(on) => on,
+            None => self.settings.mode() == Some(ChordsMode::Voicing),
         }
     }
 
-    fn whole_or(&self, name: &str, default: i64) -> i64 {
-        self.written(name).and_then(Data::as_i64).unwrap_or(default)
-    }
-
-    fn chords(&self) -> Vec<i64> {
-        let chords: Vec<i64> = self
-            .written(generator_names::CHORDS)
-            .and_then(Data::as_list)
-            .unwrap_or(&[])
-            .iter()
-            .filter_map(Data::as_whole)
-            .map(|chord| chord as i64)
-            .collect();
-        if chords.is_empty() {
-            return vec![1];
-        }
-        chords
-    }
-
-    fn progression(&self, bar: Rational, continuation: &Continuation) -> Rendered<Progression> {
-        let written = self
-            .written(generator_names::EVERY)
-            .filter(|every| every.as_str() != Some(""))
-            .cloned()
-            .unwrap_or(Data::text(ONE_BAR_WRITTEN));
-        let every =
-            match time_length(&written).map_err(|problem| RenderError::Refused(problem.message))? {
-                TimeLength::Bars(count) => bar * Rational::whole(count as i128),
-                TimeLength::Length(length) => length,
-            };
-        let chords = self.chords();
+    fn progression(&self, bar: Rational, continuation: &Continuation) -> Progression {
+        let every = match self.settings.every() {
+            TimeLength::Bars(count) => bar * Rational::whole(count as i128),
+            TimeLength::Length(length) => length,
+        };
+        let chords = self.settings.progression_chords();
         let count = chords.len();
-        let accidentals = row(self.data, generator_names::ACCIDENTALS, count)
+        let accidentals = self
+            .settings
+            .accidentals(count)
             .into_iter()
             .map(|value| {
                 value
-                    .and_then(|value| {
-                        ACCIDENTALS
-                            .iter()
-                            .find(|(found, _)| Some(*found) == value.as_str())
-                    })
+                    .and_then(|name| ACCIDENTALS.iter().find(|(found, _)| *found == name))
                     .map(|(_, steps)| *steps)
             })
             .collect();
-        let inversions = row(self.data, generator_names::INVERSIONS, count)
-            .into_iter()
-            .map(|value| value.and_then(Data::as_i64))
+        let inversions = self.settings.inversions(count);
+        let scale_names = self.settings.scale_names(count);
+        let scales = scale_names
+            .iter()
+            .map(|value| value.as_deref().and_then(scale_type_named))
             .collect();
-        let scales = row(self.data, file_format::Section::SCALES, count)
-            .into_iter()
-            .map(|value| {
-                value.and_then(|kind| {
-                    ScaleType::named(
-                        &kind
-                            .as_written()
-                            .trim()
-                            .to_uppercase()
-                            .replace(characters::SPACE, "_"),
-                    )
-                })
-            })
+        let tension_names = self.settings.tensions(count);
+        let tensions: Vec<Option<Vec<i64>>> = tension_names
+            .iter()
+            .map(|names| names.as_deref().map(tensions_in_order))
             .collect();
-        let tensions: Vec<Option<Vec<i64>>> = row(self.data, generator_names::TENSIONS, count)
-            .into_iter()
-            .map(|value| value.map(tensions_in_order))
-            .collect();
-        let qualities = row(self.data, generator_names::QUALITIES, count);
+        let qualities = self.settings.qualities(count);
         let replaced: Vec<Vec<(i64, i64)>> = qualities
             .iter()
-            .zip(row(self.data, generator_names::TENSIONS, count))
-            .map(|(quality, added)| {
-                replaced_places(quality.map(Data::as_written).as_deref(), added)
-            })
+            .zip(&tension_names)
+            .map(|(quality, added)| replaced_places(quality.as_deref(), added.as_deref()))
             .collect();
-        let plain = scales_are_plain(&row(self.data, file_format::Section::SCALES, count))
-            && replaced.iter().all(Vec::is_empty);
-        Ok(Progression {
+        let plain = scale_names.iter().all(Option::is_none) && replaced.iter().all(Vec::is_empty);
+        Progression {
             chords,
             accidentals,
             inversions,
@@ -189,41 +124,19 @@ impl<'a> ChordsSettings<'a> {
             plain,
             every,
             offset: continuation.offset,
-        })
+        }
     }
 
     fn voicing(&self, continuation: &Continuation) -> VoiceLeading {
         VoiceLeading {
-            lowest_octave: self.whole_or(
-                file_format::TrackSetting::LOWEST_OCTAVE,
-                DEFAULT_VOICING_LOWEST_OCTAVE,
-            ),
-            highest_octave: self.whole_or(
-                file_format::TrackSetting::HIGHEST_OCTAVE,
-                DEFAULT_VOICING_HIGHEST_OCTAVE,
-            ),
-            root_in_bass: self
-                .written(generator_names::ROOT_IN_BASS)
-                .is_some_and(|value| value.is_true()),
+            lowest_octave: self.settings.voicing_lowest_octave(),
+            highest_octave: self.settings.voicing_highest_octave(),
+            root_in_bass: self.settings.root_in_bass(),
             before: match &continuation.state {
                 Some(super::GeneratorState::Voicing(before)) => Some(before.clone()),
                 _ => None,
             },
         }
-    }
-
-    /// Auto chord as its settings write it: the chord to build, From scale unless chosen, and whether the note ends it.
-    fn auto_chord(&self) -> AutoChord {
-        let chord = self
-            .data
-            .get(file_format::Row::CHORD)
-            .filter(|value| !value.is_null())
-            .map_or(generator_names::FROM_SCALE.to_string(), Data::as_written);
-        let on_top = self
-            .data
-            .get(generator_names::NOTE_ON_TOP)
-            .is_some_and(Data::is_true);
-        AutoChord { chord, on_top }
     }
 
     /// The generator its settings make at a clip's place: what its Mode does to the notes, then its voicing.
@@ -233,17 +146,21 @@ impl<'a> ChordsSettings<'a> {
         continuation: &Continuation,
         followed: Option<ChordSource>,
     ) -> Rendered<ChordsGenerator> {
-        let moving = match self.mode().as_str() {
-            generator_names::PROGRESSION => {
-                Some(Moving::Progression(self.progression(bar, continuation)?))
+        let moving = match self.settings.mode() {
+            Some(ChordsMode::Progression) => {
+                Some(Moving::Progression(self.progression(bar, continuation)))
             }
-            generator_names::FOLLOW_PROGRESSION => Some(Moving::Follow(followed)),
-            generator_names::AUTO_CHORD => Some(Moving::Auto(self.auto_chord())),
-            generator_names::VOICING => None,
-            other => {
+            Some(ChordsMode::FollowProgression) => Some(Moving::Follow(followed)),
+            Some(ChordsMode::AutoChord) => Some(Moving::Auto(AutoChord {
+                chord: self.settings.auto_chord(),
+                on_top: self.settings.note_on_top(),
+            })),
+            Some(ChordsMode::Voicing) => None,
+            None => {
+                let word = self.settings.mode_word();
                 let problem = llamatron_strings::named(
                     errors::ERR_NO_SUCH_CHORDS_MODE,
-                    &[(fill::MODE, other.into())],
+                    &[(fill::MODE, word.as_str().into())],
                 );
                 return Err(RenderError::Refused(problem));
             }
@@ -253,18 +170,13 @@ impl<'a> ChordsSettings<'a> {
     }
 }
 
-fn scales_are_plain(scales: &[Option<&Data>]) -> bool {
-    scales.iter().all(Option::is_none)
+/// The scale type a chord's Scale names, its words joined as the scale types write them.
+fn scale_type_named(kind: &str) -> Option<ScaleType> {
+    ScaleType::named(&kind.trim().to_uppercase().replace(characters::SPACE, "_"))
 }
 
 /// The tensions a chord's value holds, in the order the tensions come, as half steps above the root.
-fn tensions_in_order(value: &Data) -> Vec<i64> {
-    let held: Vec<String> = value
-        .as_list()
-        .unwrap_or(&[])
-        .iter()
-        .map(Data::as_written)
-        .collect();
+fn tensions_in_order(held: &[String]) -> Vec<i64> {
     TENSIONS
         .iter()
         .filter(|(name, _)| held.iter().any(|found| found == name))
@@ -272,45 +184,68 @@ fn tensions_in_order(value: &Data) -> Vec<i64> {
         .collect()
 }
 
-/// For a progression's chord, the half steps above its root that a figure's notes take at each place of the scale above the
-/// root: a named quality sets its third, fifth and seventh, and each tension the note between.
-fn replaced_places(symbol: Option<&str>, tensions: Option<&Data>) -> Vec<(i64, i64)> {
-    let mut places: Vec<(i64, i64)> = Vec::new();
-    let mut put =
-        |place: i64, half_steps: i64| match places.iter_mut().find(|(found, _)| *found == place) {
-            Some(entry) => entry.1 = half_steps,
-            None => places.push((place, half_steps)),
-        };
-    if let Some(shape) = symbol.and_then(fixed_chord) {
-        for half_steps in shape {
-            let within = half_steps.rem_euclid(HALF_STEPS_PER_OCTAVE);
-            if *half_steps > HALF_STEPS_PER_OCTAVE {
-                let place = match within {
-                    MAJOR_SECOND => NINTH_PLACE,
-                    PERFECT_FOURTH => ELEVENTH_PLACE,
-                    _ => THIRTEENTH_PLACE,
-                };
-                put(place, within);
-            } else if (MAJOR_SECOND..TRITONE).contains(&within) {
-                put(THIRD_PLACE, within);
-            } else if (TRITONE..MAJOR_SIXTH).contains(&within) {
-                put(FIFTH_PLACE, within);
-            } else if (MAJOR_SIXTH..HALF_STEPS_PER_OCTAVE).contains(&within) {
-                put(SEVENTH_PLACE, within);
-            }
-        }
-    }
-    for tension in tensions.and_then(Data::as_list).unwrap_or(&[]) {
-        let name = tension.as_written();
-        let Some((_, steps)) = TENSIONS.iter().find(|(found, _)| *found == name) else {
-            continue;
-        };
-        let place = match name.as_str() {
-            file_format::Tension::FLAT_NINTH | "9" | "#9" => NINTH_PLACE,
-            "11" | "#11" => ELEVENTH_PLACE,
+/// The scale place a named quality's note takes, by its half steps above the root, with those half steps within an
+/// octave; None for the root itself.
+fn quality_place(half_steps: i64) -> Option<(i64, i64)> {
+    let within = half_steps.rem_euclid(HALF_STEPS_PER_OCTAVE);
+    if half_steps > HALF_STEPS_PER_OCTAVE {
+        let place = match within {
+            MAJOR_SECOND => NINTH_PLACE,
+            PERFECT_FOURTH => ELEVENTH_PLACE,
             _ => THIRTEENTH_PLACE,
         };
-        put(place, steps.rem_euclid(HALF_STEPS_PER_OCTAVE));
+        return Some((place, within));
+    }
+    if (MAJOR_SECOND..TRITONE).contains(&within) {
+        return Some((THIRD_PLACE, within));
+    }
+    if (TRITONE..MAJOR_SIXTH).contains(&within) {
+        return Some((FIFTH_PLACE, within));
+    }
+    if (MAJOR_SIXTH..HALF_STEPS_PER_OCTAVE).contains(&within) {
+        return Some((SEVENTH_PLACE, within));
+    }
+    None
+}
+
+/// The scale place a tension takes, by its name, with its half steps within an octave; None for a name no tension has.
+fn tension_place(name: &str) -> Option<(i64, i64)> {
+    let (_, steps) = TENSIONS.iter().find(|(found, _)| *found == name)?;
+    let place = match name {
+        file_format::Tension::FLAT_NINTH | "9" | "#9" => NINTH_PLACE,
+        "11" | "#11" => ELEVENTH_PLACE,
+        _ => THIRTEENTH_PLACE,
+    };
+    Some((place, steps.rem_euclid(HALF_STEPS_PER_OCTAVE)))
+}
+
+/// Sets the half steps a scale place takes, the later of two for one place standing.
+fn put_place(places: &mut Vec<(i64, i64)>, place: i64, half_steps: i64) {
+    match places.iter_mut().find(|(found, _)| *found == place) {
+        Some(entry) => entry.1 = half_steps,
+        None => places.push((place, half_steps)),
+    }
+}
+
+/// For a progression's chord, the half steps above its root that a figure's notes take at each place of the scale above the
+/// root: a named quality sets its third, fifth and seventh, and each tension the note between.
+fn replaced_places(symbol: Option<&str>, tensions: Option<&[String]>) -> Vec<(i64, i64)> {
+    let quality: Vec<(i64, i64)> = symbol
+        .and_then(fixed_chord)
+        .map(|shape| {
+            shape
+                .iter()
+                .filter_map(|steps| quality_place(*steps))
+                .collect()
+        })
+        .unwrap_or_default();
+    let added = tensions
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|name| tension_place(name));
+    let mut places = Vec::new();
+    for (place, half_steps) in quality.into_iter().chain(added) {
+        put_place(&mut places, place, half_steps);
     }
     places
 }
