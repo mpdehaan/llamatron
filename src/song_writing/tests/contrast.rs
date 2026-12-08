@@ -8,10 +8,10 @@
 
 use llamatron_music_theory::tune::{eighths, TuneNote};
 use llamatron_names::genre_names::{ARENA_ROCK, BUBBLEGUM, POP, PUNK, ROCK};
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::contrast::PreChorusShare;
-use llamatron_wizard::genres::{presets_of, SUBGENRES};
-use llamatron_wizard::subgenre::Subgenre;
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::contrast::PreChorusShare;
+use llamatron_song_writing::genres::{presets_of, SUBGENRES};
+use llamatron_song_writing::subgenre::Subgenre;
 
 const SEEDS: std::ops::Range<i64> = 1..21;
 /// A beat, the shortest long note.

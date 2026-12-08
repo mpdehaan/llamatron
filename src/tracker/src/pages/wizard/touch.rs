@@ -11,8 +11,8 @@ use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_model::schema::validation::plain_data;
 use llamatron_names::generator_names::MUSICIAN;
+use llamatron_song_writing::band_choices::{PlayerChoice, TouchSetting};
 use llamatron_strings::legends;
-use llamatron_wizard::band_choices::{PlayerChoice, TouchSetting};
 
 use super::marked_choice::MarkedChoice;
 use super::names::from;

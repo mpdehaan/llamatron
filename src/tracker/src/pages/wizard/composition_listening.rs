@@ -7,10 +7,10 @@
 //! Nothing in the set changes.
 
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_song_writing::chart::Part;
+use llamatron_song_writing::make_song;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 use llamatron_strings::{errors, legends, messages};
-use llamatron_wizard::chart::Part;
-use llamatron_wizard::make_song;
 
 use super::state::ChartOf;
 use super::SharedState;

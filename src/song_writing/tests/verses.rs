@@ -7,10 +7,10 @@
 
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_names::genre_names::{ARENA_ROCK, PUNK, ROCK};
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::chorus_methods::lines::{LINES, LINE_TICKS, STRONG_BEAT_TICKS};
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::subgenre::Subgenre;
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS, STRONG_BEAT_TICKS};
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::subgenre::Subgenre;
 
 const SEEDS: [i64; 6] = [1, 2, 3, 5, 8, 13];
 const HOME_DEGREE: i64 = 1;

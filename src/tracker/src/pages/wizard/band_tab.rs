@@ -5,15 +5,15 @@
 //! drum track, beside the panel of the node under the cursor. A player's panel holds whether it plays, its type, its
 //! sound and its Musician's touch.
 
+use llamatron_song_writing::band::{Job, PlayerStyle, State, PLAYER_TYPES, STATES};
+use llamatron_song_writing::band_choices::BandMember;
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::drums::DrumTrack;
+use llamatron_song_writing::writing::drummer::tracks_needed;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
 };
 use llamatron_strings::{legends, messages, synths};
-use llamatron_wizard::band::{Job, PlayerStyle, State, PLAYER_TYPES, STATES};
-use llamatron_wizard::band_choices::BandMember;
-use llamatron_wizard::chart::Chart;
-use llamatron_wizard::drums::DrumTrack;
-use llamatron_wizard::writing::drummer::tracks_needed;
 
 use super::double_field::double_field;
 use super::drummer_fields::drummer_fields;

@@ -15,14 +15,14 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{Row, SectionKind};
 use llamatron_names::generator_names::MUSICIAN;
 use llamatron_names::keys;
+use llamatron_song_writing::genres::SUBGENRES;
+use llamatron_song_writing::grid::{Grid, GRIDS};
+use llamatron_song_writing::last_chorus::LEAD_DOUBLES;
+use llamatron_song_writing::returns::PICKED_CHANGES;
+use llamatron_song_writing::writing::fills::ENTRIES;
+use llamatron_song_writing::writing::section_drums::DRUM_SHAPES;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 use llamatron_strings::{legends, messages};
-use llamatron_wizard::genres::SUBGENRES;
-use llamatron_wizard::grid::{Grid, GRIDS};
-use llamatron_wizard::last_chorus::LEAD_DOUBLES;
-use llamatron_wizard::returns::PICKED_CHANGES;
-use llamatron_wizard::writing::fills::ENTRIES;
-use llamatron_wizard::writing::section_drums::DRUM_SHAPES;
 
 use super::names::arc_name;
 use crate::keybindings::{
@@ -240,7 +240,7 @@ fn the_arc_changes_the_energy_bars_of_the_form_tree() {
     let before = tree_text(&tracker);
     into_panel_at(&mut tracker, labels::MSG_WIZARD_SONG_NODE, labels::MSG_WIZARD_ARC_LABEL);
     press(&mut tracker, &Keys::ENTER);
-    let level = arc_name(llamatron_wizard::energy::Arc::Level);
+    let level = arc_name(llamatron_song_writing::energy::Arc::Level);
     go_down_to(&mut tracker, level);
     press(&mut tracker, &ChoiceKeys::CHOOSE);
     assert_eq!(shown(&tracker, labels::MSG_WIZARD_ARC_LABEL), level);

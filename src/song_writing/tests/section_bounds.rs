@@ -4,9 +4,9 @@
 //! Every section's notes stay inside it: in songs of every subgenre, no note of a section's tune or of the lead's own
 //! line sounds past the section's end, as a groove-and-chant chorus once did, its tie running off its pattern.
 
-use llamatron_wizard::chart::{Chart, Choices};
-use llamatron_wizard::genres::SUBGENRES;
-use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
+use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::genres::SUBGENRES;
+use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 const SEEDS: std::ops::Range<i64> = 1..13;
 

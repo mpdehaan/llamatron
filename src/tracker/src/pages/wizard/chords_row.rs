@@ -8,9 +8,9 @@
 
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_names::file_format::ScaleKind;
+use llamatron_song_writing::chart::{Chart, Part};
+use llamatron_song_writing::own_chords::CHORD_CHOICES;
 use llamatron_strings::legends;
-use llamatron_wizard::chart::{Chart, Part};
-use llamatron_wizard::own_chords::CHORD_CHOICES;
 
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field};

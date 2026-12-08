@@ -63,7 +63,7 @@ llamatron-exporters = { path = "../exporters" }
 llamatron-importers = { path = "../importers" }
 llamatron-backend = { path = "../backend" }
 llamatron-tracker = { path = "../tracker" }
-llamatron-wizard = { path = "../wizard" }
+llamatron-song-writing = { path = "../song_writing" }
 
 [lints]
 workspace = true

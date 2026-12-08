@@ -5,8 +5,8 @@
 //! the one before (the main tune, the verse written against it, the pre-chorus), each holding a node a line where it
 //! has lines, and a node for each other kind of section with a tune, beside the panel of the node under the cursor.
 
-use llamatron_wizard::chart::{Chart, Part};
-use llamatron_wizard::chorus_methods::lines::LINES;
+use llamatron_song_writing::chart::{Chart, Part};
+use llamatron_song_writing::chorus_methods::lines::LINES;
 
 use super::composition_panels::{
     chords_panel, first_of_each_kind, line_panel, main_idea_panel, main_tune, main_tune_panel,

@@ -22,14 +22,14 @@ use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, TIMING};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::spec;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::make_song;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,
     MSG_WIZARD_VOICES_TRACK,
 };
 use llamatron_tests::{built_ins_of, ClipPlace};
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::make_song;
 
 const SONG: &str = "arena rock song";
 /// The seed the made song is played under.

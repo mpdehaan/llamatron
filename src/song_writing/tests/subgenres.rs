@@ -9,12 +9,12 @@
 //! plays on a voice sound.
 
 use llamatron_music_theory::numeral::{KeyScale, Numeral, Side, III};
-use llamatron_wizard::chart::Part;
-use llamatron_wizard::energy::{LEAST_ENERGY, MOST_ENERGY};
-use llamatron_wizard::genres::{presets_of, SUBGENRES};
-use llamatron_wizard::shares::Shares;
-use llamatron_wizard::subgenre::{ChordLoop, ScaleHarmony};
-use llamatron_wizard::touch::{Beats, Touch};
+use llamatron_song_writing::chart::Part;
+use llamatron_song_writing::energy::{LEAST_ENERGY, MOST_ENERGY};
+use llamatron_song_writing::genres::{presets_of, SUBGENRES};
+use llamatron_song_writing::shares::Shares;
+use llamatron_song_writing::subgenre::{ChordLoop, ScaleHarmony};
+use llamatron_song_writing::touch::{Beats, Touch};
 
 /// Two strokes, the fewest that can differ in loudness.
 const PAIR: usize = 2;

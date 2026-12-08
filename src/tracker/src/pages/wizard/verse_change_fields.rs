@@ -5,8 +5,8 @@
 //! change as it returns, the wizard's draw until a person picks another, Bksp giving it back. Half its length is not
 //! offered, since a verse's Bars field makes its length.
 
-use llamatron_wizard::chart::{Chart, Part, Section};
-use llamatron_wizard::returns::{ChosenChanges, SecondChange, VerseChange, PICKED_CHANGES};
+use llamatron_song_writing::chart::{Chart, Part, Section};
+use llamatron_song_writing::returns::{ChosenChanges, SecondChange, VerseChange, PICKED_CHANGES};
 
 use super::marked_choice::MarkedChoice;
 use super::SharedState;

@@ -9,13 +9,13 @@
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
 use llamatron_names::genre_names::{FUNK, FUNK_GENRE, HARD_ROCK, ROCK};
-use llamatron_wizard::band::{Job, Tone};
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::chorus_methods::plans::LinePlan;
-use llamatron_wizard::genres::presets_of;
-use llamatron_wizard::riff::{drawn_riff, RiffKind, RiffStyle};
-use llamatron_wizard::subgenre::{EIGHTHS_IN_A_BAR, TICKS_IN_A_BAR};
-use llamatron_wizard::touch::Touch;
+use llamatron_song_writing::band::{Job, Tone};
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::riff::{drawn_riff, RiffKind, RiffStyle};
+use llamatron_song_writing::subgenre::{EIGHTHS_IN_A_BAR, TICKS_IN_A_BAR};
+use llamatron_song_writing::touch::Touch;
 
 const SEEDS: [i128; 4] = [1, 2, 3, 5];
 const KINDS: [RiffKind; 4] =

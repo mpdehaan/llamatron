@@ -8,14 +8,14 @@
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::numeral::{KeyScale, Numeral, I, IV, V, VI};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_wizard::chorus_methods::expectation::ExpectationWriter;
-use llamatron_wizard::chorus_methods::lines::{LINES, LINE_TICKS};
-use llamatron_wizard::chorus_methods::operations::Operation;
-use llamatron_wizard::chorus_methods::plans::{
+use llamatron_song_writing::chorus_methods::expectation::ExpectationWriter;
+use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS};
+use llamatron_song_writing::chorus_methods::operations::Operation;
+use llamatron_song_writing::chorus_methods::plans::{
     written_chorus, ChorusRequest, LinePlan, Role, LINE_PLANS, REFRAIN_PLANS,
 };
-use llamatron_wizard::chorus_methods::stock::StockWriter;
-use llamatron_wizard::chorus_methods::writer::Writer;
+use llamatron_song_writing::chorus_methods::stock::StockWriter;
+use llamatron_song_writing::chorus_methods::writer::Writer;
 
 const SEEDS: [i128; 3] = [1, 17, 40];
 /// A chorus's chords, a bar each: two loops of I, V, vi and IV.

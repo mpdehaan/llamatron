@@ -10,11 +10,11 @@ use std::cell::Cell;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::numeral::{Numeral, I, IV, V};
 use llamatron_music_theory::tune::{eighths, TuneNote};
-use llamatron_wizard::chart::{Chart, Choices, Part};
-use llamatron_wizard::chorus_methods::chord_lock::{long_notes_off_chords, ChordLock};
-use llamatron_wizard::chorus_methods::lines::{LINES, LINE_TICKS};
-use llamatron_wizard::chorus_tune::{ChorusTune, CHORUS_TUNE_BARS};
-use llamatron_wizard::genres::SUBGENRES;
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chorus_methods::chord_lock::{long_notes_off_chords, ChordLock};
+use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS};
+use llamatron_song_writing::chorus_tune::{ChorusTune, CHORUS_TUNE_BARS};
+use llamatron_song_writing::genres::SUBGENRES;
 
 const SEEDS: std::ops::Range<i64> = 1..21;
 const SEED: i128 = 5;

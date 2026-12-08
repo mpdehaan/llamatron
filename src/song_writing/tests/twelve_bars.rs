@@ -9,14 +9,14 @@
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::numeral::{KeyScale, Numeral, I, IV, V};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_wizard::chorus_methods::expectation::ExpectationWriter;
-use llamatron_wizard::chorus_methods::lines::STRONG_BEAT_TICKS;
-use llamatron_wizard::chorus_methods::stock::StockWriter;
-use llamatron_wizard::chorus_methods::twelve_bar::{
+use llamatron_song_writing::chorus_methods::expectation::ExpectationWriter;
+use llamatron_song_writing::chorus_methods::lines::STRONG_BEAT_TICKS;
+use llamatron_song_writing::chorus_methods::stock::StockWriter;
+use llamatron_song_writing::chorus_methods::twelve_bar::{
     twelve_bar_tune, TwelveBarForm, TwelveBarRequest, TwelveBarTune, TWELVE_BARS,
 };
-use llamatron_wizard::chorus_methods::writer::Writer;
-use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
+use llamatron_song_writing::chorus_methods::writer::Writer;
+use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 const SEEDS: [i128; 3] = [1, 17, 40];
 const HOME_DEGREE: i64 = 1;

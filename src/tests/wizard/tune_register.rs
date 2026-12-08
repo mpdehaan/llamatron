@@ -7,11 +7,11 @@
 
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
+use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::genres::SUBGENRES;
+use llamatron_song_writing::last_chorus::Pitches;
+use llamatron_song_writing::make_song;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
-use llamatron_wizard::chart::{Chart, Choices};
-use llamatron_wizard::genres::SUBGENRES;
-use llamatron_wizard::last_chorus::Pitches;
-use llamatron_wizard::make_song;
 
 const SONG: &str = "made by the wizard";
 const SEEDS: std::ops::Range<i64> = 1..5;

@@ -6,8 +6,8 @@
 //! sound only in the tune's breaths.
 
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_wizard::chart::{Chart, Choices, Part, Section};
-use llamatron_wizard::genres::SUBGENRES;
+use llamatron_song_writing::chart::{Chart, Choices, Part, Section};
+use llamatron_song_writing::genres::SUBGENRES;
 
 const SEEDS: std::ops::Range<i64> = 1..9;
 
@@ -34,7 +34,7 @@ fn same_tune(first: &Section, second: &Section) -> bool {
     within(&first.tune) == within(&second.tune)
 }
 
-const TICKS_IN_A_BAR: usize = llamatron_wizard::subgenre::TICKS_IN_A_BAR;
+const TICKS_IN_A_BAR: usize = llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 /// Whether a verse carries the song's main tune, which keeps its notes as the hook does.
 fn carries_the_main_tune(chart: &Chart) -> bool {

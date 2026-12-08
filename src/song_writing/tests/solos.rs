@@ -9,10 +9,10 @@
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_music_theory::tune::{degree_of, TuneNote};
-use llamatron_wizard::chart::{Chart, Choices, Part, Section};
-use llamatron_wizard::genres::SUBGENRES;
-use llamatron_wizard::solo::SoloStyle;
-use llamatron_wizard::subgenre::TICKS_IN_A_BAR;
+use llamatron_song_writing::chart::{Chart, Choices, Part, Section};
+use llamatron_song_writing::genres::SUBGENRES;
+use llamatron_song_writing::solo::SoloStyle;
+use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 const SEEDS: std::ops::Range<i64> = 1..9;
 /// A solo's quarters: its first, against which its second half climbs.
