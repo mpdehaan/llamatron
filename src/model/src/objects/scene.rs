@@ -104,6 +104,14 @@ impl Scene {
     }
 
     /// A new scene of no clips, under a name.
+    /// A scene with a name whose file lists no clips at all.
+    pub(crate) fn named_without_clips(name: &str) -> Scene {
+        Scene {
+            clip_slots: None,
+            ..Scene::named(name)
+        }
+    }
+
     pub(crate) fn named(name: &str) -> Scene {
         let mut settings = Holder::empty(SCENE);
         settings.put(SceneSetting::NAME, Some(Data::text(name)));

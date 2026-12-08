@@ -387,6 +387,16 @@ impl Song {
         Ok(())
     }
 
+    /// A new song as the Songs page adds it: a tempo, its draws listed and empty, no tracks yet, and a first scene
+    /// that lists no clips.
+    pub fn blank(tempo: i64, first_scene: &str) -> Song {
+        Song {
+            draws: Some(Vec::new()),
+            scenes: Some(vec![Scene::named_without_clips(first_scene)]),
+            ..Song::at_tempo(tempo)
+        }
+    }
+
     /// A new song of no tracks and no scenes, at a tempo.
     pub fn at_tempo(tempo: i64) -> Song {
         let mut settings = Holder::empty(SONG);
