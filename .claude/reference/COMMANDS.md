@@ -62,7 +62,7 @@ sh user_scripts/record.sh SET [options]          # a video of llamatron playing 
 ## Development Tools
 
 ```
-development/scripts/check_before_commit.sh            # before committing code: the import groups, how pages draw, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons on it with the crash sweep beside them; build.sh and the push build the release
+development/scripts/check_before_commit.sh            # before committing code: first the steps that take seconds (the Python named values and tests, the documents' paths), then the import groups, how pages draw, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons of the exports on it; prints each step's time, slowest first, and the whole check's; the screens' comparison, the crash sweep, the screenshots and the architecture diagram are the push's; build.sh and the push build the release
 development/scripts/commit.sh FILE... < MESSAGE          # the only way to commit: the files named and no other, the message from its input; refuses code the commit check has not passed as it stands (the stamp it leaves)
 development/scripts/tree_stamp.sh                         # the stamp of the files the commit check reads, as they stand, for commit.sh
 development/scripts/install_check_tools.sh [--yes]    # offers to install the check's own tools, each on a yes: cargo-deny and cargo-machete; --yes installs them unasked
@@ -77,7 +77,7 @@ src/target/release/check-unused-items [FILE ...]               # each public con
 make audit-chains                                              # every chain of iterator steps in the Rust, counted by the question it asks, by what it starts from and by its steps, with each let holding a half-finished chain; an audit that reports and refuses nothing
 .venv/bin/python development/scripts/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
 .venv/bin/python development/scripts/check_shell_command.py   # B4 and B8 before every shell command Claude runs, from .claude/settings.json's hook (with --stop, B8 as Claude stops): refuses a test or clippy run while the built program is older than the code, and a build, check, format, fix or commit chained with another command, a write into the repository from the shell, and an inline script that writes files
-                                                 #   the change can affect, the crash sweep, the screenshots taken into a scratch folder, the architecture diagram and the Python tests;
+                                                 #   the change can affect and the Python tests;
                                                  #   read its real exit code
 .venv/bin/python development/scripts/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change] [--print FILE]  # LLAMATRON_COMPARER names the comparer to run, the release's unless set, as the commit check sets its own build's
                                                  # llamatron held to the retired Python's frozen answers: load, layout, migrate, save,
@@ -126,9 +126,12 @@ development/scripts/build_docs.sh                     # make site: the website f
                                                  #   staged by development/scripts/stage_docs_site.py, Node.js offered and VitePress kept in .cache/docs_site/
 make docs                                        # make shots, then make site
 development/scripts/publish_docs.sh                   # make publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
-make push                                        # the one way to push: on main, the version raised where the Rust changed, the release tests,
-                                                 #   every comparison (make compare-all), make docs, main pushed, then make publish
-.venv/bin/python development/scripts/make_diagrams.py [--check]   # the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
+make push                                        # the one way to push: on main, the version raised where the Rust changed, the architecture
+                                                 #   diagram committed where it changed, the release tests, every comparison (make compare-all),
+                                                 #   the crash sweep (make sweep), make docs, main pushed, then make publish
+make sweep                                       # the crash sweep: every key every page offers, at each kind of place, on the sets the key map walks
+make diagram-commit                              # make diagrams, committing the diagram where the code changed it; the push runs it
+.venv/bin/python development/scripts/make_diagrams.py [--check]   # make diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 development/scripts/clean.sh                          # the tools' caches in .cache/, the examples' exports and the stray Python package folders in src/ removed, never output/
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 ```
