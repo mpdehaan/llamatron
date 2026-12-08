@@ -157,7 +157,6 @@ pub const NUMERATOR: &str = "numerator";
 pub const PLACES: &str = "places";
 pub const SHIFT: &str = "shift";
 pub const STOP: &str = "stop";
-pub const SEED: &str = "seed";
 pub const PROCESS: &str = "process";
 pub const STAMP: &str = "stamp";
 pub const BACKGROUND: &str = "background";

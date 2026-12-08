@@ -57,13 +57,8 @@ pub mod ListPage {
 }
 
 pub mod NamedListPage {
-    use crate::keys::bindings::KeyClass;
+
     pub use crate::keys::bindings::ListPage::SEARCH;
-    pub static CLASS: KeyClass = KeyClass {
-        name: "NamedListPage",
-        keys: crate::keys::bindings::ListPage::CLASS.keys,
-        help_only: &[&SEARCH],
-    };
 }
 
 pub mod FieldPage {
@@ -150,14 +145,8 @@ pub mod WizardPage {
 
 pub mod OneRowEditor {
     pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
-    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::{
         LESS_OR_DOWN as LESS, MORE_OR_UP as MORE, TYPE_DIGITS as TYPE,
-    };
-    pub static CLASS: KeyClass = KeyClass {
-        name: "OneRowEditor",
-        keys: &[&BACK, &MOVE, &LESS, &MORE, &TYPE],
-        help_only: &[],
     };
 }

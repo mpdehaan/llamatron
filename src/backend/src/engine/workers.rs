@@ -164,11 +164,6 @@ impl Workers {
         }
         patch
     }
-
-    /// How many instruments helpers' panics have left unfinished since the pool was made.
-    pub fn failures(&self) -> u64 {
-        self.board.failures.load(Ordering::Relaxed)
-    }
 }
 
 impl Drop for Workers {

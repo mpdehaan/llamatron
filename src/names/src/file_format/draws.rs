@@ -38,7 +38,6 @@ pub struct RegisterUse;
 impl RegisterUse {
     pub const ADD: i64 = 1;
     pub const SUBTRACT: i64 = -1;
-    pub const OFF: i64 = 0;
 }
 
 pub static REGISTER_USES: &[i64] = &[1, -1];
@@ -126,7 +125,6 @@ pub struct StepStatement;
 impl StepStatement {
     pub const STOP: &'static str = "stop";
     pub const RESTART: &'static str = "restart";
-    pub const MUTE: &'static str = "mute";
 }
 
 pub static STATEMENT_PARTS: &[&str] = &["register", "operator", "value", "comparison", "against"];

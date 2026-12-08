@@ -7,7 +7,6 @@
 //! shortened, struck again or made louder or softer; nothing is drawn by chance but a loose player's loudness.
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, PAIR};
@@ -147,18 +146,6 @@ pub struct Musician {
     plays: bool,
     form: String,
     seed: Option<i128>,
-}
-
-/// The instrument and the tracks a Musician's settings name, for the Realizer to find what it hears.
-pub fn plays_pitches(settings: &Data) -> bool {
-    instrument(
-        &settings
-            .get(file_format::TrackSetting::INSTRUMENT)
-            .map(Data::as_written)
-            .unwrap_or_default(),
-    )
-    .range
-    .is_some()
 }
 
 impl Musician {

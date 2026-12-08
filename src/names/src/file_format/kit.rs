@@ -9,7 +9,6 @@ impl KitVoiceSetting {
     pub const SOUND: &'static str = "sound";
     pub const NAME: &'static str = "name";
     pub const NOTE: &'static str = "note";
-    pub const LEVEL: &'static str = "level";
     pub const PAN: &'static str = "pan";
 }
 

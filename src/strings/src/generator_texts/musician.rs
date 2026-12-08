@@ -12,7 +12,6 @@ pub const MSG_CHANGED_WORD: &str = "Musician";
 pub const MSG_TAB_LABEL: &str = "Musician";
 pub const MSG_PLAYER_HEADING: &str = "Player";
 pub const MSG_INSTRUMENT_LABEL: &str = "Instrument";
-pub const MSG_CHORDS_FROM_LABEL: &str = "Chords from";
 pub const MSG_TUNE_FROM_LABEL: &str = "Tune from";
 pub const MSG_ACTIVITY_LABEL: &str = "Activity";
 pub const MSG_TOUCH_HEADING: &str = "Touch";

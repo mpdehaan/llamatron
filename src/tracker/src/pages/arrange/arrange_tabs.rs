@@ -19,7 +19,6 @@ use llamatron_names::file_format::{DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_W
 use llamatron_names::{file_format, generator_names};
 use llamatron_strings::{legends, messages, shown};
 
-use crate::document::settings::sorted_names;
 use crate::document::Document;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
@@ -331,15 +330,4 @@ pub fn set_reset(reset: Option<&Data>, draw: &str, on: bool) -> Option<Data> {
         .map(|name| Data::text(name))
         .collect();
     (!ordered.is_empty()).then_some(Data::List(ordered))
-}
-
-pub fn scale_names(app: &App) -> Vec<String> {
-    let names: Vec<String> = app
-        .document
-        .setlist()
-        .items(file_format::Section::SCALES)
-        .iter()
-        .map(|(name, _)| name.clone())
-        .collect();
-    sorted_names(&names)
 }

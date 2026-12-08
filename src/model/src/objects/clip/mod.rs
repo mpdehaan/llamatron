@@ -164,16 +164,6 @@ impl ClipSlot {
         self.pattern_names().into_iter().next().unwrap_or_default()
     }
 
-    /// The chains the clip plays through, in order.
-    pub fn chain_names(&self) -> Vec<String> {
-        self.stored_value(ClipSlotSetting::CHAINS)
-            .and_then(Data::as_list)
-            .unwrap_or(&[])
-            .iter()
-            .map(Data::as_written)
-            .collect()
-    }
-
     /// The built-in generators the clip plays through on its track, in the order their tabs run, each its kind and
     /// its settings: of each kind the clip's own where it is switched on, otherwise the track's where that is.
     pub fn built_ins_played(&self, track: &Track) -> Vec<(&'static str, GeneratorSettings)> {

@@ -5,7 +5,6 @@
 
 
 pub const DEFAULT_TEMPO: i64 = 120;
-pub const FIRST_NUMBER: i64 = 1;
 pub const DEFAULT_STEP_SIZE: &str = "1/16";
 pub const DEFAULT_TIME_SIGNATURE: &str = "4/4";
 pub const DEFAULT_OCTAVE: i64 = 5;
@@ -36,13 +35,3 @@ use llamatron_names::file_format;
 use llamatron_names::morph_styles;
 use llamatron_names::file_format::GrooveSetting;
 pub const DEFAULT_PAN: i64 = 50;
-pub const DEFAULT_PULSE_WIDTH: i64 = 50;
-pub const DEFAULT_INTERVAL: i64 = 7;
-pub const DEFAULT_START_LEVEL: i64 = 15;
-pub const DEFAULT_SWEEP_STEP: i64 = 3;
-pub const DEFAULT_MIX: i64 = 100;
-pub const DEFAULT_ACCENT: i64 = 60;
-pub const DEFAULT_ACCENT_THRESHOLD: i64 = 110;
-pub const DEFAULT_ACCENT_SWEEP: i64 = 50;
-pub const DEFAULT_SOFT_ATTACK: i64 = 30;
-pub const DEFAULT_MEMORY: i64 = 30;

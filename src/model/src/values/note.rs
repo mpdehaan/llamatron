@@ -199,14 +199,6 @@ impl Note {
         }
         Ok(Note { name, octave_number, midi_number, ..*self })
     }
-
-    pub fn with_length(&self, length: Option<Number>) -> Result<Note, ValueError> {
-        Ok(Note { length: length.map(checked_length).transpose()?, ..*self })
-    }
-
-    pub fn with_velocity(&self, velocity: Option<i64>) -> Result<Note, ValueError> {
-        Ok(Note { velocity: checked_velocity(velocity)?, ..*self })
-    }
 }
 
 #[cfg(test)]

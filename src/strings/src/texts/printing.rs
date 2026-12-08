@@ -3,5 +3,3 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-
-pub const MSG_KEY: &str = "Key: {key}";

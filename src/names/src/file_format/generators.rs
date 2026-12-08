@@ -197,7 +197,6 @@ impl ReadyBar {
     pub const BOOGIE: &'static str = "boogie";
     pub const SHUFFLE: &'static str = "shuffle";
     pub const SCRATCH: &'static str = "scratch";
-    pub const ALL_DOWN: &'static str = "all_down";
     pub const ARENA: &'static str = "arena";
     pub const CHUG: &'static str = "chug";
     pub const GALLOP: &'static str = "gallop";
@@ -374,9 +373,6 @@ pub static PLACED_SHAPES: &[&str] = &["density", "articulate"];
 pub struct ShapePart;
 
 impl ShapePart {
-    pub const START: &'static str = "start";
-    pub const END: &'static str = "end";
-    pub const OVER: &'static str = "over";
     pub const THEN: &'static str = "then";
 }
 
@@ -410,7 +406,6 @@ impl DriftValue {
     pub const DEGREE_RANDOM: &'static str = "degree_random";
     pub const SCALE: &'static str = "scale";
     pub const SCALE_PROBABILITY: &'static str = "scale_probability";
-    pub const ROOT: &'static str = "root";
     pub const ROOT_PROBABILITY: &'static str = "root_probability";
 }
 

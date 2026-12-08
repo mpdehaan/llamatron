@@ -9,7 +9,7 @@ use llamatron_names::characters::FIRST_PRINTABLE;
 use llamatron_names::{characters, yaml_words};
 use llamatron_strings::reprs;
 
-use crate::file::data::{Data, NotYaml};
+use crate::file::data::Data;
 
 /// A backspace, written escaped in a quoted text.
 const BACKSPACE: char = '\u{8}';
@@ -34,34 +34,6 @@ impl From<&Data> for llamatron_strings::Value {
                 shown: other.as_written(),
                 repr: other.single_quoted(),
             },
-        }
-    }
-}
-
-/// A value as a YAML document, through yaml-rust2's emitter, for a file other than a set file, whose own layout
-/// `writing::dump_file_layout` keeps.
-pub fn dump(data: &Data) -> Result<String, NotYaml> {
-    let mut written = String::new();
-    yaml_rust2::YamlEmitter::new(&mut written)
-        .dump(&yaml_of(data))
-        .map_err(|problem| NotYaml(problem.to_string()))?;
-    // The emitter starts the document with its marker; the file holds the document alone.
-    let body = written.strip_prefix("---\n").unwrap_or(&written);
-    Ok(format!("{body}\n"))
-}
-
-/// A value as yaml-rust2's own.
-fn yaml_of(data: &Data) -> yaml_rust2::Yaml {
-    use yaml_rust2::Yaml;
-    match data {
-        Data::Null => Yaml::Null,
-        Data::Bool(flag) => Yaml::Boolean(*flag),
-        Data::Whole(whole) => Yaml::Integer(*whole as i64),
-        Data::Float(float) => Yaml::Real(yaml_float(*float)),
-        Data::Text(text) => Yaml::String(text.clone()),
-        Data::List(items) => Yaml::Array(items.iter().map(yaml_of).collect()),
-        Data::Map(pairs) => {
-            Yaml::Hash(pairs.iter().map(|(key, value)| (yaml_of(key), yaml_of(value))).collect())
         }
     }
 }

@@ -200,10 +200,6 @@ impl Tab {
         fields
     }
 
-    pub fn field_count(&self) -> usize {
-        self.top.len() + self.columns.iter().map(TabColumn::field_count).sum::<usize>()
-    }
-
     pub fn tab_name(&self) -> TabName {
         TabName { name: self.shown_name(), dim: self.is_dim(), starts_group: self.starts_group }
     }

@@ -4,7 +4,6 @@
 //! Reads the set's settings, with their defaults.
 
 use llamatron_math::rational::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::choices::octave_labels::OctaveLabels;
 use llamatron_model::objects::choices::visualizer::Visualizer;
 use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
@@ -27,10 +26,6 @@ pub fn mode_name(name: &str) -> String {
 
 pub fn named_in(names: &[(&str, &str)], value: &str) -> String {
     lookup(names, &value).copied().unwrap_or(value).to_string()
-}
-
-pub fn number_text(value: &Data) -> String {
-    llamatron_model::schema::validation::number(value).map_or(String::new(), exact_text)
 }
 
 /// An exact number as a page shows it: a whole number plainly, else its shortest decimal.

@@ -55,15 +55,6 @@ impl Chord {
         Ok(Chord { notes })
     }
 
-    /// A chord of a type on a root, the root keeping its spelling and the others spelled as half_step spells them.
-    pub fn of_type(root: &Note, kind: ChordType) -> Result<Chord, ValueError> {
-        let mut notes = vec![*root];
-        for steps in kind.shape() {
-            notes.push(root.half_step(*steps)?);
-        }
-        Chord::new(notes)
-    }
-
     /// The notes, in the order the chord was built in.
     pub fn notes(&self) -> &[Note] {
         &self.notes

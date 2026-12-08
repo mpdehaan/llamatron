@@ -4,7 +4,6 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
-pub const ROOT: &str = "root";
 pub const THIRD: &str = "third";
 pub const FIFTH: &str = "fifth";
 pub static ROLES_BY_HALF_STEPS: &[(i64, &str)] = &[(0, "root"), (3, "third"), (4, "third"), (6, "fifth"), (7, "fifth"), (8, "fifth")];

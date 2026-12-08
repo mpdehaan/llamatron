@@ -58,9 +58,8 @@ pub mod PatternsPage {
 }
 
 pub mod StepEditor {
-    use crate::keys::bindings::KeyClass;
+
     pub use crate::keys::bindings::Page::BACK;
-    pub static CLASS: KeyClass = KeyClass { name: "StepEditor", keys: &[&BACK], help_only: &[] };
 }
 
 pub mod PatternEditor {
@@ -190,10 +189,8 @@ pub mod KitGrid {
 }
 
 pub mod PatternRow {
-    use crate::keys::bindings::KeyClass;
+
     pub use crate::keys::bindings::ValueField::{LESS, MORE};
-    pub static CLASS: KeyClass =
-        KeyClass { name: "PatternRow", keys: &[&LESS, &MORE], help_only: &[] };
 }
 
 pub mod DegreeRow {
@@ -275,14 +272,7 @@ pub mod NumberRow {
     };
 }
 
-pub mod ControlRow {
-    use crate::keys::bindings::KeyClass;
-    pub static CLASS: KeyClass = KeyClass {
-        name: "ControlRow",
-        keys: crate::keys::bindings::NumberRow::CLASS.keys,
-        help_only: &[],
-    };
-}
+pub mod ControlRow {}
 
 pub mod CcRow {
     use crate::keys::bindings::KeyClass;
