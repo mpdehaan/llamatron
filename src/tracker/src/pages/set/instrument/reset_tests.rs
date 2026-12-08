@@ -5,7 +5,6 @@
 
 use llamatron_backend::parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_model::file::data::Data;
-use llamatron_names::scenario::LEAD;
 use llamatron_names::{keys, spec};
 use llamatron_strings::{labels, synths};
 
@@ -19,6 +18,7 @@ use crate::playback::instrument_sound::{PresetData, Sound};
 use crate::tables::sounds::{offered_types, type_settings, SOUND_DEFAULTS};
 use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
 use crate::testing::sets::read_set;
+use crate::testing::test_names::LEAD;
 
 const VOLUME: &str = synths::MSG_VOLUME_LABEL;
 

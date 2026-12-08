@@ -5,7 +5,7 @@
 //! from CPython itself.
 
 use llamatron_math::{MersenneTwister, Seed};
-use llamatron_names::{characters, file_format, scenario};
+use llamatron_names::{characters, file_format};
 
 /// Where a call's step stands among its arguments.
 /// What marks a text as a float already: a point, an exponent, or the n and i of nan and inf.
@@ -45,23 +45,25 @@ fn drawn(generator: &mut MersenneTwister, call: &str, arguments: &[f64]) -> Stri
     let whole = |place: usize| arguments[place] as i128;
     match call {
         file_format::Direction::RANDOM => shortest_float(generator.random()),
-        scenario::GETRANDBITS => generator.getrandbits(whole(0) as u32).to_string(),
-        scenario::RANDRANGE if arguments.len() == 1 => generator.randrange_to(whole(0)).to_string(),
-        scenario::RANDRANGE => generator
+        test_names::GETRANDBITS => generator.getrandbits(whole(0) as u32).to_string(),
+        test_names::RANDRANGE if arguments.len() == 1 => {
+            generator.randrange_to(whole(0)).to_string()
+        }
+        test_names::RANDRANGE => generator
             .randrange(whole(0), whole(1), whole(STEP_PLACE))
             .to_string(),
-        scenario::RANDINT => generator.randint(whole(0), whole(1)).to_string(),
-        scenario::CHOICE => generator.choice_place(whole(0) as usize).to_string(),
+        test_names::RANDINT => generator.randint(whole(0), whole(1)).to_string(),
+        test_names::CHOICE => generator.choice_place(whole(0) as usize).to_string(),
         file_format::ReadyBar::SHUFFLE => {
             let mut items: Vec<usize> = (0..whole(0) as usize).collect();
             generator.shuffle(&mut items);
             joined(items)
         }
-        scenario::UNIFORM => shortest_float(generator.uniform(arguments[0], arguments[1])),
-        scenario::CHOICES => {
+        test_names::UNIFORM => shortest_float(generator.uniform(arguments[0], arguments[1])),
+        test_names::CHOICES => {
             joined(generator.choices_places(whole(0) as usize, None, whole(1) as usize))
         }
-        scenario::WEIGHTED => {
+        test_names::WEIGHTED => {
             joined(generator.choices_places(WEIGHTS.len(), Some(&WEIGHTS), whole(0) as usize))
         }
         #[expect(
@@ -86,7 +88,7 @@ fn every_call_draws_what_the_reference_drew() {
             .map(|part| part.parse().expect("a number"))
             .collect();
         let mut generator = match kind {
-            scenario::WHOLE => {
+            test_names::WHOLE => {
                 MersenneTwister::new(Seed::Whole(seed.parse().expect("a whole seed")))
             }
             _ => MersenneTwister::new(Seed::Text(seed)),
@@ -102,4 +104,16 @@ fn every_call_draws_what_the_reference_drew() {
         checked += 1;
     }
     assert!(checked > FEWEST_CASES);
+}
+
+/// The made-up names this file's tests give what they make.
+mod test_names {
+    pub(crate) const CHOICE: &str = "choice";
+    pub(crate) const CHOICES: &str = "choices";
+    pub(crate) const GETRANDBITS: &str = "getrandbits";
+    pub(crate) const RANDINT: &str = "randint";
+    pub(crate) const RANDRANGE: &str = "randrange";
+    pub(crate) const UNIFORM: &str = "uniform";
+    pub(crate) const WEIGHTED: &str = "weighted";
+    pub(crate) const WHOLE: &str = "whole";
 }

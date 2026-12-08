@@ -249,17 +249,16 @@ impl VisibleFields {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::scenario;
-
     use super::*;
     use crate::fields::tab_box::{Tab, TabColumn};
+    use crate::testing::test_names;
 
     fn setting() -> Field {
-        Field::fixed(scenario::LEAD, "")
+        Field::fixed(test_names::LEAD, "")
     }
 
     fn button() -> Field {
-        Field::button(scenario::BASS, "", "")
+        Field::button(test_names::BASS, "", "")
     }
 
     fn node(field: Field) -> Node {

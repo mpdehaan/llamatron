@@ -12,10 +12,9 @@ use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
 use llamatron_names::file_format::{
-    ClipSlotSetting, FileLayout, RampPart, RampWay, Section, Shape, ShapePart, TrackSetting,
-    VelocitySetting,
+    ClipSlotSetting, RampPart, RampWay, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
 };
-use llamatron_names::{spec, test_names};
+use llamatron_names::{fill, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -228,8 +227,8 @@ impl ClipSlot {
         named(
             llamatron_strings::marks::MSG_CLIP_PATTERNS_COUNTED,
             &[
-                (FileLayout::NAME, names[0].as_str().into()),
-                (test_names::MORE, ((names.len() - 1) as i64).into()),
+                (fill::NAME, names[0].as_str().into()),
+                (fill::MORE, ((names.len() - 1) as i64).into()),
             ],
         )
     }

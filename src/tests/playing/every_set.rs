@@ -8,8 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_names::test_names;
-use llamatron_tests::from_top;
+use llamatron_tests::{from_top, test_names};
 use llamatron_tracker::document::Document;
 
 /// The folders of sets the tests and the comparisons start from, from the repository's top folder.

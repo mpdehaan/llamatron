@@ -6,29 +6,34 @@
 
 use llamatron_model::file::data::loading::resolved;
 use llamatron_model::file::data::Data;
-use llamatron_names::{characters, scenario};
+use llamatron_names::characters;
 
 const CASES: &str = include_str!("data/yaml_scalar_cases.txt");
 
 fn kind_and_repr(data: &Data) -> (String, String) {
     match data {
-        Data::Null => (scenario::NULL.into(), "None".into()),
+        Data::Null => (test_names::NULL.into(), "None".into()),
         Data::Bool(flag) => (
-            scenario::BOOL.into(),
+            test_names::BOOL.into(),
             if *flag { "True" } else { "False" }.into(),
         ),
-        Data::Whole(whole) => (scenario::INT.into(), whole.to_string()),
-        Data::Float(float) if float.is_nan() => (scenario::FLOAT.into(), scenario::NAN.into()),
+        Data::Whole(whole) => (test_names::INT.into(), whole.to_string()),
+        Data::Float(float) if float.is_nan() => (test_names::FLOAT.into(), test_names::NAN.into()),
         Data::Float(float) if float.is_infinite() => (
-            scenario::FLOAT.into(),
-            if *float > 0.0 { scenario::INF } else { "-inf" }.into(),
+            test_names::FLOAT.into(),
+            if *float > 0.0 {
+                test_names::INF
+            } else {
+                "-inf"
+            }
+            .into(),
         ),
         Data::Float(float) => (
-            scenario::FLOAT.into(),
+            test_names::FLOAT.into(),
             llamatron_math::number::shortest_float_text(*float),
         ),
-        Data::Text(text) => (scenario::STR.into(), format!("'{text}'")),
-        _ => (scenario::OTHER.into(), String::new()),
+        Data::Text(text) => (test_names::STR.into(), format!("'{text}'")),
+        _ => (test_names::OTHER.into(), String::new()),
     }
 }
 
@@ -48,4 +53,16 @@ fn every_plain_scalar_reads_as_pyyaml_reads_it() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The made-up names this file's tests give what they make.
+mod test_names {
+    pub(crate) const BOOL: &str = "bool";
+    pub(crate) const FLOAT: &str = "float";
+    pub(crate) const INF: &str = "inf";
+    pub(crate) const INT: &str = "int";
+    pub(crate) const NAN: &str = "nan";
+    pub(crate) const NULL: &str = "null";
+    pub(crate) const OTHER: &str = "other";
+    pub(crate) const STR: &str = "str";
 }

@@ -9,7 +9,6 @@ use llamatron_model::file::layout::OBJECT_SCENE_TRACKS;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{ClipSlotSetting, Section, TrackSetting};
-use llamatron_names::test_names;
 
 const PATTERN: &str = test_names::HOOK;
 const PLAYED_ONCE: i64 = 1;
@@ -62,4 +61,11 @@ fn a_scene_with_no_clips_writes_no_clip_list() {
     song.add_scene(FIRST, test_names::ONE);
     let scene = song.scenes()[FIRST].to_data();
     assert!(scene.get(OBJECT_SCENE_TRACKS).is_none());
+}
+
+/// The made-up names this file's tests give what they make.
+mod test_names {
+    pub(crate) const DAWN: &str = "dawn";
+    pub(crate) const HOOK: &str = "hook";
+    pub(crate) const ONE: &str = "one";
 }

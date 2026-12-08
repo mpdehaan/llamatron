@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_names::{label_keys, test_names};
+use llamatron_names::label_keys;
 use llamatron_strings::shown::percent;
 use llamatron_strings::{legends, marks};
 
@@ -19,7 +19,7 @@ use crate::keybindings::{
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to, go_to, press, turn_to_tab, Screen};
-use crate::testing::{LARGE_HEIGHT, LARGE_WIDTH};
+use crate::testing::{test_names, LARGE_HEIGHT, LARGE_WIDTH};
 
 fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
     for _ in old.chars() {

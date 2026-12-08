@@ -6,7 +6,6 @@
 use llamatron_model::schema::tables::defaults::DEFAULT_STEP_SIZE;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
-use llamatron_names::test_names;
 
 use super::*;
 use crate::document::settings::mode_name;
@@ -18,6 +17,7 @@ use crate::keybindings::{
 use crate::main::tracker::Tracker;
 use crate::testing::screen_reader::{go_right_to, go_to, press, Screen};
 use crate::testing::sets::set_path;
+use crate::testing::test_names;
 
 fn new_set() -> App {
     App::new(Document::new_set().expect("a new set"))

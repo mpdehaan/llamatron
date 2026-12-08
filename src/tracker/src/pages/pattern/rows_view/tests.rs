@@ -3,26 +3,27 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the rows view.
 
-use llamatron_names::{file_format, spec, test_names};
+use llamatron_names::{file_format, spec};
 use llamatron_strings::marks;
 
 use super::*;
 use crate::keybindings::StatementRow;
 use crate::keys::shown::KeyItem;
 use crate::testing::sets::read_set;
+use crate::testing::test_names;
 
 #[test]
 fn a_use_draws_row_shows_what_each_step_does() {
     let setlist = read_set("pages/draw_uses.yml");
     let song = setlist.song(spec::SONG).expect("the song");
-    let pattern = setlist.pattern(spec::TUNE).expect("the pattern");
+    let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
     let open = OpenHeadings::default();
     let middle_octave = 4;
     let rows = Rows {
         setlist: &setlist,
         song,
         pattern,
-        name: spec::TUNE.to_string(),
+        name: test_names::TUNE.to_string(),
         scale: Some(test_names::C_MAJOR.to_string()),
         open: &open,
         gauge_rows: 0,
@@ -51,14 +52,14 @@ fn mute_statements() -> Setlist {
 
 fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
     let song = setlist.song(spec::SONG).expect("the song");
-    let pattern = setlist.pattern(spec::TUNE).expect("the pattern");
+    let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
     let open = OpenHeadings::default();
     let middle_octave = 4;
     let rows = Rows {
         setlist,
         song,
         pattern,
-        name: spec::TUNE.to_string(),
+        name: test_names::TUNE.to_string(),
         scale: Some(test_names::C_MAJOR.to_string()),
         open: &open,
         gauge_rows: 0,

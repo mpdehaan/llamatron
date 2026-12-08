@@ -398,9 +398,13 @@ fn unless(holds: bool, problem: String) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::test_names;
-
     use super::*;
+
+    /// The made-up names these tests give what they make.
+    mod test_names {
+        pub(super) const ABOUT: &str = "about";
+        pub(super) const BANANA: &str = "banana";
+    }
 
     /// Each kind of row takes what it may hold and refuses the rest, a drum pattern refusing what needs a chord or scale.
     #[test]

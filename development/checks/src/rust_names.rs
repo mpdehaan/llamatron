@@ -25,6 +25,7 @@ pub const CFG: &str = "cfg";
 pub const FROZEN_TREE: &str = "py_legacy";
 pub const RETIRED_LANGUAGE_WORD: &str = "python";
 pub const TEST: &str = "test";
+pub const TEST_NAMES: &str = "test_names";
 pub const GIT: &str = "git";
 pub const LIB_FILE: &str = "lib.rs";
 pub const MAIN: &str = "main";

@@ -5,9 +5,7 @@
 
 use llamatron_names::file_format::{GmDrum, SectionKind};
 use llamatron_names::keys;
-use llamatron_names::scenario::SAMPLED;
 use llamatron_names::spec::DRUMS;
-use llamatron_names::test_names::BEAT;
 use llamatron_names::units::PAIR;
 use llamatron_strings::{labels, legends, marks};
 
@@ -16,6 +14,7 @@ use crate::keybindings::{KitGrid as Keys, Page as PageKeys};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, Screen};
+use crate::testing::test_names::{BEAT, SAMPLED};
 
 const SNARE: &str = "Snare";
 const KICK: &str = "Kick";

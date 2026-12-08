@@ -9,7 +9,6 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{DrumMachine, InstrumentSetting, KitVoiceSetting, SectionKind};
 use llamatron_names::keys;
 use llamatron_names::spec::{self, DRUMS};
-use llamatron_names::test_names::{BEAT, FOO};
 
 use crate::keybindings::{
     ChoiceDialog, ConfirmDialog, InstrumentEditor as Keys, KitGrid, PatternEditor, ValueField,
@@ -19,6 +18,7 @@ use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
+use crate::testing::test_names::{self, BEAT, FOO};
 
 const SNARE: &str = "Snare";
 const KICK: &str = "Kick";
@@ -160,7 +160,7 @@ fn only_patterns_of_the_instruments_kind_are_loaded_over_its_preview() {
     press(&mut tracker, &PatternEditor::LOAD_OVER);
     let picker = Screen::of(&tracker);
     assert!(picker.shows(BEAT), "{:#?}", picker.lines());
-    assert!(!picker.shows(spec::TUNE));
+    assert!(!picker.shows(test_names::TUNE));
 }
 
 #[test]

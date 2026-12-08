@@ -16,9 +16,9 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::{file_format, scenario, spec};
-use llamatron_tests::set_text;
+use llamatron_names::{file_format, spec};
 use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
+use llamatron_tests::{set_text, test_names};
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::{
     modded_only, offered_types, setting_control, type_settings, Control, VOICE_PARTS,
@@ -129,7 +129,7 @@ fn route(source: &str, destination: &str, amount: i128) -> Data {
 fn trials() -> Vec<(String, Data, Data)> {
     let data = load(&set_text(TRIALS_FILE)).expect("the trials' file is YAML");
     let entries = data
-        .get(scenario::TRIALS)
+        .get(test_names::TRIALS)
         .and_then(Data::as_list)
         .expect("the trials' list");
     entries
@@ -141,11 +141,11 @@ fn trials() -> Vec<(String, Data, Data)> {
                 .expect("a trial's name")
                 .to_string();
             let before = entry
-                .get(llamatron_names::test_names::BEFORE)
+                .get(test_names::BEFORE)
                 .cloned()
                 .expect("a trial's sound before");
             let after = entry
-                .get(llamatron_names::test_names::AFTER)
+                .get(test_names::AFTER)
                 .cloned()
                 .expect("a trial's sound after");
             (name, before, after)
@@ -439,7 +439,7 @@ fn a_resonant_ladder() -> Data {
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
         (file_format::OscillatorType::SID, file_format::PartSetting::INTERVAL) => {
-            &[(spec::RING_ON, scenario::TRUE)]
+            &[(spec::RING_ON, test_names::TRUE)]
         }
         (file_format::OscillatorType::POCKET, file_format::PartSetting::WAVE_SHAPE) => &[(
             file_format::PartSetting::CHIP_VOICE,
@@ -478,30 +478,30 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
             &[(file_format::PartSetting::SUSTAIN, "80")]
         }
         (file_format::EnvelopeType::ACID_GATE, file_format::PartSetting::SOFT_ATTACK) => &[
-            (scenario::CIRCUIT, scenario::MODDED),
+            (test_names::CIRCUIT, test_names::MODDED),
             (file_format::PartSetting::ACCENT_THRESHOLD, "127"),
         ],
         (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::RESONANCE)
-        | (scenario::LOW_PASS_GATE_AMP, file_format::PartSetting::RESONANCE) => &[(
+        | (test_names::LOW_PASS_GATE_AMP, file_format::PartSetting::RESONANCE) => &[(
             file_format::PartSetting::GATE_MODE,
             file_format::GateMode::LOWPASS,
         )],
         (file_format::FilterType::LOW_PASS_GATE, file_format::PartSetting::PING_TIME)
-        | (scenario::LOW_PASS_GATE_AMP, file_format::PartSetting::PING_TIME) => &[(
+        | (test_names::LOW_PASS_GATE_AMP, file_format::PartSetting::PING_TIME) => &[(
             file_format::PartSetting::SIGNAL,
             file_format::GateInput::PING,
         )],
-        (file_format::EnvelopeType::ACID_GATE, scenario::CIRCUIT) => {
+        (file_format::EnvelopeType::ACID_GATE, test_names::CIRCUIT) => {
             &[(file_format::PartSetting::AMP_DECAY, "300")]
         }
-        (file_format::FilterType::DIODE, scenario::CIRCUIT) => &[(spec::FILTER_FM, "80")],
+        (file_format::FilterType::DIODE, test_names::CIRCUIT) => &[(spec::FILTER_FM, "80")],
         (file_format::OscillatorType::ASHEVILLE, spec::OSC1_SHAPE)
         | (file_format::OscillatorType::ASHEVILLE, spec::OSC2_SHAPE)
         | (file_format::OscillatorType::ASHEVILLE, spec::OSC3_SHAPE) => {
             &[(spec::MODEL, spec::CONTINUOUS)]
         }
         (file_format::OscillatorType::ASHEVILLE, spec::FEEDBACK) => {
-            &[(spec::FEEDBACK_ON, scenario::TRUE)]
+            &[(spec::FEEDBACK_ON, test_names::TRUE)]
         }
         (file_format::OscillatorType::ASHEVILLE, spec::OSC1_RATE) => {
             &[(spec::OSC1_SPEED, spec::MEDIUM)]
@@ -513,7 +513,7 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
             &[(spec::OSC3_SPEED, spec::MEDIUM)]
         }
         (file_format::OscillatorType::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "80")],
-        (kind, name) if modded_only(kind, name) => &[(scenario::CIRCUIT, scenario::MODDED)],
+        (kind, name) if modded_only(kind, name) => &[(test_names::CIRCUIT, test_names::MODDED)],
         _ => &[],
     }
 }
@@ -533,7 +533,7 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
             file_format::FilterType::LOW_PASS_GATE,
             file_format::PartSetting::MEMORY
         ) | (
-            scenario::LOW_PASS_GATE_AMP,
+            test_names::LOW_PASS_GATE_AMP,
             file_format::PartSetting::MEMORY
         ) | (file_format::TrackSetting::DRUM, _)
     )
@@ -542,8 +542,8 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
 /// A value as the trial writes it: a switch, a whole number where it reads as one, else text.
 fn written(value: &str) -> Data {
     match value {
-        scenario::TRUE => Data::Bool(true),
-        scenario::FALSE => Data::Bool(false),
+        test_names::TRUE => Data::Bool(true),
+        test_names::FALSE => Data::Bool(false),
         _ => value
             .parse::<i128>()
             .map_or_else(|_| Data::text(value), Data::Whole),
@@ -700,7 +700,7 @@ fn unheard_memories() -> Vec<String> {
         ),
         (
             spec::AMP,
-            scenario::LOW_PASS_GATE_AMP,
+            test_names::LOW_PASS_GATE_AMP,
             "amp low_pass_gate_amp memory",
         ),
     ] {
@@ -815,7 +815,7 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
     let (last_mixer, hard_left) = (3, 0);
     let placed = |pairs: &[(&str, Data)]| {
         let mut instrument = settings(&[
-            (file_format::FileLayout::NAME, text(scenario::TRIED)),
+            (file_format::FileLayout::NAME, text(test_names::TRIED)),
             (
                 file_format::InstrumentSetting::KIND,
                 text(file_format::InstrumentKind::BUILT_IN),
@@ -1128,7 +1128,10 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
 #[test]
 fn oscillators_in_tune_mix_rather_than_lock() {
     let notes = [PITCH; NOTES_PLAYED];
-    let (eight_foot, quiet_mix) = (spec::RANGE_EIGHT, 100);
+    let (eight_foot, quiet_mix) = (
+        llamatron_backend::parts::synth::oscillators::names::FOOTAGE_8,
+        100,
+    );
     let energy = |waves: &[(&str, Data)]| {
         let mut oscillators = vec![
             (spec::TYPE, text(spec::ASHEVILLE)),
@@ -1206,7 +1209,10 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
             (spec::OSC3_RANGE, spec::OSC3_WAVE, spec::OSC3_TUNE),
         ] {
             oscillators.extend([
-                (range, text(spec::RANGE_EIGHT)),
+                (
+                    range,
+                    text(llamatron_backend::parts::synth::oscillators::names::FOOTAGE_8),
+                ),
                 (wave, text(spec::SAW)),
                 (tune, whole(0)),
             ]);
@@ -1302,7 +1308,7 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
         ),
     ]);
     let instrument = settings(&[
-        (file_format::FileLayout::NAME, Data::text(scenario::TRIED)),
+        (file_format::FileLayout::NAME, Data::text(test_names::TRIED)),
         (
             file_format::FileLayout::KIND,
             Data::text(file_format::TrackSetting::BUILT_IN),
@@ -1385,9 +1391,9 @@ fn a_snail_moves_its_destinations_and_its_settings_move_it() {
     for circuit in [
         file_format::VactrolCell::SLOW,
         spec::SLOWER,
-        scenario::SLOWEST,
+        test_names::SLOWEST,
     ] {
-        for axis in [scenario::X, scenario::Y, scenario::Z] {
+        for axis in [test_names::X, test_names::Y, test_names::Z] {
             let output = format!("lfo1_{circuit}_{axis}");
             let heard = played(&snail_instrument(center, &[route(&output, cutoff, full)]));
             assert!(differs(&silent, &heard), "{output} moves the cutoff");
@@ -1445,7 +1451,7 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
             ),
         ]);
         let instrument = settings(&[
-            (file_format::FileLayout::NAME, Data::text(scenario::TRIED)),
+            (file_format::FileLayout::NAME, Data::text(test_names::TRIED)),
             (
                 file_format::FileLayout::KIND,
                 Data::text(file_format::TrackSetting::BUILT_IN),

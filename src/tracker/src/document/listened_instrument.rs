@@ -78,10 +78,10 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use llamatron_model::objects::instrument_keys::instrument_label;
-    use llamatron_names::scenario::LEAD;
 
     use super::*;
     use crate::testing::sets::read_set;
+    use crate::testing::test_names::LEAD;
 
     const BASS: &str = "bass track";
     const SHARED: &str = "shared tune";

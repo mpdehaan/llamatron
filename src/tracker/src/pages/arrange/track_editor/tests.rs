@@ -11,8 +11,7 @@ use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
-use llamatron_names::scenario::LEAD;
-use llamatron_names::{file_format, generator_names, keys, label_keys};
+use llamatron_names::{file_format, generator_names, keys};
 use llamatron_strings::{errors, marks, synths};
 
 use super::*;
@@ -33,6 +32,7 @@ use crate::testing::screen_reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
 use crate::testing::sets::read_set;
+use crate::testing::test_names::LEAD;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 const USING_TRACK: &str = "echo track";
@@ -376,10 +376,10 @@ fn track_names(tracker: &Tracker) -> Vec<String> {
 fn the_track_editor_renames_its_track() {
     let mut tracker = on_the_bass_track();
     press(&mut tracker, &FieldKeys::RENAME);
-    type_name(&mut tracker, file_format::Row::BASS, label_keys::LEAD);
+    type_name(&mut tracker, file_format::Row::BASS, LEAD);
     assert_eq!(
         track_names(&tracker),
-        vec![file_format::Row::BASS, label_keys::LEAD],
+        vec![file_format::Row::BASS, LEAD],
         "a taken name is refused"
     );
     let name = [labels::MSG_NAME_LABEL];
@@ -391,10 +391,7 @@ fn the_track_editor_renames_its_track() {
     );
     assert_eq!(Screen::of(&tracker).dialog_title(), Some(rename_title));
     type_name(&mut tracker, file_format::Row::BASS, SongSetting::GROOVE);
-    assert_eq!(
-        track_names(&tracker),
-        vec![SongSetting::GROOVE, label_keys::LEAD]
-    );
+    assert_eq!(track_names(&tracker), vec![SongSetting::GROOVE, LEAD]);
     let header = Screen::of(&tracker).header();
     assert!(
         header.contains(SongSetting::GROOVE),

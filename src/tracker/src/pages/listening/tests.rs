@@ -3,11 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests which clips can be listened to.
 
-use llamatron_names::scenario::LEAD;
-
 use super::*;
 use crate::document::Document;
 use crate::testing::sets::read_set;
+use crate::testing::test_names::LEAD;
 
 #[test]
 fn a_clip_whose_track_is_off_is_refused() {

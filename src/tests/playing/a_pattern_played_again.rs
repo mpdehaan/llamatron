@@ -5,8 +5,8 @@
 //! and every time after, when the render reads the values it kept.
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_names::{label_keys, spec};
-use llamatron_tests::read_set;
+use llamatron_names::spec;
+use llamatron_tests::{read_set, test_names};
 
 /// The scenario: a song whose one track plays the same eight-step pattern in its first scene and in its second.
 const SCENARIO: &str = "playing/a_pattern_in_two_scenes.yml";
@@ -19,7 +19,7 @@ fn a_pattern_plays_the_same_notes_the_first_time_and_every_time_after() {
     let seed = 7;
     let realizer = SongRealizer::new(&setlist, song, Some(seed));
     let grid = realizer.render().expect("the scenario renders");
-    let track = label_keys::LEAD;
+    let track = test_names::LEAD;
     let first = grid.rows[0].clip_of(track).expect("the first scene's clip");
     let again = grid.rows[1]
         .clip_of(track)

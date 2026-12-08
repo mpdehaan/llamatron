@@ -76,15 +76,13 @@ const COUNTED: &str = "lines type a value in place";
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
-const DEFINING_PLACES: [&str; 15] = [
+const DEFINING_PLACES: [&str; 13] = [
     "src/names/",
-    "development/wizard_preview/src/names.rs",
-    "development/song_analyzer/src/names.rs",
+    "src/tracker/src/testing/test_names.rs",
+    "src/tests/support/test_names.rs",
     "development/checks/src/rust_names.rs",
     "development/compare/src/screen_names.rs",
     "development/compare/src/workspace.rs",
-    "development/chains/src/names.rs",
-    "development/chains/src/texts.rs",
     "src/strings/src/texts/",
     "src/strings/src/generator_texts/",
     "src/model/src/schema/tables/",
@@ -395,8 +393,11 @@ impl<'tree> Visit<'tree> for Finder {
         self.read_definition(&constant.expr);
     }
 
-    /// A module of tests holds no text a person sees.
+    /// A module of tests holds no text a person sees, and a module of a test's made-up names is where they are named.
     fn visit_item_mod(&mut self, module: &'tree syn::ItemMod) {
+        if module.ident == rust_names::TEST_NAMES {
+            return;
+        }
         let is_test = module.attrs.iter().any(|attribute| {
             attribute.path().is_ident(rust_names::CFG)
                 && attribute

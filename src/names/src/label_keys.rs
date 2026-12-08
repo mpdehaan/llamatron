@@ -8,7 +8,6 @@ pub const DRAW: &str = "draw";
 pub const FILLS: &str = "fills";
 pub const FLAT: &str = "flat";
 pub const HEIGHT: &str = "height";
-pub const LEAD: &str = "lead";
 pub const LIFT: &str = "lift";
 pub const R: &str = "r";
 pub const REPEATS: &str = "repeats";

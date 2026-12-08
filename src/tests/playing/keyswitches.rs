@@ -13,8 +13,8 @@ use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
-use llamatron_names::{scenario, spec};
-use llamatron_tests::read_set;
+use llamatron_names::spec;
+use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::playback::realtime::timeline::{song_timeline, Route};
 
 /// The slots' notes in the scenario's Keyswitch Map: sustain and staccato; legato has none.
@@ -61,12 +61,12 @@ fn each_slot_sends_its_note_as_long_as_the_note_is_written() {
     let lead = Rational::new(1, lead_divisor);
     let sustain = (Rational::ZERO, quarter(sustain_ends), SUSTAIN_NOTE);
     let staccato = (quarter(sustain_ends), quarter(staccato_ends), STACCATO_NOTE);
-    assert_eq!(switches(&grid, scenario::LEAD), [sustain, staccato]);
+    assert_eq!(switches(&grid, test_names::LEAD), [sustain, staccato]);
     assert_eq!(
-        switches(&grid, scenario::EARLY),
+        switches(&grid, test_names::EARLY),
         [sustain, (staccato.0 - lead, staccato.1, STACCATO_NOTE)]
     );
-    assert!(switches(&grid, scenario::SAMPLED).is_empty());
+    assert!(switches(&grid, test_names::SAMPLED).is_empty());
 }
 
 /// The MIDI file carries the keyswitch notes beside the tune's, and the General MIDI file, which a player would sound
@@ -80,7 +80,7 @@ fn the_midi_file_carries_keyswitches_and_the_general_midi_file_leaves_them_out()
         let lead = contents
             .parts
             .iter()
-            .find(|part| part.name == scenario::LEAD)
+            .find(|part| part.name == test_names::LEAD)
             .expect("the lead's part");
         lead.notes.iter().map(|note| note.pitch).collect()
     };
@@ -117,14 +117,14 @@ fn real_time_sends_a_port_the_keyswitch_before_its_note() {
     let events = song_timeline(
         &grid,
         &[
-            (scenario::LEAD.to_string(), taking_keyswitches),
-            (scenario::SAMPLED.to_string(), taking_none),
+            (test_names::LEAD.to_string(), taking_keyswitches),
+            (test_names::SAMPLED.to_string(), taking_none),
         ],
     )
     .expect("a timeline");
     let lead: Vec<_> = events
         .iter()
-        .filter(|event| event.tag.track == scenario::LEAD)
+        .filter(|event| event.tag.track == test_names::LEAD)
         .collect();
     let first_on = lead
         .iter()
@@ -133,7 +133,7 @@ fn real_time_sends_a_port_the_keyswitch_before_its_note() {
     assert!(first_on.switch && first_on.number == SUSTAIN_NOTE);
     let sampled_switches = events
         .iter()
-        .filter(|event| event.tag.track == scenario::SAMPLED && event.switch)
+        .filter(|event| event.tag.track == test_names::SAMPLED && event.switch)
         .count();
     assert_eq!(sampled_switches, 0);
 }
