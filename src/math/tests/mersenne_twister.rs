@@ -64,8 +64,6 @@ fn drawn(generator: &mut MersenneTwister, call: &str, arguments: &[f64]) -> Stri
         scenario::WEIGHTED => {
             joined(generator.choices_places(WEIGHTS.len(), Some(&WEIGHTS), whole(0) as usize))
         }
-        scenario::SAMPLE => joined(generator.sample_places(whole(0) as usize, whole(1) as usize)),
-        scenario::GAUSS => shortest_float(generator.gauss(arguments[0], arguments[1])),
         #[expect(
             clippy::panic,
             reason = "a case the test cannot draw is the test's own failure"

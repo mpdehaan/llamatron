@@ -9,7 +9,6 @@ use llamatron_names::generator_names;
 pub const MSG_LABEL: &str = "Chords";
 pub const MSG_CAPTION_WORD: &str = generator_names::CHORDS;
 pub const MSG_CHANGED_WORD: &str = "Chords";
-pub const MSG_AUTO_CHORD_MODE: &str = "AutoChord";
 pub const MSG_TAB_LABEL: &str = "Chords";
 pub const MSG_PROGRESSION_HEADING: &str = "Progression";
 pub const MSG_EVERY_LABEL: &str = "Every";

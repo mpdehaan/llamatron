@@ -14,7 +14,6 @@ pub const ENV: &str = "env";
 pub const FALSE: &str = "false";
 pub const FLOAT: &str = "float";
 pub const FORCE: &str = "force";
-pub const GAUSS: &str = "gauss";
 pub const GETRANDBITS: &str = "getrandbits";
 pub const GM: &str = "gm";
 pub const INF: &str = "inf";

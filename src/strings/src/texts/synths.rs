@@ -30,7 +30,6 @@ pub const MSG_SLOT_SOURCE_CC_LABEL: &str = "Slot {number} source CC";
 pub const MSG_SLOT_VIA_CC_LABEL: &str = "Slot {number} via CC";
 pub const MSG_VOICES_LABEL: &str = "Voices";
 pub const MSG_VOLUME_LABEL: &str = "Volume";
-pub const MSG_OSCILLATOR_LABEL: &str = "OSC {number}";
 pub const MSG_ARPEGGIO_LABEL: &str = "Arpeggio";
 pub const MSG_GLIDE_LABEL: &str = "Glide";
 /// The switch at the foot of Env 2 that unhooks it from the filter, leaving it to the Mod Matrix.
@@ -58,9 +57,6 @@ pub const MSG_LFO_LABEL: &str = "Mod {number}";
 pub const MSG_MATRIX_CHOICE_WITH_TYPE: &str = "{name} ({kind})";
 pub const MSG_SLOT_HEADING: &str = "Slot {number}";
 pub const MSG_LFO_TYPE_LABEL: &str = "LFO {number} type";
-pub const MSG_LFO_RATE_LABEL: &str = "LFO {number} rate";
-pub const MSG_LFO_KEY_LABEL: &str = "LFO {number} key";
-pub const MSG_LFO_RATIO_LABEL: &str = "LFO {number} ratio";
 pub const MSG_GM_SOUND_SHOWN: &str = "{number} {name}";
 pub const MSG_AUTO_CHANNEL_SHOWN: &str = "(auto)";
 /// A percussion FluidSynth instrument's channel, the drums'.

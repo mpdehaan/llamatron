@@ -8,6 +8,7 @@ use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
+use llamatron_model::objects::generators::chords::ChordsMode;
 use llamatron_model::objects::generators::drift::DriftSettings;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
@@ -387,7 +388,7 @@ fn every_generators_mode_lists_its_choices_by_name() {
         by_name.sort_by_key(|name| name.to_lowercase());
         assert_eq!(shown, by_name, "{kind}");
         if *kind == generator_names::CHORDS {
-            assert_eq!(shown[0], chords::MSG_AUTO_CHORD_MODE);
+            assert_eq!(shown[0], ChordsMode::AutoChord.shown_name());
         }
     }
 }
