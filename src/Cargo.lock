@@ -674,6 +674,7 @@ name = "llamatron-tests"
 version = "0.1.0"
 dependencies = [
  "llamatron-backend",
+ "llamatron-description",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-importers",

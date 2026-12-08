@@ -23,6 +23,7 @@ mod track;
 mod when;
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 
 pub(crate) use self::progression::ROMAN_NUMERALS;
 use crate::fields::field::{Edit, Field};
@@ -34,10 +35,10 @@ use crate::pages::generators::octave_edit::OctaveLimit;
 use crate::tables::generator_views::SettingView;
 
 /// A setting and its new value. None removes the setting from the file.
-pub(crate) type SettingWrite = (&'static str, Option<Data>);
+pub(crate) type SettingWrite = (GeneratorField, Option<Data>);
 
 pub(crate) trait View {
-    fn setting(&self) -> Option<&'static str> {
+    fn setting(&self) -> Option<GeneratorField> {
         None
     }
 
@@ -51,6 +52,11 @@ pub(crate) trait View {
     /// What an edit other than Clear writes. Most views remove the setting if the edit chooses its default.
     fn stored(&self, _edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         None
+    }
+
+    /// Clears what the view shows where clearing is more than taking out one field's setting; false where it is not.
+    fn clear(&self, _app: &mut App, _generator_ref: &GeneratorRef) -> bool {
+        false
     }
 
     fn written(&self, edit: &Edit, mode: Option<&str>) -> Option<SettingWrite> {

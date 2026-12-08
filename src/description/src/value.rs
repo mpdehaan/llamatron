@@ -26,26 +26,27 @@ impl<O: 'static> Value<O> {
     /// the same (None taking the setting out), and `played` gives the value in effect, the default or what comes from
     /// above where nothing is held.
     pub fn of<V: AsPlain + 'static>(
-        own: fn(&O) -> Option<V>,
-        set: fn(&mut O, Option<V>) -> Result<(), Refusal>,
-        played: fn(&O) -> V,
+        own: impl Fn(&O) -> Option<V> + 'static,
+        set: impl Fn(&mut O, Option<V>) -> Result<(), Refusal> + 'static,
+        played: impl Fn(&O) -> V + 'static,
     ) -> Value<O> {
         Value {
             own: Box::new(move |object| own(object).to_plain()),
             played: Box::new(move |object| played(object).to_plain()),
-            store: Box::new(move |object, plain| stored(object, plain, set)),
+            store: Box::new(move |object, plain| stored(object, plain, &set)),
         }
     }
 
     /// A setting's value with no default and nothing from above: what plays is what the object holds.
     pub fn held<V: AsPlain + 'static>(
-        own: fn(&O) -> Option<V>,
-        set: fn(&mut O, Option<V>) -> Result<(), Refusal>,
+        own: impl Fn(&O) -> Option<V> + Clone + 'static,
+        set: impl Fn(&mut O, Option<V>) -> Result<(), Refusal> + 'static,
     ) -> Value<O> {
+        let played = own.clone();
         Value {
             own: Box::new(move |object| own(object).to_plain()),
-            played: Box::new(move |object| own(object).to_plain()),
-            store: Box::new(move |object, plain| stored(object, plain, set)),
+            played: Box::new(move |object| played(object).to_plain()),
+            store: Box::new(move |object, plain| stored(object, plain, &set)),
         }
     }
 
@@ -70,7 +71,7 @@ impl<O: 'static> Value<O> {
 fn stored<O, V: AsPlain>(
     object: &mut O,
     plain: &Plain,
-    set: fn(&mut O, Option<V>) -> Result<(), Refusal>,
+    set: &impl Fn(&mut O, Option<V>) -> Result<(), Refusal>,
 ) -> Result<(), Refusal> {
     let value = Option::<V>::from_plain(plain).ok_or_else(wrong_kind)?;
     set(object, value)

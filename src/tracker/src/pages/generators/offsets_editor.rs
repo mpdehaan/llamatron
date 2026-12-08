@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits an arpeggiator's offsets. A step without an offset is silent.
 
-use llamatron_model::file::data::Data;
-use llamatron_names::{fill, generator_names};
+use llamatron_model::objects::generators::arp::ArpSettings;
+use llamatron_names::fill;
 use llamatron_strings::generator_texts::arp;
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -35,24 +35,14 @@ const NO_OFFSET: i64 = 0;
 
 impl OffsetsEditor {
     fn store(&self, app: &mut App, offsets: Option<Vec<Option<i64>>>) {
-        let value = offsets.map(|offsets| {
-            Data::List(
-                offsets
-                    .iter()
-                    .map(|offset| offset.map_or(Data::Null, Data::whole))
-                    .collect(),
-            )
-        });
         self.generator_ref
-            .write(app, generator_names::OFFSETS, value);
+            .change(app, |settings| settings.set_offsets(offsets));
     }
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
-        let written = self
-            .generator_ref
-            .stored_value(&app.document, generator_names::OFFSETS);
-        let offsets = written.as_ref().and_then(Data::as_list).unwrap_or(&[]);
-        offsets.iter().map(Data::as_i64).collect()
+        let settings = self.generator_ref.settings(&app.document);
+        let offsets = settings.and_then(|settings| settings.offsets());
+        offsets.unwrap_or_default()
     }
 }
 

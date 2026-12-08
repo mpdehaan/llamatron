@@ -5,6 +5,7 @@
 //! climbs and when, and the offsets that move each note along the scale. Each getter gives the setting's default where
 //! the generator leaves it out.
 
+use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{ChipDirection, Direction, StrumDirection};
 use llamatron_names::generator_names;
@@ -12,6 +13,11 @@ use llamatron_names::generator_names;
 use crate::file::data::Data;
 use crate::objects::named::GeneratorSettings;
 use crate::schema::validation::{time_length, TimeLength};
+
+/// One step's offset as the file writes it: its number, or nothing for a step left where it is.
+fn offset_data(offset: Option<i64>) -> Data {
+    offset.map_or(Data::Null, Data::whole)
+}
 
 /// How many octaves an Arp climbs where it names none.
 const DEFAULT_OCTAVE_RANGE: i64 = 1;
@@ -73,8 +79,50 @@ impl OctaveJump {
     }
 }
 
+/// The ArpOrder as a page shows and edits it: its word in the file, and only a word one of its values has.
+impl AsPlain for ArpOrder {
+    fn to_plain(&self) -> Plain {
+        Plain::Text(self.word().to_string())
+    }
+
+    fn from_plain(plain: &Plain) -> Option<ArpOrder> {
+        let Plain::Text(word) = plain else {
+            return None;
+        };
+        [
+            ArpOrder::Up,
+            ArpOrder::Down,
+            ArpOrder::UpDown,
+            ArpOrder::DownUp,
+            ArpOrder::Random,
+        ]
+        .into_iter()
+        .find(|value| value.word() == word)
+    }
+}
+
+/// The OctaveJump as a page shows and edits it: its word in the file, and only a word one of its values has.
+impl AsPlain for OctaveJump {
+    fn to_plain(&self) -> Plain {
+        Plain::Text(self.word().to_string())
+    }
+
+    fn from_plain(plain: &Plain) -> Option<OctaveJump> {
+        let Plain::Text(word) = plain else {
+            return None;
+        };
+        [OctaveJump::AfterChord, OctaveJump::AfterEachNote]
+            .into_iter()
+            .find(|value| value.word() == word)
+    }
+}
+
 /// An Arp's settings, through its generator's settings.
 pub trait ArpSettings {
+    /// The step each note lasts, as written; None where it plays the pattern's step.
+    fn own_step(&self) -> Option<String>;
+    /// Stores the step each note lasts, written as the file writes a length, such as 1/16.
+    fn set_step(&mut self, length: Option<String>) -> Result<(), Refusal>;
     /// The step each note lasts; None where the Arp plays its clip's pattern's step.
     fn step(&self) -> Option<TimeLength>;
     /// The order it plays a chord's notes in; None where the Arp leaves it out.
@@ -91,9 +139,25 @@ pub trait ArpSettings {
     fn set_octave_jump(&mut self, jump: Option<OctaveJump>) -> Result<(), Refusal>;
     /// The offsets that move each note along the scale, a silent one a rest; None where it has none.
     fn offsets(&self) -> Option<Vec<Option<i64>>>;
+    /// Stores the offsets, one for each step, None leaving a step where it is; None takes the row out.
+    fn set_offsets(&mut self, offsets: Option<Vec<Option<i64>>>) -> Result<(), Refusal>;
 }
 
 impl ArpSettings for GeneratorSettings {
+    fn set_offsets(&mut self, offsets: Option<Vec<Option<i64>>>) -> Result<(), Refusal> {
+        let listed =
+            offsets.map(|offsets| Data::List(offsets.into_iter().map(offset_data).collect()));
+        self.put(generator_names::OFFSETS, listed)
+    }
+
+    fn own_step(&self) -> Option<String> {
+        self.written_text(generator_names::STEP)
+    }
+
+    fn set_step(&mut self, length: Option<String>) -> Result<(), Refusal> {
+        self.put(generator_names::STEP, Data::optional_text(length))
+    }
+
     fn step(&self) -> Option<TimeLength> {
         let written = self.stored_value(generator_names::STEP)?;
         if written.is_null() {

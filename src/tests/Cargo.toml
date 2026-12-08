@@ -56,6 +56,7 @@ llamatron-names = { path = "../names" }
 llamatron-math = { path = "../math" }
 llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }
+llamatron-description = { path = "../description" }
 llamatron-engine = { path = "../engine" }
 llamatron-exporters = { path = "../exporters" }
 llamatron-importers = { path = "../importers" }

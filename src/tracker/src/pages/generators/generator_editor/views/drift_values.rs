@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The table of a drift's values, with a column for each of its two versions.
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::drift::{version_limits, DriftSettings};
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_names::file_format::{Section, DRIFT_VERSIONS};
 use llamatron_names::{file_format, fill};
@@ -14,7 +14,6 @@ use crate::fields::field::{Edit, Field, Steps};
 use crate::fields::question::Question;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::views::View;
-use crate::pages::generators::generator_editor::writing::setting_limits;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::tables::generator_views::DriftValuesView;
@@ -36,7 +35,7 @@ const NO_NAME: &str = "";
 struct DriftCell {
     generator_ref: GeneratorRef,
     value: &'static str,
-    setting: String,
+    letter: &'static str,
     label: String,
 }
 
@@ -46,26 +45,46 @@ impl DriftCell {
             || self.value == file_format::ScaleSetting::ROOT
     }
 
-    /// The value as the generator holds it.
-    fn stored(&self, app: &App) -> Option<Data> {
-        self.generator_ref
-            .stored_named(&app.document, &self.setting)
+    /// Stores a scale's or a root's name in the generator, or takes it out with None.
+    fn write_text(&self, app: &mut App, name: Option<String>) {
+        let (letter, value) = (self.letter, self.value);
+        self.generator_ref.change(app, |settings| {
+            settings.set_version_text(letter, value, name)
+        });
     }
 
-    /// Stores a value in the generator.
-    fn write(&self, app: &mut App, value: Option<Data>) {
-        self.generator_ref.write_named(app, &self.setting, value);
+    /// Stores a number in the generator, or takes it out with None.
+    fn write_number_value(&self, app: &mut App, number: Option<i64>) {
+        let (letter, value) = (self.letter, self.value);
+        self.generator_ref.change(app, |settings| {
+            settings.set_version_number(letter, value, number)
+        });
+    }
+
+    /// Takes the value out of the generator.
+    fn clear(&self, app: &mut App) {
+        match self.is_chosen_by_name() {
+            true => self.write_text(app, None),
+            false => self.write_number_value(app, None),
+        }
     }
 
     fn name(&self, app: &App) -> String {
-        let written = self.stored(app);
-        let name = written.as_ref().and_then(Data::as_str);
-        name.unwrap_or(NO_NAME).to_string()
+        let settings = self.generator_ref.settings(&app.document);
+        let name = settings.and_then(|settings| settings.own_version_text(self.letter, self.value));
+        name.unwrap_or(NO_NAME.to_string())
     }
 
     fn number(&self, app: &App) -> i64 {
-        let written = self.stored(app);
-        written.as_ref().and_then(Data::as_i64).unwrap_or(0)
+        let settings = self.generator_ref.settings(&app.document);
+        let number =
+            settings.and_then(|settings| settings.own_version_number(self.letter, self.value));
+        number.unwrap_or(0)
+    }
+
+    /// The lowest and highest number the value takes.
+    fn limits(&self) -> (i64, i64) {
+        version_limits(self.letter, self.value).unwrap_or((i64::MIN, i64::MAX))
     }
 
     fn names(&self, app: &App) -> Vec<String> {
@@ -89,8 +108,8 @@ impl DriftCell {
         Question::choice_starting_at(&self.label, options, names, &self.name(app))
     }
 
-    fn number_question(&self, app: &App, kind: &str) -> Question {
-        let (lowest, highest) = setting_limits(kind, &self.setting);
+    fn number_question(&self, app: &App) -> Question {
+        let (lowest, highest) = self.limits();
         let words = [
             (fill::ROW, self.label.as_str().into()),
             (fill::LOW, lowest.into()),
@@ -106,20 +125,20 @@ impl DriftCell {
 
     fn write_name(&self, app: &mut App, edit: &Edit) {
         if let Edit::Choice(name) = edit {
-            let value = (name != NO_NAME).then(|| Data::text(name));
-            self.write(app, value);
+            let value = (name != NO_NAME).then(|| name.clone());
+            self.write_text(app, value);
         }
     }
 
-    fn write_number(&self, app: &mut App, kind: &str, edit: &Edit) {
-        let (lowest, highest) = setting_limits(kind, &self.setting);
+    fn write_number(&self, app: &mut App, edit: &Edit) {
+        let (lowest, highest) = self.limits();
         let number = match edit {
             Edit::Number(number) => *number,
             Edit::Adjust(offset) => (self.number(app) + offset).clamp(lowest, highest),
             _ => return,
         };
-        let value = (number != 0).then(|| Data::whole(number));
-        self.write(app, value);
+        let value = (number != 0).then_some(number);
+        self.write_number_value(app, value);
     }
 
     fn name_field(self, app: &App) -> Field {
@@ -136,24 +155,24 @@ impl DriftCell {
             .on_change(move |app, edit| self.write_name(app, edit))
     }
 
-    fn number_field(self, app: &App, kind: &'static str) -> Field {
+    fn number_field(self, app: &App) -> Field {
         let shown = self.number(app).to_string();
         let asking = self.clone();
         Field::stepped_prompt(&self.label, &shown)
-            .with_question(move |app| asking.number_question(app, kind))
-            .on_change(move |app, edit| self.write_number(app, kind, edit))
+            .with_question(move |app| asking.number_question(app))
+            .on_change(move |app, edit| self.write_number(app, edit))
     }
 
-    fn field(self, app: &App, kind: &'static str) -> Field {
+    fn field(self, app: &App) -> Field {
         let cleared = self.clone();
         let field = if self.is_chosen_by_name() {
             self.name_field(app)
         } else {
-            self.number_field(app, kind)
+            self.number_field(app)
         };
         field
             .with_clear(legends::What::CLEAR)
-            .on_clear(move |app| cleared.write(app, None))
+            .on_clear(move |app| cleared.clear(app))
     }
 }
 
@@ -168,10 +187,10 @@ fn row(
         let cell = DriftCell {
             generator_ref: generator_ref.clone(),
             value,
-            setting: format!("{version}_{value}"),
+            letter: version,
             label: label.clone(),
         };
-        cells.push(cell.field(builder.app, builder.kind));
+        cells.push(cell.field(builder.app));
     }
     Field::with_cells(&label, cells)
 }

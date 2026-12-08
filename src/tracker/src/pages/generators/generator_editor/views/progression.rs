@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The field of a chord progression, which shows its Roman numerals and opens its editor.
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::chords::ChordsSettings;
 use llamatron_names::file_format::Quality;
-use llamatron_names::generator_names;
 use llamatron_names::pairs::lookup;
 use llamatron_strings::marks;
 
@@ -64,32 +63,15 @@ fn degrees_shape(app: &App) -> Vec<i64> {
     shape
 }
 
-fn written_degrees(chords: Option<&[Data]>) -> Vec<i64> {
-    let first_degree = 1;
-    let Some(chords) = chords else {
-        return vec![first_degree];
-    };
-    let mut degrees = Vec::new();
-    for degree in chords.iter().filter_map(Data::as_whole) {
-        degrees.push(degree as i64);
-    }
-    degrees
-}
-
 impl View for ProgressionView {
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let shape = degrees_shape(builder.app);
-        let chords = builder
-            .stored_value(generator_names::CHORDS)
-            .and_then(Data::as_list);
-        let written = builder
-            .stored_value(generator_names::ACCIDENTALS)
-            .and_then(Data::as_list);
-        let accidentals = written.unwrap_or(&[]);
+        let settings = builder.settings();
+        let degrees = settings.progression_chords();
+        let accidentals = settings.accidentals(degrees.len());
         let mut numerals = Vec::new();
-        for (place, degree) in written_degrees(chords).into_iter().enumerate() {
-            let accidental = accidentals.get(place).and_then(Data::as_str);
-            numerals.push(roman_numeral(&shape, degree, accidental));
+        for (degree, accidental) in degrees.into_iter().zip(accidentals) {
+            numerals.push(roman_numeral(&shape, degree, accidental.as_deref()));
         }
         let shown = numerals.join(marks::MSG_NUMERALS_SEPARATOR);
         vec![Field::opener(self.label, &shown)]

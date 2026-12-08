@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of a chords generator: its columns and what each of its settings shows.
 
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, generator_names};
 
@@ -18,7 +19,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
             heading: Some("Progression"),
             settings: &[
                 SettingView::Time(TimeView {
-                    setting: generator_names::EVERY,
+                    setting: GeneratorField::ChordsEvery,
                     label: "Every",
                     first: Some("1 bar"),
                 }),
@@ -30,7 +31,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
         ColumnView {
             heading: Some("Follow"),
             settings: &[SettingView::Track(TrackView {
-                setting: generator_names::CHORDS_FROM,
+                setting: GeneratorField::ChordsFrom,
                 label: "Chords from",
             })],
             modes: &[Plain::Text(generator_names::FOLLOW_PROGRESSION)],
@@ -40,7 +41,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
             heading: Some("AutoChord"),
             settings: &[
                 SettingView::Choice(ChoiceView {
-                    setting: file_format::Row::CHORD,
+                    setting: GeneratorField::AutoChord,
                     label: "Chord",
                     choices: &[
                         Plain::Text(generator_names::FROM_SCALE),
@@ -61,7 +62,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
                     ]),
                 }),
                 SettingView::Toggle(ToggleView {
-                    setting: generator_names::NOTE_ON_TOP,
+                    setting: GeneratorField::NoteOnTop,
                     label: "Note on top",
                     default: false,
                     by_mode: None,
@@ -74,23 +75,23 @@ pub static CHORDS: GeneratorView = GeneratorView {
             heading: Some("Voicing"),
             settings: &[
                 SettingView::Toggle(ToggleView {
-                    setting: generator_names::VOICE_LEADING,
+                    setting: GeneratorField::VoiceLeading,
                     label: "Voice leading",
                     default: false,
                     by_mode: Some(&[(Plain::Text(generator_names::VOICING), true)]),
                 }),
                 SettingView::Octave(OctaveView {
-                    setting: file_format::TrackSetting::LOWEST_OCTAVE,
+                    setting: GeneratorField::VoicingLowestOctave,
                     label: "Lowest octave",
                     default: 4,
                 }),
                 SettingView::Octave(OctaveView {
-                    setting: file_format::TrackSetting::HIGHEST_OCTAVE,
+                    setting: GeneratorField::VoicingHighestOctave,
                     label: "Highest octave",
                     default: 6,
                 }),
                 SettingView::Toggle(ToggleView {
-                    setting: generator_names::ROOT_IN_BASS,
+                    setting: GeneratorField::RootInBass,
                     label: "Keep the root in the bass",
                     default: false,
                     by_mode: None,
@@ -102,7 +103,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
         },
     ],
     mode: Some(&SettingView::Choice(ChoiceView {
-        setting: file_format::PartSetting::MODE,
+        setting: GeneratorField::ChordsMode,
         label: "Mode",
         choices: &[
             Plain::Text(generator_names::VOICING),

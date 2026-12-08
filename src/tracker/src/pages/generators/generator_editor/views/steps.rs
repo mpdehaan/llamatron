@@ -16,10 +16,6 @@ use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::StepsView;
 
 impl View for StepsView {
-    fn setting(&self) -> Option<&'static str> {
-        Some(self.setting)
-    }
-
     fn fields(&'static self, _made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         vec![Field::opener(self.label, marks::MSG_CONFIGURE_STEPS)]
     }
@@ -33,7 +29,7 @@ impl View for StepsView {
         let editor = StepRowEditor {
             kind,
             generator_ref,
-            setting: self.setting,
+            part: self.part,
             row_name: self.row_name,
             note: self.note,
         };

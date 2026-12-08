@@ -5,13 +5,14 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{Row, SectionKind};
-use llamatron_names::generator_names::{ACTIVITY, MUSICIAN};
+use llamatron_names::generator_names::MUSICIAN;
 use llamatron_names::{fill, keys};
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 use llamatron_strings::{labels, legends, marks, messages, named};
@@ -129,7 +130,7 @@ fn into_panel_at(tracker: &mut Tracker, node: &str, label: &str) {
 }
 
 /// The label the Musician's page gives a setting.
-fn musician_label(setting: &str) -> &'static str {
+fn musician_label(setting: GeneratorField) -> &'static str {
     let view = view_of(MUSICIAN).expect("the Musician's page");
     let label = view
         .every_setting()
@@ -435,7 +436,7 @@ fn turning_a_player_off_leaves_its_track_without_clips() {
 fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_BAND_TAB);
     let player = SUBGENRES[0].players[0].track;
-    let activity = musician_label(ACTIVITY);
+    let activity = musician_label(GeneratorField::Activity);
     into_panel_at(&mut tracker, player, activity);
     let mark = mark_of(Above::Type);
     let before = shown(&tracker, activity);

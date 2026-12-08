@@ -12,7 +12,7 @@ impl SectionView {
     fn is_set(&self, builder: &GeneratorFieldBuilder<'_>) -> bool {
         for inside in self.settings {
             let setting = view_behavior(inside).setting();
-            if setting.is_some_and(|name| builder.stored_value(name).is_some()) {
+            if setting.is_some_and(|name| builder.own_value(name).is_some()) {
                 return true;
             }
         }

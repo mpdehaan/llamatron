@@ -4,6 +4,7 @@
 //! The lowest or the highest octave of a range, shown in the set's octave labels.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
@@ -24,13 +25,14 @@ impl OctaveView {
 }
 
 impl View for OctaveView {
-    fn setting(&self) -> Option<&'static str> {
+    fn setting(&self) -> Option<GeneratorField> {
         Some(self.setting)
     }
 
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let end = self.end(builder.kind);
-        let written = |setting: &str| builder.stored_value(setting).and_then(Data::as_i64);
+        let written =
+            |field: GeneratorField| builder.own_value(field).as_ref().and_then(Data::as_i64);
         let octave = written(end.setting).unwrap_or(end.default);
         let (lowest, highest) = end.range(&written);
         let setlist = builder.app.document.setlist();

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of a phrasing: its columns and what each of its settings shows.
 
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, generator_names};
 
@@ -16,7 +17,7 @@ pub static PHRASING: GeneratorView = GeneratorView {
         heading: None,
         settings: &[
             SettingView::Choice(ChoiceView {
-                setting: generator_names::LINE_BARS,
+                setting: GeneratorField::LineBars,
                 label: "Line",
                 choices: &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(4)],
                 default: Plain::Whole(2),
@@ -27,7 +28,7 @@ pub static PHRASING: GeneratorView = GeneratorView {
                 ]),
             }),
             SettingView::Choice(ChoiceView {
-                setting: generator_names::BREATH,
+                setting: GeneratorField::Breath,
                 label: "Breath",
                 choices: &[
                     Plain::Text(file_format::MatrixSource::NONE),
@@ -38,7 +39,7 @@ pub static PHRASING: GeneratorView = GeneratorView {
                 names: None,
             }),
             SettingView::Choice(ChoiceView {
-                setting: generator_names::RISE_AND_FALL,
+                setting: GeneratorField::RiseAndFall,
                 label: "Rise and fall",
                 choices: &[
                     Plain::Text(file_format::MatrixSource::NONE),
@@ -49,7 +50,7 @@ pub static PHRASING: GeneratorView = GeneratorView {
                 names: None,
             }),
             SettingView::Choice(ChoiceView {
-                setting: file_format::SetlistSetting::NOTES,
+                setting: GeneratorField::NoteJoin,
                 label: "Notes",
                 choices: &[
                     Plain::Text(generator_names::CHOPPY),

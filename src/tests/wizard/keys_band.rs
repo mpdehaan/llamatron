@@ -12,10 +12,12 @@ use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::accompaniment::{
+    AccompanimentMode, AccompanimentSettings,
+};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
-use llamatron_names::generator_names::{ACCOMPANIMENT, CHORDS_FROM, KEYS_BAND, MUSICIAN, TIMING};
+use llamatron_names::file_format::AccompanimentStyle;
+use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, TIMING};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 use llamatron_tests::{built_ins_of, ClipPlace};
@@ -86,14 +88,6 @@ fn style_in(member: &BandMember, section: &Section) -> Option<AccompanimentStyle
     keys_band.style_in(state)
 }
 
-/// A stored value of a built-in generator's settings, as its file writes it.
-fn written_value(settings: &Data, setting: &str) -> Option<String> {
-    settings
-        .get(setting)
-        .filter(|value| !value.is_null())
-        .map(Data::as_written)
-}
-
 /// Holds that a member's clip in a scene plays through an Accompaniment in keys/band mode with a style, reading the
 /// guide track's chords, then its track's Musician, then its Timing where its type leans; the label names the song in
 /// a failure.
@@ -111,13 +105,16 @@ fn assert_plays_style(set: &Setlist, scene: usize, member: &BandMember, style: A
         expected.push(TIMING);
     }
     assert_eq!(kinds, expected, "{label}");
-    let accompaniment = generators[0].1.written_data();
-    let mode = written_value(accompaniment, AccompanimentSetting::MODE);
-    assert_eq!(mode.as_deref(), Some(KEYS_BAND), "{label}");
-    let written = written_value(accompaniment, AccompanimentSetting::STYLE);
+    let accompaniment = &generators[0].1;
+    assert_eq!(
+        accompaniment.own_mode(),
+        Some(AccompanimentMode::KeysBand),
+        "{label}"
+    );
+    let written = accompaniment.style_word();
     assert_eq!(written.as_deref(), Some(style.word()), "{label}");
     assert_eq!(
-        written_value(accompaniment, CHORDS_FROM).as_deref(),
+        accompaniment.chords_from().as_deref(),
         Some(MSG_WIZARD_CHORDS_TRACK),
         "{label}"
     );

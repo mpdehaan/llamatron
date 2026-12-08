@@ -4,6 +4,7 @@
 //! Finds the limits of a generator's settings, and writes their values as text.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::named::generator_setting_table;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::settings::{Described, Plain};
@@ -17,27 +18,10 @@ pub(super) fn plain_text(value: &Plain) -> String {
     }
 }
 
-pub(super) fn setting_limits(kind: &str, setting: &str) -> (i64, i64) {
+/// The lowest and highest octave a Chords voicing's end may take, by the generator's table.
+pub(crate) fn octave_limits(kind: &str, field: GeneratorField) -> (i64, i64) {
     let table = generator_setting_table(kind).unwrap_or(&[]);
-    match table
-        .iter()
-        .find(|found| found.name == setting)
-        .map(|found| found.described)
-    {
-        Some(Described::WholeNumber {
-            lowest, highest, ..
-        }) => (lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX)),
-        _ => (i64::MIN, i64::MAX),
-    }
-}
-
-pub(crate) fn octave_limits(kind: &str, setting: &str) -> (i64, i64) {
-    let table = generator_setting_table(kind).unwrap_or(&[]);
-    match table
-        .iter()
-        .find(|found| found.name == setting)
-        .map(|found| found.described)
-    {
+    match field.described_in(table).copied() {
         Some(Described::WholeNumber {
             lowest, highest, ..
         }) => (lowest.unwrap_or(MIN_OCTAVE), highest.unwrap_or(MAX_OCTAVE)),

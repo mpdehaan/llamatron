@@ -4,61 +4,70 @@
 //! Finds a musician's default settings, and builds the fields of a shape.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
+use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_names::file_format::{SHAPE_PARTS, SHAPE_THENS};
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_names::{file_format, fill, generator_names};
+use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, named};
 
 use super::generator_fields::GeneratorFieldBuilder;
-use super::writing::{data_text, plain_text};
+use super::writing::data_text;
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
 use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::settings_target::SettingsTarget;
-use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_DEFAULTS, MUSICIAN_KINDS};
+use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_KINDS};
 
 impl<'a> GeneratorFieldBuilder<'a> {
     pub(super) fn musician_kind(&self) -> MusicianKind {
-        let instrument = self
-            .stored_value(file_format::TrackSetting::INSTRUMENT)
-            .map_or("rhythm guitarist".to_string(), data_text);
+        let instrument = self.settings().player_name();
         *MUSICIAN_KINDS
             .iter()
             .find(|kind| kind.instrument == instrument)
             .unwrap_or(&MUSICIAN_KINDS[0])
     }
 
-    pub(super) fn musician_setting(&self, setting: &str) -> String {
-        if let Some(written) = self.stored_value(setting) {
-            return data_text(written);
+    /// A Musician's setting as written, else the player's own way where the setting is how it gives way or joins its
+    /// notes.
+    pub(super) fn musician_setting(&self, field: GeneratorField) -> String {
+        if let Some(written) = self.own_value(field) {
+            return data_text(&written);
         }
         let kind = self.musician_kind();
-        match setting {
-            generator_names::GIVES_WAY => kind.gives_way.to_string(),
-            file_format::SetlistSetting::NOTES => kind.notes.to_string(),
-            _ => MUSICIAN_DEFAULTS
-                .iter()
-                .find(|(name, _)| *name == setting)
-                .map_or(String::new(), |(_, value)| plain_text(value)),
+        match field {
+            GeneratorField::GivesWay => kind.gives_way.to_string(),
+            GeneratorField::MusicianNotes => kind.notes.to_string(),
+            _ => String::new(),
         }
     }
 
     pub fn shape_fields<T: SettingsTarget>(&mut self, shape: &str, target: &T) -> Vec<Field> {
-        let is_set = SHAPE_PARTS
-            .iter()
-            .any(|part| self.stored_value(&shape_setting(shape, part)).is_some());
+        let document = &self.app.document;
+        let stored = |part: &str| {
+            let key = target.shape_key(shape, part)?;
+            target.stored_value(document, key)
+        };
+        let is_set = SHAPE_PARTS.iter().any(|part| stored(part).is_some());
+        let start = stored(file_format::RampPart::START);
+        let end = stored(file_format::RampPart::END);
+        let over = stored(file_format::RampPart::OVER);
+        let then = stored(file_format::ShapePart::THEN);
         let heading = Field::heading(&named_in(labels::MSG_SHAPE_NAMES, shape), is_set);
         let parts = [
             (
                 file_format::RampPart::START,
-                self.shape_end_field(shape, file_format::RampPart::START),
+                shape_end_field(shape, file_format::RampPart::START, start.as_ref()),
             ),
             (
                 file_format::RampPart::END,
-                self.shape_end_field(shape, file_format::RampPart::END),
+                shape_end_field(shape, file_format::RampPart::END, end.as_ref()),
             ),
-            (file_format::RampPart::OVER, self.shape_over_field(shape)),
-            (file_format::ShapePart::THEN, self.shape_then_field(shape)),
+            (
+                file_format::RampPart::OVER,
+                self.shape_over_field(shape, over),
+            ),
+            (file_format::ShapePart::THEN, shape_then_field(shape, then)),
         ];
         let mut fields = vec![heading];
         for (part, field) in parts {
@@ -72,47 +81,39 @@ impl<'a> GeneratorFieldBuilder<'a> {
         fields
     }
 
-    fn shape_end_field(&self, shape: &str, part: &str) -> Field {
-        let stored = self.stored_value(&shape_setting(shape, part));
-        let percent = stored.and_then(Data::as_i64);
-        let shown = percent.map_or(marks::MSG_NONE_SHOWN.to_string(), shape_percent_text);
-        let (lowest, highest) = shape_percents(shape);
-        Field::number(NumberField {
-            label: &shape_label(shape, part),
-            number: percent,
-            lowest: Some(lowest),
-            highest: Some(highest),
-            start: UNCHANGED_PERCENT,
-            shown: Some(shown),
-            ..NumberField::default()
-        })
-        .with_clear(legends::What::CLEAR)
-    }
-
-    fn shape_over_field(&mut self, shape: &str) -> Field {
+    fn shape_over_field(&mut self, shape: &str, over: Option<Data>) -> Field {
         let part = file_format::RampPart::OVER;
-        self.time_field(
-            &shape_label(shape, part),
-            &shape_setting(shape, part),
-            labels::MSG_WHOLE_SPAN,
-        )
-    }
-
-    fn shape_then_field(&self, shape: &str) -> Field {
-        let part = file_format::ShapePart::THEN;
-        let stored = self.stored_value(&shape_setting(shape, part));
-        let then = stored.map_or(SHAPE_THENS[0].to_string(), data_text);
-        Field::choice(ChoiceField {
-            label: &shape_label(shape, part),
-            choices: SHAPE_THENS.iter().map(|each| each.to_string()).collect(),
-            current: &then,
-            ..ChoiceField::default()
-        })
+        self.time_field(&shape_label(shape, part), over, labels::MSG_WHOLE_SPAN)
     }
 }
 
-fn shape_setting(shape: &str, part: &str) -> String {
-    format!("{shape}_{part}")
+/// A shape's start or end field, showing its percent as written.
+fn shape_end_field(shape: &str, part: &str, stored: Option<&Data>) -> Field {
+    let percent = stored.and_then(Data::as_i64);
+    let shown = percent.map_or(marks::MSG_NONE_SHOWN.to_string(), shape_percent_text);
+    let (lowest, highest) = shape_percents(shape);
+    Field::number(NumberField {
+        label: &shape_label(shape, part),
+        number: percent,
+        lowest: Some(lowest),
+        highest: Some(highest),
+        start: UNCHANGED_PERCENT,
+        shown: Some(shown),
+        ..NumberField::default()
+    })
+    .with_clear(legends::What::CLEAR)
+}
+
+/// A shape's Then field, showing what it does after its length as written.
+fn shape_then_field(shape: &str, stored: Option<Data>) -> Field {
+    let part = file_format::ShapePart::THEN;
+    let then = stored.map_or(SHAPE_THENS[0].to_string(), |value| data_text(&value));
+    Field::choice(ChoiceField {
+        label: &shape_label(shape, part),
+        choices: SHAPE_THENS.iter().map(|each| each.to_string()).collect(),
+        current: &then,
+        ..ChoiceField::default()
+    })
 }
 
 fn shape_label(shape: &str, part: &str) -> String {

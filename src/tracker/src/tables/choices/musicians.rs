@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The kinds of musician, and what a new musician's settings start as.
 
-use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, generator_names, spec};
+use llamatron_names::{file_format, generator_names};
 
 /// A kind of musician, by the instrument it plays: whether it plays pitches, and how it gives way and holds its notes
 /// unless told.
@@ -108,20 +107,4 @@ pub static MUSICIAN_KINDS: &[MusicianKind] = &[
         gives_way: file_format::MatrixSource::NONE,
         notes: "as written",
     },
-];
-
-/// What a musician does with a setting left out, and with a section's own setting left out.
-pub static MUSICIAN_DEFAULTS: &[(&str, Plain)] = &[
-    (
-        file_format::TrackSetting::INSTRUMENT,
-        Plain::Text("rhythm guitarist"),
-    ),
-    (generator_names::ACTIVITY, Plain::Text("as written")),
-    (generator_names::LOUDNESS, Plain::Whole(0)),
-    (generator_names::LOOSENESS, Plain::Whole(0)),
-    (
-        file_format::AccompanimentSetting::ACCENTS,
-        Plain::Text(file_format::MatrixSource::NONE),
-    ),
-    (spec::RANGE, Plain::Text("as written")),
 ];

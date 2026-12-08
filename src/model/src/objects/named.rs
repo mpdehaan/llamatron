@@ -433,11 +433,6 @@ impl GeneratorSettings {
         self.table
     }
 
-    /// Its settings as written, a mapping by name.
-    pub fn written_data(&self) -> &Data {
-        &self.data
-    }
-
     /// When the generator starts its run over; None where it says nothing or names no Restart.
     pub fn restart(&self) -> Option<Restart> {
         Restart::named(&self.written_text(GENERATOR_RESTART)?)
@@ -456,6 +451,38 @@ impl GeneratorSettings {
     /// Whether the generator is switched off: written off, where every generator is on unless it says so.
     pub fn is_switched_off(&self) -> bool {
         self.data.get(GENERATOR_ENABLED) == Some(&Data::Bool(false))
+    }
+
+    /// Whether the generator is written on or off; None where it says nothing.
+    pub fn own_switched_on(&self) -> Option<bool> {
+        self.data.get(GENERATOR_ENABLED).map(Data::is_true)
+    }
+
+    /// The settings with each setting that differs from an earlier copy's moved to the end, in the order they are
+    /// written, as a page's edit of a holder's built-in generator writes them.
+    pub fn with_changes_last(&self, before: &GeneratorSettings) -> GeneratorSettings {
+        let pairs = self.data.as_map().unwrap_or(&[]);
+        let is_unchanged = |(name, value): &&(Data, Data)| {
+            let name = name.as_str().unwrap_or_default();
+            before.data.get(name) == Some(value)
+        };
+        let unchanged = pairs.iter().filter(is_unchanged);
+        let changed = pairs.iter().filter(|pair| !is_unchanged(pair));
+        let reordered = unchanged.chain(changed).cloned().collect();
+        GeneratorSettings {
+            table: self.table,
+            data: Data::Map(reordered),
+        }
+    }
+
+    /// When the generator starts its run over, as written; None where it says nothing.
+    pub fn own_restart_word(&self) -> Option<String> {
+        self.written_text(GENERATOR_RESTART)
+    }
+
+    /// Stores when the generator starts its run over, by the word of a Restart.
+    pub fn set_restart_word(&mut self, restart: Option<String>) -> Result<(), Refusal> {
+        self.put(GENERATOR_RESTART, Data::optional_text(restart))
     }
 
     /// Whether the generator is switched on: written on, as a built-in generator plays only when it says so.

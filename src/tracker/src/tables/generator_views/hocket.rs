@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of a hocket: its columns and what each of its settings shows.
 
-use llamatron_names::file_format;
+use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::tables::generator_views::{
     ColumnView, GeneratorView, PageLayout, RestartView, SettingView, TrackView,
@@ -15,7 +15,7 @@ pub static HOCKET: GeneratorView = GeneratorView {
         heading: None,
         settings: &[
             SettingView::Track(TrackView {
-                setting: file_format::MatrixSetting::SOURCE,
+                setting: GeneratorField::HocketSource,
                 label: "Source track",
             }),
             SettingView::Restart(RestartView),

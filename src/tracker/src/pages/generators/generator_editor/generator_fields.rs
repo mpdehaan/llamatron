@@ -4,15 +4,17 @@
 //! Builds the fields of a generator's settings.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::named::generator_setting_table;
+use llamatron_model::objects::generators::field::GeneratorField;
+use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::named::{generator_setting_table, GeneratorSettings};
 use llamatron_model::schema::tables::settings::{Described, Setting};
-use llamatron_names::file_format::GENERATOR_ENABLED;
 use llamatron_names::generator_names;
 
 use super::views::choice::ChoiceOrder;
 use super::views::view_behavior;
 use super::writing::{data_text, plain_text};
 use crate::fields::field::Field;
+use crate::fields::plain_data::data_of;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::page_core::app::App;
 use crate::pages::generators::generator_ref::GeneratorRef;
@@ -22,7 +24,7 @@ use crate::tables::generator_views::{
 };
 
 pub struct GeneratorFieldBuilder<'a> {
-    data: &'a Data,
+    settings: GeneratorSettings,
     table: &'static [Setting],
     pub(super) generator_ref: Option<GeneratorRef>,
     pub(super) kind: &'static str,
@@ -40,20 +42,27 @@ pub(super) fn shows_in(column: &ColumnView, chosen: Option<&str>) -> bool {
 }
 
 impl<'a> GeneratorFieldBuilder<'a> {
-    pub(super) fn stored_value(&self, setting: &str) -> Option<&'a Data> {
-        self.data.get(setting).filter(|value| !value.is_null())
+    /// The value the generator writes for a field, as the page shows it; None where it writes none.
+    pub(super) fn own_value(&self, field: GeneratorField) -> Option<Data> {
+        data_of(field.value().own(&self.settings))
+    }
+
+    /// The generator's settings the page shows.
+    pub(super) fn settings(&self) -> &GeneratorSettings {
+        &self.settings
     }
 
     pub fn of(
         app: &'a App,
         kind: &'static str,
-        data: &'a Data,
         generator_ref: &GeneratorRef,
     ) -> Option<GeneratorFieldBuilder<'a>> {
         let view = view_of(kind)?;
         let table = generator_setting_table(kind).unwrap_or(&[]);
+        let held = generator_ref.settings(&app.document);
+        let settings = held.or_else(|| GeneratorSettings::of_kind(kind))?;
         Some(GeneratorFieldBuilder {
-            data,
+            settings,
             table,
             generator_ref: Some(generator_ref.clone()),
             kind,
@@ -63,15 +72,16 @@ impl<'a> GeneratorFieldBuilder<'a> {
     }
 
     /// Builds a scene's or a clip's shapes. They are in no generator, so the first view stands in.
-    pub fn for_shapes(app: &'a App, data: &'a Data) -> GeneratorFieldBuilder<'a> {
-        GeneratorFieldBuilder {
-            data,
+    pub fn for_shapes(app: &'a App) -> Option<GeneratorFieldBuilder<'a>> {
+        let settings = GeneratorSettings::of_kind(VIEWS[0].0)?;
+        Some(GeneratorFieldBuilder {
+            settings,
             table: &[],
             generator_ref: None,
             kind: VIEWS[0].0,
             view: VIEWS[0].1,
             app,
-        }
+        })
     }
 
     pub fn mode(&self) -> Option<String> {
@@ -80,8 +90,8 @@ impl<'a> GeneratorFieldBuilder<'a> {
 
     /// By default, a built-in generator is off and a generator of the set is on.
     pub fn is_enabled(&self) -> bool {
-        match self.stored_value(GENERATOR_ENABLED) {
-            Some(value) => value.is_true(),
+        match self.settings.own_switched_on() {
+            Some(on) => on,
             None => !self
                 .generator_ref
                 .as_ref()
@@ -158,17 +168,12 @@ impl<'a> GeneratorFieldBuilder<'a> {
         else {
             return String::new();
         };
-        self.stored_value(setting)
-            .map_or_else(|| plain_text(default), data_text)
+        self.own_value(*setting)
+            .map_or_else(|| plain_text(default), |value| data_text(&value))
     }
 
-    pub(super) fn limits_of(&self, setting: &str) -> (Option<i64>, Option<i64>) {
-        match self
-            .table
-            .iter()
-            .find(|found| found.name == setting)
-            .map(|found| found.described)
-        {
+    pub(super) fn limits_of(&self, field: GeneratorField) -> (Option<i64>, Option<i64>) {
+        match field.described_in(self.table).copied() {
             Some(Described::WholeNumber {
                 lowest, highest, ..
             }) => (lowest, highest),
@@ -180,7 +185,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         if condition == generator_names::PLAYS_PITCHES {
             return self.musician_kind().plays_pitches;
         }
-        self.stored_value(generator_names::TUNE_FROM).is_some()
+        self.settings.tune_from().is_some()
     }
 
     pub(super) fn fields_of(&mut self, setting: &'static SettingView) -> Vec<Field> {

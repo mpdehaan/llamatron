@@ -14,6 +14,8 @@ pub mod phrasing;
 pub mod shapes;
 pub mod timing;
 
+use llamatron_model::objects::generators::field::GeneratorField;
+use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::pairs::lookup;
 use llamatron_names::{generator_names, spec};
@@ -32,7 +34,7 @@ use self::timing::TIMING;
 /// by, where the view names them.
 #[derive(Debug)]
 pub struct ChoiceView {
-    pub setting: &'static str,
+    pub setting: GeneratorField,
     pub label: &'static str,
     pub choices: &'static [Plain],
     pub default: Plain,
@@ -42,7 +44,7 @@ pub struct ChoiceView {
 /// A number within its setting's bounds: its setting and label, its default, how it is shown, and how nothing is.
 #[derive(Debug)]
 pub struct NumberView {
-    pub setting: &'static str,
+    pub setting: GeneratorField,
     pub label: &'static str,
     pub default: Option<Plain>,
     pub shown: Option<&'static str>,
@@ -52,7 +54,7 @@ pub struct NumberView {
 /// An on or off setting: its setting and label, its default, and its default by mode where the mode decides it.
 #[derive(Debug)]
 pub struct ToggleView {
-    pub setting: &'static str,
+    pub setting: GeneratorField,
     pub label: &'static str,
     pub default: bool,
     pub by_mode: Option<&'static [(Plain, bool)]>,
@@ -62,7 +64,7 @@ pub struct ToggleView {
 /// takes from above, shown with what it takes.
 #[derive(Debug)]
 pub struct InheritedChoiceView {
-    pub setting: &'static str,
+    pub setting: GeneratorField,
     pub label: &'static str,
     pub choices: &'static [Plain],
     pub inherited_choice: &'static str,
@@ -73,7 +75,7 @@ pub struct InheritedChoiceView {
 /// A number drawn as a gauge: its setting and label, its lowest and highest, and its default.
 #[derive(Debug)]
 pub struct GaugeView {
-    pub setting: &'static str,
+    pub setting: GeneratorField,
     pub label: &'static str,
     pub lowest: i64,
     pub highest: i64,
@@ -83,7 +85,7 @@ pub struct GaugeView {
 /// An end of a range of octaves: its setting and label, and its default.
 #[derive(Debug)]
 pub struct OctaveView {
-    pub setting: &'static str,
+    pub setting: GeneratorField,
     pub label: &'static str,
     pub default: i64,
 }
@@ -91,7 +93,7 @@ pub struct OctaveView {
 /// A track of the song chosen by name, or none: its setting and label.
 #[derive(Debug)]
 pub struct TrackView {
-    pub setting: &'static str,
+    pub setting: GeneratorField,
     pub label: &'static str,
 }
 
@@ -107,10 +109,9 @@ pub struct GuitarBarView {
     pub label: &'static str,
 }
 
-/// A row of offsets, edited in its own editor: its setting and label.
+/// An Arp's row of offsets, edited in its own editor: its label.
 #[derive(Debug)]
 pub struct OffsetsView {
-    pub setting: &'static str,
     pub label: &'static str,
 }
 
@@ -129,19 +130,18 @@ pub struct WhenView {
 #[derive(Debug)]
 pub struct SectionsView {
     pub caption: &'static str,
-    pub plays: &'static str,
     pub plays_label: &'static str,
-    pub played: &'static str,
     pub played_label: &'static str,
     pub played_choices: &'static [Plain],
-    pub defaults: &'static [(&'static str, Plain)],
+    pub plays_default: bool,
+    pub played_default: &'static str,
 }
 
 /// A length of time chosen from the plain lengths: its setting and label, and its first choice, which stands for
 /// none of its own.
 #[derive(Debug)]
 pub struct TimeView {
-    pub setting: &'static str,
+    pub setting: GeneratorField,
     pub label: &'static str,
     pub first: Option<&'static str>,
 }
@@ -149,8 +149,7 @@ pub struct TimeView {
 /// A row of steps, edited in its own editor.
 #[derive(Debug)]
 pub struct StepsView {
-    pub setting: &'static str,
-    pub row: &'static str,
+    pub part: TimingPart,
     pub label: &'static str,
     pub row_name: &'static str,
     pub note: &'static str,

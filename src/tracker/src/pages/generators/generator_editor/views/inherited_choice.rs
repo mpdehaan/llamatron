@@ -4,6 +4,7 @@
 //! A musician's setting whose first choice is to use the musician's default.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_names::fill;
 use llamatron_strings::named;
 
@@ -14,13 +15,13 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::InheritedChoiceView;
 
 impl View for InheritedChoiceView {
-    fn setting(&self) -> Option<&'static str> {
+    fn setting(&self) -> Option<GeneratorField> {
         Some(self.setting)
     }
 
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let value = builder.musician_setting(self.setting);
-        let is_from_above = builder.stored_value(self.setting).is_none();
+        let is_from_above = builder.own_value(self.setting).is_none();
         let from_above = named(
             self.inherited_shown,
             &[(fill::VALUE, value.as_str().into())],

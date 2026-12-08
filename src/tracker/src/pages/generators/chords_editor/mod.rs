@@ -7,7 +7,8 @@ mod keys;
 mod picking;
 mod shown;
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::chords::ChordsSettings;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
 };
@@ -25,6 +26,7 @@ use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
 use crate::pages::generators::generator_editor::caption_word;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
@@ -56,6 +58,7 @@ pub struct ChordsEditor {
     pub edited_row: usize,
 }
 
+#[derive(Default)]
 struct Rows {
     chords: Vec<i64>,
     accidentals: Vec<Option<String>>,
@@ -65,152 +68,66 @@ struct Rows {
     inversions: Vec<Option<i64>>,
 }
 
-fn read_texts(value: Option<&Data>, count: usize) -> Vec<Option<String>> {
-    let listed = value
-        .and_then(Data::as_list)
-        .map(<[Data]>::to_vec)
-        .unwrap_or_default();
-    (0..count)
-        .map(|index| listed.get(index).and_then(Data::as_str).map(str::to_string))
+/// A progression's row as stored: None where no chord names anything.
+fn row_of<T>(values: Vec<Option<T>>) -> Option<Vec<Option<T>>> {
+    values.iter().any(Option::is_some).then_some(values)
+}
+
+/// A chord's tensions in the order the tensions are listed, each only once.
+fn ordered_tensions(held: Option<Vec<String>>) -> Vec<String> {
+    let held = held.unwrap_or_default();
+    TENSIONS
+        .iter()
+        .map(|(tension, _)| tension.to_string())
+        .filter(|tension| held.contains(tension))
         .collect()
 }
 
-fn row_data<T>(values: &[Option<T>], to_data: impl Fn(&T) -> Data) -> Option<Data> {
-    if values.iter().all(Option::is_none) {
-        return None;
-    }
-    Some(Data::List(
-        values
-            .iter()
-            .map(|value| value.as_ref().map_or(Data::Null, &to_data))
-            .collect(),
-    ))
-}
-
 impl ChordsEditor {
-    fn stored_setting(&self, app: &App, setting: &str) -> Option<Data> {
-        match app.document.setlist().generator(self.section, &self.name) {
-            Some(settings) => settings
-                .stored_value(setting)
-                .filter(|value| !value.is_null())
-                .cloned(),
-            _ => None,
+    fn generator_ref(&self) -> GeneratorRef {
+        GeneratorRef::Named {
+            section: self.section,
+            name: self.name.clone(),
         }
     }
 
     fn rows(&self, app: &App) -> Rows {
-        let chords: Vec<i64> = self
-            .stored_setting(app, generator_names::CHORDS)
-            .as_ref()
-            .and_then(Data::as_list)
-            .map_or(vec![1], |chords| {
-                chords
-                    .iter()
-                    .filter_map(Data::as_whole)
-                    .map(|whole| whole as i64)
-                    .collect()
-            });
+        let held = self.generator_ref().settings(&app.document);
+        let settings = held.or_else(|| GeneratorSettings::of_kind(generator_names::CHORDS));
+        let Some(settings) = settings else {
+            return Rows::default();
+        };
+        let chords = settings
+            .own_progression_chords()
+            .unwrap_or_else(|| settings.progression_chords());
         let count = chords.len();
-        let tensions_data = self.stored_setting(app, generator_names::TENSIONS);
-        let tensions_listed = tensions_data
-            .as_ref()
-            .and_then(Data::as_list)
-            .map(<[Data]>::to_vec)
-            .unwrap_or_default();
-        let tensions = (0..count)
-            .map(|index| {
-                let held: Vec<String> = tensions_listed.get(index).and_then(Data::as_list).map_or(
-                    Vec::new(),
-                    |items| {
-                        items
-                            .iter()
-                            .filter_map(Data::as_str)
-                            .map(str::to_string)
-                            .collect()
-                    },
-                );
-                TENSIONS
-                    .iter()
-                    .map(|(tension, _)| tension.to_string())
-                    .filter(|tension| held.contains(tension))
-                    .collect()
-            })
-            .collect();
-        let inversions_data = self.stored_setting(app, generator_names::INVERSIONS);
-        let inversions_listed = inversions_data
-            .as_ref()
-            .and_then(Data::as_list)
-            .map(<[Data]>::to_vec)
-            .unwrap_or_default();
         Rows {
-            accidentals: read_texts(
-                self.stored_setting(app, generator_names::ACCIDENTALS)
-                    .as_ref(),
-                count,
-            ),
-            qualities: read_texts(
-                self.stored_setting(app, generator_names::QUALITIES)
-                    .as_ref(),
-                count,
-            ),
-            scales: read_texts(
-                self.stored_setting(app, file_format::Section::SCALES)
-                    .as_ref(),
-                count,
-            ),
-            inversions: (0..count)
-                .map(|index| inversions_listed.get(index).and_then(Data::as_i64))
+            accidentals: settings.accidentals(count),
+            qualities: settings.qualities(count),
+            scales: settings.scale_names(count),
+            inversions: settings.inversions(count),
+            tensions: settings
+                .tensions(count)
+                .into_iter()
+                .map(ordered_tensions)
                 .collect(),
-            tensions,
             chords,
         }
     }
 
     fn store(&self, app: &mut App, rows: Rows) {
-        let (section, name) = (self.section, self.name.clone());
-        let text = |text: &String| Data::Text(text.clone());
         let tensions: Vec<Option<Vec<String>>> = rows
             .tensions
             .into_iter()
-            .map(|held| if held.is_empty() { None } else { Some(held) })
+            .map(|held| (!held.is_empty()).then_some(held))
             .collect();
-        let values = [
-            (
-                generator_names::CHORDS,
-                Some(Data::List(
-                    rows.chords
-                        .iter()
-                        .map(|degree| Data::whole(*degree))
-                        .collect(),
-                )),
-            ),
-            (
-                generator_names::ACCIDENTALS,
-                row_data(&rows.accidentals, text),
-            ),
-            (
-                generator_names::INVERSIONS,
-                row_data(&rows.inversions, |inversion| Data::whole(*inversion)),
-            ),
-            (file_format::Section::SCALES, row_data(&rows.scales, text)),
-            (generator_names::QUALITIES, row_data(&rows.qualities, text)),
-            (
-                generator_names::TENSIONS,
-                row_data(&tensions, |held| {
-                    Data::List(
-                        held.iter()
-                            .map(|tension| Data::Text(tension.clone()))
-                            .collect(),
-                    )
-                }),
-            ),
-        ];
-        app.document.change_set(|setlist| {
-            if let Some(settings) = setlist.generator_mut(section, &name) {
-                for (setting, value) in values {
-                    settings.set_written(setting, value);
-                }
-            }
+        self.generator_ref().change(app, |settings| {
+            settings.set_progression_chords(Some(rows.chords))?;
+            settings.set_accidentals(row_of(rows.accidentals))?;
+            settings.set_inversions(row_of(rows.inversions))?;
+            settings.set_scale_names(row_of(rows.scales))?;
+            settings.set_qualities(row_of(rows.qualities))?;
+            settings.set_tensions(row_of(tensions))
         });
     }
 }

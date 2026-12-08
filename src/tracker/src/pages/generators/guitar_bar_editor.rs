@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the bar of strokes of an Accompaniment generator.
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_names::file_format::{Stroke, STROKES};
-use llamatron_names::{file_format, fill, generator_names};
+use llamatron_names::{fill, generator_names};
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::{ChoiceDialog, Pick};
@@ -37,21 +38,6 @@ pub struct GuitarBar {
     pub cell: String,
 }
 
-fn text_of(value: &Data) -> String {
-    value
-        .as_str()
-        .map_or_else(|| format!("{value:?}"), str::to_string)
-}
-
-fn accents_of(written: Option<&[Data]>, strokes: usize) -> Vec<bool> {
-    let written = written.unwrap_or(&[]);
-    let mut accents = Vec::new();
-    for place in 0..strokes {
-        accents.push(written.get(place).is_some_and(Data::is_true));
-    }
-    accents
-}
-
 impl GuitarBar {
     pub fn ready(ready: &ReadyBar) -> GuitarBar {
         let mut strokes = Vec::new();
@@ -65,25 +51,14 @@ impl GuitarBar {
         }
     }
 
-    pub fn of(written: &dyn Fn(&str) -> Option<Data>) -> GuitarBar {
+    /// The bar an Accompaniment's settings play: its strokes, its accents and its cell, each the folk strum's where
+    /// the Accompaniment writes none.
+    pub fn of(settings: &GeneratorSettings) -> GuitarBar {
         let default = GuitarBar::ready(&DEFAULT_READY_BAR);
-        let bar = written(file_format::AccompanimentSetting::BAR);
-        let accents = written(file_format::AccompanimentSetting::ACCENTS);
-        let nothing_written = bar.is_none() && accents.is_none();
-        let strokes = match bar.as_ref().and_then(Data::as_list) {
-            Some(strokes) => strokes.iter().map(text_of).collect(),
-            None => default.strokes,
-        };
-        let accents = if nothing_written {
-            default.accents
-        } else {
-            accents_of(accents.as_ref().and_then(Data::as_list), strokes.len())
-        };
-        let cell = written(file_format::AccompanimentSetting::CELL);
         GuitarBar {
-            strokes,
-            accents,
-            cell: cell.map_or(default.cell, |cell| text_of(&cell)),
+            strokes: settings.bar(),
+            accents: settings.accents(),
+            cell: settings.own_cell().unwrap_or(default.cell),
         }
     }
 
@@ -101,25 +76,19 @@ pub struct GuitarBarEditor {
 
 impl GuitarBarEditor {
     fn bar(&self, app: &App) -> GuitarBar {
-        GuitarBar::of(&|name| {
-            self.generator_ref
-                .stored_named(&app.document, name)
-                .filter(|value| !value.is_null())
-        })
+        let settings = self.generator_ref.settings(&app.document);
+        settings.map_or_else(
+            || GuitarBar::ready(&DEFAULT_READY_BAR),
+            |settings| GuitarBar::of(&settings),
+        )
     }
 
     fn store(&self, app: &mut App, bar: GuitarBar) {
-        let strokes = Data::List(bar.strokes.into_iter().map(Data::Text).collect());
-        let accents = Data::List(bar.accents.into_iter().map(Data::Bool).collect());
-        let written = vec![
-            (file_format::AccompanimentSetting::BAR, Some(strokes)),
-            (file_format::AccompanimentSetting::ACCENTS, Some(accents)),
-            (
-                file_format::AccompanimentSetting::CELL,
-                Some(Data::Text(bar.cell)),
-            ),
-        ];
-        self.generator_ref.write_all(app, written);
+        self.generator_ref.change(app, |settings| {
+            settings.set_bar(Some(bar.strokes))?;
+            settings.set_bar_accents(Some(bar.accents))?;
+            settings.set_cell(Some(bar.cell))
+        });
     }
 
     fn pick_ready_bar(&self, app: &mut App, bar: &GuitarBar) {

@@ -195,7 +195,6 @@ impl SettingsPage for ScenePage {
         let Some(scene) = self.scene(app) else {
             return PageLayout::default();
         };
-        let data = scene.to_data();
         let target = self.target();
         let velocity = VelocityTab {
             document: &app.document,
@@ -212,7 +211,7 @@ impl SettingsPage for ScenePage {
             settings,
             TabLayout::Custom(velocity.build()),
             TabLayout::Custom(self.tempo_ramps_tab(app, scene)),
-            TabLayout::Custom(arrange_tabs::shapes_tab(app, &data, &target)),
+            TabLayout::Custom(arrange_tabs::shapes_tab(app, &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
             TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)),
         ];

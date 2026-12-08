@@ -274,17 +274,9 @@ impl SongWriter<'_> {
     /// member whose Accompaniment reads the chords itself, whose figures' passing notes are left alone; that
     /// member's Musician that reads the chords is kept for the clips of a state that plays as written.
     fn add_musician(&mut self, place: usize, member: &BandMember) {
-        let Some(mut musician) = GeneratorSettings::of_kind(MUSICIAN) else {
+        let Some(musician) = member_musician(member) else {
             return;
         };
-        let player = Some(member.style.musician.to_string());
-        let tune = Some(MSG_WIZARD_TUNE_TRACK.to_string());
-        if musician.set_player_name(player).is_err() || musician.set_tune_from(tune).is_err() {
-            return;
-        }
-        for (setting, value) in &member.touch {
-            musician.set_written(setting, Some(value.clone()));
-        }
         let mut following = musician.clone();
         let chords = Some(MSG_WIZARD_CHORDS_TRACK.to_string());
         if following.set_chords_from(chords).is_err() {
@@ -989,4 +981,22 @@ impl State {
             State::Full => MSG_WIZARD_FULL_STATE,
         }
     }
+}
+
+/// The Musician a member plays by: its player, giving way to the tune, set as the member's type and touch say; None
+/// where the Musician refuses one of them.
+fn member_musician(member: &BandMember) -> Option<GeneratorSettings> {
+    let mut musician = GeneratorSettings::of_kind(MUSICIAN)?;
+    musician
+        .set_player_name(Some(member.style.musician.to_string()))
+        .ok()?;
+    musician
+        .set_tune_from(Some(MSG_WIZARD_TUNE_TRACK.to_string()))
+        .ok()?;
+    let touched = member
+        .touch
+        .iter()
+        .try_for_each(|(setting, value)| setting.value().store(&mut musician, value));
+    touched.ok()?;
+    Some(musician)
 }

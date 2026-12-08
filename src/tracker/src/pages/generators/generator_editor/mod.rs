@@ -9,7 +9,7 @@ mod view_fields;
 mod views;
 mod writing;
 
-use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::{fill, generator_names, spec};
 use llamatron_strings::{labels, messages, named};
@@ -22,6 +22,7 @@ use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
 use crate::fields::field_page::{Form, Node};
+use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::app::App;
@@ -153,13 +154,14 @@ impl Form for GeneratorEditor {
     }
 }
 
-fn add_missing_offsets(app: &mut App, generator_ref: &GeneratorRef, setting: &str) {
-    let written = generator_ref.stored_named(&app.document, setting);
-    if written.is_some_and(|value| !value.is_null()) {
+/// Gives an Arp with no offsets a row of steps left where they are, for its offsets editor to open on.
+fn add_missing_offsets(app: &mut App, generator_ref: &GeneratorRef) {
+    let settings = generator_ref.settings(&app.document);
+    if settings.is_some_and(|settings| settings.offsets().is_some()) {
         return;
     }
-    let row = Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS]);
-    generator_ref.write_named(app, setting, Some(row));
+    let row = vec![Some(0); NEW_OFFSET_STEPS];
+    generator_ref.change(app, |settings| settings.set_offsets(Some(row)));
 }
 
 impl GeneratorEditor {
@@ -177,12 +179,11 @@ impl GeneratorEditor {
         app: &App,
         build: impl FnOnce(&Self, &mut GeneratorFieldBuilder<'_>) -> T,
     ) -> Option<T> {
-        let settings = app
-            .document
-            .setlist()
-            .generator(self.section(), &self.name)?;
-        let data = settings.written_data();
-        let mut builder = GeneratorFieldBuilder::of(app, self.kind, data, &self.generator_ref())?;
+        let generator_ref = self.generator_ref();
+        if !generator_ref.exists(&app.document) {
+            return None;
+        }
+        let mut builder = GeneratorFieldBuilder::of(app, self.kind, &generator_ref)?;
         Some(build(self, &mut builder))
     }
 

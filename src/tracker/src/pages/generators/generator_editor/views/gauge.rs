@@ -4,6 +4,7 @@
 //! A number drawn as a gauge.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
@@ -12,12 +13,15 @@ use crate::tables::generator_views::GaugeView;
 use crate::widgets::controls::horizontal_gauge::{gauge_origin, GaugeLayout, TextGauge};
 
 impl View for GaugeView {
-    fn setting(&self) -> Option<&'static str> {
+    fn setting(&self) -> Option<GeneratorField> {
         Some(self.setting)
     }
 
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let written = builder.stored_value(self.setting).and_then(Data::as_whole);
+        let written = builder
+            .own_value(self.setting)
+            .as_ref()
+            .and_then(Data::as_whole);
         let number = written.map_or(self.default, |whole| whole as i64);
         let steps = self.highest - self.lowest;
         let place = number.to_string();

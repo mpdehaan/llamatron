@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::GENERATOR_ENABLED;
+use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
@@ -43,6 +43,9 @@ impl ViewEdit {
         if *edit == Edit::Enter && self.open_editor(app) {
             return;
         }
+        if *edit == Edit::Clear && view.clear(app, &self.generator_ref) {
+            return;
+        }
         let mode = self.generator_ref.mode(app, self.kind);
         if let Some((setting, value)) = view.written(edit, mode.as_deref()) {
             self.generator_ref.write(app, setting, value);
@@ -63,5 +66,5 @@ pub(crate) fn switch_enabled(app: &mut App, generator_ref: &GeneratorRef, on: bo
     } else {
         on.then_some(Data::Bool(false))
     };
-    generator_ref.write(app, GENERATOR_ENABLED, value);
+    generator_ref.write(app, GeneratorField::SwitchedOn, value);
 }

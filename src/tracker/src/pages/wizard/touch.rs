@@ -6,10 +6,10 @@
 //! back. The settings that say what plays and what it reads (the instrument, the tracks it follows, the sections
 //! table) are the wizard's own and are left out.
 
-use llamatron_model::file::data::Data;
+use llamatron_description::plain;
+use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_model::schema::validation::plain_data;
-use llamatron_names::file_format::TrackSetting;
 use llamatron_names::generator_names::MUSICIAN;
 use llamatron_strings::legends;
 use llamatron_wizard::band_choices::{PlayerChoice, TouchSetting};
@@ -25,7 +25,7 @@ use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 /// One touch setting as the Musician's page shows it: its setting and label, and its choices or its range.
 struct TouchView {
-    setting: &'static str,
+    setting: GeneratorField,
     label: &'static str,
     values: TouchValues,
 }
@@ -63,7 +63,7 @@ impl TouchValues {
 fn touch_view(view: &'static SettingView) -> Option<TouchView> {
     match view {
         SettingView::When(when) => touch_view(when.view),
-        SettingView::Choice(choice) if choice.setting != TrackSetting::INSTRUMENT => {
+        SettingView::Choice(choice) if choice.setting != GeneratorField::Player => {
             Some(TouchView {
                 setting: choice.setting,
                 label: choice.label,
@@ -106,11 +106,28 @@ fn touch_views() -> Vec<TouchView> {
 }
 
 /// A setting's value in a list of settings.
-fn value_in(settings: &[TouchSetting], setting: &str) -> Option<Data> {
+fn value_in(settings: &[TouchSetting], setting: GeneratorField) -> Option<plain::Plain> {
     settings
         .iter()
-        .find(|(name, _)| *name == setting)
+        .find(|(field, _)| *field == setting)
         .map(|(_, value)| value.clone())
+}
+
+/// A plain value as a field shows it: a word as it is, a number in digits.
+fn shown_value(value: &plain::Plain) -> String {
+    match value {
+        plain::Plain::Text(text) => text.clone(),
+        plain::Plain::Whole(whole) => whole.to_string(),
+        _ => String::new(),
+    }
+}
+
+/// A plain value's whole number; None for a value that is not one.
+fn whole_of(value: &plain::Plain) -> Option<i64> {
+    match value {
+        plain::Plain::Whole(whole) => Some(*whole),
+        _ => None,
+    }
 }
 
 /// One player and where its touch settings come from: the page's state, the player's place, a person's choices and
@@ -144,8 +161,13 @@ impl PlayerTouch<'_> {
         }
     }
 
-    fn choice_field(&self, view: &TouchView, values: &ChoiceValues, typed: Option<&Data>) -> Field {
-        let chosen = self.choice.touch_of(view.setting).map(Data::as_written);
+    fn choice_field(
+        &self,
+        view: &TouchView,
+        values: &ChoiceValues,
+        typed: Option<&plain::Plain>,
+    ) -> Field {
+        let chosen = self.choice.touch_of(view.setting).map(shown_value);
         let named: Vec<(String, String)> = values
             .choices
             .iter()
@@ -160,8 +182,8 @@ impl PlayerTouch<'_> {
             Some(typed) => MarkedChoice {
                 label: view.label,
                 above: Above::Type,
-                given: typed.as_written(),
-                given_name: typed.as_written(),
+                given: shown_value(typed),
+                given_name: shown_value(typed),
                 chosen,
                 values: named,
             }
@@ -181,9 +203,14 @@ impl PlayerTouch<'_> {
         field.on_change(move |_, edit| choose_touch(&state, player, setting, edit))
     }
 
-    fn gauge_field(&self, view: &TouchView, values: GaugeValues, typed: Option<&Data>) -> Field {
-        let chosen = self.choice.touch_of(view.setting).and_then(Data::as_i64);
-        let from_type = typed.and_then(Data::as_i64);
+    fn gauge_field(
+        &self,
+        view: &TouchView,
+        values: GaugeValues,
+        typed: Option<&plain::Plain>,
+    ) -> Field {
+        let chosen = self.choice.touch_of(view.setting).and_then(whole_of);
+        let from_type = typed.and_then(whole_of);
         let number = chosen.or(from_type).unwrap_or(values.default);
         let value = if chosen.is_none() && from_type.is_some() {
             from(Above::Type, &number.to_string())
@@ -212,14 +239,19 @@ impl PlayerTouch<'_> {
     }
 }
 
-fn set_touch(state: &SharedState, player: usize, setting: &'static str, value: Option<Data>) {
+fn set_touch(
+    state: &SharedState,
+    player: usize,
+    setting: GeneratorField,
+    value: Option<plain::Plain>,
+) {
     state.borrow_mut().set_touch(player, setting, value);
 }
 
-fn choose_touch(state: &SharedState, player: usize, setting: &'static str, edit: &Edit) {
+fn choose_touch(state: &SharedState, player: usize, setting: GeneratorField, edit: &Edit) {
     let value = match edit {
-        Edit::Choice(chosen) => Data::text(chosen),
-        Edit::Number(number) => Data::whole(*number),
+        Edit::Choice(chosen) => plain::Plain::Text(chosen.clone()),
+        Edit::Number(number) => plain::Plain::Whole(*number),
         _ => return,
     };
     set_touch(state, player, setting, Some(value));

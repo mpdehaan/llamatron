@@ -8,6 +8,7 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{AccompanimentSetting, SetlistSetting, TrackSetting};
+use llamatron_names::pairs::{lookup, put};
 use llamatron_names::{generator_names, spec};
 
 use crate::file::data::Data;
@@ -15,6 +16,17 @@ use crate::objects::named::GeneratorSettings;
 
 /// A Musician's settings, through its generator's settings.
 pub trait MusicianSettings {
+    fn own_player_name(&self) -> Option<String>;
+    fn own_activity(&self) -> Option<String>;
+    fn own_loudness(&self) -> Option<i64>;
+    fn set_loudness(&mut self, loudness: Option<i64>) -> Result<(), Refusal>;
+    fn own_looseness(&self) -> Option<i64>;
+    fn set_gives_way(&mut self, gives_way: Option<String>) -> Result<(), Refusal>;
+    fn own_accents(&self) -> Option<String>;
+    fn set_accents(&mut self, accents: Option<String>) -> Result<(), Refusal>;
+    fn set_notes(&mut self, notes: Option<String>) -> Result<(), Refusal>;
+    fn own_range(&self) -> Option<String>;
+    fn set_range(&mut self, range: Option<String>) -> Result<(), Refusal>;
     /// The player it is, a rhythm guitarist where it names none.
     fn player_name(&self) -> String;
     fn set_player_name(&mut self, player: Option<String>) -> Result<(), Refusal>;
@@ -41,6 +53,42 @@ pub trait MusicianSettings {
     fn plays_in_section(&self, section: &str) -> bool;
     /// How it plays in a kind of section, the whole of its part where the section says nothing.
     fn played_in_section(&self, section: &str) -> String;
+    /// Whether it plays in a kind of section, as written; None where the section says nothing.
+    fn own_plays_in_section(&self, section: &str) -> Option<bool>;
+    fn set_plays_in_section(&mut self, section: &str, plays: Option<bool>) -> Result<(), Refusal>;
+    /// How it plays in a kind of section, as written; None where the section says nothing.
+    fn own_played_in_section(&self, section: &str) -> Option<String>;
+    fn set_played_in_section(
+        &mut self,
+        section: &str,
+        played: Option<String>,
+    ) -> Result<(), Refusal>;
+}
+
+/// The Musician's By section with one setting of one kind of section stored, or taken out with None, at the end of
+/// that kind's settings; a kind left with no settings is taken out, and None comes back once no kind is left.
+fn with_section_setting(
+    settings: &GeneratorSettings,
+    section: &str,
+    name: &str,
+    value: Option<Data>,
+) -> Option<Data> {
+    let by_section = settings.stored_value(generator_names::BY_SECTION);
+    let mut sections: Vec<(Data, Data)> = by_section
+        .and_then(Data::as_map)
+        .map(<[(Data, Data)]>::to_vec)
+        .unwrap_or_default();
+    let section = Data::text(section);
+    let name = Data::text(name);
+    let mut kind: Vec<(Data, Data)> = lookup(&sections, &section)
+        .and_then(Data::as_map)
+        .map(<[(Data, Data)]>::to_vec)
+        .unwrap_or_default();
+    kind.retain(|(found, _)| *found != name);
+    kind.extend(value.map(|value| (name, value)));
+    put(&mut sections, section, Data::Map(kind));
+    sections.retain(|(_, kind)| kind.as_map().is_some_and(|pairs| !pairs.is_empty()));
+    (!sections.is_empty()).then_some(Data::Map(sections))
 }
 
 /// A setting of one kind of section, where the Musician's By section names it.
@@ -50,6 +98,52 @@ fn by_section<'s>(settings: &'s GeneratorSettings, section: &str, name: &str) ->
 }
 
 impl MusicianSettings for GeneratorSettings {
+    fn own_player_name(&self) -> Option<String> {
+        self.written_text(TrackSetting::INSTRUMENT)
+    }
+
+    fn own_activity(&self) -> Option<String> {
+        self.written_text(generator_names::ACTIVITY)
+    }
+
+    fn own_loudness(&self) -> Option<i64> {
+        self.stored_value(generator_names::LOUDNESS)
+            .and_then(Data::as_i64)
+    }
+
+    fn set_loudness(&mut self, loudness: Option<i64>) -> Result<(), Refusal> {
+        self.put(generator_names::LOUDNESS, Data::optional_whole(loudness))
+    }
+
+    fn own_looseness(&self) -> Option<i64> {
+        self.stored_value(generator_names::LOOSENESS)
+            .and_then(Data::as_i64)
+    }
+
+    fn set_gives_way(&mut self, gives_way: Option<String>) -> Result<(), Refusal> {
+        self.put(generator_names::GIVES_WAY, Data::optional_text(gives_way))
+    }
+
+    fn own_accents(&self) -> Option<String> {
+        self.written_text(AccompanimentSetting::ACCENTS)
+    }
+
+    fn set_accents(&mut self, accents: Option<String>) -> Result<(), Refusal> {
+        self.put(AccompanimentSetting::ACCENTS, Data::optional_text(accents))
+    }
+
+    fn set_notes(&mut self, notes: Option<String>) -> Result<(), Refusal> {
+        self.put(SetlistSetting::NOTES, Data::optional_text(notes))
+    }
+
+    fn own_range(&self) -> Option<String> {
+        self.written_text(spec::RANGE)
+    }
+
+    fn set_range(&mut self, range: Option<String>) -> Result<(), Refusal> {
+        self.put(spec::RANGE, Data::optional_text(range))
+    }
+
     fn player_name(&self) -> String {
         self.written_text(TrackSetting::INSTRUMENT)
             .unwrap_or_else(|| generator_names::RHYTHM_GUITARIST.to_string())
@@ -112,6 +206,34 @@ impl MusicianSettings for GeneratorSettings {
 
     fn plays_in_section(&self, section: &str) -> bool {
         by_section(self, section, generator_names::PLAYS) != Some(&Data::Bool(false))
+    }
+
+    fn own_plays_in_section(&self, section: &str) -> Option<bool> {
+        by_section(self, section, generator_names::PLAYS)
+            .filter(|plays| !plays.is_null())
+            .map(Data::is_true)
+    }
+
+    fn set_plays_in_section(&mut self, section: &str, plays: Option<bool>) -> Result<(), Refusal> {
+        let name = generator_names::PLAYS;
+        let changed = with_section_setting(self, section, name, plays.map(Data::Bool));
+        self.put(generator_names::BY_SECTION, changed)
+    }
+
+    fn own_played_in_section(&self, section: &str) -> Option<String> {
+        by_section(self, section, generator_names::PLAYED)
+            .filter(|played| !played.is_null())
+            .map(Data::as_written)
+    }
+
+    fn set_played_in_section(
+        &mut self,
+        section: &str,
+        played: Option<String>,
+    ) -> Result<(), Refusal> {
+        let name = generator_names::PLAYED;
+        let changed = with_section_setting(self, section, name, Data::optional_text(played));
+        self.put(generator_names::BY_SECTION, changed)
     }
 
     fn played_in_section(&self, section: &str) -> String {
