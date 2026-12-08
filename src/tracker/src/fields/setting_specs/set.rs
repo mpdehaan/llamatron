@@ -7,7 +7,6 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::characters;
 use llamatron_names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use llamatron_strings::{labels, marks, messages};
@@ -16,25 +15,21 @@ use crate::document::settings::{mode_name, shown_octave};
 use crate::fields::controls::number::TypedWith;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::question::Question;
-use crate::fields::setting_spec::{ChoiceLabels, SettingSpec};
+use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, TheSet};
 use crate::page_core::app::App;
 use crate::pages::set::notes_page::NotesPage;
 
 pub static SETTINGS: &[SettingSpec<TheSet>] = &[
-    SettingSpec::new(SetField::Title, labels::MSG_TITLE_LABEL),
-    SettingSpec::new(SetField::Author, labels::MSG_AUTHOR_LABEL),
-    SettingSpec::new(SetField::Description, labels::MSG_DESCRIPTION_LABEL),
+    SettingSpec::hints(SetField::Title),
+    SettingSpec::hints(SetField::Author),
+    SettingSpec::hints(SetField::Description),
     SettingSpec {
         build_with: Some(notes_field),
         ..SettingSpec::new(SetField::Notes, labels::MSG_NOTES_LABEL)
     },
-    SettingSpec::new(SetField::Protected, labels::MSG_PROTECTED_LABEL),
-    SettingSpec {
-        choice_labels: ChoiceLabels::Table(labels::MSG_OCTAVE_LABEL_NAMES),
-        fallback: Some(Plain::Text(defaults::DEFAULT_OCTAVE_LABELS)),
-        ..SettingSpec::new(SetField::OctaveLabels, labels::MSG_OCTAVE_LABELS_LABEL)
-    },
+    SettingSpec::hints(SetField::Protected),
+    SettingSpec::hints(SetField::OctaveLabels),
     SettingSpec {
         build_with: Some(visualizer_field),
         ..SettingSpec::new(SetField::Visualizer, labels::MSG_VISUALIZER_LABEL)
@@ -46,14 +41,7 @@ pub static SETTINGS: &[SettingSpec<TheSet>] = &[
             labels::MSG_HIDE_VISUALIZERS_LABEL,
         )
     },
-    SettingSpec {
-        choice_labels: ChoiceLabels::Table(labels::MSG_FOLLOW_ACTION_NAMES),
-        fallback: Some(Plain::Text(defaults::DEFAULT_FOLLOW_ACTION)),
-        ..SettingSpec::new(
-            SetField::DefaultFollowAction,
-            labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
-        )
-    },
+    SettingSpec::hints(SetField::DefaultFollowAction),
     SettingSpec {
         build_with: Some(default_drum_octave_field),
         ..SettingSpec::new(

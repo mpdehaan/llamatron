@@ -6,6 +6,8 @@
 //! the order of the generator kinds' names, the chains, grooves, instruments, and the songs last. Each section is read in that
 //! order, so that each can name what the ones before it hold.
 
+pub mod rows;
+
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::Rational;
@@ -1032,13 +1034,19 @@ impl SetField {
 }
 
 impl Setlist {
+    /// A copy holding only the set's own settings, none of what it holds under it, for working out what
+    /// its settings play: no setting's default depends on what it holds.
+    pub fn with_settings_only(&self) -> Setlist {
+        Setlist {
+            settings: self.settings.clone(),
+            sections: Vec::new(),
+        }
+    }
+
     /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
     /// its settings alone, whose defaults its children do not change.
     fn names_at_default(&self) -> Vec<&'static str> {
-        let settings_only = Setlist {
-            settings: self.settings.clone(),
-            sections: Vec::new(),
-        };
+        let settings_only = self.with_settings_only();
         EVERY_FIELD
             .iter()
             .filter(|field| field.value().is_at_default(&settings_only))
