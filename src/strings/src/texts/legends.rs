@@ -97,6 +97,7 @@ pub const MSG_OPEN_PATTERN_WHAT: &str = "jump to pattern";
 pub const MSG_COPY_CLIP_WHAT: &str = "copy clip";
 pub const MSG_DELETE_CLIP_WHAT: &str = "delete clip";
 pub const MSG_ONE_STEP_WHAT: &str = "one step";
+pub const MSG_FROM_SET_WHAT: &str = "from set";
 pub const MSG_FROM_SONG_WHAT: &str = "from song";
 pub const MSG_FROM_SCENE_WHAT: &str = "from scene";
 pub const MSG_FROM_SCENE_OR_SONG_WHAT: &str = "from scene or song";

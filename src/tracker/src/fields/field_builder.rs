@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use llamatron_description::control::Control;
 use llamatron_description::format::Format;
+use llamatron_description::plain::AsPlain;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::{Check, Described, Plain};
@@ -258,23 +259,49 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let setlist = self.context.app.document.setlist();
         let numbered = |held: i64| numbered(&format, held, setlist);
         let default = self.writer.omitted_default.as_ref().and_then(Data::as_i64);
-        let held = self.current.as_ref().and_then(Data::as_i64).or(default);
+        let above = self.number_from_above();
+        let own = self.current.as_ref().and_then(Data::as_i64);
+        let left_out = above.map(|(_, number)| number).or(default);
+        let held = own.or(left_out);
+        let shown = match (own, above) {
+            (None, Some((source, number))) => {
+                let value = shown_number(&format, number, setlist);
+                FromAbove {
+                    value: &value,
+                    above: source,
+                }
+                .shown()
+            }
+            _ => held.map_or_else(String::new, |held| shown_number(&format, held, setlist)),
+        };
         let mut field = field::Field::number(NumberField {
             label: self.label(),
             number: held.map(numbered),
             lowest: lowest.map(numbered),
             highest: highest.map(numbered),
-            start: numbered(default.or(lowest).unwrap_or(0)),
-            shown: held.map(|held| shown_number(&format, held, setlist)),
+            start: numbered(left_out.or(lowest).unwrap_or(0)),
+            shown: held.map(|_| shown),
             typed_with: self.typed_with(),
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
-        if let Some(default) = default.filter(|_| self.spec().reset.is_none()) {
-            field.clear = Some(shown_number(&format, default, setlist));
+        let cleared = match (above, default) {
+            (Some((source, _)), _) => Some(source.legend().to_string()),
+            (None, Some(default)) => Some(shown_number(&format, default, setlist)),
+            (None, None) => None,
+        };
+        if let Some(cleared) = cleared.filter(|_| self.spec().reset.is_none()) {
+            field.clear = Some(cleared);
             field.handlers.clear = Some(self.writer.on_event(None));
         }
         field
+    }
+
+    /// Where a number the object leaves out comes from, and the number there; None where it plays its default.
+    fn number_from_above(&self) -> Option<(Above, i64)> {
+        let (source, value) = self.facts.as_ref()?.above.clone()?;
+        let number = i64::from_plain(&value)?;
+        Some((source, number))
     }
 
     /// The key that types the number: none for a row only stepped.
