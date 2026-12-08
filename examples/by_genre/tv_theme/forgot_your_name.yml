@@ -165,7 +165,7 @@ patterns:
 generators:
   - { name: chorus, kind: chords, mode: progression, chords: [1, 7, 4, 5], accidentals: [~, b, ~, ~], qualities: [~, M, ~, ~] }
   - { name: bridge, kind: chords, mode: progression, chords: [6, 3, 4, 1, 6, 3, 4, 5] }
-  - { name: near, kind: chords, lowest_octave: 4, highest_octave: 5 }
+  - { name: near, kind: chords, highest_octave: 5 }
   - { name: bridge chords, kind: chain, generators: [{ name: bridge }] }
   - { name: verse keys, kind: chain, generators: [{ name: near }] }
   - { name: chorus keys, kind: chain, generators: [{ name: chorus }, { name: near }] }

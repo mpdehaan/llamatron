@@ -101,7 +101,7 @@ patterns:
     velocity: [90, 60, 80, 60, 90, 60, 80, 60]
 
 generators:
-  - { name: rhythm guitar, kind: musician, instrument: rhythm guitarist, chords_from: SILENT Chords, tune_from: tune, accents: backbeat, by_section: { verse: { played: softer }, breakdown: { played: muted } } }
+  - { name: rhythm guitar, kind: musician, chords_from: SILENT Chords, tune_from: tune, accents: backbeat, by_section: { verse: { played: softer }, breakdown: { played: muted } } }
   - { name: bass, kind: musician, instrument: bassist, chords_from: SILENT Chords, by_section: { breakdown: { played: hits } } }
   - { name: organ, kind: musician, instrument: backing organ, chords_from: SILENT Chords, tune_from: tune, by_section: { verse: { plays: false }, breakdown: { plays: false } } }
   - { name: lead guitar, kind: musician, instrument: lead guitarist, chords_from: SILENT Chords, tune_from: tune, by_section: { breakdown: { plays: false } } }

@@ -103,9 +103,9 @@ patterns:
     tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, true, true, false, true, false, true, true, true, false, true, true, true, false, true, true, true, true, true, true, true]
 
 generators:
-  - { name: sequence, kind: arp, step: 1/16, order: up, octave_range: 2 }
+  - { name: sequence, kind: arp, step: 1/16, octave_range: 2 }
   - { name: drone, kind: chords, mode: progression, chords: [1, 1, 1, 1, 6, 6, 1, 1] }
-  - { name: rise, kind: shapes, swell_start: 60, swell_end: 120, swell_accent: 0 }
+  - { name: rise, kind: shapes, swell_start: 60, swell_end: 120 }
   - { name: rising arp, kind: chain, generators: [{ name: drone }, { name: sequence }, { name: rise }] }
 
 songs:

@@ -209,7 +209,7 @@ generators:
   - { name: verse, kind: chords, mode: progression, chords: [4, 5, 4, 5, 4, 5, 2, 5], every: 1/2 }
   - { name: build, kind: chords, mode: progression, chords: [4, 4, 5, 5], every: 1/2 }
   - { name: bridge, kind: chords, mode: progression, chords: [2, 2, 6, 6], every: 1/2 }
-  - { name: near, kind: chords, lowest_octave: 4, highest_octave: 5 }
+  - { name: near, kind: chords, highest_octave: 5 }
   - { name: chorus keys, kind: chain, generators: [{ name: chorus }, { name: near }] }
   - { name: verse keys, kind: chain, generators: [{ name: verse }, { name: near }] }
   - { name: build keys, kind: chain, generators: [{ name: build }, { name: near }] }

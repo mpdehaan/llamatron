@@ -4,6 +4,7 @@
 //! A generator's setting that a page shows as one field, named for what it is: its value through the generator's own
 //! getters and setters, and its description in the generator's table.
 
+use llamatron_description::plain::Plain;
 use llamatron_description::value::Value;
 use llamatron_names::file_format::{
     AccompanimentSetting, ClipSlotSetting, MatrixSetting, PartSetting, RampPart, Row,
@@ -21,7 +22,7 @@ use crate::objects::generators::phrasing::PhrasingSettings;
 use crate::objects::generators::shapes::{part_name, ShapesSettings};
 use crate::objects::generators::timing::{TimingPart, TimingSettings};
 use crate::objects::generators::GeneratorSettings;
-use crate::schema::tables::settings::{Described, Setting};
+use crate::schema::tables::settings::{self as tables, Described, Setting};
 
 /// One field of a generator's page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,6 +100,81 @@ pub enum GeneratorField {
     GlideAmount,
 }
 
+/// Every field, in the order the enum lists them.
+pub const EVERY_FIELD: [GeneratorField; 71] = [
+    GeneratorField::SwitchedOn,
+    GeneratorField::Restart,
+    GeneratorField::ChordsFrom,
+    GeneratorField::AccompanimentMode,
+    GeneratorField::Style,
+    GeneratorField::StrumDirection,
+    GeneratorField::HoldsShape,
+    GeneratorField::Tuning,
+    GeneratorField::Position,
+    GeneratorField::Capo,
+    GeneratorField::Strings,
+    GeneratorField::SingleNotes,
+    GeneratorField::Color,
+    GeneratorField::Strikes,
+    GeneratorField::Cell,
+    GeneratorField::LetsRing,
+    GeneratorField::Spread,
+    GeneratorField::Fade,
+    GeneratorField::LooseTiming,
+    GeneratorField::Upstroke,
+    GeneratorField::Approach,
+    GeneratorField::ArpStep,
+    GeneratorField::ArpOrder,
+    GeneratorField::OctaveRange,
+    GeneratorField::OctaveJump,
+    GeneratorField::ChordsMode,
+    GeneratorField::ChordsEvery,
+    GeneratorField::AutoChord,
+    GeneratorField::NoteOnTop,
+    GeneratorField::VoiceLeading,
+    GeneratorField::VoicingLowestOctave,
+    GeneratorField::VoicingHighestOctave,
+    GeneratorField::RootInBass,
+    GeneratorField::DriftEvery,
+    GeneratorField::StepsToB,
+    GeneratorField::DriftPath,
+    GeneratorField::HocketSource,
+    GeneratorField::Player,
+    GeneratorField::TuneFrom,
+    GeneratorField::Activity,
+    GeneratorField::Loudness,
+    GeneratorField::Looseness,
+    GeneratorField::GivesWay,
+    GeneratorField::MusicianAccents,
+    GeneratorField::MusicianNotes,
+    GeneratorField::Range,
+    GeneratorField::LineBars,
+    GeneratorField::Breath,
+    GeneratorField::RiseAndFall,
+    GeneratorField::NoteJoin,
+    GeneratorField::DensityStart,
+    GeneratorField::DensityEnd,
+    GeneratorField::DensityOver,
+    GeneratorField::DensityThen,
+    GeneratorField::SwellStart,
+    GeneratorField::SwellEnd,
+    GeneratorField::SwellOver,
+    GeneratorField::SwellThen,
+    GeneratorField::ArticulateStart,
+    GeneratorField::ArticulateEnd,
+    GeneratorField::ArticulateOver,
+    GeneratorField::ArticulateThen,
+    GeneratorField::SwellAccent,
+    GeneratorField::RushStep,
+    GeneratorField::RushAmount,
+    GeneratorField::DragStep,
+    GeneratorField::DragAmount,
+    GeneratorField::ShortenStep,
+    GeneratorField::ShortenAmount,
+    GeneratorField::GlideStep,
+    GeneratorField::GlideAmount,
+];
+
 /// The four parts of a shape, in the order a shape's fields run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ShapeEnd {
@@ -170,6 +246,69 @@ impl GeneratorField {
         let name = self.file_name();
         let found = table.iter().find(|setting| setting.name == name)?;
         Some(&found.described)
+    }
+
+    /// Whether a generator writes the field at the value it plays with the field left out, so that the file need not
+    /// write it.
+    pub(super) fn is_at_default(self, settings: &GeneratorSettings) -> bool {
+        if !self.is_of(settings.table()) {
+            return false;
+        }
+        let value = self.value();
+        let own = value.own(settings);
+        if own == Plain::Nothing {
+            return false;
+        }
+        let mut left_out = settings.clone();
+        if value.store(&mut left_out, &Plain::Nothing).is_err() {
+            return false;
+        }
+        value.played(&left_out) == own
+    }
+
+    /// Whether the field is one of the generator kind's whose table this is.
+    fn is_of(self, table: &'static [Setting]) -> bool {
+        let Some(own) = self.own_table() else {
+            return self.described_in(table).is_some();
+        };
+        std::ptr::eq(own, table)
+    }
+
+    /// The table of the one kind the field belongs to; None for a field several kinds share.
+    fn own_table(self) -> Option<&'static [Setting]> {
+        use GeneratorField as G;
+        Some(match self {
+            G::SwitchedOn | G::Restart | G::ChordsFrom => return None,
+            G::AccompanimentMode | G::Style | G::StrumDirection | G::HoldsShape | G::Tuning => {
+                tables::ACCOMPANIMENT_SETTINGS
+            }
+            G::Position | G::Capo | G::Strings | G::SingleNotes | G::Color | G::Strikes => {
+                tables::ACCOMPANIMENT_SETTINGS
+            }
+            G::Cell | G::LetsRing | G::Spread | G::Fade | G::LooseTiming | G::Upstroke => {
+                tables::ACCOMPANIMENT_SETTINGS
+            }
+            G::Approach => tables::ACCOMPANIMENT_SETTINGS,
+            G::ArpStep | G::ArpOrder | G::OctaveRange | G::OctaveJump => tables::ARP_SETTINGS,
+            G::ChordsMode | G::ChordsEvery | G::AutoChord | G::NoteOnTop | G::VoiceLeading => {
+                tables::CHORDS_SETTINGS
+            }
+            G::VoicingLowestOctave | G::VoicingHighestOctave | G::RootInBass => {
+                tables::CHORDS_SETTINGS
+            }
+            G::DriftEvery | G::StepsToB | G::DriftPath => tables::DRIFT_SETTINGS,
+            G::HocketSource => tables::HOCKET_SETTINGS,
+            G::Player | G::TuneFrom | G::Activity | G::Loudness | G::Looseness | G::GivesWay => {
+                tables::MUSICIAN_SETTINGS
+            }
+            G::MusicianAccents | G::MusicianNotes | G::Range => tables::MUSICIAN_SETTINGS,
+            G::LineBars | G::Breath | G::RiseAndFall | G::NoteJoin => tables::PHRASING_SETTINGS,
+            G::RushStep | G::RushAmount | G::DragStep | G::DragAmount => tables::TIMING_SETTINGS,
+            G::ShortenStep | G::ShortenAmount | G::GlideStep | G::GlideAmount => {
+                tables::TIMING_SETTINGS
+            }
+            _ => tables::SHAPES_SETTINGS,
+        })
     }
 
     /// The setting's value through the generator's own getters and setter.
@@ -349,7 +488,7 @@ impl GeneratorField {
     }
 
     /// The setting's name in the file.
-    fn file_name(self) -> String {
+    pub(super) fn file_name(self) -> String {
         if let Some((shape, end)) = self.shape_part() {
             return part_name(shape, end.word());
         }
