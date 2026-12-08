@@ -17,11 +17,11 @@ use llamatron_backend::parts::synth::{
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
 use llamatron_names::spec;
-use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
+use llamatron_tests::sounds::{built_in, list, setting_control, settings, DRUMS_FROM};
 use llamatron_tests::test_names;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::playback::sound_spec::synth_spec;
-use llamatron_tracker::tables::sounds::{offered_types, setting_control, Control, VOICE_PARTS};
+use llamatron_tracker::tables::sounds::{offered_types, Control, VOICE_PARTS};
 
 /// The spec the tracker writes for a built-in instrument playing a sound.
 fn spec_of(sound: Data) -> Data {

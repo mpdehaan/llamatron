@@ -172,6 +172,27 @@ fn git(arguments: &[&str]) -> String {
         .unwrap_or_default()
 }
 
+/// The folders and the file endings that hold only tests: a crate's `tests/` folder, the tests' own crate, the
+/// tracker's helpers of its tests, and a file of tests beside the code it tests.
+const TEST_FOLDERS: [&str; 2] = ["/tests/", "/testing/"];
+const TEST_FILE_ENDING: &str = "tests.rs";
+
+/// Whether a file holds only tests or what only tests use.
+pub fn is_test_file(path: &str) -> bool {
+    let in_folder = TEST_FOLDERS.iter().any(|folder| path.contains(folder));
+    in_folder || path.ends_with(TEST_FILE_ENDING)
+}
+
+/// Whether an item is compiled only for the tests, a `#[cfg(test)]` module above all.
+pub fn is_test_only(attributes: &[syn::Attribute]) -> bool {
+    attributes.iter().any(|attribute| {
+        attribute.path().is_ident(rust_names::CFG)
+            && attribute
+                .parse_args::<syn::Ident>()
+                .is_ok_and(|argument| argument == rust_names::TEST)
+    })
+}
+
 /// Every file of the folders of Rust the checks read.
 pub fn every_rust_file() -> Vec<String> {
     let mut files = Vec::new();

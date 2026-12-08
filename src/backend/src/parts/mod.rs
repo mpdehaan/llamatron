@@ -476,14 +476,18 @@ impl Offers {
 }
 
 impl Part {
+    /// One of the part's settings, by its key; None for a key the part has no setting of.
+    pub fn setting(&self, key: &str) -> Option<&'static Setting> {
+        self.settings
+            .iter()
+            .copied()
+            .find(|setting| setting.key == key)
+    }
+
     /// The default of one of the part's settings: what it starts on, else the setting's own default.
     pub fn default_of(&self, key: &str) -> Option<Preset> {
         let own = self.starts_on.iter().find(|(name, _)| *name == key);
-        own.map(|(_, preset)| *preset).or_else(|| {
-            self.settings
-                .iter()
-                .find(|setting| setting.key == key)
-                .map(|setting| setting.default)
-        })
+        own.map(|(_, preset)| *preset)
+            .or_else(|| self.setting(key).map(|setting| setting.default))
     }
 }

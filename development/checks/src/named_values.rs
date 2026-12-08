@@ -24,8 +24,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
 use llamatron_checks::{
-    added_lines, every_rust_file, rust_names, BUILT, FAILED, REPORTED, RUST_SUFFIX, UNPARSED,
-    UNREADABLE,
+    added_lines, every_rust_file, is_test_only, rust_names, BUILT, FAILED, REPORTED, RUST_SUFFIX,
+    UNPARSED, UNREADABLE,
 };
 use llamatron_names::characters;
 use proc_macro2::Span;
@@ -398,12 +398,7 @@ impl<'tree> Visit<'tree> for Finder {
         if module.ident == rust_names::TEST_NAMES {
             return;
         }
-        let is_test = module.attrs.iter().any(|attribute| {
-            attribute.path().is_ident(rust_names::CFG)
-                && attribute
-                    .parse_args::<syn::Ident>()
-                    .is_ok_and(|argument| argument == rust_names::TEST)
-        });
+        let is_test = is_test_only(&module.attrs);
         let was_reading = self.reads_formats;
         self.reads_formats = was_reading && !is_test;
         visit::visit_item_mod(self, module);

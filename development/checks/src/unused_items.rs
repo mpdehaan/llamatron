@@ -10,14 +10,20 @@
 //! A name that appears no more often than it is defined is reported. A name defined twice and used once is not, so
 //! the check can miss an unused item whose name another item shares, and never reports a used one. With files named,
 //! it reads only those, as its test does.
+//!
+//! Only the program's own code and the development tools keep a program's item in use: a name in a file of tests, or in
+//! a `#[cfg(test)]` module of a program's file, does not, since what only tests use is obsolete (S36). An item of a
+//! file of tests, a helper of the tests, is kept in use by the tests.
 
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use llamatron_checks::{
-    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+    every_rust_file, is_test_file, is_test_only, rust_names, FAILED, REPORTED, RUST_SUFFIX,
+    SAMPLES, UNPARSED, UNREADABLE,
 };
 use proc_macro2::{TokenStream, TokenTree};
+use quote::ToTokens;
 use syn::visit::Visit;
 use syn::{ImplItem, ItemImpl, Visibility};
 
@@ -121,23 +127,56 @@ fn count_names(tokens: TokenStream, counts: &mut BTreeMap<String, usize>) {
     }
 }
 
+/// The counts of each name: in every file, and in the program's own code alone.
+#[derive(Default)]
+struct NameCounts {
+    everywhere: BTreeMap<String, usize>,
+    in_program: BTreeMap<String, usize>,
+}
+
+impl NameCounts {
+    /// How often an item's name appears where it keeps the item in use: anywhere for a helper of the tests, in the
+    /// program's own code for any other item.
+    fn uses_of(&self, path: &str, name: &str) -> usize {
+        let counts = if is_test_file(path) {
+            &self.everywhere
+        } else {
+            &self.in_program
+        };
+        counts.get(name).copied().unwrap_or(0)
+    }
+}
+
 /// What one file adds: its public items, and the count of each name it holds.
-fn read_file(path: &str, counts: &mut BTreeMap<String, usize>) -> Result<Vec<Definition>, String> {
+fn read_file(path: &str, counts: &mut NameCounts) -> Result<Vec<Definition>, String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
     let tree =
         syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
     let tokens: TokenStream = text
         .parse()
         .map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
-    count_names(tokens, counts);
+    count_names(tokens, &mut counts.everywhere);
+    if !is_test_file(path) {
+        count_program_names(&tree, &mut counts.in_program);
+    }
     let mut definitions = Definitions::default();
     definitions.visit_file(&tree);
     Ok(definitions.found)
 }
 
+/// Count the names of a program's file, its `#[cfg(test)]` modules left out.
+fn count_program_names(tree: &syn::File, counts: &mut BTreeMap<String, usize>) {
+    for item in &tree.items {
+        let is_tests = matches!(item, syn::Item::Mod(module) if is_test_only(&module.attrs));
+        if !is_tests {
+            count_names(item.to_token_stream(), counts);
+        }
+    }
+}
+
 /// Report every public item that nothing names, and fail where there is one or a file cannot be read.
 fn main() -> ExitCode {
-    let mut counts = BTreeMap::new();
+    let mut counts = NameCounts::default();
     let mut defined: Vec<(String, Definition)> = Vec::new();
     let mut unreadable = false;
     let named: Vec<String> = std::env::args().skip(1).collect();
@@ -165,7 +204,7 @@ fn main() -> ExitCode {
     }
     let mut reported = false;
     for (path, item) in &defined {
-        let uses = counts.get(&item.name).copied().unwrap_or(0);
+        let uses = counts.uses_of(path, &item.name);
         if uses <= definitions_of[item.name.as_str()] {
             println!("{path}:{}: {} {NAMED_NOWHERE}", item.line, item.name);
             reported = true;
