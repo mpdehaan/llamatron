@@ -15,8 +15,9 @@ use llamatron_names::{characters, fill};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, marks, named};
 
+use super::sections::RowSection;
 use super::{data_text, described, plain_text, RowName, Rows, CELL_TEXT_WIDTH};
-use crate::document::settings::{named_in, shown_octave};
+use crate::document::settings::shown_octave;
 use crate::document::uses::clip_slots_naming;
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::{self, value};
@@ -41,6 +42,11 @@ pub struct GridView<'a> {
 enum Joints {
     Drawn,
     Hidden,
+}
+
+/// A section's heading, or its word for a section the view does not know.
+fn section_name(section: &str) -> &str {
+    RowSection::named(section).map_or(section, |known| known.shown_name())
 }
 
 fn scale_kind(setlist: &Setlist, name: &str) -> String {
@@ -116,10 +122,7 @@ impl<'a> Rows<'a> {
                     labels::MSG_SECTION_LABEL,
                     &[
                         (fill::MARK, mark.into()),
-                        (
-                            fill::NAME,
-                            named_in(labels::MSG_SECTION_NAMES, section).as_str().into(),
-                        ),
+                        (fill::NAME, section_name(section).into()),
                     ],
                 )]
             }

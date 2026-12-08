@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The table of a drift's values, with a column for each of its two versions.
 
+use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::generators::drift::{version_limits, DriftSettings};
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_names::file_format::{Section, DRIFT_VERSIONS};
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, legends, marks, messages, named};
+use llamatron_strings::{legends, marks, messages, named};
 
-use crate::document::settings::{named_in, sorted_names};
+use crate::document::settings::sorted_names;
 use crate::fields::field::{Edit, Field, Steps};
 use crate::fields::question::Question;
 use crate::page_core::app::App;
@@ -17,17 +19,6 @@ use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::tables::generator_views::DriftValuesView;
-
-const VALUES: [&str; 8] = [
-    file_format::TrackSetting::VELOCITY,
-    file_format::Row::PROBABILITY,
-    file_format::Row::DEGREE,
-    file_format::DriftValue::DEGREE_RANDOM,
-    file_format::SongSetting::SCALE,
-    file_format::DriftValue::SCALE_PROBABILITY,
-    file_format::ScaleSetting::ROOT,
-    file_format::DriftValue::ROOT_PROBABILITY,
-];
 
 const NO_NAME: &str = "";
 
@@ -179,14 +170,14 @@ impl DriftCell {
 fn row(
     builder: &GeneratorFieldBuilder<'_>,
     generator_ref: &GeneratorRef,
-    value: &'static str,
+    value: DriftedValue,
 ) -> Field {
-    let label = named_in(labels::MSG_DRIFT_VALUE_LABELS, value);
+    let label = value.shown_name().to_string();
     let mut cells = Vec::new();
     for version in DRIFT_VERSIONS {
         let cell = DriftCell {
             generator_ref: generator_ref.clone(),
-            value,
+            value: value.word(),
             letter: version,
             label: label.clone(),
         };
@@ -201,8 +192,8 @@ impl View for DriftValuesView {
             return Vec::new();
         };
         let mut rows = Vec::new();
-        for value in VALUES {
-            rows.push(row(builder, &generator_ref, value));
+        for value in DriftedValue::every() {
+            rows.push(row(builder, &generator_ref, *value));
         }
         rows
     }

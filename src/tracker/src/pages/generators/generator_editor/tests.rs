@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests what the keys store on a generator's page.
 
+use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
@@ -19,7 +20,6 @@ use llamatron_strings::{labels, marks, shown};
 
 use super::writing::plain_text;
 use super::*;
-use crate::document::settings::named_in;
 use crate::keybindings::{
     ChoiceDialog as ChoiceKeys, GeneratorsPage as ListKeys, TreeView as TreeKeys,
 };
@@ -125,13 +125,10 @@ fn a_musician_sits_out_a_section_and_plays_it_another_way() {
 #[test]
 fn a_drifts_cells_step_and_empty() {
     let mut tracker = page_of(generator_names::CLIMB);
-    let velocity = named_in(
-        labels::MSG_DRIFT_VALUE_LABELS,
-        file_format::TrackSetting::VELOCITY,
-    );
+    let velocity = DriftedValue::Velocity.shown_name();
     let first_version = file_format::DRIFT_VERSIONS[0];
     let value = file_format::TrackSetting::VELOCITY;
-    go_to(&mut tracker, &[&velocity]);
+    go_to(&mut tracker, &[velocity]);
     press(&mut tracker, &Keys::MORE);
     let drift = spec::DRIFT;
     let written = |tracker: &Tracker| {
@@ -142,11 +139,8 @@ fn a_drifts_cells_step_and_empty() {
     assert_eq!(written(&tracker), Some(one_up));
     press(&mut tracker, &Keys::CLEAR);
     assert_eq!(written(&tracker), None);
-    let scale = named_in(
-        labels::MSG_DRIFT_VALUE_LABELS,
-        file_format::SongSetting::SCALE,
-    );
-    go_to(&mut tracker, &[&scale]);
+    let scale = DriftedValue::Scale.shown_name();
+    go_to(&mut tracker, &[scale]);
     press(&mut tracker, &Keys::MORE);
     assert!(cursor_row_shows(&tracker, test_names::C_MAJOR));
 }
