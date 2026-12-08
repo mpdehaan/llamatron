@@ -38,18 +38,11 @@ pub const PLACE_IN_TAB: &str = "{kind} {tab}: {name}";
 pub const WAV_SCRATCH_FOLDER: &str = "llamatron-wav-{process}-{stamp}";
 
 /// The pieces of the names the render makes often, joined without a template so that making one costs no parsing.
-const PART_JOINER: &str = "_";
-const VELOCITY_RAMP_START: &str = "velocity_";
 const TIMING_STEPS_END: &str = "_steps";
 const TIMING_STEP_END: &str = "_step";
 const TIMING_AMOUNT_END: &str = "_amount";
 const DRIFT_SEED_MIDDLE: &str = "/drift/";
 const STEP_ORDER_SEED_START: &str = "steps/";
-
-/// A clip's velocity ramp's setting, by the way it runs and the part, such as velocity_in_start.
-pub fn velocity_ramp_setting(way: &str, part: &str) -> String {
-    [VELOCITY_RAMP_START, way, PART_JOINER, part].concat()
-}
 
 /// A timing generator's steps, one step and amount, by its part, such as swing_steps.
 pub fn timing_part_steps(part: &str) -> String {

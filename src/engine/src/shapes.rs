@@ -9,14 +9,15 @@
 //! scales every note besides.
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::generators::shapes::ShapesSettings;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
-use llamatron_model::schema::validation::{time_length, TimeLength};
+use llamatron_model::schema::validation::TimeLength;
+use llamatron_names::file_format;
 use llamatron_names::file_format::Shape;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_names::{file_format, name_templates};
 
 use crate::sound::{NoteSound, Sound};
 use crate::units::{HALVES, QUARTERS_A_WHOLE_NOTE, UNCHANGED_PERCENT};
@@ -73,14 +74,6 @@ impl PlacedShape {
     }
 }
 
-fn percent(value: Option<&Data>) -> Option<Rational> {
-    match value? {
-        Data::Whole(number) => Some(Rational::whole(*number)),
-        Data::Float(number) => Some(Rational::from_float(*number)),
-        _ => None,
-    }
-}
-
 /// One shape as an object holds it: its start and end as percentages, how long it takes, and what it does after.
 #[derive(Clone, Debug, Default)]
 pub struct ShapeParts {
@@ -91,17 +84,13 @@ pub struct ShapeParts {
 }
 
 impl ShapeParts {
-    /// A shape of an object that the engine still reads by its settings' names: a clip's or a generator's.
-    pub fn from_written(written: &dyn Fn(&str) -> Option<Data>, shape: &str) -> ShapeParts {
-        let part =
-            |name: &str| written(&format!("{shape}_{name}")).filter(|value| !value.is_null());
+    /// A Shapes generator's shape of a kind, through the generator's own getters.
+    pub fn of_shapes(settings: &GeneratorSettings, shape: &str) -> ShapeParts {
         ShapeParts {
-            start: percent(part(file_format::RampPart::START).as_ref()),
-            end: percent(part(file_format::RampPart::END).as_ref()),
-            over: part(file_format::RampPart::OVER).and_then(|over| time_length(&over).ok()),
-            then: part(file_format::ShapePart::THEN)
-                .map(|then| then.as_written())
-                .filter(|then| !then.is_empty()),
+            start: settings.shape_start(shape),
+            end: settings.shape_end(shape),
+            over: settings.shape_over(shape),
+            then: settings.shape_then(shape),
         }
     }
 
@@ -308,24 +297,6 @@ impl WrittenVelocity {
                 over: percent(clip.velocity_out_over()),
                 of_clip: false,
             },
-        }
-    }
-
-    /// A loudness the engine still reads by its settings' names.
-    pub fn from_written(written: &dyn Fn(&str) -> Option<Data>) -> WrittenVelocity {
-        let part = |way: &str, part: &str| {
-            percent(written(&name_templates::velocity_ramp_setting(way, part)).as_ref())
-        };
-        let ramp = |way: &str| WrittenRampParts {
-            start: part(way, file_format::RampPart::START),
-            end: part(way, file_format::RampPart::END),
-            over: part(way, file_format::RampPart::OVER),
-            of_clip: false,
-        };
-        WrittenVelocity {
-            level: percent(written(file_format::TrackSetting::VELOCITY).as_ref()),
-            ramp_in: ramp(file_format::RampWay::IN),
-            ramp_out: ramp(file_format::RampWay::OUT),
         }
     }
 }
