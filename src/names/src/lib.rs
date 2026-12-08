@@ -26,4 +26,3 @@ pub mod spec;
 pub mod style_names;
 pub mod units;
 pub mod wire;
-pub mod yaml_words;

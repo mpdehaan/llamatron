@@ -5,12 +5,13 @@
 //! 1.1's rules.
 
 use llamatron_names::characters::{DECIMAL_RADIX, HEX_RADIX};
-use llamatron_names::{characters, fill, yaml_words};
+use llamatron_names::{characters, fill};
 use llamatron_strings::{errors, named};
 use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
 
 use crate::file::data::{Data, NotYaml};
+use crate::file::names::yaml_words;
 
 /// The lowest digit, and the highest of a binary number.
 const LOWEST_DIGIT: char = '0';

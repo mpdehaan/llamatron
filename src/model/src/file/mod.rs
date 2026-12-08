@@ -7,5 +7,6 @@ pub mod corrections;
 pub mod data;
 pub mod layout;
 pub mod migrations;
+pub mod names;
 pub(crate) mod unknown_kinds;
 pub mod writing;

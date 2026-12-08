@@ -5,11 +5,12 @@
 //! line for each member of a mapping and each item of a list of mappings, every other list written inline on one line,
 //! so that a long list of short lists stays one line an entry.
 
+use llamatron_names::characters;
 use llamatron_names::characters::FIRST_PRINTABLE;
-use llamatron_names::{characters, yaml_words};
 
 use crate::file::data::written::json_text;
 use crate::file::data::Data;
+use crate::file::names::yaml_words;
 
 /// Data as Python's json.dumps writes it, with its default separators, keys in their order, every key made text.
 pub fn json(data: &Data) -> String {
