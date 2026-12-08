@@ -13,8 +13,7 @@ mod roll;
 mod roll_edits;
 mod row_edits;
 
-use llamatron_engine::units::{seconds_at, DEFAULT_TEMPO};
-use llamatron_math::Rational;
+use llamatron_engine::units::seconds_at;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
@@ -324,8 +323,7 @@ impl Identity for PatternEditor {
         let Some(pattern) = setlist.pattern(&self.name) else {
             return Duration::Nothing;
         };
-        let tempo = llamatron_model::schema::validation::number(&song.tempo())
-            .unwrap_or(Rational::whole(DEFAULT_TEMPO));
+        let tempo = song.tempo();
         let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
         Duration::Clock(clock_from_rational(seconds))
     }

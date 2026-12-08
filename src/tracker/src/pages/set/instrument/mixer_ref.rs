@@ -8,14 +8,13 @@ use std::rc::Rc;
 
 use llamatron_backend::mixers::SUBMIXERS;
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::{MixerSetting, SongSetting};
+use llamatron_names::file_format::MixerSetting;
 use llamatron_names::spec;
 
 use super::wiring::Write;
 use super::writing::{change_sound, value_to_write};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
-use crate::fields::settings_target::{CurrentSong, SettingsTarget};
 use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
 
@@ -40,11 +39,11 @@ impl MixerRef {
         let song = app.document.song();
         match self {
             MixerRef::Submixer(index) => song
-                .stored_value(SongSetting::MIXERS)
+                .mixers()
                 .and_then(Data::as_list)
                 .and_then(|mixers| mixers.get(index))
                 .cloned(),
-            MixerRef::Master => song.stored_value(SongSetting::MASTER).cloned(),
+            MixerRef::Master => song.master().cloned(),
         }
     }
 
@@ -74,16 +73,29 @@ impl MixerRef {
 
     /// Stores the mixer's settings in the song, keeping the other submixers as they are.
     fn store(self, app: &mut App, mixer: Data) {
-        match self {
-            MixerRef::Submixer(index) => {
-                let stored = app.document.song().stored_value(SongSetting::MIXERS);
-                let mut mixers = stored.and_then(Data::as_list).unwrap_or(&[]).to_vec();
-                mixers.resize(mixers.len().max(SUBMIXERS), Data::map_of(Vec::new()));
-                mixers[index] = mixer;
-                CurrentSong.write(app, SongSetting::MIXERS, Some(Data::List(mixers)));
-            }
-            MixerRef::Master => CurrentSong.write(app, SongSetting::MASTER, Some(mixer)),
+        let song_name = app.document.current_song_name().to_string();
+        let mixers = self.mixers_with(app, mixer.clone());
+        app.document.change_set(|setlist| {
+            let Some(song) = setlist.song_mut(&song_name) else {
+                return;
+            };
+            // A mixer is written from a sound's own settings, so the song's check passes it.
+            let _ = match self {
+                MixerRef::Submixer(_) => song.set_mixers(Some(mixers)),
+                MixerRef::Master => song.set_master(Some(mixer)),
+            };
+        });
+    }
+
+    /// The song's submixers with this one's settings in its place, the others as they are.
+    fn mixers_with(self, app: &App, mixer: Data) -> Data {
+        let stored = app.document.song().mixers();
+        let mut mixers = stored.and_then(Data::as_list).unwrap_or(&[]).to_vec();
+        if let MixerRef::Submixer(index) = self {
+            mixers.resize(mixers.len().max(SUBMIXERS), Data::map_of(Vec::new()));
+            mixers[index] = mixer;
         }
+        Data::List(mixers)
     }
 }
 

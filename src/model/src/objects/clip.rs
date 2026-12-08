@@ -235,39 +235,11 @@ impl ClipSlot {
     }
 }
 
-/// A text stored as the file holds it, or nothing.
-fn text_data(text: Option<String>) -> Option<Data> {
-    text.map(|text| Data::text(&text))
-}
-
-/// A whole number stored as the file holds it, or nothing.
-fn whole_data(whole: Option<i64>) -> Option<Data> {
-    whole.map(Data::whole)
-}
-
-/// An exact number stored as the file holds it: a whole number where it is whole, else a decimal; or nothing.
-fn exact_data(exact: Option<Rational>) -> Option<Data> {
-    exact.map(|exact| {
-        if exact.is_whole() {
-            Data::Whole(exact.numerator())
-        } else {
-            Data::Float(exact.to_float())
-        }
-    })
-}
-
 /// A length as the file holds it: a whole count of bars as a number, any other length as written.
 fn length_data(length: &str) -> Data {
     length
         .parse::<i64>()
         .map_or_else(|_| Data::text(length), Data::whole)
-}
-
-/// Names stored as a list, or nothing where there are none.
-fn names_data(names: Option<Vec<String>>) -> Option<Data> {
-    names
-        .filter(|names| !names.is_empty())
-        .map(|names| Data::List(names.iter().map(|name| Data::text(name)).collect()))
 }
 
 impl ClipSlot {
@@ -320,7 +292,7 @@ impl ClipSlot {
     }
 
     pub fn set_name(&mut self, name: Option<String>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::NAME, text_data(name))
+        self.put(ClipSlotSetting::NAME, Data::optional_text(name))
     }
 
     /// The patterns the clip plays, in order; None where it names none.
@@ -333,7 +305,7 @@ impl ClipSlot {
         if patterns.as_ref().is_none_or(Vec::is_empty) {
             return Err(Refusal::new(errors::ERR_NEEDS_PATTERN.to_string()));
         }
-        self.put(ClipSlotSetting::PATTERNS, names_data(patterns))
+        self.put(ClipSlotSetting::PATTERNS, Data::listed(patterns))
     }
 
     /// The chains the clip holds, by their names; None where it holds none.
@@ -342,7 +314,7 @@ impl ClipSlot {
     }
 
     pub fn set_chains(&mut self, chains: Option<Vec<String>>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::CHAINS, names_data(chains))
+        self.put(ClipSlotSetting::CHAINS, Data::listed(chains))
     }
 
     /// Whether the clip holds that it loops; None where the file leaves it out.
@@ -358,7 +330,7 @@ impl ClipSlot {
     }
 
     pub fn set_pattern_order(&mut self, order: Option<String>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::PATTERN_ORDER, text_data(order))
+        self.put(ClipSlotSetting::PATTERN_ORDER, Data::optional_text(order))
     }
 
     /// How many times the clip holds that it plays; None where the file leaves it out.
@@ -374,12 +346,12 @@ impl ClipSlot {
                 clip.put(ClipSlotSetting::MORPH_TO, None)?;
                 clip.put(ClipSlotSetting::MORPH_STYLE, None)?;
             }
-            clip.put(ClipSlotSetting::REPEAT, whole_data(repeat))
+            clip.put(ClipSlotSetting::REPEAT, Data::optional_whole(repeat))
         })
     }
 
     pub fn set_direction(&mut self, direction: Option<String>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::DIRECTION, text_data(direction))
+        self.put(ClipSlotSetting::DIRECTION, Data::optional_text(direction))
     }
 
     /// The pattern the clip morphs into across its repeats; None where it does not morph.
@@ -395,8 +367,8 @@ impl ClipSlot {
                 .unwrap_or(DEFAULT_MORPH_STYLE.to_string())
         });
         self.put_morphing(|clip| {
-            clip.put(ClipSlotSetting::MORPH_TO, text_data(pattern))?;
-            clip.put(ClipSlotSetting::MORPH_STYLE, text_data(direction))
+            clip.put(ClipSlotSetting::MORPH_TO, Data::optional_text(pattern))?;
+            clip.put(ClipSlotSetting::MORPH_STYLE, Data::optional_text(direction))
         })
     }
 
@@ -407,7 +379,7 @@ impl ClipSlot {
 
     /// Refused where it would leave a morph's target without a direction, or a direction without a target.
     pub fn set_morph_style(&mut self, style: Option<String>) -> Result<(), Refusal> {
-        self.put_morphing(|clip| clip.put(ClipSlotSetting::MORPH_STYLE, text_data(style)))
+        self.put_morphing(|clip| clip.put(ClipSlotSetting::MORPH_STYLE, Data::optional_text(style)))
     }
 
     /// The track whose last note the clip's Grab plays; None where it grabs none.
@@ -416,7 +388,7 @@ impl ClipSlot {
     }
 
     pub fn set_grab_track(&mut self, track: Option<String>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::GRAB_TRACK, text_data(track))
+        self.put(ClipSlotSetting::GRAB_TRACK, Data::optional_text(track))
     }
 
     /// What the clip does when it ends; None where it does what the set says.
@@ -425,11 +397,11 @@ impl ClipSlot {
     }
 
     pub fn set_follow_action(&mut self, action: Option<String>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::FOLLOW_ACTION, text_data(action))
+        self.put(ClipSlotSetting::FOLLOW_ACTION, Data::optional_text(action))
     }
 
     pub fn set_scale(&mut self, scale: Option<String>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::SCALE, text_data(scale))
+        self.put(ClipSlotSetting::SCALE, Data::optional_text(scale))
     }
 
     /// Whether the clip plays a pattern, by its name: one of its own, or the one it morphs into.
@@ -475,7 +447,7 @@ impl ClipSlot {
     }
 
     pub fn set_draws_reset(&mut self, draws: Option<Vec<String>>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::RESET_DRAWS, names_data(draws))
+        self.put(ClipSlotSetting::RESET_DRAWS, Data::listed(draws))
     }
 
     pub fn velocity_percent(&self) -> Option<i64> {
@@ -483,7 +455,7 @@ impl ClipSlot {
     }
 
     pub fn set_velocity_percent(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackSetting::VELOCITY, whole_data(value))
+        self.put(TrackSetting::VELOCITY, Data::optional_whole(value))
     }
 
     pub fn velocity_in_start(&self) -> Option<i64> {
@@ -491,7 +463,7 @@ impl ClipSlot {
     }
 
     pub fn set_velocity_in_start(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::IN_START, whole_data(value))
+        self.put(VelocitySetting::IN_START, Data::optional_whole(value))
     }
 
     pub fn velocity_in_end(&self) -> Option<i64> {
@@ -499,7 +471,7 @@ impl ClipSlot {
     }
 
     pub fn set_velocity_in_end(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::IN_END, whole_data(value))
+        self.put(VelocitySetting::IN_END, Data::optional_whole(value))
     }
 
     pub fn velocity_in_over(&self) -> Option<i64> {
@@ -507,7 +479,7 @@ impl ClipSlot {
     }
 
     pub fn set_velocity_in_over(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::IN_OVER, whole_data(value))
+        self.put(VelocitySetting::IN_OVER, Data::optional_whole(value))
     }
 
     pub fn velocity_out_start(&self) -> Option<i64> {
@@ -515,7 +487,7 @@ impl ClipSlot {
     }
 
     pub fn set_velocity_out_start(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::OUT_START, whole_data(value))
+        self.put(VelocitySetting::OUT_START, Data::optional_whole(value))
     }
 
     pub fn velocity_out_end(&self) -> Option<i64> {
@@ -523,7 +495,7 @@ impl ClipSlot {
     }
 
     pub fn set_velocity_out_end(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::OUT_END, whole_data(value))
+        self.put(VelocitySetting::OUT_END, Data::optional_whole(value))
     }
 
     pub fn velocity_out_over(&self) -> Option<i64> {
@@ -531,7 +503,7 @@ impl ClipSlot {
     }
 
     pub fn set_velocity_out_over(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(VelocitySetting::OUT_OVER, whole_data(value))
+        self.put(VelocitySetting::OUT_OVER, Data::optional_whole(value))
     }
 
     pub fn density_start(&self) -> Option<Rational> {
@@ -539,7 +511,7 @@ impl ClipSlot {
     }
 
     pub fn set_density_start(&mut self, value: Option<Rational>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::DENSITY_START, exact_data(value))
+        self.put(ClipSlotSetting::DENSITY_START, Data::optional_exact(value))
     }
 
     pub fn density_end(&self) -> Option<Rational> {
@@ -547,7 +519,7 @@ impl ClipSlot {
     }
 
     pub fn set_density_end(&mut self, value: Option<Rational>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::DENSITY_END, exact_data(value))
+        self.put(ClipSlotSetting::DENSITY_END, Data::optional_exact(value))
     }
 
     pub fn articulate_start(&self) -> Option<Rational> {
@@ -555,7 +527,10 @@ impl ClipSlot {
     }
 
     pub fn set_articulate_start(&mut self, value: Option<Rational>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::ARTICULATE_START, exact_data(value))
+        self.put(
+            ClipSlotSetting::ARTICULATE_START,
+            Data::optional_exact(value),
+        )
     }
 
     pub fn articulate_end(&self) -> Option<Rational> {
@@ -563,7 +538,7 @@ impl ClipSlot {
     }
 
     pub fn set_articulate_end(&mut self, value: Option<Rational>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::ARTICULATE_END, exact_data(value))
+        self.put(ClipSlotSetting::ARTICULATE_END, Data::optional_exact(value))
     }
 
     pub fn density_then(&self) -> Option<String> {
@@ -572,7 +547,7 @@ impl ClipSlot {
     }
 
     pub fn set_density_then(&mut self, value: Option<String>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::DENSITY_THEN, text_data(value))
+        self.put(ClipSlotSetting::DENSITY_THEN, Data::optional_text(value))
     }
 
     pub fn articulate_then(&self) -> Option<String> {
@@ -581,7 +556,7 @@ impl ClipSlot {
     }
 
     pub fn set_articulate_then(&mut self, value: Option<String>) -> Result<(), Refusal> {
-        self.put(ClipSlotSetting::ARTICULATE_THEN, text_data(value))
+        self.put(ClipSlotSetting::ARTICULATE_THEN, Data::optional_text(value))
     }
 
     /// How long the clip's density shape takes to go from start to end; None where it takes the whole clip.

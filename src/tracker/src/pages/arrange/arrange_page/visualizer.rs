@@ -27,13 +27,16 @@ impl ArrangePage {
     }
 
     pub(super) fn first_mode(app: &App, shown: &[&'static str]) -> Option<&'static str> {
-        use llamatron_names::file_format::{SetlistSetting, SongSetting};
+        use llamatron_names::file_format::SetlistSetting;
         let song = app.document.song();
         let set = app.document.setlist();
+        let set_visualizer = || {
+            set.stored_value(SetlistSetting::VISUALIZER)
+                .and_then(|value| value.as_text())
+        };
         let chosen = song
-            .stored_value(SongSetting::VISUALIZER)
-            .or_else(|| set.stored_value(SetlistSetting::VISUALIZER))
-            .and_then(|value| value.as_str())
+            .visualizer()
+            .or_else(set_visualizer)
             .and_then(|name| shown.iter().find(|mode| **mode == name).copied());
         chosen.or_else(|| shown.first().copied())
     }

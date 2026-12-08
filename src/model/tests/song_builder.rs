@@ -15,9 +15,7 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{
-    InstrumentSetting, Row, ScaleKind, Section, SectionKind, SongSetting,
-};
+use llamatron_names::file_format::{InstrumentSetting, Row, ScaleKind, Section, SectionKind};
 use llamatron_names::generator_names;
 
 const SONG: &str = "a made song";
@@ -45,7 +43,11 @@ fn made_song() -> Setlist {
     let mut builder = SongBuilder::start(&set, SONG, TEMPO).expect("the song is added");
     let scale = NamedScale::of(ROOT, ScaleKind::MAJOR).expect("the scale is one the set takes");
     builder.add_scale(SCALE, scale).expect("the scale is added");
-    builder.set_song_value(SongSetting::SCALE, Some(Data::text(SCALE)));
+    builder
+        .song_mut()
+        .expect("the song being added")
+        .set_scale(Some(SCALE.to_string()))
+        .expect("the scale just added");
     let tracks = [
         (
             BASS,
@@ -83,7 +85,10 @@ fn made_song() -> Setlist {
     builder
         .add_chain(BASS_PLAYER, chain)
         .expect("the chain is added");
-    builder.set_style(GENRE, SUBGENRE);
+    let song = builder.song_mut().expect("the song being added");
+    song.set_genre(Some(GENRE.to_string())).expect("a genre");
+    song.set_subgenre(Some(SUBGENRE.to_string()))
+        .expect("a subgenre");
     let times = 4;
     for (scene, section) in [(VERSE, SectionKind::VERSE), (CHORUS, SectionKind::CHORUS)] {
         let index = builder
@@ -136,10 +141,7 @@ fn the_made_song_marks_each_scene_as_its_section_and_plays_its_clips() {
 fn the_made_song_holds_its_style_and_its_players_chain() {
     let set = made_song();
     let song = set.song(SONG).expect("the song");
-    assert_eq!(
-        song.stored_value(SongSetting::SUBGENRE),
-        Some(&Data::text(SUBGENRE))
-    );
+    assert_eq!(song.subgenre(), Some(SUBGENRE.to_string()));
     let chain = set.chain(BASS_PLAYER).expect("the chain");
     let step = (generator_names::MUSICIAN.to_string(), BASSIST.to_string());
     assert_eq!(chain.steps(), &[step]);

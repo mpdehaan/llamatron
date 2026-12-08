@@ -7,7 +7,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_names::file_format::{PatternSetting, Row};
-use llamatron_names::{file_format, fill};
+use llamatron_names::fill;
 use llamatron_strings::{errors, labels, marks, messages, named};
 
 use super::roll::Roll;
@@ -164,13 +164,7 @@ impl PatternEditor {
                 .and_then(|text| Rational::parse(text).ok())
         };
         let entry_size = written(roll.pattern.stored_value(PatternSetting::ENTRY_SIZE))
-            .or_else(|| {
-                written(
-                    app.document
-                        .song()
-                        .stored_value(file_format::SongSetting::ENTRY_SIZE),
-                )
-            })
+            .or_else(|| written(app.document.song().entry_size().map(Data::Text).as_ref()))
             .unwrap_or(roll.step_size);
         let grabs = note_under_cursor.is_some_and(|start| {
             value(roll.pattern, Row::GRAB, start).is_some_and(|grab| grab.is_true())

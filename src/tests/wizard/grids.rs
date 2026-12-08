@@ -11,7 +11,6 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::SongSetting;
 use llamatron_names::genre_names::{
     ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, NEW_ORLEANS, ROCK, ROCK_AND_ROLL, SHUFFLE,
 };
@@ -108,10 +107,7 @@ fn a_shuffles_hats_strike_each_beat_long_and_short() {
 
 /// The groove a made song names, where it names one.
 fn song_groove(set: &Setlist) -> Option<String> {
-    set.song(SONG)?
-        .stored_value(SongSetting::GROOVE)
-        .and_then(Data::as_str)
-        .map(str::to_string)
+    set.song(SONG)?.own_groove()
 }
 
 #[test]

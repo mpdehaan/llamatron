@@ -3,10 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Song page.
 
-use llamatron_names::file_format::SongSetting;
-
 use super::*;
-use crate::document::settings::song_text;
 use crate::keybindings::FieldPage as FieldKeys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
@@ -36,8 +33,8 @@ fn stepping_the_visualizer_back_to_the_sets_choice_leaves_the_songs_own_out() {
     assert!(shows_sets_choice(&tracker));
     press(&mut tracker, &FieldKeys::MORE);
     assert!(!shows_sets_choice(&tracker));
-    assert!(song_text(tracker.app.document.song(), SongSetting::VISUALIZER).is_some());
+    assert!(tracker.app.document.song().visualizer().is_some());
     press(&mut tracker, &FieldKeys::LESS);
     assert!(shows_sets_choice(&tracker));
-    assert!(song_text(tracker.app.document.song(), SongSetting::VISUALIZER).is_none());
+    assert!(tracker.app.document.song().visualizer().is_none());
 }

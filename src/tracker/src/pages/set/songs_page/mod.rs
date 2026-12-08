@@ -9,7 +9,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, legends, marks, messages};
 
 use crate::dialogs::{Answer, PromptDialog};
-use crate::document::settings::number_text;
+use crate::document::settings::exact_text;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::page_core::app::App;
@@ -105,7 +105,7 @@ impl Listing for SongsPage {
             let cells = vec![
                 name.to_string(),
                 mark.to_string(),
-                number_text(&song.tempo()),
+                exact_text(song.tempo()),
                 scale,
                 song.track_names().len().to_string(),
                 song.scenes().len().to_string(),

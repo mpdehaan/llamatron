@@ -24,9 +24,8 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
-use llamatron_model::schema::tables::defaults;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::file_format::{ClipSlotSetting, GeneratorKind, SongSetting};
+use llamatron_names::file_format::{ClipSlotSetting, GeneratorKind};
 use llamatron_names::{file_format, fill, generator_names, problem_keys};
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::{errors, named, names};
@@ -330,17 +329,13 @@ impl<'a> SongRealizer<'a> {
 
     /// The groove a track's clip plays with in a written-out scene: its track's choice, else its scene's, else its song's.
     fn groove_at(&self, scene: &WrittenScene<'_>, track: &str) -> Rendered<Option<Groove>> {
-        let song_groove = Data::text(defaults::DEFAULT_GROOVE);
+        let song_groove = Data::text(&self.song.groove());
         let track_groove = self.track(track)?.groove().map(choice_data);
         let scene_groove = scene.scene.groove().map(choice_data);
         let choices = [
             track_groove.as_ref(),
             scene_groove.as_ref(),
-            Some(
-                self.song
-                    .stored_value(SongSetting::GROOVE)
-                    .unwrap_or(&song_groove),
-            ),
+            Some(&song_groove),
         ];
         groove_for(self.setlist, &choices)
     }

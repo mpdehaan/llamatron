@@ -4,13 +4,12 @@
 //! Finds the instrument that Listen plays a pattern through: the one of a track that plays the pattern, else the one of
 //! the song's Default Preview Instrument, else a new track's.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_keys::HoldingTrack;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{Section, SongSetting};
+use llamatron_names::file_format::Section;
 
 use crate::document::uses::tracks_naming_in;
 use crate::document::Document;
@@ -47,10 +46,10 @@ impl Document {
     /// The track of the Default Preview Instrument field, if it is of a pattern's kind.
     fn default_preview_track(&self, pattern: &str) -> Option<&str> {
         let song = self.song();
-        let chosen = song.stored_value(SongSetting::PREVIEW_INSTRUMENT);
-        let name = chosen.and_then(Data::as_str)?;
+        let name = song.preview_instrument()?;
         let kind = self.setlist().pattern(pattern)?.kind();
-        (song.track(name)?.kind() == kind).then_some(name)
+        let (found, track) = song.tracks().iter().find(|(found, _)| *found == name)?;
+        (track.kind() == kind).then_some(found.as_str())
     }
 
     /// The instrument that Listen plays a pattern through, from an editor opened from a clip of a track or from elsewhere.
@@ -133,7 +132,8 @@ mod tests {
         let mut document = listening();
         document.change_set(|setlist| {
             if let Some(song) = setlist.song_mut(llamatron_names::spec::SONG) {
-                song.set_written(SongSetting::PREVIEW_INSTRUMENT, None);
+                song.set_preview_instrument(None)
+                    .expect("no preview instrument");
             }
         });
         assert_eq!(

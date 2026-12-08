@@ -16,6 +16,7 @@ use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::Pattern;
 use crate::objects::scene::Scene;
 use crate::objects::setlist::{Item, Setlist};
+use crate::objects::song::Song;
 use crate::objects::track::Track;
 
 /// A clip to put in a scene: the pattern it plays, how many times, and the chains it plays through, in order.
@@ -203,11 +204,9 @@ impl SongBuilder {
         self.set.song_mut(&self.song)?.scene_mut(index)
     }
 
-    /// Set one of the song's own settings.
-    pub fn set_song_value(&mut self, name: &str, value: Option<Data>) {
-        if let Some(song) = self.set.song_mut(&self.song) {
-            song.set_written(name, value);
-        }
+    /// The song being added, to change through its own setters.
+    pub fn song_mut(&mut self) -> Option<&mut Song> {
+        self.set.song_mut(&self.song)
     }
 
     /// A track of the song being added, by its name, to change through its own setters.
@@ -230,13 +229,6 @@ impl SongBuilder {
         built_ins.set(kind, switched_on(settings));
         // A built-in switched on with its kind's settings is what the track's check holds.
         let _ = track.set_built_ins(Some(built_ins));
-    }
-
-    /// Set the song's genre and subgenre.
-    pub fn set_style(&mut self, genre: &str, subgenre: &str) {
-        if let Some(song) = self.set.song_mut(&self.song) {
-            song.set_style(Some(&Data::text(genre)), Some(&Data::text(subgenre)));
-        }
     }
 
     /// The set with the song in it, read again whole so that every setting that names another is checked.

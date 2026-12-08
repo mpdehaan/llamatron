@@ -9,7 +9,7 @@ use llamatron_backend::parts::effects::tilt_eq::texts as tilt_eq;
 use llamatron_backend::parts::synth::amp::texts::MSG_DRIVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_names::file_format::{MixerSetting, SongSetting};
+use llamatron_names::file_format::MixerSetting;
 use llamatron_names::{fill, keys, spec};
 use llamatron_strings::{labels, marks, named, synths};
 
@@ -34,7 +34,7 @@ fn mixer_tab(number: usize) -> String {
 /// A setting of a submixer, counted from 0, as the song stores it.
 fn stored_setting(tracker: &Tracker, index: usize, setting: &str) -> Option<Data> {
     let song = tracker.app.document.song();
-    let mixers = song.stored_value(SongSetting::MIXERS)?.as_list()?;
+    let mixers = song.mixers()?.as_list()?;
     mixers.get(index)?.get(setting).cloned()
 }
 
