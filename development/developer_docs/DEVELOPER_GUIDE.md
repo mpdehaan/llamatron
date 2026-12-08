@@ -192,5 +192,5 @@ The code is meant to be read by people who maintain it without help:
 readable over clever, a function short enough to read at a glance, names that
 need few comments, no `unwrap` outside tests, and a named constant for every
 number or text whose purpose isn't plain. The rules
-in full are in `.claude/rules/STYLE.md` and `.claude/rules/RUST.md`, and
+in full are in `.claude/rules/RUST.md`, and
 `.claude/rules/UX.md` says how every page and dialog behaves.

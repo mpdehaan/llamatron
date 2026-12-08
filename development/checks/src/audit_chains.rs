@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The audit of chains: every chain of iterator steps in the program's Rust, counted by what it asks, by what it
 //! starts from and by its steps, so that a question asked of one data structure in many places is seen and given a
-//! function named for it (.claude/rules/STYLE.md, S6). It also lists each `let` that holds a half-finished chain (S5).
+//! function named for it (.claude/rules/RUST.md, S6). It also lists each `let` that holds a half-finished chain (S5).
 //!
 //! Run from the top folder with no arguments. It reads every file of the program and the tools but their tests, prints
 //! its lists, and always succeeds: it reports, and refuses nothing.

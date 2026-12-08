@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Every tracked Rust, Python and shell file starts with llamatron's license header, below a #! line where it has one;
 every shell script starts with #!/bin/sh and is named with underscores; and no folder whose name starts with a dot is
-tracked but .claude/ (.claude/COMPLIANCE.md and .claude/rules/STYLE.md). The retired Python in development/py_legacy/ is frozen
+tracked but .claude/ (.claude/COMPLIANCE.md and .claude/rules/RUST.md). The retired Python in development/py_legacy/ is frozen
 and left as it is."""
 
 import pathlib

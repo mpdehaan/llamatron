@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of public items that nothing uses (.claude/rules/STYLE.md, S14). The compiler warns of an unused item
+//! The check of public items that nothing uses (.claude/rules/RUST.md, S14). The compiler warns of an unused item
 //! only while the item is private to its crate; a `pub` constant, function or type that no crate names passes it
 //! silently. This check reads every Rust file of `src/` and `development/`, gathers each `pub` item (a constant, a
 //! static, a function, a type, a trait, and an inherent impl's constant or function), and counts each name's every

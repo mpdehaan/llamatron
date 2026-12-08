@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The chains of iterator steps in a file of Rust, read from its syntax tree: what each chain starts from, the steps
 //! it takes, and the shape of each closure it is given. The audit of chains lists them by what they ask, so that a
-//! question asked of one data structure in many places is seen and given a function (.claude/rules/STYLE.md, S6); a
+//! question asked of one data structure in many places is seen and given a function (.claude/rules/RUST.md, S6); a
 //! `let` that holds a half-finished chain is found for S5.
 
 use proc_macro2::{Delimiter, Group, Ident, TokenStream, TokenTree};
