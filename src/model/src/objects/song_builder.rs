@@ -170,9 +170,8 @@ impl SongBuilder {
     /// Add a scene at the end of the song's scenes, marked as a kind of section where one is given; its place.
     pub fn add_scene(&mut self, name: &str, section: Option<&str>) -> Result<usize, String> {
         let index = self.scene_count();
-        let data = edits::added_scene(&self.set.to_data(), &self.song, index, name);
-        self.set = read(&data)?;
         if let Some(song) = self.set.song_mut(&self.song) {
+            song.add_scene(index, name);
             if let Some(scene) = song.scene_mut(index) {
                 scene
                     .set_section(section.map(str::to_string))

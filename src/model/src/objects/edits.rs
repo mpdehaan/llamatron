@@ -6,7 +6,7 @@
 //! the item, so that nothing is left naming a name that has gone.
 
 use llamatron_names::file_format::{
-    ClipSlotSetting, FileLayout, PatternSetting, Section, SongSetting, TrackSetting,
+    ClipSlotSetting, PatternSetting, Section, SongSetting, TrackSetting,
 };
 
 use crate::file::data::Data;
@@ -71,42 +71,6 @@ pub fn added_song(set: &Data, name: &str, tempo: i64) -> Data {
     };
     songs.push((Data::text(name), song));
     set.set(Section::SONGS, Data::Map(songs));
-    set
-}
-
-/// A set's data with a new scene of no clips put at a place in a song, under a name.
-pub fn added_scene(set: &Data, song: &str, index: usize, name: &str) -> Data {
-    let mut set = set.clone();
-    if let Some(scenes) = scenes_mut(&mut set, song) {
-        let scene = Data::Map(vec![
-            (Data::text(FileLayout::NAME), Data::text(name)),
-            (Data::text(Section::TRACKS), Data::Map(Vec::new())),
-        ]);
-        scenes.insert(index.min(scenes.len()), scene);
-    }
-    set
-}
-
-/// A set's data with a copy of a scene of a song, its clips with it, put right after it under a new name.
-pub fn copied_scene(set: &Data, song: &str, index: usize, name: &str) -> Data {
-    let mut set = set.clone();
-    if let Some(scenes) = scenes_mut(&mut set, song) {
-        if let Some(mut scene) = scenes.get(index).cloned() {
-            scene.set(FileLayout::NAME, Data::text(name));
-            scenes.insert(index + 1, scene);
-        }
-    }
-    set
-}
-
-/// A set's data with a scene of a song taken out, with its clips.
-pub fn removed_scene(set: &Data, song: &str, index: usize) -> Data {
-    let mut set = set.clone();
-    if let Some(scenes) = scenes_mut(&mut set, song) {
-        if index < scenes.len() {
-            scenes.remove(index);
-        }
-    }
     set
 }
 
@@ -181,15 +145,6 @@ pub fn new_clip(pattern: &str) -> Data {
         Data::text(ClipSlotSetting::PATTERN),
         Data::text(pattern),
     )])
-}
-
-/// A set's data with the clip on a track in a scene of a song taken out.
-pub fn removed_clip(set: &Data, song: &str, index: usize, track: &str) -> Data {
-    let mut set = set.clone();
-    if let Some(clips) = clips_mut(&mut set, song, index) {
-        clips.retain(|(each, _)| each.as_str() != Some(track));
-    }
-    set
 }
 
 /// A clip's data playing other patterns in place of its own, each name its new one, as written: one pattern or several.

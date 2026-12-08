@@ -385,6 +385,36 @@ impl Song {
         Ok(())
     }
 
+    /// Puts a new scene of no clips at a place among the scenes, under a name; a song whose file holds no list of scenes
+    /// is left as it is.
+    pub fn add_scene(&mut self, index: usize, name: &str) {
+        if let Some(scenes) = self.scenes.as_mut() {
+            scenes.insert(index.min(scenes.len()), Scene::named(name));
+        }
+    }
+
+    /// Puts a copy of a scene, its clips with it, right after it under a new name.
+    pub fn copy_scene(&mut self, index: usize, name: &str) {
+        let Some(scenes) = self.scenes.as_mut() else {
+            return;
+        };
+        let Some(mut copy) = scenes.get(index).cloned() else {
+            return;
+        };
+        // A scene takes any name.
+        let _ = copy.set_name(Some(name.to_string()));
+        scenes.insert(index + 1, copy);
+    }
+
+    /// Takes a scene out, with its clips.
+    pub fn remove_scene(&mut self, index: usize) {
+        if let Some(scenes) = self.scenes.as_mut() {
+            if index < scenes.len() {
+                scenes.remove(index);
+            }
+        }
+    }
+
     /// Move a scene one place up or down, as Move mode carries it; false where it would leave the list.
     pub fn move_scene(&mut self, index: usize, offset: i64) -> bool {
         let Some(scenes) = self.scenes.as_mut() else {
