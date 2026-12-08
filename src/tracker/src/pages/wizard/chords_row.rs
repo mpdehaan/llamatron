@@ -14,7 +14,7 @@ use llamatron_wizard::own_chords::CHORD_CHOICES;
 
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::music::chord_text::{spelled_chord, ChordScale};
+use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::music::numerals::wizard_numeral;
 
 /// One bar of a kind of section's chords, and the page's state its cell changes.
@@ -77,12 +77,12 @@ impl ChordTexts {
 /// A chord as its picker lists it: its numeral, and its chord spelled in the song's key.
 fn chord_name(chord: Numeral, numeral: &str, scale: Option<&ChordScale>) -> String {
     let kind = chord.chord_scale().map(|_| ScaleKind::MINOR);
-    let spelled = spelled_chord(scale, chord.degree(), None, kind, None, &[], None);
+    let spelled = ChordInWords::of_degree(scale.cloned(), chord.degree(), kind).name();
     named(
         labels::MSG_WIZARD_CHORD_CHOICE,
         &[
             (fill::DEGREE, numeral.into()),
-            (fill::CHORD, spelled.name.as_str().into()),
+            (fill::CHORD, spelled.as_str().into()),
         ],
     )
 }

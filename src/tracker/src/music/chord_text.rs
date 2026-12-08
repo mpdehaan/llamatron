@@ -263,44 +263,35 @@ fn first_chord_name(symbol: &str) -> String {
     in_title_case(names.split(characters::LIST_SEPARATOR).next().unwrap_or(""))
 }
 
-pub fn spelled_chord(
-    scale: Option<&ChordScale>,
-    degree: i64,
-    accidental: Option<&str>,
-    kind: Option<&str>,
-    symbol: Option<&str>,
-    tensions: &[String],
-    own_degree: Option<i64>,
-) -> SpelledChord {
-    let source_scale = borrowed(scale, kind);
-    let root = root_name(source_scale.as_ref(), degree, accidental);
-    let own = own_half_steps(source_scale.as_ref(), degree, symbol, own_degree);
-    let mut found_symbol = FIXED_CHORDS
-        .iter()
-        .find(|(_, half_steps)| *half_steps == own.as_slice())
-        .map(|(found, _)| *found);
-    if fixed_half_steps(symbol).is_some() {
-        found_symbol = symbol;
-    }
-    let added: Vec<&str> = TENSIONS
+/// The tensions written on a chord that its own notes do not already hold, each with its half steps above the root.
+fn added_tensions(written: &[String], own: &[i64]) -> Vec<(&'static str, i64)> {
+    TENSIONS
         .iter()
         .filter(|(tension, half_steps)| {
-            tensions.iter().any(|found| found == tension) && !own.contains(half_steps)
+            written.iter().any(|found| found == tension) && !own.contains(half_steps)
         })
-        .map(|(tension, _)| *tension)
-        .collect();
-    let shown_tensions = if added.is_empty() {
-        String::new()
-    } else {
-        named(
-            marks::MSG_CHORD_TENSIONS_SHOWN,
-            &[(
-                fill::TENSIONS,
-                added.join(marks::MSG_TENSION_SEPARATOR).as_str().into(),
-            )],
-        )
-    };
-    let (suffix, mut long_name) = match found_symbol {
+        .copied()
+        .collect()
+}
+
+/// The added tensions as a chord's name shows them, or nothing where none are added.
+fn shown_tensions(added: &[(&str, i64)]) -> String {
+    if added.is_empty() {
+        return String::new();
+    }
+    let tensions: Vec<&str> = added.iter().map(|(tension, _)| *tension).collect();
+    named(
+        marks::MSG_CHORD_TENSIONS_SHOWN,
+        &[(
+            fill::TENSIONS,
+            tensions.join(marks::MSG_TENSION_SEPARATOR).as_str().into(),
+        )],
+    )
+}
+
+/// The suffix a chord's short name puts after its root, and its long name, for the symbol its notes make.
+fn suffix_and_long_name(found_symbol: Option<&str>, root: &str) -> (String, String) {
+    match found_symbol {
         Some(symbol) => {
             let suffix = marks::MSG_CHORD_SUFFIXES
                 .iter()
@@ -311,23 +302,10 @@ pub fn spelled_chord(
                 format!("{root} {}", first_chord_name(symbol)),
             )
         }
-        None => (marks::MSG_UNNAMED_CHORD_SUFFIX.to_string(), root.clone()),
-    };
-    let mut notes = vec![root.clone()];
-    for half_steps in &own {
-        notes.push(spelled_note(&root, *half_steps));
-    }
-    for tension in &added {
-        if let Some((_, half_steps)) = TENSIONS.iter().find(|(found, _)| found == tension) {
-            notes.push(spelled_note(&root, *half_steps));
-        }
-    }
-    long_name = format!("{long_name} {shown_tensions}").trim().to_string();
-    SpelledChord {
-        name: format!("{root}{suffix}{shown_tensions}"),
-        root,
-        long_name,
-        notes,
+        None => (
+            marks::MSG_UNNAMED_CHORD_SUFFIX.to_string(),
+            root.to_string(),
+        ),
     }
 }
 
@@ -346,6 +324,22 @@ pub struct ChordInWords {
 }
 
 impl ChordInWords {
+    /// A scale degree's chord as its scale builds it, or as the scale of a kind borrowed from builds it, with nothing
+    /// written on it.
+    pub fn of_degree(scale: Option<ChordScale>, degree: i64, kind: Option<&str>) -> ChordInWords {
+        ChordInWords {
+            scale,
+            degree,
+            accidental: None,
+            kind: kind.map(str::to_string),
+            symbol: None,
+            tensions: Vec::new(),
+            own_degree: None,
+            single_note: false,
+            doubling: None,
+        }
+    }
+
     fn is_one_note(&self) -> bool {
         self.single_note && self.symbol.is_none()
     }
@@ -419,16 +413,38 @@ impl ChordInWords {
         lines
     }
 
+    /// The chord spelled from its scale, with the scale it borrows from where a kind is given.
     fn spelled(&self, kind: Option<&str>) -> SpelledChord {
-        spelled_chord(
-            self.scale.as_ref(),
+        let source_scale = borrowed(self.scale.as_ref(), kind);
+        let root = root_name(
+            source_scale.as_ref(),
             self.degree,
             self.accidental.as_deref(),
-            kind,
-            self.symbol.as_deref(),
-            &self.tensions,
-            self.own_degree,
-        )
+        );
+        let symbol = self.symbol.as_deref();
+        let own = own_half_steps(source_scale.as_ref(), self.degree, symbol, self.own_degree);
+        let found_symbol = if fixed_half_steps(symbol).is_some() {
+            symbol
+        } else {
+            FIXED_CHORDS
+                .iter()
+                .find(|(_, half_steps)| *half_steps == own.as_slice())
+                .map(|(found, _)| *found)
+        };
+        let added = added_tensions(&self.tensions, &own);
+        let tensions = shown_tensions(&added);
+        let (suffix, long_name) = suffix_and_long_name(found_symbol, &root);
+        let mut notes = vec![root.clone()];
+        let half_steps = own
+            .iter()
+            .chain(added.iter().map(|(_, half_steps)| half_steps));
+        notes.extend(half_steps.map(|half_steps| spelled_note(&root, *half_steps)));
+        SpelledChord {
+            name: format!("{root}{suffix}{tensions}"),
+            long_name: format!("{long_name} {tensions}").trim().to_string(),
+            root,
+            notes,
+        }
     }
 
     pub fn name(&self) -> String {

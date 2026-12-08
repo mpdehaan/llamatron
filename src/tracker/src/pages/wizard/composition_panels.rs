@@ -31,7 +31,7 @@ use super::names::tune_node_name;
 use super::SharedState;
 use crate::fields::field::{Edit, Field};
 use crate::fields::tab_box::TabColumn;
-use crate::music::chord_text::{spelled_chord, ChordScale};
+use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::Above;
 
@@ -69,16 +69,7 @@ fn chord_names(chart: &Chart, section: &Section) -> String {
         .chords
         .iter()
         .map(|chord| {
-            spelled_chord(
-                scale.as_ref(),
-                chord.degree(),
-                None,
-                chord.chord_scale(),
-                None,
-                &[],
-                None,
-            )
-            .name
+            ChordInWords::of_degree(scale.clone(), chord.degree(), chord.chord_scale()).name()
         })
         .collect();
     names.join(labels::MSG_WIZARD_CHORD_JOIN)
