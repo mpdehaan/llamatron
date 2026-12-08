@@ -12,7 +12,7 @@ use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
 use llamatron_names::scenario::LEAD;
 use llamatron_names::{file_format, generator_names, keys, label_keys};
-use llamatron_strings::{errors, synths};
+use llamatron_strings::{errors, marks, synths};
 
 use super::*;
 use crate::document::settings::sorted_names;
@@ -430,6 +430,15 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(own(&tracker), None);
     assert_eq!(shown(&tracker), Some(from_instrument));
+}
+
+#[test]
+fn a_drum_tracks_transpose_shows_that_it_is_a_drum_track() {
+    let kit_track = "drums";
+    let tracker = Scenario::KITS.on_track(kit_track);
+    let label = labels::MSG_TRANSPOSE_LABEL;
+    let shown = Screen::of(&tracker).value_beside(label);
+    assert_eq!(shown.as_deref(), Some(marks::MSG_DRUM_TRACK_SHOWN));
 }
 
 fn track_written(app: &App, track: &str, setting: TrackField) -> Option<Data> {

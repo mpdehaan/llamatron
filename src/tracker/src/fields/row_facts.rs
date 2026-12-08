@@ -28,6 +28,8 @@ pub struct RowFacts {
     pub format: Format,
     /// The control that suits the row.
     pub control: Control,
+    /// The text the field shows fixed in place of its value; None where the field is free.
+    pub locked: Option<&'static str>,
 }
 
 impl RowFacts {
@@ -57,6 +59,10 @@ impl RowFacts {
                 .map(|above| (above_of(above.source), above.value_for(object, context))),
             format: row.format,
             control: row.control,
+            locked: row
+                .locked
+                .as_ref()
+                .and_then(|locked| locked.text_for(object)),
         }
     }
 

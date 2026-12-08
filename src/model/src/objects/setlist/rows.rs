@@ -83,6 +83,7 @@ impl SetField {
             control,
             format: self.format(),
             shown: Shown::Always,
+            locked: None,
             above: None,
         }
     }

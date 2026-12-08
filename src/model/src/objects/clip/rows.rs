@@ -92,6 +92,7 @@ impl ClipField {
             control,
             format: self.format(),
             shown: Shown::Always,
+            locked: None,
             above: self.above(),
         })
     }

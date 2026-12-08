@@ -464,6 +464,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         if let Some(made) = spec.build_with {
             return self.with_default_store_handlers(made(self.context.app, self.context.target));
         }
+        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.locked) {
+            return field::Field::fixed(self.label(), text);
+        }
         if let Some(names) = self.listed_names() {
             return self.named_field(&names);
         }

@@ -78,6 +78,7 @@ mod tests {
                 control: Control::Stepped,
                 format: Format::plain(),
                 shown: Shown::When(Panel::is_on),
+                locked: None,
                 above: None,
             }
         }
@@ -90,6 +91,7 @@ mod tests {
                 control: Control::Toggle,
                 format: Format::plain(),
                 shown: Shown::Always,
+                locked: None,
                 above: None,
             }
         }

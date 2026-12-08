@@ -10,6 +10,20 @@ pub enum Shown<O> {
     When(fn(&O) -> bool),
 }
 
+/// A row that stands fixed where its object says so, showing a text in place of its value, such as a setting that
+/// means nothing on a drum track.
+pub struct Locked<O> {
+    pub when: fn(&O) -> bool,
+    pub text: &'static str,
+}
+
+impl<O> Locked<O> {
+    /// The text the row shows in place of its value where the object locks it; None where it does not.
+    pub fn text_for(&self, object: &O) -> Option<&'static str> {
+        (self.when)(object).then_some(self.text)
+    }
+}
+
 impl<O> Shown<O> {
     pub fn is_shown(&self, object: &O) -> bool {
         match self {

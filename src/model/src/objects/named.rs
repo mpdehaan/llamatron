@@ -159,6 +159,7 @@ impl ScaleField {
             control: Control::Chosen,
             format: self.format(),
             shown: Shown::Always,
+            locked: None,
             above: None,
         }
     }
