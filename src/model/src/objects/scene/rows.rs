@@ -17,6 +17,8 @@ use super::{Scene, SceneField};
 use crate::objects::row_choices::{described_choices, described_range, plain_choices, Names};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
+use crate::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
+use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// Where a scene stands: its set and its song.
 pub struct SceneSurroundings<'a> {
@@ -25,8 +27,8 @@ pub struct SceneSurroundings<'a> {
 }
 
 impl SceneField {
-    /// The field's row on the scene's page; None for a field its page draws in its own way, its groove, its tempo and
-    /// its ramps, and its chains and the draws it starts again.
+    /// The field's row on the scene's page; None for a field its page draws in a tab of its own, its ramps and its
+    /// shapes, and its chains and the draws it starts again.
     pub fn row<'a>(self) -> Option<Row<Scene, SceneSurroundings<'a>>> {
         let (label, allowed, control) = match self {
             SceneField::Name => (labels::MSG_NAME_LABEL, Allowed::Text, Control::Typed),
@@ -49,6 +51,16 @@ impl SceneField {
                 labels::MSG_SCALE_LABEL,
                 Allowed::OneOf(scales),
                 Control::Chosen,
+            ),
+            SceneField::Groove => (
+                labels::MSG_GROOVE_LABEL,
+                Allowed::OneOf(grooves),
+                Control::Chosen,
+            ),
+            SceneField::Tempo => (
+                labels::MSG_TEMPO_LABEL,
+                Allowed::Between(MIN_TEMPO_PERCENT, MAX_TEMPO_PERCENT),
+                Control::Stepped,
             ),
             _ => return None,
         };
@@ -76,6 +88,18 @@ impl SceneField {
 
 fn sections(_scene: &Scene, _around: &SceneSurroundings<'_>) -> Vec<Choice> {
     described_choices(SceneField::Section.described(), Names::AsWritten)
+}
+
+/// The factory grooves, then the set's own.
+fn grooves(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<Choice> {
+    let mut names: Vec<String> = FACTORY_GROOVE_NAMES
+        .iter()
+        .map(|name| name.to_string())
+        .collect();
+    for (name, _) in around.set.items(Section::GROOVES) {
+        names.push(name.clone());
+    }
+    plain_choices(&names)
 }
 
 fn scales(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<Choice> {

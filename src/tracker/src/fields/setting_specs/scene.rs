@@ -9,7 +9,6 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_model::schema::validation::number;
 use llamatron_names::fill;
 use llamatron_strings::fill::shortest_float;
@@ -47,11 +46,11 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
     },
     SettingSpec {
         build_with: Some(groove_field),
-        ..SettingSpec::new(SceneField::Groove, labels::MSG_GROOVE_LABEL)
+        ..SettingSpec::hints(SceneField::Groove)
     },
     SettingSpec {
         build_with: Some(tempo_field),
-        ..SettingSpec::new(SceneField::Tempo, labels::MSG_TEMPO_LABEL)
+        ..SettingSpec::hints(SceneField::Tempo)
     },
 ];
 
@@ -109,7 +108,8 @@ fn groove_field(app: &App, scene: &SceneRef) -> Field {
     let held = scene.scene_in(song);
     let shown = held.map(|held| groove_text(song, held));
     let scene = *scene;
-    Field::stepped_picker(labels::MSG_GROOVE_LABEL, &shown.unwrap_or_default())
+    let label = SceneField::Groove.row().map_or("", |row| row.label);
+    Field::stepped_picker(label, &shown.unwrap_or_default())
         .with_clear(legends::MSG_FROM_SONG_WHAT)
         .with_stepped_question(move |app| scene_groove_question(app, &scene))
         .on_change(move |app, change| change_groove(app, &scene, change))
@@ -174,14 +174,17 @@ fn change_tempo(app: &mut App, scene: &SceneRef, change: &Edit) {
 }
 
 fn tempo_field(app: &App, scene: &SceneRef) -> Field {
+    let Some(facts) = scene.row_facts(&app.document, SceneField::Tempo) else {
+        return Field::fixed("", "");
+    };
     let value = scene.stored_value(&app.document, SceneField::Tempo);
     let percent = rational(value.as_ref());
     let scene = *scene;
     let made = NumberField {
-        label: labels::MSG_TEMPO_LABEL,
+        label: facts.label,
         number: percent.map(|percent| percent.to_float().round() as i64),
-        lowest: Some(MIN_TEMPO_PERCENT),
-        highest: Some(MAX_TEMPO_PERCENT),
+        lowest: facts.range.map(|(lowest, _)| lowest),
+        highest: facts.range.map(|(_, highest)| highest),
         start: AS_WRITTEN,
         shown: Some(scene_tempo_text(app, percent)),
         ..NumberField::default()

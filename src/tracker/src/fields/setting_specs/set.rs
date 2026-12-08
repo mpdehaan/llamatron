@@ -5,16 +5,14 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{SetField, Setlist};
-use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::characters;
-use llamatron_names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
-use llamatron_strings::{labels, marks, messages};
+use llamatron_strings::{marks, messages};
 
 use crate::document::settings::{mode_name, shown_octave};
 use crate::fields::controls::number::TypedWith;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::question::Question;
+use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, TheSet};
 use crate::page_core::app::App;
@@ -26,36 +24,30 @@ pub static SETTINGS: &[SettingSpec<TheSet>] = &[
     SettingSpec::hints(SetField::Description),
     SettingSpec {
         build_with: Some(notes_field),
-        ..SettingSpec::new(SetField::Notes, labels::MSG_NOTES_LABEL)
+        ..SettingSpec::hints(SetField::Notes)
     },
     SettingSpec::hints(SetField::Protected),
     SettingSpec::hints(SetField::OctaveLabels),
     SettingSpec {
         build_with: Some(visualizer_field),
-        ..SettingSpec::new(SetField::Visualizer, labels::MSG_VISUALIZER_LABEL)
+        ..SettingSpec::hints(SetField::Visualizer)
     },
     SettingSpec {
         build_with: Some(hidden_visualizers_field),
-        ..SettingSpec::new(
-            SetField::HiddenVisualizers,
-            labels::MSG_HIDE_VISUALIZERS_LABEL,
-        )
+        ..SettingSpec::hints(SetField::HiddenVisualizers)
     },
     SettingSpec::hints(SetField::DefaultFollowAction),
     SettingSpec {
         build_with: Some(default_drum_octave_field),
-        ..SettingSpec::new(
-            SetField::DefaultDrumOctave,
-            labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
-        )
+        ..SettingSpec::hints(SetField::DefaultDrumOctave)
     },
     SettingSpec {
         build_with: Some(default_octave_field),
-        ..SettingSpec::new(SetField::DefaultOctave, labels::MSG_DEFAULT_OCTAVE_LABEL)
+        ..SettingSpec::hints(SetField::DefaultOctave)
     },
     SettingSpec {
         build_with: Some(step_size_field),
-        ..SettingSpec::new(SetField::StepSize, labels::MSG_STEP_SIZE_LABEL)
+        ..SettingSpec::hints(SetField::StepSize)
     },
 ];
 
@@ -74,7 +66,7 @@ fn notes_field(app: &App, _set: &TheSet) -> Field {
     } else {
         first
     };
-    Field::opener(labels::MSG_NOTES_LABEL, shown).on_open(open_notes)
+    Field::opener(label_of(SetField::Notes), shown).on_open(open_notes)
 }
 
 fn change_visualizer(app: &mut App, change: &Edit) {
@@ -95,12 +87,15 @@ fn visualizer_field(app: &App, _set: &TheSet) -> Field {
     let first = marks::MSG_NONE_SHOWN;
     let mut choices = vec![first.to_string()];
     let mut names = vec![first.to_string()];
-    for name in VISUALIZER_NAMES {
-        choices.push(name.to_string());
-        names.push(mode_name(name));
+    for name in facts_of(app, SetField::Visualizer)
+        .choice_values()
+        .unwrap_or_default()
+    {
+        names.push(mode_name(&name));
+        choices.push(name);
     }
     let made = ChoiceField {
-        label: labels::MSG_VISUALIZER_LABEL,
+        label: label_of(SetField::Visualizer),
         choices,
         names: Some(names),
         current: current.unwrap_or(first),
@@ -114,14 +109,12 @@ fn visualizer_field(app: &App, _set: &TheSet) -> Field {
 }
 
 fn hidden_visualizers_question(app: &App) -> Question {
-    let mut options = Vec::new();
-    let mut names = Vec::new();
-    for name in VISUALIZER_NAMES {
-        options.push(name.to_string());
-        names.push(mode_name(name));
-    }
+    let options = facts_of(app, SetField::HiddenVisualizers)
+        .choice_values()
+        .unwrap_or_default();
+    let names = options.iter().map(|name| mode_name(name)).collect();
     Question::Many {
-        title: labels::MSG_HIDE_VISUALIZERS_LABEL.to_string(),
+        title: label_of(SetField::HiddenVisualizers).to_string(),
         options,
         names,
         picked: app
@@ -156,7 +149,7 @@ fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
     } else {
         names.join(messages::MSG_LIST_JOIN)
     };
-    Field::picker(labels::MSG_HIDE_VISUALIZERS_LABEL, &shown)
+    Field::picker(label_of(SetField::HiddenVisualizers), &shown)
         .with_question(hidden_visualizers_question)
         .on_change(change_hidden_visualizers)
 }
@@ -165,8 +158,6 @@ fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
 struct DefaultOctave {
     setting: SetField,
     held: fn(&Setlist) -> i64,
-    label: &'static str,
-    default: i64,
 }
 
 fn change_default_octave(app: &mut App, octave: DefaultOctave, change: &Edit) {
@@ -180,14 +171,17 @@ fn change_default_octave(app: &mut App, octave: DefaultOctave, change: &Edit) {
 impl DefaultOctave {
     fn field(self, app: &App) -> Field {
         let setlist = app.document.setlist();
+        let facts = facts_of(app, self.setting);
         let shown = |octave| shown_octave(setlist, octave);
         let held = (self.held)(setlist);
+        let (lowest, highest) = facts.range.unwrap_or_default();
+        let default = whole_of(facts.default.as_ref()).unwrap_or(held);
         let made = NumberField {
-            label: self.label,
+            label: facts.label,
             number: Some(shown(held)),
-            lowest: Some(shown(MIN_OCTAVE)),
-            highest: Some(shown(MAX_OCTAVE)),
-            start: shown(self.default),
+            lowest: Some(shown(lowest)),
+            highest: Some(shown(highest)),
+            start: shown(default),
             typed_with: TypedWith::NoKey,
             ..NumberField::default()
         };
@@ -199,8 +193,6 @@ fn default_drum_octave_field(app: &App, _set: &TheSet) -> Field {
     let octave = DefaultOctave {
         setting: SetField::DefaultDrumOctave,
         held: Setlist::default_drum_octave,
-        label: labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
-        default: defaults::DEFAULT_DRUM_OCTAVE,
     };
     octave.field(app)
 }
@@ -209,8 +201,6 @@ fn default_octave_field(app: &App, _set: &TheSet) -> Field {
     let octave = DefaultOctave {
         setting: SetField::DefaultOctave,
         held: Setlist::default_octave,
-        label: labels::MSG_DEFAULT_OCTAVE_LABEL,
-        default: defaults::DEFAULT_OCTAVE,
     };
     octave.field(app)
 }
@@ -218,15 +208,32 @@ fn default_octave_field(app: &App, _set: &TheSet) -> Field {
 fn step_size_field(app: &App, _set: &TheSet) -> Field {
     let setlist = app.document.setlist();
     let step_size = setlist.step_size_name();
-    let mut choices = Vec::new();
-    for choice in STEP_SIZE_CHOICES {
-        choices.push(choice.to_string());
-    }
+    let facts = facts_of(app, SetField::StepSize);
+    let choices = facts.choice_values().unwrap_or_default();
     let made = ChoiceField {
-        label: labels::MSG_STEP_SIZE_LABEL,
+        label: facts.label,
         choices,
         current: &step_size,
         ..ChoiceField::default()
     };
     Field::choice(made)
+}
+
+/// What the set's own row says of a field.
+fn facts_of(app: &App, field: SetField) -> RowFacts {
+    let set = app.document.setlist();
+    RowFacts::of(&field.row(), set, &(), &set.with_settings_only())
+}
+
+/// A field's label on the set's page.
+fn label_of(field: SetField) -> &'static str {
+    field.row().label
+}
+
+/// A plain value's whole number; None for a value that is not one.
+fn whole_of(value: Option<&llamatron_description::plain::Plain>) -> Option<i64> {
+    match value? {
+        llamatron_description::plain::Plain::Whole(whole) => Some(*whole),
+        _ => None,
+    }
 }
