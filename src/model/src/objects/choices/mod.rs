@@ -5,8 +5,10 @@
 //! in the file and the name a page shows it by.
 
 pub mod follow_action;
+pub mod guitar_stroke;
 pub mod live_responsiveness;
 pub mod octave_labels;
 pub mod pattern_order;
+pub mod restart;
 pub mod step_direction;
 pub mod visualizer;

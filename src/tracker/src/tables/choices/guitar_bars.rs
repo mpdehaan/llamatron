@@ -4,11 +4,13 @@
 //! The ready-made bars of strokes an Accompaniment offers, and the bar a new one plays.
 
 use llamatron_names::file_format;
+use llamatron_strings::labels;
 
 /// A ready-made bar: its name, its cell, its strokes and its accents.
 #[derive(Clone, Copy, Debug)]
 pub struct ReadyBar {
     pub name: &'static str,
+    pub shown: &'static str,
     pub cell: &'static str,
     pub strokes: &'static [&'static str],
     pub accents: &'static [bool],
@@ -17,6 +19,7 @@ pub struct ReadyBar {
 /// The bar a new Accompaniment plays, and the one a bar left out of its settings takes.
 pub const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
     name: file_format::ReadyBar::FOLK_STRUM,
+    shown: labels::MSG_FOLK_STRUM_BAR,
     cell: "1/8",
     strokes: &[
         file_format::ChipDirection::DOWN,
@@ -36,6 +39,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     DEFAULT_READY_BAR,
     ReadyBar {
         name: file_format::ReadyBar::BOOM_CHICK,
+        shown: labels::MSG_BOOM_CHICK_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Row::BASS,
@@ -51,6 +55,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::TRAVIS_PICK,
+        shown: labels::MSG_TRAVIS_PICK_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Row::BASS,
@@ -66,6 +71,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::CROSSPICK,
+        shown: labels::MSG_CROSSPICK_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Stroke::STRING_3,
@@ -81,6 +87,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::FOUR_TO_THE_BAR,
+        shown: labels::MSG_FOUR_TO_THE_BAR_BAR,
         cell: "1/4",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -92,6 +99,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::BACKBEAT,
+        shown: labels::MSG_BACKBEAT_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Stroke::NOTHING,
@@ -107,6 +115,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::BOOGIE,
+        shown: labels::MSG_BOOGIE_BAR,
         cell: "1/8",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -122,6 +131,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::SHUFFLE,
+        shown: labels::MSG_SHUFFLE_BAR,
         cell: "1/12",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -143,6 +153,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::SCRATCH,
+        shown: labels::MSG_SCRATCH_BAR,
         cell: "1/16",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -169,6 +180,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::Doubling::ALL_DOWN,
+        shown: labels::MSG_ALL_DOWN_BAR,
         cell: "1/8",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -184,6 +196,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::ARENA,
+        shown: labels::MSG_ARENA_BAR,
         cell: "1/8",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -199,6 +212,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::CHUG,
+        shown: labels::MSG_CHUG_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Stroke::MUTED_BASS,
@@ -214,6 +228,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::GALLOP,
+        shown: labels::MSG_GALLOP_BAR,
         cell: "1/16",
         strokes: &[
             file_format::Stroke::MUTED_BASS,
@@ -240,6 +255,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::THRASH,
+        shown: labels::MSG_THRASH_BAR,
         cell: "1/16",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -266,6 +282,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::TREMOLO,
+        shown: labels::MSG_TREMOLO_BAR,
         cell: "1/16",
         strokes: &[
             file_format::Stroke::STRING_1,
@@ -292,6 +309,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::CHIME,
+        shown: labels::MSG_CHIME_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Stroke::STRING_4,
@@ -307,6 +325,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::ROLL_UP,
+        shown: labels::MSG_ROLL_UP_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Row::BASS,
@@ -322,6 +341,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::ROLL_DOWN,
+        shown: labels::MSG_ROLL_DOWN_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Stroke::STRING_1,
@@ -337,6 +357,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::HELD,
+        shown: labels::MSG_HELD_BAR,
         cell: "1/4",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -348,6 +369,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::SKANK,
+        shown: labels::MSG_SKANK_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Stroke::NOTHING,
@@ -363,6 +385,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::DISCO,
+        shown: labels::MSG_DISCO_BAR,
         cell: "1/16",
         strokes: &[
             file_format::TrackSetting::MUTE,
@@ -389,6 +412,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::PEDAL_RIFF,
+        shown: labels::MSG_PEDAL_RIFF_BAR,
         cell: "1/8",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -404,6 +428,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::FIVE_BEAT,
+        shown: labels::MSG_FIVE_BEAT_BAR,
         cell: "1/16",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -430,6 +455,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::STRUM_AND_CLICK,
+        shown: labels::MSG_STRUM_AND_CLICK_BAR,
         cell: "1/8",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -445,6 +471,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::SLOW_PICK,
+        shown: labels::MSG_SLOW_PICK_BAR,
         cell: "1/8",
         strokes: &[
             file_format::Row::BASS,
@@ -460,6 +487,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::FOUR_STOMPS,
+        shown: labels::MSG_FOUR_STOMPS_BAR,
         cell: "1/4",
         strokes: &[
             file_format::ChipDirection::DOWN,
@@ -471,6 +499,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         name: file_format::ReadyBar::POWER_GROOVE,
+        shown: labels::MSG_POWER_GROOVE_BAR,
         cell: "1/16",
         strokes: &[
             file_format::Stroke::MUTED_BASS,

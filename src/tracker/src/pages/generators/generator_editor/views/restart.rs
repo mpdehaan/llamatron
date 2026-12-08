@@ -5,15 +5,20 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_names::file_format::RESTARTS;
+use llamatron_model::objects::named_choice::shown_name_of;
+use llamatron_names::file_format::{Restart, RESTARTS};
 use llamatron_strings::labels;
 
-use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::data_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::RestartView;
+
+fn restart_name(word: &str) -> String {
+    let name = shown_name_of::<Restart>(word);
+    name.unwrap_or(word).to_string()
+}
 
 impl View for RestartView {
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
@@ -23,14 +28,14 @@ impl View for RestartView {
         let mut names = Vec::new();
         for choice in RESTARTS {
             choices.push(choice.to_string());
-            names.push(named_in(labels::MSG_RESTART_NAMES, choice));
+            names.push(restart_name(choice));
         }
         let field = Field::choice(ChoiceField {
             label: labels::MSG_RESTART_LABEL,
             choices,
             names: Some(names),
             current: &current,
-            shown: Some(named_in(labels::MSG_RESTART_NAMES, &current)),
+            shown: Some(restart_name(&current)),
             ..ChoiceField::default()
         });
         vec![field]

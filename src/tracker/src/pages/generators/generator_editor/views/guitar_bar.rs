@@ -5,7 +5,6 @@
 
 use llamatron_strings::labels;
 
-use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::page_core::app::App;
 use crate::page_core::page::Page;
@@ -19,8 +18,8 @@ use crate::tables::generator_views::GuitarBarView;
 impl View for GuitarBarView {
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let bar = GuitarBar::of(builder.settings());
-        let name = match bar.ready_name() {
-            Some(ready) => named_in(labels::MSG_READY_BAR_NAMES, ready),
+        let name = match bar.ready_shown_name() {
+            Some(ready) => ready.to_string(),
             None => labels::MSG_OWN_BAR.to_string(),
         };
         vec![Field::opener(self.label, &name)]

@@ -59,7 +59,7 @@ pub use set::{
     OPEN_GENERATOR_TYPES,
 };
 pub use song::{
-    LiveResponsiveness, MixerSetting, SongSetting, BARS_WRITTEN, LIVE_RESPONSIVENESSES,
+    LiveResponsiveness, MixerSetting, SongSetting, TimeLength, BARS_WRITTEN, LIVE_RESPONSIVENESSES,
     ONE_BAR_WRITTEN, STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
 };
 pub use sound::{
