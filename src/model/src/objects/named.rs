@@ -4,13 +4,15 @@
 //! The small things a set names: a scale, a groove, a chain of generators, and a generator's settings, kept as the file
 //! writes them.
 
+use llamatron_description::refusal::Refusal;
+use llamatron_description::value::Value;
 use llamatron_names::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use llamatron_names::{characters, file_format, fill, generator_names, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over};
-use crate::schema::tables::settings::{self as tables, Setting};
+use crate::schema::tables::settings::{self as tables, Described, Setting, TEXT_DESCRIBED};
 use crate::schema::validation::{check, InvalidValue};
 use crate::values::note::{Expression, Note, Spelling};
 use crate::values::scale::{Scale, ScaleType};
@@ -65,24 +67,32 @@ impl NamedScale {
         &self.kind
     }
 
-    /// One of the scale's two settings, as written.
-    pub fn stored_value(&self, name: &str) -> Option<&Data> {
-        if name == ScaleSetting::ROOT {
-            return Some(&self.root);
-        }
-        (name == ScaleSetting::TYPE).then_some(&self.kind)
+    /// The root note's name, as the file writes it.
+    pub fn own_root(&self) -> Option<String> {
+        self.root.as_text()
     }
 
-    /// Set one of the scale's two settings. A scale is never without either, so None changes nothing.
-    pub fn set_written(&mut self, name: &str, value: Option<Data>) {
-        let Some(value) = value else {
-            return;
-        };
-        if name == ScaleSetting::ROOT {
-            self.root = value;
-        } else if name == ScaleSetting::TYPE {
-            self.kind = value;
+    /// Stores a root note's name after the setting's own check; a scale is never without its root, so None changes
+    /// nothing.
+    pub fn set_root(&mut self, root: Option<String>) -> Result<(), Refusal> {
+        if let Some(root) = checked(ScaleSetting::ROOT, root)? {
+            self.root = root;
         }
+        Ok(())
+    }
+
+    /// The scale type's name, as the file writes it.
+    pub fn own_kind(&self) -> Option<String> {
+        self.kind.as_text()
+    }
+
+    /// Stores a scale type's name after the setting's own check; a scale is never without its type, so None changes
+    /// nothing.
+    pub fn set_kind(&mut self, kind: Option<String>) -> Result<(), Refusal> {
+        if let Some(kind) = checked(ScaleSetting::TYPE, kind)? {
+            self.kind = kind;
+        }
+        Ok(())
     }
 
     pub fn to_data(&self) -> Data {
@@ -90,6 +100,49 @@ impl NamedScale {
             (Data::text(ScaleSetting::ROOT), self.root.clone()),
             (Data::text(ScaleSetting::TYPE), self.kind.clone()),
         ])
+    }
+}
+
+/// A scale's setting as stored, after the setting's own check; None for no value.
+fn checked(name: &str, value: Option<String>) -> Result<Option<Data>, Refusal> {
+    let Some(value) = value.map(Data::Text) else {
+        return Ok(None);
+    };
+    if let Some(setting) = tables::NAMED_SCALE
+        .iter()
+        .find(|setting| setting.name == name)
+    {
+        check(setting, &value, None)?;
+    }
+    Ok(Some(value))
+}
+
+/// A typed key for each of a scale's settings that the Scale page shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScaleField {
+    Kind,
+    Root,
+}
+
+impl ScaleField {
+    /// The setting's value through the scale's own getters and setter.
+    pub fn value(self) -> Value<NamedScale> {
+        match self {
+            ScaleField::Kind => Value::held(NamedScale::own_kind, NamedScale::set_kind),
+            ScaleField::Root => Value::held(NamedScale::own_root, NamedScale::set_root),
+        }
+    }
+
+    /// What the schema says of the setting: its kind, its limits and its choices.
+    pub fn described(self) -> &'static Described {
+        let name = match self {
+            ScaleField::Kind => ScaleSetting::TYPE,
+            ScaleField::Root => ScaleSetting::ROOT,
+        };
+        let found = tables::NAMED_SCALE
+            .iter()
+            .find(|setting| setting.name == name);
+        found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
     }
 }
 

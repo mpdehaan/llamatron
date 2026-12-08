@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of a scale.
 
+use llamatron_model::objects::named::ScaleField;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
-use llamatron_names::file_format::ScaleSetting;
 use llamatron_strings::labels;
 use llamatron_strings::spoken::as_words;
 
@@ -19,11 +19,11 @@ use crate::page_core::app::App;
 pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
     SettingSpec {
         build_with: Some(root_field),
-        ..SettingSpec::new(ScaleSetting::ROOT, labels::MSG_ROOT_LABEL)
+        ..SettingSpec::new(ScaleField::Root, labels::MSG_ROOT_LABEL)
     },
     SettingSpec {
         build_with: Some(kind_field),
-        ..SettingSpec::new(ScaleSetting::TYPE, labels::MSG_KIND_LABEL)
+        ..SettingSpec::new(ScaleField::Kind, labels::MSG_KIND_LABEL)
     },
 ];
 

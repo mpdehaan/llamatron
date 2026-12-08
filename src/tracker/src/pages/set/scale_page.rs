@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a scale, and shows its notes on a keyboard.
 
+use llamatron_model::objects::named::ScaleField;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::{ScaleSetting, Section};
+use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{labels, messages, named};
 
@@ -128,8 +129,8 @@ impl SettingsPage for ScalePage {
         PageLayout {
             name: Some(name),
             fields: vec![
-                layout::FieldLayout::new(ScaleSetting::ROOT),
-                layout::FieldLayout::new(ScaleSetting::TYPE),
+                layout::FieldLayout::new(ScaleField::Root),
+                layout::FieldLayout::new(ScaleField::Kind),
             ],
             ..PageLayout::default()
         }
