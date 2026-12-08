@@ -4,10 +4,8 @@
 //! The instruments tracks hold: a track plays its own or another track's, and renaming, copying and deleting tracks keep
 //! every track playing the sound it played.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
-use llamatron_model::objects::edits;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::scenario::LEAD;
 use llamatron_names::spec;
@@ -24,8 +22,25 @@ fn three_tracks_on_one_instrument() -> Setlist {
     Setlist::read_text(&text).expect("the scenario's set is valid")
 }
 
-fn edited(data: &Data) -> Setlist {
-    Setlist::from_data(data).expect("an edited set is valid")
+/// A track of the scenario's song taken out.
+fn remove_track(setlist: &mut Setlist, track: &str) {
+    if let Some(song) = setlist.song_mut(spec::SONG) {
+        song.remove_track(track);
+    }
+}
+
+/// A copy of a track of the scenario's song added under a new name.
+fn copy_track(setlist: &mut Setlist, track: &str, new: &str) {
+    if let Some(song) = setlist.song_mut(spec::SONG) {
+        song.copy_track(track, new);
+    }
+}
+
+/// The scenario with a change made through the set's own methods.
+fn changed(change: impl FnOnce(&mut Setlist)) -> Setlist {
+    let mut setlist = three_tracks_on_one_instrument();
+    change(&mut setlist);
+    setlist
 }
 
 fn sound_of(setlist: &Setlist, track: &str) -> Option<i128> {
@@ -50,10 +65,9 @@ fn previewed(setlist: &Setlist) -> Option<String> {
 
 #[test]
 fn the_preview_instrument_follows_its_track() {
-    let data = three_tracks_on_one_instrument().to_data();
-    let renamed = edited(&edits::renamed_track(&data, spec::SONG, LEAD, RENAMED));
+    let renamed = changed(|setlist| setlist.rename_track(spec::SONG, LEAD, RENAMED));
     assert_eq!(previewed(&renamed).as_deref(), Some(RENAMED));
-    let deleted = edited(&edits::removed_track(&data, spec::SONG, LEAD));
+    let deleted = changed(|setlist| remove_track(setlist, LEAD));
     assert_eq!(previewed(&deleted), None);
 }
 
@@ -75,8 +89,7 @@ fn a_saved_set_keeps_the_instruments_its_tracks_hold() {
 
 #[test]
 fn a_renamed_track_is_followed_by_the_tracks_that_use_its_instrument() {
-    let data = three_tracks_on_one_instrument().to_data();
-    let setlist = edited(&edits::renamed_track(&data, spec::SONG, LEAD, RENAMED));
+    let setlist = changed(|setlist| setlist.rename_track(spec::SONG, LEAD, RENAMED));
     for track in [RENAMED, ECHO, ANSWER] {
         assert_eq!(sound_of(&setlist, track), Some(LEADS_SOUND), "{track}");
     }
@@ -84,8 +97,7 @@ fn a_renamed_track_is_followed_by_the_tracks_that_use_its_instrument() {
 
 #[test]
 fn the_first_user_takes_over_a_deleted_tracks_instrument() {
-    let data = three_tracks_on_one_instrument().to_data();
-    let setlist = edited(&edits::removed_track(&data, spec::SONG, LEAD));
+    let setlist = changed(|setlist| remove_track(setlist, LEAD));
     assert_eq!(used_by(&setlist, ECHO), None);
     assert_eq!(used_by(&setlist, ANSWER), Some(ECHO.to_string()));
     for track in [ECHO, ANSWER] {
@@ -95,8 +107,7 @@ fn the_first_user_takes_over_a_deleted_tracks_instrument() {
 
 #[test]
 fn a_copied_track_holds_an_instrument_of_its_own() {
-    let data = three_tracks_on_one_instrument().to_data();
-    let setlist = edited(&edits::copied_track(&data, spec::SONG, LEAD, RENAMED));
+    let setlist = changed(|setlist| copy_track(setlist, LEAD, RENAMED));
     assert_eq!(used_by(&setlist, RENAMED), None);
     assert_eq!(sound_of(&setlist, RENAMED), Some(LEADS_SOUND));
 }

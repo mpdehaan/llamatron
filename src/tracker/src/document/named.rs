@@ -6,7 +6,6 @@
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -97,7 +96,11 @@ impl Document {
         let new = copy_name(name, &self.names_taken(section));
         let song = self.current_song_name().to_string();
         if section == Section::TRACKS {
-            self.edit_data(|data| edits::copied_track(data, &song, name, &new))?;
+            self.change_set(|setlist| {
+                if let Some(held) = setlist.song_mut(&song) {
+                    held.copy_track(name, &new);
+                }
+            });
         } else if let (Section::GROOVES, Some((_, cells, length))) = (
             section,
             FACTORY_GROOVES.iter().find(|(each, ..)| *each == name),
@@ -115,7 +118,7 @@ impl Document {
             let groove = Data::Map(groove);
             self.edit_data(|data| with_item(data, Section::GROOVES, &new, groove))?;
         } else {
-            self.edit_data(|data| edits::copied_in_set(data, section, name, &new))?;
+            self.change_set(|setlist| setlist.copy_item(section, name, &new));
         }
         Ok(new)
     }
@@ -124,13 +127,18 @@ impl Document {
     pub fn delete_named(&mut self, section: &str, name: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         if section == Section::TRACKS {
-            return self.edit_data(|data| edits::removed_track(data, &song, name));
+            self.change_set(|setlist| {
+                if let Some(held) = setlist.song_mut(&song) {
+                    held.remove_track(name);
+                }
+            });
+            return Ok(());
         }
         let before = self.names_of(section);
         if section == Section::SONGS && before.len() <= 1 {
             return Err(errors::ERR_LAST_SONG.to_string());
         }
-        self.edit_data(|data| edits::removed_from_set(data, section, name))?;
+        self.change_set(|setlist| setlist.remove_item(section, name));
         if section == Section::SONGS && song == name {
             let index = before
                 .iter()

@@ -48,13 +48,7 @@ impl Rename<'_> {
 
     /// The kind a chain's step names the item renamed by: its generator kind's name, or chain.
     pub(crate) fn step_kind(&self) -> Option<&'static str> {
-        if self.section == Section::CHAINS {
-            return Some(FileLayout::CHAIN);
-        }
-        GENERATOR_REGISTRY
-            .iter()
-            .find(|entry| entry.section == self.section)
-            .map(|entry| entry.name)
+        step_kind(self.section)
     }
 
     /// Renames a value where it is the old name, or each of a list's items that is.
@@ -110,6 +104,18 @@ impl Rename<'_> {
             }
         }
     }
+}
+
+/// The kind a chain's step names an item of a section by: its generator kind's name, or chain; None for a section whose
+/// items no chain names.
+pub(crate) fn step_kind(section: &str) -> Option<&'static str> {
+    if section == Section::CHAINS {
+        return Some(FileLayout::CHAIN);
+    }
+    GENERATOR_REGISTRY
+        .iter()
+        .find(|entry| entry.section == section)
+        .map(|entry| entry.name)
 }
 
 /// Renames the key of a list of items by name, keeping its place.

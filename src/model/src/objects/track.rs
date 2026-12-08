@@ -282,6 +282,16 @@ impl Track {
         self.put(TrackSetting::TRANSPOSE, Data::optional_whole(transpose))
     }
 
+    /// Takes a generator or a chain out of the track's chains.
+    pub(crate) fn forget_generator(&mut self, name: &str) {
+        self.settings.forget_listed(TrackSetting::CHAINS, name);
+    }
+
+    /// Gives the track an instrument of its own, as when the track it played through goes.
+    pub(crate) fn set_instrument(&mut self, instrument: Instrument) {
+        self.instrument = instrument;
+    }
+
     /// Follows a rename through the track: its groove, its chains, and, for a track renamed, its built-in generators and
     /// the track its instrument plays through.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
