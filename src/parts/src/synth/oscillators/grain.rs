@@ -8,27 +8,20 @@ use rmpv::Value;
 
 use super::texts;
 use crate::dsp::blep::{next_sample, this_sample};
-use crate::values::word;
-use crate::{Control, Preset, Setting};
+use crate::values::number;
+use crate::{Control, Preset, Setting, StepFormat};
 
 pub const CHOICE_COUNT: usize = 7;
 
-static CHOICES: [&str; CHOICE_COUNT] = [
-    spec::OFF,
-    spec::GRAIN_256,
-    spec::GRAIN_128,
-    spec::GRAIN_64,
-    spec::GRAIN_32,
-    spec::GRAIN_16,
-    spec::GRAIN_8,
-];
+/// The grain's steps a cycle, none first.
+static CHOICES: [i64; CHOICE_COUNT] = [0, 256, 128, 64, 32, 16, 8];
 const FINEST: f64 = 256.0;
 
 pub static GRAIN: Setting = Setting::new(
     spec::GRAIN,
     texts::MSG_GRAIN,
-    Control::choice(&CHOICES, &texts::MSG_GRAIN_NAMES),
-    Preset::Text(spec::OFF),
+    Control::Steps { values: &CHOICES, format: StepFormat::Count },
+    Preset::Whole(0),
 );
 
 #[derive(Clone, Copy, Default)]
@@ -41,8 +34,8 @@ pub struct GrainState {
 
 /// The index of the choice that a spec names.
 pub fn choice_in(spec: &Value) -> usize {
-    let named = word(spec, spec::GRAIN, spec::OFF);
-    let found = CHOICES.iter().position(|choice| *choice == named);
+    let chosen = number(spec, spec::GRAIN, 0.0) as i64;
+    let found = CHOICES.iter().position(|choice| *choice == chosen);
     found.unwrap_or(0)
 }
 

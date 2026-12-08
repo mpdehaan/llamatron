@@ -22,6 +22,7 @@ use std::f64::consts::TAU;
 use llamatron_names::spec;
 use rmpv::Value;
 
+use super::LOW_RANGE;
 use crate::dsp::blep::{pulse, saw, triangle};
 use crate::dsp::{
     signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, TENTHS_A_CENT, TWICE,
@@ -237,25 +238,21 @@ const OSCILLATOR_KEYS: [OscillatorKeys; OSCILLATOR_COUNT] = [
 
 /// Each footage's distance from the note in half steps: 8' plays the note, each halving of the pipe an octave up, and
 /// LO, Osc 3's range for an LFO, four octaves under.
-const FOOTAGES: [(&str, f64); 6] = [
-    (spec::LO, -48.0),
-    (super::names::FOOTAGE_32, -24.0),
-    (super::names::FOOTAGE_16, -12.0),
-    (super::names::FOOTAGE_8, 0.0),
-    (super::names::FOOTAGE_4, 12.0),
-    (super::names::FOOTAGE_2, 24.0),
-];
+const FOOTAGE_HALF_STEPS: [(i64, f64); 6] =
+    [(LOW_RANGE, -48.0), (32, -24.0), (16, -12.0), (8, 0.0), (4, 12.0), (2, 24.0)];
+/// The footage that plays the note itself, which an oscillator with no range written takes.
+const NOTE_FOOTAGE: f64 = 8.0;
 
 /// One oscillator as its settings set it: its footage in half steps from the note, or the hertz of its Rate at an LFO's
 /// Speed; its wave or shape; its Tune with its Fine; its level in the mix; its sub; and whether it sounds.
 fn oscillator(spec: &Value, keys: &OscillatorKeys) -> Oscillator {
-    let footage = word(spec, keys.range, "");
-    let range = FOOTAGES
+    let footage = number(spec, keys.range, NOTE_FOOTAGE) as i64;
+    let range = FOOTAGE_HALF_STEPS
         .iter()
-        .find(|(name, _)| *name == footage)
+        .find(|(feet, _)| *feet == footage)
         .map_or(0.0, |(_, half_steps)| *half_steps);
-    // A sub is written as the octaves it falls, or Off for none.
-    let sub = word(spec, keys.sub, "").parse::<f64>().unwrap_or(0.0);
+    // A sub is written as the octaves it falls, 0 for none.
+    let sub = number(spec, keys.sub, 0.0);
     // At an LFO's Speed the oscillator runs at its Rate's hertz whatever the note.
     let speed = word(spec, keys.speed, part_values::AUDIO);
     let hertz = (speed != part_values::AUDIO)
@@ -482,7 +479,7 @@ impl Asheville {
 mod tests {
     use super::*;
     use crate::dsp::testing::{HALF_SECOND, RATE, SECOND, TENTH_SECOND};
-    use crate::synth::oscillators::{asheville::names, OscillatorState};
+    use crate::synth::oscillators::OscillatorState;
 
     const OSC3: usize = 2;
 
@@ -492,7 +489,7 @@ mod tests {
     }
 
     /// Every oscillator switched off, each at a footage.
-    fn all_off(footage: &str) -> Vec<(&'static str, Value)> {
+    fn all_off(footage: i64) -> Vec<(&'static str, Value)> {
         OSCILLATOR_KEYS
             .iter()
             .flat_map(|keys| [(keys.on, false.into()), (keys.range, footage.into())])
@@ -502,7 +499,7 @@ mod tests {
     /// An oscillator switched off is silent in the mix but still runs, so the Mod Matrix can read it; noise alone sounds.
     #[test]
     fn an_oscillator_off_still_runs_for_the_matrix_and_noise_sounds() {
-        let four_octaves_down = spec::LO;
+        let four_octaves_down = LOW_RANGE;
         let asheville = compiled(&panel(&all_off(four_octaves_down)));
         let mut state = OscillatorState::default();
         let mut sides = Vec::new();
@@ -537,7 +534,7 @@ mod tests {
     /// leaves one far from every interval alone.
     #[test]
     fn ring_sounds_alone_and_snap_pulls_toward_fifths() {
-        let mut ringing = all_off(spec::LO);
+        let mut ringing = all_off(LOW_RANGE);
         ringing.push((spec::RING, 1.0.into()));
         let asheville = compiled(&panel(&ringing));
         let mut state = OscillatorState::default();
@@ -565,7 +562,7 @@ mod tests {
     fn an_oscillator_at_an_lfo_speed_ignores_the_note() {
         let swings = |pitch: f64| {
             let lfo_rate = 50;
-            let mut lfo = all_off(spec::LO);
+            let mut lfo = all_off(LOW_RANGE);
             lfo.push((spec::OSC3_SPEED, spec::MEDIUM.into()));
             lfo.push((spec::OSC3_RATE, lfo_rate.into()));
             let asheville = compiled(&panel(&lfo));
@@ -586,7 +583,7 @@ mod tests {
     /// phase puts it, so that it switches only where its oscillator's cycle begins.
     #[test]
     fn a_sub_starts_locked_to_its_oscillator() {
-        let subs = [names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES, spec::OFF];
+        let subs = [1, 2, 0];
         let settings: Vec<(&str, Value)> = OSCILLATOR_KEYS
             .iter()
             .zip(subs)

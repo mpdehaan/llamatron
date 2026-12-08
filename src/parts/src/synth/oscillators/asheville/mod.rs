@@ -9,9 +9,21 @@ mod sound;
 use llamatron_names::spec;
 
 pub use self::sound::*;
-use super::{names, texts};
+use super::texts;
 use crate::synth::names::part_values;
-use crate::{Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unit};
+use crate::{
+    Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, StepFormat, Unit,
+};
+
+/// The footages Osc 1 and Osc 2 offer, each a pipe's length in feet, and Osc 3's, which offers its low range, LO, as
+/// 0, first.
+const FOOTAGES: [i64; 5] = [32, 16, 8, 4, 2];
+const LOW_RANGE_FOOTAGES: [i64; 6] = [LOW_RANGE, 32, 16, 8, 4, 2];
+/// Osc 3's low range, for an LFO, stored as 0 among the footages.
+pub(super) const LOW_RANGE: i64 = 0;
+/// The octaves a sub falls under its oscillator, none first.
+const SUB_OCTAVES: [i64; 3] = [NO_SUB, 1, 2];
+const NO_SUB: i64 = 0;
 
 pub static MODEL: Setting = Setting::new(
     spec::MODEL,
@@ -54,17 +66,8 @@ pub static OSC1_RANGE: Setting = Setting {
     ..Setting::new(
         spec::OSC1_RANGE,
         texts::MSG_OSC1_RANGE,
-        Control::choice(
-            &[
-                names::FOOTAGE_32,
-                names::FOOTAGE_16,
-                names::FOOTAGE_8,
-                names::FOOTAGE_4,
-                names::FOOTAGE_2,
-            ],
-            &texts::MSG_ASHEVILLE_OSC1_RANGE_NAMES,
-        ),
-        Preset::Text(names::FOOTAGE_16),
+        Control::Steps { values: &FOOTAGES, format: StepFormat::Footage },
+        Preset::Whole(16),
     )
 };
 pub static OSC1_WAVE: Setting = Setting {
@@ -110,11 +113,8 @@ pub static OSC1_SUB: Setting = Setting {
     ..Setting::new(
         spec::OSC1_SUB,
         texts::MSG_OSC1_SUB,
-        Control::choice(
-            &[spec::OFF, names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES],
-            &texts::MSG_ASHEVILLE_OSC1_SUB_NAMES,
-        ),
-        Preset::Text(spec::OFF),
+        Control::Steps { values: &SUB_OCTAVES, format: StepFormat::SubOctaves },
+        Preset::Whole(NO_SUB),
     )
 };
 pub static OSC1_ON: Setting =
@@ -145,17 +145,8 @@ pub static OSC2_RANGE: Setting = Setting {
     ..Setting::new(
         spec::OSC2_RANGE,
         texts::MSG_OSC2_RANGE,
-        Control::choice(
-            &[
-                names::FOOTAGE_32,
-                names::FOOTAGE_16,
-                names::FOOTAGE_8,
-                names::FOOTAGE_4,
-                names::FOOTAGE_2,
-            ],
-            &texts::MSG_ASHEVILLE_OSC2_RANGE_NAMES,
-        ),
-        Preset::Text(names::FOOTAGE_16),
+        Control::Steps { values: &FOOTAGES, format: StepFormat::Footage },
+        Preset::Whole(16),
     )
 };
 pub static OSC2_WAVE: Setting = Setting {
@@ -201,11 +192,8 @@ pub static OSC2_SUB: Setting = Setting {
     ..Setting::new(
         spec::OSC2_SUB,
         texts::MSG_OSC2_SUB,
-        Control::choice(
-            &[spec::OFF, names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES],
-            &texts::MSG_ASHEVILLE_OSC2_SUB_NAMES,
-        ),
-        Preset::Text(spec::OFF),
+        Control::Steps { values: &SUB_OCTAVES, format: StepFormat::SubOctaves },
+        Preset::Whole(NO_SUB),
     )
 };
 pub static OSC2_ON: Setting =
@@ -236,18 +224,8 @@ pub static OSC3_RANGE: Setting = Setting {
     ..Setting::new(
         spec::OSC3_RANGE,
         texts::MSG_OSC3_RANGE,
-        Control::choice(
-            &[
-                spec::LO,
-                names::FOOTAGE_32,
-                names::FOOTAGE_16,
-                names::FOOTAGE_8,
-                names::FOOTAGE_4,
-                names::FOOTAGE_2,
-            ],
-            &texts::MSG_ASHEVILLE_OSC3_RANGE_NAMES,
-        ),
-        Preset::Text(names::FOOTAGE_32),
+        Control::Steps { values: &LOW_RANGE_FOOTAGES, format: StepFormat::Footage },
+        Preset::Whole(32),
     )
 };
 pub static OSC3_WAVE: Setting = Setting {
@@ -293,11 +271,8 @@ pub static OSC3_SUB: Setting = Setting {
     ..Setting::new(
         spec::OSC3_SUB,
         texts::MSG_OSC3_SUB,
-        Control::choice(
-            &[spec::OFF, names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES],
-            &texts::MSG_ASHEVILLE_OSC3_SUB_NAMES,
-        ),
-        Preset::Text(spec::OFF),
+        Control::Steps { values: &SUB_OCTAVES, format: StepFormat::SubOctaves },
+        Preset::Whole(NO_SUB),
     )
 };
 pub static OSC3_ON: Setting =

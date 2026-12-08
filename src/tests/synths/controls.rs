@@ -266,9 +266,7 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
             vec![Data::Whole(-(steps as i128)), Data::whole(steps)]
         }
         Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
-        Control::SampleRate { rates: numbers }
-        | Control::Frequency { hertz: numbers }
-        | Control::Slope { decibels: numbers } => {
+        Control::SampleRate { rates: numbers } | Control::Steps { values: numbers, .. } => {
             numbers.iter().map(|number| Data::whole(*number)).collect()
         }
         Control::Division { divisions, .. } => {
@@ -928,12 +926,12 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
 #[test]
 fn oscillators_in_tune_mix_rather_than_lock() {
     let notes = [PITCH; NOTES_PLAYED];
-    let (eight_foot, quiet_mix) = (llamatron_parts::synth::oscillators::names::FOOTAGE_8, 100);
+    let (eight_foot, quiet_mix) = (8, 100);
     let energy = |waves: &[(&str, Data)]| {
         let mut oscillators = vec![
             (spec::TYPE, text(spec::ASHEVILLE)),
-            (spec::OSC1_RANGE, text(eight_foot)),
-            (spec::OSC2_RANGE, text(eight_foot)),
+            (spec::OSC1_RANGE, whole(eight_foot)),
+            (spec::OSC2_RANGE, whole(eight_foot)),
             (spec::OSC1_TUNE, whole(0)),
             (spec::OSC2_TUNE, whole(0)),
             (spec::OSC3_ON, switched_off()),
@@ -990,6 +988,7 @@ fn window_levels(samples: &[f32]) -> Vec<f64> {
 #[test]
 fn ashevilles_drift_makes_oscillators_in_tune_beat() {
     let (full_sustain, short_release_ms) = (100, 50);
+    let eight_foot = 8;
     let drifting = |drift: i128| {
         let mut oscillators =
             vec![(spec::TYPE, text(spec::ASHEVILLE)), (spec::DRIFT, whole(drift))];
@@ -999,7 +998,7 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
             (spec::OSC3_RANGE, spec::OSC3_WAVE, spec::OSC3_TUNE),
         ] {
             oscillators.extend([
-                (range, text(llamatron_parts::synth::oscillators::names::FOOTAGE_8)),
+                (range, whole(eight_foot)),
                 (wave, text(spec::SAW)),
                 (tune, whole(0)),
             ]);
