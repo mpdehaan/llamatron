@@ -35,6 +35,7 @@ use super::matrix::{MatrixChoices, SourceCell};
 use super::values::{glides_on, listed_types, part_label, sorted_by_name, text, NOT_A_NAME};
 use super::wiring::Write;
 use super::*;
+use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;

@@ -15,7 +15,9 @@ mod row_edits;
 
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::instrument_previews;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{Row, Section};
@@ -27,7 +29,6 @@ use llamatron_strings::{labels, messages, named};
 use self::cursor::{RollCursor, RowsCursor};
 use self::kit::KitCursor;
 use crate::document::history::Renames;
-use crate::document::settings::named_in;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::keys::shown::KeyItem;
 use crate::music::chord_text::{ChordInWords, ChordScale};
@@ -300,7 +301,7 @@ impl Identity for PatternEditor {
             ];
             return Some(named(labels::MSG_KIT_PATTERN_CAPTION, &words));
         }
-        let what = named_in(labels::MSG_CAPTION_WORDS, Section::PATTERNS).to_uppercase();
+        let what = SetSection::Patterns.shown_name().to_uppercase();
         Some(named(
             labels::MSG_EDITING_CAPTION,
             &[

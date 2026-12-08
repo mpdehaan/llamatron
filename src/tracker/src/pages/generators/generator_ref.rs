@@ -5,16 +5,16 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::{generator_setting_table, GeneratorSettings};
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{Described, Setting};
-use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{labels, named};
 
 use crate::document::history::Renames;
-use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::fields::plain_data::{data_of, plain_of};
 use crate::fields::setting_spec::SettingSpec;
@@ -217,7 +217,7 @@ fn holder_display(app: &App, holder: &GeneratorHolder) -> HolderDisplay {
     let song = app.document.song();
     match holder {
         GeneratorHolder::Track(TrackRef { name }) => HolderDisplay {
-            word: named_in(labels::MSG_CAPTION_WORDS, Section::TRACKS),
+            word: SetSection::Tracks.shown_name().to_string(),
             name: named(
                 labels::MSG_TRACK_CAPTION_NAME,
                 &[(fill::NAME, name.as_str().into())],

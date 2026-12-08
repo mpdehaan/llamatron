@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the current song's settings.
 
+use llamatron_model::objects::choices::set_section::SetSection;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::song::SongField;
 use llamatron_names::file_format::Section;
 use llamatron_strings::{labels, messages};
 
-use crate::document::settings::named_in;
 use crate::fields::settings_target::CurrentSong;
 use crate::fields::{
     field, ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, SettingsPage, TabLayout,
@@ -40,7 +41,7 @@ impl Identity for SongPage {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        let what = named_in(labels::MSG_CAPTION_WORDS, Section::SONGS).to_uppercase();
+        let what = SetSection::Songs.shown_name().to_uppercase();
         Some(editing_caption(&what, app.document.current_song_name()))
     }
 

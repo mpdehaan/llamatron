@@ -87,7 +87,6 @@ pub const MSG_CHANGED_NAMED: &str = "{kind} ({name})";
 pub const MSG_CHANGED_IN_SONG: &str = "song ({song}): {what}";
 pub const MSG_CHANGED_SCENE: &str = "scene {number}";
 pub const MSG_CHANGED_THE_SET: &str = "the set";
-pub static MSG_CHANGED_WORDS: &[(&str, &str)] = &[(file_format::Section::SCALES, file_format::SongSetting::SCALE), (file_format::Section::PATTERNS, file_format::ClipSlotSetting::PATTERN), (file_format::Section::CHAINS, file_format::FileLayout::CHAIN), (file_format::Section::GROOVES, file_format::SongSetting::GROOVE), (file_format::Section::SONGS, spec::SONG), (file_format::Section::TRACKS, file_format::FileLayout::TRACK), (file_format::Section::DRAWS, label_keys::DRAW), (file_format::SetlistSetting::TITLE, file_format::SetlistSetting::TITLE), (file_format::SetlistSetting::AUTHOR, file_format::SetlistSetting::AUTHOR), (file_format::SetlistSetting::DESCRIPTION, file_format::SetlistSetting::DESCRIPTION), (file_format::SetlistSetting::NOTES, file_format::SetlistSetting::NOTES), (file_format::SetlistSetting::STEP_SIZE, "step size"), (file_format::SetlistSetting::DEFAULT_OCTAVE, "default octave"), (file_format::SetlistSetting::DEFAULT_DRUM_OCTAVE, "default drum octave"), (file_format::SetlistSetting::OCTAVE_LABELS, "octave labels"), (file_format::SetlistSetting::PROTECTED, file_format::SetlistSetting::PROTECTED), (file_format::SetlistSetting::DEFAULT_FOLLOW_ACTION, "default follow action"), (file_format::SetlistSetting::REAL_TIME, "real time"), (file_format::SongSetting::TEMPO, file_format::SongSetting::TEMPO), (file_format::SongSetting::TIME_SIGNATURE, "time signature"), (file_format::SongSetting::SCALE, file_format::SongSetting::SCALE), (file_format::SongSetting::GROOVE, file_format::SongSetting::GROOVE)];
 pub const MSG_NEW_SONG_PROMPT: &str = "New song";
 pub const MSG_RENAME_SONG_PROMPT: &str = "Rename song ({name})";
 pub const MSG_RENAME_TRACK_PROMPT: &str = "Rename track ({name})";
@@ -265,10 +264,21 @@ pub const MSG_PASTE_TRACK_AMONG_ITS_KIND: &str = "a track pastes only among trac
 pub const MSG_PASTE_CLIP_AMONG_ITS_KIND: &str = "a clip pastes only onto a track of its pattern's kind";
 /// What a list page's M picked up, carried by the arrows.
 pub const MSG_MOVING: &str = "moving {what}: the arrows carry it, ENTER drops it";
-/// ESC letting go of what T cut, nothing moved.
-use llamatron_names::{file_format, label_keys, spec};
 pub const MSG_CUT_LET_GO: &str = "let go of what was cut";
 pub const MSG_LOW_UP_DOUBLING_SAID: &str = "the lowest note again an octave up";
 pub const MSG_ALL_UP_DOUBLING_SAID: &str = "every note again an octave up";
 pub const MSG_ALL_DOWN_DOUBLING_SAID: &str = "every note again an octave down";
 pub const MSG_TOP_DOWN_DOUBLING_SAID: &str = "the top note again an octave down";
+pub const MSG_TITLE_CHANGED: &str = "title";
+pub const MSG_AUTHOR_CHANGED: &str = "author";
+pub const MSG_DESCRIPTION_CHANGED: &str = "description";
+pub const MSG_NOTES_CHANGED: &str = "notes";
+pub const MSG_STEP_SIZE_CHANGED: &str = "step size";
+pub const MSG_DEFAULT_OCTAVE_CHANGED: &str = "default octave";
+pub const MSG_DEFAULT_DRUM_OCTAVE_CHANGED: &str = "default drum octave";
+pub const MSG_OCTAVE_LABELS_CHANGED: &str = "octave labels";
+pub const MSG_PROTECTED_CHANGED: &str = "protected";
+pub const MSG_SONG_TEMPO_CHANGED: &str = "tempo";
+pub const MSG_SONG_TIME_SIGNATURE_CHANGED: &str = "time signature";
+pub const MSG_SONG_SCALE_CHANGED: &str = "scale";
+pub const MSG_SONG_GROOVE_CHANGED: &str = "groove";

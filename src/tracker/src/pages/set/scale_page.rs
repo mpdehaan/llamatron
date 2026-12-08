@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a scale, and shows its notes on a keyboard.
 
+use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::ScaleField;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{labels, messages, named};
 
 use crate::document::history::Renames;
-use crate::document::settings::named_in;
 use crate::document::uses::{
     clip_slots_naming, counted, join_in_sentence, scenes_naming, songs_naming,
 };
@@ -102,7 +103,7 @@ impl Identity for ScalePage {
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
-        let what = named_in(labels::MSG_CAPTION_WORDS, Section::SCALES).to_uppercase();
+        let what = SetSection::Scales.shown_name().to_uppercase();
         Some(editing_caption(&what, self.name.as_str()))
     }
 

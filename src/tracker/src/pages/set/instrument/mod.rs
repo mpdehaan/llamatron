@@ -35,7 +35,7 @@ mod writing;
 
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
-use llamatron_names::file_format::{Section, TrackSetting};
+use llamatron_names::file_format::Section;
 use llamatron_names::{page_names, spec};
 use llamatron_strings::{labels, messages, named, synths};
 
@@ -44,7 +44,6 @@ use self::settings_tab::EngineSettings;
 use self::wiring::Wiring;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
-use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::field_page::{Form, FormKeyEntry, Node, Sides};
 use crate::fields::settings_target::InstrumentRef;
@@ -201,7 +200,7 @@ impl Identity for InstrumentEditor {
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
-        let what = named_in(labels::MSG_CAPTION_WORDS, TrackSetting::INSTRUMENT).to_uppercase();
+        let what = labels::MSG_INSTRUMENT_CAPTION_WORD.to_uppercase();
         Some(named(
             labels::MSG_EDITING_CAPTION,
             &[

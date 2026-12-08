@@ -15,6 +15,7 @@ pub mod octave_labels;
 pub mod pattern_order;
 pub mod ramp;
 pub mod restart;
+pub mod set_section;
 pub mod shape;
 pub mod step_direction;
 pub mod step_dot;

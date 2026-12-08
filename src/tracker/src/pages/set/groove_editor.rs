@@ -5,7 +5,9 @@
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Groove;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::limits::{
     MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
@@ -17,7 +19,6 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::document::named::is_factory_groove;
-use crate::document::settings::named_in;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{
@@ -139,7 +140,7 @@ impl Identity for GrooveEditor {
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
-        let what = named_in(labels::MSG_CAPTION_WORDS, Section::GROOVES).to_uppercase();
+        let what = SetSection::Grooves.shown_name().to_uppercase();
         Some(editing_caption(&what, self.name.as_str()))
     }
 

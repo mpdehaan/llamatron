@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a chain, a list of generators that run in order.
 
+use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Chain;
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{Section, CHAIN_KIND};
@@ -13,7 +15,6 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::document::history::Renames;
-use crate::document::settings::named_in;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
@@ -178,7 +179,7 @@ impl Identity for ChainEditor {
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
-        let what = named_in(labels::MSG_CAPTION_WORDS, Section::CHAINS).to_uppercase();
+        let what = SetSection::Chains.shown_name().to_uppercase();
         Some(editing_caption(&what, self.name.as_str()))
     }
 

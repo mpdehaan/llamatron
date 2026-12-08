@@ -5,14 +5,14 @@
 
 use std::collections::VecDeque;
 
+use llamatron_model::objects::choices::set_section::SetSection;
+use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::pairs::lookup;
-use llamatron_names::{file_format, fill, generator_names, spec};
+use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{messages, named};
-
-use crate::document::settings::named_in;
 
 pub const HISTORY_DEPTH: usize = 100;
 const FIRST_SCENE_NUMBER: usize = 1;
@@ -46,29 +46,23 @@ const SETLIST_SECTIONS: [&str; 14] = [
     file_format::Section::GROOVES,
     file_format::Section::SONGS,
 ];
-/// The set's settings an undo names, each with the word its message says.
+/// The set's settings an undo names, each with what its message says changed.
 const SET_SETTINGS: [(SetField, &str); 9] = [
-    (SetField::Title, file_format::SetlistSetting::TITLE),
-    (SetField::Author, file_format::SetlistSetting::AUTHOR),
-    (
-        SetField::Description,
-        file_format::SetlistSetting::DESCRIPTION,
-    ),
-    (SetField::Notes, file_format::SetlistSetting::NOTES),
-    (SetField::StepSize, file_format::SetlistSetting::STEP_SIZE),
+    (SetField::Title, messages::MSG_TITLE_CHANGED),
+    (SetField::Author, messages::MSG_AUTHOR_CHANGED),
+    (SetField::Description, messages::MSG_DESCRIPTION_CHANGED),
+    (SetField::Notes, messages::MSG_NOTES_CHANGED),
+    (SetField::StepSize, messages::MSG_STEP_SIZE_CHANGED),
     (
         SetField::DefaultOctave,
-        file_format::SetlistSetting::DEFAULT_OCTAVE,
+        messages::MSG_DEFAULT_OCTAVE_CHANGED,
     ),
     (
         SetField::DefaultDrumOctave,
-        file_format::SetlistSetting::DEFAULT_DRUM_OCTAVE,
+        messages::MSG_DEFAULT_DRUM_OCTAVE_CHANGED,
     ),
-    (
-        SetField::OctaveLabels,
-        file_format::SetlistSetting::OCTAVE_LABELS,
-    ),
-    (SetField::Protected, file_format::SetlistSetting::PROTECTED),
+    (SetField::OctaveLabels, messages::MSG_OCTAVE_LABELS_CHANGED),
+    (SetField::Protected, messages::MSG_PROTECTED_CHANGED),
 ];
 
 impl History {
@@ -126,24 +120,12 @@ impl History {
 }
 
 fn changed_word(section: &str) -> String {
-    use llamatron_strings::generator_texts::{
-        accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
-    };
-    let entry = GENERATOR_REGISTRY
+    let generator = GENERATOR_REGISTRY
         .iter()
-        .find(|entry| entry.section == section)
-        .map(|entry| entry.name);
-    let word = match entry {
-        Some(generator_names::ARP) => arp::MSG_CHANGED_WORD,
-        Some(generator_names::CHORDS) => chords::MSG_CHANGED_WORD,
-        Some(spec::DRIFT) => drift::MSG_CHANGED_WORD,
-        Some(generator_names::ACCOMPANIMENT) => accompaniment::MSG_CHANGED_WORD,
-        Some(generator_names::HOCKET) => hocket::MSG_CHANGED_WORD,
-        Some(generator_names::MUSICIAN) => musician::MSG_CHANGED_WORD,
-        Some(generator_names::PHRASING) => phrasing::MSG_CHANGED_WORD,
-        Some(generator_names::SHAPES) => shapes::MSG_CHANGED_WORD,
-        Some(generator_names::TIMING) => timing::MSG_CHANGED_WORD,
-        _ => return named_in(messages::MSG_CHANGED_WORDS, section),
+        .find(|entry| entry.section == section);
+    let word = match generator {
+        Some(entry) => entry.changed_word,
+        None => shown_name_or_word::<SetSection>(section),
     };
     word.to_string()
 }
@@ -158,30 +140,30 @@ fn differing_name<T: PartialEq>(before: &[(String, T)], after: &[(String, T)]) -
         .cloned()
 }
 
-/// The word of the first of the song's settings an undo names that differs between two copies of the song.
+/// What an undo says changed for the first of the song's settings that differs between two copies of the song.
 fn changed_song_setting(leaving: &Song, arriving: &Song) -> Option<&'static str> {
     let changes = [
         (
-            file_format::SongSetting::TEMPO,
+            messages::MSG_SONG_TEMPO_CHANGED,
             leaving.own_tempo() != arriving.own_tempo(),
         ),
         (
-            file_format::SongSetting::TIME_SIGNATURE,
+            messages::MSG_SONG_TIME_SIGNATURE_CHANGED,
             leaving.own_time_signature() != arriving.own_time_signature(),
         ),
         (
-            file_format::SongSetting::SCALE,
+            messages::MSG_SONG_SCALE_CHANGED,
             leaving.scale_name() != arriving.scale_name(),
         ),
         (
-            file_format::SongSetting::GROOVE,
+            messages::MSG_SONG_GROOVE_CHANGED,
             leaving.own_groove() != arriving.own_groove(),
         ),
     ];
     changes
         .into_iter()
         .find(|(_, changed)| *changed)
-        .map(|(word, _)| word)
+        .map(|(said, _)| said)
 }
 
 /// A named item's change, as an undo says it: its kind's word and its name.
@@ -197,7 +179,7 @@ fn changed_named(section: &str, name: &str) -> String {
 
 fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
     let (Some(leaving), Some(arriving)) = (leaving, arriving) else {
-        return named_in(messages::MSG_CHANGED_WORDS, file_format::Section::SONGS);
+        return SetSection::Songs.shown_name().to_string();
     };
     if let Some(name) = differing_name(leaving.draws(), arriving.draws()) {
         return changed_named(file_format::Section::DRAWS, &name);
@@ -217,8 +199,8 @@ fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
             &[(fill::NUMBER, (first + FIRST_SCENE_NUMBER).into())],
         );
     }
-    let word = changed_song_setting(leaving, arriving).unwrap_or(file_format::Section::SONGS);
-    named_in(messages::MSG_CHANGED_WORDS, word)
+    let said = changed_song_setting(leaving, arriving).unwrap_or(SetSection::Songs.shown_name());
+    said.to_string()
 }
 
 /// What an undo or a redo changes, as its message says it: the first item that differs, in the order the set holds
@@ -245,7 +227,7 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
         .iter()
         .find(|(field, _)| field.value().own(before) != field.value().own(after));
     match changed {
-        Some((_, word)) => named_in(messages::MSG_CHANGED_WORDS, word),
+        Some((_, said)) => said.to_string(),
         None => messages::MSG_CHANGED_THE_SET.to_string(),
     }
 }
