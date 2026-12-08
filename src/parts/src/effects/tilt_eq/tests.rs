@@ -10,7 +10,6 @@ use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::DECIBELS_A_POWER_DECADE;
 use crate::effects::knobs::{Knob, KNOB_COUNT};
-use crate::names::frequency_words as words;
 
 /// The Tilt as the set file writes it, in half decibels: +6 dB, the most.
 const MOST_LIFT: i64 = 12;
@@ -64,7 +63,7 @@ fn the_pivot_moves_by_its_step_and_by_the_mod_matrix() {
     let (low, middle) = (250.0, 1_000.0);
     let near = 0.05;
     let low_pivot =
-        [(names::TILT, Value::from(MOST_LIFT)), (names::PIVOT, Value::from(words::HZ_250))];
+        [(names::TILT, Value::from(MOST_LIFT)), (names::PIVOT, Value::from(low as i64))];
     assert!(level_through(&low_pivot, low).abs() < near);
     assert!(level_through(&low_pivot, middle) > near);
     let mut moved = [0.0; KNOB_COUNT];

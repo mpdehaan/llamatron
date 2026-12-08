@@ -51,7 +51,7 @@ pub static LOW_FREQ: Setting = Setting {
         names::LOW_FREQ,
         texts::MSG_LOW_FREQ_LABEL,
         LOW_STEPS.control(),
-        Preset::Text(LOW_STEPS.start),
+        Preset::Whole(LOW_STEPS.start),
     )
 };
 pub static LOW_BOOST: Setting =
@@ -64,7 +64,7 @@ pub static HIGH_FREQ: Setting = Setting {
         names::HIGH_FREQ,
         texts::MSG_HIGH_FREQ_LABEL,
         HIGH_STEPS.control(),
-        Preset::Text(HIGH_STEPS.start),
+        Preset::Whole(HIGH_STEPS.start),
     )
 };
 pub static HIGH_BOOST: Setting =
@@ -83,7 +83,7 @@ pub static SHELF: Setting = Setting {
         names::SHELF,
         texts::MSG_SHELF_LABEL,
         SHELF_STEPS.control(),
-        Preset::Text(SHELF_STEPS.start),
+        Preset::Whole(SHELF_STEPS.start),
     )
 };
 

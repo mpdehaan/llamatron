@@ -4,13 +4,12 @@
 //! The Cut Filter's sound measured: a new one takes away only what lies outside hearing, each cut is 3 dB down at its
 //! step and falls at its slope, Off passes everything, and an edit glides.
 
-use llamatron_names::spec;
 use rmpv::Value;
 
 use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::DECIBELS_A_POWER_DECADE;
-use crate::names::frequency_words as words;
+use crate::effects::frequency_steps::OFF_HERTZ;
 
 fn cut_filter(pairs: &[(&str, Value)]) -> CutFilter {
     let spec =
@@ -51,16 +50,16 @@ fn each_cut_is_three_decibels_down_at_its_step_and_falls_at_its_slope() {
     let half_power = -3.01;
     let (near, slope_near) = (0.1, 1.5);
     let (step, octave_under) = (80.0, 40.0);
-    let slopes = [(words::DB_12, 12.0), (words::DB_24, 24.0)];
+    let slopes = [(12, 12.0), (24, 24.0)];
     for (slope, decibels) in slopes {
         let pairs =
-            [(names::LOW_FREQ, Value::from(words::HZ_80)), (names::LOW_SLOPE, Value::from(slope))];
+            [(names::LOW_FREQ, Value::from(step as i64)), (names::LOW_SLOPE, Value::from(slope))];
         assert!((level_through(&pairs, step) - half_power).abs() < near, "{slope}");
         let fall = level_through(&pairs, octave_under);
         assert!((fall + decibels).abs() < slope_near, "{slope}: {fall} dB an octave under");
     }
     let (high_step, octave_over) = (10_000.0, 20_000.0);
-    let high = [(names::HIGH_FREQ, Value::from(words::KHZ_10))];
+    let high = [(names::HIGH_FREQ, Value::from(high_step as i64))];
     let gentle_slope = 12.0;
     assert!((level_through(&high, high_step) - half_power).abs() < near);
     assert!(level_through(&high, octave_over) < -gentle_slope);
@@ -70,7 +69,7 @@ fn each_cut_is_three_decibels_down_at_its_step_and_falls_at_its_slope() {
 #[test]
 fn both_cuts_off_pass_everything() {
     let pairs =
-        [(names::LOW_FREQ, Value::from(spec::OFF)), (names::HIGH_FREQ, Value::from(spec::OFF))];
+        [(names::LOW_FREQ, Value::from(OFF_HERTZ)), (names::HIGH_FREQ, Value::from(OFF_HERTZ))];
     let near = 1e-6;
     let heard = [20.0, 1_000.0, 20_000.0];
     for hertz in heard {
@@ -83,11 +82,12 @@ fn both_cuts_off_pass_everything() {
 #[test]
 fn a_cut_turned_on_glides() {
     let (hertz, level) = (60.0, 0.5);
-    let mut off = cut_filter(&[(names::LOW_FREQ, Value::from(spec::OFF))]);
+    let mut off = cut_filter(&[(names::LOW_FREQ, Value::from(OFF_HERTZ))]);
     for place in 0..HALF_SECOND {
         off.process(sine(hertz, level, place));
     }
-    let mut on = cut_filter(&[(names::LOW_FREQ, Value::from(words::HZ_120))]);
+    let on_step = 120;
+    let mut on = cut_filter(&[(names::LOW_FREQ, Value::from(on_step))]);
     on.carry(&off);
     let mut last = sine(hertz, level, HALF_SECOND - 1);
     let steady_step = sine(hertz, level, 1) - sine(hertz, level, 0);

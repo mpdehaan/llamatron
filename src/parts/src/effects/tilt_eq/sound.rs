@@ -13,7 +13,7 @@ use super::{names, MOST_DECIBELS, PIVOT_STEPS, STEPS_A_DECIBEL};
 use crate::dsp::svf::{integrator_gain, OnePoleSplit};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
-use crate::values::{number, word};
+use crate::values::number;
 
 /// The knobs the Tilt EQ turns, which the Mod Matrix moves: the Tilt from its most cut to its most lift, and the Pivot
 /// across its steps, evenly in pitch.
@@ -40,7 +40,8 @@ impl TiltEq {
     pub fn compiled(spec: &Value, rate: f64) -> TiltEq {
         let most = MOST_DECIBELS as f64;
         let decibels = number(spec, names::TILT, 0.0) / STEPS_A_DECIBEL as f64;
-        let pivot = PIVOT_STEPS.hertz_of(word(spec, names::PIVOT, PIVOT_STEPS.start));
+        let pivot =
+            PIVOT_STEPS.hertz_of(number(spec, names::PIVOT, PIVOT_STEPS.start as f64) as i64);
         let mut set = [0.0; KNOB_COUNT];
         set[Knob::Tilt.index()] = ((decibels + most) / (2.0 * most)).clamp(0.0, 1.0);
         set[Knob::Pivot.index()] = pivot.map_or(0.0, |hertz| PIVOT_STEPS.place_of(hertz));

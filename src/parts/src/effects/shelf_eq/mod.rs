@@ -13,11 +13,9 @@ mod tests;
 pub mod texts;
 
 use llamatron_names::spec;
-use llamatron_strings::synths;
 
 pub use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::names::frequency_words as words;
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.
@@ -25,48 +23,18 @@ const MOST_DECIBELS: i64 = 15;
 const STEPS_A_DECIBEL: i64 = 2;
 
 /// The low shelf's steps, 100 Hz by default.
-const LOW_STEPS: FrequencySteps = FrequencySteps {
-    words: &[
-        words::HZ_50,
-        words::HZ_80,
-        words::HZ_100,
-        words::HZ_150,
-        words::HZ_200,
-        words::HZ_300,
-    ],
-    shown: &[
-        synths::MSG_50_HZ,
-        synths::MSG_80_HZ,
-        synths::MSG_100_HZ,
-        synths::MSG_150_HZ,
-        synths::MSG_200_HZ,
-        synths::MSG_300_HZ,
-    ],
-    hertz: &[50.0, 80.0, 100.0, 150.0, 200.0, 300.0],
-    start: words::HZ_100,
-};
+const LOW_STEPS: FrequencySteps =
+    FrequencySteps { hertz: &[50, 80, 100, 150, 200, 300], start: 100 };
 
 /// The high shelf's steps, 10 kHz by default.
-const HIGH_STEPS: FrequencySteps = FrequencySteps {
-    words: &[words::KHZ_3, words::KHZ_5, words::KHZ_8, words::KHZ_10, words::KHZ_12, words::KHZ_16],
-    shown: &[
-        synths::MSG_3_KHZ,
-        synths::MSG_5_KHZ,
-        synths::MSG_8_KHZ,
-        synths::MSG_10_KHZ,
-        synths::MSG_12_KHZ,
-        synths::MSG_16_KHZ,
-    ],
-    hertz: &[3_000.0, 5_000.0, 8_000.0, 10_000.0, 12_000.0, 16_000.0],
-    start: words::KHZ_10,
-};
+const HIGH_STEPS: FrequencySteps =
+    FrequencySteps { hertz: &[3_000, 5_000, 8_000, 10_000, 12_000, 16_000], start: 10_000 };
 
 /// The slopes, in decibels an octave: the gentle tone control's, the default, or a firm second-order shelf's.
-const SLOPE_WORDS: [&str; 2] = [words::DB_6, words::DB_12];
-const SLOPE_NAMES: [&str; 2] = [synths::MSG_6_DB, synths::MSG_12_DB];
-const SLOPE_START: &str = words::DB_6;
+const SLOPES: [i64; 2] = [6, 12];
+const SLOPE_START: i64 = 6;
 /// The firm slope's word.
-const FIRM_SLOPE: &str = words::DB_12;
+const FIRM_SLOPE: i64 = 12;
 
 const GAIN: Control = Control::Shelf { most: MOST_DECIBELS, steps_a_decibel: STEPS_A_DECIBEL };
 
@@ -76,7 +44,7 @@ pub static LOW_FREQ: Setting = Setting {
         names::LOW_FREQ,
         texts::MSG_LOW_FREQ_LABEL,
         LOW_STEPS.control(),
-        Preset::Text(LOW_STEPS.start),
+        Preset::Whole(LOW_STEPS.start),
     )
 };
 pub static LOW_GAIN: Setting = Setting {
@@ -88,8 +56,8 @@ pub static LOW_SLOPE: Setting = Setting {
     ..Setting::new(
         names::LOW_SLOPE,
         texts::MSG_LOW_SLOPE_LABEL,
-        Control::choice(&SLOPE_WORDS, &SLOPE_NAMES),
-        Preset::Text(SLOPE_START),
+        Control::Slope { decibels: &SLOPES },
+        Preset::Whole(SLOPE_START),
     )
 };
 pub static HIGH_FREQ: Setting = Setting {
@@ -98,7 +66,7 @@ pub static HIGH_FREQ: Setting = Setting {
         names::HIGH_FREQ,
         texts::MSG_HIGH_FREQ_LABEL,
         HIGH_STEPS.control(),
-        Preset::Text(HIGH_STEPS.start),
+        Preset::Whole(HIGH_STEPS.start),
     )
 };
 pub static HIGH_GAIN: Setting = Setting {
@@ -110,8 +78,8 @@ pub static HIGH_SLOPE: Setting = Setting {
     ..Setting::new(
         names::HIGH_SLOPE,
         texts::MSG_HIGH_SLOPE_LABEL,
-        Control::choice(&SLOPE_WORDS, &SLOPE_NAMES),
-        Preset::Text(SLOPE_START),
+        Control::Slope { decibels: &SLOPES },
+        Preset::Whole(SLOPE_START),
     )
 };
 

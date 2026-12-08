@@ -22,7 +22,7 @@ use crate::dsp::{BUTTERWORTH_Q, DECIBEL_BASE};
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
 use crate::effects::sides::Side;
-use crate::values::{number, word};
+use crate::values::number;
 
 /// The decibels over which a gain's square root is ten times greater: forty, as a gain's own is twenty.
 const DECIBELS_A_ROOT_DECADE: f64 = 40.0;
@@ -118,7 +118,7 @@ struct Shelf {
 
 impl Shelf {
     fn compiled(spec: &Value, settings: &ShelfSettings, rate: f64) -> Shelf {
-        let firm = word(spec, settings.slope_key, SLOPE_START) == FIRM_SLOPE;
+        let firm = number(spec, settings.slope_key, SLOPE_START as f64) as i64 == FIRM_SLOPE;
         Shelf {
             end: settings.end,
             gentle: GentleShelf::default(),
@@ -170,7 +170,8 @@ impl ShelfEq {
         let mut set = [0.0; KNOB_COUNT];
         for settings in [&LOW, &HIGH] {
             let steps = settings.steps;
-            let hertz = steps.hertz_of(word(spec, settings.frequency_key, steps.start));
+            let hertz =
+                steps.hertz_of(number(spec, settings.frequency_key, steps.start as f64) as i64);
             set[settings.frequency.index()] = hertz.map_or(0.0, |hertz| steps.place_of(hertz));
             let decibels = number(spec, settings.gain_key, 0.0) / STEPS_A_DECIBEL as f64;
             set[settings.gain.index()] = place_of_decibels(decibels);
