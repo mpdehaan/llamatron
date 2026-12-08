@@ -13,8 +13,9 @@ use llamatron_engine::error::{RenderError, Rendered};
 use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
+use llamatron_model::file::names::yaml_words;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::{characters, fill, name_templates, yaml_words};
+use llamatron_names::{characters, fill, name_templates};
 use llamatron_strings::{errors, named};
 
 use crate::midi::file_row_starts;

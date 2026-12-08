@@ -5,6 +5,7 @@
 //! and times, mixed numbers, and the random numbers the generators draw.
 
 pub mod mersenne_twister;
+pub mod names;
 pub mod number;
 pub mod rational;
 pub mod sha512;

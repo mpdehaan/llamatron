@@ -7,10 +7,11 @@
 //! named things by name, each kind of generator apart, and the chains apart.
 
 use llamatron_names::file_format::{FileLayout, Section};
-use llamatron_names::{file_format, generator_names, yaml_words};
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
+use crate::file::names::yaml_words;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::InvalidValue;
 
