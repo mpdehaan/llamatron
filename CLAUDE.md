@@ -56,6 +56,7 @@ The rules broken most. Each is given in full at its id.
 | 8 | Claude MUST NOT put a status or a plan of work in a tracked file. | `M4` |
 | 9 | Every shown text MUST be a template constant, and every value with a meaning MUST be named. | `S15`, `S13` |
 | 10 | Claude MUST rewrite an example set only with the user's yes, and MUST first fix a demo that does not open, play or export. | `F4`, `T9` |
+| 11 | Every setting MUST be reached through its object's getter and setter. | `OB2`, `OB6` |
 
 ## Project
 
