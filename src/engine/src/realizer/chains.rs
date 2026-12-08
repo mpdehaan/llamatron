@@ -6,10 +6,9 @@
 
 use std::rc::Rc;
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{GeneratorKind, Restart, GENERATOR_RESTART};
+use llamatron_names::file_format::{GeneratorKind, Restart};
 use llamatron_names::fill;
 use llamatron_strings::{errors, names};
 
@@ -46,12 +45,6 @@ impl ChainStep {
     pub fn restart(&self) -> Option<Restart> {
         self.settings.restart()
     }
-}
-
-/// When a generator starts its run over, as its settings say, or None where they say nothing or name no Restart.
-pub(crate) fn restart_of(settings: &Data) -> Option<Restart> {
-    let written = settings.get(GENERATOR_RESTART).map(Data::as_written)?;
-    Restart::named(&written)
 }
 
 /// A chain step: a generator's kind, by the word a set writes it as, its name and its settings; a word that names no

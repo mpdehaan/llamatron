@@ -7,4 +7,5 @@
 pub mod arp;
 pub mod hocket;
 pub mod phrasing;
+pub mod shapes;
 pub mod timing;

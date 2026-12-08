@@ -10,7 +10,9 @@ use std::collections::HashMap;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::named::GeneratorSettings;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
@@ -34,7 +36,7 @@ use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, DrawnWhenAsked, StepOrder};
 use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, Played};
-use crate::realizer::chains::{restart_of, ChainStep, GeneratorKey};
+use crate::realizer::chains::{ChainStep, GeneratorKey};
 use crate::realizer::{ClipAt, SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
 use crate::shapes::{
@@ -438,23 +440,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     fn shaped(&self, clip: Clip) -> Rendered<Clip> {
         let signature = self.realizer.time_signature();
         let bar = signature.bar_length();
-        let mut named: HashMap<&str, Data> = HashMap::new();
+        let mut named: HashMap<&str, GeneratorSettings> = HashMap::new();
         for step in self.realizer.chains_of(self.scene, self.track_name)?.iter() {
             if step.kind != GeneratorKind::Shapes {
                 continue;
             }
             for shape in SHAPES {
-                if shape_values(
-                    ShapeParts::from_written(
-                        &|name| step.settings.written_data().get(name).cloned(),
-                        shape,
-                    ),
-                    0,
-                    bar,
-                )
-                .is_some()
-                {
-                    named.insert(shape, step.settings.written_data().clone());
+                if shape_values(ShapeParts::of_shapes(&step.settings, shape), 0, bar).is_some() {
+                    named.insert(shape, step.settings.clone());
                 }
             }
         }
@@ -464,20 +457,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         for shape in SHAPES {
             if let Some(settings) = named.get(shape) {
                 let accent = match *shape {
-                    Shape::SWELL => settings
-                        .get(generator_names::SWELL_ACCENT)
-                        .and_then(Data::as_whole)
-                        .unwrap_or(0) as i64,
+                    Shape::SWELL => settings.swell_accent(),
                     _ => 0,
                 };
-                let restart = restart_of(settings);
+                let restart = settings.restart();
                 let span = self.realizer.run_span(self.scene, restart, clip_length)?;
                 let offset = self.realizer.run_offset(self.scene, restart)?;
-                if let Some(values) = shape_values(
-                    ShapeParts::from_written(&|name| settings.get(name).cloned(), shape),
-                    accent,
-                    bar,
-                ) {
+                if let Some(values) =
+                    shape_values(ShapeParts::of_shapes(settings, shape), accent, bar)
+                {
                     placed.insert(
                         shape,
                         PlacedShape {
