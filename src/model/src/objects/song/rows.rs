@@ -151,5 +151,8 @@ fn tracks(song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
 }
 
 fn visualizers(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
-    listed(VISUALIZER_NAMES, Names::AsWritten)
+    listed(
+        VISUALIZER_NAMES,
+        Names::Table(labels::MSG_VISUALIZER_MODE_NAMES),
+    )
 }

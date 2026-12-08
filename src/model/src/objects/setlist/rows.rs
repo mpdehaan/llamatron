@@ -77,7 +77,7 @@ impl SetField {
 fn visualizers(_set: &Setlist, _around: &()) -> Vec<Choice> {
     VISUALIZER_NAMES
         .iter()
-        .map(|name| choice_of(name, Names::AsWritten))
+        .map(|name| choice_of(name, Names::Table(labels::MSG_VISUALIZER_MODE_NAMES)))
         .collect()
 }
 

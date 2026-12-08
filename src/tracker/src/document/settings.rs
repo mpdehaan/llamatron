@@ -11,8 +11,7 @@ use llamatron_names::file_format::OCTAVE_LABEL_OFFSETS;
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::fill::shortest_float;
-
-use crate::tables::choices::visualizers::VISUALIZER_MODE_NAMES;
+use llamatron_strings::labels;
 
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     let labels = setlist.octave_labels();
@@ -20,7 +19,7 @@ pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
 }
 
 pub fn mode_name(name: &str) -> String {
-    lookup(VISUALIZER_MODE_NAMES, &name)
+    lookup(labels::MSG_VISUALIZER_MODE_NAMES, &name)
         .copied()
         .unwrap_or(name)
         .to_string()

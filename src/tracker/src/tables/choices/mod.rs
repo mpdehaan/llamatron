@@ -10,4 +10,3 @@ pub mod guitar_bars;
 pub mod musicians;
 pub mod progressions;
 pub mod scales;
-pub mod visualizers;
