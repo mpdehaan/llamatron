@@ -5,7 +5,6 @@
 
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_names::page_names;
 use llamatron_names::units::{HALVES, PAIR};
 
 use super::cursor::PitchSpan;
@@ -13,6 +12,7 @@ use super::roll::Roll;
 use super::roll_edits::switches_keys;
 use super::{PatternEditor, LINES_AROUND_ROWS};
 use crate::music::patterns::{note_span, partial_cell};
+use crate::names::page_names;
 use crate::page_core::page::Drawn;
 use crate::pages::listening::sounding_step;
 use crate::pages::pattern::pattern_editor::header::Header;

@@ -9,7 +9,7 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{
     InstrumentKind, InstrumentRole, TrackSetting, FLUIDSYNTH_DEVICE,
 };
-use llamatron_names::{page_names, spec};
+use llamatron_names::spec;
 
 use super::InstrumentEditor;
 use crate::prelude::*;
@@ -18,8 +18,8 @@ use crate::prelude::*;
 pub(super) const ENGINES: &[&str] = &[
     spec::OFF,
     InstrumentKind::MIDI,
-    page_names::FLUIDSYNTH,
-    page_names::BUILT_IN_SYNTH,
+    llamatron_model::objects::choices::names::page_names::FLUIDSYNTH,
+    llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH,
     InstrumentKind::OTHER_TRACK,
 ];
 
@@ -30,7 +30,7 @@ impl InstrumentEditor {
         if app.document.song().can_play_fluidsynth(self.label()) {
             return Vec::new();
         }
-        vec![page_names::FLUIDSYNTH.to_string()]
+        vec![llamatron_model::objects::choices::names::page_names::FLUIDSYNTH.to_string()]
     }
 
     /// The other tracks of the song whose instruments this one could be used from.
@@ -91,8 +91,12 @@ impl InstrumentEditor {
         match Self::kind(instrument).as_str() {
             spec::OFF => spec::OFF,
             InstrumentKind::OTHER_TRACK => InstrumentKind::OTHER_TRACK,
-            TrackSetting::BUILT_IN => page_names::BUILT_IN_SYNTH,
-            _ if device == Some(FLUIDSYNTH_DEVICE) => page_names::FLUIDSYNTH,
+            TrackSetting::BUILT_IN => {
+                llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH
+            }
+            _ if device == Some(FLUIDSYNTH_DEVICE) => {
+                llamatron_model::objects::choices::names::page_names::FLUIDSYNTH
+            }
             _ => InstrumentKind::MIDI,
         }
     }

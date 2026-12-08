@@ -27,10 +27,10 @@ use llamatron_model::file::migrations::Conversion;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_names::page_names;
 use llamatron_strings::{errors, messages};
 
 use crate::document::history::{describe_change, renamed_items, History, Renames, Snapshot};
+use crate::names::page_names;
 use crate::prelude::*;
 use crate::version::PROGRAM_VERSION;
 

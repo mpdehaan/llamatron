@@ -10,7 +10,7 @@ use llamatron_model::names::problem_keys;
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_names::file_format::{Row, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, HALVES};
-use llamatron_names::{command_names, edit_names, file_format, fill};
+use llamatron_names::{file_format, fill};
 use llamatron_tracker::keys::names::keys;
 use llamatron_tracker::screen::names::style_names;
 
@@ -19,6 +19,7 @@ use super::tour::{
     TONES_OCTAVE,
 };
 use super::{ADDED_STEPS, EDITED_DEGREE, EDITED_VELOCITY};
+use crate::names::{command_names, edit_names};
 
 /// A set's data after each edit of the first item of each section and of each song's first track, as JSON: renamed, copied,
 /// deleted, moved down one and sorted, each on a fresh copy of the set.

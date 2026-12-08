@@ -28,12 +28,13 @@ mod workspace;
 use std::process::ExitCode;
 
 use llamatron_exporters::names::export_kinds;
-use llamatron_names::{characters, command_names, fill};
+use llamatron_names::{characters, fill};
 use llamatron_strings::{errors, named};
 
 use self::explore::{explore, keymap};
 use self::shots::{screenshots, shot_changes};
 use self::steps::{play_set, run_step, screens_of_set, wav_of_set};
+use crate::names::command_names;
 
 /// The separator between the parts of a tour key, which no key or name holds.
 const UNIT_SEPARATOR: char = '\x1f';

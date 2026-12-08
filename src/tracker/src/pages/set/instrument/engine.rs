@@ -13,7 +13,7 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_names::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
-use llamatron_names::{page_names, spec};
+use llamatron_names::spec;
 use llamatron_strings::{messages, synths};
 
 use super::gm_sounds::gm_sound_text;
@@ -89,7 +89,7 @@ impl InstrumentEditor {
         let engine = Self::engine_of(instrument);
         let percussion = self.role(app, instrument) == spec::PERCUSSION;
         let fields = match engine {
-            page_names::BUILT_IN_SYNTH => {
+            llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH => {
                 let mut fields = vec![
                     Self::mixer_field(instrument, wiring),
                     Self::pan_field(instrument, wiring),
@@ -101,7 +101,7 @@ impl InstrumentEditor {
                 .other_track()
                 .map(|other| vec![self.other_track_field(app, other, wiring)])
                 .unwrap_or_default(),
-            page_names::FLUIDSYNTH => {
+            llamatron_model::objects::choices::names::page_names::FLUIDSYNTH => {
                 let sending = self.sending_fields(instrument, percussion, wiring);
                 let mut fields = vec![Self::mixer_field(instrument, wiring)];
                 fields.extend(fields_labeled(&sending, &FLUIDSYNTH_PLACING_LABELS));

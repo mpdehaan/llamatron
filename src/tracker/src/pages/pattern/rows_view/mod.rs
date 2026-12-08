@@ -21,7 +21,6 @@ use llamatron_names::file_format::{
     LfoSetting, Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
     DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
 };
-use llamatron_names::page_names;
 use llamatron_strings::reprs;
 
 pub use self::drawing::GridView;
@@ -31,6 +30,7 @@ use self::sections::RowSection;
 pub use self::statements::{StatementChange, StatementQuestion};
 use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
 use crate::music::patterns::{self, value};
+use crate::names::page_names;
 use crate::widgets::panels::tree_view::OpenHeadings;
 
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;

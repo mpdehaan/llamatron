@@ -24,7 +24,7 @@ use llamatron_names::midi::{
 use llamatron_names::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
-use llamatron_names::{command_names, file_format, page_names, wire};
+use llamatron_names::{file_format, wire};
 use llamatron_parts::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use llamatron_strings::errors;
 
@@ -72,7 +72,7 @@ pub fn fluidsynth_path() -> Option<PathBuf> {
     }
     let path = std::env::var_os(environment::PATH)?;
     std::env::split_paths(&path)
-        .map(|folder| folder.join(page_names::FLUIDSYNTH))
+        .map(|folder| folder.join(llamatron_model::objects::choices::names::page_names::FLUIDSYNTH))
         .find(|path| path.is_file())
 }
 
@@ -316,7 +316,7 @@ fn offline_messages(song: &OfflineSong, path: &Path) -> Vec<rmpv::Value> {
         messages.push(message(vec![Data::text(wire::MIDI), Data::List(fluid.midi.clone())]));
     }
     messages.push(message(vec![
-        Data::text(command_names::RENDER),
+        Data::text(wire::RENDER),
         Data::text(&path.display().to_string()),
         Data::Float(song.seconds),
     ]));

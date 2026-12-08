@@ -3,13 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A list page with tabs above its list. Its search covers every tab.
 
-use llamatron_names::page_names;
-
 use super::{CursorMark, ListKeyEntry, ListPage, Listing};
 use crate::fields::tab_box::TAB_ROW_LINES;
 use crate::keybindings::{KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
+use crate::names::page_names;
 use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
