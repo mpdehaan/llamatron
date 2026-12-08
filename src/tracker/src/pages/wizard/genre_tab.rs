@@ -18,7 +18,6 @@ use super::names::from;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::music::scales::scale_label;
 use crate::widgets::controls::from_above::Above;
 
 /// The lines the right column leaves above its first field, beside the left column's heading and the blank line
@@ -101,7 +100,12 @@ fn scale_field(view: &GenreView<'_>) -> Field {
     let choices = view.state.borrow().choices().clone();
     let values = ScaleType::seven_note_types()
         .iter()
-        .map(|scale| (scale.file_name(), scale_label(&scale.file_name())))
+        .map(|scale| {
+            (
+                scale.file_name(),
+                ScaleType::shown_name_of(&scale.file_name()),
+            )
+        })
         .collect();
     let changed = view.state.clone();
     let cleared = view.state.clone();
@@ -109,7 +113,7 @@ fn scale_field(view: &GenreView<'_>) -> Field {
         label: labels::MSG_SCALE_LABEL,
         above: Above::Subgenre,
         given: view.drawn_scale.kind().to_string(),
-        given_name: scale_label(view.drawn_scale.kind()),
+        given_name: ScaleType::shown_name_of(view.drawn_scale.kind()),
         chosen: choices.scale().map(|scale| scale.file_name()),
         values,
     }

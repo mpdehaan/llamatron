@@ -19,7 +19,7 @@ use crate::fields::setting_specs::scale_pickers::root_and_kind;
 use crate::fields::settings_target::ScaleRef;
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
-use crate::music::scales::{scale_label, scale_notes};
+use crate::music::scales::scale_notes;
 use crate::page_core::app::App;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
@@ -143,7 +143,7 @@ impl SettingsPage for ScalePage {
             messages::MSG_SCALE_NOTES_DETAIL,
             &[
                 (fill::ROOT, root.as_str().into()),
-                (fill::KIND, scale_label(&kind).as_str().into()),
+                (fill::KIND, ScaleType::shown_name_of(&kind).as_str().into()),
                 (fill::NOTES, scale_notes(&root, &kind).as_str().into()),
             ],
         );

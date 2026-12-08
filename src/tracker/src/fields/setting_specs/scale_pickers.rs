@@ -10,7 +10,7 @@ use llamatron_strings::{labels, messages, named};
 
 use crate::dialogs::grouped_grid;
 use crate::fields::question::Question;
-use crate::music::scales::{scale_label, scale_notes};
+use crate::music::scales::scale_notes;
 use crate::page_core::app::App;
 use crate::widgets::panels::grid_picker::{GridCell, GridPage};
 
@@ -190,7 +190,7 @@ fn column_indexes(groups: KindColumn, kinds: &[String]) -> Vec<(String, Vec<usiz
 }
 
 fn notes_detail(root: &str, kind: &str) -> String {
-    let label = scale_label(kind);
+    let label = ScaleType::shown_name_of(kind);
     let notes = scale_notes(root, kind);
     let words = [
         (fill::ROOT, root.into()),
@@ -205,7 +205,7 @@ pub(crate) fn kind_picker(root: &str, kind: &str) -> Question {
     let mut shown = Vec::new();
     let mut details = Vec::new();
     for kind_name in &kinds {
-        shown.push(scale_label(kind_name));
+        shown.push(ScaleType::shown_name_of(kind_name));
         details.push(notes_detail(root, kind_name));
     }
     let mut pages = Vec::new();

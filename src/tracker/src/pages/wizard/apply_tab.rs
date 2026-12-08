@@ -4,6 +4,7 @@
 //! The song wizard's Apply tab: a summary of the song to read, its sections and each player's sound, and Apply, which
 //! adds the song to the set as one undo step and shows it on Arrange.
 
+use llamatron_model::values::scale::ScaleType;
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 use llamatron_wizard::chart::Chart;
@@ -12,7 +13,6 @@ use llamatron_wizard::make_song;
 use super::SharedState;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::music::scales::scale_label;
 use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::set::instrument::gm_sounds::gm_sound_text;
@@ -26,7 +26,7 @@ pub(super) struct ApplyView<'a> {
 }
 
 fn key_text(chart: &Chart) -> String {
-    let kind = scale_label(&chart.frame.scale_kind());
+    let kind = ScaleType::shown_name_of(&chart.frame.scale_kind());
     named(
         labels::MSG_WIZARD_KEY_SHOWN,
         &[
