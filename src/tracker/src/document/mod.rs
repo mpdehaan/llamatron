@@ -33,9 +33,10 @@ use llamatron_strings::{errors, messages, named};
 use crate::document::history::{describe_change, renamed_items, History, Renames, Snapshot};
 use crate::version::PROGRAM_VERSION;
 
-pub enum HistoryStep {
-    Taken { what: String, renames: Renames },
-    Refused { what: String },
+/// What an undo or a redo did: what it changed, as its message says it, and the items it renamed.
+pub struct HistoryStep {
+    pub what: String,
+    pub renames: Renames,
 }
 
 pub struct Document {
@@ -44,7 +45,8 @@ pub struct Document {
     dirty: bool,
     current: String,
     history: History,
-    clean: Data,
+    /// The set as it was opened or last saved, to tell whether it has unsaved changes.
+    clean: Setlist,
     /// The same without the version, or None if there is no file. Used to notice that something
     /// else changed the file.
     saved: Option<Data>,
@@ -60,10 +62,10 @@ impl Document {
             .first()
             .map(|name| name.to_string())
             .unwrap_or_default();
-        let clean = setlist.to_data();
-        let saved = path.as_ref().map(|_| without_version(&clean));
+        let clean = setlist.clone();
+        let saved = path.as_ref().map(|_| without_version(&clean.to_data()));
         let history = History::new(Snapshot {
-            data: clean.clone(),
+            set: clean.clone(),
             song: current.clone(),
         });
         Document {
@@ -112,8 +114,8 @@ impl Document {
         std::fs::write(path, self.file_text()).map_err(|error| error.to_string())?;
         self.path = Some(path.to_path_buf());
         self.dirty = false;
-        self.clean = self.setlist.to_data();
-        self.saved = Some(without_version(&self.clean));
+        self.clean = self.setlist.clone();
+        self.saved = Some(without_version(&self.clean.to_data()));
         Ok(())
     }
 
@@ -248,20 +250,9 @@ impl Document {
 
     fn snapshot(&self) -> Snapshot {
         Snapshot {
-            data: self.setlist.to_data(),
+            set: self.setlist.clone(),
             song: self.current.clone(),
         }
-    }
-
-    /// Records a step whose set is the data given, which may be a set that cannot be read: only a damaged history
-    /// could hold one, since every object refuses what a set cannot hold. For the tests of undo's refusal.
-    #[cfg(test)]
-    pub(crate) fn record_step_of(&mut self, data: Data) {
-        let snapshot = Snapshot {
-            data,
-            song: self.current.clone(),
-        };
-        self.history.record(snapshot);
     }
 
     pub fn record_edit(&mut self) -> bool {
@@ -269,7 +260,7 @@ impl Document {
         if std::mem::take(&mut self.continues_last_step) {
             let recorded = self.history.extend_last_step(snapshot);
             // The set may be back to what its file holds.
-            self.dirty = self.setlist.to_data() != self.clean;
+            self.dirty = self.setlist != self.clean;
             return recorded;
         }
         let recorded = self.history.record(snapshot);
@@ -290,30 +281,19 @@ impl Document {
     pub fn undo(&mut self) -> Option<HistoryStep> {
         let leaving = self.snapshot();
         let arriving = self.history.undo()?;
-        let step = self.restore(&leaving, arriving);
-        if matches!(step, HistoryStep::Refused { .. }) {
-            self.history.redo();
-        }
-        Some(step)
+        Some(self.restore(&leaving, arriving))
     }
 
     pub fn redo(&mut self) -> Option<HistoryStep> {
         let leaving = self.snapshot();
         let arriving = self.history.redo()?;
-        let step = self.restore(&leaving, arriving);
-        if matches!(step, HistoryStep::Refused { .. }) {
-            self.history.undo();
-        }
-        Some(step)
+        Some(self.restore(&leaving, arriving))
     }
 
     fn restore(&mut self, leaving: &Snapshot, arriving: Snapshot) -> HistoryStep {
         let what = describe_change(leaving, &arriving);
         let renames = renamed_items(leaving, &arriving);
-        let Ok(setlist) = Setlist::from_data(&arriving.data) else {
-            return HistoryStep::Refused { what };
-        };
-        self.setlist = setlist;
+        self.setlist = arriving.set;
         self.revision += 1;
         self.current = if self.setlist.song(&arriving.song).is_some() {
             arriving.song
@@ -324,12 +304,13 @@ impl Document {
                 .map(|name| name.to_string())
                 .unwrap_or_default()
         };
-        self.dirty = self.setlist.to_data() != self.clean;
-        HistoryStep::Taken { what, renames }
+        self.dirty = self.setlist != self.clean;
+        HistoryStep { what, renames }
     }
 
+    /// The parts of the set, by their names in the file, that differ from the set as opened or last saved.
     pub fn differences_from_clean(&self) -> Vec<String> {
-        let now = self.setlist.to_data();
+        let (now, clean) = (self.setlist.to_data(), self.clean.to_data());
         let names = |data: &Data| -> Vec<String> {
             data.as_map().map_or(Vec::new(), |pairs| {
                 pairs
@@ -340,12 +321,12 @@ impl Document {
         };
         let mut keys = names(&now);
         keys.extend(
-            names(&self.clean)
+            names(&clean)
                 .into_iter()
                 .filter(|key| !names(&now).contains(key)),
         );
         keys.into_iter()
-            .filter(|key| now.get(key) != self.clean.get(key))
+            .filter(|key| now.get(key) != clean.get(key))
             .collect()
     }
 

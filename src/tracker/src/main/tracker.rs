@@ -5,7 +5,7 @@
 //! drawing the screen.
 
 use llamatron_names::{characters, fill};
-use llamatron_strings::{errors, marks, messages, named};
+use llamatron_strings::{marks, messages, named};
 
 use crate::dialogs::about::AboutDialog;
 use crate::dialogs::{Answer, HelpDialog};
@@ -36,7 +36,6 @@ enum HistoryDirection {
 struct HistoryMessages {
     done: &'static str,
     nothing: &'static str,
-    refused: &'static str,
 }
 
 impl HistoryDirection {
@@ -45,12 +44,10 @@ impl HistoryDirection {
             HistoryDirection::Undo => HistoryMessages {
                 done: messages::MSG_UNDONE,
                 nothing: messages::MSG_NOTHING_TO_UNDO,
-                refused: errors::ERR_CANNOT_UNDO,
             },
             HistoryDirection::Redo => HistoryMessages {
                 done: messages::MSG_RESTORED,
                 nothing: messages::MSG_NOTHING_TO_REDO,
-                refused: errors::ERR_CANNOT_REDO,
             },
         }
     }
@@ -345,11 +342,7 @@ impl Tracker {
         };
         match step {
             None => self.app.say(said.nothing),
-            Some(HistoryStep::Refused { what }) => {
-                let refusal = named(said.refused, &[(fill::WHAT, what.as_str().into())]);
-                self.app.refuse(&refusal);
-            }
-            Some(HistoryStep::Taken { what, renames }) => {
+            Some(HistoryStep { what, renames }) => {
                 let status = named(said.done, &[(fill::WHAT, what.as_str().into())]);
                 self.follow_step(&status, &renames);
             }
