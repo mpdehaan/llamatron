@@ -15,7 +15,7 @@ use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::{
-    ClipSlotSetting, GeneratorKind, Restart, SceneSetting, Shape, TrackSetting, CC_ROWS,
+    ClipSlotSetting, GeneratorKind, Restart, Shape, TrackSetting, CC_ROWS,
 };
 use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
@@ -40,8 +40,8 @@ use crate::realizer::chains::{restart_of, ChainStep, GeneratorKey};
 use crate::realizer::{ClipAt, SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
 use crate::shapes::{
-    shape_values, PlacedRamp, PlacedShape, PlacedVelocity, Reshaping, Velocity, PLACED_SHAPES,
-    SHAPES,
+    shape_values, PlacedRamp, PlacedShape, PlacedVelocity, Reshaping, ShapeParts, Velocity,
+    WrittenVelocity, PLACED_SHAPES, SHAPES,
 };
 use crate::sound::Sound;
 
@@ -407,12 +407,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             )?,
         };
         let surroundings = Surroundings {
-            section: self
-                .scene
-                .scene
-                .stored_value(SceneSetting::SECTION)
-                .filter(|section| !section.is_null())
-                .map(Data::as_written),
+            section: self.scene.scene.section_kind(),
             chords,
             tune: self
                 .realizer
@@ -458,7 +453,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 continue;
             }
             for shape in SHAPES {
-                if shape_values(&|name| step.settings.get(name).cloned(), shape, 0, bar).is_some() {
+                if shape_values(
+                    ShapeParts::from_written(&|name| step.settings.get(name).cloned(), shape),
+                    0,
+                    bar,
+                )
+                .is_some()
+                {
                     named.insert(shape, step.settings.clone());
                 }
             }
@@ -478,9 +479,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 let restart = restart_of(settings);
                 let span = self.realizer.run_span(self.scene, restart, clip_length)?;
                 let offset = self.realizer.run_offset(self.scene, restart)?;
-                if let Some(values) =
-                    shape_values(&|name| settings.get(name).cloned(), shape, accent, bar)
-                {
+                if let Some(values) = shape_values(
+                    ShapeParts::from_written(&|name| settings.get(name).cloned(), shape),
+                    accent,
+                    bar,
+                ) {
                     placed.insert(
                         shape,
                         PlacedShape {
@@ -492,18 +495,17 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 }
             } else if PLACED_SHAPES.contains(shape) {
                 if let Some(values) = shape_values(
-                    &|name| self.clip_slot.stored_value(name).cloned(),
-                    shape,
+                    ShapeParts::from_written(
+                        &|name| self.clip_slot.stored_value(name).cloned(),
+                        shape,
+                    ),
                     0,
                     bar,
                 ) {
                     placed.insert(shape, PlacedShape::from_the_start(values, clip_length));
-                } else if let Some(values) = shape_values(
-                    &|name| self.scene.scene.stored_value(name).cloned(),
-                    shape,
-                    0,
-                    bar,
-                ) {
+                } else if let Some(values) =
+                    shape_values(ShapeParts::of_scene(self.scene.scene, shape), 0, bar)
+                {
                     placed.insert(shape, PlacedShape::from_the_start(values, scene_length));
                 }
             }
@@ -543,8 +545,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             percent(track.stored_value(TrackSetting::VELOCITY)),
         ];
         let velocity = Velocity::of(
-            &|name| self.scene.scene.stored_value(name).cloned(),
-            &|name| self.clip_slot.stored_value(name).cloned(),
+            &WrittenVelocity::of_scene(self.scene.scene),
+            &WrittenVelocity::from_written(&|name| self.clip_slot.stored_value(name).cloned()),
             &outer,
         );
         if velocity.changes_nothing() {
@@ -952,12 +954,18 @@ fn held_through_rests(mut sounds: Vec<Sound>, extra: Rational) -> Vec<Sound> {
 
 /// The draws a list of them names, by their places, in the draws' order.
 pub fn draws_named(names: &Data) -> Vec<usize> {
-    let mut places: Vec<usize> = names
+    let written: Vec<String> = names
         .as_list()
         .unwrap_or(&[])
         .iter()
-        .filter_map(|name| name.as_str().and_then(draw_place))
+        .filter_map(Data::as_text)
         .collect();
+    draw_places(&written)
+}
+
+/// The places of the draws named, each once, in order.
+pub fn draw_places(names: &[String]) -> Vec<usize> {
+    let mut places: Vec<usize> = names.iter().filter_map(|name| draw_place(name)).collect();
     places.sort();
     places.dedup();
     places

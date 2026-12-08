@@ -1,0 +1,43 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The values a setting allows, as the object says them: any text, yes or no, a range of whole numbers, or one of a
+//! list of choices. A range or a list may depend on the object, and on the context it stands in (the set whose scales
+//! a scene's Scale may name), so each is a function the object gives.
+
+use std::ops::RangeInclusive;
+
+use crate::plain::Plain;
+
+/// One choice of a setting: the value stored, and the text a person sees for it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Choice {
+    pub value: Plain,
+    pub shown: String,
+}
+
+/// The values a setting allows, for an object standing in a context.
+pub enum Allowed<O, C> {
+    Text,
+    YesOrNo,
+    Range(fn(&O, &C) -> RangeInclusive<i64>),
+    OneOf(fn(&O, &C) -> Vec<Choice>),
+}
+
+impl<O, C> Allowed<O, C> {
+    /// The whole numbers allowed, where the setting is a range.
+    pub fn range(&self, object: &O, context: &C) -> Option<RangeInclusive<i64>> {
+        match self {
+            Allowed::Range(range) => Some(range(object, context)),
+            _ => None,
+        }
+    }
+
+    /// The choices offered, in their order, where the setting is one of a list.
+    pub fn choices(&self, object: &O, context: &C) -> Vec<Choice> {
+        match self {
+            Allowed::OneOf(choices) => choices(object, context),
+            _ => Vec::new(),
+        }
+    }
+}

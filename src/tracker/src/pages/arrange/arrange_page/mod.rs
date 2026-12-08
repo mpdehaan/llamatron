@@ -20,7 +20,8 @@ mod track_edits;
 mod visualizer;
 
 pub use edits::new_pattern_steps;
-use llamatron_model::objects::song::{ClipSlot, Scene, Song};
+use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::song::{ClipSlot, Song};
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{file_format, fill, page_names, problem_keys};
 use llamatron_strings::{labels, marks, messages, named, names};

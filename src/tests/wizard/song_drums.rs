@@ -11,8 +11,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Scene;
 use llamatron_names::file_format::Row;
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_strings::song_wizard::{

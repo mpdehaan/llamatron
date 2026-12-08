@@ -8,6 +8,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::scene::GrooveChoice;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE;
@@ -251,9 +252,8 @@ fn tempo_text(tempo: Rational) -> String {
 
 pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     let scene = song.scenes().get(index)?;
-    let written = |name: &str| scene.stored_value(name).filter(|value| !value.is_null());
     let mut tempo = tempo_text(tempo_in(scene, song));
-    let mut tempo_source = if written(SceneSetting::TEMPO).is_some() {
+    let mut tempo_source = if scene.tempo_percent().is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
     } else {
         marks::MSG_SCENE_VIEW_FROM_SONG
@@ -265,16 +265,14 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
         );
         tempo_source = marks::MSG_SCENE_VIEW_FROM_SCENE;
     }
-    let own_scale = written(SceneSetting::SCALE)
-        .and_then(Data::as_str)
-        .map(str::to_string);
+    let own_scale = scene.scale_name();
     let scale = own_scale.clone().or_else(|| song.scale_name());
     let scale_source = if own_scale.is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
     } else {
         marks::MSG_SCENE_VIEW_FROM_SONG
     };
-    let (groove, groove_source) = match written(SceneSetting::GROOVE) {
+    let (groove, groove_source) = match scene.groove() {
         None => (
             song.stored_value(SongSetting::GROOVE)
                 .and_then(Data::as_str)
@@ -282,14 +280,11 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
                 .to_string(),
             marks::MSG_SCENE_VIEW_FROM_SONG,
         ),
-        Some(Data::Bool(false)) => (
+        Some(GrooveChoice::Without) => (
             marks::MSG_SCENE_VIEW_NO_GROOVE.to_string(),
             marks::MSG_SCENE_VIEW_FROM_SCENE,
         ),
-        Some(choice) => (
-            choice.as_str().unwrap_or_default().to_string(),
-            marks::MSG_SCENE_VIEW_FROM_SCENE,
-        ),
+        Some(GrooveChoice::Named(name)) => (name, marks::MSG_SCENE_VIEW_FROM_SCENE),
     };
     let mut clip_scales = Vec::new();
     for name in song.track_names() {

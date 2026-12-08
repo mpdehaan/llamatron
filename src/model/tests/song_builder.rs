@@ -11,12 +11,12 @@ use llamatron_model::objects::edits::NewTrack;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, GeneratorSettings, NamedScale};
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{
-    ClipSlotSetting, InstrumentSetting, Row, ScaleKind, SceneSetting, Section, SectionKind,
-    SongSetting,
+    ClipSlotSetting, InstrumentSetting, Row, ScaleKind, Section, SectionKind, SongSetting,
 };
 use llamatron_names::generator_names;
 
@@ -122,14 +122,10 @@ fn the_made_song_holds_its_tracks_in_order_with_their_instruments() {
 fn the_made_song_marks_each_scene_as_its_section_and_plays_its_clips() {
     let set = made_song();
     let song = set.song(SONG).expect("the song");
-    let sections: Vec<Option<&Data>> = song
-        .scenes()
-        .iter()
-        .map(|scene| scene.stored_value(SceneSetting::SECTION))
-        .collect();
-    let verse = Data::text(SectionKind::VERSE);
-    let chorus = Data::text(SectionKind::CHORUS);
-    assert_eq!(sections, vec![Some(&verse), Some(&chorus)]);
+    let sections: Vec<Option<String>> = song.scenes().iter().map(Scene::section_kind).collect();
+    let verse = SectionKind::VERSE.to_string();
+    let chorus = SectionKind::CHORUS.to_string();
+    assert_eq!(sections, vec![Some(verse), Some(chorus)]);
     let first = &song.scenes()[0];
     let clip = first.clip_slot(BASS).expect("the bass clip");
     assert_eq!(clip.pattern_names(), vec![RIFF.to_string()]);

@@ -85,6 +85,7 @@ flowchart TD
     music_theory["music-theory"]
     strings["strings"]
     backend["backend"]
+    description["description"]
     model["model"]
     engine["engine"]
     exporters["exporters"]
@@ -126,6 +127,7 @@ flowchart TD
     chains --> strings
     chains --> tracker
     tracker --> backend
+    tracker --> description
     tracker --> engine
     tracker --> exporters
     tracker --> importers
@@ -134,6 +136,7 @@ flowchart TD
     tracker --> names
     tracker --> strings
     tracker --> wizard
+    wizard --> description
     wizard --> math
     wizard --> model
     wizard --> names
@@ -152,9 +155,12 @@ flowchart TD
     engine --> model
     engine --> names
     engine --> strings
+    model --> description
     model --> math
     model --> names
     model --> strings
+    description --> math
+    description --> strings
     backend --> names
     backend --> strings
     strings --> math
@@ -172,6 +178,7 @@ flowchart TD
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next. | `change_pull`, `hook_measures`, `numeral`, `tune` |
 | strings | `src/strings/` | Every text llamatron shows or raises, in `texts/`, a module for each way a text is used, and `fill`, which fills a text's blanks by name. | `fill`, `generator_texts`, `shown`, `spoken`, `texts` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `daemon`, `drums`, `dsp`, `engine`, `fluid`, `instrument`, `mixers`, `parts`, `protocol`, `registry`, `sender` |
+| description | `src/description/` | How an object describes what can be edited of it, for any front end to draw: its tabs, each a list of bands stacked top to bottom, each band a list of columns side by side, each column an optional heading and groups of rows with a gap between groups. | `allowed`, `band`, `column`, `control`, `plain`, `refusal`, `row`, `shown`, `tab`, `value` |
 | model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `file`, `fundamentals`, `objects`, `schema`, `values` |
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |

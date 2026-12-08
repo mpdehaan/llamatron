@@ -10,6 +10,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::validation::{time_length, TimeLength};
 use llamatron_names::file_format::Shape;
@@ -79,32 +80,66 @@ fn percent(value: Option<&Data>) -> Option<Rational> {
     }
 }
 
-/// A shape's values from an object's settings, the over a length in whole notes of a bar, or None where both its start and
-/// end are blank.
-pub fn shape_values(
-    written: &dyn Fn(&str) -> Option<Data>,
-    shape: &str,
-    accent: i64,
-    bar: Rational,
-) -> Option<ShapeValues> {
-    let part = |name: &str| written(&format!("{shape}_{name}")).filter(|value| !value.is_null());
-    let start = part(file_format::RampPart::START);
-    let end = part(file_format::RampPart::END);
-    if start.is_none() && end.is_none() {
+/// One shape as an object holds it: its start and end as percentages, how long it takes, and what it does after.
+#[derive(Clone, Debug, Default)]
+pub struct ShapeParts {
+    pub start: Option<Rational>,
+    pub end: Option<Rational>,
+    pub over: Option<TimeLength>,
+    pub then: Option<String>,
+}
+
+impl ShapeParts {
+    /// A shape of an object that the engine still reads by its settings' names: a clip's or a generator's.
+    pub fn from_written(written: &dyn Fn(&str) -> Option<Data>, shape: &str) -> ShapeParts {
+        let part =
+            |name: &str| written(&format!("{shape}_{name}")).filter(|value| !value.is_null());
+        ShapeParts {
+            start: percent(part(file_format::RampPart::START).as_ref()),
+            end: percent(part(file_format::RampPart::END).as_ref()),
+            over: part(file_format::RampPart::OVER).and_then(|over| time_length(&over).ok()),
+            then: part(file_format::ShapePart::THEN)
+                .map(|then| then.as_written())
+                .filter(|then| !then.is_empty()),
+        }
+    }
+
+    /// A scene's shape of a kind, through the scene's own getters; blank for a kind a scene does not shape.
+    pub fn of_scene(scene: &Scene, shape: &str) -> ShapeParts {
+        match shape {
+            Shape::DENSITY => ShapeParts {
+                start: scene.density_start(),
+                end: scene.density_end(),
+                over: scene.density_over(),
+                then: scene.density_then(),
+            },
+            Shape::ARTICULATE => ShapeParts {
+                start: scene.articulate_start(),
+                end: scene.articulate_end(),
+                over: scene.articulate_over(),
+                then: scene.articulate_then(),
+            },
+            _ => ShapeParts::default(),
+        }
+    }
+}
+
+/// A shape's values from its parts, the over a length in whole notes of a bar, or None where both its start and end are
+/// blank.
+pub fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Option<ShapeValues> {
+    if parts.start.is_none() && parts.end.is_none() {
         return None;
     }
-    let over =
-        part(file_format::RampPart::OVER).and_then(|over| match time_length(&over).ok()? {
-            TimeLength::Bars(count) => Some(bar * Rational::whole(count as i128)),
-            TimeLength::Length(length) => Some(length),
-        });
+    let over = parts.over.map(|over| match over {
+        TimeLength::Bars(count) => bar * Rational::whole(count as i128),
+        TimeLength::Length(length) => length,
+    });
     Some(ShapeValues {
-        start: percent(start.as_ref()).unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
-        end: percent(end.as_ref()).unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
+        start: parts.start.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
+        end: parts.end.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         over,
-        then: part(file_format::ShapePart::THEN)
-            .map(|then| then.as_written())
-            .filter(|then| !then.is_empty())
+        then: parts
+            .then
             .unwrap_or(file_format::PartSetting::HOLD.to_string()),
         accent,
     })
@@ -163,6 +198,98 @@ pub struct VelocityRamp {
     pub of_clip: bool,
 }
 
+/// A level scaled by a percentage, or kept where there is none.
+fn scaled(level: Rational, percent: Option<Rational>) -> Rational {
+    match percent {
+        None => level,
+        Some(percent) => level * percent / Rational::whole(UNCHANGED_PERCENT),
+    }
+}
+
+/// One loudness ramp as a clip or a scene holds it: its ends as percentages and its bars, each blank where unset, and
+/// whether its bars are the clip's own.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WrittenRampParts {
+    pub start: Option<Rational>,
+    pub end: Option<Rational>,
+    pub over: Option<Rational>,
+    pub of_clip: bool,
+}
+
+impl WrittenRampParts {
+    /// The clip's parts where it gives them, else the scene's, part by part; the bars the clip's own where it gives them.
+    fn over(&self, scene: &WrittenRampParts) -> WrittenRampParts {
+        WrittenRampParts {
+            start: self.start.or(scene.start),
+            end: self.end.or(scene.end),
+            over: self.over.or(scene.over),
+            of_clip: self.over.is_some(),
+        }
+    }
+
+    /// The ramp at a level, or None where it has no bars or neither end.
+    fn placed_at(&self, level: Rational) -> Option<VelocityRamp> {
+        let over = self.over?;
+        if self.start.is_none() && self.end.is_none() {
+            return None;
+        }
+        Some(VelocityRamp {
+            start: scaled(level, self.start),
+            end: scaled(level, self.end),
+            over,
+            of_clip: self.of_clip,
+        })
+    }
+}
+
+/// A clip's or a scene's loudness as it holds it: its level and its ramps in and out.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WrittenVelocity {
+    pub level: Option<Rational>,
+    pub ramp_in: WrittenRampParts,
+    pub ramp_out: WrittenRampParts,
+}
+
+impl WrittenVelocity {
+    /// A scene's loudness, through its own getters.
+    pub fn of_scene(scene: &Scene) -> WrittenVelocity {
+        let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
+        WrittenVelocity {
+            level: percent(scene.velocity_percent()),
+            ramp_in: WrittenRampParts {
+                start: percent(scene.velocity_in_start()),
+                end: percent(scene.velocity_in_end()),
+                over: percent(scene.velocity_in_over()),
+                of_clip: false,
+            },
+            ramp_out: WrittenRampParts {
+                start: percent(scene.velocity_out_start()),
+                end: percent(scene.velocity_out_end()),
+                over: percent(scene.velocity_out_over()),
+                of_clip: false,
+            },
+        }
+    }
+
+    /// A clip's loudness, which the engine still reads by its settings' names.
+    pub fn from_written(written: &dyn Fn(&str) -> Option<Data>) -> WrittenVelocity {
+        let part = |way: &str, part: &str| {
+            percent(written(&name_templates::velocity_ramp_setting(way, part)).as_ref())
+        };
+        let ramp = |way: &str| WrittenRampParts {
+            start: part(way, file_format::RampPart::START),
+            end: part(way, file_format::RampPart::END),
+            over: part(way, file_format::RampPart::OVER),
+            of_clip: false,
+        };
+        WrittenVelocity {
+            level: percent(written(file_format::TrackSetting::VELOCITY).as_ref()),
+            ramp_in: ramp(file_format::RampWay::IN),
+            ramp_out: ramp(file_format::RampWay::OUT),
+        }
+    }
+}
+
 /// How loud a clip plays: its level, and its ramps in and out.
 pub struct Velocity {
     pub level: Rational,
@@ -174,47 +301,18 @@ impl Velocity {
     /// How loud a clip plays from its scene's settings, its own, and the outer levels of its instrument and track: the levels
     /// stacking, each a percentage of the others, and a clip's ramp fields winning over its scene's, field by field.
     pub fn of(
-        scene: &dyn Fn(&str) -> Option<Data>,
-        clip: &dyn Fn(&str) -> Option<Data>,
+        scene: &WrittenVelocity,
+        clip: &WrittenVelocity,
         outer: &[Option<Rational>],
     ) -> Velocity {
         let mut level = Rational::whole(UNCHANGED_PERCENT);
-        let scaled = |level: Rational, percent: Option<Rational>| match percent {
-            None => level,
-            Some(percent) => level * percent / Rational::whole(UNCHANGED_PERCENT),
-        };
-        for share in outer.iter().copied().chain([
-            percent(scene(file_format::TrackSetting::VELOCITY).as_ref()),
-            percent(clip(file_format::TrackSetting::VELOCITY).as_ref()),
-        ]) {
+        for share in outer.iter().copied().chain([scene.level, clip.level]) {
             level = scaled(level, share);
         }
-        let ramp = |way: &str| {
-            let taken = |part: &str| {
-                let name = name_templates::velocity_ramp_setting(way, part);
-                clip(&name)
-                    .filter(|value| !value.is_null())
-                    .or_else(|| scene(&name).filter(|value| !value.is_null()))
-            };
-            let start = percent(taken(file_format::RampPart::START).as_ref());
-            let end = percent(taken(file_format::RampPart::END).as_ref());
-            let over = percent(taken(file_format::RampPart::OVER).as_ref())?;
-            if start.is_none() && end.is_none() {
-                return None;
-            }
-            let of_clip = clip(&name_templates::velocity_ramp_over(way))
-                .is_some_and(|value| !value.is_null());
-            Some(VelocityRamp {
-                start: scaled(level, start),
-                end: scaled(level, end),
-                over,
-                of_clip,
-            })
-        };
         Velocity {
             level,
-            ramp_in: ramp(file_format::RampWay::IN),
-            ramp_out: ramp(file_format::RampWay::OUT),
+            ramp_in: clip.ramp_in.over(&scene.ramp_in).placed_at(level),
+            ramp_out: clip.ramp_out.over(&scene.ramp_out).placed_at(level),
         }
     }
 

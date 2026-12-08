@@ -51,8 +51,8 @@ pub struct ResetOption {
     pub description: &'static str,
 }
 
-pub struct SettingSpec<T> {
-    pub setting: &'static str,
+pub struct SettingSpec<T: SettingsTarget> {
+    pub setting: T::Key,
     pub label: &'static str,
     pub title: Option<&'static str>,
     pub choice_labels: ChoiceLabels,
@@ -75,16 +75,16 @@ pub struct SettingSpec<T> {
     pub build_with: Option<fn(&App, &T) -> Field>,
 }
 
-impl<T> Clone for SettingSpec<T> {
+impl<T: SettingsTarget> Clone for SettingSpec<T> {
     fn clone(&self) -> SettingSpec<T> {
         *self
     }
 }
 
-impl<T> Copy for SettingSpec<T> {}
+impl<T: SettingsTarget> Copy for SettingSpec<T> {}
 
 impl<T: SettingsTarget> SettingSpec<T> {
-    pub const fn new(setting: &'static str, label: &'static str) -> SettingSpec<T> {
+    pub const fn new(setting: T::Key, label: &'static str) -> SettingSpec<T> {
         SettingSpec {
             setting,
             label,

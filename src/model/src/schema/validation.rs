@@ -9,6 +9,7 @@
 //! ones (a built-in sound's own settings, keyswitches, statements, a musician's settings by section) check the value's
 //! shape alone for now, as far as the comparisons need.
 
+use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_names::{
@@ -30,6 +31,13 @@ pub struct InvalidValue {
     pub nearest: NearestValue,
     /// Where inside the thing being read the value was, such as a pattern's row, said after the thing's own place.
     pub within: Option<String>,
+}
+
+/// A value refused by the schema's check, as the refusal an object's setter gives, its text kept.
+impl From<InvalidValue> for Refusal {
+    fn from(invalid: InvalidValue) -> Refusal {
+        Refusal::new(invalid.message)
+    }
 }
 
 impl InvalidValue {

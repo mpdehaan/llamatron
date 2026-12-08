@@ -1,0 +1,19 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! One setting of an object as a page shows it: the data first (its label, its value through the object's getter and
+//! setter, the values it allows), then the control as a hint, then when it shows.
+
+use crate::allowed::Allowed;
+use crate::control::Control;
+use crate::shown::Shown;
+use crate::value::Value;
+
+/// One setting of an object, for an object of type O standing in a context of type C.
+pub struct Row<O, C> {
+    pub label: &'static str,
+    pub value: Value<O>,
+    pub allowed: Allowed<O, C>,
+    pub control: Control,
+    pub shown: Shown<O>,
+}

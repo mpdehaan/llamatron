@@ -22,9 +22,6 @@ pub const MIDI_CLIP_FILE_START: &str = "{name}_clip_s_";
 /// A Live set's track with no name, by its number, and the path of a clip's loop setting.
 pub const LIVE_UNNAMED_TRACK: &str = "{number}-MIDI";
 pub const LIVE_LOOP_SETTING: &str = "Loop/{setting}";
-/// A shape's start and end settings, by the shape.
-pub const SHAPE_START_SETTING: &str = "{shape}_start";
-pub const SHAPE_END_SETTING: &str = "{shape}_end";
 pub const TAP_SETTING: &str = "tap{number}_{name}";
 /// A key pressed with Ctrl, by the letter.
 pub const CONTROL_KEY: &str = "ctrl+{key}";
@@ -42,28 +39,16 @@ pub const WAV_SCRATCH_FOLDER: &str = "llamatron-wav-{process}-{stamp}";
 
 /// The pieces of the names the render makes often, joined without a template so that making one costs no parsing.
 const PART_JOINER: &str = "_";
-const TEMPO_RAMP_START: &str = "tempo_";
 const VELOCITY_RAMP_START: &str = "velocity_";
-const VELOCITY_RAMP_OVER_END: &str = "_over";
 const TIMING_STEPS_END: &str = "_steps";
 const TIMING_STEP_END: &str = "_step";
 const TIMING_AMOUNT_END: &str = "_amount";
 const DRIFT_SEED_MIDDLE: &str = "/drift/";
 const STEP_ORDER_SEED_START: &str = "steps/";
 
-/// A scene's tempo ramp's setting, by the way it runs and the part, such as tempo_in_start.
-pub fn tempo_ramp_setting(way: &str, part: &str) -> String {
-    [TEMPO_RAMP_START, way, PART_JOINER, part].concat()
-}
-
 /// A clip's velocity ramp's setting, by the way it runs and the part, such as velocity_in_start.
 pub fn velocity_ramp_setting(way: &str, part: &str) -> String {
     [VELOCITY_RAMP_START, way, PART_JOINER, part].concat()
-}
-
-/// A clip's velocity ramp's length, by the way it runs, such as velocity_in_over.
-pub fn velocity_ramp_over(way: &str) -> String {
-    [VELOCITY_RAMP_START, way, VELOCITY_RAMP_OVER_END].concat()
 }
 
 /// A timing generator's steps, one step and amount, by its part, such as swing_steps.

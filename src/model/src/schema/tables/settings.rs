@@ -558,6 +558,11 @@ pub static PATTERN: &[Setting] = &[
     ),
 ];
 
+/// The description of a plain text setting, for a key whose own description is not found.
+pub static TEXT_DESCRIBED: Described = Described::Text {
+    error: errors::ERR_NOT_TEXT,
+};
+
 pub static SCENE: &[Setting] = &[
     Setting::checked(file_format::SceneSetting::NAME, Check::SceneName),
     Setting::choice(

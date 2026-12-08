@@ -12,12 +12,12 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::pattern_rows::ROW_DESCRIPTIONS;
-use llamatron_names::file_format::{SceneSetting, Section, DRAW_NAMES};
+use llamatron_names::file_format::{Section, DRAW_NAMES};
 use llamatron_names::{file_format, fill, problem_keys};
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
-use crate::clip_player::{draws_named, ClipSlotPlayer};
+use crate::clip_player::{draw_places, ClipSlotPlayer};
 use crate::error::{refused, Rendered};
 use crate::realizer::{ClipAt, SongRealizer, WrittenScene};
 use crate::registers::{Change, Draw, DrawPlay, Registers, Timeline, Values};
@@ -101,11 +101,7 @@ fn reset_on_first_play(draws: &mut DrawPlay, written: &WrittenScene<'_>) {
     if !written.first_play {
         return;
     }
-    let named = written
-        .scene
-        .stored_value(SceneSetting::RESET_DRAWS)
-        .map(draws_named)
-        .unwrap_or_default();
+    let named = draw_places(&written.scene.draws_reset());
     for name in named {
         draws.reset(name);
     }

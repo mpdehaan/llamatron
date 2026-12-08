@@ -4,9 +4,7 @@
 //! A whole song added to a set through the model's own edits and objects, as the tracker's pages add each part of one:
 //! the song, its scales, tracks, scenes, patterns, generators and clips, in turn, checked as the set reads each step.
 
-use llamatron_names::file_format::{
-    ClipSlotSetting, SceneSetting, Section, TrackSetting, GENERATOR_ENABLED,
-};
+use llamatron_names::file_format::{ClipSlotSetting, Section, TrackSetting, GENERATOR_ENABLED};
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
@@ -16,6 +14,7 @@ use crate::objects::instrument::Instrument;
 use crate::objects::named::{Chain, GeneratorSettings, Groove, NamedScale};
 use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::Pattern;
+use crate::objects::scene::Scene;
 use crate::objects::setlist::{Item, Setlist};
 
 /// A clip to put in a scene: the pattern it plays, how many times, and the chains it plays through, in order.
@@ -172,7 +171,11 @@ impl SongBuilder {
         let data = edits::added_scene(&self.set.to_data(), &self.song, index, name);
         self.set = read(&data)?;
         if let Some(song) = self.set.song_mut(&self.song) {
-            song.set_scene_written(index, SceneSetting::SECTION, section.map(Data::text));
+            if let Some(scene) = song.scene_mut(index) {
+                scene
+                    .set_section(section.map(str::to_string))
+                    .map_err(|refusal| refusal.message().to_string())?;
+            }
         }
         Ok(index)
     }
@@ -194,11 +197,9 @@ impl SongBuilder {
         Ok(())
     }
 
-    /// Set one of a scene's own settings.
-    pub fn set_scene_value(&mut self, index: usize, name: &str, value: Option<Data>) {
-        if let Some(song) = self.set.song_mut(&self.song) {
-            song.set_scene_written(index, name, value);
-        }
+    /// The scene at a place in the song being added, to change through its own setters.
+    pub fn scene_mut(&mut self, index: usize) -> Option<&mut Scene> {
+        self.set.song_mut(&self.song)?.scene_mut(index)
     }
 
     /// Set one of the song's own settings.

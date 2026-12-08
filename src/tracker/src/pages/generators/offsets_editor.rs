@@ -51,7 +51,7 @@ impl OffsetsEditor {
         let written = self
             .generator_ref
             .stored_value(&app.document, generator_names::OFFSETS);
-        let offsets = written.and_then(Data::as_list).unwrap_or(&[]);
+        let offsets = written.as_ref().and_then(Data::as_list).unwrap_or(&[]);
         offsets.iter().map(Data::as_i64).collect()
     }
 }

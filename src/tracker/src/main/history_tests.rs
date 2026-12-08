@@ -24,7 +24,12 @@ fn write_half_a_morph(tracker: &mut Tracker) {
     document.change_set(|setlist| {
         let song = setlist.song_mut(&song).expect("the scenario's song");
         let other = Some(Data::text(scenario::OTHER));
-        song.set_clip_written(SCENE, scenario::LEAD, ClipSlotSetting::MORPH_TO, other);
+        if let Some(clip) = song
+            .scene_mut(SCENE)
+            .and_then(|scene| scene.clip_slot_mut(scenario::LEAD))
+        {
+            clip.set_written(ClipSlotSetting::MORPH_TO, other);
+        }
     });
     document.record_edit();
 }

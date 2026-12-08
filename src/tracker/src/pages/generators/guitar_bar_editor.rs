@@ -103,8 +103,7 @@ impl GuitarBarEditor {
     fn bar(&self, app: &App) -> GuitarBar {
         GuitarBar::of(&|name| {
             self.generator_ref
-                .stored_value(&app.document, name)
-                .cloned()
+                .stored_named(&app.document, name)
                 .filter(|value| !value.is_null())
         })
     }

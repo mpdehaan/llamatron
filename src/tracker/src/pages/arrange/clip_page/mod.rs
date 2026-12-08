@@ -101,7 +101,7 @@ impl SettingsPage for ClipPage {
             settings,
             TabLayout::Custom(velocity.build()),
             TabLayout::Custom(arrange_tabs::shapes_tab(app, &clip.to_data(), &target)),
-            TabLayout::Custom(arrange_tabs::reset_draws_tab(song, &holder)),
+            TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
         ];
         for kind in built_in_kinds(kind) {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
@@ -254,7 +254,7 @@ impl ClipPage {
             .stored_value(document, ClipSlotSetting::BUILT_IN);
         let track = self.target().track_ref();
         let tracks = track.stored_value(document, TrackSetting::BUILT_IN);
-        if has_built_in_on(own, kind) && has_built_in_on(tracks, kind) {
+        if has_built_in_on(own.as_ref(), kind) && has_built_in_on(tracks.as_ref(), kind) {
             let word = tab_label_of(kind).to_lowercase();
             tab.remarks = vec![named(
                 messages::MSG_BUILT_IN_OVERRIDES_TRACKS,

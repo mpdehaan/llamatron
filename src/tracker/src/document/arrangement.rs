@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::copy_name;
-use llamatron_names::file_format;
+use llamatron_model::objects::scene::Scene;
 use llamatron_names::file_format::{InstrumentKind, InstrumentSetting};
 use llamatron_strings::names;
 
@@ -34,21 +34,14 @@ impl Document {
             .song()
             .scenes()
             .iter()
-            .filter_map(|scene| {
-                scene
-                    .stored_value(file_format::FileLayout::NAME)
-                    .and_then(Data::as_str)
-                    .map(str::to_string)
-            })
+            .filter_map(Scene::name)
             .collect();
         let name = self
             .song()
             .scenes()
             .get(index)
-            .and_then(|scene| scene.stored_value(file_format::FileLayout::NAME))
-            .and_then(Data::as_str)
-            .unwrap_or(names::MSG_SCENE_WITHOUT_A_NAME)
-            .to_string();
+            .and_then(Scene::name)
+            .unwrap_or(names::MSG_SCENE_WITHOUT_A_NAME.to_string());
         let new = copy_name(&name, &taken);
         self.edit_data(|data| edits::copied_scene(data, &song, index, &new))
     }

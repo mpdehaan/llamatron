@@ -6,12 +6,13 @@
 use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::{Scene, Song};
+use llamatron_model::objects::scene::{GrooveChoice, Scene, SceneField};
+use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_model::schema::validation::number;
-use llamatron_names::file_format::{SceneSetting, Section, SongSetting};
+use llamatron_names::file_format::{Section, SongSetting};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{labels, legends, marks, messages, named, names, shown};
@@ -29,20 +30,20 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
         title: Some(messages::MSG_RENAME_SCENE_PROMPT),
         taken_names: Some(other_scene_names),
         prompt_initial: Some(scene_name),
-        ..SettingSpec::new(SceneSetting::NAME, labels::MSG_NAME_LABEL)
+        ..SettingSpec::new(SceneField::Name, labels::MSG_NAME_LABEL)
     },
     SettingSpec {
         none_label: Some(marks::MSG_NONE_SHOWN),
-        ..SettingSpec::new(SceneSetting::SECTION, labels::MSG_SCENE_SECTION_LABEL)
+        ..SettingSpec::new(SceneField::Section, labels::MSG_SCENE_SECTION_LABEL)
     },
     SettingSpec {
         omitted_default: Some(Plain::Whole(DEFAULT_REPEAT)),
-        ..SettingSpec::new(SceneSetting::REPEAT, labels::MSG_REPEAT_LABEL)
+        ..SettingSpec::new(SceneField::Repeat, labels::MSG_REPEAT_LABEL)
     },
     SettingSpec {
         omitted_default: Some(Plain::Flag(true)),
         ..SettingSpec::new(
-            SceneSetting::LAUNCH_TOGETHER,
+            SceneField::LaunchTogether,
             labels::MSG_LAUNCH_TOGETHER_LABEL,
         )
     },
@@ -58,15 +59,15 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
             description: "",
         }),
         choices: Some(scales),
-        ..SettingSpec::new(SceneSetting::SCALE, labels::MSG_SCALE_LABEL)
+        ..SettingSpec::new(SceneField::Scale, labels::MSG_SCALE_LABEL)
     },
     SettingSpec {
         build_with: Some(groove_field),
-        ..SettingSpec::new(SceneSetting::GROOVE, labels::MSG_GROOVE_LABEL)
+        ..SettingSpec::new(SceneField::Groove, labels::MSG_GROOVE_LABEL)
     },
     SettingSpec {
         build_with: Some(tempo_field),
-        ..SettingSpec::new(SceneSetting::TEMPO, labels::MSG_TEMPO_LABEL)
+        ..SettingSpec::new(SceneField::Tempo, labels::MSG_TEMPO_LABEL)
     },
 ];
 
@@ -99,8 +100,8 @@ fn scales(app: &App, _scene: &SceneRef) -> Vec<String> {
 }
 
 fn groove_text(song: &Song, scene: &Scene) -> String {
-    match scene.stored_value(SceneSetting::GROOVE) {
-        None | Some(Data::Null) => {
+    match scene.groove() {
+        None => {
             let value = song.stored_value(SongSetting::GROOVE);
             let song_groove = value.and_then(Data::as_str);
             let from_song = FromAbove {
@@ -109,24 +110,24 @@ fn groove_text(song: &Song, scene: &Scene) -> String {
             };
             from_song.shown()
         }
-        Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
-        Some(value) => value.as_str().unwrap_or("").to_string(),
+        Some(GrooveChoice::Without) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
+        Some(GrooveChoice::Named(name)) => name,
     }
 }
 
 fn scene_groove_question(app: &App, scene: &SceneRef) -> Question {
-    let current = scene.stored_value(&app.document, SceneSetting::GROOVE);
+    let current = scene.stored_value(&app.document, SceneField::Groove);
     groove_question(
         app,
         messages::MSG_SCENE_GROOVE_TITLE,
         labels::MSG_SONG_OPTION,
-        current,
+        current.as_ref(),
     )
 }
 
 fn change_groove(app: &mut App, scene: &SceneRef, change: &Edit) {
     if let Edit::Choice(chosen) = change {
-        scene.write(app, SceneSetting::GROOVE, groove_answer(chosen));
+        scene.write(app, SceneField::Groove, groove_answer(chosen));
     }
 }
 
@@ -139,7 +140,7 @@ fn groove_field(app: &App, scene: &SceneRef) -> Field {
         .with_clear(legends::MSG_FROM_SONG_WHAT)
         .with_stepped_question(move |app| scene_groove_question(app, &scene))
         .on_change(move |app, change| change_groove(app, &scene, change))
-        .on_clear(move |app| scene.write(app, SceneSetting::GROOVE, None))
+        .on_clear(move |app| scene.write(app, SceneField::Groove, None))
 }
 
 pub(crate) fn tempo_text(tempo: Rational) -> String {
@@ -170,7 +171,7 @@ fn song_tempo(app: &App) -> Rational {
 
 pub(crate) fn played_tempo(app: &App, scene: &Scene) -> Rational {
     let song = song_tempo(app);
-    let percent = rational(scene.stored_value(SceneSetting::TEMPO));
+    let percent = scene.tempo_percent();
     percent.map_or(song, |percent| percent_of(song, percent))
 }
 
@@ -196,13 +197,13 @@ fn scene_tempo_text(app: &App, percent: Option<Rational>) -> String {
 
 fn change_tempo(app: &mut App, scene: &SceneRef, change: &Edit) {
     if let Edit::Number(percent) = change {
-        scene.write(app, SceneSetting::TEMPO, Some(Data::whole(*percent)));
+        scene.write(app, SceneField::Tempo, Some(Data::whole(*percent)));
     }
 }
 
 fn tempo_field(app: &App, scene: &SceneRef) -> Field {
-    let value = scene.stored_value(&app.document, SceneSetting::TEMPO);
-    let percent = rational(value);
+    let value = scene.stored_value(&app.document, SceneField::Tempo);
+    let percent = rational(value.as_ref());
     let scene = *scene;
     let made = NumberField {
         label: labels::MSG_TEMPO_LABEL,
@@ -216,5 +217,5 @@ fn tempo_field(app: &App, scene: &SceneRef) -> Field {
     Field::number(made)
         .with_clear(legends::MSG_FROM_SONG_WHAT)
         .on_change(move |app, change| change_tempo(app, &scene, change))
-        .on_clear(move |app| scene.write(app, SceneSetting::TEMPO, None))
+        .on_clear(move |app| scene.write(app, SceneField::Tempo, None))
 }

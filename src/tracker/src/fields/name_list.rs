@@ -19,21 +19,26 @@ use crate::keys::stepping::Step;
 use crate::page_core::app::App;
 use crate::page_core::move_mode::{say_carried, MoveMode};
 
-pub struct NameList<T> {
-    pub setting: &'static str,
+pub struct NameList<T: SettingsTarget> {
+    pub setting: T::Key,
     pub label: &'static str,
     pub add: fn(&mut App, &T),
     pub open: fn(&mut App, &T, usize),
     pub remove: fn(&mut App, &T, usize),
 }
 
-pub fn listed_names<T: SettingsTarget>(app: &App, target: &T, setting: &str) -> Vec<String> {
+pub fn listed_names<T: SettingsTarget>(app: &App, target: &T, setting: T::Key) -> Vec<String> {
     let value = target.stored_value(&app.document, setting);
-    let names = value.and_then(Data::as_list).unwrap_or(&[]);
+    let names = value.as_ref().and_then(Data::as_list).unwrap_or(&[]);
     names.iter().map(Data::as_written).collect()
 }
 
-pub fn write_names<T: SettingsTarget>(app: &mut App, target: &T, setting: &str, names: &[String]) {
+pub fn write_names<T: SettingsTarget>(
+    app: &mut App,
+    target: &T,
+    setting: T::Key,
+    names: &[String],
+) {
     let list = Data::List(names.iter().map(|name| Data::text(name)).collect());
     target.write(app, setting, Some(list));
 }

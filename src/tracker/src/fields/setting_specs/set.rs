@@ -111,7 +111,7 @@ fn clear_visualizer(app: &mut App) {
 
 fn visualizer_field(app: &App, set: &TheSet) -> Field {
     let written = set.stored_value(&app.document, SetlistSetting::VISUALIZER);
-    let current = written.and_then(Data::as_str);
+    let current = written.as_ref().and_then(Data::as_str);
     let first = marks::MSG_NONE_SHOWN;
     let mut choices = vec![first.to_string()];
     let mut names = vec![first.to_string()];

@@ -1,25 +1,26 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order, each scene's clips by track.
+//! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order
+//! (each scene in `scene.rs`), each scene's clips by track.
 
 use llamatron_names::file_format::{
-    ClipSlotSetting, DrawSetting, FileLayout, InstrumentKind, SceneSetting, Section, SongSetting,
-    TrackSetting, DRAW_NAMES, GENERATOR_ENABLED, VISUALIZER_NAMES,
+    ClipSlotSetting, DrawSetting, FileLayout, InstrumentKind, Section, SongSetting, TrackSetting,
+    DRAW_NAMES, GENERATOR_ENABLED, VISUALIZER_NAMES,
 };
 use llamatron_names::pairs::lookup;
 use llamatron_names::{file_format, fill, problem_keys, spec, test_names};
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
-use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
+use crate::objects::scene::Scene;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
-use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
+use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SONG, TRACK};
 use crate::schema::tables::{defaults, limits};
 use crate::schema::validation::{time_signature, Context, InvalidValue};
 use crate::values::time_signature::TimeSignature;
@@ -375,77 +376,6 @@ impl ClipSlot {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Scene {
-    settings: Holder,
-    clip_slots: Option<Vec<(String, ClipSlot)>>,
-}
-
-impl Scene {
-    pub fn from_data(data: &Data, names: &dyn Context) -> Result<Scene, InvalidValue> {
-        if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(
-                errors::ERR_SCENE_EXPECTED_SETTINGS.to_string(),
-            ));
-        }
-        let data = passed_over(data, &|name| {
-            in_table(SCENE, name) || name == OBJECT_SCENE_TRACKS
-        });
-        let settings = Holder::read(SCENE, &data, Some(names), &[])?;
-        let mut clip_slots = None;
-        if let Some(tracks) = data.get(OBJECT_SCENE_TRACKS) {
-            let mut read = Vec::new();
-            for (track, clip_slot) in tracks.as_map().unwrap_or(&[]) {
-                let track = track.as_written();
-                if !names.has_track(&track) {
-                    return Err(InvalidValue::new(named(
-                        errors::ERR_NO_SUCH_TRACK,
-                        &[(fill::TRACK, track.as_str().into())],
-                    )));
-                }
-                read.push((
-                    track.clone(),
-                    ClipSlot::from_data(clip_slot, names, &track)?,
-                ));
-            }
-            clip_slots = Some(read);
-        }
-        Ok(Scene {
-            settings,
-            clip_slots,
-        })
-    }
-
-    pub fn stored_value(&self, name: &str) -> Option<&Data> {
-        self.settings.get(name)
-    }
-
-    /// Write one of its settings as a file holds it, or take it out with None.
-    pub fn set_written(&mut self, name: &str, value: Option<Data>) {
-        self.settings.put(name, value);
-    }
-
-    pub fn clip_slots(&self) -> &[(String, ClipSlot)] {
-        self.clip_slots.as_deref().unwrap_or(&[])
-    }
-
-    pub fn to_data(&self) -> Data {
-        let mut pairs = self.settings.written();
-        if let Some(clip_slots) = &self.clip_slots {
-            pairs.push((
-                Data::text(OBJECT_SCENE_TRACKS),
-                Data::Map(
-                    clip_slots
-                        .iter()
-                        .map(|(track, clip)| (Data::text(track), clip.to_data()))
-                        .collect(),
-                ),
-            ));
-        }
-        Data::Map(pairs)
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
 pub struct Song {
     settings: Holder,
     draws: Option<Vec<(String, Draw)>>,
@@ -580,9 +510,7 @@ impl Song {
     /// Take a clip out of its cell, by its scene's place and its track, and hand it back.
     pub fn take_clip(&mut self, index: usize, track: &str) -> Option<ClipSlot> {
         let scene = self.scenes.as_mut()?.get_mut(index)?;
-        let clips = scene.clip_slots.as_mut()?;
-        let place = clips.iter().position(|(found, _)| found == track)?;
-        Some(clips.remove(place).1)
+        scene.take_clip(track)
     }
 
     /// Put a clip in a cell, by its scene's place and its track, the scene's clips kept in the order of the song's tracks.
@@ -600,19 +528,7 @@ impl Song {
         else {
             return;
         };
-        let clips = scene.clip_slots.get_or_insert_with(Vec::new);
-        clips.retain(|(found, _)| found != track);
-        let rank = |name: &str| {
-            order
-                .iter()
-                .position(|each| each == name)
-                .unwrap_or(usize::MAX)
-        };
-        let place = clips
-            .iter()
-            .position(|(found, _)| rank(found) > rank(track))
-            .unwrap_or(clips.len());
-        clips.insert(place, (track.to_string(), clip));
+        scene.put_clip(track, clip, &order);
     }
 
     /// Write one of a track's settings, by the track's name.
@@ -627,26 +543,9 @@ impl Song {
         }
     }
 
-    /// Write one of a scene's settings, by the scene's place.
-    pub fn set_scene_written(&mut self, index: usize, name: &str, value: Option<Data>) {
-        if let Some(scene) = self.scenes.iter_mut().flatten().nth(index) {
-            scene.set_written(name, value);
-        }
-    }
-
-    /// Write one of a clip's settings, by its scene's place and its track.
-    pub fn set_clip_written(&mut self, index: usize, track: &str, name: &str, value: Option<Data>) {
-        let Some(scene) = self.scenes.iter_mut().flatten().nth(index) else {
-            return;
-        };
-        if let Some((_, clip)) = scene
-            .clip_slots
-            .iter_mut()
-            .flatten()
-            .find(|(found, _)| found == track)
-        {
-            clip.set_written(name, value);
-        }
+    /// The scene at a place, to change through its own setters.
+    pub fn scene_mut(&mut self, index: usize) -> Option<&mut Scene> {
+        self.scenes.iter_mut().flatten().nth(index)
     }
 
     /// A song read from its part of a set file, an empty one where the file gives nothing, refusing what is no song.
@@ -885,47 +784,6 @@ impl Song {
             .iter()
             .map(|(name, _)| name.as_str())
             .collect()
-    }
-}
-
-impl Scene {
-    pub fn repeat(&self) -> i64 {
-        self.settings
-            .whole_or(SceneSetting::REPEAT, defaults::DEFAULT_REPEAT)
-    }
-
-    pub fn scale_name(&self) -> Option<String> {
-        self.stored_value(SceneSetting::SCALE)
-            .and_then(Data::as_text)
-    }
-
-    pub fn name(&self) -> Option<String> {
-        self.stored_value(SceneSetting::NAME)
-            .and_then(Data::as_text)
-    }
-
-    /// The kind of section the scene is marked as (verse, chorus), or None when it is not marked.
-    pub fn section_kind(&self) -> Option<String> {
-        self.stored_value(SceneSetting::SECTION)
-            .and_then(Data::as_text)
-    }
-
-    pub fn clip_slot(&self, track: &str) -> Option<&ClipSlot> {
-        self.clip_slots()
-            .iter()
-            .find(|(found, _)| found == track)
-            .map(|(_, clip)| clip)
-    }
-
-    pub fn track_names(&self) -> Vec<&str> {
-        self.clip_slots()
-            .iter()
-            .map(|(name, _)| name.as_str())
-            .collect()
-    }
-
-    pub fn every_clip_loops(&self) -> bool {
-        !self.clip_slots().is_empty() && self.clip_slots().iter().all(|(_, clip)| clip.loops())
     }
 }
 

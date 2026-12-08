@@ -13,6 +13,7 @@ pub mod kit_hits;
 pub mod named;
 pub mod naming;
 pub mod pattern;
+pub mod scene;
 pub mod setlist;
 pub mod song;
 pub mod song_builder;

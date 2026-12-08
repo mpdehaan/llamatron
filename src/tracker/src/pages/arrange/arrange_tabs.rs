@@ -4,6 +4,7 @@
 //! The tabs that the scene, clip and track pages share.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::scene::SceneField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -13,7 +14,6 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_names::file_format::{
     DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
-    VELOCITY_RAMP_SETTINGS,
 };
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, messages, named, shown};
@@ -51,10 +51,6 @@ pub fn find_for_ramp(
         .map_or("", |(_, label)| label)
 }
 
-fn velocity_ramp_setting(way: &str, part: &str) -> &'static str {
-    find_for_ramp(VELOCITY_RAMP_SETTINGS, way, part)
-}
-
 /// `above` is the scene that a clip takes its ramps from. It is None if the target is a scene.
 pub struct VelocityTab<'a, T> {
     pub document: &'a Document,
@@ -63,14 +59,24 @@ pub struct VelocityTab<'a, T> {
 }
 
 impl<T: SettingsTarget> VelocityTab<'_, T> {
-    fn own(&self, setting: &str) -> Option<i64> {
-        let stored = self.target.stored_value(self.document, setting)?;
-        stored.as_i64()
+    /// The target's own loudness level, or one part of a ramp, where it holds one.
+    fn own(&self, ramp: Option<(&str, &str)>) -> Option<i64> {
+        let key = self.target.loudness_key(ramp)?;
+        self.target.stored_value(self.document, key)?.as_i64()
     }
 
-    fn inherited(&self, setting: &str) -> Option<i64> {
-        let stored = self.above?.stored_value(self.document, setting)?;
-        stored.as_i64()
+    /// The scene's loudness part a clip takes where it holds none of its own.
+    fn inherited(&self, ramp: Option<(&str, &str)>) -> Option<i64> {
+        let key = SceneField::loudness(ramp)?;
+        self.above?.stored_value(self.document, key)?.as_i64()
+    }
+
+    /// A loudness field stored through the target's own key for its part.
+    fn stored(&self, field: Field, ramp: Option<(&str, &str)>) -> Field {
+        match self.target.loudness_key(ramp) {
+            Some(key) => field.store_in_setting(self.target, key),
+            None => field,
+        }
     }
 
     pub fn build(&self) -> Tab {
@@ -84,9 +90,8 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
     }
 
     fn level_field(&self) -> Field {
-        let setting = file_format::TrackSetting::VELOCITY;
-        let level = self.own(setting);
-        Field::number(NumberField {
+        let level = self.own(None);
+        let field = Field::number(NumberField {
             label: labels::MSG_VELOCITY_PERCENT_LABEL,
             number: level,
             lowest: Some(MIN_VELOCITY_PERCENT),
@@ -95,14 +100,14 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             shown: Some(shown::percent(level.unwrap_or(AS_WRITTEN))),
             ..NumberField::default()
         })
-        .with_clear(&shown::percent(AS_WRITTEN))
-        .store_in_setting(self.target, setting)
+        .with_clear(&shown::percent(AS_WRITTEN));
+        self.stored(field, None)
     }
 
     fn ramp_fields(&self, way: &str) -> Vec<Field> {
         let is_set = RAMP_PARTS
             .iter()
-            .any(|part| self.own(velocity_ramp_setting(way, part)).is_some());
+            .any(|part| self.own(Some((way, part))).is_some());
         let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
         vec![
             Field::heading(&heading, is_set),
@@ -113,9 +118,9 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
     }
 
     fn ramp_end_field(&self, way: &str, part: &str) -> Field {
-        let setting = velocity_ramp_setting(way, part);
-        let own = self.own(setting);
-        let taken = self.inherited(setting);
+        let ramp = Some((way, part));
+        let own = self.own(ramp);
+        let taken = self.inherited(ramp);
         let shown = match (own, taken) {
             (Some(value), _) => shown::percent(value),
             (None, Some(value)) => FromAbove {
@@ -130,7 +135,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         } else {
             shown::percent(AS_WRITTEN)
         };
-        Field::number(NumberField {
+        let field = Field::number(NumberField {
             label: find_for_ramp(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
             number: own,
             lowest: Some(MIN_VELOCITY_PERCENT),
@@ -140,15 +145,15 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             ..NumberField::default()
         })
         .with_clear(&cleared)
-        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .store_in_setting(self.target, setting)
+        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part));
+        self.stored(field, ramp)
     }
 
     fn ramp_over_field(&self, way: &str) -> Field {
         let part = file_format::RampPart::OVER;
-        let setting = velocity_ramp_setting(way, part);
-        let own = self.own(setting);
-        let taken = self.inherited(setting);
+        let ramp = Some((way, part));
+        let own = self.own(ramp);
+        let taken = self.inherited(ramp);
         let shown = match (own, taken) {
             (Some(bars), _) => bars_text(bars),
             (None, Some(bars)) => FromAbove {
@@ -163,7 +168,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         } else {
             marks::MSG_NONE_SHOWN
         };
-        Field::number(NumberField {
+        let field = Field::number(NumberField {
             label: find_for_ramp(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
             number: own,
             lowest: Some(MIN_RAMP_BARS),
@@ -173,8 +178,8 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             ..NumberField::default()
         })
         .with_clear(cleared)
-        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .store_in_setting(self.target, setting)
+        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part));
+        self.stored(field, ramp)
     }
 }
 
@@ -203,9 +208,9 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
         .collect()
 }
 
-pub fn reset_draws_tab(song: &Song, holder: &GeneratorHolder) -> Tab {
-    let setting = holder.reset_setting();
-    let reset = setting.and_then(|setting| holder.written(song, setting).cloned());
+pub fn reset_draws_tab(document: &Document, holder: &GeneratorHolder) -> Tab {
+    let song = document.song();
+    let reset = holder.draws_reset(document);
     let resets: Vec<&str> = reset
         .as_ref()
         .and_then(Data::as_list)
@@ -218,7 +223,6 @@ pub fn reset_draws_tab(song: &Song, holder: &GeneratorHolder) -> Tab {
         let on = resets.contains(name);
         let toggle = ResetToggle {
             holder: holder.clone(),
-            setting,
             reset: reset.clone(),
             draw: name,
             on,
@@ -238,7 +242,6 @@ pub fn reset_draws_tab(song: &Song, holder: &GeneratorHolder) -> Tab {
 
 struct ResetToggle {
     holder: GeneratorHolder,
-    setting: Option<&'static str>,
     reset: Option<Data>,
     draw: &'static str,
     on: bool,
@@ -246,17 +249,17 @@ struct ResetToggle {
 
 impl ResetToggle {
     fn press(&self, app: &mut App) {
-        if let Some(setting) = self.setting {
+        if self.holder.resets_draws() {
             let value = set_reset(self.reset.as_ref(), self.draw, !self.on);
-            self.holder.write(app, setting, value);
+            self.holder.set_draws_reset(app, value);
         }
     }
 }
 
 pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<String>) -> Tab {
     let setlist = app.document.setlist();
-    let chains = holder.written(app.document.song(), holder.chains_setting());
-    let listed: Vec<String> = chain_names(chains)
+    let chains = holder.chains(&app.document);
+    let listed: Vec<String> = chain_names(chains.as_ref())
         .iter()
         .map(|name| listed_generator(setlist, name))
         .collect();
@@ -270,7 +273,7 @@ pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<St
     let field = Field::opener(labels::MSG_GENERATORS_FIELD_LABEL, &shown)
         .with_clear(marks::MSG_NONE_SHOWN)
         .on_open(move |app| open_generators(app, &opened, &opener_crumbs))
-        .on_clear(move |app| cleared.write(app, cleared.chains_setting(), None));
+        .on_clear(move |app| cleared.set_chains(app, None));
     Tab::new(
         labels::MSG_USER_TAB,
         vec![TabColumn::new(None, vec![field])],

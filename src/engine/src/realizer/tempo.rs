@@ -5,10 +5,9 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::{Scene, Song};
+use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
-use llamatron_names::file_format::SceneSetting;
-use llamatron_names::{file_format, name_templates};
 
 use crate::error::Rendered;
 use crate::realizer::{SongRealizer, WrittenScene};
@@ -21,13 +20,12 @@ pub(super) fn exact(value: &Data) -> Option<Rational> {
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
 pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
-    let percent = scene.stored_value(SceneSetting::TEMPO)?;
-    scaled_tempo(exact(&song.tempo())?, percent)
+    scaled_tempo(exact(&song.tempo())?, scene.tempo_percent()?)
 }
 
 /// A tempo scaled by a percentage, held to the tempos a set may hold.
-fn scaled_tempo(tempo: Rational, percent: &Data) -> Option<Rational> {
-    let scaled = percent_of(tempo, exact(percent)?);
+fn scaled_tempo(tempo: Rational, percent: Rational) -> Option<Rational> {
+    let scaled = percent_of(tempo, percent);
     Some(
         scaled
             .max(Rational::whole(MIN_TEMPO as i128))
@@ -58,22 +56,39 @@ struct TempoRamp {
 /// Whether either of a scene's tempo ramps changes its tempo.
 pub fn ramps_tempo(scene: &Scene, song: &Song) -> bool {
     let base = tempo_in(scene, song);
-    [file_format::RampWay::IN, file_format::RampWay::OUT]
-        .iter()
-        .any(|way| tempo_ramp(scene, way, base).is_some())
+    [WrittenRamp::coming_in(scene), WrittenRamp::going_out(scene)]
+        .into_iter()
+        .any(|written| tempo_ramp(&written, base).is_some())
 }
 
-fn tempo_ramp(scene: &Scene, way: &str, base: Rational) -> Option<TempoRamp> {
-    let written = |part: &str| {
-        scene
-            .stored_value(&name_templates::tempo_ramp_setting(way, part))
-            .filter(|value| !value.is_null())
-    };
-    let over = written(file_format::RampPart::OVER)?.as_whole()?;
-    let (start, end) = (
-        written(file_format::RampPart::START),
-        written(file_format::RampPart::END),
-    );
+/// A scene's tempo ramp one way as the scene holds it: its ends as percentages of the song's tempo, and its bars.
+struct WrittenRamp {
+    start: Option<Rational>,
+    end: Option<Rational>,
+    over: Option<i64>,
+}
+
+impl WrittenRamp {
+    fn coming_in(scene: &Scene) -> WrittenRamp {
+        WrittenRamp {
+            start: scene.tempo_in_start(),
+            end: scene.tempo_in_end(),
+            over: scene.tempo_in_over(),
+        }
+    }
+
+    fn going_out(scene: &Scene) -> WrittenRamp {
+        WrittenRamp {
+            start: scene.tempo_out_start(),
+            end: scene.tempo_out_end(),
+            over: scene.tempo_out_over(),
+        }
+    }
+}
+
+fn tempo_ramp(written: &WrittenRamp, base: Rational) -> Option<TempoRamp> {
+    let over = written.over?;
+    let (start, end) = (written.start, written.end);
     if start.is_none() && end.is_none() {
         return None;
     }
@@ -84,7 +99,7 @@ fn tempo_ramp(scene: &Scene, way: &str, base: Rational) -> Option<TempoRamp> {
         end: end
             .and_then(|end| scaled_tempo(base, end))
             .map(|tempo| tempo.to_float()),
-        over: Rational::whole(over),
+        over: Rational::whole(i128::from(over)),
     })
 }
 
@@ -162,8 +177,8 @@ impl<'a> SongRealizer<'a> {
         let played = scene.scene;
         let base = tempo_in(played, self.song);
         let (ramp_in, ramp_out) = (
-            tempo_ramp(played, file_format::RampWay::IN, base),
-            tempo_ramp(played, file_format::RampWay::OUT, base),
+            tempo_ramp(&WrittenRamp::coming_in(played), base),
+            tempo_ramp(&WrittenRamp::going_out(played), base),
         );
         if ramp_in.is_none() && ramp_out.is_none() {
             return Ok(None);

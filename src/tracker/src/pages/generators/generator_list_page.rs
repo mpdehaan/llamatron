@@ -39,15 +39,14 @@ pub struct GeneratorListPage {
 
 impl GeneratorListPage {
     fn names(&self, app: &App) -> Vec<String> {
-        let song = app.document.song();
-        let chains = self.holder.written(song, self.holder.chains_setting());
-        chain_names(chains)
+        let chains = self.holder.chains(&app.document);
+        chain_names(chains.as_ref())
     }
 
     fn store(&self, app: &mut App, names: Vec<String>) {
         let value =
             (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
-        self.holder.write(app, self.holder.chains_setting(), value);
+        self.holder.set_chains(app, value);
     }
 
     fn add(&self, app: &mut App) {
