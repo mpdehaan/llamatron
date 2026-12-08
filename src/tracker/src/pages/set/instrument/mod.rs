@@ -36,7 +36,7 @@ mod writing;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_names::file_format::Section;
-use llamatron_names::{page_names, spec};
+use llamatron_names::spec;
 use llamatron_strings::{messages, synths};
 
 use self::kit::is_kit;
@@ -87,7 +87,9 @@ impl InstrumentEditor {
             column: self.engine_column(app, &view, &mut wiring),
         };
         let mut tabs = vec![Self::settings_tab(instrument, engine, &mut wiring)];
-        if Self::engine_of(instrument) == page_names::BUILT_IN_SYNTH {
+        if Self::engine_of(instrument)
+            == llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH
+        {
             // The voice's parts after a gap from the instrument's settings, and its modulation after a gap from them.
             tabs.push(Self::oscillators_tab(app, &sound, &mut wiring).after_gap());
             // A kit's hits play through one filter and Amp for the whole kit, with no envelopes.
@@ -104,7 +106,9 @@ impl InstrumentEditor {
         }
         // FluidSynth plays its sounds itself, so its instrument has only the sound it plays and its effects beside its
         // settings.
-        if Self::engine_of(instrument) == page_names::FLUIDSYNTH {
+        if Self::engine_of(instrument)
+            == llamatron_model::objects::choices::names::page_names::FLUIDSYNTH
+        {
             tabs.push(self.voice_tab(app, instrument, &mut wiring));
             tabs.push(Self::effects_tab(&sound, &mut wiring));
         }

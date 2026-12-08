@@ -4,12 +4,13 @@
 //! The real-time player's step: what it hands its sender for every song, on made-up routes, and the live edits it hears.
 
 use llamatron_math::rational::Rational;
-use llamatron_names::{characters, command_names, file_format};
+use llamatron_names::{characters, file_format};
 
 use super::{
     CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS, PROGRAM_EVERY, RENDER_SEED,
     SYNTH_EVERY,
 };
+use crate::names::command_names;
 
 /// Every song of a set rendered from one seed, as the harness's rendered_text writes it: each scene, then each clip's length
 /// and its notes, each start, end, MIDI number and velocity.

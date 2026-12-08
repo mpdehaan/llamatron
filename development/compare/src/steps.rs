@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use llamatron_exporters::names::export_kinds;
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::loading::load;
-use llamatron_names::{command_names, file_format, generator_names};
+use llamatron_names::{file_format, generator_names};
 use llamatron_tracker::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
 use super::edits::{edits_of, pattern_edits_of};
@@ -21,6 +21,7 @@ use super::{
     DOES_NOT_APPLY, HEIGHT_PLACE, KEYS_PLACE, MISUSED, OUT_PLACE, PLAYED_SECONDS, RENDER_SEED,
     SECONDS_PLACE, TICK_MILLISECONDS, WIDTH_PLACE,
 };
+use crate::names::command_names;
 
 /// Put one set through one step, writing what the step prints into out and what went wrong into err; the code the step
 /// ends with, 0 where it went well.

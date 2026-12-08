@@ -32,3 +32,4 @@ pub mod song_wizard;
 pub mod synths;
 #[rustfmt::skip]
 pub mod visualizers;
+pub(crate) mod label_keys;

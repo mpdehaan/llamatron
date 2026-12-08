@@ -3,11 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Patterns page.
 
-use llamatron_names::page_names;
-
 use super::*;
 use crate::keybindings::Shared as SharedKeys;
 use crate::main::tracker::Tracker;
+use crate::names::page_names;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{press, Screen};
 

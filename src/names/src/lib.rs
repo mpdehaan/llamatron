@@ -8,15 +8,11 @@
 
 #[rustfmt::skip]
 pub mod characters;
-pub mod command_names;
-pub mod edit_names;
 pub mod file_format;
 pub mod fill;
 pub mod generator_names;
-pub mod label_keys;
 pub mod midi;
 pub mod morph_styles;
-pub mod page_names;
 pub mod pairs;
 pub mod spec;
 pub mod units;

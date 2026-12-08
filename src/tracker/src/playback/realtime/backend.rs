@@ -17,10 +17,10 @@ use llamatron_backend::daemon::Output;
 use llamatron_backend::fluid::loadable_library;
 use llamatron_backend::sender::coremidi::destination_names;
 use llamatron_model::file::data::Data;
+use llamatron_names::file_format;
 use llamatron_names::file_format::{PartSetting, RampPart};
 use llamatron_names::midi::FLUIDSYNTH_PORT_PREFIX;
 use llamatron_names::wire::{self, RECORDS_VERSION};
-use llamatron_names::{command_names, file_format, label_keys};
 use llamatron_strings::errors;
 use rmpv::Value;
 
@@ -137,7 +137,7 @@ impl SynthLoad {
         let field = |name: &str| {
             pairs.iter().find(|(key, _)| key.as_str() == Some(name)).map(|(_, value)| value)
         };
-        if let Some(busy) = field(command_names::LOAD).and_then(Value::as_f64) {
+        if let Some(busy) = field(wire::LOAD).and_then(Value::as_f64) {
             self.busy_bits.store(busy.to_bits(), Ordering::Relaxed);
         }
         if let Some(dropouts) = field(playback_names::DROPOUTS).and_then(Value::as_u64) {
@@ -276,7 +276,7 @@ impl BackendSender {
                     .map(|place| Value::Array(vec![(*place as i64).into(), (*channel).into()]))
             })
             .collect();
-        self.send(Value::Array(vec![label_keys::SILENCE.into(), Value::Array(places)]));
+        self.send(Value::Array(vec![wire::SILENCE.into(), Value::Array(places)]));
     }
 
     /// Whether the sender is still running.

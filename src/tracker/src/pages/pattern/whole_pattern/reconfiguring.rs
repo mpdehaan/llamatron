@@ -10,7 +10,6 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::file_format::{Section, DIRECTIONS};
-use llamatron_names::page_names;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, legends, messages};
 
@@ -18,6 +17,7 @@ use super::{ask_text, change_pattern, confirm, PatternTarget};
 use crate::dialogs::{typed_length, ChoiceDialog, Pick};
 use crate::document::settings::sorted_names;
 use crate::music::patterns::{scales_of_pattern, shown_pattern_name};
+use crate::names::page_names;
 use crate::prelude::*;
 use crate::screen::text::{cell_width, padded};
 

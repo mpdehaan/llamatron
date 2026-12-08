@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The state that every page shares.
 
-use llamatron_names::{generator_names, page_names};
+use llamatron_names::generator_names;
 
 use crate::dialogs::Answer;
 use crate::document::history::Renames;
 use crate::document::Document;
+use crate::names::page_names;
 use crate::page_core::page::{Dialog, Layer, Page};
 use crate::playback::realtime::preview::PatternPreview;
 use crate::playback::realtime::transport::Transport;

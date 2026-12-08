@@ -10,7 +10,7 @@ use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
 use llamatron_names::file_format::{InstrumentKind, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::{page_names, spec};
+use llamatron_names::spec;
 use llamatron_strings::errors;
 
 use super::effects::starting_point;
@@ -21,6 +21,7 @@ use super::InstrumentEditor;
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
+use crate::names::page_names;
 use crate::playback::instrument_sound::{ListItem, ListItemEntry, PartEntry, Sound};
 use crate::prelude::*;
 use crate::tables::sounds::{described, KIT_ENGINE};
@@ -260,18 +261,24 @@ impl InstrumentEditor {
         }
         let kind = match engine {
             spec::OFF => Some(spec::OFF.to_string()),
-            page_names::BUILT_IN_SYNTH => Some(TrackSetting::BUILT_IN.to_string()),
+            llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH => {
+                Some(TrackSetting::BUILT_IN.to_string())
+            }
             _ => None,
         };
         let device = match engine {
-            page_names::FLUIDSYNTH => Some(FLUIDSYNTH_DEVICE.to_string()),
+            llamatron_model::objects::choices::names::page_names::FLUIDSYNTH => {
+                Some(FLUIDSYNTH_DEVICE.to_string())
+            }
             InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
             _ => device,
         };
-        let kit = (engine == page_names::BUILT_IN_SYNTH && self.lacks_kit(app))
-            .then(|| Data::map_of(vec![(spec::ENGINE, Data::text(KIT_ENGINE))]));
-        let piano = (engine == page_names::FLUIDSYNTH && self.lacks_gm_sound(app))
-            .then_some(STARTING_GM_SOUND);
+        let kit = (engine == llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH
+            && self.lacks_kit(app))
+        .then(|| Data::map_of(vec![(spec::ENGINE, Data::text(KIT_ENGINE))]));
+        let piano = (engine == llamatron_model::objects::choices::names::page_names::FLUIDSYNTH
+            && self.lacks_gm_sound(app))
+        .then_some(STARTING_GM_SOUND);
         self.target().change(app, |instrument| {
             // Each value is one the instrument's settings take: a kind, a device chosen, a kit, a General MIDI sound.
             let _ = instrument.set_kind(kind);

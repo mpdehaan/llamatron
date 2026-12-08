@@ -14,7 +14,6 @@ use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
     Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
-use llamatron_names::page_names;
 use llamatron_parts::effects::multitap::names::{NAME, TAP2_ON};
 use llamatron_parts::effects::multitap::texts::{
     MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
@@ -41,6 +40,7 @@ use crate::fields::gauges::hertz_text;
 use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
+use crate::names::page_names;
 use crate::playback::instrument_sound::PresetData;
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters;
@@ -443,10 +443,28 @@ fn choosing_an_engine_sets_kind_and_device() {
     };
     let editor = InstrumentEditor { name: fish_key() };
     let engine = Write::Engine;
-    edit_field(&editor, &mut app, engine, Edit::Choice(page_names::FLUIDSYNTH.to_string()));
-    assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), page_names::FLUIDSYNTH);
-    edit_field(&editor, &mut app, engine, Edit::Choice(page_names::BUILT_IN_SYNTH.to_string()));
-    assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), page_names::BUILT_IN_SYNTH);
+    edit_field(
+        &editor,
+        &mut app,
+        engine,
+        Edit::Choice(llamatron_model::objects::choices::names::page_names::FLUIDSYNTH.to_string()),
+    );
+    assert_eq!(
+        InstrumentEditor::engine_of(&instrument_of(&app)),
+        llamatron_model::objects::choices::names::page_names::FLUIDSYNTH
+    );
+    edit_field(
+        &editor,
+        &mut app,
+        engine,
+        Edit::Choice(
+            llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH.to_string(),
+        ),
+    );
+    assert_eq!(
+        InstrumentEditor::engine_of(&instrument_of(&app)),
+        llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH
+    );
     edit_field(&editor, &mut app, engine, Edit::Choice(spec::OFF.to_string()));
     assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), spec::OFF);
     edit_field(&editor, &mut app, engine, Edit::Choice(InstrumentKind::MIDI.to_string()));
@@ -459,7 +477,8 @@ fn choosing_an_engine_sets_kind_and_device() {
 fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_nothing() {
     let gm_sound_of =
         |app: &App| app.document.setlist().instrument(&fish_key()).and_then(Instrument::gm_sound);
-    let fluidsynth = Edit::Choice(page_names::FLUIDSYNTH.to_string());
+    let fluidsynth =
+        Edit::Choice(llamatron_model::objects::choices::names::page_names::FLUIDSYNTH.to_string());
     let editor = InstrumentEditor { name: fish_key() };
     let mut melodic = engine_app(fish(&[]));
     edit_field(&editor, &mut melodic, Write::Engine, fluidsynth.clone());

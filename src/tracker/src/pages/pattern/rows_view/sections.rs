@@ -5,8 +5,9 @@
 //! the cursor is in it.
 
 use llamatron_names::file_format::TrackSetting;
-use llamatron_names::{generator_names, page_names};
+use llamatron_names::generator_names;
 
+use crate::names::page_names;
 use crate::prelude::*;
 
 /// A section of the rows view, in the order the view lists them.

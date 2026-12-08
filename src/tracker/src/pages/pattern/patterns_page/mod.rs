@@ -13,13 +13,14 @@ use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_names::file_format;
 use llamatron_names::file_format::Section;
-use llamatron_names::{file_format, page_names};
 use llamatron_strings::{legends, messages};
 
 use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
+use crate::names::page_names;
 use crate::page_core::page::{clock_from_rational, Identity, Named};
 use crate::pages::list_page::{
     chosen_tab, ItemWords, ListKeyEntry, Listing, Row, SharedKey, TabbedListing,

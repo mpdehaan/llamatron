@@ -4,7 +4,6 @@
 //! The File/Global page, which edits the set's settings.
 
 use llamatron_model::objects::setlist::SetField;
-use llamatron_names::page_names;
 use llamatron_strings::{legends, messages};
 
 use crate::document::Document;
@@ -12,6 +11,7 @@ use crate::fields::field::Field;
 use crate::fields::settings_target::TheSet;
 use crate::fields::{layout, ButtonLayout, ColumnLayout, PageLayout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
+use crate::names::page_names;
 use crate::page_core::everywhere::{save, save_as, shown_path};
 use crate::page_core::page::{Identity, Named};
 use crate::prelude::*;

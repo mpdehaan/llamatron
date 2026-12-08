@@ -6,9 +6,10 @@
 use std::fmt::Write;
 use std::process::ExitCode;
 
-use llamatron_names::{characters, command_names};
+use llamatron_names::characters;
 
 use super::MISUSED;
+use crate::names::command_names;
 
 /// Where a walk of the program keeps its copies of the set.
 pub(super) const EXPLORE_FOLDER: &str = "/tmp/claude/llamatron/explore";

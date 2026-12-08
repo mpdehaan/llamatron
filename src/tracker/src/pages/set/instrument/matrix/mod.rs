@@ -10,7 +10,7 @@ mod table;
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_names::file_format::{BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::{page_names, spec};
+use llamatron_names::spec;
 use llamatron_parts::synth::matrix;
 use llamatron_strings::{messages, synths};
 
@@ -21,6 +21,7 @@ use crate::document::settings::named_in;
 use crate::fields::controls::table_row::TableRowControl;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::tab_box::{Tab, TabColumn};
+use crate::names::page_names;
 use crate::pages::set::instrument::values::{named_choice, names_in, text};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
