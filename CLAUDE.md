@@ -66,8 +66,8 @@ Ableton's Session View, the Elektron Monomachine, the Sequentix Cirklon and soft
 Cargo workspace in `src/`, a crate a layer (names, math, strings, model, music theory, wizard, engine, exporters,
 importers, backend, tracker), one of tests (tests) and the development tools in `development/` (checks, compare),
 built
-with `sh build.sh` into `src/target/release/llamatron`. Its types are internal, not an API, and change freely. The retired Python program
-is in `development/py_legacy/`, read-only beside its frozen answers (`development/py_legacy/frozen_test_data/`); nothing in it is changed.
+with `sh build.sh` into `src/target/release/llamatron`. Its types are internal, not an API, and change freely. The retired Python program's
+frozen answers are in `development/py_legacy/frozen_test_data/`, read-only; the program itself is in git history before the commit that removed it (`git log --grep "The retired Python program's code is removed"`).
 `development/python/` holds the development tools' Python, with `.venv` made by `sh setup.sh`.
 
 ## Where everything is
