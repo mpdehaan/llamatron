@@ -13,6 +13,7 @@ pub mod instrument_keys;
 pub mod instrument_previews;
 pub mod kit_hits;
 pub mod named;
+pub mod named_list;
 pub mod naming;
 pub mod pattern;
 pub mod scene;

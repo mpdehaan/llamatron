@@ -20,6 +20,7 @@ use crate::objects::clip::ClipSlot;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
+use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::scene::Scene;
 use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
@@ -514,6 +515,20 @@ impl Song {
             .iter()
             .filter(|(_, track)| !track.is_drum())
             .count()
+    }
+
+    /// Moves a track up or down the file's order, as Move mode carries it; false where it would pass either end.
+    pub fn move_track(&mut self, place: usize, offset: i64) -> bool {
+        self.tracks
+            .as_mut()
+            .is_some_and(|tracks| move_named(tracks, place, offset))
+    }
+
+    /// Sorts the tracks by name for good.
+    pub fn sort_tracks(&mut self) {
+        if let Some(tracks) = self.tracks.as_mut() {
+            sort_named(tracks);
+        }
     }
 
     /// Move a track to just before another in the file's order, or to the end of the file when there is none to go before,

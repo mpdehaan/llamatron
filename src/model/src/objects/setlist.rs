@@ -27,6 +27,7 @@ use crate::objects::instrument_previews::preview_scale_instrument;
 use crate::objects::named::{
     generator_setting_table, Chain, GeneratorSettings, Groove, NamedScale,
 };
+use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::pattern::Pattern;
 use crate::objects::song::{sensible_visualizer, Song};
 use crate::objects::track_kind::TrackKind;
@@ -392,6 +393,29 @@ impl Setlist {
             held.items
                 .get_or_insert_with(Vec::new)
                 .push((name.to_string(), item));
+        }
+    }
+
+    /// Moves an item of a section up or down the section, as Move mode carries it; false where it would pass either end.
+    pub fn move_item(&mut self, section: &str, place: usize, offset: i64) -> bool {
+        let held = self
+            .sections
+            .iter_mut()
+            .find(|held| held.section == section);
+        let Some(items) = held.and_then(|held| held.items.as_mut()) else {
+            return false;
+        };
+        move_named(items, place, offset)
+    }
+
+    /// Sorts a section's items by name for good.
+    pub fn sort_section(&mut self, section: &str) {
+        let held = self
+            .sections
+            .iter_mut()
+            .find(|held| held.section == section);
+        if let Some(items) = held.and_then(|held| held.items.as_mut()) {
+            sort_named(items);
         }
     }
 
