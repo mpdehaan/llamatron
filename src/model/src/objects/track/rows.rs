@@ -33,6 +33,7 @@ impl TrackField {
             TrackField::Transpose => Format::signed(),
             TrackField::LowestOctave | TrackField::HighestOctave => Format::octave(),
             TrackField::Velocity => Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT),
+            TrackField::Accent => Format::filled(marks::MSG_ACCENT_SHOWN, fill::ACCENT),
             _ => Format::plain(),
         }
     }

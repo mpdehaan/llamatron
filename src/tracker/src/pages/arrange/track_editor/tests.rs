@@ -8,6 +8,7 @@ use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::track::TrackField;
+use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
 use llamatron_names::scenario::LEAD;
@@ -439,6 +440,38 @@ fn a_drum_tracks_transpose_shows_that_it_is_a_drum_track() {
     let label = labels::MSG_TRANSPOSE_LABEL;
     let shown = Screen::of(&tracker).value_beside(label);
     assert_eq!(shown.as_deref(), Some(marks::MSG_DRUM_TRACK_SHOWN));
+}
+
+/// A track's accent and its instrument's add together, so the track's Accent field shows and steps the track's own
+/// alone: an instrument's accent is not counted into it again.
+#[test]
+fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
+    let kit_track = "drums";
+    let mut tracker = Scenario::KITS.on_track(kit_track);
+    let instruments_accent = 5;
+    let song_name = tracker.app.document.current_song_name().to_string();
+    tracker.app.document.change_set(|set| {
+        let track = set
+            .song_mut(&song_name)
+            .and_then(|song| song.track_mut(kit_track));
+        if let Some(track) = track {
+            let accented = track.instrument_mut().set_accent(Some(instruments_accent));
+            assert!(accented.is_ok());
+        }
+    });
+    let label = labels::MSG_ACCENT_LABEL;
+    go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
+    go_right_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL);
+    go_down_to(&mut tracker, label);
+    let accent = |accent: i64| named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())]);
+    let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
+    assert_eq!(shown(&tracker), Some(accent(DEFAULT_TRACK_ACCENT)));
+    press(&mut tracker, &ValueKeys::MORE);
+    let own = |tracker: &Tracker| track_written(&tracker.app, kit_track, TrackField::Accent);
+    assert_eq!(own(&tracker), Some(Data::whole(DEFAULT_TRACK_ACCENT + 1)));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, &accent(DEFAULT_TRACK_ACCENT)));
+    press(&mut tracker, &ValueKeys::CLEAR);
+    assert_eq!(own(&tracker), None);
 }
 
 fn track_written(app: &App, track: &str, setting: TrackField) -> Option<Data> {

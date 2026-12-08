@@ -12,10 +12,9 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::fill;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
-use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::field::{Edit, Field};
 use crate::fields::pickers::{groove_answer, groove_question};
 use crate::fields::question::Question;
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, TrackRef};
 use crate::page_core::app::App;
@@ -38,10 +37,7 @@ pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec::hints(TrackField::LowestOctave),
     SettingSpec::hints(TrackField::HighestOctave),
     SettingSpec::hints(TrackField::DefaultVelocity),
-    SettingSpec {
-        build_with: Some(accent_field),
-        ..SettingSpec::hints(TrackField::Accent)
-    },
+    SettingSpec::hints(TrackField::Accent),
     SettingSpec::hints(TrackField::Velocity),
 ];
 
@@ -132,41 +128,4 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
         .with_clear(reset_label)
         .with_stepped_question(move |app| track_groove_question(app, &asking))
         .on_change(move |app, change| change_groove(app, &changing, change))
-}
-
-fn accent_text(accent: i64) -> String {
-    named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())])
-}
-
-fn accent_field(app: &App, track: &TrackRef) -> Field {
-    let song = app.document.song();
-    let (Some(held), Some(facts)) = (
-        track.track_in(song),
-        facts_of(app, track, TrackField::Accent),
-    ) else {
-        return Field::fixed("", "");
-    };
-    let accent = song.accent_of(held);
-    let made = NumberField {
-        label: facts.label,
-        number: Some(accent),
-        lowest: facts.range.map(|(lowest, _)| lowest),
-        highest: facts.range.map(|(_, highest)| highest),
-        shown: Some(accent_text(accent)),
-        ..NumberField::default()
-    };
-    let unaccented = whole_of(facts.default.as_ref()).unwrap_or_default();
-    Field::number(made).with_clear(&accent_text(unaccented))
-}
-
-fn facts_of(app: &App, track: &TrackRef, field: TrackField) -> Option<RowFacts> {
-    track.row_facts(&app.document, field)
-}
-
-/// A plain value's whole number; None for a value that is not one.
-fn whole_of(value: Option<&llamatron_description::plain::Plain>) -> Option<i64> {
-    match value? {
-        llamatron_description::plain::Plain::Whole(whole) => Some(*whole),
-        _ => None,
-    }
 }
