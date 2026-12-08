@@ -13,7 +13,7 @@ use crate::fields::field::{Edit, Field, NumberField};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::tables::generator_views::NumberView;
+use crate::tables::generator_views::{label_of, NumberView};
 
 impl NumberView {
     fn number_text(&self, number: i64) -> Option<String> {
@@ -59,7 +59,7 @@ impl View for NumberView {
             None => none,
         };
         let field = Field::number(NumberField {
-            label: self.label,
+            label: label_of(self.setting),
             number,
             lowest,
             highest,

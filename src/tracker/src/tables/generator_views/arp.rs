@@ -20,12 +20,10 @@ pub static ARP: GeneratorView = GeneratorView {
         settings: &[
             SettingView::Time(TimeView {
                 setting: GeneratorField::ArpStep,
-                label: arp::MSG_STEP_LABEL,
                 first: None,
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::ArpOrder,
-                label: arp::MSG_ORDER_LABEL,
                 choices: &[
                     Plain::Text(file_format::ChipDirection::UP),
                     Plain::Text(file_format::ChipDirection::DOWN),
@@ -38,14 +36,12 @@ pub static ARP: GeneratorView = GeneratorView {
             }),
             SettingView::Number(NumberView {
                 setting: GeneratorField::OctaveRange,
-                label: arp::MSG_OCTAVE_RANGE_LABEL,
                 default: Some(Plain::Whole(1)),
                 shown: None,
                 zero_shown: None,
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::OctaveJump,
-                label: arp::MSG_OCTAVE_JUMP_LABEL,
                 choices: &[
                     Plain::Text(generator_names::AFTER_CHORD),
                     Plain::Text(generator_names::AFTER_EACH_NOTE),

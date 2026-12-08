@@ -23,12 +23,10 @@ pub static TIMING: GeneratorView = GeneratorView {
                 settings: &[
                     SettingView::Time(TimeView {
                         setting: GeneratorField::RushStep,
-                        label: timing::MSG_RUSH_STEP_LABEL,
                         first: None,
                     }),
                     SettingView::Number(NumberView {
                         setting: GeneratorField::RushAmount,
-                        label: timing::MSG_RUSH_AMOUNT_LABEL,
                         default: Some(Plain::Whole(15)),
                         shown: None,
                         zero_shown: None,
@@ -46,12 +44,10 @@ pub static TIMING: GeneratorView = GeneratorView {
                 settings: &[
                     SettingView::Time(TimeView {
                         setting: GeneratorField::DragStep,
-                        label: timing::MSG_DRAG_STEP_LABEL,
                         first: None,
                     }),
                     SettingView::Number(NumberView {
                         setting: GeneratorField::DragAmount,
-                        label: timing::MSG_DRAG_AMOUNT_LABEL,
                         default: Some(Plain::Whole(20)),
                         shown: None,
                         zero_shown: None,
@@ -69,12 +65,10 @@ pub static TIMING: GeneratorView = GeneratorView {
                 settings: &[
                     SettingView::Time(TimeView {
                         setting: GeneratorField::ShortenStep,
-                        label: timing::MSG_SHORTEN_STEP_LABEL,
                         first: None,
                     }),
                     SettingView::Number(NumberView {
                         setting: GeneratorField::ShortenAmount,
-                        label: timing::MSG_SHORTEN_AMOUNT_LABEL,
                         default: Some(Plain::Whole(70)),
                         shown: None,
                         zero_shown: None,
@@ -92,12 +86,10 @@ pub static TIMING: GeneratorView = GeneratorView {
                 settings: &[
                     SettingView::Time(TimeView {
                         setting: GeneratorField::GlideStep,
-                        label: timing::MSG_GLIDE_STEP_LABEL,
                         first: None,
                     }),
                     SettingView::Choice(ChoiceView {
                         setting: GeneratorField::GlideAmount,
-                        label: timing::MSG_GLIDE_AMOUNT_LABEL,
                         choices: &[
                             Plain::Text("1/256"),
                             Plain::Text("1/128"),

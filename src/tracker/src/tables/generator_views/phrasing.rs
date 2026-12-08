@@ -19,7 +19,6 @@ pub static PHRASING: GeneratorView = GeneratorView {
         settings: &[
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::LineBars,
-                label: phrasing::MSG_LINE_LABEL,
                 choices: &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(4)],
                 default: Plain::Whole(2),
                 names: Some(&[
@@ -30,7 +29,6 @@ pub static PHRASING: GeneratorView = GeneratorView {
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::Breath,
-                label: phrasing::MSG_BREATH_LABEL,
                 choices: &[
                     Plain::Text(file_format::MatrixSource::NONE),
                     Plain::Text(generator_names::QUICK),
@@ -41,7 +39,6 @@ pub static PHRASING: GeneratorView = GeneratorView {
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::RiseAndFall,
-                label: phrasing::MSG_RISE_AND_FALL_LABEL,
                 choices: &[
                     Plain::Text(file_format::MatrixSource::NONE),
                     Plain::Text("a little"),
@@ -52,7 +49,6 @@ pub static PHRASING: GeneratorView = GeneratorView {
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::NoteJoin,
-                label: phrasing::MSG_NOTES_LABEL,
                 choices: &[
                     Plain::Text(generator_names::CHOPPY),
                     Plain::Text("as written"),

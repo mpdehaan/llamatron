@@ -10,6 +10,9 @@ use llamatron_names::file_format::{
     SetlistSetting, Shape, ShapePart, TrackSetting, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
 use llamatron_names::{generator_names, name_templates, spec};
+use llamatron_strings::generator_texts::{
+    accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
+};
 
 use crate::objects::generators::accompaniment::AccompanimentSettings;
 use crate::objects::generators::arp::ArpSettings;
@@ -295,6 +298,70 @@ impl GeneratorField {
                 tables::TIMING_SETTINGS
             }
             _ => tables::SHAPES_SETTINGS,
+        })
+    }
+
+    /// The field's label on a generator's page; None for a field the page labels within a table of its own, a shape's
+    /// part or the switch that turns the generator on.
+    pub fn label(self) -> Option<&'static str> {
+        Some(match self {
+            GeneratorField::Style => accompaniment::MSG_STYLE_LABEL,
+            GeneratorField::ChordsFrom => chords::MSG_CHORDS_FROM_LABEL,
+            GeneratorField::StrumDirection => accompaniment::MSG_DIRECTION_LABEL,
+            GeneratorField::Spread => accompaniment::MSG_SPREAD_LABEL,
+            GeneratorField::Fade => accompaniment::MSG_FADE_LABEL,
+            GeneratorField::LooseTiming => accompaniment::MSG_LOOSE_TIMING_LABEL,
+            GeneratorField::Upstroke => accompaniment::MSG_UPSTROKE_STRINGS_LABEL,
+            GeneratorField::HoldsShape => accompaniment::MSG_SHAPE_CHORDS_LABEL,
+            GeneratorField::Tuning => accompaniment::MSG_TUNING_LABEL,
+            GeneratorField::Position => accompaniment::MSG_POSITION_LABEL,
+            GeneratorField::Capo => accompaniment::MSG_CAPO_LABEL,
+            GeneratorField::Strings => accompaniment::MSG_STRINGS_LABEL,
+            GeneratorField::SingleNotes => accompaniment::MSG_SINGLE_NOTES_LABEL,
+            GeneratorField::Color => accompaniment::MSG_COLOR_LABEL,
+            GeneratorField::Strikes => accompaniment::MSG_PLAY_STROKES_LABEL,
+            GeneratorField::LetsRing => accompaniment::MSG_LET_RING_LABEL,
+            GeneratorField::Approach => accompaniment::MSG_APPROACH_LABEL,
+            GeneratorField::AccompanimentMode => accompaniment::MSG_MODE_LABEL,
+            GeneratorField::ArpStep => arp::MSG_STEP_LABEL,
+            GeneratorField::ArpOrder => arp::MSG_ORDER_LABEL,
+            GeneratorField::OctaveRange => arp::MSG_OCTAVE_RANGE_LABEL,
+            GeneratorField::OctaveJump => arp::MSG_OCTAVE_JUMP_LABEL,
+            GeneratorField::ChordsEvery => chords::MSG_EVERY_LABEL,
+            GeneratorField::AutoChord => chords::MSG_CHORD_LABEL,
+            GeneratorField::NoteOnTop => chords::MSG_NOTE_ON_TOP_LABEL,
+            GeneratorField::VoiceLeading => chords::MSG_VOICE_LEADING_LABEL,
+            GeneratorField::VoicingLowestOctave => chords::MSG_LOWEST_OCTAVE_LABEL,
+            GeneratorField::VoicingHighestOctave => chords::MSG_HIGHEST_OCTAVE_LABEL,
+            GeneratorField::RootInBass => chords::MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL,
+            GeneratorField::ChordsMode => chords::MSG_MODE_LABEL,
+            GeneratorField::DriftEvery => drift::MSG_EVERY_LABEL,
+            GeneratorField::StepsToB => drift::MSG_STEPS_TO_B_LABEL,
+            GeneratorField::DriftPath => drift::MSG_DIRECTION_LABEL,
+            GeneratorField::HocketSource => hocket::MSG_SOURCE_TRACK_LABEL,
+            GeneratorField::Player => musician::MSG_INSTRUMENT_LABEL,
+            GeneratorField::TuneFrom => musician::MSG_TUNE_FROM_LABEL,
+            GeneratorField::Activity => musician::MSG_ACTIVITY_LABEL,
+            GeneratorField::Loudness => musician::MSG_LOUDNESS_LABEL,
+            GeneratorField::Looseness => musician::MSG_LOOSENESS_LABEL,
+            GeneratorField::GivesWay => musician::MSG_GIVES_WAY_LABEL,
+            GeneratorField::MusicianAccents => musician::MSG_ACCENTS_LABEL,
+            GeneratorField::MusicianNotes => musician::MSG_NOTES_LABEL,
+            GeneratorField::Range => musician::MSG_RANGE_LABEL,
+            GeneratorField::LineBars => phrasing::MSG_LINE_LABEL,
+            GeneratorField::Breath => phrasing::MSG_BREATH_LABEL,
+            GeneratorField::RiseAndFall => phrasing::MSG_RISE_AND_FALL_LABEL,
+            GeneratorField::NoteJoin => phrasing::MSG_NOTES_LABEL,
+            GeneratorField::SwellAccent => shapes::MSG_SWELL_ACCENT_LABEL,
+            GeneratorField::RushStep => timing::MSG_RUSH_STEP_LABEL,
+            GeneratorField::RushAmount => timing::MSG_RUSH_AMOUNT_LABEL,
+            GeneratorField::DragStep => timing::MSG_DRAG_STEP_LABEL,
+            GeneratorField::DragAmount => timing::MSG_DRAG_AMOUNT_LABEL,
+            GeneratorField::ShortenStep => timing::MSG_SHORTEN_STEP_LABEL,
+            GeneratorField::ShortenAmount => timing::MSG_SHORTEN_AMOUNT_LABEL,
+            GeneratorField::GlideStep => timing::MSG_GLIDE_STEP_LABEL,
+            GeneratorField::GlideAmount => timing::MSG_GLIDE_AMOUNT_LABEL,
+            _ => return None,
         })
     }
 

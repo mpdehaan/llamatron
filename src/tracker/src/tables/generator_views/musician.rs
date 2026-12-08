@@ -21,7 +21,6 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
             settings: &[
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Player,
-                    label: musician::MSG_INSTRUMENT_LABEL,
                     choices: &[
                         Plain::Text("rhythm guitarist"),
                         Plain::Text(generator_names::BASSIST),
@@ -45,17 +44,14 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 SettingView::When(WhenView {
                     view: &SettingView::Track(TrackView {
                         setting: GeneratorField::ChordsFrom,
-                        label: musician::MSG_CHORDS_FROM_LABEL,
                     }),
                     when: generator_names::PLAYS_PITCHES,
                 }),
                 SettingView::Track(TrackView {
                     setting: GeneratorField::TuneFrom,
-                    label: musician::MSG_TUNE_FROM_LABEL,
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Activity,
-                    label: musician::MSG_ACTIVITY_LABEL,
                     choices: &[
                         Plain::Text(generator_names::SPARSE),
                         Plain::Text(generator_names::LIGHT),
@@ -75,14 +71,12 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
             settings: &[
                 SettingView::Gauge(GaugeView {
                     setting: GeneratorField::Loudness,
-                    label: musician::MSG_LOUDNESS_LABEL,
                     lowest: -3,
                     highest: 3,
                     default: 0,
                 }),
                 SettingView::Gauge(GaugeView {
                     setting: GeneratorField::Looseness,
-                    label: musician::MSG_LOOSENESS_LABEL,
                     lowest: 0,
                     highest: 3,
                     default: 0,
@@ -90,7 +84,6 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 SettingView::When(WhenView {
                     view: &SettingView::InheritedChoice(InheritedChoiceView {
                         setting: GeneratorField::GivesWay,
-                        label: musician::MSG_GIVES_WAY_LABEL,
                         choices: &[
                             Plain::Text(file_format::MatrixSource::NONE),
                             Plain::Text(generator_names::SOME),
@@ -105,7 +98,6 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::MusicianAccents,
-                    label: musician::MSG_ACCENTS_LABEL,
                     choices: &[
                         Plain::Text(file_format::MatrixSource::NONE),
                         Plain::Text(generator_names::DOWNBEAT),
@@ -117,7 +109,6 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 }),
                 SettingView::InheritedChoice(InheritedChoiceView {
                     setting: GeneratorField::MusicianNotes,
-                    label: musician::MSG_NOTES_LABEL,
                     choices: &[
                         Plain::Text("as written"),
                         Plain::Text(file_format::ReadyBar::HELD),
@@ -130,7 +121,6 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 SettingView::When(WhenView {
                     view: &SettingView::Choice(ChoiceView {
                         setting: GeneratorField::Range,
-                        label: musician::MSG_RANGE_LABEL,
                         choices: &[
                             Plain::Text(file_format::FilterMode::LOW),
                             Plain::Text("as written"),

@@ -33,7 +33,7 @@ use crate::main::tracker::Tracker;
 use crate::music::scales::scale_label;
 use crate::screen::drawing::BoxCharacters as Boxes;
 use crate::screen::text::cell_width;
-use crate::tables::generator_views::{view_of, SettingView};
+use crate::tables::generator_views::{label_of, view_of, SettingView};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     go_down_to, go_down_to_button, go_down_to_line, go_right_to, go_right_to_button, go_to,
@@ -136,7 +136,9 @@ fn musician_label(setting: GeneratorField) -> &'static str {
         .every_setting()
         .into_iter()
         .find_map(|shown| match shown {
-            SettingView::Choice(choice) if choice.setting == setting => Some(choice.label),
+            SettingView::Choice(choice) if choice.setting == setting => {
+                Some(label_of(choice.setting))
+            }
             _ => None,
         });
     label.expect("the setting's label")

@@ -11,7 +11,7 @@ use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::{data_text, plain_text};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::tables::generator_views::ChoiceView;
+use crate::tables::generator_views::{label_of, ChoiceView};
 
 /// The order a choice field lists its choices in: the table's, or by shown name, as every generator's Mode is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -50,7 +50,7 @@ impl ChoiceView {
         }
         let (names, choices) = named.into_iter().unzip();
         let parts = ChoiceField {
-            label: self.label,
+            label: label_of(self.setting),
             choices,
             names: self.names.map(|_| names),
             current: &current,

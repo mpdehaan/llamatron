@@ -12,7 +12,7 @@ use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::tables::generator_views::InheritedChoiceView;
+use crate::tables::generator_views::{label_of, InheritedChoiceView};
 
 impl View for InheritedChoiceView {
     fn setting(&self) -> Option<GeneratorField> {
@@ -41,7 +41,7 @@ impl View for InheritedChoiceView {
             choices.push(plain_text(choice));
         }
         let field = Field::choice(ChoiceField {
-            label: self.label,
+            label: label_of(self.setting),
             choices,
             current,
             shown: Some(shown),

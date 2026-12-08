@@ -12,7 +12,7 @@ use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::data_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::tables::generator_views::TrackView;
+use crate::tables::generator_views::{label_of, TrackView};
 
 impl View for TrackView {
     fn setting(&self) -> Option<GeneratorField> {
@@ -33,7 +33,7 @@ impl View for TrackView {
         let mut choices = vec![none.to_string()];
         choices.extend(sorted_names(&tracks));
         let field = Field::choice(ChoiceField {
-            label: self.label,
+            label: label_of(self.setting),
             choices,
             current: &current,
             leaves_out: Some(none),

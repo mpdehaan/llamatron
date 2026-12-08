@@ -99,14 +99,12 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
             settings: &[
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Style,
-                    label: accompaniment::MSG_STYLE_LABEL,
                     choices: &ACCOMPANIMENT_STYLES,
                     default: Plain::Text(AccompanimentStyle::ShortBeatChords.word()),
                     names: Some(&STYLE_NAMES),
                 }),
                 SettingView::Track(TrackView {
                     setting: GeneratorField::ChordsFrom,
-                    label: accompaniment::MSG_CHORDS_FROM_LABEL,
                 }),
             ],
             modes: KEYS_BAND_MODE,
@@ -117,7 +115,6 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
             settings: &[
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::StrumDirection,
-                    label: accompaniment::MSG_DIRECTION_LABEL,
                     choices: &[
                         Plain::Text(file_format::StrumDirection::BY_THE_BEAT),
                         Plain::Text(file_format::ChipDirection::DOWN),
@@ -146,28 +143,24 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Spread,
-                    label: accompaniment::MSG_SPREAD_LABEL,
                     default: Some(Plain::Whole(8)),
                     shown: Some(accompaniment::MSG_NUMBER_MS_SHOWN),
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Fade,
-                    label: accompaniment::MSG_FADE_LABEL,
                     default: Some(Plain::Whole(20)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::LooseTiming,
-                    label: accompaniment::MSG_LOOSE_TIMING_LABEL,
                     default: Some(Plain::Whole(10)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Upstroke,
-                    label: accompaniment::MSG_UPSTROKE_STRINGS_LABEL,
                     default: Some(Plain::Whole(4)),
                     shown: None,
                     zero_shown: Some(generator_names::ALL),
@@ -182,17 +175,14 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
             settings: &[
                 SettingView::Track(TrackView {
                     setting: GeneratorField::ChordsFrom,
-                    label: accompaniment::MSG_CHORDS_FROM_LABEL,
                 }),
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::HoldsShape,
-                    label: accompaniment::MSG_SHAPE_CHORDS_LABEL,
                     default: true,
                     by_mode: None,
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Tuning,
-                    label: accompaniment::MSG_TUNING_LABEL,
                     choices: &[
                         Plain::Text(file_format::Tuning::STANDARD),
                         Plain::Text(file_format::Tuning::DROP_D),
@@ -226,28 +216,24 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Position,
-                    label: accompaniment::MSG_POSITION_LABEL,
                     default: Some(Plain::Whole(0)),
                     shown: Some(accompaniment::MSG_FRET_NUMBER_SHOWN),
                     zero_shown: Some(file_format::PartSetting::OPEN),
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Capo,
-                    label: accompaniment::MSG_CAPO_LABEL,
                     default: Some(Plain::Whole(0)),
                     shown: Some(accompaniment::MSG_FRET_NUMBER_SHOWN),
                     zero_shown: Some(accompaniment::MSG_NONE_SHOWN),
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Strings,
-                    label: accompaniment::MSG_STRINGS_LABEL,
                     default: Some(Plain::Whole(6)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::SingleNotes,
-                    label: accompaniment::MSG_SINGLE_NOTES_LABEL,
                     choices: &[
                         Plain::Text(file_format::SingleNotes::LEAVE),
                         Plain::Text(file_format::SingleNotes::POWER_CHORD),
@@ -286,7 +272,6 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Color,
-                    label: accompaniment::MSG_COLOR_LABEL,
                     choices: &[
                         Plain::Text(file_format::ChordColor::AS_WRITTEN),
                         Plain::Text(file_format::ChordColor::ADD_9),
@@ -327,7 +312,6 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
             settings: &[
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::Strikes,
-                    label: accompaniment::MSG_PLAY_STROKES_LABEL,
                     default: true,
                     by_mode: None,
                 }),
@@ -336,41 +320,35 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 }),
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::LetsRing,
-                    label: accompaniment::MSG_LET_RING_LABEL,
                     default: false,
                     by_mode: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Spread,
-                    label: accompaniment::MSG_SPREAD_LABEL,
                     default: Some(Plain::Whole(8)),
                     shown: Some(accompaniment::MSG_NUMBER_MS_SHOWN),
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Fade,
-                    label: accompaniment::MSG_FADE_LABEL,
                     default: Some(Plain::Whole(20)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::LooseTiming,
-                    label: accompaniment::MSG_LOOSE_TIMING_LABEL,
                     default: Some(Plain::Whole(10)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Upstroke,
-                    label: accompaniment::MSG_UPSTROKE_STRINGS_LABEL,
                     default: Some(Plain::Whole(4)),
                     shown: None,
                     zero_shown: Some(generator_names::ALL),
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Approach,
-                    label: accompaniment::MSG_APPROACH_LABEL,
                     choices: &[
                         Plain::Text(file_format::InstrumentKind::OFF),
                         Plain::Text(file_format::Approach::FROM_BELOW),
@@ -401,7 +379,6 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
     page_layout: PageLayout::Columns,
     mode: Some(&SettingView::Choice(ChoiceView {
         setting: GeneratorField::AccompanimentMode,
-        label: accompaniment::MSG_MODE_LABEL,
         choices: &[
             Plain::Text(generator_names::GUITAR),
             Plain::Text(generator_names::STRUM),

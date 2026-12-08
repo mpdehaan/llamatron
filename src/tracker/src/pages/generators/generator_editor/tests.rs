@@ -266,9 +266,9 @@ fn in_guitar_mode_an_accompaniments_fingering_and_strokes_stand_side_by_side() {
 /// The label of a setting a toggle or a choice shows.
 fn label_of(setting: &SettingView) -> Option<&'static str> {
     match setting {
-        SettingView::Toggle(view) => Some(view.label),
-        SettingView::Choice(view) => Some(view.label),
-        SettingView::Track(view) => Some(view.label),
+        SettingView::Toggle(view) => view.setting.label(),
+        SettingView::Choice(view) => view.setting.label(),
+        SettingView::Track(view) => view.setting.label(),
         _ => None,
     }
 }
