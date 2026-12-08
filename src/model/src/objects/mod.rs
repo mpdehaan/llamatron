@@ -16,6 +16,7 @@ pub mod named;
 pub mod named_list;
 pub mod naming;
 pub mod pattern;
+pub mod rename;
 pub mod scene;
 pub mod setlist;
 pub mod song;

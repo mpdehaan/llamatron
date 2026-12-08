@@ -21,6 +21,7 @@ use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
 use crate::objects::named_list::{move_named, sort_named};
+use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::Scene;
 use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
@@ -712,6 +713,43 @@ impl Song {
 
     pub fn set_groove(&mut self, groove: Option<String>) -> Result<(), Refusal> {
         self.put(SongSetting::GROOVE, Data::optional_text(groove))
+    }
+
+    /// Follows a rename through the song: its preview instrument, its scale and its groove, then its tracks and its scenes.
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+        if rename.is_in(Section::TRACKS) {
+            self.settings
+                .follow_rename(SongSetting::PREVIEW_INSTRUMENT, rename);
+        }
+        if rename.is_in(Section::SCALES) {
+            self.settings.follow_rename(SongSetting::SCALE, rename);
+        }
+        if rename.is_in(Section::GROOVES) {
+            self.settings.follow_rename(SongSetting::GROOVE, rename);
+        }
+        for (_, track) in self.tracks.iter_mut().flatten() {
+            track.follow_rename(rename);
+        }
+        for scene in self.scenes.iter_mut().flatten() {
+            scene.follow_rename(rename);
+        }
+    }
+
+    /// Renames a track, keeping its place: its clips in every scene keep their places under the new name, and every
+    /// setting of the song that names it follows.
+    pub fn rename_track(&mut self, old: &str, new: &str) {
+        if let Some(tracks) = self.tracks.as_mut() {
+            rename_named(tracks, old, new);
+        }
+        for scene in self.scenes.iter_mut().flatten() {
+            scene.rename_clip_track(old, new);
+        }
+        let rename = Rename {
+            section: Section::TRACKS,
+            old,
+            new,
+        };
+        self.follow_rename(&rename);
     }
 
     /// Whether the song plays with one of the set's grooves, by its name.

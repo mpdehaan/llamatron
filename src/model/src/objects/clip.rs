@@ -10,13 +10,15 @@ use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
 use llamatron_names::file_format::{
-    ClipSlotSetting, FileLayout, RampPart, RampWay, Shape, ShapePart, TrackSetting, VelocitySetting,
+    ClipSlotSetting, FileLayout, RampPart, RampWay, Section, Shape, ShapePart, TrackSetting,
+    VelocitySetting,
 };
 use llamatron_names::{spec, test_names};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
+use crate::objects::rename::Rename;
 use crate::objects::song::{built_ins_passed_over, is_switched_on};
 use crate::objects::track::Track;
 use crate::schema::tables::defaults::{self, DEFAULT_MORPH_STYLE};
@@ -402,6 +404,33 @@ impl ClipSlot {
 
     pub fn set_scale(&mut self, scale: Option<String>) -> Result<(), Refusal> {
         self.put(ClipSlotSetting::SCALE, Data::optional_text(scale))
+    }
+
+    /// Follows a rename through the clip: its patterns and the one it morphs into, the track it grabs, its scale, its
+    /// chains, and, for a track renamed, its built-in generators.
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+        if rename.is_in(Section::PATTERNS) {
+            for name in [
+                ClipSlotSetting::PATTERN,
+                ClipSlotSetting::PATTERNS,
+                ClipSlotSetting::MORPH_TO,
+            ] {
+                self.settings.follow_rename(name, rename);
+            }
+        }
+        if rename.is_in(Section::SCALES) {
+            self.settings.follow_rename(ClipSlotSetting::SCALE, rename);
+        }
+        if rename.is_of_generators() {
+            self.settings.follow_rename(ClipSlotSetting::CHAINS, rename);
+        }
+        if rename.is_in(Section::TRACKS) {
+            self.settings
+                .follow_rename(ClipSlotSetting::GRAB_TRACK, rename);
+            if let Some(built_ins) = self.settings.value_mut(ClipSlotSetting::BUILT_IN) {
+                rename.follow_in_built_ins(built_ins);
+            }
+        }
     }
 
     /// Whether the clip plays a pattern, by its name: one of its own, or the one it morphs into.

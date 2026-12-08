@@ -7,8 +7,8 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_names::file_format::{
-    InstrumentKind, InstrumentSetting, KeyswitchSetting, KitVoiceSetting, FLUIDSYNTH_DEVICE,
-    MECHADRUM_SOUNDS,
+    InstrumentKind, InstrumentSetting, KeyswitchSetting, KitVoiceSetting, Section,
+    FLUIDSYNTH_DEVICE, MECHADRUM_SOUNDS,
 };
 use llamatron_names::midi::MAX_CC_VALUE;
 use llamatron_names::spec;
@@ -19,6 +19,7 @@ use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::named::NamedScale;
 use crate::objects::pattern::Pattern;
+use crate::objects::rename::Rename;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{FIRST_SUBMIXER, MAX_PAN};
 use crate::schema::tables::settings::{Described, INSTRUMENT, TEXT_DESCRIBED};
@@ -314,6 +315,14 @@ impl Instrument {
 
     pub fn set_sound(&mut self, sound: Option<Data>) -> Result<(), Refusal> {
         self.put(InstrumentSetting::SOUND, sound)
+    }
+
+    /// Follows a rename of a track through the track it plays through.
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+        if rename.is_in(Section::TRACKS) {
+            self.settings
+                .follow_rename(InstrumentSetting::TRACK, rename);
+        }
     }
 
     /// What the instrument plays in a band, such as percussion; None where it is left out.

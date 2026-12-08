@@ -7,7 +7,7 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
-use llamatron_names::file_format::TrackSetting;
+use llamatron_names::file_format::{Section, TrackSetting};
 use llamatron_names::spec;
 use llamatron_strings::{errors, named};
 
@@ -15,6 +15,7 @@ use crate::file::data::Data;
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
+use crate::objects::rename::Rename;
 use crate::objects::song::{built_ins_passed_over, checked_octave_order};
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults;
@@ -279,6 +280,23 @@ impl Track {
 
     pub fn set_transpose(&mut self, transpose: Option<i64>) -> Result<(), Refusal> {
         self.put(TrackSetting::TRANSPOSE, Data::optional_whole(transpose))
+    }
+
+    /// Follows a rename through the track: its groove, its chains, and, for a track renamed, its built-in generators and
+    /// the track its instrument plays through.
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+        if rename.is_in(Section::GROOVES) {
+            self.settings.follow_rename(TrackSetting::GROOVE, rename);
+        }
+        if rename.is_of_generators() {
+            self.settings.follow_rename(TrackSetting::CHAINS, rename);
+        }
+        if rename.is_in(Section::TRACKS) {
+            if let Some(built_ins) = self.settings.value_mut(TrackSetting::BUILT_IN) {
+                rename.follow_in_built_ins(built_ins);
+            }
+            self.instrument.follow_rename(rename);
+        }
     }
 
     /// Whether the track plays with one of the set's grooves, by its name.

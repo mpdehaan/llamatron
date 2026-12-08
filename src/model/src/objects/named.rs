@@ -12,6 +12,7 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over};
+use crate::objects::rename::Rename;
 use crate::schema::tables::settings::{self as tables, Described, Setting, TEXT_DESCRIBED};
 use crate::schema::validation::{check, InvalidValue};
 use crate::values::note::{Expression, Note, Spelling};
@@ -253,6 +254,15 @@ impl Chain {
         Ok(Chain { steps })
     }
 
+    /// Follows a rename of a generator or a chain, named by a kind, through the chain's steps.
+    pub(crate) fn follow_rename(&mut self, kind: &str, rename: &Rename<'_>) {
+        for (each, name) in &mut self.steps {
+            if each == kind && name == rename.old {
+                *name = rename.new.to_string();
+            }
+        }
+    }
+
     pub fn steps(&self) -> &[(String, String)] {
         &self.steps
     }
@@ -396,6 +406,11 @@ impl GeneratorSettings {
 
     pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.data.get(name)
+    }
+
+    /// Follows a rename of a track through the settings that name a track, by the generator's kind.
+    pub(crate) fn follow_track_rename(&mut self, kind: &str, rename: &Rename<'_>) {
+        rename.follow_in_generator(kind, &mut self.data);
     }
 
     pub fn table(&self) -> &'static [Setting] {

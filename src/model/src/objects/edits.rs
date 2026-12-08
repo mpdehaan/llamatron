@@ -76,35 +76,6 @@ fn step_kind(section: &str) -> Option<&'static str> {
         .map(|entry| entry.name)
 }
 
-/// A set's data with an item of one of its own sections renamed, keeping its place, and everything that named it following.
-pub fn renamed_in_set(set: &Data, section: &str, old: &str, new: &str) -> Data {
-    let mut set = set.clone();
-    if let Some(items) = entry_mut(&mut set, section) {
-        rename_key(items, old, new);
-    }
-    let rename = Rename { section, old, new };
-    if let Some(kind) = step_kind(section) {
-        rename_steps(&mut set, kind, &rename);
-    }
-    for song in values_mut(&mut set, Section::SONGS) {
-        rename_in_song(song, &rename);
-    }
-    set
-}
-
-/// Follow the rename of a generator or a chain, named by a kind, through the Generators page's order and every chain's
-/// steps.
-fn rename_steps(set: &mut Data, kind: &str, rename: &Rename<'_>) {
-    for step in items_mut(set, SetlistSetting::GENERATOR_ORDER) {
-        rename_step(step, kind, rename.old, rename.new);
-    }
-    for chain in values_mut(set, Section::CHAINS) {
-        for step in chain_steps_mut(chain).into_iter().flatten() {
-            rename_step(step, kind, rename.old, rename.new);
-        }
-    }
-}
-
 /// A set's data with a track of one of its songs renamed: its clips in every scene keep their places under the new name,
 /// every grab from it follows, and so does every generator of the set that names it.
 pub fn renamed_track(set: &Data, song: &str, old: &str, new: &str) -> Data {
@@ -195,17 +166,6 @@ fn rename_value(object: &mut Data, setting: &str, old: &str, new: &str) {
             }
         }
         _ => {}
-    }
-}
-
-/// Rename a step of a chain or of the generators' order, a mapping of a kind to a name.
-fn rename_step(step: &mut Data, kind: &str, old: &str, new: &str) {
-    if let Data::Map(pairs) = step {
-        for (each, name) in pairs.iter_mut() {
-            if each.as_str() == Some(kind) && name.as_str() == Some(old) {
-                *name = Data::text(new);
-            }
-        }
     }
 }
 

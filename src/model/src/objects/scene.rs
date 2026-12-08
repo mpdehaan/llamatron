@@ -10,7 +10,7 @@ use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
 use llamatron_names::file_format::{
-    RampPart, RampWay, SceneSetting, Shape, ShapePart, TrackSetting, VelocitySetting,
+    RampPart, RampWay, SceneSetting, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
 };
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
@@ -20,6 +20,7 @@ use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::clip::ClipSlot;
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::holder::{in_table, passed_over, Holder};
+use crate::objects::rename::{rename_named, Rename};
 use crate::schema::tables::defaults::{self, DEFAULT_LAUNCH_TOGETHER};
 use crate::schema::tables::settings::{Described, SCENE, TEXT_DESCRIBED};
 use crate::schema::validation::{number, time_length, Context, InvalidValue, TimeLength};
@@ -397,6 +398,35 @@ impl Scene {
 
     pub fn set_articulate_then(&mut self, then: Option<String>) -> Result<(), Refusal> {
         self.put(SceneSetting::ARTICULATE_THEN, Data::optional_text(then))
+    }
+
+    /// Follows a rename through the scene: its scale, its groove, its chains, for a track renamed its built-in generators,
+    /// and its clips.
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+        if rename.is_in(Section::SCALES) {
+            self.settings.follow_rename(SceneSetting::SCALE, rename);
+        }
+        if rename.is_in(Section::GROOVES) {
+            self.settings.follow_rename(SceneSetting::GROOVE, rename);
+        }
+        if rename.is_of_generators() {
+            self.settings.follow_rename(SceneSetting::CHAINS, rename);
+        }
+        if rename.is_in(Section::TRACKS) {
+            if let Some(built_ins) = self.settings.value_mut(TrackSetting::BUILT_IN) {
+                rename.follow_in_built_ins(built_ins);
+            }
+        }
+        for (_, clip) in self.clip_slots.iter_mut().flatten() {
+            clip.follow_rename(rename);
+        }
+    }
+
+    /// Keeps a track's clip under the track's new name, in its place.
+    pub(crate) fn rename_clip_track(&mut self, old: &str, new: &str) {
+        if let Some(clips) = self.clip_slots.as_mut() {
+            rename_named(clips, old, new);
+        }
     }
 
     /// Whether the scene plays in one of the set's scales, by its name.
