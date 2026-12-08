@@ -80,15 +80,4 @@ impl Composition {
     pub fn set_by_hand(&mut self, node: TuneNode, notes: Option<Vec<TuneNote>>) {
         self.by_hand[node.index()] = notes;
     }
-
-    /// The nodes after a node that a person wrote by hand: those a change of the node would leave standing against
-    /// notes they were not written from.
-    pub fn written_by_hand_after(&self, node: TuneNode) -> Vec<TuneNode> {
-        TUNE_NODES
-            .iter()
-            .skip(node.index() + 1)
-            .filter(|later| self.by_hand(**later).is_some())
-            .copied()
-            .collect()
-    }
 }

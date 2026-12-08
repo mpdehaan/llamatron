@@ -126,12 +126,3 @@ pub const FLAT_III: Numeral = Numeral::borrowed(3);
 pub const MINOR_IV: Numeral = Numeral::borrowed(4);
 pub const FLAT_VI: Numeral = Numeral::borrowed(6);
 pub const FLAT_VII: Numeral = Numeral::borrowed(7);
-
-/// Whether a loop of chords mixes chords borrowed from the minor key with the major key's iii, which fight: the
-/// flat-side chords go with each other and with I, IV and V, never with the sharp side's iii.
-pub fn mixes_sides(chords: &[Numeral]) -> bool {
-    let has_borrowed = chords
-        .iter()
-        .any(|chord| chord.side == Side::BorrowedFromMinor);
-    has_borrowed && chords.contains(&III)
-}

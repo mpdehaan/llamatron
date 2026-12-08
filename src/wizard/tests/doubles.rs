@@ -8,7 +8,7 @@ use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::midi_of;
 use llamatron_wizard::chart::{Chart, Choices, Part};
 use llamatron_wizard::genres::SUBGENRES;
-use llamatron_wizard::last_chorus::{doubled_line, Pitches};
+use llamatron_wizard::last_chorus::{fitting_double, Pitches};
 
 const SEEDS: std::ops::Range<i64> = 1..5;
 /// The General MIDI programs of a tenor saxophone, an overdriven guitar and a flute, and the highest notes the double
@@ -34,7 +34,7 @@ fn assert_double(chart: &Chart, (sound, moved, highest): Case) {
     };
     let frame = chart.frame;
     let pitches = Pitches::of(frame.key, frame.shape());
-    let Some(line) = doubled_line(&chorus.tune, sound, &pitches) else {
+    let Some(line) = fitting_double(&chorus.tune, sound, &pitches).line(&chorus.tune) else {
         return;
     };
     let name = chart.subgenre.name;

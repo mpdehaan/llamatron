@@ -235,8 +235,3 @@ pub fn fitting_double(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Lead
         .find(fits)
         .map_or(LeadDouble::Off, |octaves| LeadDouble::of_octaves(*octaves))
 }
-
-/// The lead's double of a tune, in the octave its instrument fits (`fitting_double`); None where it fits neither.
-pub fn doubled_line(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Option<Vec<TuneNote>> {
-    fitting_double(notes, sound, pitches).line(notes)
-}

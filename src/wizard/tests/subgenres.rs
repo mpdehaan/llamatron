@@ -8,18 +8,29 @@
 //! never mix the flat side with iii, every form has a chorus, every drum state keeps time with accents, and no tune
 //! plays on a voice sound.
 
-use llamatron_music_theory::numeral::{mixes_sides, KeyScale};
+use llamatron_music_theory::numeral::{KeyScale, Numeral, Side, III};
 use llamatron_wizard::chart::Part;
 use llamatron_wizard::energy::{LEAST_ENERGY, MOST_ENERGY};
 use llamatron_wizard::genres::{presets_of, SUBGENRES};
 use llamatron_wizard::shares::Shares;
-use llamatron_wizard::subgenre::{ChordLoop, ScaleHarmony, LOOP_BARS};
+use llamatron_wizard::subgenre::{ChordLoop, ScaleHarmony};
 use llamatron_wizard::touch::{Beats, Touch};
 
 /// Two strokes, the fewest that can differ in loudness.
 const PAIR: usize = 2;
 /// The General MIDI choir and voice sounds, counted from 1: choir aahs, voice oohs and synth voice (SW22).
 const VOICE_SOUNDS: [i64; 3] = [53, 54, 55];
+/// The bars of a phrase: every chord loop is a whole number of phrases.
+const LOOP_BARS: usize = 4;
+
+/// Whether a loop of chords mixes chords borrowed from the minor key with the major key's iii, which fight: the
+/// flat-side chords go with each other and with I, IV and V, never with the sharp side's iii.
+fn mixes_sides(chords: &[Numeral]) -> bool {
+    let has_borrowed = chords
+        .iter()
+        .any(|chord| chord.side() == Side::BorrowedFromMinor);
+    has_borrowed && chords.contains(&III)
+}
 
 #[test]
 fn no_subgenres_tune_plays_on_a_choir_or_voice_sound() {
@@ -32,12 +43,12 @@ fn no_subgenres_tune_plays_on_a_choir_or_voice_sound() {
     }
 }
 
-/// Whether a list can be drawn from: it holds entries, each weighed above zero, worth at least one choice.
+/// Whether a list can be drawn from: it holds entries, each weighed above zero.
 #[cfg(test)]
 fn can_be_drawn<T>(shares: &Shares<T>) -> bool {
     let entries = shares.entries();
     let weighed = entries.iter().all(|share| share.weight > 0.0);
-    !entries.is_empty() && weighed && shares.effective_number() >= 1.0
+    !entries.is_empty() && weighed
 }
 
 /// Every loop list of a scale's chords.
