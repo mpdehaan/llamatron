@@ -33,7 +33,7 @@ Osc / Pitch: -30% to +30%`.
 | Source | What it is |
 | --- | --- |
 | Env 1 to Env 3 | The envelopes |
-| Mod 1 to Mod 4 | The LFOs, or the outputs of a [Snail](LFOS.md#snail) |
+| Mod 1 to Mod 4 | The LFOs, or the outputs of a [Snail](modulators/SNAIL.md) |
 | Velocity | How hard the note is played |
 | Per Note S&H | A random value for each note. It cannot be a Via. |
 | Osc 1 | The note's own oscillator. Asheville has Osc 1 to Osc 3. |

@@ -201,7 +201,7 @@ whose spectrum is still flat but whose waveform has more levels, and whose succe
 consecutive states are shifts of each other: reading the top 4 bits of a 16-bit register (`P_LFSRNoise.hpp`:
 `quantized = lfsr >> 12; out = quantized / 7.5 - 1`) gives 16 levels in which each new value is half the last plus a
 new top bit, a gently low-passed, grainy noise. The 1982 chip's eight scattered bits decorrelate the word; through its
-uneven converter (`docs/synths/engines/SID.md`) the levels are a little unequal, which adds a faint, fixed color.
+uneven converter (`docs/synths/oscillators/SID.md`) the levels are a little unequal, which adds a faint, fixed color.
 
 ### 2.7 Polynomial counters sampled by dividers
 

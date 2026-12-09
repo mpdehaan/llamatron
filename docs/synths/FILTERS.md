@@ -18,55 +18,39 @@ their own.
 
 ## Ladder
 
-![The Ladder filter](../screenshots/filter_ladder.svg)
+![Ladder](../screenshots/filter_ladder.svg)
 
 The warm filter of classic monosynths. Loud notes darken and thicken, and
 Drive makes it growl. Each instrument's Ladder sounds slightly different, and
 always the same from one play to the next.
 
-| Setting | What it does |
-| --- | --- |
-| Bass comp | Returns the bass that resonance takes away. The default is 80%. At 0% the sound is thinner, as on the original circuit. |
-| Slope | How steep the filter is. Lower slopes are gentler. |
+See [Ladder](filters/LADDER.md).
 
 ## Multimode
 
-![The Multimode filter](../screenshots/filter_multimode.svg)
+![Multimode](../screenshots/filter_multimode.svg)
 
 Removes high sounds, low sounds, both, or a narrow band, chosen with Mode: a
 low-pass, high-pass, band-pass or notch. Its resonance stays round and in
 tune.
 
+See [Multimode](filters/MULTIMODE.md).
+
 ## Diode
 
-![The Diode filter](../screenshots/filter_diode.svg)
+![Diode](../screenshots/filter_diode.svg)
 
 The squelchy filter of acid bass lines. Raising the resonance thins the bass
 and makes the peak sing. A higher Env amount sweeps further and starts lower.
 
-| Setting | What it does |
-| --- | --- |
-| Circuit | "Stock" is the original. "Modded" adds Filter FM. |
-| Filter FM | Moves the cutoff with the oscillator, for growl |
+See [Diode](filters/DIODE.md).
 
 ## Low-pass Gate
 
-![The low-pass gate](../screenshots/filter_low_pass_gate.svg)
+![Low-pass Gate](../screenshots/filter_low_pass_gate.svg)
 
 A filter and an amp in one, from modular synths. Notes get darker as they get
 quieter, like a struck object. Use it here to shape tone while Env 1 shapes
-loudness, or on the [Amp tab](AMP.md#low-pass-gate) to shape both.
+loudness, or on the [Amp tab](amp/LOW_PASS_GATE.md) to shape both.
 
-| Setting | What it does |
-| --- | --- |
-| Trigger | What opens it. "Trigger" is a short flash, "Gate" is open while the note is held, and Env 1, Env 2 and Env 3 follow that envelope. |
-| Trigger time | How long the flash is |
-| Mode | "Lowpass" changes only the tone, and "Both" changes tone and loudness |
-| Signal | "Oscillator", "Ping", a short pulse that makes bongos and log drums with resonance, or "Both" |
-| Ping time | How long the ping is |
-| Open | The cutoff when fully open |
-| Key track | How much the cutoff follows the note |
-| Response, Memory, Age, Stability | The same as for the [vactrol](ENVELOPES.md#vactrol) |
-
-Choosing it turns off To Filter on the Envelopes tab, so Env 2 no longer moves
-it.
+See [Low-pass Gate](filters/LOW_PASS_GATE.md).

@@ -20,7 +20,7 @@ export const GROUPED = [
   'Song Wizard',
   'File Operations',
   'MIDI & Performance',
-  'Synths',
+  'Synthesizers',
   'Advanced',
 ]
 

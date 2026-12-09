@@ -1,6 +1,6 @@
 version: 1.1.1
 title: Synths
-description: "the documents' screenshots of the built-in synths: an instrument on each engine, and a lead using every part"
+description: "the documents' screenshots of the built-in synths: an instrument for each type of every part, and a lead using every part"
 real_time: true
 
 songs:
@@ -8,12 +8,11 @@ songs:
     tempo: 120
 
     tracks:
-      - { name: basic, instrument: { kind: built_in, role: normal, sound: { engine: basic } } }
-      - { name: sid, instrument: { kind: built_in, role: normal, sound: { engine: sid } } }
-      - { name: pocket, instrument: { kind: built_in, role: normal, sound: { engine: pocket } } }
-      - { name: oh3, instrument: { kind: built_in, role: normal, sound: { engine: oh3 } } }
-      - { name: asheville, instrument: { kind: built_in, role: normal, sound: { engine: asheville } } }
-      - { name: mechadrum, instrument: { kind: built_in, role: percussion, sound: { engine: drum } } }
+      - { name: osc basic, instrument: { kind: built_in, role: normal, sound: { engine: basic } } }
+      - { name: osc sid, instrument: { kind: built_in, role: normal, sound: { engine: sid } } }
+      - { name: osc pocket, instrument: { kind: built_in, role: normal, sound: { engine: pocket } } }
+      - { name: osc oh3, instrument: { kind: built_in, role: normal, sound: { engine: oh3 } } }
+      - { name: osc asheville, instrument: { kind: built_in, role: normal, sound: { engine: asheville } } }
       - { name: wobble lead, instrument: { kind: built_in, role: normal, sound: { engine: basic, volume: 60, voices: 4, glide: 40, oscillators: { type: basic, oscillators: [{ waveform: saw, detune: -7 }, { waveform: pulse, detune: 7, level: 80 }, { waveform: sine, level: 50 }] }, envelopes: [{ type: adsr, attack: 5, decay: 300, sustain: 60, release: 200 }, { type: vactrol }, { type: ar, attack: 0, release: 80 }], filter: { type: ladder, cutoff: 1200, resonance: 40, env_amount: 50, key_track: 50 }, lfos: [{ "on": true, shape: triangle, speed: medium, rate_percent: 77, restart: each_note }, { "on": true, shape: sample_and_hold, speed: high, rate_percent: 80, restart: each_note }], matrix: [{ source: lfo1, via: none, destination: pitch, amount: 2 }, { source: lfo2, via: cc1, destination: cutoff, amount: 30 }, { source: env3, via: none, destination: pulse_width, amount: 25 }], effects: [{ effect: drive, curve: warm, amount: 40, mix: 70 }, { effect: bitcrush, bits: 10, rate: 16000, mix: 40 }] } } }
       - { name: env adsr, instrument: { kind: built_in, role: normal, sound: { engine: basic, envelopes: [{ type: adsr }] } } }
       - { name: env ar, instrument: { kind: built_in, role: normal, sound: { engine: basic, envelopes: [{ type: ar }] } } }
@@ -22,10 +21,35 @@ songs:
       - { name: env vactrol, instrument: { kind: built_in, role: normal, sound: { engine: basic, envelopes: [{ type: vactrol }] } } }
       - { name: env acid gate, instrument: { kind: built_in, role: normal, sound: { engine: basic, envelopes: [{ type: acid_gate }] } } }
       - { name: env chip steps, instrument: { kind: built_in, role: normal, sound: { engine: basic, envelopes: [{ type: chip_steps }] } } }
+      - { name: env chip fall, instrument: { kind: built_in, role: normal, sound: { engine: basic, envelopes: [{ type: chip_fall }] } } }
+      - { name: osc power cart, instrument: { kind: built_in, role: normal, sound: { engine: basic, oscillators: { type: power_cart } } } }
+      - { name: osc ultrasawrus, instrument: { kind: built_in, role: normal, sound: { engine: basic, oscillators: { type: ultrasawrus } } } }
+      - { name: osc glitch computer, instrument: { kind: built_in, role: normal, sound: { engine: basic, oscillators: { type: glitch_computer } } } }
+      - { name: amp clean, instrument: { kind: built_in, role: normal, sound: { engine: basic, amp: { type: clean } } } }
+      - { name: amp transistor, instrument: { kind: built_in, role: normal, sound: { engine: basic, amp: { type: transistor } } } }
+      - { name: amp ota vca, instrument: { kind: built_in, role: normal, sound: { engine: basic, amp: { type: ota_vca } } } }
+      - { name: amp low pass gate amp, instrument: { kind: built_in, role: normal, sound: { engine: basic, amp: { type: low_pass_gate_amp } } } }
+      - { name: mod lfo, instrument: { kind: built_in, role: normal, sound: { engine: basic, lfos: [{ type: lfo, "on": true }] } } }
+      - { name: mod snail, instrument: { kind: built_in, role: normal, sound: { engine: basic, lfos: [{ type: snail, "on": true }] } } }
+      - { name: fx bitcrush, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: bitcrush }] } } }
+      - { name: fx cut filter, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: cut_filter }] } } }
+      - { name: fx drive, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: drive }] } } }
+      - { name: fx multitap, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: multitap }] } } }
+      - { name: fx program eq, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: program_eq }] } } }
+      - { name: fx reverb1, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: reverb1 }] } } }
+      - { name: fx reverb2, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: reverb2 }] } } }
+      - { name: fx rotary, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: rotary }] } } }
+      - { name: fx shelf eq, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: shelf_eq }] } } }
+      - { name: fx tape, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: tape }] } } }
+      - { name: fx tilt eq, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: tilt_eq }] } } }
+      - { name: fx wow flutter, instrument: { kind: built_in, role: normal, sound: { engine: basic, effects: [{ effect: wow_flutter }] } } }
       - { name: filter ladder, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: ladder } } } }
       - { name: filter multimode, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: multimode } } } }
       - { name: filter diode, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: diode } } } }
-      - { name: filter low pass gate, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: none }, amp: { type: low_pass_gate_amp, trigger: env1, response: 0 } } } }
+      - { name: filter low pass gate, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: low_pass_gate } } } }
+      - { name: osc drum, instrument: { kind: built_in, role: percussion, sound: { engine: drum } } }
+      - { name: osc glitch drum, instrument: { kind: built_in, role: percussion, sound: { engine: drum, oscillators: { type: glitch_drum } } } }
+      - { name: osc kit, kit: true, instrument: { kind: built_in, role: percussion, sound: { engine: kit } } }
 
     scenes:
       - name: scene-1
