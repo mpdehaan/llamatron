@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use super::workspace::{
-    BUILD_OUTPUT, MANIFEST, PROGRAM_SOURCE, RUST_EXTENSION, TESTING, TESTS, TESTS_FILE_END,
+    BUILD_OUTPUT, BUILD_STAMP, MANIFEST, PROGRAM_SOURCE, RELEASE, RUST_EXTENSION, TESTING, TESTS,
+    TESTS_FILE_END,
 };
 
 /// Folders this program is not built from: the build's own output, and the tests and what they share, which go into
@@ -25,6 +26,19 @@ pub(super) fn newer_code() -> Option<PathBuf> {
     let tools_folder = own_crate.parent()?;
     let program = tools_folder.parent()?.join(PROGRAM_SOURCE);
     newer_in(&program, built).or_else(|| newer_in(own_crate, built))
+}
+
+/// The first file of the program's code or of the development tools changed after the last whole build started, as
+/// the stamp `build.sh` leaves records it; the stamp itself where there was no build.
+pub(super) fn newer_than_build() -> Option<PathBuf> {
+    let own_crate = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let tools_folder = own_crate.parent()?;
+    let program = tools_folder.parent()?.join(PROGRAM_SOURCE);
+    let stamp = program.join(BUILD_OUTPUT).join(RELEASE).join(BUILD_STAMP);
+    let Some(built) = modified(&stamp) else {
+        return Some(stamp);
+    };
+    newer_in(&program, built).or_else(|| newer_in(tools_folder, built))
 }
 
 /// The first code file under a folder changed after a time, its folders searched in turn.
@@ -68,4 +82,37 @@ fn is_code(path: &Path) -> bool {
 /// When a file last changed.
 fn modified(path: &Path) -> Option<SystemTime> {
     path.metadata().ok()?.modified().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs::File;
+    use std::time::Duration;
+
+    use super::*;
+
+    const SCRATCH: &str = "/tmp/claude/llamatron/fresh_test";
+    const CODE_FILE: &str = "code.rs";
+    const TESTS_FILE: &str = "code_tests.rs";
+    /// Seconds after the epoch: when the code changed, and a build before and after it.
+    const CHANGED: u64 = 2000;
+    const BUILT_BEFORE: u64 = 1000;
+    const BUILT_AFTER: u64 = 3000;
+
+    #[test]
+    fn a_code_file_changed_after_a_build_is_found_and_one_before_it_or_a_tests_file_is_not() {
+        let folder = Path::new(SCRATCH);
+        std::fs::create_dir_all(folder).unwrap();
+        let changed = SystemTime::UNIX_EPOCH + Duration::from_secs(CHANGED);
+        for name in [CODE_FILE, TESTS_FILE] {
+            File::create(folder.join(name))
+                .unwrap()
+                .set_modified(changed)
+                .unwrap();
+        }
+        let before = SystemTime::UNIX_EPOCH + Duration::from_secs(BUILT_BEFORE);
+        let after = SystemTime::UNIX_EPOCH + Duration::from_secs(BUILT_AFTER);
+        assert_eq!(newer_in(folder, before), Some(folder.join(CODE_FILE)));
+        assert_eq!(newer_in(folder, after), None);
+    }
 }

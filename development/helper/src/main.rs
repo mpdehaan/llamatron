@@ -19,6 +19,7 @@ mod renders;
 mod screen_names;
 mod shell_command;
 mod shots;
+mod stale_build;
 mod steps;
 mod subcommands;
 mod text;

@@ -9,6 +9,9 @@ pub(crate) const PROGRAM_SOURCE: &str = "src";
 /// The folder a build writes into, and each crate's folder of tests.
 pub(crate) const BUILD_OUTPUT: &str = "target";
 pub(crate) const TESTS: &str = "tests";
+/// The release build's folder, and the stamp `build.sh` leaves there when a whole build has finished.
+pub(crate) const RELEASE: &str = "release";
+pub(crate) const BUILD_STAMP: &str = "built_at";
 /// The folder of what the tests share, and the name a file of tests has or ends with, before its extension: each goes
 /// into test builds alone.
 pub(crate) const TESTING: &str = "testing";
