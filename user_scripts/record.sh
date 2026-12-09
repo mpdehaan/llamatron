@@ -6,7 +6,7 @@
 # What it does: record a video of llamatron playing a set on Arrange, with its sound, into output/recordings/; docs/RECORDING.md explains it
 #
 # Run in the terminal window the video should show, sized as the video should look. It works on a Mac alone, with the
-# system's own screencapture, avconvert, osascript and swift. llamatron itself plays the take
+# system's own screencapture, avconvert, osascript, expect and swift. llamatron itself plays the take
 # (llamatron --launch-for-recording), on the set's instruments (--sound own) or through the MIDI port and channels the
 # options name, into a DAW (--sound daw), and changes nothing in the set's file. This script finds the
 # terminal window and the audio input, records the window with screencapture while llamatron plays, and trims the
@@ -151,12 +151,12 @@ video="$recordings/$(basename "$set_path" .yml).mov"
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 
-# screencapture records until a character is typed into its own terminal, so it runs under script, which gives it
-# one, reading what to type from a named pipe that stays open until the take ends.
+# screencapture records until a key is typed into its own terminal, so screen_recording.exp runs it in one, and stops
+# it when a line arrives on the named pipe, which stays open until the take ends.
 mkfifo "$work/stop"
-# A write to the pipe after screencapture has gone fails here, never ending the script without a word.
+# A write to the pipe after the recording has gone fails here, never ending the script without a word.
 trap '' PIPE
-script -q /dev/null screencapture -x -v -l "$window_id" -G "$device_id" "$video" < "$work/stop" > "$work/capture" 2>&1 &
+expect user_scripts/screen_recording.exp "$window_id" "$device_id" "$video" < "$work/stop" > "$work/capture" 2>&1 &
 capture=$!
 exec 3> "$work/stop"
 started=$(date +%s)
@@ -169,7 +169,7 @@ fi
 played=0
 "$llamatron" "$@" 2> "$work/played" || played=$?
 
-printf q >&3 || true
+echo >&3 || true
 exec 3>&-
 waited=0
 while kill -0 "$capture" 2> /dev/null && [ "$waited" -lt "$stop_timeout_seconds" ]; do

@@ -1,0 +1,28 @@
+#!/usr/bin/expect -f
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Records a window, with the sound of an audio input, until a line arrives on standard input: record.sh runs it as
+#     expect user_scripts/screen_recording.exp WINDOW_ID AUDIO_INPUT_ID VIDEO
+# screencapture stops recording, and writes its video, only when a key is typed into its own terminal, so it runs here
+# in a terminal of its own, and q is typed into it once the take is over. Exits with screencapture's own exit code.
+
+lassign $argv window audio video
+# How long screencapture has to write its video once told to stop, in seconds.
+set writing_seconds 60
+
+spawn screencapture -x -v -l $window -G $audio $video
+set screencapture $spawn_id
+set timeout -1
+expect {
+    -i $user_spawn_id -re "." {}
+    -i $screencapture eof {
+        set code [lindex [wait -i $screencapture] 3]
+        exit [expr {$code == 0 ? 1 : $code}]
+    }
+}
+send -i $screencapture "q"
+set timeout $writing_seconds
+expect -i $screencapture eof
+exit [lindex [wait -i $screencapture] 3]
