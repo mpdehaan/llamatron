@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use llamatron_backend::constants::wire::{self, RECORDS_VERSION};
@@ -381,17 +381,22 @@ impl Drop for BackendSender {
     }
 }
 
-/// Where a development check sends the sound card's stream, a loopback device it records, named by AUDIO_DEVICE_VARIABLE;
-/// the computer's default output otherwise.
-fn audio_device() -> Value {
-    match std::env::var(AUDIO_DEVICE_VARIABLE) {
-        Ok(device) if !device.is_empty() => device.into(),
-        _ => Value::Nil,
-    }
+/// The audio output a launch sends the sound card's stream to, such as the loopback device a recording records, set
+/// once for the run by `--sound-output`.
+static SOUND_OUTPUT: OnceLock<String> = OnceLock::new();
+
+/// Send the sound card's stream to an audio output, by its name, for the rest of the run; the first output set stands.
+pub fn send_sound_to(output: &str) {
+    let _ = SOUND_OUTPUT.set(output.to_string());
 }
 
-/// The environment variable a development check names its audio device by.
-const AUDIO_DEVICE_VARIABLE: &str = "LLAMATRON_AUDIO_DEVICE";
+/// The audio output the launch named, or none for the computer's default output.
+fn audio_device() -> Value {
+    match SOUND_OUTPUT.get() {
+        Some(output) => output.as_str().into(),
+        None => Value::Nil,
+    }
+}
 
 /// The load report a message of the sender's carries, or None for any other message.
 fn load_report(message: &Value) -> Option<&Value> {

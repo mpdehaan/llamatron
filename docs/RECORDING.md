@@ -97,6 +97,12 @@ way.
 | `--max-seconds N` | Quits after this many seconds |
 | `--details` | Opens Arrange with Details View |
 | `--visualizer NAME` | Opens Arrange with a visualizer, playing |
+| `--midi-port TEXT` | Plays every track out of the MIDI port whose name contains the text, the first track on channel 1, the second on 2 and so on |
+| `--track-assign 1,1,2` | With `--midi-port`, chooses a channel for each track. `-` keeps a track's own instrument. |
+| `--list-routes` | With `--midi-port`, prints what each track plays through, and quits |
+| `--sound-output NAME` | Sends the set's own sound to the audio output of that name |
+
+The routing options change only what plays, never the set's file.
 
 ## Troubleshooting
 
@@ -104,5 +110,5 @@ way.
 | --- | --- |
 | The video has no sound, but Live played. | Choose the Multi-Output Device as Live's output, and check that BlackHole is in it. |
 | The wrong window is recorded. | Run the recorder from the window to record, or use `--window-id`. |
-| The take stops at once with "bad value(s) in fds_to_keep" or a permission dialog. | Quit and reopen the terminal, so that the new permission is used. |
+| The take stops at once with a permission dialog. | Quit and reopen the terminal, so that the new permission is used. |
 | A dialog shows and nothing plays. | Read the dialog. Usually no track can sound, or the MIDI port is not connected. |

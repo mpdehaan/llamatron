@@ -221,6 +221,20 @@ impl Document {
         self.revision += 1;
     }
 
+    /// Changes the current song for a recording's take alone, handing back what the change gives: the change is never
+    /// marked unsaved, since the take plays the song as saved, only through other instruments.
+    #[expect(
+        clippy::expect_used,
+        reason = "the document's own methods keep the current song in the set"
+    )]
+    pub fn change_song_for_take<T>(&mut self, change: impl FnOnce(&mut Song) -> T) -> T {
+        let song =
+            self.setlist.song_mut(&self.current).expect("the current song is always in the set");
+        let changed = change(song);
+        self.revision += 1;
+        changed
+    }
+
     /// Changes the set where the change can be made, and marks it changed only then; whether it was made.
     pub fn change_set_where(&mut self, change: impl FnOnce(&mut Setlist) -> bool) -> bool {
         let made = change(&mut self.setlist);

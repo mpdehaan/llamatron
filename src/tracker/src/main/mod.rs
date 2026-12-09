@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Starts the tracker and runs it in a terminal.
 
+pub mod command_line;
 pub mod launch;
 pub mod page_stack;
 mod replacing_set;
 #[cfg(test)]
 mod screen_parts_tests;
 pub mod startup;
+pub mod take_routes;
 pub mod terminal;
 pub mod tracker;

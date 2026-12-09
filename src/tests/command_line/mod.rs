@@ -10,6 +10,7 @@ use llamatron_exporters::constants::export_kinds;
 use llamatron_midi::midi_file;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::constants::visualizers;
+use llamatron_strings::{cli, errors};
 use llamatron_tests::{from_top, set_path, test_names};
 
 /// The brace that opens a template's first field.
@@ -157,10 +158,7 @@ fn exported(set: &Path, folder: &Path, options: &[&str]) -> std::process::Output
 fn a_set_that_opens_changed_exports_only_with_force() {
     let folder = fresh_folder(test_names::FORCE);
     let sets = ["opening/velocity_too_loud.yml", "opening/generator_of_unknown_kind.yml"];
-    let would = llamatron_strings::cli::MSG_CLI_WOULD_CHANGE
-        .split(FIELD_OPENING)
-        .next()
-        .expect("the line's start");
+    let would = before_fields(cli::MSG_CLI_WOULD_CHANGE);
     for name in sets {
         let set = set_path(name);
         let before = std::fs::read_to_string(&set).expect("the set reads");
@@ -199,4 +197,29 @@ fn template_builds_the_live_set_from_the_set_named() {
     let refused = export(&missing);
     assert!(!refused.status.success());
     assert!(String::from_utf8_lossy(&refused.stderr).contains("no_such_template.als"));
+}
+
+/// A template's text before its first field, which a refusal it fills starts with.
+fn before_fields(template: &str) -> &str {
+    template.split(FIELD_OPENING).next().expect("the text's start")
+}
+
+/// A take's routes are refused before anything opens: a channel list that does not name one for each track, a list
+/// with no port to play out of, a port no MIDI output's name holds, and routes with no set.
+#[test]
+fn a_takes_routes_are_checked_before_anything_opens() {
+    let set = set_path("launch/two_track_take.yml");
+    let set = set.to_str().expect("a path of text");
+    let one_channel = "1";
+    let both_channels = "1,2";
+    let no_such_port = "no port is called this";
+    let (worked, said) =
+        ran(&[set, "--midi-port", no_such_port, "--track-assign", one_channel, "--list-routes"]);
+    assert!(!worked && said.contains(before_fields(errors::ERR_TRACK_ASSIGN_COUNT)), "{said}");
+    let (worked, said) = ran(&[set, "--track-assign", both_channels, "--list-routes"]);
+    assert!(!worked && said.contains(errors::ERR_ROUTES_NEED_PORT), "{said}");
+    let (worked, said) = ran(&[set, "--midi-port", no_such_port, "--list-routes"]);
+    assert!(!worked && said.contains(before_fields(errors::ERR_NO_PORT_HOLDS)), "{said}");
+    let (worked, said) = ran(&["--midi-port", no_such_port, "--list-routes"]);
+    assert!(!worked && said.contains(cli::ERR_CLI_LAUNCH_NEEDS_SET), "{said}");
 }

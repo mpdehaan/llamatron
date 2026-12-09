@@ -24,6 +24,12 @@ pub struct Launch {
     pub details: bool,
     pub for_recording: bool,
     pub interactive: bool,
+    /// What a take is played through instead of the set's own instruments: text a MIDI output port's name holds, and
+    /// each track's channel on it, as `1,1,2` or `1,-,3` lists them (take_routes).
+    pub midi_port: Option<String>,
+    pub track_assign: Option<String>,
+    /// The audio output the set's own sound goes to, by its name, such as a loopback device a recording records.
+    pub sound_output: Option<String>,
 }
 
 impl Launch {

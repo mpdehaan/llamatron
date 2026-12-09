@@ -88,6 +88,16 @@ impl Instrument {
         instrument
     }
 
+    /// An instrument that plays out of a MIDI output port on a channel, as a recording's tracks play into a DAW; refused
+    /// for a channel MIDI does not have.
+    pub fn through_port(port: &str, channel: i64) -> Result<Instrument, Refusal> {
+        let settings = Holder::empty(INSTRUMENT);
+        let mut instrument = Instrument { settings, preview: None, preview_scale: None };
+        instrument.set_device(Some(port.to_string()))?;
+        instrument.set_channel(Some(channel))?;
+        Ok(instrument)
+    }
+
     /// An instrument that plays through another track's, as the drums of a split kit play through the kick's.
     pub fn through_track(track: &str) -> Instrument {
         let mut settings = Holder::empty(INSTRUMENT);

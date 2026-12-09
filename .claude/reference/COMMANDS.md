@@ -57,7 +57,8 @@ sh user_scripts/install_fluidsynth.sh            # FluidSynth and the GeneralUse
 sh user_scripts/install_blackhole.sh             # BlackHole 2ch, the loopback device the recorder records from, offering Homebrew first
 sh user_scripts/launch_docs.sh [--port N] [--no-browser]   # the website served at http://localhost:4173/llamatron/ by
                                                  #   VitePress's own preview, built first where missing or older than a document
-sh user_scripts/record.sh SET [options]          # a video of llamatron playing a set, through development/python/record.py (docs/RECORDING.md):
+sh user_scripts/record.sh SET [options]          # a video of llamatron playing a set, in sh, llamatron rerouting the take itself and
+                                                 #   user_scripts/audio_inputs.swift finding the audio input's id (docs/RECORDING.md):
                                                  #   --sound daw|own|fluidsynth, --use-driver TEXT, --audio-device TEXT, --sound-output NAME,
                                                  #   --track-assign 1,1,2, --visualizer MODE, --clips, --detail, --interactive, --go,
                                                  #   --max-seconds N, --window-id N
