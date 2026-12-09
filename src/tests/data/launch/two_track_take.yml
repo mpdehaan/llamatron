@@ -1,0 +1,8 @@
+songs:
+  - name: song
+    tracks:
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: lead }
+
+    scenes:
+      - name: one

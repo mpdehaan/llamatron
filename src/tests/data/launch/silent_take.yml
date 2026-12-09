@@ -1,0 +1,7 @@
+songs:
+  - name: song
+    tracks:
+      - { name: lead }
+
+    scenes:
+      - name: one

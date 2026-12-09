@@ -11,10 +11,12 @@ use crate::document::Document;
 use crate::keybindings::MainPage;
 use crate::keys::shown::first_key;
 use crate::main::launch::{Launch, LaunchProgress};
+use crate::main::take_routes::reroute_take;
 use crate::main::terminal;
 use crate::main::tracker::Tracker;
 use crate::pages::arrange::arrange_page::{play_through, scene_name};
 use crate::pages::set::open_page::offer_corrected;
+use crate::playback::realtime::backend::send_sound_to;
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::prelude::*;
 
@@ -30,13 +32,17 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
     };
     // If the set had to be corrected, it opens only after someone agrees to the corrections. Until
     // then a new set is open.
-    let (document, offered, note) = match opened {
+    let (mut document, offered, note) = match opened {
         Some(opened) if opened.corrections.is_empty() => (opened.document, None, opened.note),
         Some(opened) => (Document::new_set()?, Some(opened), None),
         None => (Document::new_set()?, None, None),
     };
     if launch.for_recording && !launch.interactive {
         refuse_endless_song(&document)?;
+    }
+    reroute_take(&mut document, launch)?;
+    if let Some(output) = &launch.sound_output {
+        send_sound_to(output);
     }
     let mut tracker = Tracker::new(document);
     tracker.app.fluidsynth_installed = crate::playback::wav::fluidsynth_installed();
