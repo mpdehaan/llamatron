@@ -5,6 +5,7 @@
 //! measurement and chore of the work, listed when it is run with no arguments; each answers --help.
 
 mod constants;
+mod digests;
 mod edits;
 mod explore;
 mod fresh;

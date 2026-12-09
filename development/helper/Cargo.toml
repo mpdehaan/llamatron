@@ -27,6 +27,7 @@ llamatron-tracker = { path = "../../src/tracker" }
 llamatron-backend = { path = "../../src/backend" }
 llamatron-music-theory = { path = "../../src/music_theory" }
 llamatron-checks = { path = "../checks" }
+sha2 = "0.10"
 
 [lints]
 workspace = true

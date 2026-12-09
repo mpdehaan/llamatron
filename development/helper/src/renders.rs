@@ -7,6 +7,7 @@ use llamatron_strings::characters;
 
 use super::players::{is_tempo_message, made_up_routes};
 use super::RENDER_SEED;
+use crate::digests::sha512_hex;
 
 /// Every song of a set rendered from one seed and laid out as real-time playback's timeline, an event a line.
 pub(super) fn timelines(
@@ -127,10 +128,7 @@ pub(super) fn exported_midi(
             midi::SongFileKind::GeneralMidi,
         )?);
         for (filename, bytes) in files {
-            let digest: String = llamatron_math::sha512::sha512(&bytes)
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect();
+            let digest = sha512_hex(&bytes);
             lines.push(format!("{filename} {digest}"));
         }
     }
@@ -153,10 +151,7 @@ pub(super) fn exported_live(
             llamatron_exporters::live::DEFAULT_TEMPLATE,
         ) {
             Ok(xml) => {
-                let digest: String = llamatron_math::sha512::sha512(&xml)
-                    .iter()
-                    .map(|byte| format!("{byte:02x}"))
-                    .collect();
+                let digest = sha512_hex(&xml);
                 lines.push(format!("{name} {digest}"));
             }
             Err(llamatron_engine::error::RenderError::Refused(_)) => {

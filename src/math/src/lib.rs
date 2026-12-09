@@ -8,7 +8,6 @@ pub mod constants;
 pub mod mersenne_twister;
 pub mod number;
 pub mod rational;
-pub mod sha512;
 
 pub use mersenne_twister::{MersenneTwister, Seed};
 pub use number::Number;
