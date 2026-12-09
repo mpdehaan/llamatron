@@ -134,7 +134,7 @@ songs:
     tracks:
       - { name: rim, drum: true, instrument: { device: "*FluidSynth" } }
       - { name: shaker, drum: true, instrument: { kind: other_track, track: rim } }
-      - { name: kick, drum: true, instrument: { kind: other_track, track: rim } }
+      - { name: kick, drum: true, velocity: 85, instrument: { kind: other_track, track: rim } }
       - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 25 } }
       - { name: guitar 2, instrument: { kind: other_track, track: guitar } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }

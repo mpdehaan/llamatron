@@ -76,7 +76,7 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
       - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: acid, instrument: { kind: built_in, sound: { engine: basic, volume: 40, glides: true, glide: 80, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 } } } }

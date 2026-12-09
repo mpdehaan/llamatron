@@ -129,7 +129,7 @@ songs:
     tracks:
       - { name: riff, default_velocity: 100, built_in: { accompaniment: { enabled: true, single_notes: power_chord } }, instrument: { device: "*FluidSynth", gm_sound: 31 } }
       - { name: bass, default_velocity: 96, instrument: { device: "*FluidSynth", gm_sound: 35 } }
-      - { name: kick, drum: true, default_velocity: 112, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, velocity: 85, default_velocity: 112, instrument: { device: "*FluidSynth" } }
       - { name: snare, drum: true, default_velocity: 104, instrument: { kind: other_track, track: kick } }
       - { name: hats, drum: true, default_velocity: 64, instrument: { kind: other_track, track: kick } }
 

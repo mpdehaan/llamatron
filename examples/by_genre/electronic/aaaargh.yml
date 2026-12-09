@@ -127,7 +127,7 @@ songs:
       - { name: ticks, instrument: { kind: built_in, sound: { engine: basic, volume: 18, oscillators: { type: pocket, chip_voice: noise, noise: short }, envelopes: [{ type: chip_steps }] } } }
       - { name: snaps, instrument: { kind: built_in, sound: { engine: basic, volume: 24, oscillators: { type: power_cart, chip_voice: noise }, envelopes: [{ type: chip_fall }] } } }
       - { name: bass, instrument: { kind: built_in, sound: { engine: basic, volume: 32, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: sine }] }, envelopes: [{ type: adsr, attack: 2, decay: 300, sustain: 70, release: 80 }], filter: { type: none } } } }
-      - { name: kick, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 56, oscillators: { type: glitch_drum } } } }
+      - { name: kick, drum: true, velocity: 85, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 56, oscillators: { type: glitch_drum } } } }
 
     scenes:
       - name: boot

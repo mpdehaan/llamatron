@@ -237,7 +237,7 @@ songs:
     subgenre: Blues
 
     tracks:
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
       - { name: slide, instrument: { device: "*FluidSynth", gm_sound: 26 } }
       - { name: harmonica, instrument: { device: "*FluidSynth", gm_sound: 23 } }
       - { name: strum, instrument: { kind: other_track, track: slide } }

@@ -131,7 +131,7 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: kick, drum: true, default_velocity: 110, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, velocity: 85, default_velocity: 110, instrument: { device: "*FluidSynth" } }
       - { name: snare, drum: true, default_velocity: 38, accent: 75, instrument: { kind: other_track, track: kick } }
       - { name: hats, drum: true, default_velocity: 58, accent: 40, instrument: { kind: other_track, track: kick } }
       - { name: bass, accent: 25, instrument: { device: "*FluidSynth", gm_sound: 34, default_velocity: 84, accent: 10 } }

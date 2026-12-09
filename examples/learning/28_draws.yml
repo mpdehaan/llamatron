@@ -203,7 +203,7 @@ songs:
       - { name: marimba, instrument: { device: "*FluidSynth", gm_sound: 12 } }
       - { name: drone, instrument: { device: "*FluidSynth", gm_sound: 42 } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
 
     scenes:
       - name: count in
