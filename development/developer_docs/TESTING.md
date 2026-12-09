@@ -65,8 +65,11 @@ makes with what the Python made of the same file:
 | `wav` | The WAV export of each song played only on the built-in synths, byte for byte; held to llamatron's own answers alone, and run when the synths, the exporters or the examples change. |
 | `screens` | The Python's key tour pressed into llamatron, every screen at 80x24 and 160x50, text and styles. |
 
-A few `llamatron-helper serve` processes, one for each core, answer set after set
-on their pipes, so a step takes a second or two. A set changed or made since
+Each step but `screens` is a subcommand of the helper, `llamatron-helper
+compare-STEP` (`compare-pattern-edits` for `pattern_edits`), which answers the
+sets on a thread for each core, so a step takes a second or two; `screens` is
+`development/scripts/compare_llamatron.py`, whose `llamatron-helper serve`
+processes answer set after set on their pipes. A set changed or made since
 the answers were frozen is held to llamatron's own answers, committed in
 `development/comparisons/answers/` and changed only by
 `--record-approved-export-change`. One file there, `checksums.json`, names

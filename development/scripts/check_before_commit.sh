@@ -134,10 +134,8 @@ if [ -n "$changed" ]; then
     # llamatron held to the Python program's frozen answers and its own committed ones, by the check's build, the steps
     # side by side; a difference shows what differs and stops the check. The screens' comparison, the screens' test, the
     # screenshots and the architecture diagram are the push's (285 A).
-    LLAMATRON_COMPARER="$helper"
-    export LLAMATRON_COMPARER
     for step in $steps; do
-        beside "$step" .venv/bin/python development/scripts/compare_llamatron.py "$step"
+        beside "$step" "$helper" "compare-$(echo "$step" | tr _ -)"
     done
     settle $steps
     for step in $steps; do

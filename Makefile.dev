@@ -12,6 +12,8 @@ include Makefile
 .DEFAULT_GOAL := targets
 
 HELPER := src/target/release/llamatron-helper
+# The screens' comparison, the one step the helper does not hold itself.
+COMPARE_SCREENS := LLAMATRON_COMPARER=$(HELPER) .venv/bin/python development/scripts/compare_llamatron.py screens
 # Every comparison with the frozen and committed answers, in the order the push runs them.
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav screens
 
@@ -34,10 +36,17 @@ check:  ## the commit check: lints, tests and the comparisons of the exports
 	development/scripts/check_before_commit.sh
 
 compare: helper  ## one comparison with the frozen answers, STEP= such as render
-	.venv/bin/python development/scripts/compare_llamatron.py $(STEP)
+ifeq ($(STEP),screens)
+	$(COMPARE_SCREENS)
+else
+	$(HELPER) compare-$(subst _,-,$(STEP))
+endif
+
+compare-screens: helper
+	$(COMPARE_SCREENS) > /dev/null
 
 compare-%: helper
-	.venv/bin/python development/scripts/compare_llamatron.py $* > /dev/null
+	$(HELPER) compare-$(subst _,-,$*) > /dev/null
 
 compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push runs them
 

@@ -7,6 +7,7 @@ pub(crate) const ANYWHERE: &str = "anywhere";
 pub(crate) const EDITS: &str = "edits";
 pub(crate) const IMPORT: &str = "import";
 pub(crate) const LAYOUT: &str = "layout";
+pub(crate) const LIVE: &str = "live";
 pub(crate) const LIVE_EDIT: &str = "live_edit";
 pub(crate) const LOAD: &str = "load";
 pub(crate) const MIGRATE: &str = "migrate";
