@@ -72,6 +72,16 @@ pub struct Engine {
     shares: bool,
     /// How long the work has stayed lighter, in seconds.
     light_seconds: f64,
+    /// Whether the instruments are shared by how heavy the work is, as playing must, or always.
+    sharing: Sharing,
+}
+
+/// How a block's instruments are shared among the helper threads: by how heavy the work is, as playing must to keep
+/// time, or always, as a render to a file does, which runs as fast as it can.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sharing {
+    ByLoad,
+    Always,
 }
 
 /// The share of a block's time past which its instruments are shared among the helper threads, how long the work must
@@ -100,7 +110,14 @@ impl Engine {
             handed: Vec::with_capacity(MOST_INSTRUMENTS),
             shares: true,
             light_seconds: 0.0,
+            sharing: Sharing::ByLoad,
         }
+    }
+
+    /// An engine for a render to a file: its instruments always shared among the helper threads, since a render runs
+    /// as fast as it can; the mix is the same as one thread's, the instruments mixed in their order.
+    pub fn offline(rate: f64) -> Engine {
+        Engine { sharing: Sharing::Always, ..Engine::new(rate, None) }
     }
 
     fn throw_away(&mut self, trash: Trash) {

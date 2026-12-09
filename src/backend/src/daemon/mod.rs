@@ -255,7 +255,7 @@ pub(crate) fn statistics_of(player: &Player) -> Value {
 pub fn render(rate: f64, output: &Output, input: &mut dyn protocol::Inbox) -> i32 {
     log::info!("rendering at {rate} Hz");
     let mut renderer =
-        OfflineRenderer { rate, engine: Engine::new(rate, None), hits: HitStore::default() };
+        OfflineRenderer { rate, engine: Engine::offline(rate), hits: HitStore::default() };
     loop {
         let received = match input.next_message() {
             Ok(Some(received)) => received,

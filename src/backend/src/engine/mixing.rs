@@ -6,7 +6,7 @@
 use llamatron_parts::dsp::MOST_FRAMES;
 
 use super::voices::is_busy;
-use super::{Engine, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
+use super::{Engine, Sharing, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
 use crate::constants::wire::event::NOTE_ON;
 use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::Worked;
@@ -79,7 +79,8 @@ impl Engine {
             self.begin(event);
         }
         let busy = self.instruments.iter().flatten().filter(|patch| is_busy(patch)).count();
-        if self.shares && busy >= FEWEST_SHARED && self.workers.helpers() > 0 {
+        let shares = self.shares || self.sharing == Sharing::Always;
+        if shares && busy >= FEWEST_SHARED && self.workers.helpers() > 0 {
             self.work_out_shared(start, frames);
         } else {
             for patch in self.instruments.iter_mut().flatten() {
