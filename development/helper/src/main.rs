@@ -54,16 +54,10 @@ const MADE_UP_LATENCY: f64 = 0.01;
 const MISUSED: u8 = 2;
 /// What a step exits with for a set it does not apply to, such as the WAV step for a song that plays on FluidSynth.
 const DOES_NOT_APPLY: u8 = 4;
-/// Where each argument stands after the command: a step's set first, then an output file or a play's seconds, then the
-/// screens' keys, width and height.
-const OUT_PLACE: usize = 2;
-const SECONDS_PLACE: usize = 2;
+/// Where the screens' keys, width and height stand after the command and the set.
 const KEYS_PLACE: usize = 2;
 const WIDTH_PLACE: usize = 3;
 const HEIGHT_PLACE: usize = 4;
-/// How long a play lasts where none is given, in seconds, and how often it ticks, in milliseconds.
-const PLAYED_SECONDS: f64 = 3.0;
-const TICK_MILLISECONDS: u64 = 30;
 /// The import's choices tried besides its first: the shortest and the longest a longest pattern may be, and step sizes
 /// of a sixteenth and a quarter.
 const SHORTEST_LONGEST_PATTERN: i64 = 8;
