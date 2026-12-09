@@ -7,7 +7,7 @@ use llamatron_model::file::data::json::json_written;
 use llamatron_model::file::data::Data;
 use llamatron_model::file::names::file_format;
 use llamatron_model::objects::generators::names::generator_names;
-use llamatron_names::characters;
+use llamatron_strings::characters;
 
 use super::UNIT_SEPARATOR;
 
@@ -24,7 +24,7 @@ pub(super) fn tour_stop(line: &str, path: &str) -> crate::key_walk::TourStop {
     let stack = parts
         .next()
         .unwrap_or("")
-        .split(characters::LIST_SEPARATOR)
+        .split(',')
         .filter(|name| !name.is_empty())
         .map(str::to_string)
         .collect();
@@ -58,7 +58,7 @@ pub(super) fn tour_key(key: &str, path: &str) -> crate::key_walk::TourKey {
     let stack = parts
         .next()
         .unwrap_or("")
-        .split(characters::LIST_SEPARATOR)
+        .split(',')
         .filter(|page| !page.is_empty())
         .map(str::to_string)
         .collect();
@@ -106,40 +106,40 @@ pub(super) fn toured(
     let recorded = crate::key_walk::tour(&mut tracker, width, height, &stops)?;
     for (number, stop) in recorded.into_iter().enumerate() {
         if number > 0 {
-            out.push(characters::LIST_SEPARATOR);
+            out.push(',');
         }
         out.push_str("{\"page\":");
         json_written(&Data::Text(stop.page), &mut out);
         out.push_str(",\"screen\":[");
         for (line_number, line) in stop.screen.iter().enumerate() {
             if line_number > 0 {
-                out.push(characters::LIST_SEPARATOR);
+                out.push(',');
             }
             line_written(line, &folders, &mut out);
         }
         out.push_str("]}");
     }
-    out.push(characters::CLOSING_BRACKET);
+    out.push(']');
     Ok(out)
 }
 
 /// One line of a stop's screen as JSON, each piece its text and style, the set's folder written as FOLDER.
 fn line_written(line: &[(String, String)], folders: &[String], out: &mut String) {
-    out.push(characters::OPENING_BRACKET);
+    out.push('[');
     for (piece_number, (text, style)) in line.iter().enumerate() {
         if piece_number > 0 {
-            out.push(characters::LIST_SEPARATOR);
+            out.push(',');
         }
-        out.push(characters::OPENING_BRACKET);
+        out.push('[');
         let shown = folders.iter().fold(text.clone(), |shown, folder| {
             shown.replace(folder.as_str(), "FOLDER")
         });
         json_written(&Data::Text(shown), out);
-        out.push(characters::LIST_SEPARATOR);
+        out.push(',');
         json_written(&Data::Text(style.clone()), out);
-        out.push(characters::CLOSING_BRACKET);
+        out.push(']');
     }
-    out.push(characters::CLOSING_BRACKET);
+    out.push(']');
 }
 
 /// What the note munges of the pattern_edits step are given, as the Python's: the step length long notes are divided by, how

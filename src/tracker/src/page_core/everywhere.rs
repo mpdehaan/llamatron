@@ -6,13 +6,12 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_model::file::names::file_format;
-use llamatron_names::characters;
 use llamatron_strings::{errors, messages};
 
 use crate::dialogs::{
     Answer, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitAnswer, QuitDialog,
 };
-use crate::names::environment;
+use crate::names::{characters, environment};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
@@ -181,7 +180,7 @@ fn shorten_home(path: &str, home: &str) -> String {
     let Some(rest) = path.strip_prefix(home).filter(|_| !home.is_empty()) else {
         return path.to_string();
     };
-    if !rest.is_empty() && !rest.starts_with(characters::PATH_SEPARATOR) {
+    if !rest.is_empty() && !rest.starts_with('/') {
         return path.to_string();
     }
     format!("{}{rest}", characters::HOME_MARK)
@@ -189,9 +188,7 @@ fn shorten_home(path: &str, home: &str) -> String {
 
 fn expand_home(typed: &str) -> String {
     match (typed.strip_prefix(characters::HOME_MARK), std::env::var(environment::HOME)) {
-        (Some(rest), Ok(home))
-            if rest.is_empty() || rest.starts_with(characters::PATH_SEPARATOR) =>
-        {
+        (Some(rest), Ok(home)) if rest.is_empty() || rest.starts_with('/') => {
             format!("{home}{rest}")
         }
         _ => typed.to_string(),

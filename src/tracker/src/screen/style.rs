@@ -4,8 +4,8 @@
 //! A style a piece of the screen is drawn in, as the Rich library holds one, and written as Rich writes it, so that the
 //! screens compare with the frozen screens: its attributes, then its color, then `on` its background.
 
+use llamatron_math::names::characters;
 use llamatron_model::objects::generators::names::generator_names;
-use llamatron_names::characters;
 
 use crate::screen::names::style_names;
 
@@ -115,11 +115,11 @@ impl Style {
     pub fn rgb_parts(red: i64, green: i64, blue: i64) -> String {
         let mut written = String::from(style_names::RGB_START);
         written.push_str(&red.to_string());
-        written.push(characters::LIST_SEPARATOR);
+        written.push(',');
         written.push_str(&green.to_string());
-        written.push(characters::LIST_SEPARATOR);
+        written.push(',');
         written.push_str(&blue.to_string());
-        written.push(characters::CLOSING_PARENTHESIS);
+        written.push(')');
         written
     }
 

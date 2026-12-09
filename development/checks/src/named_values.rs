@@ -28,7 +28,6 @@ use llamatron_checks::{
     added_lines, every_rust_file, is_test_only, rust_names, BUILT, FAILED, REPORTED, RUST_SUFFIX,
     UNPARSED, UNREADABLE,
 };
-use llamatron_names::characters;
 use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
@@ -122,8 +121,8 @@ fn has_words(format: &str) -> bool {
     let mut depth = 0;
     for character in format.chars() {
         match character {
-            characters::OPENING_BRACE => depth += 1,
-            characters::CLOSING_BRACE => depth = (depth - 1).max(0),
+            '{' => depth += 1,
+            '}' => depth = (depth - 1).max(0),
             _ if depth == 0 => outside.push(character),
             _ => {}
         }
@@ -202,7 +201,7 @@ fn reported(literal: &Lit) -> Option<String> {
         // character or a space in quotes already says what it is.
         Lit::Char(character) => {
             let value = character.value();
-            let says_itself = value.is_ascii_punctuation() || value == characters::SPACE;
+            let says_itself = value.is_ascii_punctuation() || value == ' ';
             (!says_itself).then(|| format!("{value:?}"))
         }
         _ => None,
@@ -481,7 +480,7 @@ fn passed_text(argument: &Expr) -> Option<&syn::LitStr> {
 /// Whether a text holds a space or a capital, as a sentence or a format's name does.
 fn is_worded(text: &str) -> bool {
     text.chars()
-        .any(|character| character == characters::SPACE || character.is_uppercase())
+        .any(|character| character == ' ' || character.is_uppercase())
 }
 
 /// Every literal a file types in place, each with its line and its literals joined, or why the file cannot be read.

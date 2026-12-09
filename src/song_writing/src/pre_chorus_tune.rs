@@ -10,9 +10,9 @@
 //! and the verse's busyness picks among them: a busy verse gets long rising notes that pull back.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE, I};
 use llamatron_music_theory::tune::{degree_of, eighths, TuneNote, TICKS_IN_AN_EIGHTH};
-use llamatron_names::units::PAIR;
 
 use crate::chorus_methods::lines::{end, moved, tones_at, Ending, STRONG_BEAT_TICKS};
 use crate::chorus_methods::writer::{rhythm_of, split_long, NewNotes, Rhythm, Writer};

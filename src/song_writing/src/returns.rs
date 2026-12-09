@@ -8,8 +8,8 @@
 //! rhythm never changes. A person may pick a returning verse's first change and its second, or no second.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::tune::{eighths, TuneNote, TICKS_IN_AN_EIGHTH};
-use llamatron_names::units::PAIR;
 
 use crate::chart::{OwnSection, Part, Section};
 use crate::chorus_methods::lines::LINE_TICKS;

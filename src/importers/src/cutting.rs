@@ -10,8 +10,8 @@
 use std::collections::{HashMap, HashSet};
 
 use llamatron_engine::units::PERCENT;
+use llamatron_math::names::units::PAIR;
 use llamatron_math::Rational;
-use llamatron_names::units::PAIR;
 
 use crate::keys::MusicalKey;
 use crate::reading::{value_at, Change, MidiPart, PartNote};

@@ -5,10 +5,10 @@
 //! element's attributes in their order, its text before its children and each child's tail after it, an element with no
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
-use llamatron_names::characters;
+use llamatron_math::names::characters::HEX_RADIX;
 use llamatron_names::pairs::lookup;
 use llamatron_strings::texts::fill;
-use llamatron_strings::{errors, named};
+use llamatron_strings::{characters, errors, named};
 
 use crate::names::xml_entities;
 
@@ -77,7 +77,7 @@ impl Element {
     /// The first element down a path of tags from this one, such as `DeviceChain/Mixer/Tempo`.
     pub fn find(&self, path: &str) -> Option<&Element> {
         let mut here = self;
-        for tag in path.split(characters::PATH_SEPARATOR) {
+        for tag in path.split('/') {
             here = here.children.iter().find(|child| child.tag == tag)?;
         }
         Some(here)
@@ -85,7 +85,7 @@ impl Element {
 
     pub fn find_mut(&mut self, path: &str) -> Option<&mut Element> {
         let mut here = self;
-        for tag in path.split(characters::PATH_SEPARATOR) {
+        for tag in path.split('/') {
             here = here.children.iter_mut().find(|child| child.tag == tag)?;
         }
         Some(here)
@@ -119,11 +119,11 @@ impl Element {
         out.push(TAG_OPENING);
         out.push_str(&self.tag);
         for (name, value) in &self.attributes {
-            out.push(characters::SPACE);
+            out.push(' ');
             out.push_str(name);
             out.push_str("=\"");
             escaped_attribute(value, out);
-            out.push(characters::QUOTE);
+            out.push('"');
         }
         let text = self.text.as_deref().filter(|text| !text.is_empty());
         if text.is_none() && self.children.is_empty() {
@@ -163,7 +163,7 @@ fn escaped_attribute(text: &str, out: &mut String) {
             ENTITY_START => out.push_str("&amp;"),
             TAG_OPENING => out.push_str("&lt;"),
             TAG_CLOSING => out.push_str("&gt;"),
-            characters::QUOTE => out.push_str("&quot;"),
+            '"' => out.push_str("&quot;"),
             characters::CARRIAGE_RETURN => out.push_str("&#13;"),
             characters::NEWLINE => out.push_str("&#10;"),
             characters::TAB => out.push_str("&#09;"),
@@ -187,10 +187,10 @@ fn unescaped(text: &str) -> String {
             xml_entities::AMP => Some(ENTITY_START),
             xml_entities::LT => Some(TAG_OPENING),
             xml_entities::GT => Some(TAG_CLOSING),
-            xml_entities::QUOT => Some(characters::QUOTE),
-            xml_entities::APOS => Some(characters::APOSTROPHE),
+            xml_entities::QUOT => Some('"'),
+            xml_entities::APOS => Some('\''),
             number if number.starts_with(HEX_REFERENCE) => {
-                u32::from_str_radix(&number[HEX_REFERENCE.len()..], characters::HEX_RADIX)
+                u32::from_str_radix(&number[HEX_REFERENCE.len()..], HEX_RADIX)
                     .ok()
                     .and_then(char::from_u32)
             }
@@ -306,7 +306,7 @@ impl Reader {
                         character,
                         characters::NEWLINE | characters::TAB | characters::CARRIAGE_RETURN
                     ) {
-                        characters::SPACE
+                        ' '
                     } else {
                         character
                     }

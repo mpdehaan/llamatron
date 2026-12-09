@@ -4,7 +4,6 @@
 //! Draws the headings of Arrange's tracks and scenes.
 
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_names::characters;
 use llamatron_strings::shown;
 
 use super::grid_cursor::GridCursor;
@@ -34,11 +33,11 @@ impl ArrangePage {
         let scene = &app.document.song().scenes()[index];
         let mut name = scene_name(scene, index);
         if scene.repeat() > DEFAULT_REPEAT {
-            name.push(characters::SPACE);
+            name.push(' ');
             name.push_str(&shown::repeat_mark(scene.repeat()));
         }
         if !scene.launches_together() {
-            name.push(characters::SPACE);
+            name.push(' ');
             name.push_str(marks::MSG_LAUNCH_APART_MARK);
         }
         let length = clock(lengths.scene_seconds(index));

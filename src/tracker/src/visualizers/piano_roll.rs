@@ -12,10 +12,9 @@
 
 use llamatron_model::file::names::file_format::LIVE_OCTAVE_OFFSET;
 use llamatron_model::objects::choices::names::visualizer_names;
-use llamatron_names::characters::SPACE;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::pairs::lookup;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::texts::visualizers;
 
 use super::picture::{Color, CHANNEL_TOP};
@@ -107,7 +106,7 @@ struct Cell {
     filled: bool,
 }
 
-const BLANK: Cell = Cell { character: SPACE, color: BLACK, filled: false };
+const BLANK: Cell = Cell { character: ' ', color: BLACK, filled: false };
 
 /// A note on the roll: its track's place, its pitch, whether it's a drum's, and when it started and ended, its end None
 /// while it sounds.
@@ -360,7 +359,7 @@ impl Mode for PianoRoll {
             let color = self.track_color(note.track);
             for column in start.max(LABEL_COLUMNS as i64)..=end.min(right as i64) {
                 let shade = if column == start { whitened(color, ATTACK_WHITENING) } else { color };
-                cells[row][column as usize] = Cell { character: SPACE, color: shade, filled: true };
+                cells[row][column as usize] = Cell { character: ' ', color: shade, filled: true };
             }
         }
         self.draw_legend(&mut cells, width);

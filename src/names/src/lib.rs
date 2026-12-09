@@ -7,8 +7,6 @@
 //! crate asks of such a table.
 
 #[rustfmt::skip]
-pub mod characters;
 pub mod kit;
 pub mod midi;
 pub mod pairs;
-pub mod units;

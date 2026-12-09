@@ -8,9 +8,10 @@
 
 use std::fmt::Write;
 
-use llamatron_names::characters;
-use llamatron_names::characters::FIRST_PRINTABLE;
 use llamatron_names::pairs::lookup;
+
+use crate::characters;
+use crate::characters::FIRST_PRINTABLE;
 
 /// The brace that opens a template's field, doubled where it stands for itself.
 const FIELD_OPENING: char = '{';
@@ -118,21 +119,17 @@ pub use llamatron_math::number::shortest_float_text as shortest_float;
 
 /// A text as Python's repr writes it: in single quotes, or double where it holds a single quote and no double.
 pub fn single_quoted(text: &str) -> String {
-    let quote = if text.contains(characters::APOSTROPHE) && !text.contains(characters::QUOTE) {
-        characters::QUOTE
-    } else {
-        characters::APOSTROPHE
-    };
+    let quote = if text.contains('\'') && !text.contains('"') { '"' } else { '\'' };
     let mut written = String::with_capacity(text.len() + QUOTES);
     written.push(quote);
     for character in text.chars() {
         match character {
-            characters::BACKSLASH => written.push_str("\\\\"),
+            '\\' => written.push_str("\\\\"),
             characters::NEWLINE => written.push_str("\\n"),
             characters::CARRIAGE_RETURN => written.push_str("\\r"),
             characters::TAB => written.push_str("\\t"),
             _ if character == quote => {
-                written.push(characters::BACKSLASH);
+                written.push('\\');
                 written.push(character);
             }
             _ if (character as u32) < FIRST_PRINTABLE || character as u32 == DELETE => {

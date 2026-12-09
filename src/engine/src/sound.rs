@@ -12,8 +12,8 @@ use llamatron_model::values::note::{semitones_above_c, Expression, Note, Spellin
 use llamatron_model::values::tables::note::{
     NoteName, FLAT_NAMES, FLAT_SIGN, NOTE_NAMES, SHARP_NAMES,
 };
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 

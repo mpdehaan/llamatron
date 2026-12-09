@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Creates each kind of field.
 
-use llamatron_names::characters;
-
 use super::Field;
 use crate::fields::controls::button::{ButtonControl, ButtonForm};
 use crate::fields::controls::cells::CellsControl;
@@ -68,11 +66,7 @@ pub struct ButtonFace {
 pub(super) fn center_text(name: &str, width: usize) -> String {
     let before = centered_start(width, cell_width(name));
     let after = width.saturating_sub(before + cell_width(name));
-    format!(
-        "{}{name}{}",
-        characters::SPACE.to_string().repeat(before),
-        characters::SPACE.to_string().repeat(after)
-    )
+    format!("{}{name}{}", ' '.to_string().repeat(before), ' '.to_string().repeat(after))
 }
 
 impl Field {

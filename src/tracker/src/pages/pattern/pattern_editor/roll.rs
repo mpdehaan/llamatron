@@ -14,8 +14,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::tables::note::ROOT_NAMES;
-use llamatron_names::characters;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::names::characters;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 
 use super::DIATONIC_NOTES;
 use crate::document::settings::shown_octave;

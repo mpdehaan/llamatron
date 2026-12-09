@@ -527,6 +527,7 @@ dependencies = [
  "cpal",
  "libc",
  "libloading",
+ "llamatron-math",
  "llamatron-names",
  "llamatron-parts",
  "llamatron-strings",
@@ -541,7 +542,6 @@ dependencies = [
 name = "llamatron-checks"
 version = "0.1.0"
 dependencies = [
- "llamatron-names",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -558,7 +558,7 @@ dependencies = [
  "llamatron-importers",
  "llamatron-math",
  "llamatron-model",
- "llamatron-names",
+ "llamatron-music-theory",
  "llamatron-parts",
  "llamatron-strings",
  "llamatron-tracker",
@@ -578,6 +578,7 @@ version = "0.1.0"
 dependencies = [
  "llamatron-math",
  "llamatron-model",
+ "llamatron-music-theory",
  "llamatron-names",
  "llamatron-strings",
 ]
@@ -601,6 +602,7 @@ dependencies = [
  "llamatron-engine",
  "llamatron-math",
  "llamatron-model",
+ "llamatron-music-theory",
  "llamatron-names",
  "llamatron-strings",
 ]
@@ -608,9 +610,6 @@ dependencies = [
 [[package]]
 name = "llamatron-math"
 version = "0.1.0"
-dependencies = [
- "llamatron-names",
-]
 
 [[package]]
 name = "llamatron-model"
@@ -629,7 +628,7 @@ dependencies = [
 name = "llamatron-music-theory"
 version = "0.1.0"
 dependencies = [
- "llamatron-names",
+ "llamatron-math",
 ]
 
 [[package]]
@@ -641,6 +640,8 @@ name = "llamatron-parts"
 version = "0.1.0"
 dependencies = [
  "assert_no_alloc",
+ "llamatron-math",
+ "llamatron-music-theory",
  "llamatron-names",
  "llamatron-strings",
  "rmpv",
@@ -679,6 +680,7 @@ dependencies = [
  "llamatron-importers",
  "llamatron-math",
  "llamatron-model",
+ "llamatron-music-theory",
  "llamatron-names",
  "llamatron-parts",
  "llamatron-song-writing",

@@ -21,8 +21,9 @@ pub mod showing;
 pub mod spectrum;
 pub mod warp;
 
+use llamatron_math::names::units;
 use llamatron_model::file::names::file_format;
-use llamatron_names::{midi, units};
+use llamatron_names::midi;
 #[cfg(test)]
 use llamatron_parts::names::spec;
 

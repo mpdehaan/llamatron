@@ -5,7 +5,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::clip::Clip;
 use crate::error::Rendered;

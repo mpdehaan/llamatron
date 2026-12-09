@@ -16,7 +16,6 @@ use crossterm::terminal::{
 };
 use crossterm::{cursor, queue};
 use llamatron_model::file::names::file_format;
-use llamatron_names::characters;
 use llamatron_parts::names::file_format::VactrolLight;
 use llamatron_strings::errors;
 
@@ -27,6 +26,7 @@ use crate::keys::shown::keys_of;
 use crate::main::launch::{Launch, LaunchProgress, Tick};
 use crate::main::startup::{start, ARRANGE_PAGE};
 use crate::main::tracker::Tracker;
+use crate::names::characters;
 use crate::prelude::*;
 use crate::screen::names::style_names;
 use crate::screen::style::{hex_channel, Style, HEX_PLACES};
@@ -246,23 +246,15 @@ fn parse_color(name: &str) -> Option<Color> {
         let [red, green, blue] = HEX_PLACES;
         return Some(Color::Rgb { r: part(red)?, g: part(green)?, b: part(blue)? });
     }
-    if let Some(parts) = name
-        .strip_prefix("rgb(")
-        .and_then(|rest| rest.strip_suffix(characters::CLOSING_PARENTHESIS))
-    {
-        let numbers: Vec<u8> = parts
-            .split(characters::LIST_SEPARATOR)
-            .filter_map(|part| part.trim().parse().ok())
-            .collect();
+    if let Some(parts) = name.strip_prefix("rgb(").and_then(|rest| rest.strip_suffix(')')) {
+        let numbers: Vec<u8> =
+            parts.split(',').filter_map(|part| part.trim().parse().ok()).collect();
         if let [r, g, b] = numbers[..] {
             return Some(Color::Rgb { r, g, b });
         }
         return None;
     }
-    if let Some(number) = name
-        .strip_prefix("color(")
-        .and_then(|rest| rest.strip_suffix(characters::CLOSING_PARENTHESIS))
-    {
+    if let Some(number) = name.strip_prefix("color(").and_then(|rest| rest.strip_suffix(')')) {
         return number.trim().parse().ok().map(Color::AnsiValue);
     }
     let named = match name {
@@ -295,7 +287,7 @@ fn key_name(pressed: &KeyEvent, takes_text: bool) -> Option<String> {
             crate::names::name_templates::CONTROL_KEY,
             &[(fill::KEY, (character.to_ascii_lowercase()).to_string().into())],
         ),
-        KeyCode::Char(characters::SPACE) => keys::SPACE.to_string(),
+        KeyCode::Char(' ') => keys::SPACE.to_string(),
         KeyCode::Char(character) if takes_text => character.to_string(),
         KeyCode::Char(character) => character.to_lowercase().to_string(),
         KeyCode::Enter => keys::ENTER.to_string(),

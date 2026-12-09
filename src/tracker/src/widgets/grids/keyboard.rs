@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a two-octave keyboard that shows the notes of a scale or a chord.
 
+use llamatron_math::names::units;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::pairs::lookup;
-use llamatron_names::units;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::prelude::*;
 use crate::screen::drawing::{fit_aligned, Align};

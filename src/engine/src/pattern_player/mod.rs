@@ -33,9 +33,9 @@ use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::Spelling;
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::pairs::lookup;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 

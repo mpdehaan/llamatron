@@ -5,11 +5,11 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::file::names::file_format;
-use llamatron_names::characters;
 use llamatron_strings::texts::about;
 
 use crate::keybindings::{AboutDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
+use crate::names::characters;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;

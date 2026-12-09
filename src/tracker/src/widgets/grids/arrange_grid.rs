@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the Arrange grid and the bars that show how long scenes and clips are.
 
-use llamatron_names::characters;
-
 use crate::prelude::*;
 use crate::screen::drawing::{fit, BoxCharacters as Box, Canvas, FULL_BLOCK};
 use crate::screen::text::cell_width;
@@ -272,7 +270,7 @@ impl LengthBar {
             bar = format!("{head}{}", UNPLAYED.to_string().repeat(shaded));
         }
         let filled = cell_width(&bar);
-        let filler = if self.hatched { HATCHING } else { characters::SPACE };
+        let filler = if self.hatched { HATCHING } else { ' ' };
         bar.push_str(&filler.to_string().repeat(self.width - filled));
         bar
     }

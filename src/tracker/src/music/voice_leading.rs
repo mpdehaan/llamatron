@@ -10,7 +10,7 @@ use llamatron_model::file::names::file_format::Row;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{INVERSIONS, MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_model::schema::validation::InvalidValue;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::music::chord_text::ChordScale;
 use crate::music::chord_tones::{chord_tones, Tone};

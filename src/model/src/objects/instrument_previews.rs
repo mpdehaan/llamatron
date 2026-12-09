@@ -14,8 +14,8 @@
 use std::sync::OnceLock;
 
 use llamatron_music_theory::names::scales;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::kit::{GmDrum, KitVoiceSetting};
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::file::data::Data;
 use crate::file::names::file_format::{ChordSymbol, PatternSetting, Row, ScaleSetting};

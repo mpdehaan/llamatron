@@ -6,8 +6,8 @@
 pub mod tables;
 pub mod voice_leading;
 
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::pairs::lookup;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use tables::chord_shapes::ROLES_BY_HALF_STEPS;
 
 /// What a chord's note some half steps above its root is to the chord: root, third or fifth, or None.

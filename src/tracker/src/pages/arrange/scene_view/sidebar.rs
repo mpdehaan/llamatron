@@ -5,8 +5,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_names::characters::SPACE;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 
 use super::roll::color_style;
 use super::{row_of, sixteenth, SceneView, COLUMNS_PER_WHOLE, SIDEBAR_COLUMNS};
@@ -63,7 +62,7 @@ impl SceneView {
             for detail in details {
                 let style =
                     detail.color().map_or_else(|| detail.kind.style().to_string(), text_style);
-                lines.push(Text::styled(&format!("{SPACE}{}", detail.text), &style));
+                lines.push(Text::styled(&format!(" {}", detail.text), &style));
             }
             lines.push(Text::default());
         }

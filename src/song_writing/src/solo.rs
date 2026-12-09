@@ -18,9 +18,9 @@
 //! is written in the hook's register and placed in the lead's own when it is played.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::{degree_of, eighths, TuneNote};
-use llamatron_names::units::PAIR;
 
 use crate::grid::Grid;
 use crate::main_idea::shape::nearest_tone;

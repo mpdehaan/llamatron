@@ -4,12 +4,12 @@
 //! How the things a set holds are named: a copy's name, a name nothing has yet, and the
 //! order names sort in. Names compare without regard to capitals and are kept as typed.
 
-use llamatron_names::characters;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{named, names};
 
 #[cfg(test)]
 use crate::file::names::file_format;
+use crate::names::characters;
 
 const FIRST_COPY_NUMBER: i64 = 2;
 const FIRST_NEW_NUMBER: i64 = 1;

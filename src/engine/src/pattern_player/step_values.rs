@@ -14,7 +14,6 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::characters;
 use llamatron_strings::errors;
 use llamatron_strings::texts::fill;
 
@@ -124,7 +123,7 @@ impl BorrowedScale {
 
 /// The scale type a set writes by a name, capitals and spaces aside, or the refusal of a name that is none.
 pub(super) fn scale_type_written(written: &str) -> Rendered<ScaleType> {
-    let name = written.trim().to_uppercase().replace(characters::SPACE, "_");
+    let name = written.trim().to_uppercase().replace(' ', "_");
     ScaleType::named(&name)
         .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &written)]))
 }

@@ -7,8 +7,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
 
 use crate::dialogs::{Answer, PromptDialog};

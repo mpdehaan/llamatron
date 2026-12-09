@@ -5,7 +5,6 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
-use llamatron_names::characters;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{cli, named};
 use llamatron_tracker::document::Document;
@@ -189,7 +188,7 @@ pub(super) fn inert_bindings(explored: &[Explored]) -> Vec<String> {
     for place in explored {
         for (shown, keys) in &place.bindings {
             if does_nothing(&screens, &place.keys, keys) {
-                let path = place.keys.join(characters::SPACE.to_string().as_str());
+                let path = place.keys.join(' '.to_string().as_str());
                 found.push(named(
                     crate::names::name_templates::TOUR_INERT_BINDING,
                     &[

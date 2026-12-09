@@ -4,10 +4,10 @@
 //! A value written out: for a message, as the frozen answers write it, as YAML, and a text or a float in the
 //! file's own form.
 
+use llamatron_math::names::characters::{DECIMAL_POINT, EXPONENT_MARK};
 use llamatron_math::number::shortest_float_text;
-use llamatron_names::characters;
-use llamatron_names::characters::FIRST_PRINTABLE;
-use llamatron_strings::reprs;
+use llamatron_strings::characters::FIRST_PRINTABLE;
+use llamatron_strings::{characters, reprs};
 
 use crate::file::data::Data;
 
@@ -41,11 +41,11 @@ impl From<&Data> for llamatron_strings::Value {
 /// A text as Python's json.dumps writes it: in double quotes, every character beyond ASCII as \u escapes.
 pub fn json_text(text: &str) -> String {
     let mut written = String::with_capacity(text.len() + QUOTES);
-    written.push(characters::QUOTE);
+    written.push('"');
     for character in text.chars() {
         match character {
-            characters::QUOTE => written.push_str("\\\""),
-            characters::BACKSLASH => written.push_str("\\\\"),
+            '"' => written.push_str("\\\""),
+            '\\' => written.push_str("\\\\"),
             characters::NEWLINE => written.push_str("\\n"),
             characters::CARRIAGE_RETURN => written.push_str("\\r"),
             characters::TAB => written.push_str("\\t"),
@@ -60,7 +60,7 @@ pub fn json_text(text: &str) -> String {
             _ => written.push(character),
         }
     }
-    written.push(characters::QUOTE);
+    written.push('"');
     written
 }
 
@@ -74,8 +74,8 @@ pub fn yaml_float(value: f64) -> String {
         return if value > 0.0 { ".inf" } else { "-.inf" }.to_string();
     }
     let text = shortest_float_text(value).to_lowercase();
-    if !text.contains(characters::DECIMAL_POINT) && text.contains(characters::EXPONENT_MARK) {
-        return text.replacen(characters::EXPONENT_MARK, ".0e", 1);
+    if !text.contains(DECIMAL_POINT) && text.contains(EXPONENT_MARK) {
+        return text.replacen(EXPONENT_MARK, ".0e", 1);
     }
     text
 }

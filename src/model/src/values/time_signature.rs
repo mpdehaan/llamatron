@@ -4,8 +4,8 @@
 //! Time signatures, like 4/4 or 6/8: how many beats make a bar, and which note
 //! counts as a beat.
 
+use llamatron_math::names::characters;
 use llamatron_math::Rational;
-use llamatron_names::characters;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 

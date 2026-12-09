@@ -11,7 +11,7 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
-use llamatron_names::characters;
+use crate::names::characters;
 
 /// A double's layout, by IEEE 754: its sign's place, its fraction's bits and its exponent's mask and bias; and the power
 /// of two a subnormal's fraction stands over.

@@ -8,9 +8,9 @@
 #[path = "pattern_munges.rs"]
 mod munges;
 use llamatron_description::refusal::Refusal;
+use llamatron_math::names::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_names::pairs::lookup;
-use llamatron_names::units::PAIR;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 

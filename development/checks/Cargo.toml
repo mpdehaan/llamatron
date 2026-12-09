@@ -49,7 +49,6 @@ path = "src/object_privacy.rs"
 
 
 [dependencies]
-llamatron-names = { path = "../../src/names" }
 toml_edit = "0.25"
 syn = { version = "2", features = ["full", "visit"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }

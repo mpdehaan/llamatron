@@ -4,7 +4,6 @@
 //! Draws the header at the top of every page.
 
 use llamatron_model::file::names::file_format;
-use llamatron_names::characters;
 
 use crate::prelude::*;
 use crate::screen::drawing::{fit, Style};
@@ -44,7 +43,7 @@ struct HeaderLine<'a> {
 
 impl HeaderLine<'_> {
     fn line(&self, width: usize, names_start: usize) -> Text {
-        let mut characters = vec![characters::SPACE; width];
+        let mut characters = vec![' '; width];
         let mark_length = cell_width(self.mark);
         let mark_start = width.saturating_sub(mark_length + 1);
         let left_end = names_start as i64 - HEADER_GAP.len() as i64;

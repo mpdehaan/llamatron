@@ -5,9 +5,9 @@
 //! each line holding notes and no two notes overlapping, and the same seed writes the same chorus.
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
+use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::numeral::{Numeral, I, IV, V, VI};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_names::units::PAIR;
 use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS};
 use llamatron_song_writing::chorus_methods::Method;
 

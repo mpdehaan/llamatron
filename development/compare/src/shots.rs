@@ -10,7 +10,6 @@ use llamatron_model::file::names::file_format;
 use llamatron_model::names::problem_keys;
 use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::characters;
 use llamatron_parts::names::file_format::SoundEngine;
 use llamatron_parts::names::spec;
 use llamatron_strings::named;
@@ -617,7 +616,7 @@ fn searched(page: &str, name: &str, before: usize) -> Vec<String> {
 
 /// The key that types a character: Space for a space, and the character itself for any other.
 fn typed_key(character: char) -> String {
-    if character == characters::SPACE {
+    if character == ' ' {
         keys::SPACE.to_string()
     } else {
         character.to_string()

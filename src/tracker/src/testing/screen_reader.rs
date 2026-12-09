@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Reads the drawn screen and presses keys for tests, as a person would.
 
-use llamatron_names::characters;
 use llamatron_strings::legends;
 
 use crate::keys::bindings::Binding;
@@ -41,7 +40,7 @@ const TAB_AND_EDGE: usize = 2;
 
 fn open_tab(tabs: &str, edge: &str) -> Option<String> {
     let edge: Vec<char> = edge.chars().collect();
-    let space = characters::SPACE;
+    let space = ' ';
     let corner = edge.iter().enumerate().position(|(at, character)| {
         Boxes::BOTTOM_LEFT.starts_with(*character) && at > 0 && edge[at - 1] == space
     })?;
@@ -123,7 +122,7 @@ impl Screen {
             .collect();
         let words: Vec<&str> =
             lines.iter().map(|line: &String| line.trim()).filter(|line| !line.is_empty()).collect();
-        words.join(characters::SPACE.to_string().as_str())
+        words.join(' '.to_string().as_str())
     }
 
     pub(crate) fn boxes_line_of(&self, text: &str) -> bool {
@@ -254,7 +253,7 @@ impl Screen {
     pub(crate) fn header(&self) -> String {
         let lines: Vec<&str> =
             self.lines_of(self.regions.header).iter().map(|line| line.trim()).collect();
-        lines.join(characters::SPACE.to_string().as_str())
+        lines.join(' '.to_string().as_str())
     }
 
     pub(crate) fn status(&self) -> String {

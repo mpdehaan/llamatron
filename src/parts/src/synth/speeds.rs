@@ -85,9 +85,10 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
 }
 
 /// A ratio's multiple of the note's frequency, such as 1.5 for 3:2, or 1 for text that is not one.
-use llamatron_names::characters;
+use llamatron_math::names::characters;
 
 use crate::dsp::QUARTERS_A_WHOLE_NOTE;
+use crate::names::characters::RATIO_SEPARATOR;
 use crate::names::spec;
 use crate::synth::names::part_values;
 
@@ -96,7 +97,7 @@ const DOTTED_MARK: char = 'd';
 /// The t after a triplet length, such as 1/8t.
 const TRIPLET_MARK: char = 't';
 pub fn ratio_multiple(ratio: &str) -> f64 {
-    let Some((above, below)) = ratio.split_once(characters::RATIO_SEPARATOR) else {
+    let Some((above, below)) = ratio.split_once(RATIO_SEPARATOR) else {
         return 1.0;
     };
     match (above.trim().parse::<f64>(), below.trim().parse::<f64>()) {

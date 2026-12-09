@@ -10,7 +10,6 @@ use llamatron_description::refusal::Refusal;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
 use llamatron_description::value::Value;
-use llamatron_names::characters;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, labels, named};
 
@@ -351,9 +350,7 @@ impl Chain {
 
 impl NamedScale {
     pub fn scale_type(&self) -> Option<ScaleType> {
-        ScaleType::named(
-            &self.kind().as_written().trim().to_uppercase().replace(characters::SPACE, "_"),
-        )
+        ScaleType::named(&self.kind().as_written().trim().to_uppercase().replace(' ', "_"))
     }
 
     /// The scale with its root in an octave.

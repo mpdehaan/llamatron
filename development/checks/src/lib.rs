@@ -7,8 +7,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
-use llamatron_names::characters;
-
 use crate::rename_only::is_rename_only;
 
 pub mod chains;
@@ -158,7 +156,7 @@ pub fn touched_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
 /// The first line a hunk adds, from its header, such as the 12 of `@@ -10,2 +12,3 @@`.
 fn hunk_start(header: &str) -> usize {
     let start = header
-        .split(characters::SPACE)
+        .split(' ')
         .find_map(|part| part.strip_prefix(HUNK_START));
     let first = start.and_then(|start| start.split(HUNK_COUNT_SEPARATOR).next());
     first.and_then(|first| first.parse().ok()).unwrap_or(0)

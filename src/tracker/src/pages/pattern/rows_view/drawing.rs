@@ -11,7 +11,6 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::pattern_rows::row_label;
-use llamatron_names::characters;
 use llamatron_strings::spoken::{as_title, as_words};
 
 use super::sections::RowSection;
@@ -136,7 +135,7 @@ impl<'a> Rows<'a> {
                     Some(scale) => {
                         let root = patterns::scale_root(self.setlist, scale);
                         scale_notes(&root, &scale_kind(self.setlist, scale))
-                            .split(characters::SPACE)
+                            .split(' ')
                             .map(str::to_string)
                             .collect()
                     }
