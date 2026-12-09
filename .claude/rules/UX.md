@@ -1,6 +1,6 @@
 # How the Tracker Behaves
 
-The conventions that every page, dialog and message MUST follow. `docs/GETTING_STARTED.md` ("Keyboard Control")
+The conventions that every page, dialog and message MUST follow. `docs/HOTKEYS.md` ("Keyboard Control")
 tells people the same conventions; a change here MUST change it too. The detail of settings pages, pickers, names
 and drawing is in `.claude/rules/UX_DRAWING.md`, which Claude MUST read before a mockup or a page's design.
 

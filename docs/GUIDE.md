@@ -30,7 +30,8 @@ groove, tracks, instruments, draws and scenes.
 
 | Page | What it covers |
 | --- | --- |
-| [Getting Started](GETTING_STARTED.md) | Starting llamatron, the layout of every screen, keyboard control, opening and saving, and a first song. |
+| [Getting Started](GETTING_STARTED.md) | Starting llamatron, the layout of every screen, the basic keys, opening and saving, and a first song. |
+| [Hotkeys](HOTKEYS.md) | Every key: the keys that work on every page, lists, settings pages and dialogs. |
 
 ### Credits
 

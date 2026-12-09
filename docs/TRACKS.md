@@ -20,7 +20,7 @@ and right arrows also change sides. `ESC` again goes back to Arrange. Arrange
 opens the side that was used last.
 
 The Track side is divided into tabs. See
-[Settings Pages](GETTING_STARTED.md#settings-pages) for the keys.
+[Settings Pages](HOTKEYS.md#settings-pages) for the keys.
 
 | Tab | What it holds |
 | --- | --- |

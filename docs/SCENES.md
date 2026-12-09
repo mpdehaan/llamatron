@@ -17,7 +17,7 @@ An empty scene stops playback. In an export it is
 ## Scene Settings
 
 On Arrange, press `ENTER` on a scene's name. See
-[Settings Pages](GETTING_STARTED.md#settings-pages) for the keys.
+[Settings Pages](HOTKEYS.md#settings-pages) for the keys.
 
 **Settings tab**
 
