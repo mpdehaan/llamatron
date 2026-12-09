@@ -16,7 +16,8 @@ check_started=$(date +%s)
 # Python tools and tests name their values, and every path a document names must still exist, and no crate of the
 # program may use a development tool's crate.
 .venv/bin/python development/scripts/check_named_values.py
-.venv/bin/python -m unittest -q development.python.tests.test_doc_paths development.python.tests.test_record development.python.tests.test_check_named_values development.python.tests.test_compare_answers development.python.tests.test_file_headers development.python.tests.test_tools_stay_out_of_the_program
+sh development/scripts/check_repository.sh
+.venv/bin/python -m unittest -q development.python.tests.test_record development.python.tests.test_check_named_values development.python.tests.test_compare_answers
 changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/)' || true)
 if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
