@@ -21,8 +21,15 @@ pub(crate) const ALONE: [&str; 14] = [
     "make -f Makefile.dev push",
     "git commit",
 ];
-/// What may not follow one of them: a command run whatever it did, or its output piped on.
-pub(crate) const FOLLOWERS: [char; 2] = [';', '|'];
+/// What may not follow one of them: a command run whatever it did. A pipe *may* follow, but for the check (CHK1).
+pub(crate) const FOLLOWERS: [&str; 2] = [";", "||"];
+pub(crate) const PIPE: &str = "|";
+/// The commands the check is, whose output is never piped (CHK1).
+pub(crate) const THE_CHECK: [&str; 3] = [
+    "check_before_commit.sh",
+    "make check",
+    "make -f Makefile.dev check",
+];
 /// A heredoc, whose body is text handed to the command, never commands.
 pub(crate) const HEREDOC: &str = "<<";
 /// A redirect into a file, and what follows it that is no file: a descriptor or the null device.
@@ -66,3 +73,8 @@ pub(crate) const PRE_TOOL_USE: &str = "PreToolUse";
 pub(crate) const DECISION: &str = "permissionDecision";
 pub(crate) const REASON: &str = "permissionDecisionReason";
 pub(crate) const DENY: &str = "deny";
+/// The keys of what Claude Code hands a Stop hook and of its answer that keeps the turn going.
+pub(crate) const REFUSED_ALREADY: &str = "stop_hook_active";
+pub(crate) const STOP_DECISION: &str = "decision";
+pub(crate) const STOP_REASON: &str = "reason";
+pub(crate) const BLOCK: &str = "block";

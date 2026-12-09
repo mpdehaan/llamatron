@@ -23,7 +23,7 @@ use crate::text::{
     MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS, MSG_CHECK_OBJECT_PRIVACY,
     MSG_CHECK_PAGE_DRAWING, MSG_CHECK_PAGE_DRAWING_ARGUMENTS, MSG_CHECK_RETIRED_NAMES,
     MSG_CHECK_SCREENS, MSG_CHECK_SCREENS_ARGUMENTS, MSG_CHECK_SHARED_KEYS, MSG_CHECK_SHELL_COMMAND,
-    MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL,
+    MSG_CHECK_STALE_BUILD, MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL,
     MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS,
     MSG_GENERATE_KEYMAP, MSG_GENERATE_KEYMAP_ARGUMENTS, MSG_GENERATE_SCREENSHOTS,
     MSG_GENERATE_SCREENSHOTS_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS,
@@ -31,7 +31,7 @@ use crate::text::{
     MSG_SHOW_STEP_ARGUMENTS,
 };
 use crate::workspace::EXAMPLES;
-use crate::{headroom, shell_command, show_step};
+use crate::{headroom, shell_command, show_step, stale_build};
 
 /// A code reader's run: the arguments given, and the report it adds a line to for each finding.
 type Reader = fn(&[String], &mut Vec<String>) -> ExitCode;
@@ -206,6 +206,11 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         subcommands::CHECK_SHELL_COMMAND,
         MSG_CHECK_SHELL_COMMAND,
         shell_command::run,
+    ),
+    Subcommand::hook(
+        subcommands::CHECK_STALE_BUILD,
+        MSG_CHECK_STALE_BUILD,
+        stale_build::run,
     ),
     Subcommand::reader(
         subcommands::CHECK_TOUCHED_FUNCTIONS,

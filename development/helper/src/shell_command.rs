@@ -18,7 +18,8 @@ use llamatron_strings::text::fill;
 use crate::constants::shell_command::{
     ALONE, COMMAND, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER, FOLLOWERS, HEREDOC, HOME,
     HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, OUTPUT,
-    PRE_TOOL_USE, REASON, REDIRECT, SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, TOOL_INPUT, WRITES,
+    PIPE, PRE_TOOL_USE, REASON, REDIRECT, SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK,
+    TOOL_INPUT, WRITES,
 };
 use crate::text::{
     MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_REFUSED_BY, MSG_SHELL_RULE,
@@ -104,15 +105,18 @@ fn next_quote(quote: Option<char>, character: char) -> Option<char> {
     }
 }
 
-/// Why a build, the check, a format, a fix or a commit is followed by another command after `;` or a pipe; None where
-/// it is not. `&&`, which runs the next command only after it succeeds, lets it pass.
+/// Why a build, the check, a format, a fix or a commit is followed by another command after `;` or `||`, or the check
+/// by a pipe; None where it is not. `&&`, which runs the next command only after it succeeds, passes, and so does a
+/// pipe after anything but the check.
 fn followed(line: &str) -> Option<String> {
     let bare = unquoted(line);
     let (alone, at) = ALONE
         .iter()
         .find_map(|alone| bare.find(alone).map(|at| (*alone, at)))?;
     let after = &bare[at + alone.len()..];
-    if !after.contains(FOLLOWERS) {
+    let chained = FOLLOWERS.iter().any(|follower| after.contains(follower));
+    let piped_check = THE_CHECK.contains(&alone) && after.contains(PIPE);
+    if !(chained || piped_check) {
         return None;
     }
     Some(named(MSG_FOLLOWED, &[(fill::NAME, alone.into())]))
@@ -272,6 +276,7 @@ mod tests {
     use super::*;
 
     const FOLLOWED_BUILD: &str = "sh build.sh; git status";
+    const PIPED_CHECK: &str = "make -f Makefile.dev check 2>&1 | tail -5";
     const PIPED_BUILD: &str = "cargo build -q 2>&1 | grep error";
     const REDIRECT_INTO_REPOSITORY: &str = "echo text > src/written.rs";
     const SED_ON_A_REPOSITORY_FILE: &str = "sed -i '' 's/old/new/' README.md";
@@ -285,11 +290,12 @@ mod tests {
     const SAVED_SCRIPT: &str = "python3 /tmp/claude/llamatron/scripts/rename.py --apply";
 
     #[test]
-    fn a_followed_or_piped_build_a_write_into_the_repository_and_an_inline_writer_are_refused() {
+    fn a_followed_build_a_piped_check_a_write_into_the_repository_and_an_inline_writer_are_refused()
+    {
         let top = repository();
         for command in [
             FOLLOWED_BUILD,
-            PIPED_BUILD,
+            PIPED_CHECK,
             REDIRECT_INTO_REPOSITORY,
             SED_ON_A_REPOSITORY_FILE,
             INLINE_WRITER,
@@ -299,11 +305,12 @@ mod tests {
     }
 
     #[test]
-    fn a_quoted_arrow_a_build_alone_or_after_and_an_edit_of_a_scratch_file_pass() {
+    fn a_quoted_arrow_a_build_alone_after_or_piped_and_an_edit_of_a_scratch_file_pass() {
         let top = repository();
         for command in [
             QUOTED_ARROW,
             BUILD_ALONE,
+            PIPED_BUILD,
             BUILD_AFTER_A_MOVE,
             SED_ON_A_SCRATCH_FILE,
             SAVED_SCRIPT,
