@@ -128,7 +128,7 @@ songs:
 
     tracks:
       - { name: SILENT Chords, mute: true, instrument: { device: "*FluidSynth", gm_sound: 90 } }
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
       - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }

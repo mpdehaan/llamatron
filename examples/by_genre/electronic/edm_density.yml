@@ -116,7 +116,7 @@ songs:
     mixers: [{ volume: 100, effects: [{ effect: shelf_eq, shelf_low_gain: -2, shelf_high_gain: 2 }] }, { volume: 100, effects: [{ effect: tilt_eq, tilt: -2 }] }]
 
     tracks:
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth", mixer: 2 } }
+      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth", mixer: 2 } }
       - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }

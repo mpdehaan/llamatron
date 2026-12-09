@@ -119,7 +119,7 @@ songs:
       - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 54 } }
       - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
       - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
 

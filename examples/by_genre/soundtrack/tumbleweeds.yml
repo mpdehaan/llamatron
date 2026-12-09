@@ -168,7 +168,7 @@ songs:
 
     tracks:
       - { name: toms, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: kick, drum: true, instrument: { kind: other_track, track: toms } }
+      - { name: kick, drum: true, velocity: 85, instrument: { kind: other_track, track: toms } }
       - { name: crash, drum: true, instrument: { kind: other_track, track: toms } }
       - { name: ocarina, instrument: { device: "*FluidSynth", gm_sound: 80 } }
       - { name: whistle, instrument: { device: "*FluidSynth", gm_sound: 79 } }

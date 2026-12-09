@@ -162,8 +162,8 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 60, oscillators: { type: drum, machine: kick, kick_model: hard } } } }
-      - { name: kick 2, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 50, oscillators: { type: drum, machine: kick } } } }
+      - { name: kick, drum: true, velocity: 85, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 60, oscillators: { type: drum, machine: kick, kick_model: hard } } } }
+      - { name: kick 2, drum: true, velocity: 85, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 50, oscillators: { type: drum, machine: kick } } } }
       - { name: snare, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 55, oscillators: { type: drum, machine: snare } } } }
       - { name: ghost, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 40, oscillators: { type: drum, machine: snare } } } }
       - { name: hat, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 40, oscillators: { type: drum, machine: hats, choke: 1 } } } }

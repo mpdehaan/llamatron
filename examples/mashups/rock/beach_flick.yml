@@ -611,7 +611,7 @@ songs:
     subgenre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
       - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }

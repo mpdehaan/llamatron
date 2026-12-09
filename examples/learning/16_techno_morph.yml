@@ -78,7 +78,7 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
       - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: bass, cc: [74, ~, ~, ~], instrument: { device: "*FluidSynth", gm_sound: 39 } }
       - { name: lead, cc: [74, ~, ~, ~], instrument: { device: "*FluidSynth", gm_sound: 82 } }
