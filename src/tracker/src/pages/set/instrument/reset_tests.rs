@@ -19,7 +19,7 @@ use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
-use crate::playback::instrument_sound::{PresetData, Sound};
+use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::{described, offered_types, SOUND_DEFAULTS};
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
@@ -75,7 +75,7 @@ fn reset_asks_and_puts_the_amp_back_in_one_undo_step() {
     press(&mut tracker, &Keys::RESET);
     press(&mut tracker, &ConfirmDialog::ANSWER);
     let starting = SOUND_DEFAULTS.get(VOLUME);
-    let starting = starting.map(|volume| volume.to_data());
+    let starting = starting.map(Data::from_preset);
     assert_eq!(Some(sound(&tracker).value(VOLUME)), starting);
     press(&mut tracker, &Page::UNDO);
     assert_eq!(sound(&tracker).value(VOLUME), changed);

@@ -16,7 +16,7 @@ use super::InstrumentEditor;
 use crate::constants::spec::BYPASS;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::playback::instrument_sound::{PresetData, Sound};
+use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 impl InstrumentEditor {
@@ -119,5 +119,5 @@ pub(super) fn starting_point(
     let given = value.and_then(Data::as_str)?;
     let part = effects::effect(&effect)?;
     let change = part.changes.iter().find(|change| change.key == name && change.value == given)?;
-    Some(change.sets.iter().map(|(key, preset)| (*key, preset.to_data())).collect())
+    Some(change.sets.iter().map(|(key, preset)| (*key, Data::from_preset(*preset))).collect())
 }

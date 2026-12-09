@@ -1,0 +1,19 @@
+# A MechaDrum kit that lists five voices for its twelve slots.
+songs:
+  - name: drums
+    tracks:
+      - name: drums
+        kit: true
+        instrument:
+          kind: built_in
+          role: percussion
+          sound:
+            engine: kit
+            oscillators:
+              type: kit
+              voices:
+                - { machine: kick }
+                - { machine: snare }
+                - { machine: clap }
+                - { machine: rim }
+                - { machine: tom }
