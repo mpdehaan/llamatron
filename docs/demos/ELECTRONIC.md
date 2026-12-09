@@ -23,29 +23,31 @@ demos.
 <a id="aaaargh"></a>
 ## IDM: `aaaargh.yml`
 
-An IDM piece of blips, bloops and odd loops, every part on the built-in
-synths. Loops of five, seven, nine, eleven and thirteen sixteenths turn
-against a sixteen-step kick, so they slip a step against each other every bar
-and no two bars match. A pad and a sine bass, moved through i, VI, III and VII
-by the [Chords](../generators/CHORDS.md) generator, and a slow tune stay steady
-over them. The tune plays on [SID](../synths/oscillators/SID.md) with the
-[SID ADSR](../synths/envelopes/SID_ADSR.md), and SID also plays the blips. The
-bloops and noise ticks play on [Pocket](../synths/oscillators/POCKET.md) with
-[Chip Steps](../synths/envelopes/CHIP_STEPS.md), and the noise snaps on
-[PowerCart](../synths/oscillators/POWERCART.md) with
-[Chip Fall](../synths/envelopes/CHIP_FALL.md). The
+An IDM piece of small zaps, clicks and bleeps, every part on the built-in
+synths, sparse and hard to predict. There are no chords and almost no drums.
+The pitched parts take the drums' place, each moving over a narrow range.
+Each part is a sparse cell that loops at its own odd length, so the cells
+slip against each other and no two bars match. The zaps play on
+[PowerCart](../synths/oscillators/POWERCART.md), sweeping down with
+[Chip Fall](../synths/envelopes/CHIP_FALL.md). The clicks and bloops play on
+[Pocket](../synths/oscillators/POCKET.md) with
+[Chip Steps](../synths/envelopes/CHIP_STEPS.md). The bleeps play on
+[SID](../synths/oscillators/SID.md) with the
+[SID ADSR](../synths/envelopes/SID_ADSR.md), through a short
+[MultiTap](../synths/effects/MULTITAP.md) echo. The
 [Glitch Computer](../synths/oscillators/GLITCH_COMPUTER.md) plays bit
-patterns, [Glitch1](../synths/oscillators/GLITCH1.md) the kick, and a short
-saw is struck through the [low-pass gate](../synths/filters/LOW_PASS_GATE.md)
-by a [Vactrol](../synths/envelopes/VACTROL.md). The parts enter one at a time,
-the tune comes in the middle, and the pad and tune play alone in the break.
+glitches, and a short saw is struck through the
+[low-pass gate](../synths/filters/LOW_PASS_GATE.md) by a
+[Vactrol](../synths/envelopes/VACTROL.md). A
+[Glitch1](../synths/oscillators/GLITCH1.md) hit and a low sine thump come
+rarely, in long loops. The second half creeps up to its tempo.
 
 [`examples/by_genre/electronic/aaaargh.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/aaaargh.yml)
-· A minor · 132 BPM · 2:25 · 10 scenes · 10 tracks
+· A minor · 126 BPM · 2:33 · 10 scenes · 8 tracks
 
-| Synth | progressions |
+| Synth | tempo changes |
 | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../generators/CHORDS.md) |
+| [✓](../SYNTHS.md) | [✓](../SCENES.md#tempo-ramps) |
 
 <a id="acid_articulate"></a>
 ## Articulate: `13_acid_articulate.yml`
