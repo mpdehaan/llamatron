@@ -44,26 +44,6 @@ pub fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> b
     }
 }
 
-/// A part's default as the set's data: what a setting holds before anything is written to it.
-pub trait PresetData {
-    fn to_data(self) -> Data;
-}
-
-impl PresetData for Preset {
-    fn to_data(self) -> Data {
-        match self {
-            Preset::Null => Data::Null,
-            Preset::Flag(flag) => Data::Bool(flag),
-            Preset::Whole(number) => Data::whole(number),
-            Preset::Text(text) => Data::Text(text.to_string()),
-            Preset::List(items) => Data::List(items.iter().map(|item| item.to_data()).collect()),
-            Preset::Map(pairs) => Data::Map(
-                pairs.iter().map(|(name, item)| (Data::text(name), item.to_data())).collect(),
-            ),
-        }
-    }
-}
-
 fn found(table: &[(&str, Preset)], name: &str) -> Option<Preset> {
     lookup(table, &name).copied()
 }
@@ -162,7 +142,7 @@ impl Sound {
                 preset
                     .get(OSCILLATORS)
                     .and_then(|oscillators| oscillators.get(spec::TYPE))
-                    .is_some_and(|found| found.to_data().as_str() == Some(kind.as_str()))
+                    .is_some_and(|found| Data::from_preset(found).as_str() == Some(kind.as_str()))
             })
             .map(|(_, preset)| *preset)
     }
@@ -180,14 +160,16 @@ impl Sound {
             return own;
         }
         if let Some(default) = SOUND_DEFAULTS.get(name) {
-            return default.to_data();
+            return Data::from_preset(default);
         }
         if name == spec::VOICES {
             if let Some(voices) = self.oscillators_voices() {
-                return voices.to_data();
+                return Data::from_preset(voices);
             }
         }
-        self.engine_preset().and_then(|preset| preset.get(name)).map_or(Data::Null, Preset::to_data)
+        self.engine_preset()
+            .and_then(|preset| preset.get(name))
+            .map_or(Data::Null, Data::from_preset)
     }
 
     fn oscillators_voices(&self) -> Option<Preset> {
@@ -198,7 +180,7 @@ impl Sound {
     fn preset_part(&self, part: &str) -> Data {
         self.engine_preset()
             .and_then(|preset| preset.get(part))
-            .map_or(Data::Map(Vec::new()), Preset::to_data)
+            .map_or(Data::Map(Vec::new()), Data::from_preset)
     }
 
     /// A part as the sound holds it: its own, or its engine's preset's.
@@ -235,7 +217,7 @@ impl Sound {
                 return value.clone();
             }
         }
-        type_default(&kind, name).map_or(Data::Null, Preset::to_data)
+        type_default(&kind, name).map_or(Data::Null, Data::from_preset)
     }
 
     /// One setting of an effect, by its number from 1: its own, else what its effect starts on where that differs from
@@ -253,7 +235,7 @@ impl Sound {
             .and_then(|items| items.get(number - 1))
             .and_then(|item| item.get(name))
             .cloned();
-        stored.unwrap_or_else(|| SLOT.default_of(name).map_or(Data::Null, Preset::to_data))
+        stored.unwrap_or_else(|| SLOT.default_of(name).map_or(Data::Null, Data::from_preset))
     }
 
     /// One setting of a Modulators slot, by its number from 1: its own, else its type's default, the slot holding an
@@ -279,7 +261,7 @@ impl Sound {
         }
         modulators::modulator(&kind)
             .and_then(|part| part.default_of(name))
-            .map_or(Data::Null, Preset::to_data)
+            .map_or(Data::Null, Data::from_preset)
     }
 }
 
@@ -365,7 +347,7 @@ impl Sound {
     /// The sound with an item of a part's list as it starts, by its number from 1.
     pub fn with_list_item_reset(&self, list: &PartList, number: usize) -> Data {
         let index = number - 1;
-        let default = type_default(&self.part_type(list.part), list.key).map(Preset::to_data);
+        let default = type_default(&self.part_type(list.part), list.key).map(Data::from_preset);
         let starting = default.as_ref().and_then(Data::as_list);
         let Some(starting) = starting.and_then(|items| items.get(index)) else {
             return self.written_or_empty();
@@ -421,7 +403,10 @@ impl Sound {
             .map(<[Data]>::to_vec)
             .unwrap_or_default();
         while items.len() < number {
-            items.push(Data::Map(vec![(Data::text(list.first.key), list.first.default.to_data())]));
+            items.push(Data::Map(vec![(
+                Data::text(list.first.key),
+                Data::from_preset(list.first.default),
+            )]));
         }
         put(&mut items[number - 1], name, value);
         self.with_part_value(list.part, list.key, Data::List(items))
@@ -452,7 +437,7 @@ impl Sound {
         let item = items.as_list().and_then(|items| items.get(number - 1));
         item.and_then(|item| item.get(setting.key))
             .cloned()
-            .unwrap_or_else(|| setting.default.to_data())
+            .unwrap_or_else(|| Data::from_preset(setting.default))
     }
 
     /// The sound with settings of an item of one of its lists changed at once, as one edit, the items before it made

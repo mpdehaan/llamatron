@@ -13,17 +13,19 @@
 //! or the default in place of each that cannot be used, and says what it changed, for the tracker's dialog or the command
 //! line to show before anything opens. Nothing here changes a file.
 
+use llamatron_parts::constants::spec;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{
-    FileLayout, PatternSetting, Section, TrackSetting, PATTERN_ROWS,
+    FileLayout, InstrumentSetting, PatternSetting, Section, TrackSetting, PATTERN_ROWS,
 };
 use crate::file::constants::yaml_words;
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::generators::generator_setting_table;
+use crate::objects::instrument::kit_voices_filled;
 use crate::objects::step_checks::{check_step, nearest_step};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::settings::{
@@ -202,8 +204,28 @@ fn correct_own_instrument(track: &mut Data, place: &str, corrections: &mut Vec<C
     let held = pairs.iter_mut().find(|(key, _)| key.as_str() == Some(TrackSetting::INSTRUMENT));
     if let Some((_, instrument @ Data::Map(_))) = held {
         let instrument_place = within(place, TrackSetting::INSTRUMENT);
+        fill_kit_voices(instrument, &instrument_place, corrections);
         correct_settings(instrument, INSTRUMENT, &instrument_place, corrections);
     }
+}
+
+/// An instrument's kit whose voice list is shorter than its slots, filled with each slot's starting voice, and the
+/// filling recorded as how many voices it listed and how many it now has.
+fn fill_kit_voices(instrument: &mut Data, place: &str, corrections: &mut Vec<CorrectedValue>) {
+    let Some(sound) = instrument.get(InstrumentSetting::SOUND) else {
+        return;
+    };
+    let Some(filled) = kit_voices_filled(sound) else {
+        return;
+    };
+    corrections.push(CorrectedValue {
+        place: place.to_string(),
+        name: spec::KIT_VOICES.to_string(),
+        found: Data::whole(filled.listed as i64),
+        used: Some(Data::whole(filled.slots as i64)),
+        count: None,
+    });
+    instrument.set(InstrumentSetting::SOUND, filled.sound);
 }
 
 /// The settings of one part of the data with each that cannot be used changed to its nearest allowed value, or taken out

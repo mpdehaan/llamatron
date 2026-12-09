@@ -49,7 +49,6 @@ use crate::fields::gauges::hertz_text;
 use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
-use crate::playback::instrument_sound::PresetData;
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters;
 use crate::tables::sounds::{described, Control, ENGINES_OF_ROLE, VOICE_PARTS};
@@ -575,7 +574,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         .find(|change| change.key == spec::MODE && change.value == spec::ANALOG)
         .expect("MultiTap starts somewhere new on Analog");
     for (name, preset) in analog.sets {
-        assert_eq!(sound.effect_setting(1, name), preset.to_data(), "{name}");
+        assert_eq!(sound.effect_setting(1, name), Data::from_preset(*preset), "{name}");
     }
     let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
     let fields = InstrumentEditor::effects_tab(&sound, &mut wiring).columns[0].fields.clone();

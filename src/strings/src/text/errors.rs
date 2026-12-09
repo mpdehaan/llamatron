@@ -79,6 +79,7 @@ pub const ERR_BAD_PROGRESSION_TENSIONS: &str = "{name} must be a list as long as
 pub const ERR_BAD_PROGRESSION_ROW: &str = "{name} must be a list as long as the chords, each {choices} or nothing, got {value!r}";
 pub const ERR_BAD_TEMPO_PERCENT: &str = "a percentage of a tempo must be a number from {lowest} to {highest}, got {value!r}";
 pub const ERR_NOT_SETTINGS: &str = "expected settings by name, got {value!r}";
+pub const ERR_KIT_VOICES_SHORT: &str = "a kit must list {count} voices, got {value}";
 pub const ERR_MIXERS_NOT_LIST: &str = "mixers must be a list of settings by name, got {value!r}";
 pub const ERR_EXPECTED_ROOT_AND_TYPE: &str = "expected a root and a type, got {data!r}";
 pub const ERR_EXPECTED_ROOT_NOTE: &str = "expected a root note such as F or Bb, got {root!r}";

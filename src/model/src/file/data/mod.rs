@@ -9,6 +9,7 @@
 //! is ninety, `1.5` and `1.0e+3` are floats, `1e3` and `1/4` are text, and `~`, `null` or nothing is nothing.
 
 use llamatron_math::rational::Rational;
+use llamatron_parts::Preset;
 
 pub mod json;
 pub mod loading;
@@ -32,6 +33,25 @@ pub struct NotYaml(pub String);
 impl Data {
     pub fn text(value: &str) -> Data {
         Data::Text(value.to_string())
+    }
+
+    /// A part's default as the set's data: what a setting holds before anything is written to it.
+    pub fn from_preset(preset: Preset) -> Data {
+        match preset {
+            Preset::Null => Data::Null,
+            Preset::Flag(flag) => Data::Bool(flag),
+            Preset::Whole(number) => Data::whole(number),
+            Preset::Text(text) => Data::text(text),
+            Preset::List(items) => {
+                Data::List(items.iter().copied().map(Data::from_preset).collect())
+            }
+            Preset::Map(pairs) => Data::Map(
+                pairs
+                    .iter()
+                    .map(|(name, item)| (Data::text(name), Data::from_preset(*item)))
+                    .collect(),
+            ),
+        }
     }
 
     /// A mapping's value under a text key, or None.

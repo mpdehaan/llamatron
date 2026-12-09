@@ -23,7 +23,7 @@ use llamatron_parts::{effects, Part};
 
 use crate::constants::spec::{ENGINE, FILTER_SHARING, KIND, PER_NOTE};
 use crate::playback::effect_blocks::blocks_spec;
-use crate::playback::instrument_sound::{PresetData, Sound, ENVELOPE_PARTS};
+use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
 
 /// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
 pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
@@ -144,7 +144,7 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
             character
                 .and_then(|held| held.get(key))
                 .cloned()
-                .or_else(|| described.default_of(key).map(PresetData::to_data))
+                .or_else(|| described.default_of(key).map(Data::from_preset))
                 .unwrap_or(Data::Null)
         }),
         None => Data::Map(Vec::new()),

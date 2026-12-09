@@ -11,7 +11,6 @@ use llamatron_parts::dsp::PERCENT;
 use llamatron_parts::{effects, Read};
 
 use crate::constants::spec::BYPASS;
-use crate::playback::instrument_sound::PresetData;
 
 /// A setting of the block of a number, counted from 1: its own, or its effect's default, or nothing.
 pub fn block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data {
@@ -21,7 +20,7 @@ pub fn block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data
     }
     let effect =
         block.and_then(|item| item.get(EFFECT)).and_then(Data::as_str).unwrap_or(spec::NONE);
-    effects::default_of(effect, name).map_or(Data::Null, |preset| preset.to_data())
+    effects::default_of(effect, name).map_or(Data::Null, Data::from_preset)
 }
 
 /// The first blocks of a list, up to a count, as the backend compiles them: each block's every setting, its shares as

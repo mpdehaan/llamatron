@@ -7,9 +7,14 @@
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::corrections::Correction;
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::MIN_MORPH_REPEAT;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits;
+use llamatron_parts::constants::file_format::MECHADRUM_SOUNDS;
+use llamatron_parts::constants::spec::{KIT_VOICES, OSCILLATORS};
+use llamatron_parts::synth::oscillators::kit;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_tests::{set_text, test_names};
@@ -124,7 +129,7 @@ fn a_set_with_values_out_of_range_opens_corrected() {
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let (setlist, corrections) = (read.setlist, read.corrections);
     let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
-    let loudest = llamatron_model::file::data::Data::whole(MAX_VELOCITY);
+    let loudest = Data::whole(MAX_VELOCITY);
     assert_eq!(
         pattern.row(file_format::TrackSetting::VELOCITY).and_then(|steps| steps.first()),
         Some(&loudest)
@@ -157,12 +162,35 @@ fn an_on_or_off_row_left_empty_opens_corrected_with_its_steps_off() {
     assert!(Setlist::read_text(&text).is_err());
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let pattern = read.setlist.pattern(test_names::TUNE).expect("the pattern");
-    let (on, off) = (
-        llamatron_model::file::data::Data::Bool(true),
-        llamatron_model::file::data::Data::Bool(false),
-    );
+    let (on, off) = (Data::Bool(true), Data::Bool(false));
     let glide = pattern.row(file_format::Row::GLIDE).expect("the Glide row");
     assert_eq!(glide, &[on, off.clone(), off.clone(), off]);
     let empty_steps = 2;
     assert_eq!(counts_of(&read.corrections), [Some(empty_steps)]);
+}
+
+/// A kit that lists fewer voices than its slots would leave its last slots silent, so it is refused as it is read, and
+/// opens with its own voices first and each missing slot's starting voice after them, the correction naming the track.
+#[test]
+fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
+    let text = refused("kit_voices_short.yml");
+    assert!(Setlist::read_text(&text).is_err());
+    let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
+    let drums = "drums";
+    let song = read.setlist.song(drums).expect("the song");
+    let track = song.track(drums).expect("the track");
+    let sound = song.instrument_of(track).and_then(Instrument::sound).expect("the kit's sound");
+    let voices = sound
+        .get(OSCILLATORS)
+        .and_then(|oscillators| oscillators.get(KIT_VOICES))
+        .and_then(Data::as_list)
+        .expect("the kit's voices");
+    let listed = 5;
+    let starting = Data::from_preset(kit::VOICES.default);
+    assert_eq!(voices.len(), MECHADRUM_SOUNDS.len());
+    assert_eq!(voices[listed..], starting.as_list().expect("the starting voices")[listed..]);
+    let [Correction::Value(filled)] = read.corrections.as_slice() else {
+        panic!("one value is corrected: {:?}", read.corrections);
+    };
+    assert!(filled.described().contains(drums), "{}", filled.described());
 }
