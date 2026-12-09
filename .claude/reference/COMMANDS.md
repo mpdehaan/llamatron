@@ -112,7 +112,7 @@ sh development/scripts/prune_builds.sh [--dry-run]               # make -f Makef
                                                  #   commit.sh runs it after each commit, and the push runs it last
 make -f Makefile.dev test-screens                # the screens' test: every key every page offers, at each kind of place, on the sets the key map walks
 make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams, committing the diagram where the code changed it; the push runs it
-.venv/bin/python development/scripts/make_diagrams.py [--check]   # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
+sh development/scripts/make_diagrams.sh [--check]               # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 ```
 
