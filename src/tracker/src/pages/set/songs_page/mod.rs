@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Songs page, which lists the set's songs and chooses the current one.
 
+use llamatron_model::file::names::file_format;
 use llamatron_model::objects::naming::is_taken;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::file_format;
 use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::{Answer, PromptDialog};

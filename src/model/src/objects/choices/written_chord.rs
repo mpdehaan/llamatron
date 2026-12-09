@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The chords a step writes by symbol, each with what it is called and the suffix its name takes.
 
-use llamatron_names::file_format::ChordSymbol;
 use llamatron_strings::{labels, marks};
 
+use crate::file::names::file_format::ChordSymbol;
 use crate::objects::named_choice::NamedChoice;
 
 /// A chord a step writes by its symbol in the Chord cell: a triad, a seventh, an interval or a chord of the scale.

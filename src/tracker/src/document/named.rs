@@ -6,11 +6,11 @@
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::rational::Rational;
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::Section;
 use llamatron_strings::errors;
 
 use crate::document::Document;

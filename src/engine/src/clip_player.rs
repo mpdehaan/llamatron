@@ -8,6 +8,8 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{GeneratorKind, Restart, Shape, CC_ROWS};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::musician::MusicianSettings;
@@ -17,8 +19,6 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format;
-use llamatron_names::file_format::{GeneratorKind, Restart, Shape, CC_ROWS};
 use llamatron_strings::errors;
 
 use crate::chord_source::ChordSource;

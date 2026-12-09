@@ -4,8 +4,8 @@
 //! Finds which sources and destinations the Mod Matrix offers, and their names in its pickers.
 
 use llamatron_model::schema::tables::limits::LFO_COUNT;
-use llamatron_names::sound_shape;
 use llamatron_parts::effects::{self, EFFECT_BLOCKS};
+use llamatron_parts::names::spec;
 use llamatron_parts::names::spec::TYPE;
 use llamatron_parts::synth::matrix::texts::MSG_MATRIX_SOURCE_NAMES;
 use llamatron_parts::synth::{envelopes, modulators, oscillators};
@@ -45,7 +45,7 @@ impl MatrixChoices {
             slot_types: slot_types(sound),
             envelope_types: envelope_types(sound),
         };
-        let held_oscillators = sound.part_type(sound_shape::OSCILLATORS);
+        let held_oscillators = sound.part_type(spec::OSCILLATORS);
         for entry in oscillators::REGISTRY {
             let names = every_name(entry.part.offers);
             if entry.name == held_oscillators {
@@ -64,7 +64,7 @@ impl MatrixChoices {
             }
         }
         for number in 1..=EFFECT_BLOCKS as usize {
-            let held = text(&sound.effect_setting(number, sound_shape::EFFECT));
+            let held = text(&sound.effect_setting(number, spec::EFFECT));
             for entry in effects::REGISTRY {
                 let names = effects::in_block(&every_static(entry.part.offers), number);
                 if entry.part.name == held {

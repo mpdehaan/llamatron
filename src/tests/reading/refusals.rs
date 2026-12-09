@@ -5,10 +5,11 @@
 //! format does not allow, and opening it fails with the message saying what.
 
 use llamatron_model::file::corrections::Correction;
+use llamatron_model::file::names::file_format;
 use llamatron_model::objects::clip::MIN_MORPH_REPEAT;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits;
-use llamatron_names::{file_format, midi};
+use llamatron_names::midi;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 use llamatron_tests::{set_text, test_names};

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sections of a set that hold named items, each knowing the word for one of its items.
 
-use llamatron_names::file_format::Section;
 use llamatron_strings::labels;
 
+use crate::file::names::file_format::Section;
 use crate::objects::named_choice::NamedChoice;
 
 /// A section of a set that holds named items: its songs, patterns, tracks, chains, scales, grooves or draws.

@@ -6,9 +6,9 @@
 //! out.
 
 use llamatron_model::file::layout::OBJECT_SCENE_TRACKS;
+use llamatron_model::file::names::file_format::{ClipSlotSetting, Section, TrackSetting};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::{ClipSlotSetting, Section, TrackSetting};
 
 const PATTERN: &str = test_names::HOOK;
 const PLAYED_ONCE: i64 = 1;

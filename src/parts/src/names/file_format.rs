@@ -12,9 +12,7 @@ impl SoundSetting {
     pub const ENGINE: &'static str = "engine";
     pub const VOICES: &'static str = "voices";
     pub const LEGATO: &'static str = "legato";
-    pub const OSCILLATORS: &'static str = "oscillators";
     pub const FILTER: &'static str = "filter";
-    pub const EFFECTS: &'static str = "effects";
 }
 
 pub struct SoundPart;

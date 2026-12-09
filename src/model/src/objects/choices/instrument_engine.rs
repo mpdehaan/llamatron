@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What makes an instrument's sound, as the Instrument page's Engine field offers it.
 
-use llamatron_names::file_format;
 use llamatron_strings::labels;
 
+use crate::file::names::file_format;
 use crate::objects::named_choice::NamedChoice;
 
 /// What makes an instrument's sound: nothing, a MIDI port, the sampler, the built-in synth or another track's instrument.

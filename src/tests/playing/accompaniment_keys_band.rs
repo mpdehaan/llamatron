@@ -8,7 +8,7 @@
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
-use llamatron_names::file_format::AccompanimentStyle;
+use llamatron_model::file::names::file_format::AccompanimentStyle;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_tests::accompaniments::{keys_band_over_c_then_f, Written, PLAYER_TRACK};
 use llamatron_tracker::names::spec;

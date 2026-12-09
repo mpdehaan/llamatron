@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Pickers for a scale's root and kind.
 
+use llamatron_model::file::names::file_format;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
-use llamatron_names::file_format;
+use llamatron_music_theory::names::scales;
 use llamatron_strings::messages;
 
 use crate::dialogs::grouped_grid;
@@ -33,33 +34,33 @@ const KIND_PAGES: &[(&str, &[KindColumn])] = &[
                 labels::MSG_SCALE_GROUP_MODES,
                 &[
                     file_format::Quality::MAJOR,
-                    file_format::ScaleKind::IONIAN,
-                    file_format::ScaleKind::DORIAN,
-                    file_format::ScaleKind::PHRYGIAN,
-                    file_format::ScaleKind::LYDIAN,
-                    file_format::ScaleKind::MIXOLYDIAN,
+                    scales::ScaleKind::IONIAN,
+                    scales::ScaleKind::DORIAN,
+                    scales::ScaleKind::PHRYGIAN,
+                    scales::ScaleKind::LYDIAN,
+                    scales::ScaleKind::MIXOLYDIAN,
                     file_format::NamedProgression::MINOR,
-                    file_format::ScaleKind::AEOLIAN,
-                    file_format::ScaleKind::NATURAL_MINOR,
-                    file_format::ScaleKind::LOCRIAN,
+                    scales::ScaleKind::AEOLIAN,
+                    scales::ScaleKind::NATURAL_MINOR,
+                    scales::ScaleKind::LOCRIAN,
                 ],
             )],
             &[
                 (
                     labels::MSG_SCALE_GROUP_MINOR_AND_MAJOR,
                     &[
-                        file_format::ScaleKind::HARMONIC_MINOR,
-                        file_format::ScaleKind::MELODIC_MINOR,
-                        file_format::ScaleKind::HARMONIC_MAJOR,
+                        scales::ScaleKind::HARMONIC_MINOR,
+                        scales::ScaleKind::MELODIC_MINOR,
+                        scales::ScaleKind::HARMONIC_MAJOR,
                     ],
                 ),
                 (
                     labels::MSG_SCALE_GROUP_SYMMETRIC,
                     &[
-                        file_format::ScaleKind::CHROMATIC,
-                        file_format::ScaleKind::WHOLE_TONE,
-                        file_format::ScaleKind::WHOLE_HALF_DIMINISHED,
-                        file_format::ScaleKind::HALF_WHOLE_DIMINISHED,
+                        scales::ScaleKind::CHROMATIC,
+                        scales::ScaleKind::WHOLE_TONE,
+                        scales::ScaleKind::WHOLE_HALF_DIMINISHED,
+                        scales::ScaleKind::HALF_WHOLE_DIMINISHED,
                         file_format::Quality::AUGMENTED,
                     ],
                 ),
@@ -67,11 +68,11 @@ const KIND_PAGES: &[(&str, &[KindColumn])] = &[
             &[(
                 labels::MSG_SCALE_GROUP_PENTATONIC_AND_BLUES,
                 &[
-                    file_format::ScaleKind::MAJOR_PENTATONIC,
-                    file_format::ScaleKind::MINOR_PENTATONIC,
-                    file_format::ScaleKind::BLUES,
-                    file_format::ScaleKind::MAJOR_BLUES,
-                    file_format::ScaleKind::EGYPTIAN,
+                    scales::ScaleKind::MAJOR_PENTATONIC,
+                    scales::ScaleKind::MINOR_PENTATONIC,
+                    scales::ScaleKind::BLUES,
+                    scales::ScaleKind::MAJOR_BLUES,
+                    scales::ScaleKind::EGYPTIAN,
                 ],
             )],
         ],
@@ -83,57 +84,53 @@ const KIND_PAGES: &[(&str, &[KindColumn])] = &[
                 (
                     labels::MSG_SCALE_GROUP_MELODIC_MINOR,
                     &[
-                        file_format::ScaleKind::MELODIC_MINOR,
-                        file_format::ScaleKind::DORIAN_FLAT2,
-                        file_format::ScaleKind::LYDIAN_AUGMENTED,
-                        file_format::ScaleKind::LYDIAN_DOMINANT,
-                        file_format::ScaleKind::MIXOLYDIAN_FLAT6,
-                        file_format::ScaleKind::LOCRIAN_NATURAL2,
-                        file_format::ScaleKind::ALTERED,
+                        scales::ScaleKind::MELODIC_MINOR,
+                        scales::ScaleKind::DORIAN_FLAT2,
+                        scales::ScaleKind::LYDIAN_AUGMENTED,
+                        scales::ScaleKind::LYDIAN_DOMINANT,
+                        scales::ScaleKind::MIXOLYDIAN_FLAT6,
+                        scales::ScaleKind::LOCRIAN_NATURAL2,
+                        scales::ScaleKind::ALTERED,
                     ],
                 ),
                 (
                     labels::MSG_SCALE_GROUP_JAZZ,
                     &[
-                        file_format::ScaleKind::BEBOP_DOMINANT,
-                        file_format::ScaleKind::BEBOP_MAJOR,
-                        file_format::ScaleKind::PROMETHEUS,
+                        scales::ScaleKind::BEBOP_DOMINANT,
+                        scales::ScaleKind::BEBOP_MAJOR,
+                        scales::ScaleKind::PROMETHEUS,
                     ],
                 ),
             ],
             &[(
                 labels::MSG_SCALE_GROUP_MIDDLE_EAST_AND_EUROPE,
                 &[
-                    file_format::ScaleKind::PHRYGIAN_DOMINANT,
-                    file_format::ScaleKind::DOUBLE_HARMONIC,
-                    file_format::ScaleKind::HUNGARIAN_MINOR,
-                    file_format::ScaleKind::HUNGARIAN_MAJOR,
-                    file_format::ScaleKind::UKRAINIAN_DORIAN,
-                    file_format::ScaleKind::PERSIAN,
-                    file_format::ScaleKind::NEAPOLITAN_MINOR,
-                    file_format::ScaleKind::NEAPOLITAN_MAJOR,
-                    file_format::ScaleKind::ENIGMATIC,
+                    scales::ScaleKind::PHRYGIAN_DOMINANT,
+                    scales::ScaleKind::DOUBLE_HARMONIC,
+                    scales::ScaleKind::HUNGARIAN_MINOR,
+                    scales::ScaleKind::HUNGARIAN_MAJOR,
+                    scales::ScaleKind::UKRAINIAN_DORIAN,
+                    scales::ScaleKind::PERSIAN,
+                    scales::ScaleKind::NEAPOLITAN_MINOR,
+                    scales::ScaleKind::NEAPOLITAN_MAJOR,
+                    scales::ScaleKind::ENIGMATIC,
                 ],
             )],
             &[
                 (
                     labels::MSG_SCALE_GROUP_EAST_ASIA,
                     &[
-                        file_format::ScaleKind::HIRAJOSHI,
-                        file_format::ScaleKind::IN_SEN,
-                        file_format::ScaleKind::IWATO,
-                        file_format::ScaleKind::KUMOI,
-                        file_format::ScaleKind::YO,
-                        file_format::ScaleKind::RYUKYU,
+                        scales::ScaleKind::HIRAJOSHI,
+                        scales::ScaleKind::IN_SEN,
+                        scales::ScaleKind::IWATO,
+                        scales::ScaleKind::KUMOI,
+                        scales::ScaleKind::YO,
+                        scales::ScaleKind::RYUKYU,
                     ],
                 ),
                 (
                     labels::MSG_SCALE_GROUP_INDIA,
-                    &[
-                        file_format::ScaleKind::TODI,
-                        file_format::ScaleKind::MARWA,
-                        file_format::ScaleKind::PURVI,
-                    ],
+                    &[scales::ScaleKind::TODI, scales::ScaleKind::MARWA, scales::ScaleKind::PURVI],
                 ),
             ],
         ],

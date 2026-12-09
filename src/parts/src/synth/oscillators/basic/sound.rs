@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic's oscillator: one plain wave, made every sample from its phase, its jumps smoothed by polyBLEPs.
 
-use llamatron_names::sound_shape::OSCILLATORS;
-
 use crate::dsp::{OCTAVE, PERCENT, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
 use crate::names::spec;
+use crate::names::spec::OSCILLATORS;
 use crate::synth::oscillators::{
     blep, frequency_of, list, number, word, OscillatorPart, OscillatorState, Partial, SampledNote,
     Value, Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS,

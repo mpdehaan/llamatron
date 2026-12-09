@@ -5,11 +5,13 @@
 //! kind's default is left out, and a setting another kind shares by name keeps its own kind's meaning.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::SetlistSetting;
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
 use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::names::generator_names::{
+    ARP, AS_WRITTEN, MUSICIAN, ORDER,
+};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_names::file_format::SetlistSetting;
-use llamatron_names::generator_names::{ARP, AS_WRITTEN, MUSICIAN, ORDER};
 
 /// Whether saved settings write a setting by its name in the file.
 fn writes(settings: &GeneratorSettings, name: &str) -> bool {

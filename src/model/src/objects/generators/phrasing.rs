@@ -7,11 +7,11 @@
 
 use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::SetlistSetting;
-use llamatron_names::generator_names;
 use llamatron_strings::generator_texts::phrasing;
 
 use crate::file::data::Data;
+use crate::file::names::file_format::SetlistSetting;
+use crate::objects::generators::names::generator_names;
 use crate::objects::generators::GeneratorSettings;
 
 /// The bars a two-bar and a four-bar line last.

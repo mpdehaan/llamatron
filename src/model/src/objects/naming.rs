@@ -5,10 +5,11 @@
 //! order names sort in. Names compare without regard to capitals and are kept as typed.
 
 use llamatron_names::characters;
-#[cfg(test)]
-use llamatron_names::file_format;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{named, names};
+
+#[cfg(test)]
+use crate::file::names::file_format;
 
 const FIRST_COPY_NUMBER: i64 = 2;
 const FIRST_NEW_NUMBER: i64 = 1;

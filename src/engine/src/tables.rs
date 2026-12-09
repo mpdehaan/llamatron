@@ -4,8 +4,8 @@
 //! The file format's tables whose values the generated constants cannot hold, written by hand.
 
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format;
 use llamatron_model::fundamentals::tables::chord_shapes;
-use llamatron_names::file_format;
 use llamatron_names::pairs::lookup;
 
 /// What a dotted and a triplet gate are multiplied by, as numerator and denominator: half as long again, and two

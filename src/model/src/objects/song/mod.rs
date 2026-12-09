@@ -9,15 +9,15 @@ pub mod rows;
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
-use llamatron_names::file_format;
-use llamatron_names::file_format::{
-    DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
-};
 use llamatron_names::pairs::lookup;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
+use crate::file::names::file_format;
+use crate::file::names::file_format::{
+    DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
+};
 use crate::names::problem_keys;
 use crate::objects::clip::ClipSlot;
 use crate::objects::fracturing::Fracturing;

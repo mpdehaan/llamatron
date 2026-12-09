@@ -5,7 +5,7 @@
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::Section;
+use llamatron_model::file::names::file_format::Section;
 
 use crate::document::settings::sorted_names;
 use crate::fields::question::Question;

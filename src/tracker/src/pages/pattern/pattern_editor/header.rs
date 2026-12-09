@@ -6,10 +6,10 @@
 use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format;
 use llamatron_model::objects::instrument_previews::preview_scale_instrument;
 use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_names::file_format;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{messages, names, shown};
 

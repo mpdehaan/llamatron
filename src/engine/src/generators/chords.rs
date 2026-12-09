@@ -10,15 +10,16 @@
 //! type on the clip's root, or name a quality or tensions, which set the figure's third, fifth, seventh and the notes between.
 
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{Restart, ACCIDENTALS, TENSIONS};
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
-use llamatron_names::file_format::{Restart, ACCIDENTALS, TENSIONS};
+use llamatron_names::characters;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format};
 use llamatron_strings::errors;
 use llamatron_strings::texts::fill;
 

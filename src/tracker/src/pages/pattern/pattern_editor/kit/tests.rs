@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the pattern editor's view of a kit pattern.
 
-use llamatron_names::file_format::{GmDrum, SectionKind};
+use llamatron_model::file::names::file_format::SectionKind;
+use llamatron_names::kit::GmDrum;
 use llamatron_names::units::PAIR;
 use llamatron_parts::names::spec::DRUMS;
 use llamatron_strings::legends;

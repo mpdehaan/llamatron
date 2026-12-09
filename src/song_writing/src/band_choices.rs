@@ -7,7 +7,7 @@
 
 use llamatron_description::plain::Plain;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_names::generator_names::{
+use llamatron_model::objects::generators::names::generator_names::{
     AS_WRITTEN, BUSY, DOWNBEAT, HIGH, LIGHT, OFFBEATS, OFTEN, VERY_BUSY,
 };
 

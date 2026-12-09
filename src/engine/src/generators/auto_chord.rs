@@ -10,9 +10,9 @@
 //! Note on top, the chord's top, its other notes an octave down, so that a melody keeps its line. A sound already a chord of
 //! more than one note is left as it is, and rests, rhythm, velocity and gates stay as written.
 
+use llamatron_model::file::names::file_format::Quality;
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format::Quality;
-use llamatron_names::generator_names;
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 

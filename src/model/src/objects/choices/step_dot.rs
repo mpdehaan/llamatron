@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a step's Dot cell does to its gate, and the words a note's description adds for it.
 
-use llamatron_names::file_format::GateModifier;
 use llamatron_strings::labels;
 
+use crate::file::names::file_format::GateModifier;
 use crate::objects::named_choice::NamedChoice;
 
 /// What a step's Dot cell does to its gate: dots it or makes it a triplet.

@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds what uses an item of the set, and describes it.
 
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::Section;
 use llamatron_strings::{messages, names};
 
 use crate::prelude::*;

@@ -15,10 +15,10 @@ use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format::FollowAction;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_names::file_format::FollowAction;
 
 #[cfg(test)]
 use crate::names::spec;

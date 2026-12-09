@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The quality of a triad, and the mark a numeral shows it by.
 
-use llamatron_names::file_format::Quality;
 use llamatron_strings::marks;
 
+use crate::file::names::file_format::Quality;
 use crate::objects::named_choice::NamedChoice;
 
 /// The quality of a triad: major, minor, diminished or augmented.

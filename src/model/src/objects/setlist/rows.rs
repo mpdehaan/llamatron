@@ -9,10 +9,10 @@ use llamatron_description::control::Control;
 use llamatron_description::format::Format;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
-use llamatron_names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use llamatron_strings::labels;
 
 use super::{SetField, Setlist};
+use crate::file::names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use crate::objects::choices::follow_action::FollowAction;
 use crate::objects::choices::octave_labels::OctaveLabels;
 use crate::objects::choices::visualizer::Visualizer;

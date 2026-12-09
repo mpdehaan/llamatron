@@ -361,7 +361,7 @@ pub fn header_lines(page: &dyn Page, height: usize) -> usize {
 
 pub use drawing::cursor_mark;
 use llamatron_math::Rational;
-use llamatron_names::file_format;
+use llamatron_model::file::names::file_format;
 use llamatron_names::units::SECONDS_A_MINUTE;
 
 pub fn editing_caption(what: &str, name: &str) -> String {

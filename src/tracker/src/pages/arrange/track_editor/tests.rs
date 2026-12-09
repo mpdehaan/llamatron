@@ -4,14 +4,15 @@
 //! Tests the track page.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::SongSetting;
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::generators::arp::ArpSettings;
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_names::file_format::SongSetting;
-use llamatron_names::{file_format, generator_names};
 use llamatron_strings::generator_texts::arp;
 use llamatron_strings::{errors, synths};
 

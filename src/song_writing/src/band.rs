@@ -6,7 +6,7 @@
 //! louder (WIZ-21.2). A player enters each state at an Energy of its own, so that the band never changes all at once
 //! (WIZ-21.3), and is out below the first.
 
-use llamatron_names::file_format::AccompanimentStyle;
+use llamatron_model::file::names::file_format::AccompanimentStyle;
 
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;

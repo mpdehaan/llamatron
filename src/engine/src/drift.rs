@@ -11,10 +11,10 @@
 use std::collections::HashMap;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
+use llamatron_model::file::names::file_format;
 use llamatron_model::objects::generators::drift::{drift_at_defaults, DriftPath, DriftSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
-use llamatron_names::file_format;
 
 /// A pendulum's swing there and back, two lengths; and a chance's hundred percent.
 const THERE_AND_BACK: i128 = 2;

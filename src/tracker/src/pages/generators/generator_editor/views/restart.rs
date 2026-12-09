@@ -4,9 +4,9 @@
 //! A field that chooses when a generator restarts.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::{Restart, RESTARTS};
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::named_choice::shown_name_of;
-use llamatron_names::file_format::{Restart, RESTARTS};
 
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};

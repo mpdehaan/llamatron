@@ -11,14 +11,14 @@ pub mod rows;
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
-use llamatron_names::file_format::{
-    RampPart, RampWay, SceneSetting, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
-};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
+use crate::file::names::file_format::{
+    RampPart, RampWay, SceneSetting, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
+};
 use crate::objects::clip::ClipSlot;
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::holder::{in_table, passed_over, Holder};

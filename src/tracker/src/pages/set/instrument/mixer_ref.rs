@@ -9,8 +9,8 @@ use std::rc::Rc;
 use llamatron_backend::mixers::SUBMIXERS;
 use llamatron_backend::names::spec::VOLUME;
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::MixerSetting;
-use llamatron_names::sound_shape;
+use llamatron_model::file::names::file_format::MixerSetting;
+use llamatron_parts::names::spec;
 use llamatron_parts::names::spec::AMP;
 
 use super::wiring::Write;
@@ -33,7 +33,7 @@ const SOUND_KEYS: [(&str, &str); 4] = [
     (VOLUME, MixerSetting::VOLUME),
     (MUTE, MixerSetting::MUTE),
     (AMP, MixerSetting::CHARACTER),
-    (sound_shape::EFFECTS, MixerSetting::EFFECTS),
+    (spec::EFFECTS, MixerSetting::EFFECTS),
 ];
 
 impl MixerRef {

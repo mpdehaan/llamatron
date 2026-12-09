@@ -6,9 +6,9 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::{generator_setting_table, GeneratorSettings};
 use llamatron_model::schema::tables::settings::{Described, Setting};
-use llamatron_names::generator_names;
 
 use super::views::choice::ChoiceOrder;
 use super::views::view_behavior;

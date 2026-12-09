@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum as a kit: twelve voices in place of the oscillators, each a machine of its own with its level and its pan.
 
-use llamatron_names::file_format::{GmDrum, KitVoiceSetting};
-use llamatron_names::sound_shape::KIT_VOICES;
+use llamatron_names::kit::{GmDrum, KitVoiceSetting};
 use llamatron_strings::{labels, synths};
 
 use super::drum_voice::{
@@ -12,6 +11,7 @@ use super::drum_voice::{
 };
 use super::texts;
 use crate::names::spec;
+use crate::names::spec::KIT_VOICES;
 use crate::{
     Column, Condition, Control, Layout, LayoutItem, Offers, OneOfList, Part, Preset, Setting,
 };
@@ -199,7 +199,7 @@ pub static KIT: Part = Part {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::file_format::MECHADRUM_SOUNDS;
+    use llamatron_names::kit::MECHADRUM_SOUNDS;
 
     use super::*;
 

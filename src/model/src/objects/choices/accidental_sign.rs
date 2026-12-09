@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A sharp or a flat, and the mark it is shown by.
 
-use llamatron_names::file_format::Accidental;
 use llamatron_strings::marks;
 
+use crate::file::names::file_format::Accidental;
 use crate::objects::named_choice::NamedChoice;
 
 /// A sharp or a flat written on a step's degree.

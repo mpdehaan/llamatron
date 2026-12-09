@@ -7,11 +7,11 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::Row;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::numeral::{Numeral, TRIAD_NOTES};
-use llamatron_names::file_format::Row;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 
 use crate::chart::Section;

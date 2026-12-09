@@ -5,11 +5,11 @@
 //! offers the next free one.
 
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;
-use llamatron_names::file_format::Section;
 
 const SONG: &str = "a made song";
 const SECOND_SONG: &str = "a made song-2";

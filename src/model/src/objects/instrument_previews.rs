@@ -13,13 +13,12 @@
 
 use std::sync::OnceLock;
 
-use llamatron_names::file_format;
-use llamatron_names::file_format::{
-    ChordSymbol, GmDrum, KitVoiceSetting, PatternSetting, Row, ScaleSetting,
-};
+use llamatron_music_theory::names::scales;
+use llamatron_names::kit::{GmDrum, KitVoiceSetting};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::file::data::Data;
+use crate::file::names::file_format::{ChordSymbol, PatternSetting, Row, ScaleSetting};
 use crate::objects::named::NamedScale;
 
 /// What a preview's key starts with: a character no name typed or read from a file holds, so that no pattern of the set
@@ -88,7 +87,7 @@ pub fn preview_scale() -> Option<&'static NamedScale> {
     let scale = SCALE.get_or_init(|| {
         let data = Data::Map(vec![
             (Data::text(ScaleSetting::ROOT), Data::text(PREVIEW_ROOT)),
-            (Data::text(ScaleSetting::TYPE), Data::text(file_format::ScaleKind::CHROMATIC)),
+            (Data::text(ScaleSetting::TYPE), Data::text(scales::ScaleKind::CHROMATIC)),
         ]);
         NamedScale::from_data(&data).ok()
     });

@@ -9,12 +9,12 @@ use std::rc::Rc;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{Section, DRAW_NAMES};
 use llamatron_model::names::problem_keys;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::pattern_rows::ROW_DESCRIPTIONS;
-use llamatron_names::file_format;
-use llamatron_names::file_format::{Section, DRAW_NAMES};
 use llamatron_strings::errors;
 use llamatron_strings::texts::fill;
 

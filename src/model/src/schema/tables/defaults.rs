@@ -31,7 +31,7 @@ pub const DEFAULT_GROOVE_CELL_LENGTH: &str = "1/16";
 pub const DEFAULT_GROOVE: &str = GrooveSetting::NO_GROOVE;
 pub const DEFAULT_LIVE_RESPONSIVENESS: &str = file_format::LiveResponsiveness::NEXT_BAR;
 /// The middle of the stereo field, where an instrument stands unless its Pan says.
-use llamatron_names::file_format;
-use llamatron_names::morph_styles;
-use llamatron_names::file_format::GrooveSetting;
+use crate::file::names::file_format::GrooveSetting;
+use crate::file::names::file_format;
+use crate::objects::clip::names::morph_styles;
 pub const DEFAULT_PAN: i64 = 50;

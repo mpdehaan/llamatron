@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the clip page.
 
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
 use llamatron_model::objects::generators::arp::ArpSettings;
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
-use llamatron_names::{file_format, generator_names};
 use llamatron_strings::generator_texts::{arp, chords};
 use llamatron_strings::{errors, legends};
 
@@ -232,7 +233,7 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
 
 #[test]
 fn direction_steps_round_its_short_cycle() {
-    use llamatron_names::file_format::DIRECTIONS;
+    use llamatron_model::file::names::file_format::DIRECTIONS;
     let mut tracker = clip_of_two_patterns();
     let direction = |tracker: &Tracker| {
         let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;

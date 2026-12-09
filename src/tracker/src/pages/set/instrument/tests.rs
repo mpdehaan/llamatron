@@ -6,16 +6,16 @@
 use llamatron_backend::names::spec::{FILTER, LFOS};
 use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
+use llamatron_model::file::names::file_format::{
+    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, Section,
+    SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
+};
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_model::schema::tables::limits::{MATRIX_SLOTS, MAX_VOICES};
-use llamatron_names::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
-    Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
-};
-use llamatron_names::sound_shape::{EFFECT, EFFECTS, GLIDES, OSCILLATORS};
+use llamatron_music_theory::names::scales::ScaleKind;
 use llamatron_parts::effects::multitap::names::{NAME, TAP2_ON};
 use llamatron_parts::effects::multitap::texts::{
     MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
@@ -24,6 +24,7 @@ use llamatron_parts::effects::multitap::MULTITAP;
 use llamatron_parts::effects::texts::MSG_EFFECT_MIX_LABEL;
 use llamatron_parts::effects::{self, tilt_eq, REGISTRY};
 use llamatron_parts::names::spec;
+use llamatron_parts::names::spec::{EFFECT, EFFECTS, GLIDES, OSCILLATORS};
 use llamatron_parts::synth::filters::texts::MSG_CUTOFF;
 use llamatron_parts::synth::matrix::texts::{
     MSG_DESTINATION, MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES, MSG_SOURCE,

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The ramps a clip's velocity and a scene's tempo take in and out, and the parts each is set by.
 
-use llamatron_names::file_format;
 use llamatron_strings::labels;
 
+use crate::file::names::file_format;
 use crate::objects::named_choice::NamedChoice;
 
 /// Which end of a clip or scene a ramp works on: easing in or easing out.

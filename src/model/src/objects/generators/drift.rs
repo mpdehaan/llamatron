@@ -7,10 +7,10 @@
 
 use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::{ClipSlotSetting, Direction, DriftDirection, DriftVersion};
-use llamatron_names::generator_names;
 
 use crate::file::data::Data;
+use crate::file::names::file_format::{ClipSlotSetting, Direction, DriftDirection, DriftVersion};
+use crate::objects::generators::names::generator_names;
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::tables::settings::{self as tables, Described};
 use crate::schema::validation::{time_length, TimeLength};

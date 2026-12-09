@@ -4,8 +4,8 @@
 //! The main screen, a grid of buttons that open the pages.
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_names::file_format::Section;
-use llamatron_names::generator_names;
+use llamatron_model::file::names::file_format::Section;
+use llamatron_model::objects::generators::names::generator_names;
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};

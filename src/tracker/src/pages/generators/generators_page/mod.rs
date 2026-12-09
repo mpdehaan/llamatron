@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Generators page, which lists the set's generators and chains.
 
+use llamatron_model::file::names::file_format::{Section, CHAIN_KIND};
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{Section, CHAIN_KIND};
-use llamatron_names::{characters, generator_names, sound_shape};
+use llamatron_names::characters;
 use llamatron_strings::{errors, legends, messages, names};
 
 use crate::dialogs::rename::ask_rename;
@@ -54,7 +55,7 @@ pub fn label_of(kind: &str) -> &'static str {
     match kind {
         generator_names::ARP => arp::MSG_LABEL,
         generator_names::CHORDS => chords::MSG_LABEL,
-        sound_shape::DRIFT => drift::MSG_LABEL,
+        generator_names::DRIFT => drift::MSG_LABEL,
         generator_names::ACCOMPANIMENT => accompaniment::MSG_LABEL,
         generator_names::HOCKET => hocket::MSG_LABEL,
         generator_names::MUSICIAN => musician::MSG_LABEL,

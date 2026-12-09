@@ -4,8 +4,8 @@
 //! Makes a new statement, and changes a statement's parts.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format;
-use llamatron_names::file_format::{
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{
     Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, PARITY_OPERATORS,
 };
 

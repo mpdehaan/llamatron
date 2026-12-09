@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a clip does when it ends.
 
-use llamatron_names::file_format;
 use llamatron_strings::labels;
 
+use crate::file::names::file_format;
 use crate::objects::named_choice::NamedChoice;
 
 /// What a clip does when it ends: follow its scene, play the next scene, or stop.

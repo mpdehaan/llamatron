@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of drawing a tab box.
 
-use llamatron_names::file_format;
+use llamatron_model::file::names::file_format;
 
 use super::*;
 use crate::fields::field::Field;

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the Chord dialog.
 
+use llamatron_model::file::names::file_format::TENSIONS;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::named_choice::shown_name_or_word;
-use llamatron_names::file_format::TENSIONS;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{messages, shown};
 

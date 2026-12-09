@@ -6,12 +6,14 @@
 
 use llamatron_engine::tables::fixed_chord;
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{
+    Accidental, Row, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS,
+};
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::fundamentals::tables::chord_shapes;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
-use llamatron_names::file_format;
-use llamatron_names::file_format::{Accidental, Row, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS};
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 

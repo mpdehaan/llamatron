@@ -77,6 +77,7 @@ pub const DIODE: &str = "diode";
 pub const DISCONNECT_AMP: &str = "disconnect_amp";
 pub const DISCONNECT_FILTER: &str = "disconnect_filter";
 pub const DIVISION: &str = "division";
+pub const DRIFT: &str = "drift";
 pub const DRIVE: &str = "drive";
 pub const DRIVEN_BY: &str = "driven_by";
 pub const DRUM: &str = "drum";
@@ -346,6 +347,12 @@ pub const ROTARY: &str = "rotary";
 /// The drive effect's name as an effect block writes it, shared beyond its part because the mixers, the tracker's
 /// ready-made sounds and the song wizard's guitars use it.
 pub const DRIVE_EFFECT: &str = "drive";
+pub const EFFECT: &str = "effect";
+pub const EFFECTS: &str = "effects";
+pub const FADE: &str = "fade";
+pub const GLIDES: &str = "glides";
+pub const KIT_VOICES: &str = "voices";
+pub const OSCILLATORS: &str = "oscillators";
 pub const REVERSE_SAW: &str = "reverse_saw";
 pub const RIM: &str = "rim";
 pub const RIM_MODEL: &str = "rim_model";

@@ -2,10 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One mixer: the stereo sum of what plays into it, through its Character, its effects and its Volume.
-
-use llamatron_names::sound_shape;
 use llamatron_parts::dsp::MOST_FRAMES;
 use llamatron_parts::effects::chain::{ChainInput, EffectChain};
+use llamatron_parts::names::spec;
 use llamatron_parts::names::spec::CHARACTER;
 use llamatron_parts::synth::amp::{self, AmpPart, AmpState, Opening};
 use llamatron_parts::values::{field, list, number};
@@ -36,11 +35,7 @@ impl Mixer {
         Mixer {
             character: amp::compiled(character),
             sides: [AmpState::default(); STEREO],
-            effects: EffectChain::compiled(
-                list(spec, sound_shape::EFFECTS),
-                ChainInput::Stereo,
-                rate,
-            ),
+            effects: EffectChain::compiled(list(spec, spec::EFFECTS), ChainInput::Stereo, rate),
             volume: number(spec, VOLUME, 1.0).clamp(0.0, 1.0),
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],

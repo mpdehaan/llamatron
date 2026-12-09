@@ -7,14 +7,14 @@
 //! a line, every value in braces and brackets.
 
 use llamatron_names::characters;
-use llamatron_names::file_format::{
-    FileLayout, PatternSetting, Section, SetlistSetting, SongSetting, OPEN_GENERATOR_TYPES,
-    PATTERN_ROWS,
-};
 
 use crate::file::data::loading::load;
 use crate::file::data::written::{json_text, yaml_float};
 use crate::file::data::Data;
+use crate::file::names::file_format::{
+    FileLayout, PatternSetting, Section, SetlistSetting, SongSetting, OPEN_GENERATOR_TYPES,
+    PATTERN_ROWS,
+};
 use crate::file::names::yaml_words;
 
 const INDENT: &str = "  ";

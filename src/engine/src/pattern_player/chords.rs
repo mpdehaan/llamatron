@@ -5,12 +5,12 @@
 //! its tensions, its omitted notes, its doubling and its Bass.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::TENSIONS;
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::schema::tables::limits::MIN_OCTAVE;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format;
-use llamatron_names::file_format::TENSIONS;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 

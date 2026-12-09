@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picks a chord for a progression, and fills a progression from a named one.
 
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::PROGRESSION_CHORDS;
 use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
 use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::limits::MAX_PROGRESSION_INVERSION;
-use llamatron_names::file_format;
-use llamatron_names::file_format::PROGRESSION_CHORDS;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
 

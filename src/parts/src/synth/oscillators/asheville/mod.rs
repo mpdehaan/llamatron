@@ -6,8 +6,6 @@
 
 mod sound;
 
-use llamatron_names::sound_shape;
-
 pub use self::sound::*;
 use super::texts;
 use crate::names::spec;
@@ -281,7 +279,7 @@ pub static OSC3_ON: Setting =
 pub static NOISE_LEVEL: Setting = Setting::percent(spec::NOISE_LEVEL, texts::MSG_NOISE_LEVEL, 0);
 pub static RING: Setting = Setting::percent(spec::RING, texts::MSG_RING, 0);
 pub static TUNE_SNAP: Setting = Setting::off(spec::TUNE_SNAP, texts::MSG_TUNE_SNAP);
-pub static DRIFT: Setting = Setting::percent(sound_shape::DRIFT, texts::MSG_DRIFT, 30);
+pub static DRIFT: Setting = Setting::percent(spec::DRIFT, texts::MSG_DRIFT, 30);
 pub static FEEDBACK_ON: Setting = Setting::off(spec::FEEDBACK_ON, texts::MSG_FEEDBACK_ON);
 pub static FEEDBACK: Setting = Setting::percent(spec::FEEDBACK, texts::MSG_FEEDBACK, 0);
 

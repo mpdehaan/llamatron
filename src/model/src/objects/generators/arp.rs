@@ -7,11 +7,11 @@
 
 use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::{Direction, StrumDirection};
-use llamatron_names::generator_names;
 use llamatron_strings::generator_texts::arp;
 
 use crate::file::data::Data;
+use crate::file::names::file_format::{Direction, StrumDirection};
+use crate::objects::generators::names::generator_names;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::named_choice::NamedChoice;
 use crate::schema::validation::{time_length, TimeLength};

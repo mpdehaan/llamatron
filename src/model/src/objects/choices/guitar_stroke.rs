@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a guitar plays on one step of an Accompaniment's bar.
 
-use llamatron_names::file_format;
 use llamatron_strings::{labels, marks};
 
+use crate::file::names::file_format;
 use crate::objects::named_choice::NamedChoice;
 
 /// What a guitar plays on one step of an Accompaniment's bar.

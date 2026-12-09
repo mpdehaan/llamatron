@@ -24,10 +24,10 @@ use llamatron_model::file::corrections::Correction;
 use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::migrations::Conversion;
+use llamatron_model::file::names::file_format;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_names::file_format;
 use llamatron_strings::{errors, messages};
 
 use crate::document::history::{describe_change, renamed_items, History, Renames, Snapshot};

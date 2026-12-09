@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Fits the Degree gauge to the screen, and scrolls the rows under it.
 
-use llamatron_names::file_format::Row;
+use llamatron_model::file::names::file_format::Row;
 
 use super::{RowName, Rows, LINES_AROUND_GRID, PINNED_ROWS, STATUS_AND_RULE};
 use crate::widgets::viewport::VariableSizeList;

@@ -8,9 +8,9 @@
 //! values lie on a straight line, as a slide sends them, is one value with Slide on.
 
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::BASS_NOTES;
 use llamatron_model::schema::tables::limits::MAX_GATE;
-use llamatron_names::file_format;
-use llamatron_names::file_format::BASS_NOTES;
 
 use crate::keys::{degree_of, drum_note_of, MusicalKey};
 use crate::voices::{Played, Voice};

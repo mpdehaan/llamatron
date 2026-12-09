@@ -15,12 +15,12 @@ mod row_edits;
 
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::{Row, Section};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{Row, Section};
 use llamatron_strings::messages;
 
 use self::cursor::{RollCursor, RowsCursor};

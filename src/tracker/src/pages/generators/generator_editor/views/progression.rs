@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The field of a chord progression, which shows its Roman numerals and opens its editor.
 
+use llamatron_model::file::names::file_format::Quality;
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::choices::chord_quality::quality_mark;
 use llamatron_model::objects::generators::chords::ChordsSettings;
-use llamatron_names::file_format::Quality;
 
 use crate::fields::field::Field;
 use crate::music::numerals::{half_steps_above, triad_quality, FIFTH_STEPS, THIRD_STEPS};

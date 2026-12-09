@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Grooves page, which lists the factory grooves and the set's own.
 
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::Item;
-use llamatron_names::file_format::Section;
 use llamatron_strings::{legends, messages, names};
 
 use crate::document::named::is_factory_groove;

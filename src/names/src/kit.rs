@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A kit: the settings of a kit pattern's sounds and of a kit's voices, and the General MIDI numbers of drum sounds.
+//! The set file's words for a drum kit's voices, and the General MIDI drum sounds they play, which the model stores
+//! and the parts and the backend read.
 
 pub struct KitVoiceSetting;
 
@@ -31,6 +32,7 @@ impl GmDrum {
 }
 
 pub const LOWEST_GM_DRUM: i64 = GmDrum::KICK_2;
+
 pub const HIGHEST_GM_DRUM: i64 = 81;
 
 /// The sound each of MechaDrum's twelve voices plays, in the voices' order.

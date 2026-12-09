@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The order a clip plays its patterns in.
 
-use llamatron_names::file_format;
 use llamatron_strings::labels;
 
+use crate::file::names::file_format;
 use crate::objects::named_choice::NamedChoice;
 
 /// The order a clip plays its patterns in.

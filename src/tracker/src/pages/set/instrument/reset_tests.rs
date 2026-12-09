@@ -5,9 +5,9 @@
 
 use llamatron_backend::names::spec::{FILTER, VOLUME};
 use llamatron_model::file::data::Data;
-use llamatron_names::sound_shape::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_parts::names::spec;
+use llamatron_parts::names::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::synth::texts::MSG_PART_HEADINGS;
 use llamatron_strings::synths;
 

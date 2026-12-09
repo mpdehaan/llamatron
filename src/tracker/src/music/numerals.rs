@@ -8,11 +8,11 @@
 use llamatron_engine::units::{
     AUGMENTED_FIFTH, DIMINISHED_FIFTH, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH,
 };
+use llamatron_model::file::names::file_format::Quality;
 use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
 use llamatron_model::objects::choices::chord_quality::quality_mark;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_music_theory::numeral::{KeyScale, Numeral, Side};
-use llamatron_names::file_format::Quality;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::pages::generators::generator_editor::ROMAN_NUMERALS;

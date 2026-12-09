@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How the set numbers its octaves.
 
-use llamatron_names::file_format;
 use llamatron_strings::labels;
 
+use crate::file::names::file_format;
 use crate::objects::named_choice::NamedChoice;
 
 /// How the set numbers its octaves, by where middle C falls.

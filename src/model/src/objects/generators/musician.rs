@@ -7,11 +7,11 @@
 //! and for its notes are the engine's, which knows the players.
 
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::{AccompanimentSetting, SetlistSetting, TrackSetting};
 use llamatron_names::pairs::{lookup, put};
-use llamatron_names::{generator_names, sound_shape};
 
 use crate::file::data::Data;
+use crate::file::names::file_format::{AccompanimentSetting, SetlistSetting, TrackSetting};
+use crate::objects::generators::names::generator_names;
 use crate::objects::generators::GeneratorSettings;
 
 /// A Musician's settings, through its generator's settings.
@@ -146,7 +146,7 @@ impl MusicianSettings for GeneratorSettings {
     }
 
     fn set_player_name(&mut self, player: Option<String>) -> Result<(), Refusal> {
-        self.put(sound_shape::INSTRUMENT, Data::optional_text(player))
+        self.put(generator_names::INSTRUMENT, Data::optional_text(player))
     }
 
     fn tune_from(&self) -> Option<String> {

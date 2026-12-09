@@ -6,9 +6,9 @@
 
 use std::rc::Rc;
 
+use llamatron_model::file::names::file_format::{GeneratorKind, Restart};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{GeneratorKind, Restart};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, names};
 

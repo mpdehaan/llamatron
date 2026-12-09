@@ -16,15 +16,17 @@ use llamatron_backend::names::spec::LFOS;
 use llamatron_backend::names::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_engine::units;
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::{
+    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting,
+};
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
-use llamatron_names::file_format::{FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting};
-use llamatron_names::generator_names;
-use llamatron_names::sound_shape::{EFFECT, OSCILLATORS};
 use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_parts::effects::EFFECT_BLOCKS;
 use llamatron_parts::names::file_format::{LfoSetting, SoundSetting};
 use llamatron_parts::names::spec;
+use llamatron_parts::names::spec::{EFFECT, OSCILLATORS};
 use llamatron_parts::synth::oscillators;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
@@ -225,9 +227,9 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
         .map(|entry| entry.part.name);
     for effect in effects {
         let mut pairs = plain(spec::BASIC);
-        pairs.push((SoundSetting::EFFECTS, every_effect(effect)));
+        pairs.push((spec::EFFECTS, every_effect(effect)));
         trials.push((
-            SoundSetting::EFFECTS,
+            spec::EFFECTS,
             Trial {
                 name: effect.to_string(),
                 sound: settings(&pairs),
@@ -536,7 +538,7 @@ fn report_effect_costs(rate: f64) {
     for entry in llamatron_parts::effects::REGISTRY {
         let mut pairs = plain_voice.clone();
         let block = settings(&[(EFFECT, Data::text(entry.part.name))]);
-        pairs.push((SoundSetting::EFFECTS, Data::List(vec![block])));
+        pairs.push((spec::EFFECTS, Data::List(vec![block])));
         match steady_difference(&base_sound, &settings(&pairs), rate) {
             Ok(cost) => costs.push((entry.part.name, cost)),
             Err(problem) => println!("  {}: {problem}", entry.part.name),
@@ -578,10 +580,7 @@ fn report_oscillator_costs(rate: f64) {
     for kind in kinds {
         let pairs = [
             (SoundSetting::ENGINE, Data::text(spec::BASIC)),
-            (
-                SoundSetting::OSCILLATORS,
-                settings(&[(spec::TYPE, Data::text(kind))]),
-            ),
+            (OSCILLATORS, settings(&[(spec::TYPE, Data::text(kind))])),
             (SoundSetting::VOICES, Data::Whole(1)),
             (
                 SoundSetting::FILTER,
@@ -599,7 +598,7 @@ fn report_oscillator_costs(rate: f64) {
 /// Print the count of every type of oscillators that plays voices, each at its own Voices, with the costliest effect in
 /// every block: how many instruments fit as people start them, at the effects' worst.
 fn report_oscillators(costs: &[(&'static str, String, f64)], rate: f64) {
-    let effect = costliest(costs, SoundSetting::EFFECTS).unwrap_or(spec::NONE);
+    let effect = costliest(costs, spec::EFFECTS).unwrap_or(spec::NONE);
     let kinds = oscillators::REGISTRY
         .iter()
         .filter(|entry| entry.plays.has_voices())
@@ -607,11 +606,8 @@ fn report_oscillators(costs: &[(&'static str, String, f64)], rate: f64) {
     for kind in kinds {
         let pairs = [
             (SoundSetting::ENGINE, Data::text(spec::BASIC)),
-            (
-                SoundSetting::OSCILLATORS,
-                settings(&[(spec::TYPE, Data::text(kind))]),
-            ),
-            (SoundSetting::EFFECTS, every_effect(effect)),
+            (OSCILLATORS, settings(&[(spec::TYPE, Data::text(kind))])),
+            (spec::EFFECTS, every_effect(effect)),
         ];
         let name = format!("oscillators: {kind}+{effect}");
         match measured(&settings(&pairs), rate) {
@@ -653,12 +649,12 @@ fn report_worst(costs: &[(&'static str, String, f64)], rate: f64) {
     let engine = worst_of(SoundSetting::ENGINE, spec::BASIC);
     let filter_kind = worst_of(SoundSetting::FILTER, spec::NONE);
     let shape = worst_of(LFOS, spec::SNAIL);
-    let effect = worst_of(SoundSetting::EFFECTS, spec::NONE);
+    let effect = worst_of(spec::EFFECTS, spec::NONE);
     let mut pairs = plain(&engine);
     pairs.push((SoundSetting::FILTER, filter(&filter_kind)));
     pairs.push((LFOS, every_lfo(&shape)));
     pairs.push((spec::MATRIX, every_route()));
-    pairs.push((SoundSetting::EFFECTS, every_effect(&effect)));
+    pairs.push((spec::EFFECTS, every_effect(&effect)));
     let name = format!("worst: {engine}+{filter_kind}+{shape}+{effect}");
     match measured(&settings(&pairs), rate) {
         Ok(worst) => println!("{}", line(&name, &worst, rate)),

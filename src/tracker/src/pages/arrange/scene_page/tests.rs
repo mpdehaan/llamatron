@@ -4,8 +4,8 @@
 //! Tests the scene page.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_names::file_format;
 use llamatron_strings::legends;
 use llamatron_strings::shown::percent;
 

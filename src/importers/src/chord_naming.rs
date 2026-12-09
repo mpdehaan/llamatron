@@ -9,11 +9,11 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use llamatron_model::fundamentals::role_of;
-use llamatron_names::file_format;
-use llamatron_names::file_format::{
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{
     DOUBLINGS, INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
 };
+use llamatron_model::fundamentals::role_of;
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 

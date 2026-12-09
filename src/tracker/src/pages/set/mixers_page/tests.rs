@@ -5,8 +5,8 @@
 
 use llamatron_backend::names::spec::{MIXERS, VOLUME};
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::MixerSetting;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_names::file_format::MixerSetting;
 use llamatron_parts::effects::program_eq::texts as program_eq;
 use llamatron_parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_parts::effects::tilt_eq::texts as tilt_eq;

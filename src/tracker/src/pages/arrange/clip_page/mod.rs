@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a clip.
 
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format;
-use llamatron_names::file_format::Section;
 use llamatron_strings::{messages, names};
 
 use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};

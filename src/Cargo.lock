@@ -618,7 +618,9 @@ version = "0.1.0"
 dependencies = [
  "llamatron-description",
  "llamatron-math",
+ "llamatron-music-theory",
  "llamatron-names",
+ "llamatron-parts",
  "llamatron-strings",
  "yaml-rust2",
 ]

@@ -5,7 +5,9 @@
 
 use llamatron_model::file::data::json::json_written;
 use llamatron_model::file::data::Data;
-use llamatron_names::{characters, file_format, generator_names};
+use llamatron_model::file::names::file_format;
+use llamatron_model::objects::generators::names::generator_names;
+use llamatron_names::characters;
 
 use super::UNIT_SEPARATOR;
 

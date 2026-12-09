@@ -7,12 +7,12 @@
 //! with the flat seventh borrowed. The research note (genres/SIXTIES_POP.md) gives acoustic guitars, close voices and
 //! gentle drums; every state and share is judgment.
 
-use llamatron_model::schema::tables::names::genre_names::{FOLK_POP, POP};
-use llamatron_music_theory::numeral::{KeyScale, FLAT_VII, I, IV, V};
-use llamatron_names::file_format::AccompanimentStyle;
-use llamatron_names::generator_names::{
+use llamatron_model::file::names::file_format::AccompanimentStyle;
+use llamatron_model::objects::generators::names::generator_names::{
     ANSWERING_PLAYER, BACKUP_SINGERS, BASSIST, RHYTHM_GUITARIST,
 };
+use llamatron_model::schema::tables::names::genre_names::{FOLK_POP, POP};
+use llamatron_music_theory::numeral::{KeyScale, FLAT_VII, I, IV, V};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_VOICES_TRACK,
 };

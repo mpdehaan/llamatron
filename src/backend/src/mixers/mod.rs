@@ -172,7 +172,6 @@ fn add_into(from: &[f32], into: &mut [f32]) {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::sound_shape;
     use llamatron_parts::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
     use llamatron_parts::names::spec;
 
@@ -248,8 +247,8 @@ mod tests {
     #[test]
     fn a_mixers_character_and_effects_change_its_sound_and_the_master_runs_last() {
         let curve =
-            map(vec![(sound_shape::EFFECT, spec::DRIVE_EFFECT.into()), (spec::AMOUNT, 1.0.into())]);
-        let with_effect = map(vec![(sound_shape::EFFECTS, Value::Array(vec![curve]))]);
+            map(vec![(spec::EFFECT, spec::DRIVE_EFFECT.into()), (spec::AMOUNT, 1.0.into())]);
+        let with_effect = map(vec![(spec::EFFECTS, Value::Array(vec![curve]))]);
         let on_master = map(vec![(MASTER, with_effect)]);
         let (left, _) = mixed(&on_master, &[MIDDLE]);
         assert_ne!(left, tone());
@@ -287,7 +286,7 @@ mod tests {
         let (shaped_channel, plain_channel) = (2, 5);
         let darkest = -12;
         let tilt = map(vec![
-            (sound_shape::EFFECT, Value::from(llamatron_parts::effects::tilt_eq::names::NAME)),
+            (spec::EFFECT, Value::from(llamatron_parts::effects::tilt_eq::names::NAME)),
             (llamatron_parts::effects::tilt_eq::names::TILT, Value::from(darkest)),
         ]);
         let mut by_channel = vec![Value::Array(Vec::new()); FLUID_CHANNELS];

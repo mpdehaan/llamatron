@@ -6,11 +6,12 @@
 //! setting's default where the generator leaves it out; a progression's row gives one value for each of its chords.
 
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::{Row, Section, TrackSetting, ONE_BAR_WRITTEN};
-use llamatron_names::{file_format, generator_names};
 use llamatron_strings::generator_texts::chords;
 
 use crate::file::data::Data;
+use crate::file::names::file_format;
+use crate::file::names::file_format::{Row, Section, TrackSetting, ONE_BAR_WRITTEN};
+use crate::objects::generators::names::generator_names;
 use crate::objects::generators::{
     GeneratorSettings, DEFAULT_VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE,
 };

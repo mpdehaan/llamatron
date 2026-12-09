@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds an instrument's kind, its role and the engine that plays it.
 
+use llamatron_model::file::names::file_format::{
+    InstrumentKind, InstrumentRole, TrackSetting, FLUIDSYNTH_DEVICE,
+};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{
-    InstrumentKind, InstrumentRole, TrackSetting, FLUIDSYNTH_DEVICE,
-};
 use llamatron_parts::names::spec;
 
 use super::InstrumentEditor;

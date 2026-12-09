@@ -4,8 +4,6 @@
 //! The choices each of a generator's chosen fields offers, in the order its page lists them, and the name a page shows
 //! each by: a choice that is one of a closed set of values names itself, and a list of plain choices shows as written.
 
-use llamatron_names::file_format::AccompanimentStyle;
-
 use super::accompaniment::{
     AccompanimentMode, ApproachNote, ChordColoring, GuitarTuning, SingleNoteHandling, StrumOrder,
 };
@@ -13,6 +11,7 @@ use super::arp::OctaveJump;
 use super::chords::{AutoChordKind, ChordsMode};
 use super::field::GeneratorField;
 use super::phrasing::LineLength;
+use crate::file::names::file_format::AccompanimentStyle;
 use crate::objects::named_choice::{shown_name_of, NamedChoice};
 use crate::schema::tables::generator_choices::{
     ACTIVITY_CHOICES, ARP_ORDER_CHOICES, BREATH_CHOICES, DRIFT_PATH_CHOICES, GIVES_WAY_CHOICES,

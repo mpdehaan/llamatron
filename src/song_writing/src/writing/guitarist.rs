@@ -5,12 +5,12 @@
 //! in the state's bar of strokes, placed on the subgenre's grid a cell a step, fingered as a hand plays it, each strum as wide and as loose as the
 //! subgenre's guitarist; the strings ring on unless the bar mutes them.
 
+use llamatron_model::file::names::file_format::Stroke;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
+use llamatron_model::objects::generators::names::generator_names::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_names::file_format::Stroke;
-use llamatron_names::generator_names::ACCOMPANIMENT;
 
 use crate::band::{GuitarStyle, State, StrokeBar, STATES};
 use crate::grid::Grid;
