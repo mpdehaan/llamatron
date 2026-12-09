@@ -6,8 +6,9 @@
 //! algorithm of each call llamatron's generators make (random, getrandbits, randrange, randint, choice, shuffle, uniform,
 //! choices, sample, gauss), so that a seeded render here draws the very numbers the frozen answers were made with.
 
+use sha2::{Digest, Sha512};
+
 use crate::number::floor_divided;
-use crate::sha512::sha512;
 
 const SIZE: usize = 624;
 const SHIFT: usize = 397;
@@ -58,7 +59,7 @@ impl MersenneTwister {
             Seed::Whole(value) => words_of_whole(value.unsigned_abs()),
             Seed::Text(text) => {
                 let mut bytes = text.as_bytes().to_vec();
-                bytes.extend_from_slice(&sha512(text.as_bytes()));
+                bytes.extend_from_slice(&Sha512::digest(text.as_bytes()));
                 words_of_big_endian(&bytes)
             }
         };

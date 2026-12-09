@@ -20,6 +20,7 @@ use super::renders::{exported_live, exported_midi, rendered_songs, timelines};
 use super::tour::toured;
 use super::{DOES_NOT_APPLY, HEIGHT_PLACE, KEYS_PLACE, MISUSED, RENDER_SEED, WIDTH_PLACE};
 use crate::constants::commands;
+use crate::digests::sha512_hex;
 
 /// Put one set through one step, writing what the step prints into out and what went wrong into err; the code the step
 /// ends with, 0 where it went well.
@@ -158,11 +159,7 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepProblem> {
         exported.and_then(|()| std::fs::read(&written).map_err(|problem| problem.to_string()));
     // The file is the temporary folder's to clear where it cannot be removed.
     let _ = std::fs::remove_file(&written);
-    let digest: String = llamatron_math::sha512::sha512(&bytes?)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
-    Ok(digest)
+    Ok(sha512_hex(&bytes?))
 }
 
 /// A count of the WAV files this process has written, so that each has a name of its own.
