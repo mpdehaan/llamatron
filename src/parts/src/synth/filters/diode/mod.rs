@@ -9,12 +9,12 @@ use rmpv::Value;
 
 pub use self::sound::*;
 use super::{
-    texts, FilterMode, FilterRules, OwnSettings, CUTOFF, DRIVE, ENVELOPE_OCTAVES, ENV_AMOUNT,
+    text, FilterMode, FilterRules, OwnSettings, CUTOFF, DRIVE, ENVELOPE_OCTAVES, ENV_AMOUNT,
     KEY_TRACK, RESONANCE,
 };
+use crate::constants::spec;
 use crate::dsp::OCTAVE;
-use crate::names::spec;
-use crate::synth::names::part_values;
+use crate::synth::constants::part_values;
 use crate::values::{number, word};
 use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
 
@@ -46,15 +46,15 @@ fn own_settings(spec: &Value, own: &mut OwnSettings) {
 
 pub static CIRCUIT: Setting = Setting::new(
     part_values::CIRCUIT,
-    texts::MSG_CIRCUIT,
-    Control::choice(&[spec::STOCK, part_values::MODDED], &texts::MSG_CIRCUITS),
+    text::MSG_CIRCUIT,
+    Control::choice(&[spec::STOCK, part_values::MODDED], &text::MSG_CIRCUITS),
     Preset::Text(spec::STOCK),
 );
-pub static FILTER_FM: Setting = Setting::percent(spec::FILTER_FM, texts::MSG_FILTER_FM, 0);
+pub static FILTER_FM: Setting = Setting::percent(spec::FILTER_FM, text::MSG_FILTER_FM, 0);
 
 pub static DIODE: Part = Part {
     name: spec::DIODE,
-    shown_name: texts::MSG_DIODE_NAME,
+    shown_name: text::MSG_DIODE_NAME,
     settings: &[&CIRCUIT, &CUTOFF, &RESONANCE, &ENV_AMOUNT, &FILTER_FM, &KEY_TRACK, &DRIVE],
     layout: Layout::Items(&[
         LayoutItem::Setting(&CIRCUIT),

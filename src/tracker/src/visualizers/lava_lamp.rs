@@ -21,7 +21,7 @@
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
-use llamatron_model::objects::choices::names::visualizer_names;
+use llamatron_model::objects::choices::constants::visualizers;
 
 use super::color::{note_color, Brightness, Limiter};
 use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Disc, NumberGrid};
@@ -30,7 +30,7 @@ use super::warp::rotozoomed;
 use super::{FrameInput, HALF, MAX_VELOCITY};
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizer_names::LAVA_LAMP;
+pub const OPTION: &str = visualizers::LAVA_LAMP;
 
 /// How much finer the simulation is than the big pixels, each way, and the color steps the big pixels are rounded to.
 const SUPERSAMPLE: usize = 2;

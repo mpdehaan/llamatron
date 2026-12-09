@@ -15,13 +15,13 @@ use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format::FollowAction;
+use llamatron_model::file::constants::file_format::FollowAction;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 
 #[cfg(test)]
-use crate::names::spec;
+use crate::constants::spec;
 use crate::playback::realtime::row_clock::RowClock;
 use crate::playback::realtime::timeline::{
     clip_timeline, clock_of, ClipTag, Playing, Route, ScenePlace, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,

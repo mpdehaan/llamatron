@@ -8,21 +8,21 @@
 //! time as the LFOs advance. A slot may hold a Snail in place of an LFO (`snail`), its nine outputs worked out over the
 //! chunk as the LFOs' are, its weightings moved by the bank's own sources.
 
+pub mod constants;
 pub mod lfo;
-pub mod names;
 pub mod snail;
 #[cfg(test)]
 mod tests;
-pub mod texts;
+pub mod text;
 
 use std::f64::consts::PI;
 
 use rmpv::Value;
 
 use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
+use crate::constants::spec;
 use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
-use crate::names::spec;
 use crate::registry::{self, Named};
 use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
 use crate::synth::speeds as speed;
@@ -115,7 +115,7 @@ pub struct LfoBank {
 
 /// A slot's switch, which every type has, standing last under the settings it turns on; each slot starts on.
 pub static ON: Setting =
-    Setting { shown: Some(texts::MSG_SHORT_ON), ..Setting::on(spec::ON, texts::MSG_ON) };
+    Setting { shown: Some(text::MSG_SHORT_ON), ..Setting::on(spec::ON, text::MSG_ON) };
 
 /// Every type a Modulators slot may hold, the one list of them, in the order its picker offers them.
 pub static REGISTRY: &[&Part] = &[&lfo::LFO, &snail::SNAIL];

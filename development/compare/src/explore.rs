@@ -7,7 +7,7 @@ use std::fmt::Write;
 use std::process::ExitCode;
 
 use super::MISUSED;
-use crate::names::command_names;
+use crate::constants::commands;
 
 /// Where a walk of the program keeps its copies of the set.
 pub(super) const EXPLORE_FOLDER: &str = "/tmp/claude/llamatron/explore";
@@ -208,7 +208,7 @@ the place. The keys that work everywhere are listed once:
 /// A kind of place and the keys offered there, each the name its legend shows and what it does.
 pub(super) type PlaceKeys = (String, Vec<(String, String)>);
 /// What a place is called where its page names no kind of place.
-pub(super) const ANY_PLACE: &str = command_names::ANYWHERE;
+pub(super) const ANY_PLACE: &str = commands::ANYWHERE;
 
 /// Write KEYMAP.md from a walk of the program on the sets named, separated by commas: each page's keys at each kind of place.
 pub(super) fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {

@@ -7,11 +7,9 @@
 //! arrives at once. Each of its five plans climbs to its last note, which no note passes, with either way of stopping;
 //! the long rising notes are one note a bar, each higher.
 
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_math::names::units::PAIR;
-use llamatron_model::schema::tables::names::genre_names::{
-    ARENA_ROCK, NEW_WAVE, ROCK, ROCK_BALLAD,
-};
+use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, NEW_WAVE, ROCK, ROCK_BALLAD};
 use llamatron_music_theory::numeral::{KeyScale, Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
 use llamatron_song_writing::chart::{Chart, Choices, Part};

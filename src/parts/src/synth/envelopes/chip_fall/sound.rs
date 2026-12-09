@@ -5,7 +5,7 @@
 
 use rmpv::Value;
 
-use crate::names::spec;
+use crate::constants::spec;
 use crate::synth::envelopes::{
     EnvelopePart, EnvelopeState, NoteTime, CHIP_FADE, CHIP_LEVELS, SHORTEST_ATTACK,
 };

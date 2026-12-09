@@ -12,15 +12,15 @@ use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format::AccompanimentStyle;
+use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
-use llamatron_model::objects::generators::names::generator_names::{
+use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, TIMING,
 };
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_song_writing::band::{Accompaniment, Job, State};
 use llamatron_song_writing::band_choices::BandMember;
 use llamatron_song_writing::chart::{Chart, Choices, Part, Section};

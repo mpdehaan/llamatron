@@ -38,7 +38,7 @@ sh build.sh                    # llamatron, its backend within it, built into sr
 ./llamatron.sh --list-visualizers                # the visualizer modes built, name and shown name, for the recorder
 ```
 
-`src/tracker/src/bin/llamatron.rs` reads them, `src/tracker/src/main/launch.rs` runs a launch, and `src/strings/src/texts/cli.rs`
+`src/tracker/src/bin/llamatron.rs` reads them, `src/tracker/src/main/launch.rs` runs a launch, and `src/strings/src/text/cli.rs`
 holds their words.
 
 ## User Scripts
@@ -103,18 +103,22 @@ make record SET=examples/learning/08_tie.yml     # user_scripts/record.sh: a vid
 development/scripts/publish_docs.sh                   # make -f Makefile.dev publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
 make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, the architecture
                                                  #   diagram committed where it changed, the release tests, every comparison (make -f Makefile.dev compare-all),
-                                                 #   the crash sweep (make -f Makefile.dev sweep), make docs, main pushed, then make -f Makefile.dev publish
-make -f Makefile.dev sweep                       # the crash sweep: every key every page offers, at each kind of place, on the sets the key map walks
+                                                 #   the screens' test (make -f Makefile.dev test-screens), make docs, main pushed, then make -f Makefile.dev publish
+development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
+                                                 #   caches and scratch folders, the examples' exports, the compiled files and .DS_Store removed;
+                                                 #   output/ and .venv/ kept
+development/scripts/prune_builds.sh              # make -f Makefile.dev prune-builds: the builds no build has used for a day removed
+                                                 #   (cargo-sweep); commit.sh runs it after each commit, and the push runs it last
+make -f Makefile.dev test-screens                # the screens' test: every key every page offers, at each kind of place, on the sets the key map walks
 make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams, committing the diagram where the code changed it; the push runs it
 .venv/bin/python development/scripts/make_diagrams.py [--check]   # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
-development/scripts/clean.sh                          # the tools' caches in .cache/, the examples' exports and the stray Python package folders in src/ removed, never output/
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 ```
 
 `src/target/release/llamatron-compare` also offers:
 
 ```
-llamatron-compare explore SET,SET                # every key of every page pressed at each kind of place; the crash sweep;
+llamatron-compare explore SET,SET                # every key of every page pressed at each kind of place; the screens' test;
                                                  #   at 80x24 and 160x50 it reports each kind of layout problem (a line
                                                  #   past the screen, a box joint not met within its layer);
                                                  #   EXPLORE_SCREEN=KEYS prints that place's screen and layer

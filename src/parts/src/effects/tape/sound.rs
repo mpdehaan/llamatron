@@ -5,8 +5,8 @@
 
 use rmpv::Value;
 
+use super::constants;
 use super::hiss::TAIL_SECONDS;
-use super::names;
 use super::side::{TapeSample, TapeSide};
 use crate::dsp::resample::Sides;
 use crate::dsp::tape_transport::{Movement, Sway, Transports, STUDIO_REEL};
@@ -41,13 +41,13 @@ impl Tape {
     pub fn compiled(spec: &Value, rate: f64) -> Tape {
         let of = |key: &str| number(spec, key, 0.0);
         let movement = Movement {
-            wow: of(names::WOW).clamp(0.0, 1.0),
-            flutter: of(names::FLUTTER).clamp(0.0, 1.0),
+            wow: of(constants::WOW).clamp(0.0, 1.0),
+            flutter: of(constants::FLUTTER).clamp(0.0, 1.0),
             ..Movement::default()
         };
         let moves = movement.wow > 0.0 || movement.flutter > 0.0;
-        let hisses = of(names::HISS) > 0.0;
-        let sides = if is_on(spec, names::STEREO) { TapeSides::Two } else { TapeSides::One };
+        let hisses = of(constants::HISS) > 0.0;
+        let sides = if is_on(spec, constants::STEREO) { TapeSides::Two } else { TapeSides::One };
         let mut left = TapeSide::compiled(spec, rate);
         let mut right = TapeSide::compiled(spec, rate);
         if sides == TapeSides::Two {
@@ -128,15 +128,15 @@ mod tests {
     use crate::dsp::spectrum::harmonic_decibels;
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
 
-    const SPEEDS: [&str; 3] = [names::IPS_7, names::IPS_15, names::IPS_30];
+    const SPEEDS: [&str; 3] = [constants::IPS_7, constants::IPS_15, constants::IPS_30];
     const LEVELS: [f64; 3] = [0.05, 0.3, 0.8];
     const HEARD_SECONDS: usize = 5;
 
     fn tape(drive: f64, bump: f64, speed: &str) -> Tape {
         let spec = Value::Map(vec![
-            (names::DRIVE.into(), drive.into()),
-            (names::BUMP.into(), bump.into()),
-            (names::SPEED.into(), speed.into()),
+            (constants::DRIVE.into(), drive.into()),
+            (constants::BUMP.into(), bump.into()),
+            (constants::SPEED.into(), speed.into()),
         ]);
         Tape::compiled(&spec, RATE)
     }
@@ -159,7 +159,7 @@ mod tests {
         let (hertz, near, half) = (700.0, 1.2, 0.5);
         for drive in [0.0, half, 1.0] {
             for level in LEVELS {
-                let moved = change(&mut tape(drive, 0.0, names::IPS_15), hertz, level);
+                let moved = change(&mut tape(drive, 0.0, constants::IPS_15), hertz, level);
                 assert!(moved.abs() < near, "{drive} at {level}: {moved:.2} dB");
             }
         }
@@ -170,7 +170,7 @@ mod tests {
         let (hertz, level, half) = (110.0, 0.3, 0.5);
         let third = 3;
         let heard = |drive: f64| {
-            let out = played(&mut tape(drive, 0.0, names::IPS_15), hertz, level);
+            let out = played(&mut tape(drive, 0.0, constants::IPS_15), hertz, level);
             harmonic_decibels(&out, SECOND, hertz as usize, third)
         };
         let (clean, least, most) = (-34.0, -28.0, -14.0);
@@ -202,9 +202,9 @@ mod tests {
     #[test]
     fn each_side_has_noise_of_its_own_and_silence_has_none() {
         let spec = Value::Map(vec![
-            (names::ASPERITY.into(), 1.0.into()),
-            (names::HISS.into(), 1.0.into()),
-            (names::STEREO.into(), true.into()),
+            (constants::ASPERITY.into(), 1.0.into()),
+            (constants::HISS.into(), 1.0.into()),
+            (constants::STEREO.into(), true.into()),
         ]);
         let mut tape = Tape::compiled(&spec, RATE);
         tape.seed(0);
@@ -229,9 +229,9 @@ mod tests {
     fn a_tape_is_stereo_only_with_its_stereo_switch() {
         let noisy = |stereo: bool| {
             let spec = Value::Map(vec![
-                (names::ASPERITY.into(), 1.0.into()),
-                (names::HISS.into(), 1.0.into()),
-                (names::STEREO.into(), stereo.into()),
+                (constants::ASPERITY.into(), 1.0.into()),
+                (constants::HISS.into(), 1.0.into()),
+                (constants::STEREO.into(), stereo.into()),
             ]);
             Tape::compiled(&spec, RATE).is_stereo()
         };
@@ -259,12 +259,12 @@ mod tests {
 
     #[test]
     fn silence_stays_silent_and_a_loud_sound_stays_bounded() {
-        let mut quiet = tape(1.0, 1.0, names::IPS_7);
+        let mut quiet = tape(1.0, 1.0, constants::IPS_7);
         let silent = 1e-6;
         let silence: Vec<f32> = (0..SECOND).map(|_| quiet.process(0.0).wet as f32).collect();
         assert!(rms(&silence[TENTH_SECOND..]) < silent);
         let (hertz, most) = (60.0, 4.0);
-        let loud = played(&mut tape(1.0, 1.0, names::IPS_15), hertz, 1.0);
+        let loud = played(&mut tape(1.0, 1.0, constants::IPS_15), hertz, 1.0);
         assert!(loud.iter().all(|sample| sample.abs() < most));
     }
 }

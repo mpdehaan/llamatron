@@ -4,7 +4,7 @@
 //! The Rust port of CPython's random numbers, held to CPython case for case: tests/data/python_random_cases.txt, written once
 //! from CPython itself.
 
-use llamatron_math::names::characters;
+use llamatron_math::constants::characters;
 use llamatron_math::{MersenneTwister, Seed};
 
 /// Where a call's step stands among its arguments.

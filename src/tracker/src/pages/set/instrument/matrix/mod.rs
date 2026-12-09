@@ -9,23 +9,23 @@ mod table;
 
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
-use llamatron_parts::names::file_format::{BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
-use llamatron_parts::names::spec;
-use llamatron_parts::synth::matrix;
-use llamatron_parts::synth::matrix::texts::{
-    MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
+use llamatron_parts::constants::file_format::{
+    BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
+use llamatron_parts::constants::spec;
+use llamatron_parts::synth::matrix;
+use llamatron_parts::synth::matrix::text::{MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES};
 use llamatron_strings::{messages, synths};
 
 pub(super) use self::choices::MatrixChoices;
 use self::sources::{control_number, DEFAULT_CC, SOURCES_ONLY};
 use self::table::{matrix_columns, Lane, MatrixColumn};
+use crate::constants::pages;
+use crate::constants::spec::{SOURCE_CC, VIA_CC};
 use crate::document::settings::named_in;
 use crate::fields::controls::table_row::TableRowControl;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::names::page_names;
-use crate::names::spec::{SOURCE_CC, VIA_CC};
 use crate::pages::set::instrument::values::{named_choice, names_in, text};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
@@ -50,8 +50,7 @@ impl InstrumentEditor {
             .collect();
         let mut choices: Vec<&str> = sources.clone();
         let mut names = names_in(MSG_MATRIX_SOURCE_NAMES, &sources);
-        let cc_choice =
-            if control_number(current).is_some() { current } else { page_names::MIDI_CC };
+        let cc_choice = if control_number(current).is_some() { current } else { pages::MIDI_CC };
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
         let listed = matrix_choices.picker_names(&choices, &names);
@@ -83,7 +82,7 @@ impl InstrumentEditor {
     }
 
     pub(super) fn cc_text(number: i64) -> String {
-        named(matrix::texts::MSG_CC_SHOWN, &[(fill::NUMBER, number.into())])
+        named(matrix::text::MSG_CC_SHOWN, &[(fill::NUMBER, number.into())])
     }
 
     pub(super) fn amount_range(amount: i64, source: &str, polarity: &str) -> String {
@@ -106,7 +105,7 @@ impl InstrumentEditor {
             let cells = columns.iter().map(|column| (column.cell)(&lane, wiring)).collect();
             let remark = Self::lane_remark(sound, number);
             let caption = (number == 1).then(MatrixColumn::caption);
-            let label = named(matrix::texts::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
+            let label = named(matrix::text::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
             let lane = TableRowControl {
                 cells,
                 widths: widths.clone(),
@@ -151,7 +150,7 @@ impl InstrumentEditor {
             &slot_text(spec::POLARITY),
         );
         named(
-            matrix::texts::MSG_ROUTE_REMARK,
+            matrix::text::MSG_ROUTE_REMARK,
             &[
                 (fill::SOURCE, source_shown.as_str().into()),
                 (fill::DESTINATION, destination.as_str().into()),

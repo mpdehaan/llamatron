@@ -14,7 +14,7 @@ use llamatron_description::shown::Shown;
 use llamatron_strings::{labels, messages};
 
 use super::{ClipField, ClipSlot};
-use crate::file::names::file_format::{Direction, Section};
+use crate::file::constants::file_format::{Direction, Section};
 use crate::objects::choices::follow_action::FollowAction;
 use crate::objects::choices::pattern_order::PatternOrder;
 use crate::objects::named_choice::shown_name_of;

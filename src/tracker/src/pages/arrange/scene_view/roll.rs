@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws Scene View, except for its sidebar.
 
-use llamatron_math::names::characters::DECIMAL_RADIX;
-use llamatron_math::names::units::PAIR;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::texts::visualizers;
+use llamatron_math::constants::characters::DECIMAL_RADIX;
+use llamatron_math::constants::units::PAIR;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::text::visualizers;
 
 use super::sidebar::{cut_text, track_label};
 use super::{
@@ -20,8 +20,8 @@ use crate::music::chord_text::ChordScale;
 use crate::music::heard_chords::{beat_chords, SoundingNote};
 use crate::music::scene_notes::{chord_scale, effective_values, Effective, SceneNote, SceneNotes};
 use crate::prelude::*;
+use crate::screen::constants::styles;
 use crate::screen::drawing::{fit, BoxCharacters, Style as Styles, DASHED_BAR, LINE_CHARACTER};
-use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
@@ -33,7 +33,7 @@ use crate::widgets::Widget;
 pub(super) fn color_style(color: (u8, u8, u8), background: Option<(u8, u8, u8)>) -> Style {
     let mut written = Style::rgb(color);
     if let Some(background) = background {
-        written = Style::words_of(&[&written, style_names::ON, &Style::rgb(background)]);
+        written = Style::words_of(&[&written, styles::ON, &Style::rgb(background)]);
     }
     Style::parse(&written)
 }
@@ -360,7 +360,7 @@ impl SceneView {
         tracks.dedup();
         if tracks.len() > 1 {
             let background = self.track_color(app, tracks[0]);
-            let bold = Style::parse(style_names::BOLD);
+            let bold = Style::parse(styles::BOLD);
             if tracks.len() == PAIR {
                 let style =
                     color_style(self.track_color(app, tracks[1]), Some(background)).and(&bold);

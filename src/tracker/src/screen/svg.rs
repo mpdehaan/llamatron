@@ -7,15 +7,15 @@
 //!
 //! The arithmetic follows Rich's operation for operation, since a float printed differently would change every file.
 
-use llamatron_math::names::characters;
+use llamatron_math::constants::characters;
 use llamatron_math::number::shortest_float_text;
-use llamatron_model::file::names::file_format::ChordSymbol;
-use llamatron_parts::names::file_format;
+use llamatron_model::file::constants::file_format::ChordSymbol;
+use llamatron_parts::constants::file_format;
 
-use crate::names::characters::HEX_COLOR_MARK;
-use crate::names::svg;
+use crate::constants::characters::HEX_COLOR_MARK;
+use crate::constants::svg;
 use crate::prelude::*;
-use crate::screen::names::style_names;
+use crate::screen::constants::styles;
 use crate::screen::style::{hex_channel, HEX_PLACES};
 use crate::screen::text::cell_width;
 
@@ -56,14 +56,14 @@ const NUMBERED: [Rgb; 16] = [
     (253, 253, 197),
 ];
 const NAMED: [(&str, usize); 8] = [
-    (style_names::BLACK, 0),
-    (style_names::RED, 1),
-    (style_names::GREEN, 2),
-    (style_names::YELLOW, 3),
-    (style_names::BLUE, 4),
-    (style_names::MAGENTA, 5),
-    (style_names::CYAN, 6),
-    (style_names::WHITE, 7),
+    (styles::BLACK, 0),
+    (styles::RED, 1),
+    (styles::GREEN, 2),
+    (styles::YELLOW, 3),
+    (styles::BLUE, 4),
+    (styles::MAGENTA, 5),
+    (styles::CYAN, 6),
+    (styles::WHITE, 7),
 ];
 const DIM_BLEND: f64 = 0.4;
 const CHAR_HEIGHT: i64 = 20;
@@ -110,12 +110,12 @@ impl PieceStyle {
         for word in text.split_whitespace() {
             match word {
                 file_format::LfoSetting::ON => after_on = true,
-                style_names::BOLD => style.bold = true,
+                styles::BOLD => style.bold = true,
                 ChordSymbol::DIMINISHED => style.dim = true,
-                style_names::ITALIC => style.italic = true,
-                style_names::UNDERLINE => style.underline = true,
+                styles::ITALIC => style.italic = true,
+                styles::UNDERLINE => style.underline = true,
                 file_format::VactrolLight::STRIKE => style.strike = true,
-                style_names::REVERSE => style.reverse = true,
+                styles::REVERSE => style.reverse = true,
                 color if after_on => style.background = color_named(color),
                 color => style.color = color_named(color),
             }
@@ -298,7 +298,7 @@ pub fn screen_svg(
 }
 
 fn color_named(word: &str) -> Color {
-    if word == style_names::DEFAULT {
+    if word == styles::DEFAULT {
         return Color::Default;
     }
     if let Some(hex) = word.strip_prefix(HEX_COLOR_MARK) {

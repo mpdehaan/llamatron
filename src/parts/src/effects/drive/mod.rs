@@ -4,29 +4,29 @@
 //! Drive: a saturating curve, its amount set by how hard the sound is pushed into it.
 
 mod sound;
-pub mod texts;
+pub mod text;
 
 pub use self::sound::*;
-use crate::names::file_format::CURVES;
-use crate::names::spec;
+use crate::constants::file_format::CURVES;
+use crate::constants::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static DRIVE: Part = Part {
     name: spec::DRIVE_EFFECT,
-    shown_name: texts::MSG_NAME_SHOWN,
+    shown_name: text::MSG_NAME_SHOWN,
     settings: &[
         &Setting {
             key: spec::CURVE,
-            label: texts::MSG_EFFECT_CURVE_LABEL,
-            shown: Some(texts::MSG_EFFECT_CURVE_SHOWN),
-            control: Control::Named { choices: CURVES, shown: texts::MSG_CURVE_NAMES },
+            label: text::MSG_EFFECT_CURVE_LABEL,
+            shown: Some(text::MSG_EFFECT_CURVE_SHOWN),
+            control: Control::Named { choices: CURVES, shown: text::MSG_CURVE_NAMES },
             default: Preset::Text(spec::WARM),
             read: Read::AsWritten,
         },
         &Setting {
             key: spec::AMOUNT,
-            label: texts::MSG_EFFECT_AMOUNT_LABEL,
-            shown: Some(texts::MSG_EFFECT_AMOUNT_SHOWN),
+            label: text::MSG_EFFECT_AMOUNT_LABEL,
+            shown: Some(text::MSG_EFFECT_AMOUNT_SHOWN),
             control: Control::Gauge { lowest: 0, highest: 100, unit: Unit::Percent },
             default: Preset::Whole(33),
             read: Read::Fraction,

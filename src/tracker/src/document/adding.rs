@@ -5,9 +5,9 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_importers::writing::{add_imported, ImportedSong};
-use llamatron_model::file::names::file_format::{Quality, Section};
+use llamatron_model::file::constants::file_format::{Quality, Section};
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, NamedScale};
@@ -29,7 +29,7 @@ const FIRST_NUMBER: i64 = 1;
 fn new_generator(section: &str) -> Option<GeneratorSettings> {
     let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section)?;
     let mut settings = GeneratorSettings::of_kind(entry.name)?;
-    if section == generator_names::ARPS {
+    if section == generators::ARPS {
         settings.set_order(Some(ArpOrder::Up)).ok()?;
     }
     Some(settings)

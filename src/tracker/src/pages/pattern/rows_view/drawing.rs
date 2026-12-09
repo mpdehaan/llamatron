@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Writes the labels and cells of the rows view, and lays out its grid.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{
+use llamatron_model::file::constants::file_format::{
     RegisterUse, Row, Section, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;

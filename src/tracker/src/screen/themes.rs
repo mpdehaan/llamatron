@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The color of each kind of page, and the colors worked out from it.
 
-use llamatron_math::names::units::HALVES;
+use llamatron_math::constants::units::HALVES;
 
 use crate::screen::style::Style;
 

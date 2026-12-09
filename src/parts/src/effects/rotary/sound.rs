@@ -8,7 +8,7 @@ use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};
 
 use rmpv::Value;
 
-use super::names;
+use super::constants;
 use crate::dsp::delay_line::DelayLine;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::resample::Sides;
@@ -246,8 +246,8 @@ enum DrumSpeed {
 impl DrumSpeed {
     fn named(word: &str) -> DrumSpeed {
         match word {
-            names::DRUM_SLOW => DrumSpeed::Slow,
-            names::DRUM_STOPPED => DrumSpeed::Stopped,
+            constants::DRUM_SLOW => DrumSpeed::Slow,
+            constants::DRUM_STOPPED => DrumSpeed::Stopped,
             _ => DrumSpeed::WithHorn,
         }
     }
@@ -555,21 +555,23 @@ impl Cabinet {
 impl Rotary {
     pub fn compiled(spec: &Value, rate: f64) -> Rotary {
         let share = |key: &str| number(spec, key, 0.0);
-        let distance_share = share(names::DISTANCE).clamp(0.0, 1.0);
+        let distance_share = share(constants::DISTANCE).clamp(0.0, 1.0);
         let distance = NEAREST_METERS * (FARTHEST_METERS / NEAREST_METERS).powf(distance_share);
         let microphones = Microphones {
             distance,
-            angle: share(names::WIDTH).clamp(0.0, 1.0) * WIDEST,
+            angle: share(constants::WIDTH).clamp(0.0, 1.0) * WIDEST,
             reflected_share: NEAR_REFLECTED + (FAR_REFLECTED - NEAR_REFLECTED) * distance_share,
         };
         let diffuse_share = NEAR_DIFFUSE + (FAR_DIFFUSE - NEAR_DIFFUSE) * distance_share;
-        let balance = share(names::BALANCE) * BALANCE_DECIBELS / 2.0;
-        let drive = share(names::DRIVE).clamp(0.0, 1.0);
-        let set_place = number(spec, names::SPEED, names::SLOW as f64) / names::FAST as f64;
+        let balance = share(constants::BALANCE) * BALANCE_DECIBELS / 2.0;
+        let drive = share(constants::DRIVE).clamp(0.0, 1.0);
+        let set_place =
+            number(spec, constants::SPEED, constants::SLOW as f64) / constants::FAST as f64;
         let speed = Speed::at(set_place);
-        let drum_speed = DrumSpeed::named(word(spec, names::DRUM_SPEED, names::WITH_HORN));
+        let drum_speed = DrumSpeed::named(word(spec, constants::DRUM_SPEED, constants::WITH_HORN));
         let acceleration_middle = 0.5;
-        let acceleration = number(spec, names::ACCELERATION, acceleration_middle).clamp(0.0, 1.0);
+        let acceleration =
+            number(spec, constants::ACCELERATION, acceleration_middle).clamp(0.0, 1.0);
         let time_scale =
             ACCELERATION_REACH.powf((acceleration_middle - acceleration) / acceleration_middle);
         let mut horn = Rotor::new(&HORN, &HORN_AIM, microphones, rate);
@@ -1165,9 +1167,9 @@ mod tests {
         let (distance, width) = (0.4, 0.7);
         let drive = 0.1;
         let mut spec = vec![
-            (Value::from(names::DRIVE), Value::from(drive)),
-            (names::DISTANCE.into(), Value::from(distance)),
-            (names::WIDTH.into(), Value::from(width)),
+            (Value::from(constants::DRIVE), Value::from(drive)),
+            (constants::DISTANCE.into(), Value::from(distance)),
+            (constants::WIDTH.into(), Value::from(width)),
         ];
         for (key, value) in pairs {
             spec.retain(|(name, _)| name.as_str() != Some(*key));
@@ -1191,7 +1193,7 @@ mod tests {
 
     #[test]
     fn a_stopped_cabinet_is_still_from_the_start() {
-        let mut rotary = rotary(&[(names::SPEED, names::STOP.into())]);
+        let mut rotary = rotary(&[(constants::SPEED, constants::STOP.into())]);
         let (left, _) = played(&mut rotary, 1);
         let (early, late) =
             (&left[TENTH_SECOND..TENTH_SECOND + TENTH_SECOND], &left[SECOND - TENTH_SECOND..]);
@@ -1202,8 +1204,8 @@ mod tests {
 
     #[test]
     fn rotors_stopped_while_turning_coast_to_rest_within_the_tail() {
-        let mut turning = rotary(&[(names::SPEED, names::FAST.into())]);
-        let mut stopped = rotary(&[(names::SPEED, names::STOP.into())]);
+        let mut turning = rotary(&[(constants::SPEED, constants::FAST.into())]);
+        let mut stopped = rotary(&[(constants::SPEED, constants::STOP.into())]);
         stopped.carry(&mut turning);
         assert!(stopped.drum.turns_a_second > 1.0);
         let tail = stopped.tail_samples();
@@ -1218,7 +1220,7 @@ mod tests {
     #[test]
     fn the_horn_takes_less_time_to_speed_up_than_the_drum() {
         let mut slow = rotary(&[]);
-        let mut rotary = rotary(&[(names::SPEED, names::FAST.into())]);
+        let mut rotary = rotary(&[(constants::SPEED, constants::FAST.into())]);
         rotary.carry(&mut slow);
         let _ = played(&mut rotary, 1);
         let reached = |rotor: &Rotor| rotor.turns_a_second * SECONDS_A_MINUTE / rotor.spec.fast_rpm;
@@ -1229,7 +1231,7 @@ mod tests {
 
     #[test]
     fn it_bends_the_pitch_by_the_speed_of_the_horns_mouth() {
-        let mut rotary = rotary(&[(names::SPEED, names::FAST.into())]);
+        let mut rotary = rotary(&[(constants::SPEED, constants::FAST.into())]);
         let _ = played(&mut rotary, 1);
         // A delay that grows by a share of a sample a sample lowers the pitch by that share.
         let mut most_bent: f64 = 0.0;
@@ -1306,7 +1308,7 @@ mod tests {
     /// How far apart a held tone's two sides are at full Width, in decibels, on average over two seconds of turning.
     fn sides_apart_at_full_width(hertz: f64) -> f64 {
         let full_width = 1.0;
-        let mut rotary = rotary(&[(names::WIDTH, full_width.into())]);
+        let mut rotary = rotary(&[(constants::WIDTH, full_width.into())]);
         let (half, piece) = (0.5, 1_200);
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for place in 0..2 * SECOND {
@@ -1337,7 +1339,7 @@ mod tests {
     /// less than a sixth of a half step.
     #[test]
     fn the_drum_barely_bends_the_bass() {
-        let mut rotary = rotary(&[(names::SPEED, names::FAST.into())]);
+        let mut rotary = rotary(&[(constants::SPEED, constants::FAST.into())]);
         let settled_seconds = 6;
         for _ in 0..settled_seconds * SECOND {
             let _ = rotary.process(Sides::default());
@@ -1387,7 +1389,7 @@ mod tests {
 
     /// How loud a held tone comes out of a stopped cabinet, settled, in decibels.
     fn stopped_level(hertz: f64) -> f64 {
-        let mut rotary = rotary(&[(names::SPEED, names::STOP.into())]);
+        let mut rotary = rotary(&[(constants::SPEED, constants::STOP.into())]);
         let half = 0.5;
         let left: Vec<f32> = (0..SECOND)
             .map(|place| {
@@ -1493,7 +1495,7 @@ mod tests {
 
     /// How loud the cabinet still sounds a little after a burst stops, in decibels against the burst.
     fn tail_level(distance: f64, after_seconds: f64) -> f64 {
-        let mut rotary = rotary(&[(names::DISTANCE, distance.into())]);
+        let mut rotary = rotary(&[(constants::DISTANCE, distance.into())]);
         let (hertz, half) = (1_500.0, 0.5);
         let burst = TENTH_SECOND;
         let mut heard = Vec::new();
@@ -1625,7 +1627,7 @@ mod tests {
     #[test]
     fn a_speed_up_starts_no_steeper_than_its_torque() {
         let mut slow = rotary(&[]);
-        let mut rotary = rotary(&[(names::SPEED, names::FAST.into())]);
+        let mut rotary = rotary(&[(constants::SPEED, constants::FAST.into())]);
         rotary.carry(&mut slow);
         let began = rotary.horn.turns_a_second;
         let first_tenth = 0.1;
@@ -1641,8 +1643,8 @@ mod tests {
     /// pointing away.
     #[test]
     fn a_stopped_horn_comes_to_rest_facing_forward() {
-        let mut turning = rotary(&[(names::SPEED, names::FAST.into())]);
-        let mut stopped = rotary(&[(names::SPEED, names::STOP.into())]);
+        let mut turning = rotary(&[(constants::SPEED, constants::FAST.into())]);
+        let mut stopped = rotary(&[(constants::SPEED, constants::STOP.into())]);
         let instrument = 7;
         stopped.seed(instrument);
         stopped.carry(&mut turning);
@@ -1658,17 +1660,19 @@ mod tests {
     fn the_drum_keeps_its_own_speed_when_asked() {
         let settled = 8.0;
         let drum_turns = |choice: &str| {
-            let mut rotary =
-                rotary(&[(names::SPEED, names::FAST.into()), (names::DRUM_SPEED, choice.into())]);
+            let mut rotary = rotary(&[
+                (constants::SPEED, constants::FAST.into()),
+                (constants::DRUM_SPEED, choice.into()),
+            ]);
             run(&mut rotary, settled);
             rotary.drum.turns_a_second
         };
         let slow = DRUM.slow_rpm / SECONDS_A_MINUTE;
         let fast = DRUM.fast_rpm / SECONDS_A_MINUTE;
         let near = 0.05;
-        assert!((drum_turns(names::WITH_HORN) / fast - 1.0).abs() < near);
-        assert!((drum_turns(names::DRUM_SLOW) / slow - 1.0).abs() < near);
-        assert_eq!(drum_turns(names::DRUM_STOPPED), 0.0);
+        assert!((drum_turns(constants::WITH_HORN) / fast - 1.0).abs() < near);
+        assert!((drum_turns(constants::DRUM_SLOW) / slow - 1.0).abs() < near);
+        assert_eq!(drum_turns(constants::DRUM_STOPPED), 0.0);
     }
 
     /// Acceleration scales how quickly the rotors change speed: at its top the drum gets further toward fast in a
@@ -1678,8 +1682,8 @@ mod tests {
         let reached = |acceleration: f64| {
             let mut slow = rotary(&[]);
             let mut rotary = rotary(&[
-                (names::SPEED, names::FAST.into()),
-                (names::ACCELERATION, acceleration.into()),
+                (constants::SPEED, constants::FAST.into()),
+                (constants::ACCELERATION, acceleration.into()),
             ]);
             rotary.carry(&mut slow);
             run(&mut rotary, 1.0);
@@ -1706,7 +1710,7 @@ mod tests {
 
     #[test]
     fn a_whole_route_over_a_stopped_speed_cuts_a_ccs_values_into_three() {
-        let mut rotary = rotary(&[(names::SPEED, names::STOP.into())]);
+        let mut rotary = rotary(&[(constants::SPEED, constants::STOP.into())]);
         let (top, last_stop, first_slow, last_slow, first_fast) = (127.0, 42.0, 43.0, 84.0, 85.0);
         let mut speed_at = |value: f64| {
             rotary.move_speed(value / top);

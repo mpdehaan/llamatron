@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The ready-made bars of strokes an Accompaniment offers, and the bar a new one plays.
 
-use llamatron_model::file::names::file_format;
-use llamatron_parts::names::file_format::ChipDirection;
+use llamatron_model::file::constants::file_format;
+use llamatron_parts::constants::file_format::ChipDirection;
 
 use crate::prelude::*;
 

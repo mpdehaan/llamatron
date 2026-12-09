@@ -6,13 +6,13 @@
 use super::drum_voice::{
     CHOKE, CLAP_MODEL, KICK_MODEL, KNOBS, MACHINE, OVERLAP, RIM_MODEL, SNARE_MODEL, TOM_MODEL,
 };
-use super::texts;
-use crate::names::spec;
+use super::text;
+use crate::constants::spec;
 use crate::{Condition, Layout, LayoutItem, Part};
 
 pub static DRUM: Part = Part {
     name: spec::DRUM,
-    shown_name: texts::MSG_DRUM_NAME,
+    shown_name: text::MSG_DRUM_NAME,
     settings: &[
         &MACHINE,
         &KICK_MODEL,

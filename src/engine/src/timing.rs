@@ -7,13 +7,13 @@
 
 use llamatron_math::Rational;
 use llamatron_midi::{midi_file, MAX_VELOCITY};
-use llamatron_model::file::names::file_format;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::values::scale::Scale;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 
 use crate::clip::{FinishedClip, Glides};
 use crate::error::{refused, RenderError, Rendered};
@@ -79,7 +79,7 @@ impl StrumPlan {
             file_format::StrumDirection::DOWN_UP => {
                 (count + self.chords_before) % STRUMS_A_TURN == 0
             }
-            other => other == generator_names::DOWN,
+            other => other == generators::DOWN,
         };
         if !down {
             pitches.reverse();

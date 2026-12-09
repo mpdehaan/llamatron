@@ -4,11 +4,11 @@
 //! The Cut Filter: plain Butterworth filters with no character and no resonance, a low cut that takes away rumble and
 //! a high cut that takes away treble past hearing, each at a common cut point and a slope of 12 or 24 dB an octave.
 
-pub mod names;
+pub mod constants;
 mod sound;
 #[cfg(test)]
 mod tests;
-pub mod texts;
+pub mod text;
 
 pub use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
@@ -31,53 +31,53 @@ const LOW_SLOPE_START: i64 = 24;
 const HIGH_SLOPE_START: i64 = 12;
 
 pub static LOW_FREQ: Setting = Setting {
-    shown: Some(texts::MSG_FREQ_SHOWN),
+    shown: Some(text::MSG_FREQ_SHOWN),
     ..Setting::new(
-        names::LOW_FREQ,
-        texts::MSG_LOW_FREQ_LABEL,
+        constants::LOW_FREQ,
+        text::MSG_LOW_FREQ_LABEL,
         LOW_STEPS.control(),
         Preset::Whole(LOW_STEPS.start),
     )
 };
 pub static LOW_SLOPE: Setting = Setting {
-    shown: Some(texts::MSG_SLOPE_SHOWN),
+    shown: Some(text::MSG_SLOPE_SHOWN),
     ..Setting::new(
-        names::LOW_SLOPE,
-        texts::MSG_LOW_SLOPE_LABEL,
+        constants::LOW_SLOPE,
+        text::MSG_LOW_SLOPE_LABEL,
         Control::Steps { values: &SLOPES, format: StepFormat::Slope },
         Preset::Whole(LOW_SLOPE_START),
     )
 };
 pub static HIGH_FREQ: Setting = Setting {
-    shown: Some(texts::MSG_FREQ_SHOWN),
+    shown: Some(text::MSG_FREQ_SHOWN),
     ..Setting::new(
-        names::HIGH_FREQ,
-        texts::MSG_HIGH_FREQ_LABEL,
+        constants::HIGH_FREQ,
+        text::MSG_HIGH_FREQ_LABEL,
         HIGH_STEPS.control(),
         Preset::Whole(HIGH_STEPS.start),
     )
 };
 pub static HIGH_SLOPE: Setting = Setting {
-    shown: Some(texts::MSG_SLOPE_SHOWN),
+    shown: Some(text::MSG_SLOPE_SHOWN),
     ..Setting::new(
-        names::HIGH_SLOPE,
-        texts::MSG_HIGH_SLOPE_LABEL,
+        constants::HIGH_SLOPE,
+        text::MSG_HIGH_SLOPE_LABEL,
         Control::Steps { values: &SLOPES, format: StepFormat::Slope },
         Preset::Whole(HIGH_SLOPE_START),
     )
 };
 
 pub static CUT_FILTER: Part = Part {
-    name: names::NAME,
-    shown_name: texts::MSG_NAME_SHOWN,
+    name: constants::NAME,
+    shown_name: text::MSG_NAME_SHOWN,
     settings: &[&LOW_FREQ, &LOW_SLOPE, &HIGH_FREQ, &HIGH_SLOPE],
     layout: Layout::Columns(&[
         Column {
-            heading: Some(texts::MSG_LOW_HEADING),
+            heading: Some(text::MSG_LOW_HEADING),
             items: &[LayoutItem::Setting(&LOW_FREQ), LayoutItem::Setting(&LOW_SLOPE)],
         },
         Column {
-            heading: Some(texts::MSG_HIGH_HEADING),
+            heading: Some(text::MSG_HIGH_HEADING),
             items: &[LayoutItem::Setting(&HIGH_FREQ), LayoutItem::Setting(&HIGH_SLOPE)],
         },
     ]),

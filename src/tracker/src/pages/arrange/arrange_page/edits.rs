@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
-use llamatron_model::file::names::file_format::Section;
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track::Track;

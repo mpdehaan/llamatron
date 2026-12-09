@@ -18,7 +18,7 @@ use std::time::Duration;
 use engine::{SenderEngine, Sent};
 
 use crate::audio::clock;
-use crate::names::wire::RECORDS_VERSION;
+use crate::constants::wire::RECORDS_VERSION;
 
 /// How long before an event is due the immediate loop stops sleeping and spins, and how long it sleeps at a time until then.
 const SPIN_SECONDS: f64 = 0.0015;

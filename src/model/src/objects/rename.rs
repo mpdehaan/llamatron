@@ -4,17 +4,17 @@
 //! A rename followed through the set: the section of the item renamed and its old and new names, and what several kinds
 //! of object share in following it. Each object follows a rename through its own settings, in its own file.
 
+use crate::file::constants::file_format::{FileLayout, Section};
 use crate::file::data::Data;
-use crate::file::names::file_format::{FileLayout, Section};
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// The settings of the generators that name a track, by the generator's kind.
 const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 4] = [
-    (generator_names::ACCOMPANIMENT, &[generator_names::CHORDS_FROM]),
-    (generator_names::CHORDS, &[generator_names::CHORDS_FROM]),
-    (generator_names::HOCKET, &[generator_names::SOURCE]),
-    (generator_names::MUSICIAN, &[generator_names::CHORDS_FROM, generator_names::TUNE_FROM]),
+    (generators::ACCOMPANIMENT, &[generators::CHORDS_FROM]),
+    (generators::CHORDS, &[generators::CHORDS_FROM]),
+    (generators::HOCKET, &[generators::SOURCE]),
+    (generators::MUSICIAN, &[generators::CHORDS_FROM, generators::TUNE_FROM]),
 ];
 
 /// An item renamed: its section, and its old and new names.

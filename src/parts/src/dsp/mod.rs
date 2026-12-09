@@ -27,16 +27,16 @@ pub mod testing;
 
 use std::f64::consts::TAU;
 
-use llamatron_math::names::units;
-use llamatron_math::names::units::PAIR;
+use llamatron_math::constants::units;
+use llamatron_math::constants::units::PAIR;
 use llamatron_midi::{MAX_CC_NUMBER, MAX_MIDI_NUMBER};
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 /// A hundred percent, the seconds of a minute and the quarter notes of a whole note, as the synthesis reckons them.
 pub const PERCENT: f64 = units::PERCENT as f64;
 pub const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
 pub const QUARTERS_A_WHOLE_NOTE: f64 =
-    llamatron_music_theory::names::units::QUARTERS_A_WHOLE_NOTE as f64;
+    llamatron_music_theory::constants::units::QUARTERS_A_WHOLE_NOTE as f64;
 /// The highest velocity and controller value, and middle C's note number, as the synthesis reckons them.
 pub const MAX_VELOCITY: f64 = llamatron_midi::MAX_VELOCITY as f64;
 pub const MAX_CC_VALUE: f64 = llamatron_midi::MAX_CC_VALUE as f64;

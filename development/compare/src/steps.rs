@@ -6,11 +6,11 @@
 use std::fmt::Write;
 use std::process::ExitCode;
 
-use llamatron_exporters::names::export_kinds;
+use llamatron_exporters::constants::export_kinds;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::loading::load;
-use llamatron_model::file::names::file_format;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_tracker::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
 use super::edits::{edits_of, pattern_edits_of};
@@ -22,7 +22,7 @@ use super::{
     DOES_NOT_APPLY, HEIGHT_PLACE, KEYS_PLACE, MISUSED, OUT_PLACE, PLAYED_SECONDS, RENDER_SEED,
     SECONDS_PLACE, TICK_MILLISECONDS, WIDTH_PLACE,
 };
-use crate::names::command_names;
+use crate::constants::commands;
 
 /// Put one set through one step, writing what the step prints into out and what went wrong into err; the code the step
 /// ends with, 0 where it went well.
@@ -93,9 +93,9 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
     use llamatron_model::file::writing::dump_file_layout;
     let loaded = || load(text).map_err(|problem| problem.0);
     match command {
-        command_names::LOAD => Ok(line(&json(&loaded()?))),
-        command_names::LAYOUT => Ok(dump_file_layout(&loaded()?)),
-        command_names::MIGRATE => {
+        commands::LOAD => Ok(line(&json(&loaded()?))),
+        commands::LAYOUT => Ok(dump_file_layout(&loaded()?)),
+        commands::MIGRATE => {
             let (moved, _) = llamatron_model::file::migrations::migrated(loaded()?);
             let objects = llamatron_model::file::layout::as_object_layout(&moved)
                 .map_err(|problem| format!("{}: {}", problem.section, problem.problem.message))?;
@@ -103,17 +103,17 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
                 &llamatron_model::file::layout::as_file_layout(&objects),
             ))
         }
-        command_names::PATTERN_EDITS => Ok(line(&pattern_edits_of(&setlist_of(text)?))),
-        command_names::EDITS => Ok(line(&edits_of(&setlist_of(text)?))),
-        command_names::SAVE => {
+        commands::PATTERN_EDITS => Ok(line(&pattern_edits_of(&setlist_of(text)?))),
+        commands::EDITS => Ok(line(&edits_of(&setlist_of(text)?))),
+        commands::SAVE => {
             let data = setlist_of(text)?.to_data();
             Ok(dump_file_layout(
                 &llamatron_model::file::layout::as_file_layout(&data),
             ))
         }
-        command_names::IMPORT => Ok(line(&imported(path, text)?)),
-        generator_names::PLAYER => Ok(line(&players(&setlist_of(text)?).map_err(render_refusal)?)),
-        command_names::TIMELINE => Ok(line(
+        commands::IMPORT => Ok(line(&imported(path, text)?)),
+        generators::PLAYER => Ok(line(&players(&setlist_of(text)?).map_err(render_refusal)?)),
+        commands::TIMELINE => Ok(line(
             &timelines(&setlist_of(text)?).map_err(render_refusal)?,
         )),
         file_format::OctaveLabels::LIVE => Ok(line(
@@ -128,7 +128,7 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
                 &exported_midi(&setlist_of(text)?, &stem).map_err(render_refusal)?,
             ))
         }
-        command_names::RENDER => Ok(line(
+        commands::RENDER => Ok(line(
             &rendered_songs(&setlist_of(text)?).map_err(render_refusal)?,
         )),
         export_kinds::WAV => built_in_wav(path),

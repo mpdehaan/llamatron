@@ -6,13 +6,13 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
-use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::generators::names::generator_names::{
+use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, RHYTHM_GUITARIST, VERY_BUSY,
 };
+use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_tests::accompaniments::{played_by_musician_c_then_f, PLAYER_TRACK};
-use llamatron_tracker::names::spec;
+use llamatron_tracker::constants::spec;
 
 const SEED: i64 = 7;
 /// The octave the clip's chords are written in.

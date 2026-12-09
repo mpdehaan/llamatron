@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Oscillators tab.
-use llamatron_parts::names::spec;
-use llamatron_parts::synth::texts::MSG_PART_HEADINGS;
+use llamatron_parts::constants::spec;
+use llamatron_parts::synth::text::MSG_PART_HEADINGS;
 use llamatron_strings::synths;
 
 use super::wiring::Wiring;

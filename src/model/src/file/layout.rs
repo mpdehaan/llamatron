@@ -8,10 +8,10 @@
 
 use llamatron_strings::{errors, messages, named};
 
+use crate::file::constants::file_format::{FileLayout, Section};
+use crate::file::constants::{file_format, yaml_words};
 use crate::file::data::Data;
-use crate::file::names::file_format::{FileLayout, Section};
-use crate::file::names::{file_format, yaml_words};
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::InvalidValue;
 
@@ -376,7 +376,7 @@ fn chain_of_file(
             return Err(refusal(
                 FileLayout::GENERATORS,
                 errors::ERR_CHAIN_IN_CHAIN,
-                &[(FileLayout::NAME, name.into()), (generator_names::STEP, (&step).into())],
+                &[(FileLayout::NAME, name.into()), (generators::STEP, (&step).into())],
             ));
         }
         steps.push(map(vec![(kind.clone(), step)]));

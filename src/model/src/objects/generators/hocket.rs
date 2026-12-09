@@ -6,7 +6,7 @@
 use llamatron_description::refusal::Refusal;
 
 use crate::file::data::Data;
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 
 /// A Hocket's settings, through its generator's settings.
@@ -18,10 +18,10 @@ pub trait HocketSettings {
 
 impl HocketSettings for GeneratorSettings {
     fn source(&self) -> Option<String> {
-        self.written_text(generator_names::SOURCE)
+        self.written_text(generators::SOURCE)
     }
 
     fn set_source(&mut self, track: Option<String>) -> Result<(), Refusal> {
-        self.put(generator_names::SOURCE, Data::optional_text(track))
+        self.put(generators::SOURCE, Data::optional_text(track))
     }
 }

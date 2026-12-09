@@ -4,13 +4,13 @@
 //! Time signatures, like 4/4 or 6/8: how many beats make a bar, and which note
 //! counts as a beat.
 
-use llamatron_math::names::characters;
+use llamatron_math::constants::characters;
 use llamatron_math::Rational;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-use crate::file::names::file_format;
-use crate::names::problem_keys;
+use crate::constants::problem_keys;
+use crate::file::constants::file_format;
 use crate::values::tables::time_signature::{
     COMPOUND_GROUP, MAX_BEATS, MIN_BEATS, SMALLEST_COMPOUND, UNITS, UNITS_LISTED,
 };

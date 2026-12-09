@@ -7,9 +7,9 @@ use llamatron_model::file::data::Data;
 use llamatron_strings::messages;
 
 use super::InstrumentEditor;
+use crate::constants::spec;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::music::keyswitches::{instrument_keyswitches, Keyswitch};
-use crate::names::spec;
 use crate::prelude::*;
 
 fn slot_to_store(slot: &Keyswitch) -> Data {

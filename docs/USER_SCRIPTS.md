@@ -22,6 +22,17 @@ llamatron](BUILDING_THE_BACKEND.md)).
 make build
 ```
 
+### Cleaning
+
+Removes what the builds and the tools make and can make again: the build
+folder, the tools' caches and compiled files. The build folder grows with
+every build until it is cleaned. Files in `output/` stay. The next build
+starts from nothing and takes a few minutes longer.
+
+```
+make clean
+```
+
 ### `install_fluidsynth.sh`
 
 Installs FluidSynth and its sounds, asking first. See

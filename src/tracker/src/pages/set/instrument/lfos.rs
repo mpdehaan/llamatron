@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Modulators tab.
 
-use llamatron_backend::names::spec::LFOS;
+use llamatron_backend::constants::spec::LFOS;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
-use llamatron_parts::names::spec;
+use llamatron_parts::constants::spec;
 use llamatron_parts::synth::modulators;
 use llamatron_parts::Layout;
 use llamatron_strings::synths;

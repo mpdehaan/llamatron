@@ -4,8 +4,8 @@
 //! The handheld chip's oscillator: its pulse of four duties, its wave channel, its noise from a shift register, and
 //! its frequency sweep.
 
+use crate::constants::{file_format, spec};
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
-use crate::names::{file_format, spec};
 use crate::synth::oscillators::{
     frequency_of, number, read, tables, word, wrapped, ChipVoice, OscillatorPart, OscillatorState,
     SampledNote, Value, CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH,

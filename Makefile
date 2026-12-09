@@ -9,7 +9,7 @@
 CARGO := PATH="$(HOME)/.cargo/bin:$$PATH" cargo
 MANIFEST := --manifest-path src/Cargo.toml
 
-.PHONY: help setup build run record site docs serve-docs
+.PHONY: help setup build clean run record site docs serve-docs
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -19,6 +19,9 @@ setup:  ## install make, the tools' environment and the check's tools, then buil
 
 build:  ## build the release of llamatron
 	sh build.sh
+
+clean:  ## remove what the builds and the tools make and can make again, leaving output/
+	$(MAKE) -f Makefile.dev clean-files
 
 run: build  ## open the tracker, on SET= where given
 	./llamatron.sh $(SET)

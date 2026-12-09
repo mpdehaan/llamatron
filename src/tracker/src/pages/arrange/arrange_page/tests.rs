@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests Arrange.
 
-use llamatron_math::names::units;
+use llamatron_math::constants::units;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
 use llamatron_model::objects::track::Track;
-use llamatron_parts::names::file_format::{DrumMachine, SoundSetting};
-use llamatron_parts::names::spec;
+use llamatron_parts::constants::file_format::{DrumMachine, SoundSetting};
+use llamatron_parts::constants::spec;
 
 use super::*;
 use crate::document::Document;
@@ -52,7 +52,7 @@ fn arranged() -> Tracker {
 fn enter_on_the_corner_opens_the_song_page_where_its_tempo_is() {
     // The corner plays the song, so it is there only for a song that plays in real time, as the kits' does.
     let mut tracker = Scenario::KITS.on_arrange();
-    go_until_available(&mut tracker, crate::keys::names::keys::UP, &Keys::SONG_SETTINGS);
+    go_until_available(&mut tracker, crate::keys::constants::keys::UP, &Keys::SONG_SETTINGS);
     let pages = tracker.depth();
     press(&mut tracker, &Keys::SONG_SETTINGS);
     tracker.process_requests();
@@ -288,13 +288,13 @@ fn left_and_right_cross_the_plus_cells_and_enter_there_adds_a_track() {
         (file_format::SectionKind::VERSE, DrumMachine::KICK, file_format::Row::BASS);
     let mut tracker = widened(drums_first());
     at(&mut tracker, verse, bass);
-    tracker.press(crate::keys::names::keys::RIGHT);
+    tracker.press(crate::keys::constants::keys::RIGHT);
     let screen = Screen::of(&tracker);
     assert!(screen.boxes_line_of(verse) && screen.boxes_column_of(PLUS));
     assert!(!screen.has_key(&Keys::ADD_CLIP));
-    tracker.press(crate::keys::names::keys::RIGHT);
+    tracker.press(crate::keys::constants::keys::RIGHT);
     assert!(Screen::of(&tracker).boxes_column_of(kick));
-    tracker.press(crate::keys::names::keys::LEFT);
+    tracker.press(crate::keys::constants::keys::LEFT);
     press(&mut tracker, &Keys::ADD_TRACK);
     let added = boxed(&tracker);
     assert!(!ArrangePage::is_drum_track(&tracker.app, &added));
@@ -450,7 +450,7 @@ fn scenes_and_clips_are_cut_and_pasted() {
 fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
     let mut tracker = Scenario::CLIP_AND_A_GENERATOR.on_arrange();
     // Arrange opens on the scene's name; the clip is the cell to its right.
-    tracker.press(crate::keys::names::keys::RIGHT);
+    tracker.press(crate::keys::constants::keys::RIGHT);
     press(&mut tracker, &Keys::SHOW_DETAILS);
     press(&mut tracker, &Keys::INTO_DETAILS);
     go_down_until_available(&mut tracker, &Keys::ADD_CHAIN);

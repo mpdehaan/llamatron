@@ -7,10 +7,9 @@ mod sound;
 
 pub use self::sound::*;
 use super::{
-    no_own_settings, texts, FilterMode, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
-    RESONANCE,
+    no_own_settings, text, FilterMode, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE,
 };
-use crate::names::spec;
+use crate::constants::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub(crate) static RULES: FilterRules = FilterRules {
@@ -21,14 +20,14 @@ pub(crate) static RULES: FilterRules = FilterRules {
 
 pub static MODE: Setting = Setting::new(
     spec::MODE,
-    texts::MSG_MODE,
-    Control::choice(&[spec::BAND, spec::HIGH, spec::LOW, spec::NOTCH], &texts::MSG_MULTIMODE_MODES),
+    text::MSG_MODE,
+    Control::choice(&[spec::BAND, spec::HIGH, spec::LOW, spec::NOTCH], &text::MSG_MULTIMODE_MODES),
     Preset::Text(spec::LOW),
 );
 
 pub static MULTIMODE: Part = Part {
     name: spec::MULTIMODE,
-    shown_name: texts::MSG_MULTIMODE_NAME,
+    shown_name: text::MSG_MULTIMODE_NAME,
     settings: &[&CUTOFF, &RESONANCE, &MODE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE],
     layout: Layout::InOrder,
     starts_on: &[],

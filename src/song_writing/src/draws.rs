@@ -6,7 +6,7 @@
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 
-use crate::names::wizard_names::{SourceWord, SEED_JOIN};
+use crate::constants::wizard::{SourceWord, SEED_JOIN};
 
 /// A source a song draws from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

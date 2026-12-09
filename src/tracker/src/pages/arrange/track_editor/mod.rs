@@ -4,7 +4,7 @@
 //! The page that edits a track.
 
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_model::file::names::file_format::{Section, CC_ROWS};
+use llamatron_model::file::constants::file_format::{Section, CC_ROWS};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::track::{Track, TrackField};

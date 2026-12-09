@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of an arpeggiator: its columns and what each of its settings shows.
 
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_parts::names::file_format;
+use llamatron_parts::constants::file_format;
 use llamatron_strings::generator_texts::arp;
 
 use crate::tables::generator_views::{
@@ -32,7 +32,7 @@ pub static ARP: GeneratorView = GeneratorView {
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::OctaveJump,
-                default: Plain::Text(generator_names::AFTER_CHORD),
+                default: Plain::Text(generators::AFTER_CHORD),
             }),
             SettingView::Offsets(OffsetsView { label: arp::MSG_OFFSETS_LABEL }),
             SettingView::Restart(RestartView),

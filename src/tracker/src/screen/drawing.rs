@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Styles, box characters and helpers for fitting text, used wherever something is drawn.
 
-use crate::names::characters;
+use crate::constants::characters;
 use crate::prelude::*;
-use crate::screen::names::style_names;
+use crate::screen::constants::styles;
 use crate::screen::style::Style as RichStyle;
 use crate::screen::text::cell_width;
 
@@ -42,9 +42,9 @@ pub fn marked_row(selected: bool, text: &str, width: usize, style: &str) -> Text
 pub struct Style;
 
 impl Style {
-    pub const BOLD: &'static str = style_names::BOLD;
-    pub const DIM: &'static str = style_names::DIM;
-    pub const REVERSE: &'static str = style_names::REVERSE;
+    pub const BOLD: &'static str = styles::BOLD;
+    pub const DIM: &'static str = styles::DIM;
+    pub const REVERSE: &'static str = styles::REVERSE;
     pub const PLAIN: &'static str = "";
     pub const SELECTED_EDGE: &'static str = "";
     /// Reads equally well on a white terminal and a black one.
@@ -52,21 +52,21 @@ impl Style {
     pub const CURSOR_HERE: &'static str = "bold rgb(30,120,230)";
     pub const PLAYING: &'static str = "bold red";
     pub const SOUNDING: &'static str = "bold green";
-    pub const CHORD_NOTE: &'static str = style_names::GREEN;
+    pub const CHORD_NOTE: &'static str = styles::GREEN;
     pub const CHORD_KEY: &'static str = "bold color(2)";
     pub const SCALE_KEY: &'static str = "color(6)";
-    pub const READ_HEAD: &'static str = style_names::KHAKI1;
+    pub const READ_HEAD: &'static str = styles::KHAKI1;
     pub const KEYSWITCH_LIGHT: &'static str = "bold magenta";
     pub const DRAW_LIGHT: &'static str = "bold #be5aff";
     pub const DRAW_LIGHT_REVERSED: &'static str = "bold reverse #be5aff";
     pub const REFUSAL: &'static str = "rgb(255,176,0)";
     pub const DELETE_TITLE: &'static str = "bold color(1)";
-    pub const DETAILS_DIVIDER: &'static str = style_names::BLUE;
+    pub const DETAILS_DIVIDER: &'static str = styles::BLUE;
     /// The Arrange grid's frame, between its cells and the scenes' and tracks' names, in the same dark blue as the
     /// lines between its cells, so that the double and single lines meet in one color.
-    pub const GRID_FRAME: &'static str = style_names::BLUE;
-    pub const DETAILS_LOCKED: &'static str = style_names::GREEN;
-    pub const DETAILS_STOCK: &'static str = style_names::RED;
+    pub const GRID_FRAME: &'static str = styles::BLUE;
+    pub const DETAILS_LOCKED: &'static str = styles::GREEN;
+    pub const DETAILS_STOCK: &'static str = styles::RED;
     pub const KEY: &'static str = "bold reverse";
 }
 

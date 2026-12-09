@@ -7,8 +7,8 @@
 //! statements of its tune, half its length. A verse that carries the song's main tune keeps its notes, since the hook's
 //! rhythm never changes. A person may pick a returning verse's first change and its second, or no second.
 
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::tune::{eighths, TuneNote, TICKS_IN_AN_EIGHTH};
 
 use crate::chart::{OwnSection, Part, Section};

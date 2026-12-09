@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the header at the top of every page.
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 
 use crate::prelude::*;
+use crate::screen::constants::styles;
 use crate::screen::drawing::{fit, Style};
-use crate::screen::names::style_names;
 use crate::screen::style::Style as RichStyle;
 use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
@@ -105,9 +105,9 @@ fn stripe_line(stripe: &Stripe<'_>, width: usize) -> Text {
         format!("{:<width$}", format!(" {caption}"), width = width).chars().take(width).collect();
     let (red, green, blue) = themes::caption_color(stripe.theme);
     let style = RichStyle::parse(&RichStyle::words_of(&[
-        style_names::BOLD,
+        styles::BOLD,
         &RichStyle::rgb((red, green, blue)),
-        style_names::ON,
+        styles::ON,
         &RichStyle::rgb(stripe.theme),
     ]));
     Text::with_style(&line, style)

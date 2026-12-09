@@ -9,18 +9,18 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_engine::units::seconds_at;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::Section;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{legends, messages};
 
+use crate::constants::pages;
 use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
-use crate::names::page_names;
 use crate::page_core::page::{clock_from_rational, Identity, Named};
 use crate::pages::list_page::{
     chosen_tab, ItemWords, ListKeyEntry, Listing, Row, SharedKey, TabbedListing,
@@ -418,7 +418,7 @@ impl Listing for PatternsPage {
         if self.chosen(app) == PatternTab::New {
             "new group".to_string()
         } else {
-            page_names::NEW_ROW_PLACE.to_string()
+            pages::NEW_ROW_PLACE.to_string()
         }
     }
 

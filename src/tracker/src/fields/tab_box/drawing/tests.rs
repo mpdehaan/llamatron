@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of drawing a tab box.
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 
 use super::*;
+use crate::constants::characters;
 use crate::fields::field::Field;
 use crate::keys::shown::KeyItem;
-use crate::names::characters;
 use crate::screen::drawing::{BoxCharacters as Box, INDENT};
 use crate::screen::text::Segment;
 

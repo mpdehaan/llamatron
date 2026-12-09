@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A field that chooses when a generator restarts.
 
+use llamatron_model::file::constants::file_format::{Restart, RESTARTS};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{Restart, RESTARTS};
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::named_choice::shown_name_of;
 

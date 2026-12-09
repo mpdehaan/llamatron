@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What Reverb 1's programs are made of: the lengths of their delays, in samples at its own rate, and their coefficients.
 
-use super::names;
+use super::constants;
 
 pub(super) const HALVES: usize = 2;
 pub(super) const DIFFUSERS: usize = 3;
@@ -51,7 +51,7 @@ const fn half(
 
 pub(super) static PROGRAMS: [Program; 8] = [
     Program {
-        name: names::SMALL_HALL,
+        name: constants::SMALL_HALL,
         heard_decibels: -13.2,
         input: Input::Stereo,
         diffusers: [[97, 173, 251], [103, 163, 269]],
@@ -62,7 +62,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         far: [0.23, 0.58, 0.93],
     },
     Program {
-        name: names::VOCAL_PLATE,
+        name: constants::VOCAL_PLATE,
         heard_decibels: -11.1,
         input: Input::Averaged,
         diffusers: [[67, 109, 181], [71, 127, 167]],
@@ -73,7 +73,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         far: [0.09, 0.39, 0.82],
     },
     Program {
-        name: names::LARGE_HALL,
+        name: constants::LARGE_HALL,
         heard_decibels: -8.4,
         input: Input::Stereo,
         diffusers: [[127, 211, 313], [139, 199, 331]],
@@ -84,7 +84,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         far: [0.31, 0.64, 0.97],
     },
     Program {
-        name: names::CHAMBER,
+        name: constants::CHAMBER,
         heard_decibels: -9.3,
         input: Input::Averaged,
         diffusers: [[83, 149, 227], [89, 137, 239]],
@@ -95,7 +95,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         far: [0.17, 0.49, 0.88],
     },
     Program {
-        name: names::PERCUSSION_PLATE,
+        name: constants::PERCUSSION_PLATE,
         heard_decibels: -12.1,
         input: Input::Averaged,
         diffusers: [[41, 79, 113], [43, 73, 131]],
@@ -106,7 +106,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         far: [0.05, 0.29, 0.61],
     },
     Program {
-        name: names::SMALL_HALL_2,
+        name: constants::SMALL_HALL_2,
         heard_decibels: -11.0,
         input: Input::Stereo,
         diffusers: [[113, 157, 283], [107, 179, 263]],
@@ -117,7 +117,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         far: [0.15, 0.44, 0.79],
     },
     Program {
-        name: names::ROOM,
+        name: constants::ROOM,
         heard_decibels: -18.4,
         input: Input::Stereo,
         diffusers: [[53, 101, 151], [59, 97, 157]],
@@ -128,7 +128,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         far: [0.07, 0.22, 0.53],
     },
     Program {
-        name: names::CONSTANT_PLATE,
+        name: constants::CONSTANT_PLATE,
         heard_decibels: -12.9,
         input: Input::Averaged,
         diffusers: [[61, 131, 193], [73, 137, 179]],

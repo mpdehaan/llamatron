@@ -9,11 +9,11 @@ use llamatron_importers::import::MidiImport;
 use llamatron_model::file::corrections::Correction;
 use llamatron_strings::{errors, messages};
 
+use crate::constants::{environment, pages};
 use crate::dialogs::import::ImportDialog;
 use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
 use crate::document::{Document, OpenedSet};
 use crate::keybindings::{KeyClass, OpenPage as Keys};
-use crate::names::{environment, page_names};
 use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{Duration, Identity, Named};
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row};
@@ -44,8 +44,8 @@ impl OpenPage {
     pub fn new(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_set_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
-            _ if Path::new(page_names::EXAMPLES).is_dir() => PathBuf::from(page_names::EXAMPLES),
-            _ => PathBuf::from(page_names::THIS_FOLDER),
+            _ if Path::new(pages::EXAMPLES).is_dir() => PathBuf::from(pages::EXAMPLES),
+            _ => PathBuf::from(pages::THIS_FOLDER),
         };
         ListPage::new(OpenPage { folder, midi: false })
     }
@@ -54,7 +54,7 @@ impl OpenPage {
         let folder = match &app.session.last_midi_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
             _ => std::env::var_os(environment::HOME)
-                .map_or_else(|| PathBuf::from(page_names::THIS_FOLDER), PathBuf::from),
+                .map_or_else(|| PathBuf::from(pages::THIS_FOLDER), PathBuf::from),
         };
         ListPage::new(OpenPage { folder, midi: true })
     }

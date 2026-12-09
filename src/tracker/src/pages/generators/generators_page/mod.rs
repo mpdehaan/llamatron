@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Generators page, which lists the set's generators and chains.
 
-use llamatron_model::file::names::file_format::{Section, CHAIN_KIND};
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::file::constants::file_format::{Section, CHAIN_KIND};
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, legends, messages, names};
@@ -52,15 +52,15 @@ pub fn label_of(kind: &str) -> &'static str {
         accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     };
     match kind {
-        generator_names::ARP => arp::MSG_LABEL,
-        generator_names::CHORDS => chords::MSG_LABEL,
-        generator_names::DRIFT => drift::MSG_LABEL,
-        generator_names::ACCOMPANIMENT => accompaniment::MSG_LABEL,
-        generator_names::HOCKET => hocket::MSG_LABEL,
-        generator_names::MUSICIAN => musician::MSG_LABEL,
-        generator_names::PHRASING => phrasing::MSG_LABEL,
-        generator_names::SHAPES => shapes::MSG_LABEL,
-        generator_names::TIMING => timing::MSG_LABEL,
+        generators::ARP => arp::MSG_LABEL,
+        generators::CHORDS => chords::MSG_LABEL,
+        generators::DRIFT => drift::MSG_LABEL,
+        generators::ACCOMPANIMENT => accompaniment::MSG_LABEL,
+        generators::HOCKET => hocket::MSG_LABEL,
+        generators::MUSICIAN => musician::MSG_LABEL,
+        generators::PHRASING => phrasing::MSG_LABEL,
+        generators::SHAPES => shapes::MSG_LABEL,
+        generators::TIMING => timing::MSG_LABEL,
         _ => labels::MSG_CHAIN_LABEL,
     }
 }

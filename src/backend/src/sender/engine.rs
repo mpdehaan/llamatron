@@ -23,7 +23,7 @@ use llamatron_midi::{
 use llamatron_parts::dsp::HIGHEST_NOTE;
 
 use crate::audio::clock;
-use crate::names::wire::NO_VELOCITY;
+use crate::constants::wire::NO_VELOCITY;
 use crate::sender::outputs::Output;
 
 const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A drum instrument: its machine and knobs, its choke group, and the pitch its recipes are played at.
 
+use llamatron_parts::constants::spec;
 use llamatron_parts::drums::machines::machine;
-use llamatron_parts::names::spec;
 use llamatron_parts::values::{as_number, field, is_on, numbers, word};
 use rmpv::Value;
 

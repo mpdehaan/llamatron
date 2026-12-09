@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The scale types in the order the pages step through them, and by category.
 
-use llamatron_model::file::names::file_format;
-use llamatron_music_theory::names::scales;
+use llamatron_model::file::constants::file_format;
+use llamatron_music_theory::constants::scales;
 
 /// Every kind of scale by its name in a file, in the order the tracker lists them, category by category.
 pub static SCALE_TYPES_IN_ORDER: &[&str] = &[

@@ -3,15 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the pattern editor's view of a kit pattern.
 
-use llamatron_math::names::units::PAIR;
+use llamatron_math::constants::units::PAIR;
 use llamatron_midi::drums::GmDrum;
-use llamatron_model::file::names::file_format::SectionKind;
-use llamatron_parts::names::spec::DRUMS;
+use llamatron_model::file::constants::file_format::SectionKind;
+use llamatron_parts::constants::spec::DRUMS;
 use llamatron_strings::legends;
 
 use super::*;
 use crate::keybindings::{KitGrid as Keys, Page as PageKeys};
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, Screen};

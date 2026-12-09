@@ -14,7 +14,7 @@ use llamatron_description::shown::Shown;
 use llamatron_strings::{labels, messages};
 
 use super::{Scene, SceneField};
-use crate::file::names::file_format::Section;
+use crate::file::constants::file_format::Section;
 use crate::objects::row_choices::{described_choices, described_range, plain_choices, Names};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;

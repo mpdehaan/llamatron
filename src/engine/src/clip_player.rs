@@ -8,8 +8,8 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::{GeneratorKind, Restart, Shape, CC_ROWS};
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{GeneratorKind, Restart, Shape, CC_ROWS};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::musician::MusicianSettings;

@@ -8,34 +8,34 @@ mod sound;
 use llamatron_strings::marks;
 
 pub use self::sound::*;
-use super::{texts, DETUNE, FINE};
-use crate::names::spec;
+use super::{text, DETUNE, FINE};
+use crate::constants::spec;
 use crate::{Control, Layout, Part, Preset, Setting};
 
 pub static WAVE: Setting = Setting::new(
     spec::WAVE,
-    texts::MSG_WAVE,
+    text::MSG_WAVE,
     Control::choice(
         &[spec::TRIANGLE, spec::SAW, spec::PULSE, spec::NOISE],
-        &texts::MSG_SID_WAVE_NAMES,
+        &text::MSG_SID_WAVE_NAMES,
     ),
     Preset::Text(spec::PULSE),
 );
-pub static PULSE_WIDTH: Setting = Setting::percent(spec::PULSE_WIDTH, texts::MSG_PULSE_WIDTH, 50);
-pub static RING_ON: Setting = Setting::off(spec::RING_ON, texts::MSG_RING_ON);
-pub static SYNC_ON: Setting = Setting::off(spec::SYNC_ON, texts::MSG_SYNC_ON);
+pub static PULSE_WIDTH: Setting = Setting::percent(spec::PULSE_WIDTH, text::MSG_PULSE_WIDTH, 50);
+pub static RING_ON: Setting = Setting::off(spec::RING_ON, text::MSG_RING_ON);
+pub static SYNC_ON: Setting = Setting::off(spec::SYNC_ON, text::MSG_SYNC_ON);
 pub static INTERVAL: Setting = Setting::new(
     spec::INTERVAL,
-    texts::MSG_INTERVAL,
+    text::MSG_INTERVAL,
     Control::bounded(-24, 24, marks::MSG_SEMITONES_SHOWN),
     Preset::Whole(7),
 );
 pub static ARPEGGIO: Setting =
-    Setting::new(spec::ARPEGGIO, texts::MSG_ARPEGGIO, Control::Arpeggio, Preset::List(&[]));
+    Setting::new(spec::ARPEGGIO, text::MSG_ARPEGGIO, Control::Arpeggio, Preset::List(&[]));
 
 pub static SID: Part = Part {
     name: spec::SID,
-    shown_name: texts::MSG_SID_NAME,
+    shown_name: text::MSG_SID_NAME,
     settings: &[&WAVE, &PULSE_WIDTH, &RING_ON, &SYNC_ON, &INTERVAL, &ARPEGGIO, &DETUNE, &FINE],
     layout: Layout::InOrder,
     starts_on: &[],

@@ -12,7 +12,7 @@ use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings, OctaveJum
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::Scale;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 
 use crate::clip::Clip;

@@ -9,11 +9,11 @@ use llamatron_description::control::Control;
 use llamatron_description::format::Format;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
 use super::{Song, SongField};
-use crate::file::names::file_format::{
+use crate::file::constants::file_format::{
     Section, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
 };
 use crate::objects::choices::live_responsiveness::LiveResponsiveness;

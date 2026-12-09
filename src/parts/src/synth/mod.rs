@@ -6,16 +6,16 @@
 //! vactrol envelope's and the low-pass gate's (`photocell`).
 
 pub mod amp;
+pub mod constants;
 pub mod envelopes;
 pub mod filters;
 pub mod low_pass_gate;
 pub mod matrix;
 pub mod modulators;
-pub mod names;
 pub mod oscillators;
 pub mod photocell;
 pub mod speeds;
-pub mod texts;
+pub mod text;
 
 /// The parts several kinds offer, each in a folder of its own beside the kinds': the low-pass gate, in the Filter's
 /// place and in the Amp's.

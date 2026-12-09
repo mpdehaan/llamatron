@@ -12,7 +12,7 @@ use llamatron_description::shown::Shown;
 use llamatron_strings::labels;
 
 use super::{SetField, Setlist};
-use crate::file::names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
+use crate::file::constants::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use crate::objects::choices::follow_action::FollowAction;
 use crate::objects::choices::octave_labels::OctaveLabels;
 use crate::objects::choices::visualizer::Visualizer;

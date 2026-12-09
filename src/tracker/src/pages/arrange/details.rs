@@ -7,10 +7,10 @@ use std::collections::HashMap;
 
 use llamatron_engine::shapes::{ShapeParts, WrittenRampParts, WrittenVelocity};
 use llamatron_engine::units::percent_of;
-use llamatron_math::names::units::UNCHANGED_PERCENT;
+use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::rational::Rational;
+use llamatron_model::file::constants::file_format::{Section, TrackSetting, PLACED_SHAPES};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{Section, TrackSetting, PLACED_SHAPES};
 use llamatron_model::objects::choices::follow_action::FollowAction;
 use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::choices::step_direction::StepDirection;

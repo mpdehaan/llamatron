@@ -4,7 +4,7 @@
 //! A list of choices to pick from, with a search.
 
 use crate::keybindings::Picker as PickerKeys;
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::prelude::*;

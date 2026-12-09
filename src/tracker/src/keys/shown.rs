@@ -6,7 +6,7 @@
 use llamatron_strings::legends;
 
 use crate::keybindings::{Binding, KeyClass, Keys};
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::keys::stepping::Step;
 
 #[derive(Clone, Debug)]

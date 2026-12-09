@@ -17,18 +17,18 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use llamatron_math::names::units;
+use llamatron_math::constants::units;
 use llamatron_parts::drums::Hit;
 use llamatron_parts::dsp::MOST_FRAMES;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::audio::clock;
+use crate::constants::spec;
 use crate::engine::{Engine, Event, MidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
-use crate::names::spec;
 
 /// The percentile of callback times reported, the 99th, out of a hundred; and how long the player idles between looks
 /// while nothing plays, in milliseconds.

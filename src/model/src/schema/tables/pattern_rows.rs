@@ -4,10 +4,10 @@
 //! The rows a pattern has: how each keeps and writes its steps, and what the pattern editor says of each.
 
 use llamatron_midi::{MAX_CC_VALUE, MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_music_theory::names::scales;
+use llamatron_music_theory::constants::scales;
 use llamatron_strings::labels;
 
-use crate::file::names::file_format;
+use crate::file::constants::file_format;
 use crate::schema::tables::settings::Plain;
 use crate::schema::tables::{defaults, limits};
 

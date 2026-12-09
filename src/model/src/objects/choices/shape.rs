@@ -5,7 +5,7 @@
 
 use llamatron_strings::{labels, marks};
 
-use crate::file::names::file_format;
+use crate::file::constants::file_format;
 use crate::objects::named_choice::NamedChoice;
 
 /// A shape a Shapes generator draws over a clip: how many notes play, how loud, how long.

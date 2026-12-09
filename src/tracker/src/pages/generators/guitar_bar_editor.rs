@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the bar of strokes of an Accompaniment generator.
 
-use llamatron_model::file::names::file_format::{Stroke, STROKES};
+use llamatron_model::file::constants::file_format::{Stroke, STROKES};
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_strings::messages;
@@ -134,7 +134,7 @@ impl Identity for GuitarBarEditor {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        Some(self.generator_ref.caption(app, caption_word(generator_names::ACCOMPANIMENT)))
+        Some(self.generator_ref.caption(app, caption_word(generators::ACCOMPANIMENT)))
     }
 
     fn theme(&self) -> Option<Color> {

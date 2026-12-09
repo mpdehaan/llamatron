@@ -4,28 +4,28 @@
 //! A style a piece of the screen is drawn in, as the Rich library holds one, and written as Rich writes it, so that the
 //! screens compare with the frozen screens: its attributes, then its color, then `on` its background.
 
-use llamatron_math::names::characters;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_math::constants::characters;
+use llamatron_model::objects::generators::constants::generators;
 
-use crate::screen::names::style_names;
+use crate::screen::constants::styles;
 
 const STYLE_WORD_GAP: &str = " ";
 const HEX_DIGITS: usize = 2;
 pub const HEX_PLACES: [usize; 3] = [0, 2, 4];
 const ATTRIBUTES: [&str; 13] = [
-    style_names::BOLD,
-    style_names::DIM,
-    style_names::ITALIC,
-    style_names::UNDERLINE,
-    style_names::BLINK,
-    style_names::BLINK2,
-    style_names::REVERSE,
-    style_names::CONCEAL,
-    style_names::STRIKE,
-    style_names::UNDERLINE2,
-    style_names::FRAME,
-    style_names::ENCIRCLE,
-    style_names::OVERLINE,
+    styles::BOLD,
+    styles::DIM,
+    styles::ITALIC,
+    styles::UNDERLINE,
+    styles::BLINK,
+    styles::BLINK2,
+    styles::REVERSE,
+    styles::CONCEAL,
+    styles::STRIKE,
+    styles::UNDERLINE2,
+    styles::FRAME,
+    styles::ENCIRCLE,
+    styles::OVERLINE,
 ];
 
 pub fn hex_channel(hex: &str, start: usize) -> Option<u8> {
@@ -46,11 +46,11 @@ impl Style {
         let mut style = Style::default();
         let mut words = text.split_whitespace().peekable();
         while let Some(word) = words.next() {
-            if word == style_names::ON {
+            if word == styles::ON {
                 style.bgcolor = words.next().map(str::to_string);
                 continue;
             }
-            if word == style_names::NOT {
+            if word == styles::NOT {
                 if let Some(place) =
                     words.next().and_then(|name| ATTRIBUTES.iter().position(|found| *found == name))
                 {
@@ -60,7 +60,7 @@ impl Style {
             }
             match ATTRIBUTES.iter().position(|found| *found == word) {
                 Some(place) => style.attributes[place] = Some(true),
-                None if word != generator_names::NONE => style.color = Some(word.to_string()),
+                None if word != generators::NONE => style.color = Some(word.to_string()),
                 None => {}
             }
         }
@@ -99,7 +99,7 @@ impl Style {
         for (place, setting) in self.attributes.iter().enumerate() {
             match setting {
                 Some(true) => words.push(ATTRIBUTES[place].to_string()),
-                Some(false) => words.push(Style::words_of(&[style_names::NOT, ATTRIBUTES[place]])),
+                Some(false) => words.push(Style::words_of(&[styles::NOT, ATTRIBUTES[place]])),
                 None => {}
             }
         }
@@ -107,13 +107,13 @@ impl Style {
             words.push(color.clone());
         }
         if let Some(background) = &self.bgcolor {
-            words.push(Style::words_of(&[style_names::ON, background]));
+            words.push(Style::words_of(&[styles::ON, background]));
         }
         words.join(STYLE_WORD_GAP)
     }
 
     pub fn rgb_parts(red: i64, green: i64, blue: i64) -> String {
-        let mut written = String::from(style_names::RGB_START);
+        let mut written = String::from(styles::RGB_START);
         written.push_str(&red.to_string());
         written.push(',');
         written.push_str(&green.to_string());

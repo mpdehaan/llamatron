@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The modulators' tests.
 
-use llamatron_math::names::units::PAIR;
+use llamatron_math::constants::units::PAIR;
 
 use super::*;
+use crate::constants::spec;
 use crate::dsp::testing::{HALF_SECOND, RATE};
-use crate::names::spec;
 use crate::synth::matrix::rate_routes;
 
 /// A fast LFO's rate in hertz; and how near two counts of cycles or two cycles' places agree.

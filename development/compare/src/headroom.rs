@@ -10,23 +10,23 @@
 
 use std::time::Instant;
 
+use llamatron_backend::constants::spec::LFOS;
+use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_backend::names::spec::LFOS;
-use llamatron_backend::names::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_engine::units;
-use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{
+use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting,
 };
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
+use llamatron_parts::constants::file_format::{LfoSetting, SoundSetting};
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::{EFFECT, OSCILLATORS};
 use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_parts::effects::EFFECT_BLOCKS;
-use llamatron_parts::names::file_format::{LfoSetting, SoundSetting};
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::{EFFECT, OSCILLATORS};
 use llamatron_parts::synth::oscillators;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
@@ -420,10 +420,7 @@ enum Breadth {
 /// Print the report at each rate asked for, or both: the costliest of each kind found from one instrument of every
 /// component, then the worst combination's count; with everything asked for, every component's count too.
 pub(crate) fn report(arguments: &[String]) {
-    let breadth = if arguments
-        .iter()
-        .any(|argument| argument == generator_names::ALL)
-    {
+    let breadth = if arguments.iter().any(|argument| argument == generators::ALL) {
         Breadth::EveryComponent
     } else {
         Breadth::CostliestOnly
@@ -544,7 +541,11 @@ fn report_effect_costs(rate: f64) {
             Err(problem) => println!("  {}: {problem}", entry.part.name),
         }
     }
-    print_costs(costs, llamatron_parts::effects::reverb1::names::NAME, rate);
+    print_costs(
+        costs,
+        llamatron_parts::effects::reverb1::constants::NAME,
+        rate,
+    );
 }
 
 /// Print a table of costs, costliest first, each also as a multiple of a reference's, which holds far better from run

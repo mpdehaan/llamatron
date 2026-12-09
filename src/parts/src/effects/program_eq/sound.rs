@@ -9,7 +9,7 @@ use std::f64::consts::{PI, TAU};
 
 use rmpv::Value;
 
-use super::names;
+use super::constants;
 use super::network::{Circuit, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
 use super::steps::{low_capacitor_at, HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use crate::dsp::one_pole::OnePoleHighpass;
@@ -59,11 +59,11 @@ struct EqKnob {
 }
 
 const EQ_KNOBS: [EqKnob; 5] = [
-    EqKnob { knob: Knob::LowBoost, key: names::LOW_BOOST, start: 0.0 },
-    EqKnob { knob: Knob::LowAtten, key: names::LOW_ATTEN, start: 0.0 },
-    EqKnob { knob: Knob::HighBoost, key: names::HIGH_BOOST, start: 0.0 },
-    EqKnob { knob: Knob::Bandwidth, key: names::BANDWIDTH, start: super::BANDWIDTH_START },
-    EqKnob { knob: Knob::HighAtten, key: names::HIGH_ATTEN, start: 0.0 },
+    EqKnob { knob: Knob::LowBoost, key: constants::LOW_BOOST, start: 0.0 },
+    EqKnob { knob: Knob::LowAtten, key: constants::LOW_ATTEN, start: 0.0 },
+    EqKnob { knob: Knob::HighBoost, key: constants::HIGH_BOOST, start: 0.0 },
+    EqKnob { knob: Knob::Bandwidth, key: constants::BANDWIDTH, start: super::BANDWIDTH_START },
+    EqKnob { knob: Knob::HighAtten, key: constants::HIGH_ATTEN, start: 0.0 },
 ];
 
 /// The color's curve: a tanh offset so that it bends one side more, moved back to pass through nothing, and scaled so
@@ -113,9 +113,9 @@ struct EqFrequency {
 }
 
 const EQ_FREQUENCIES: [EqFrequency; 3] = [
-    EqFrequency { knob: Knob::LowFreq, key: names::LOW_FREQ, steps: LOW_STEPS },
-    EqFrequency { knob: Knob::HighFreq, key: names::HIGH_FREQ, steps: HIGH_STEPS },
-    EqFrequency { knob: Knob::Shelf, key: names::SHELF, steps: SHELF_STEPS },
+    EqFrequency { knob: Knob::LowFreq, key: constants::LOW_FREQ, steps: LOW_STEPS },
+    EqFrequency { knob: Knob::HighFreq, key: constants::HIGH_FREQ, steps: HIGH_STEPS },
+    EqFrequency { knob: Knob::Shelf, key: constants::SHELF, steps: SHELF_STEPS },
 ];
 
 /// Every knob the Program EQ turns, which the Mod Matrix moves.

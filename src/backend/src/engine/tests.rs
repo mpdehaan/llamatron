@@ -4,15 +4,15 @@
 //! The engine's tests.
 use std::sync::Arc;
 
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_parts::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use rmpv::Value;
 
 use super::*;
-use crate::names::spec::{ENVELOPES, FILTER, LFOS, MASTER, VOLUME};
-use crate::names::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
+use crate::constants::spec::{ENVELOPES, FILTER, LFOS, MASTER, VOLUME};
+use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 
 /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;
 /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine
@@ -143,17 +143,17 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     ]);
     let milliseconds = 1000.0;
     let delay = Value::Map(vec![
-        (EFFECT.into(), llamatron_parts::effects::multitap::names::NAME.into()),
+        (EFFECT.into(), llamatron_parts::effects::multitap::constants::NAME.into()),
         (spec::SYNC.into(), false.into()),
         (
-            llamatron_parts::effects::multitap::names::TAP1_MS.into(),
+            llamatron_parts::effects::multitap::constants::TAP1_MS.into(),
             (echo_seconds * milliseconds).into(),
         ),
-        (llamatron_parts::effects::multitap::names::TAP1_LEVEL.into(), 1.0.into()),
-        (llamatron_parts::effects::multitap::names::TAP1_ON.into(), true.into()),
-        (llamatron_parts::effects::multitap::names::TAP2_ON.into(), false.into()),
-        (llamatron_parts::effects::multitap::names::TAP3_ON.into(), false.into()),
-        (llamatron_parts::effects::multitap::names::TAP4_ON.into(), false.into()),
+        (llamatron_parts::effects::multitap::constants::TAP1_LEVEL.into(), 1.0.into()),
+        (llamatron_parts::effects::multitap::constants::TAP1_ON.into(), true.into()),
+        (llamatron_parts::effects::multitap::constants::TAP2_ON.into(), false.into()),
+        (llamatron_parts::effects::multitap::constants::TAP3_ON.into(), false.into()),
+        (llamatron_parts::effects::multitap::constants::TAP4_ON.into(), false.into()),
         (spec::FEEDBACK.into(), feedback.into()),
         (spec::MIX.into(), 1.0.into()),
     ]);

@@ -10,7 +10,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MAX_PROBABILITY;
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::order::DrawnWhenAsked;
 use crate::sound::{NoteSound, Sound};

@@ -20,8 +20,8 @@ mod track_edits;
 mod visualizer;
 
 pub use edits::new_pattern_steps;
-use llamatron_model::file::names::file_format;
-use llamatron_model::names::problem_keys;
+use llamatron_model::constants::problem_keys;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
@@ -30,12 +30,12 @@ use llamatron_strings::{messages, names};
 pub use playing::play_through;
 
 use self::grid_cursor::GridCursor;
+use crate::constants::pages;
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::music::lengths::Lengths;
-use crate::names::page_names;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{body_room, Animated, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::pages::arrange::clip_page::ClipPage;
@@ -157,7 +157,7 @@ pub fn scene_name(scene: &Scene, index: usize) -> String {
 impl ArrangePage {
     fn cursor_place(&self, app: &App) -> String {
         let kind = if self.on_corner() {
-            page_names::CORNER
+            pages::CORNER
         } else if self.plus_under_cursor(app) == Some(false) {
             "track plus"
         } else if self.plus_under_cursor(app) == Some(true) {
@@ -169,7 +169,7 @@ impl ArrangePage {
         } else if self.cursor_clip(app).is_some() {
             problem_keys::CLIP
         } else {
-            page_names::EMPTY
+            pages::EMPTY
         };
         kind.to_string()
     }

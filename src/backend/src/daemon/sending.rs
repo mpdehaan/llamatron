@@ -19,13 +19,13 @@ use llamatron_parts::values::{as_number, field, is_on, list, word};
 use rmpv::Value;
 
 use crate::audio::player::{Command, Player};
+use crate::constants::wire::{self, INSTRUMENTS_PER_PORT};
 use crate::daemon::{
     item, kind_of, start_reporter, statistics_of, tell, HitStore, Output as Answer, Struck,
 };
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
-use crate::names::wire::{self, INSTRUMENTS_PER_PORT};
 use crate::protocol::{self, message};
 use crate::sender::engine::SenderEngine;
 use crate::sender::outputs::{Output, Shared};
@@ -135,7 +135,7 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
 
 #[cfg(not(target_os = "macos"))]
 fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failed> {
-    use llamatron_strings::texts::fill;
+    use llamatron_strings::text::fill;
     use llamatron_strings::{errors, named};
     let output = midir::MidiOutput::new(wire::LLAMATRON)
         .map_err(|problem| Failed(wire::PORT, problem.to_string()))?;

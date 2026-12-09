@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The acid gate: the acid bass's envelopes, its accent swelling the amp and sweeping the filter through a capacitor.
 
+use crate::constants::spec;
 use crate::dsp::MAX_VELOCITY;
-use crate::names::spec;
+use crate::synth::constants::part_values;
 use crate::synth::envelopes::{
     number, word, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, Setting, Value,
     ACCENT_ATTACK, ACCENT_DEEPER, ACCENT_LOUDER, CHARGE_SECONDS, CHARGE_STEP, END_FADE,
     ENV_MOD_SHARE, SHORTEST_ATTACK, SHORTEST_TIME, T60,
 };
-use crate::synth::names::part_values;
 
 /// What an Acid gate takes where its spec names none: the accent's share and the velocity from which a note is
 /// accented, the accent's sweep share and its decay in seconds, the amp's decay and the soft attack, in seconds.

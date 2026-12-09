@@ -5,30 +5,30 @@
 //! held and released, and played again with each of its settings moved across its range, the two compared sample for
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
 
+use llamatron_backend::constants::spec::{ENVELOPES, FILTER, GLIDE_SHAPE, LFOS, VOLUME};
 use llamatron_backend::instrument::patch::voice::{Struck, Voice};
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_backend::names::spec::{ENVELOPES, FILTER, GLIDE_SHAPE, LFOS, VOLUME};
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_model::file::data::loading::load;
-use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{
+use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, TrackSetting,
 };
-use llamatron_model::file::names::yaml_words;
+use llamatron_model::file::constants::yaml_words;
+use llamatron_model::file::data::loading::load;
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
+use llamatron_parts::constants::spec::{DRIFT, EFFECT, EFFECTS, GLIDES, OSCILLATORS};
+use llamatron_parts::constants::{file_format, spec};
 use llamatron_parts::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_parts::dsp::MAX_VELOCITY;
 use llamatron_parts::effects::rotary;
-use llamatron_parts::names::spec::{DRIFT, EFFECT, EFFECTS, GLIDES, OSCILLATORS};
-use llamatron_parts::names::{file_format, spec};
-use llamatron_parts::synth::names::part_values;
+use llamatron_parts::synth::constants::part_values;
 use llamatron_parts::synth::oscillators::{self, offers_glide};
 use llamatron_tests::sounds::{
     built_in, list, modded_only, setting_control, settings, type_settings, DRUMS_FROM,
 };
 use llamatron_tests::{set_text, test_names};
-use llamatron_tracker::names::spec::{BYPASS, ENGINE};
+use llamatron_tracker::constants::spec::{BYPASS, ENGINE};
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::{offered_types, Control, VOICE_PARTS};
 
@@ -134,7 +134,7 @@ fn trials() -> Vec<(String, Data, Data)> {
         .iter()
         .map(|entry| {
             let name = entry
-                .get(llamatron_strings::texts::fill::NAME)
+                .get(llamatron_strings::text::fill::NAME)
                 .and_then(Data::as_str)
                 .expect("a trial's name")
                 .to_string();
@@ -212,12 +212,16 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
     };
-    engine.schedule(note(0, llamatron_backend::names::wire::event::NOTE_ON, first));
-    engine.schedule(note(held, llamatron_backend::names::wire::event::NOTE_ON, second));
-    engine.schedule(note(held + overlap, llamatron_backend::names::wire::event::NOTE_OFF, first));
+    engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));
+    engine.schedule(note(held, llamatron_backend::constants::wire::event::NOTE_ON, second));
+    engine.schedule(note(
+        held + overlap,
+        llamatron_backend::constants::wire::event::NOTE_OFF,
+        first,
+    ));
     engine.schedule(note(
         NOTES_HELD * held,
-        llamatron_backend::names::wire::event::NOTE_OFF,
+        llamatron_backend::constants::wire::event::NOTE_OFF,
         second,
     ));
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
@@ -704,7 +708,7 @@ fn every_effect_at_full_mix_sounds() {
         played(&instrument(sound(&[asheville.clone(), (EFFECTS, list(vec![block]))])))
     };
     let dry = played(&instrument(sound(std::slice::from_ref(&asheville))));
-    let delayed = through(llamatron_parts::effects::multitap::names::NAME);
+    let delayed = through(llamatron_parts::effects::multitap::constants::NAME);
     assert!(
         energy_after(&delayed, after_the_note) > energy_after(&dry, after_the_note),
         "MultiTap's echoes ring on after the note"
@@ -736,7 +740,7 @@ fn every_effect_bypassed_leaves_the_sound_as_it_was() {
             "{effect} bypassed changes the sound"
         );
     }
-    let echoes = llamatron_parts::effects::multitap::names::NAME;
+    let echoes = llamatron_parts::effects::multitap::constants::NAME;
     assert!(differs(&through(echoes, switched_off()), &dry), "MultiTap not bypassed is heard");
 }
 
@@ -819,7 +823,7 @@ fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
     let empty = sound(&[(EFFECT, text(spec::NONE))]);
     let rotary = sound(&[
         (EFFECT, text(spec::ROTARY)),
-        (rotary::names::SPEED, whole(i128::from(rotary::names::STOP))),
+        (rotary::constants::SPEED, whole(i128::from(rotary::constants::STOP))),
     ]);
     let quick_lfo = sound(&[(spec::SHAPE, text(spec::SQUARE))]);
     instrument(sound(&[
@@ -905,11 +909,11 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             velocity: VELOCITY * MAX_VELOCITY,
             hit: None,
         };
-        engine.schedule(note(0, llamatron_backend::names::wire::event::NOTE_ON, first));
-        engine.schedule(note(held, llamatron_backend::names::wire::event::NOTE_ON, second));
+        engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));
+        engine.schedule(note(held, llamatron_backend::constants::wire::event::NOTE_ON, second));
         engine.schedule(note(
             held + overlap,
-            llamatron_backend::names::wire::event::NOTE_OFF,
+            llamatron_backend::constants::wire::event::NOTE_OFF,
             first,
         ));
         let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);

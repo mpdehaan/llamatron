@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::generators::drift::{drift_at_defaults, DriftPath, DriftSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
@@ -127,7 +127,7 @@ impl Drift {
     fn of(written: DriftWritten<'_>, name: &str, seed: Option<i64>) -> Drift {
         let chooser = match seed {
             Some(seed) => {
-                let text = crate::names::name_templates::drift_seed(&seed.to_string(), name);
+                let text = crate::constants::name_templates::drift_seed(&seed.to_string(), name);
                 MersenneTwister::new(Seed::Text(&text))
             }
             None => MersenneTwister::unseeded(),

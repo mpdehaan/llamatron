@@ -9,7 +9,7 @@
 
 use rmpv::Value;
 
-use super::{names, MOST_DECIBELS, PIVOT_STEPS, STEPS_A_DECIBEL};
+use super::{constants, MOST_DECIBELS, PIVOT_STEPS, STEPS_A_DECIBEL};
 use crate::dsp::svf::{integrator_gain, OnePoleSplit};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
@@ -39,9 +39,9 @@ impl TiltEq {
     /// The Tilt EQ from its spec, at a sample rate.
     pub fn compiled(spec: &Value, rate: f64) -> TiltEq {
         let most = MOST_DECIBELS as f64;
-        let decibels = number(spec, names::TILT, 0.0) / STEPS_A_DECIBEL as f64;
+        let decibels = number(spec, constants::TILT, 0.0) / STEPS_A_DECIBEL as f64;
         let pivot =
-            PIVOT_STEPS.hertz_of(number(spec, names::PIVOT, PIVOT_STEPS.start as f64) as i64);
+            PIVOT_STEPS.hertz_of(number(spec, constants::PIVOT, PIVOT_STEPS.start as f64) as i64);
         let mut set = [0.0; KNOB_COUNT];
         set[Knob::Tilt.index()] = ((decibels + most) / (2.0 * most)).clamp(0.0, 1.0);
         set[Knob::Pivot.index()] = pivot.map_or(0.0, |hertz| PIVOT_STEPS.place_of(hertz));

@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Bitcrush: fewer bits and a lower sample rate, with dither to soften the steps.
 
-pub mod names;
+pub mod constants;
 mod sound;
-pub mod texts;
+pub mod text;
 
 pub use self::sound::*;
-use crate::names::spec;
+use crate::constants::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 /// The fewest and the most bits Bitcrush keeps.
@@ -19,29 +19,29 @@ pub const CRUSH_RATES: [i64; 11] =
     [0, 32000, 22050, 16000, 11025, 8000, 6000, 4000, 3000, 2000, 1000];
 
 pub static BITCRUSH: Part = Part {
-    name: names::NAME,
-    shown_name: texts::MSG_NAME_SHOWN,
+    name: constants::NAME,
+    shown_name: text::MSG_NAME_SHOWN,
     settings: &[
         &Setting {
-            key: names::BITS,
-            label: texts::MSG_EFFECT_BITS_LABEL,
-            shown: Some(texts::MSG_EFFECT_BITS_SHOWN),
+            key: constants::BITS,
+            label: text::MSG_EFFECT_BITS_LABEL,
+            shown: Some(text::MSG_EFFECT_BITS_SHOWN),
             control: Control::Number { lowest: MIN_BITS, highest: MAX_BITS },
             default: Preset::Whole(8),
             read: Read::AsWritten,
         },
         &Setting {
-            key: names::DITHER,
-            label: texts::MSG_EFFECT_DITHER_LABEL,
-            shown: Some(texts::MSG_EFFECT_DITHER_SHOWN),
+            key: constants::DITHER,
+            label: text::MSG_EFFECT_DITHER_LABEL,
+            shown: Some(text::MSG_EFFECT_DITHER_SHOWN),
             control: Control::Toggle,
             default: Preset::Flag(false),
             read: Read::AsWritten,
         },
         &Setting {
             key: spec::RATE,
-            label: texts::MSG_EFFECT_RATE_LABEL,
-            shown: Some(texts::MSG_EFFECT_RATE_SHOWN),
+            label: text::MSG_EFFECT_RATE_LABEL,
+            shown: Some(text::MSG_EFFECT_RATE_SHOWN),
             control: Control::SampleRate { rates: &CRUSH_RATES },
             default: Preset::Whole(0),
             read: Read::AsWritten,

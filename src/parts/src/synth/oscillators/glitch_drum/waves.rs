@@ -6,8 +6,8 @@
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::sync::OnceLock;
 
+use crate::constants::spec;
 use crate::dsp::blep::naive_triangle;
-use crate::names::spec;
 
 const POINTS: usize = 2048;
 const WAVE_COUNT: usize = 4;

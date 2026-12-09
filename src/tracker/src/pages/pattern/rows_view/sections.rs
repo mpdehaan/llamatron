@@ -4,10 +4,10 @@
 //! The sections the pattern editor's rows view groups its rows under, each with its heading and the hint shown while
 //! the cursor is in it.
 
-use llamatron_model::file::names::file_format::TrackSetting;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::file::constants::file_format::TrackSetting;
+use llamatron_model::objects::generators::constants::generators;
 
-use crate::names::page_names;
+use crate::constants::pages;
 use crate::prelude::*;
 
 /// A section of the rows view, in the order the view lists them.
@@ -43,16 +43,16 @@ impl RowSection {
     /// The word the view knows the section by, which the open headings remember it by.
     pub(crate) fn word(self) -> &'static str {
         match self {
-            RowSection::Basics => page_names::BASICS,
-            RowSection::Chord => page_names::CHORD_SECTION,
-            RowSection::Timing => generator_names::TIMING,
-            RowSection::Keyswitch => page_names::KEYSWITCH_SECTION,
-            RowSection::Advanced => page_names::ADVANCED,
+            RowSection::Basics => pages::BASICS,
+            RowSection::Chord => pages::CHORD_SECTION,
+            RowSection::Timing => generators::TIMING,
+            RowSection::Keyswitch => pages::KEYSWITCH_SECTION,
+            RowSection::Advanced => pages::ADVANCED,
             RowSection::Ccs => TrackSetting::CC,
-            RowSection::UseDraws => page_names::DRAW_APPLY,
-            RowSection::StopWhen => page_names::STOP_WHEN,
-            RowSection::RestartWhen => page_names::RESTART_WHEN,
-            RowSection::MuteWhen => page_names::MUTE_WHEN,
+            RowSection::UseDraws => pages::DRAW_APPLY,
+            RowSection::StopWhen => pages::STOP_WHEN,
+            RowSection::RestartWhen => pages::RESTART_WHEN,
+            RowSection::MuteWhen => pages::MUTE_WHEN,
         }
     }
 

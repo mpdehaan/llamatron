@@ -6,7 +6,7 @@
 
 use crate::spoken::as_words;
 use crate::template::{named, Value};
-use crate::texts::{fill, labels, marks, messages, synths};
+use crate::text::{fill, labels, marks, messages, synths};
 
 /// The hertz in a kilohertz, past which a frequency step is shown in kilohertz.
 const HERTZ_A_KILOHERTZ: i64 = 1000;

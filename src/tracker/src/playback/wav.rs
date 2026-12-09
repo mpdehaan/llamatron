@@ -8,12 +8,12 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use llamatron_backend::daemon::{render, Output};
-use llamatron_backend::names::wav::STEREO;
-use llamatron_backend::names::wire::event::{
+use llamatron_backend::constants::wav::STEREO;
+use llamatron_backend::constants::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
-use llamatron_backend::names::{wav, wire};
+use llamatron_backend::constants::{wav, wire};
+use llamatron_backend::daemon::{render, Output};
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_exporters::midi::{song_seconds, timed_track, TimedTrack};
@@ -21,18 +21,18 @@ use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::TrackSetting;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::TrackSetting;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_parts::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use llamatron_strings::errors;
 
+use crate::constants::environment;
 use crate::document::Document;
-use crate::names::environment;
+use crate::playback::constants::playback;
 use crate::playback::instrument_sound::Sound;
 use crate::playback::msgpack::value_of;
-use crate::playback::names::playback_names;
 use crate::playback::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::playback::realtime::timeline::{tempo_parts, Route};
 use crate::playback::realtime::transport::{fluid_channels, fluidsynth_port, routes};
@@ -72,7 +72,7 @@ pub fn fluidsynth_path() -> Option<PathBuf> {
     }
     let path = std::env::var_os(environment::PATH)?;
     std::env::split_paths(&path)
-        .map(|folder| folder.join(llamatron_model::objects::choices::names::page_names::FLUIDSYNTH))
+        .map(|folder| folder.join(llamatron_model::objects::choices::constants::pages::FLUIDSYNTH))
         .find(|path| path.is_file())
 }
 
@@ -250,7 +250,7 @@ impl Scratch {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |since| since.as_nanos());
         let folder = std::env::temp_dir().join(named(
-            crate::names::name_templates::WAV_SCRATCH_FOLDER,
+            crate::constants::name_templates::WAV_SCRATCH_FOLDER,
             &[
                 (fill::PROCESS, (std::process::id()).to_string().into()),
                 (fill::STAMP, (stamp).to_string().into()),
@@ -320,7 +320,7 @@ fn offline_messages(song: &OfflineSong, path: &Path) -> Vec<rmpv::Value> {
         Data::text(&path.display().to_string()),
         Data::Float(song.seconds),
     ]));
-    messages.push(message(vec![Data::text(playback_names::CLOSE)]));
+    messages.push(message(vec![Data::text(playback::CLOSE)]));
     messages
 }
 
@@ -347,8 +347,7 @@ fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
     if let Some(failure) = answers.iter().find(|answer| answer_kind(answer) == Some(wire::FAILED)) {
         return Err(failed(&failure.to_string()));
     }
-    let rendered =
-        answers.iter().any(|answer| answer_kind(answer) == Some(playback_names::RENDERED));
+    let rendered = answers.iter().any(|answer| answer_kind(answer) == Some(playback::RENDERED));
     if !rendered {
         let said = answers.last().map(ToString::to_string).unwrap_or_default();
         return Err(failed(&said));

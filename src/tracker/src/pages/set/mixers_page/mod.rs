@@ -7,19 +7,19 @@
 #[cfg(test)]
 mod tests;
 
+use llamatron_backend::constants::spec;
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
-use llamatron_backend::names::spec;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_parts::names::spec::AMP;
+use llamatron_parts::constants::spec::AMP;
 use llamatron_parts::synth::amp;
 use llamatron_strings::synths;
 
+use crate::constants::spec::MUTE;
 use crate::fields::field::Field;
 use crate::fields::field_page::{Form, Node};
 use crate::fields::gauges::gauge;
 use crate::fields::tab_box::{Tab, TabBox};
 use crate::keybindings::{KeyClass, MixersPage as Keys};
-use crate::names::spec::MUTE;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::set::instrument::mixer_ref::MixerRef;
 use crate::pages::set::instrument::values::{sorted_by_name, type_choice};

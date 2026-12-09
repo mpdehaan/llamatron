@@ -4,10 +4,10 @@
 //! Finds which sources and destinations the Mod Matrix offers, and their names in its pickers.
 
 use llamatron_model::schema::tables::limits::LFO_COUNT;
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::TYPE;
 use llamatron_parts::effects::{self, EFFECT_BLOCKS};
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::TYPE;
-use llamatron_parts::synth::matrix::texts::MSG_MATRIX_SOURCE_NAMES;
+use llamatron_parts::synth::matrix::text::MSG_MATRIX_SOURCE_NAMES;
 use llamatron_parts::synth::{envelopes, modulators, oscillators};
 use llamatron_strings::synths;
 

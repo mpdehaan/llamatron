@@ -26,12 +26,12 @@ use llamatron_parts::dsp::{
 use llamatron_parts::values::as_number;
 use rmpv::Value;
 
+use crate::constants::wire::{self, event};
 use crate::engine::{Engine, Event, MidiEvent};
 use crate::fluid::{Fluid, FluidProblem};
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::{Patch, VELOCITY_STEP};
 use crate::mixers::Mixers;
-use crate::names::wire::{self, event};
 use crate::protocol::{self, mapping, message};
 
 const REPORT_EVERY: Duration = Duration::from_millis(500);

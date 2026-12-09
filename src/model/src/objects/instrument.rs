@@ -7,15 +7,15 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_midi::MAX_CC_VALUE;
-use llamatron_parts::names::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
-use llamatron_parts::names::spec;
-use llamatron_strings::texts::fill;
+use llamatron_parts::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
+use llamatron_parts::constants::spec;
+use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-use crate::file::data::Data;
-use crate::file::names::file_format::{
+use crate::file::constants::file_format::{
     InstrumentKind, InstrumentSetting, KeyswitchSetting, Section, FLUIDSYNTH_DEVICE,
 };
+use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::named::NamedScale;
@@ -412,7 +412,7 @@ const PAN_HALF_STEP: i64 = MAX_PAN / 2;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::file::names::file_format::FileLayout;
+    use crate::file::constants::file_format::FileLayout;
 
     /// A piano on an outside device, its Pan set or left alone, built as the file's data.
     fn piano(pan: Option<i64>) -> Instrument {

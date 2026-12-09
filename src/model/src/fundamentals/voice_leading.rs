@@ -6,7 +6,7 @@
 
 /// How far a voicing's notes move from the chord before: lowest to lowest where both have as many notes, else each note to
 /// the nearest of the chord before.
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 pub fn movement(pitches: &[i64], before: &[i64]) -> i64 {
     let mut now = pitches.to_vec();

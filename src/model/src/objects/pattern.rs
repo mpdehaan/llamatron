@@ -8,20 +8,20 @@
 #[path = "pattern_munges.rs"]
 mod munges;
 use llamatron_description::refusal::Refusal;
-use llamatron_math::names::units::PAIR;
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
-use crate::file::data::Data;
-use crate::file::names::file_format;
-use crate::file::names::file_format::{
+use crate::constants::problem_keys;
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::{
     PatternSetting, Row, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
     STATEMENT_OF_ROW, STATEMENT_ROWS,
 };
-use crate::names::problem_keys;
-use crate::objects::generators::names::generator_names;
+use crate::file::data::Data;
+use crate::objects::generators::constants::generators;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
 use crate::objects::step_checks::check_step;
@@ -320,7 +320,7 @@ impl Pattern {
             return Err(InvalidValue::new(named(
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
-                    (generator_names::STEP, (step as i64).into()),
+                    (generators::STEP, (step as i64).into()),
                     (PatternSetting::STEPS, (self.steps as i64).into()),
                 ],
             )));
@@ -396,7 +396,7 @@ impl Pattern {
             return Err(InvalidValue::new(named(
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
-                    (generator_names::STEP, (step as i64).into()),
+                    (generators::STEP, (step as i64).into()),
                     (PatternSetting::STEPS, (self.steps as i64).into()),
                 ],
             )));
@@ -438,7 +438,7 @@ impl Pattern {
         if sorted != (0..self.steps as usize).collect::<Vec<_>>() {
             return Err(InvalidValue::new(named(
                 errors::ERR_PATTERN_NOT_AN_ORDER,
-                &[(generator_names::ORDER, format!("{order:?}").as_str().into())],
+                &[(generators::ORDER, format!("{order:?}").as_str().into())],
             )));
         }
         self.take_steps(order)
@@ -453,7 +453,7 @@ impl Pattern {
         {
             return Err(InvalidValue::new(named(
                 errors::ERR_PATTERN_NOT_AN_ORDER,
-                &[(generator_names::ORDER, format!("{order:?}").as_str().into())],
+                &[(generators::ORDER, format!("{order:?}").as_str().into())],
             )));
         }
         for values in self.rows.iter_mut().flatten() {
@@ -517,7 +517,7 @@ impl Pattern {
             return Err(InvalidValue::new(named(
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
-                    (generator_names::STEP, (at as i64).into()),
+                    (generators::STEP, (at as i64).into()),
                     (PatternSetting::STEPS, (self.steps as i64).into()),
                 ],
             )));

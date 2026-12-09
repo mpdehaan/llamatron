@@ -17,7 +17,7 @@ pub mod chip_steps;
 pub mod sid_adsr;
 #[cfg(test)]
 mod tests;
-pub mod texts;
+pub mod text;
 pub mod vactrol;
 
 /// The envelopes a voice has, Env 1 to Env 3, and each one's place among them.
@@ -29,7 +29,7 @@ pub const ENV3_PLACE: usize = 2;
 use llamatron_strings::marks;
 use rmpv::Value;
 
-use crate::names::spec;
+use crate::constants::spec;
 use crate::registry::{self, Registered};
 use crate::synth::photocell::Cell;
 use crate::values::{number, word};
@@ -164,7 +164,7 @@ pub type Build = fn(&Value, f64) -> EnvelopePart;
 
 pub static ATTACK_CURVE: Setting = Setting::new(
     spec::ATTACK_CURVE,
-    texts::MSG_ATTACK_CURVE,
+    text::MSG_ATTACK_CURVE,
     Control::bounded(-100, 100, marks::MSG_SIGNED_NUMBER_SHOWN),
     Preset::Whole(50),
 );
@@ -187,7 +187,7 @@ impl Registered for Entry {
     }
 
     fn shown_name(&self) -> &'static str {
-        self.part.map_or(texts::MSG_OFF_NAME, |part| part.shown_name)
+        self.part.map_or(text::MSG_OFF_NAME, |part| part.shown_name)
     }
 }
 

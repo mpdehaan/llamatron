@@ -1,0 +1,423 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The set file's words for a sound: its settings, its parts and their settings, the Mod Matrix's sources and
+//! destinations, and the values each takes.
+
+use llamatron_midi::drums::GmDrum;
+
+use crate::constants::spec;
+
+pub struct SoundSetting;
+
+impl SoundSetting {
+    pub const ENGINE: &'static str = "engine";
+    pub const VOICES: &'static str = "voices";
+    pub const LEGATO: &'static str = "legato";
+    pub const FILTER: &'static str = "filter";
+}
+
+pub struct SoundPart;
+
+impl SoundPart {
+    pub const ENV1: &'static str = "env1";
+    pub const ENV2: &'static str = "env2";
+    pub const ENV3: &'static str = "env3";
+}
+
+pub struct PartSetting;
+
+impl PartSetting {
+    pub const PULSE_WIDTH: &'static str = "pulse_width";
+    pub const INTERVAL: &'static str = "interval";
+    pub const MACHINE: &'static str = "machine";
+    pub const HOLD: &'static str = "hold";
+    pub const CUTOFF: &'static str = "cutoff";
+    pub const RESONANCE: &'static str = "resonance";
+    pub const MODE: &'static str = "mode";
+    pub const OPEN: &'static str = "open";
+}
+
+pub struct VactrolLight;
+
+impl VactrolLight {
+    pub const STRIKE: &'static str = "strike";
+}
+
+pub struct FilterSharing;
+
+impl FilterSharing {
+    pub const PER_NOTE: &'static str = "per_note";
+    pub const SHARED: &'static str = "shared";
+}
+
+pub struct GlideShape;
+
+impl GlideShape {
+    pub const FIXED_LOG: &'static str = "fixed_log";
+    pub const FIXED_LINEAR: &'static str = "fixed_linear";
+    pub const LINEAR: &'static str = "linear";
+}
+
+pub static GLIDE_SHAPES: &[&str] =
+    &[GlideShape::FIXED_LOG, GlideShape::FIXED_LINEAR, GlideShape::LINEAR];
+
+pub struct GateMode;
+
+impl GateMode {}
+
+pub struct MatrixSetting;
+
+impl MatrixSetting {
+    pub const SOURCE: &'static str = "source";
+    pub const VIA: &'static str = "via";
+}
+
+pub struct MatrixSource;
+
+impl MatrixSource {
+    pub const NONE: &'static str = "none";
+    pub const LFO1: &'static str = "lfo1";
+    pub const LFO2: &'static str = "lfo2";
+    pub const LFO3: &'static str = "lfo3";
+    pub const LFO4: &'static str = "lfo4";
+}
+
+pub struct MatrixDestination;
+
+impl MatrixDestination {
+    pub const PITCH: &'static str = "pitch";
+    pub const DETUNE: &'static str = "detune";
+    pub const AMP: &'static str = "amp";
+}
+
+pub struct SoundEngine;
+
+impl SoundEngine {
+    pub const OH3: &'static str = "oh3";
+}
+
+pub struct Waveform;
+
+impl Waveform {}
+
+pub struct SidWave;
+
+impl SidWave {}
+
+pub struct ChipVoice;
+
+impl ChipVoice {}
+
+pub struct Duty;
+
+impl Duty {
+    pub const EIGHTH: &'static str = "eighth";
+    pub const QUARTER: &'static str = "quarter";
+    pub const HALF: &'static str = "half";
+    pub const THREE_QUARTERS: &'static str = "three_quarters";
+}
+
+pub struct ChipDirection;
+
+impl ChipDirection {
+    pub const UP: &'static str = "up";
+    pub const DOWN: &'static str = "down";
+}
+
+pub struct Noise;
+
+impl Noise {
+    pub const SHORT: &'static str = "short";
+}
+
+pub struct LfoSetting;
+
+impl LfoSetting {
+    pub const ON: &'static str = "on";
+    pub const RESTART: &'static str = "restart";
+}
+
+pub struct FilterMode;
+
+impl FilterMode {
+    pub const LOW: &'static str = "low";
+    pub const HIGH: &'static str = "high";
+}
+
+pub struct Curve;
+
+impl Curve {
+    pub const SOFT: &'static str = "soft";
+    pub const WARM: &'static str = "warm";
+    pub const HARD: &'static str = "hard";
+    pub const FOLD: &'static str = "fold";
+    pub const WRAP: &'static str = "wrap";
+}
+
+pub struct DrumMachine;
+
+impl DrumMachine {
+    pub const KICK: &'static str = "kick";
+}
+
+pub static ENGINES_OF_ROLE: &[(&str, &[&str])] =
+    &[("normal", &["basic", "asheville", "sid", "pocket", "oh3"]), ("percussion", &["drum"])];
+
+pub static OSCILLATOR_WAVEFORMS: &[&str] = &["off", "square", "saw", "sine", "triangle", "pulse"];
+
+pub static LFO_SHAPES: &[&str] =
+    &["sine", "triangle", "saw_up", "saw_down", "square", "sample_and_hold", "smooth_random"];
+
+pub static LFO_RESTARTS: &[&str] = &["each_note", "each_scene", "on_play", "never"];
+
+pub static ENVELOPE_PARTS: &[&str] = &["env1", "env2", "env3"];
+
+pub static FILTER_SHARINGS: &[&str] = &["per_note", "shared"];
+
+pub static MATRIX_SOURCES: &[&str] = &[
+    "none",
+    "env1",
+    "env2",
+    "env3",
+    "lfo1",
+    "lfo2",
+    "lfo3",
+    "lfo4",
+    "lfo1_slow_x",
+    "lfo1_slow_y",
+    "lfo1_slow_z",
+    "lfo1_slower_x",
+    "lfo1_slower_y",
+    "lfo1_slower_z",
+    "lfo1_slowest_x",
+    "lfo1_slowest_y",
+    "lfo1_slowest_z",
+    "lfo2_slow_x",
+    "lfo2_slow_y",
+    "lfo2_slow_z",
+    "lfo2_slower_x",
+    "lfo2_slower_y",
+    "lfo2_slower_z",
+    "lfo2_slowest_x",
+    "lfo2_slowest_y",
+    "lfo2_slowest_z",
+    "lfo3_slow_x",
+    "lfo3_slow_y",
+    "lfo3_slow_z",
+    "lfo3_slower_x",
+    "lfo3_slower_y",
+    "lfo3_slower_z",
+    "lfo3_slowest_x",
+    "lfo3_slowest_y",
+    "lfo3_slowest_z",
+    "lfo4_slow_x",
+    "lfo4_slow_y",
+    "lfo4_slow_z",
+    "lfo4_slower_x",
+    "lfo4_slower_y",
+    "lfo4_slower_z",
+    "lfo4_slowest_x",
+    "lfo4_slowest_y",
+    "lfo4_slowest_z",
+    "velocity",
+    "random",
+    "osc",
+    "osc1",
+    "osc2",
+    "osc3",
+];
+
+/// How a Mod Matrix route reads its source: from minus its amount to plus it, or from nothing to its amount.
+pub static MATRIX_POLARITIES: &[&str] = &["bipolar", "unipolar"];
+
+/// The sources that swing from -1 to 1 rather than rising from 0 to 1.
+pub static BIPOLAR_SOURCES: &[&str] = &[
+    "lfo1",
+    "lfo2",
+    "lfo3",
+    "lfo4",
+    "lfo1_slow_x",
+    "lfo1_slow_y",
+    "lfo1_slow_z",
+    "lfo1_slower_x",
+    "lfo1_slower_y",
+    "lfo1_slower_z",
+    "lfo1_slowest_x",
+    "lfo1_slowest_y",
+    "lfo1_slowest_z",
+    "lfo2_slow_x",
+    "lfo2_slow_y",
+    "lfo2_slow_z",
+    "lfo2_slower_x",
+    "lfo2_slower_y",
+    "lfo2_slower_z",
+    "lfo2_slowest_x",
+    "lfo2_slowest_y",
+    "lfo2_slowest_z",
+    "lfo3_slow_x",
+    "lfo3_slow_y",
+    "lfo3_slow_z",
+    "lfo3_slower_x",
+    "lfo3_slower_y",
+    "lfo3_slower_z",
+    "lfo3_slowest_x",
+    "lfo3_slowest_y",
+    "lfo3_slowest_z",
+    "lfo4_slow_x",
+    "lfo4_slow_y",
+    "lfo4_slow_z",
+    "lfo4_slower_x",
+    "lfo4_slower_y",
+    "lfo4_slower_z",
+    "lfo4_slowest_x",
+    "lfo4_slowest_y",
+    "lfo4_slowest_z",
+    "random",
+    "osc",
+    "osc1",
+    "osc2",
+    "osc3",
+];
+
+pub static MATRIX_DESTINATIONS: &[&str] = &[
+    "none",
+    "pitch",
+    "pulse_width",
+    "detune",
+    "fine",
+    "interval",
+    "level",
+    "osc1_pitch",
+    "osc1_pulse_width",
+    "osc1_detune",
+    "osc1_fine",
+    "osc1_mix",
+    "osc2_pitch",
+    "osc2_pulse_width",
+    "osc2_detune",
+    "osc2_fine",
+    "osc2_mix",
+    "osc3_pitch",
+    "osc3_pulse_width",
+    "osc3_detune",
+    "osc3_fine",
+    "osc3_mix",
+    "tone",
+    "driven_by",
+    "fold_over",
+    "blur",
+    "shred",
+    "low_pass",
+    "envelope",
+    "env_mod",
+    "octave_up",
+    "octave_down",
+    "sub",
+    "drive",
+    "harmonics",
+    "spread",
+    "morph",
+    "fold",
+    "attack",
+    "hold",
+    "decay",
+    "curve",
+    "bend",
+    "bend_time",
+    "grain",
+    "cutoff",
+    "resonance",
+    "amp",
+    "lfo1_rate",
+    "lfo2_rate",
+    "lfo3_rate",
+    "lfo4_rate",
+    "lfo1_slow",
+    "lfo1_slower",
+    "lfo2_slow",
+    "lfo2_slower",
+    "lfo3_slow",
+    "lfo3_slower",
+    "lfo4_slow",
+    "lfo4_slower",
+    "fx1_speed",
+    "fx2_speed",
+    "fx3_speed",
+    "fx4_speed",
+    spec::FX1_LOW_BOOST,
+    spec::FX1_LOW_ATTEN,
+    spec::FX1_HIGH_BOOST,
+    spec::FX1_BANDWIDTH,
+    spec::FX1_HIGH_ATTEN,
+    spec::FX2_LOW_BOOST,
+    spec::FX2_LOW_ATTEN,
+    spec::FX2_HIGH_BOOST,
+    spec::FX2_BANDWIDTH,
+    spec::FX2_HIGH_ATTEN,
+    spec::FX3_LOW_BOOST,
+    spec::FX3_LOW_ATTEN,
+    spec::FX3_HIGH_BOOST,
+    spec::FX3_BANDWIDTH,
+    spec::FX3_HIGH_ATTEN,
+    spec::FX4_LOW_BOOST,
+    spec::FX4_LOW_ATTEN,
+    spec::FX4_HIGH_BOOST,
+    spec::FX4_BANDWIDTH,
+    spec::FX4_HIGH_ATTEN,
+    spec::FX1_LOW_FREQ,
+    spec::FX1_HIGH_FREQ,
+    spec::FX1_SHELF,
+    spec::FX1_LOW_GAIN,
+    spec::FX1_HIGH_GAIN,
+    spec::FX1_TILT,
+    spec::FX1_PIVOT,
+    spec::FX2_LOW_FREQ,
+    spec::FX2_HIGH_FREQ,
+    spec::FX2_SHELF,
+    spec::FX2_LOW_GAIN,
+    spec::FX2_HIGH_GAIN,
+    spec::FX2_TILT,
+    spec::FX2_PIVOT,
+    spec::FX3_LOW_FREQ,
+    spec::FX3_HIGH_FREQ,
+    spec::FX3_SHELF,
+    spec::FX3_LOW_GAIN,
+    spec::FX3_HIGH_GAIN,
+    spec::FX3_TILT,
+    spec::FX3_PIVOT,
+    spec::FX4_LOW_FREQ,
+    spec::FX4_HIGH_FREQ,
+    spec::FX4_SHELF,
+    spec::FX4_LOW_GAIN,
+    spec::FX4_HIGH_GAIN,
+    spec::FX4_TILT,
+    spec::FX4_PIVOT,
+];
+
+pub static CURVES: &[&str] = &["soft", "warm", "hard", "fold", "wrap"];
+
+pub struct KitVoiceSetting;
+
+impl KitVoiceSetting {
+    pub const SOUND: &'static str = "sound";
+    pub const NAME: &'static str = "name";
+    pub const NOTE: &'static str = "note";
+    pub const PAN: &'static str = "pan";
+}
+
+/// The sound each of MechaDrum's twelve voices plays, in the voices' order.
+pub static MECHADRUM_SOUNDS: &[i64] = &[
+    GmDrum::KICK,
+    GmDrum::KICK_2,
+    GmDrum::SNARE,
+    GmDrum::HIGH_CONGA,
+    GmDrum::LOW_TOM,
+    GmDrum::MID_TOM,
+    GmDrum::HIGH_TOM,
+    GmDrum::CLOSED_HAT,
+    GmDrum::OPEN_HAT,
+    GmDrum::RIM,
+    GmDrum::CLAP,
+    GmDrum::COWBELL,
+];

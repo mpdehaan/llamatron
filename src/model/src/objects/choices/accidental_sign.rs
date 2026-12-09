@@ -5,7 +5,7 @@
 
 use llamatron_strings::marks;
 
-use crate::file::names::file_format::Accidental;
+use crate::file::constants::file_format::Accidental;
 use crate::objects::named_choice::NamedChoice;
 
 /// A sharp or a flat written on a step's degree.

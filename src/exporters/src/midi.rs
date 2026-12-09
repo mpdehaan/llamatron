@@ -18,13 +18,13 @@ use llamatron_midi::{
     control, midi_file, ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
     PROGRAM_CHANGE,
 };
-use llamatron_model::file::names::file_format;
-use llamatron_model::names::characters;
+use llamatron_model::constants::characters;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::named;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 
-use crate::names::export_kinds;
+use crate::constants::export_kinds;
 
 const TICKS_PER_BEAT: i128 = 480;
 const BEATS_PER_WHOLE_NOTE: i128 = 4;
@@ -470,7 +470,7 @@ pub fn clip_tree(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
                 continue;
             };
             let filename = named(
-                crate::names::name_templates::MIDI_CLIP_FILE,
+                crate::constants::name_templates::MIDI_CLIP_FILE,
                 &[
                     (fill::NAME, (name).to_string().into()),
                     (fill::SCENE, (file_name_part(export_kinds::S, row_number, &row.name)).into()),
@@ -580,12 +580,12 @@ pub fn song_file_of(
     }
     let filename = if general_midi {
         named(
-            crate::names::name_templates::MIDI_GM_FILE,
+            crate::constants::name_templates::MIDI_GM_FILE,
             &[(fill::NAME, (name).to_string().into())],
         )
     } else {
         named(
-            crate::names::name_templates::MIDI_SONG_FILE,
+            crate::constants::name_templates::MIDI_SONG_FILE,
             &[(fill::NAME, (name).to_string().into())],
         )
     };
@@ -601,7 +601,7 @@ pub fn stems(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
     for (number, column) in sounding(grid).into_iter().enumerate() {
         let filename = if column.name.is_empty() {
             named(
-                crate::names::name_templates::MIDI_STEM_FILE,
+                crate::constants::name_templates::MIDI_STEM_FILE,
                 &[
                     (fill::NAME, (name).to_string().into()),
                     (fill::NUMBER, (number + 1).to_string().into()),
@@ -609,7 +609,7 @@ pub fn stems(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
             )
         } else {
             named(
-                crate::names::name_templates::MIDI_NAMED_STEM_FILE,
+                crate::constants::name_templates::MIDI_NAMED_STEM_FILE,
                 &[
                     (fill::NAME, (name).to_string().into()),
                     (fill::NUMBER, (number + 1).to_string().into()),

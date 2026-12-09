@@ -14,7 +14,7 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
-use crate::names::characters;
+use crate::constants::characters;
 use crate::rational::Rational;
 
 /// A half, which Python rounds to the even neighbor, and two, by which a whole number is even.
@@ -253,10 +253,10 @@ pub fn floor_divided(numerator: i128, denominator: i128) -> i128 {
 /// A float as Python's str() writes it.
 pub fn shortest_float_text(value: f64) -> String {
     if value.is_nan() {
-        return crate::names::yaml_words::NAN.to_string();
+        return crate::constants::yaml_words::NAN.to_string();
     }
     if value.is_infinite() {
-        return if value > 0.0 { crate::names::yaml_words::INF } else { "-inf" }.to_string();
+        return if value > 0.0 { crate::constants::yaml_words::INF } else { "-inf" }.to_string();
     }
     let size = value.abs();
     if size != 0.0 && !(SMALLEST_PLAIN..LARGEST_PLAIN).contains(&size) {

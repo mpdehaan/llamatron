@@ -135,7 +135,7 @@ impl ListCursor {
 mod tests {
     use super::*;
     use crate::keybindings::ListPage as PageKeys;
-    use crate::keys::names::keys;
+    use crate::keys::constants::keys;
 
     fn names() -> Vec<String> {
         let (bass, bassline, drums, lead) = ("bass", "bassline", "drums", "lead");

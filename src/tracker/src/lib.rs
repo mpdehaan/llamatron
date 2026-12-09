@@ -9,13 +9,13 @@
               binary is src/bin/llamatron.rs"
 )]
 
+pub mod constants;
 pub mod dialogs;
 pub mod document;
 pub mod fields;
 pub mod keys;
 pub mod main;
 pub mod music;
-pub mod names;
 pub mod page_core;
 pub mod pages;
 pub mod playback;

@@ -9,9 +9,9 @@ use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_strings::generator_texts::phrasing;
 
+use crate::file::constants::file_format::SetlistSetting;
 use crate::file::data::Data;
-use crate::file::names::file_format::SetlistSetting;
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 
 /// The bars a two-bar and a four-bar line last.
@@ -69,17 +69,17 @@ impl Breath {
     /// The breath a word of the file names; any word but none and deep is a quick breath.
     fn of_word(word: &str) -> Breath {
         match word {
-            generator_names::NONE => Breath::NoBreath,
-            generator_names::DEEP => Breath::Deep,
+            generators::NONE => Breath::NoBreath,
+            generators::DEEP => Breath::Deep,
             _ => Breath::Quick,
         }
     }
 
     fn word(self) -> &'static str {
         match self {
-            Breath::NoBreath => generator_names::NONE,
-            Breath::Quick => generator_names::QUICK,
-            Breath::Deep => generator_names::DEEP,
+            Breath::NoBreath => generators::NONE,
+            Breath::Quick => generators::QUICK,
+            Breath::Deep => generators::DEEP,
         }
     }
 }
@@ -96,17 +96,17 @@ impl RiseAndFall {
     /// The rise and fall a word of the file names; any word but none and a lot is a little.
     fn of_word(word: &str) -> RiseAndFall {
         match word {
-            generator_names::NONE => RiseAndFall::Flat,
-            generator_names::A_LOT => RiseAndFall::ALot,
+            generators::NONE => RiseAndFall::Flat,
+            generators::A_LOT => RiseAndFall::ALot,
             _ => RiseAndFall::ALittle,
         }
     }
 
     fn word(self) -> &'static str {
         match self {
-            RiseAndFall::Flat => generator_names::NONE,
-            RiseAndFall::ALittle => generator_names::A_LITTLE,
-            RiseAndFall::ALot => generator_names::A_LOT,
+            RiseAndFall::Flat => generators::NONE,
+            RiseAndFall::ALittle => generators::A_LITTLE,
+            RiseAndFall::ALot => generators::A_LOT,
         }
     }
 }
@@ -123,17 +123,17 @@ impl NoteJoin {
     /// The join a word of the file names; any word but choppy and flowing is as written.
     fn of_word(word: &str) -> NoteJoin {
         match word {
-            generator_names::CHOPPY => NoteJoin::Choppy,
-            generator_names::FLOWING => NoteJoin::Flowing,
+            generators::CHOPPY => NoteJoin::Choppy,
+            generators::FLOWING => NoteJoin::Flowing,
             _ => NoteJoin::AsWritten,
         }
     }
 
     fn word(self) -> &'static str {
         match self {
-            NoteJoin::Choppy => generator_names::CHOPPY,
-            NoteJoin::AsWritten => generator_names::AS_WRITTEN,
-            NoteJoin::Flowing => generator_names::FLOWING,
+            NoteJoin::Choppy => generators::CHOPPY,
+            NoteJoin::AsWritten => generators::AS_WRITTEN,
+            NoteJoin::Flowing => generators::FLOWING,
         }
     }
 }
@@ -208,7 +208,7 @@ pub trait PhrasingSettings {
 
 impl PhrasingSettings for GeneratorSettings {
     fn own_line_bars(&self) -> Option<i64> {
-        self.stored_value(generator_names::LINE_BARS).and_then(Data::as_i64)
+        self.stored_value(generators::LINE_BARS).and_then(Data::as_i64)
     }
 
     fn line_bars(&self) -> i64 {
@@ -216,11 +216,11 @@ impl PhrasingSettings for GeneratorSettings {
     }
 
     fn set_line_bars(&mut self, bars: Option<i64>) -> Result<(), Refusal> {
-        self.put(generator_names::LINE_BARS, Data::optional_whole(bars))
+        self.put(generators::LINE_BARS, Data::optional_whole(bars))
     }
 
     fn own_breath(&self) -> Option<Breath> {
-        self.written_text(generator_names::BREATH).map(|word| Breath::of_word(&word))
+        self.written_text(generators::BREATH).map(|word| Breath::of_word(&word))
     }
 
     fn breath(&self) -> Breath {
@@ -229,11 +229,11 @@ impl PhrasingSettings for GeneratorSettings {
 
     fn set_breath(&mut self, breath: Option<Breath>) -> Result<(), Refusal> {
         let word = breath.map(|breath| Data::text(breath.word()));
-        self.put(generator_names::BREATH, word)
+        self.put(generators::BREATH, word)
     }
 
     fn own_rise_and_fall(&self) -> Option<RiseAndFall> {
-        self.written_text(generator_names::RISE_AND_FALL).map(|word| RiseAndFall::of_word(&word))
+        self.written_text(generators::RISE_AND_FALL).map(|word| RiseAndFall::of_word(&word))
     }
 
     fn rise_and_fall(&self) -> RiseAndFall {
@@ -242,7 +242,7 @@ impl PhrasingSettings for GeneratorSettings {
 
     fn set_rise_and_fall(&mut self, rise: Option<RiseAndFall>) -> Result<(), Refusal> {
         let word = rise.map(|rise| Data::text(rise.word()));
-        self.put(generator_names::RISE_AND_FALL, word)
+        self.put(generators::RISE_AND_FALL, word)
     }
 
     fn own_note_join(&self) -> Option<NoteJoin> {

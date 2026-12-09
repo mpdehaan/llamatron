@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The named chord progressions the Chords generator's page offers.
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 
 use crate::prelude::*;
 

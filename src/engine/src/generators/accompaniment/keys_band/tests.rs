@@ -5,9 +5,9 @@
 //! the notes each strike sounds, where it starts, how long it is heard, and the approach a bass line makes into the
 //! next root.
 
-use llamatron_model::file::names::file_format::Quality;
+use llamatron_model::file::constants::file_format::Quality;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::ScaleType;
@@ -107,8 +107,8 @@ fn clip_of(sounds: Vec<Sound>) -> Clip {
 
 /// An Accompaniment's settings playing a keys/band style, or no style.
 fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSettings {
-    let mut settings = GeneratorSettings::of_kind(generator_names::ACCOMPANIMENT)
-        .expect("the Accompaniment's kind");
+    let mut settings =
+        GeneratorSettings::of_kind(generators::ACCOMPANIMENT).expect("the Accompaniment's kind");
     settings.set_style_word(style.map(|style| style.word().to_string())).expect("a style word");
     settings
 }

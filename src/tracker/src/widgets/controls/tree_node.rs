@@ -190,7 +190,7 @@ impl Widget for TreeNode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::names::characters;
+    use crate::constants::characters;
 
     /// A node that holds nodes, and a short name of a section.
     const HOLDER: &str = "a holder";

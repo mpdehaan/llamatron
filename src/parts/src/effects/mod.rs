@@ -21,7 +21,7 @@ pub mod rotary;
 pub mod shelf_eq;
 pub mod sides;
 pub mod tape;
-pub mod texts;
+pub mod text;
 pub mod tilt_eq;
 pub mod wow_flutter;
 use rmpv::Value;
@@ -40,8 +40,8 @@ use self::sides::Side;
 use self::tape::{Tape, TapeSample};
 use self::tilt_eq::TiltEq;
 use self::wow_flutter::WowFlutter;
+use crate::constants::spec;
 use crate::dsp::resample::Sides;
-use crate::names::spec;
 use crate::registry::{self, Registered};
 use crate::values::{number, word};
 use crate::{Control, Part, Preset, Setting};
@@ -208,7 +208,7 @@ pub fn entry(name: &str) -> Option<&'static Entry> {
 pub fn offered() -> Vec<(&'static str, &'static str)> {
     let mut effects = registry::offered(REGISTRY);
     effects.sort_unstable();
-    let mut offered = vec![(EMPTY, texts::MSG_NO_EFFECT_SHOWN)];
+    let mut offered = vec![(EMPTY, text::MSG_NO_EFFECT_SHOWN)];
     offered.extend(effects);
     offered
 }
@@ -229,15 +229,15 @@ pub fn in_block(endings: &[&str], number: usize) -> Vec<String> {
 /// The setting every block has first, its effect.
 pub static EFFECT: Setting = Setting::new(
     spec::EFFECT,
-    texts::MSG_EFFECT_BLOCK_LABEL,
+    text::MSG_EFFECT_BLOCK_LABEL,
     Control::Part,
     Preset::Text(spec::NONE),
 );
 
 /// The setting every effect has last, how much of it is mixed in.
 pub static MIX: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_MIX_SHOWN),
-    ..Setting::percent(spec::MIX, texts::MSG_EFFECT_MIX_LABEL, 100)
+    shown: Some(text::MSG_EFFECT_MIX_SHOWN),
+    ..Setting::percent(spec::MIX, text::MSG_EFFECT_MIX_LABEL, 100)
 };
 
 /// Every setting an effect's block may hold, once each: its effect, every effect's own settings in their order, then
@@ -486,7 +486,7 @@ pub(crate) fn new_effect_spec(part: &Part, chosen_key: &str, chosen: &str) -> Va
 
 #[cfg(test)]
 mod tests {
-    use llamatron_math::names::units::PAIR;
+    use llamatron_math::constants::units::PAIR;
 
     use super::*;
     use crate::dsp::testing::{self, SECOND, TENTH_SECOND};
@@ -518,12 +518,12 @@ mod tests {
         let level = 0.7;
         let eighth = "1/8";
         let mut delay = effect(&[
-            (spec::EFFECT, multitap::names::NAME.into()),
-            (multitap::names::TAP1_DIVISION, eighth.into()),
-            (multitap::names::TAP1_LEVEL, level.into()),
-            (multitap::names::TAP2_ON, false.into()),
-            (multitap::names::TAP3_ON, false.into()),
-            (multitap::names::TAP4_ON, false.into()),
+            (spec::EFFECT, multitap::constants::NAME.into()),
+            (multitap::constants::TAP1_DIVISION, eighth.into()),
+            (multitap::constants::TAP1_LEVEL, level.into()),
+            (multitap::constants::TAP2_ON, false.into()),
+            (multitap::constants::TAP3_ON, false.into()),
+            (multitap::constants::TAP4_ON, false.into()),
             (spec::MIX, mix.into()),
         ]);
         let mut buffer = vec![0.0f32; testing::RATE as usize];
@@ -541,8 +541,8 @@ mod tests {
         let one_bit_and_three = [(1.0, 2), (3.0, 8)];
         for (bits, codes) in one_bit_and_three {
             let mut crush = effect(&[
-                (spec::EFFECT, bitcrush::names::NAME.into()),
-                (bitcrush::names::BITS, bits.into()),
+                (spec::EFFECT, bitcrush::constants::NAME.into()),
+                (bitcrush::constants::BITS, bits.into()),
             ]);
             let mut buffer = sine(1.0);
             crush.apply(&mut buffer);
@@ -562,9 +562,9 @@ mod tests {
         let quiet = DECIBEL_BASE.powf(quiet_decibels / DECIBELS_A_DECADE);
         let heard = |dither: bool| {
             let mut crush = effect(&[
-                (spec::EFFECT, bitcrush::names::NAME.into()),
-                (bitcrush::names::BITS, bits.into()),
-                (bitcrush::names::DITHER, dither.into()),
+                (spec::EFFECT, bitcrush::constants::NAME.into()),
+                (bitcrush::constants::BITS, bits.into()),
+                (bitcrush::constants::DITHER, dither.into()),
             ]);
             let mut buffer = sine(quiet);
             let original = buffer.clone();
@@ -588,8 +588,8 @@ mod tests {
         let (bits, hold_rate) = (4.0, 7_000.0);
         let codes_each_way = 8.0;
         let mut crush = effect(&[
-            (spec::EFFECT, bitcrush::names::NAME.into()),
-            (bitcrush::names::BITS, bits.into()),
+            (spec::EFFECT, bitcrush::constants::NAME.into()),
+            (bitcrush::constants::BITS, bits.into()),
             (spec::RATE, hold_rate.into()),
         ]);
         let mut buffer = sine(1.0);
@@ -611,8 +611,8 @@ mod tests {
         let hold_rate = 7_000.0;
         let uncrushed_bits = 16.0;
         let mut crush = effect(&[
-            (spec::EFFECT, bitcrush::names::NAME.into()),
-            (bitcrush::names::BITS, uncrushed_bits.into()),
+            (spec::EFFECT, bitcrush::constants::NAME.into()),
+            (bitcrush::constants::BITS, uncrushed_bits.into()),
             (spec::RATE, hold_rate.into()),
         ]);
         let mut buffer: Vec<f32> = (0..SECOND).map(|place| place as f32 / SECOND as f32).collect();

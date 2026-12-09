@@ -5,8 +5,8 @@
 //! whether it is odd or even, or a sum worked out first and its result compared. Every sum is in integers: a division rounds
 //! down and a remainder takes the sign of what divides; a draw that divides and holds 0 makes the statement true.
 
+use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
 
 use crate::registers::{draw_place, Values};
 

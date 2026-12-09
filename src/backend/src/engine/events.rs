@@ -7,10 +7,10 @@ use std::cmp::Ordering;
 
 use llamatron_parts::drums::Hit;
 
+use crate::constants::wire::event::NOTE_OFF;
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
-use crate::names::wire::event::NOTE_OFF;
 
 /// What the engine lets go of, for the housekeeper to free off the audio thread; nothing reads it, it is only dropped.
 pub enum Trash {

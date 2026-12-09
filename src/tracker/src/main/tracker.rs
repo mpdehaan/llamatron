@@ -404,7 +404,7 @@ impl Tracker {
 }
 
 fn typed_character(key: &str) -> Option<char> {
-    if key == crate::keys::names::keys::SPACE {
+    if key == crate::keys::constants::keys::SPACE {
         return Some(' ');
     }
     let mut characters = key.chars();

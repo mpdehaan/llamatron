@@ -8,9 +8,9 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
 
+use crate::file::constants::file_format::Row;
 use crate::file::data::Data;
-use crate::file::names::file_format::Row;
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::validation::{number, time_length, TimeLength};
 
@@ -37,9 +37,9 @@ impl TimingPart {
     pub(crate) fn word(self) -> &'static str {
         match self {
             TimingPart::Glide => Row::GLIDE,
-            TimingPart::Shorten => generator_names::SHORTEN,
-            TimingPart::Rush => generator_names::RUSH,
-            TimingPart::Drag => generator_names::DRAG,
+            TimingPart::Shorten => generators::SHORTEN,
+            TimingPart::Rush => generators::RUSH,
+            TimingPart::Drag => generators::DRAG,
         }
     }
 
@@ -86,25 +86,27 @@ pub trait TimingSettings {
 impl TimingSettings for GeneratorSettings {
     fn own_part_steps(&self, part: TimingPart) -> Option<Vec<bool>> {
         let name =
-            crate::objects::generators::names::name_templates::timing_part_steps(part.word());
+            crate::objects::generators::constants::name_templates::timing_part_steps(part.word());
         let steps = self.stored_value(&name).and_then(Data::as_list)?;
         Some(steps.iter().map(Data::is_true).collect())
     }
 
     fn own_part_step(&self, part: TimingPart) -> Option<String> {
-        self.written_text(&crate::objects::generators::names::name_templates::timing_part_step(
+        self.written_text(&crate::objects::generators::constants::name_templates::timing_part_step(
             part.word(),
         ))
     }
 
     fn own_glide_amount(&self) -> Option<String> {
-        self.written_text(&crate::objects::generators::names::name_templates::timing_part_amount(
-            TimingPart::Glide.word(),
-        ))
+        self.written_text(
+            &crate::objects::generators::constants::name_templates::timing_part_amount(
+                TimingPart::Glide.word(),
+            ),
+        )
     }
 
     fn set_glide_amount(&mut self, length: Option<String>) -> Result<(), Refusal> {
-        let name = crate::objects::generators::names::name_templates::timing_part_amount(
+        let name = crate::objects::generators::constants::name_templates::timing_part_amount(
             TimingPart::Glide.word(),
         );
         self.put(&name, Data::optional_text(length))
@@ -112,7 +114,7 @@ impl TimingSettings for GeneratorSettings {
 
     fn part_steps(&self, part: TimingPart) -> Vec<bool> {
         let name =
-            crate::objects::generators::names::name_templates::timing_part_steps(part.word());
+            crate::objects::generators::constants::name_templates::timing_part_steps(part.word());
         let steps = self.stored_value(&name).and_then(Data::as_list);
         steps.unwrap_or(&[]).iter().map(Data::is_true).collect()
     }
@@ -123,13 +125,14 @@ impl TimingSettings for GeneratorSettings {
         steps: Option<Vec<bool>>,
     ) -> Result<(), Refusal> {
         let name =
-            crate::objects::generators::names::name_templates::timing_part_steps(part.word());
+            crate::objects::generators::constants::name_templates::timing_part_steps(part.word());
         let listed = steps.map(|steps| Data::List(steps.into_iter().map(Data::Bool).collect()));
         self.put(&name, listed)
     }
 
     fn part_step(&self, part: TimingPart) -> Option<TimeLength> {
-        let name = crate::objects::generators::names::name_templates::timing_part_step(part.word());
+        let name =
+            crate::objects::generators::constants::name_templates::timing_part_step(part.word());
         let written = self.stored_value(&name)?;
         if written.is_null() {
             return None;
@@ -138,12 +141,13 @@ impl TimingSettings for GeneratorSettings {
     }
 
     fn set_part_step(&mut self, part: TimingPart, length: Option<String>) -> Result<(), Refusal> {
-        let name = crate::objects::generators::names::name_templates::timing_part_step(part.word());
+        let name =
+            crate::objects::generators::constants::name_templates::timing_part_step(part.word());
         self.put(&name, Data::optional_text(length))
     }
 
     fn glide_amount(&self) -> Rational {
-        let name = crate::objects::generators::names::name_templates::timing_part_amount(
+        let name = crate::objects::generators::constants::name_templates::timing_part_amount(
             TimingPart::Glide.word(),
         );
         let written = self.stored_value(&name).filter(|value| !value.is_null());
@@ -154,7 +158,7 @@ impl TimingSettings for GeneratorSettings {
 
     fn own_part_percent(&self, part: TimingPart) -> Option<i64> {
         let name =
-            crate::objects::generators::names::name_templates::timing_part_amount(part.word());
+            crate::objects::generators::constants::name_templates::timing_part_amount(part.word());
         self.stored_value(&name).and_then(Data::as_i64)
     }
 
@@ -165,7 +169,7 @@ impl TimingSettings for GeneratorSettings {
 
     fn set_part_percent(&mut self, part: TimingPart, percent: Option<i64>) -> Result<(), Refusal> {
         let name =
-            crate::objects::generators::names::name_templates::timing_part_amount(part.word());
+            crate::objects::generators::constants::name_templates::timing_part_amount(part.word());
         self.put(&name, Data::optional_whole(percent))
     }
 }

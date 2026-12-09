@@ -15,20 +15,20 @@ use crossterm::terminal::{
     LeaveAlternateScreen,
 };
 use crossterm::{cursor, queue};
-use llamatron_model::file::names::file_format;
-use llamatron_parts::names::file_format::VactrolLight;
+use llamatron_model::file::constants::file_format;
+use llamatron_parts::constants::file_format::VactrolLight;
 use llamatron_strings::errors;
 
+use crate::constants::characters;
 use crate::dialogs::MessageDialog;
 use crate::keybindings::StartScreen;
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::keys::shown::keys_of;
 use crate::main::launch::{Launch, LaunchProgress, Tick};
 use crate::main::startup::{start, ARRANGE_PAGE};
 use crate::main::tracker::Tracker;
-use crate::names::characters;
 use crate::prelude::*;
-use crate::screen::names::style_names;
+use crate::screen::constants::styles;
 use crate::screen::style::{hex_channel, Style, HEX_PLACES};
 use crate::widgets::panels::title_card::{start_lines, title_lines};
 
@@ -219,11 +219,11 @@ fn draw_lines(out: &mut impl Write, lines: Vec<Text>, height: usize) -> io::Resu
 fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
     queue!(out, SetAttribute(Attribute::Reset))?;
     let attributes = [
-        (style_names::BOLD, Attribute::Bold),
+        (styles::BOLD, Attribute::Bold),
         (file_format::ChordSymbol::DIMINISHED, Attribute::Dim),
-        (style_names::ITALIC, Attribute::Italic),
-        (style_names::UNDERLINE, Attribute::Underlined),
-        (style_names::REVERSE, Attribute::Reverse),
+        (styles::ITALIC, Attribute::Italic),
+        (styles::UNDERLINE, Attribute::Underlined),
+        (styles::REVERSE, Attribute::Reverse),
         (VactrolLight::STRIKE, Attribute::CrossedOut),
     ];
     for (name, attribute) in attributes {
@@ -258,23 +258,23 @@ fn parse_color(name: &str) -> Option<Color> {
         return number.trim().parse().ok().map(Color::AnsiValue);
     }
     let named = match name {
-        style_names::DEFAULT => Color::Reset,
-        style_names::BLACK => Color::Black,
-        style_names::RED => Color::DarkRed,
-        style_names::GREEN => Color::DarkGreen,
-        style_names::YELLOW => Color::DarkYellow,
-        style_names::BLUE => Color::DarkBlue,
-        style_names::MAGENTA => Color::DarkMagenta,
-        style_names::CYAN => Color::DarkCyan,
-        style_names::WHITE => Color::Grey,
-        style_names::BRIGHT_BLACK | style_names::GREY50 => Color::DarkGrey,
-        style_names::BRIGHT_RED => Color::Red,
-        style_names::BRIGHT_GREEN => Color::Green,
-        style_names::BRIGHT_YELLOW => Color::Yellow,
-        style_names::BRIGHT_BLUE => Color::Blue,
-        style_names::BRIGHT_MAGENTA => Color::Magenta,
-        style_names::BRIGHT_CYAN => Color::Cyan,
-        style_names::BRIGHT_WHITE => Color::White,
+        styles::DEFAULT => Color::Reset,
+        styles::BLACK => Color::Black,
+        styles::RED => Color::DarkRed,
+        styles::GREEN => Color::DarkGreen,
+        styles::YELLOW => Color::DarkYellow,
+        styles::BLUE => Color::DarkBlue,
+        styles::MAGENTA => Color::DarkMagenta,
+        styles::CYAN => Color::DarkCyan,
+        styles::WHITE => Color::Grey,
+        styles::BRIGHT_BLACK | styles::GREY50 => Color::DarkGrey,
+        styles::BRIGHT_RED => Color::Red,
+        styles::BRIGHT_GREEN => Color::Green,
+        styles::BRIGHT_YELLOW => Color::Yellow,
+        styles::BRIGHT_BLUE => Color::Blue,
+        styles::BRIGHT_MAGENTA => Color::Magenta,
+        styles::BRIGHT_CYAN => Color::Cyan,
+        styles::BRIGHT_WHITE => Color::White,
         _ => return None,
     };
     Some(named)
@@ -284,7 +284,7 @@ fn key_name(pressed: &KeyEvent, takes_text: bool) -> Option<String> {
     let shift = pressed.modifiers.contains(KeyModifiers::SHIFT);
     let name = match pressed.code {
         KeyCode::Char(character) if pressed.modifiers.contains(KeyModifiers::CONTROL) => named(
-            crate::names::name_templates::CONTROL_KEY,
+            crate::constants::name_templates::CONTROL_KEY,
             &[(fill::KEY, (character.to_ascii_lowercase()).to_string().into())],
         ),
         KeyCode::Char(' ') => keys::SPACE.to_string(),

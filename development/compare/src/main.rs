@@ -9,6 +9,7 @@
 //! `llamatron-compare migrate SET` moves the data to today's layout, into the objects' layout and back, and writes it;
 //! `llamatron-compare save SET` reads the set into objects and saves it, as the Python program saves a set.
 
+mod constants;
 mod edits;
 mod explore;
 mod fresh;
@@ -16,7 +17,6 @@ mod headroom;
 mod import;
 mod key_walk;
 mod layout_checks;
-mod names;
 mod players;
 mod renders;
 mod screen_names;
@@ -27,14 +27,14 @@ mod workspace;
 
 use std::process::ExitCode;
 
-use llamatron_exporters::names::export_kinds;
-use llamatron_strings::texts::fill;
+use llamatron_exporters::constants::export_kinds;
+use llamatron_strings::text::fill;
 use llamatron_strings::{characters, errors, named};
 
 use self::explore::{explore, keymap};
 use self::shots::{screenshots, shot_changes};
 use self::steps::{play_set, run_step, screens_of_set, wav_of_set};
-use crate::names::command_names;
+use crate::constants::commands;
 
 /// The separator between the parts of a tour key, which no key or name holds.
 const UNIT_SEPARATOR: char = '\x1f';
@@ -110,41 +110,41 @@ fn main() -> ExitCode {
         return ExitCode::from(1);
     }
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    if arguments.first().map(String::as_str) == Some(command_names::KEYMAP) {
+    if arguments.first().map(String::as_str) == Some(commands::KEYMAP) {
         return keymap(
             arguments.get(1).map(String::as_str),
             arguments.get(OUT_PLACE).map(String::as_str),
         );
     }
-    if arguments.first().map(String::as_str) == Some(command_names::EXPLORE) {
+    if arguments.first().map(String::as_str) == Some(commands::EXPLORE) {
         return explore(arguments.get(1).map(String::as_str));
     }
-    if arguments.first().map(String::as_str) == Some(command_names::SHOT_CHANGES) {
+    if arguments.first().map(String::as_str) == Some(commands::SHOT_CHANGES) {
         return shot_changes(
             arguments.get(1).map(String::as_str),
             arguments.get(OUT_PLACE).map(String::as_str),
         );
     }
-    if arguments.first().map(String::as_str) == Some(command_names::HEADROOM) {
+    if arguments.first().map(String::as_str) == Some(commands::HEADROOM) {
         headroom::report(&arguments[1..]);
         return ExitCode::SUCCESS;
     }
-    if arguments.first().map(String::as_str) == Some(command_names::SCREENSHOTS) {
+    if arguments.first().map(String::as_str) == Some(commands::SCREENSHOTS) {
         return screenshots(arguments.get(1).map(String::as_str));
     }
-    if arguments.first().map(String::as_str) == Some(command_names::SERVE) {
+    if arguments.first().map(String::as_str) == Some(commands::SERVE) {
         return serve();
     }
     let (Some(command), Some(path)) = (arguments.first(), arguments.get(1)) else {
         eprintln!("usage: llamatron-compare load SET");
         return ExitCode::from(MISUSED);
     };
-    if command == command_names::SERVE {
+    if command == commands::SERVE {
         return serve();
     }
     if !matches!(
         command.as_str(),
-        command_names::PLAY | export_kinds::WAV | command_names::SCREENS
+        commands::PLAY | export_kinds::WAV | commands::SCREENS
     ) {
         let (mut out, mut err) = (String::new(), String::new());
         let code = run_step(command, path, &mut out, &mut err);
@@ -153,9 +153,9 @@ fn main() -> ExitCode {
         return ExitCode::from(code);
     }
     match command.as_str() {
-        command_names::PLAY => play_set(path, &arguments),
+        commands::PLAY => play_set(path, &arguments),
         export_kinds::WAV => wav_of_set(path, &arguments),
-        command_names::SCREENS => screens_of_set(path, &arguments),
+        commands::SCREENS => screens_of_set(path, &arguments),
         other => {
             eprintln!("llamatron-compare: a command it does not know: {other}");
             ExitCode::from(MISUSED)

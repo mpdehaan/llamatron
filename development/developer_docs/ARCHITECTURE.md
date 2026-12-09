@@ -279,7 +279,7 @@ class for each page, dialog and component
 
 The math crate holds exact arithmetic for lengths and times
 (`src/math/src/rational.rs`) and the source of random numbers. The strings
-crate holds every word the program shows (`src/strings/src/texts/`).
+crate holds every word the program shows (`src/strings/src/text/`).
 
 ## Song Data Flow
 

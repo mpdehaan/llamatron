@@ -8,11 +8,11 @@
 use std::thread::{spawn, JoinHandle};
 
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format::Section;
-use llamatron_model::objects::generators::names::generator_names::TIMING;
+use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::objects::generators::constants::generators::TIMING;
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::names::genre_names::{
+use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL,
 };
 use llamatron_song_writing::chart::{Chart, Choices};

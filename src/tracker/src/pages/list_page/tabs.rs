@@ -4,11 +4,11 @@
 //! A list page with tabs above its list. Its search covers every tab.
 
 use super::{CursorMark, ListKeyEntry, ListPage, Listing};
+use crate::constants::pages;
 use crate::fields::tab_box::TAB_ROW_LINES;
 use crate::keybindings::{KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
-use crate::names::page_names;
 use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
@@ -222,7 +222,7 @@ impl<L: TabbedListing> Page for TabbedListPage<L> {
 
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         let place =
-            if self.on_tabs { page_names::TABS.to_string() } else { self.list.cursor_place(app) };
+            if self.on_tabs { pages::TABS.to_string() } else { self.list.cursor_place(app) };
         let mut map = Map::default();
         map.mark_place(&place);
         Drawn { lines: self.body_lines(app, Size { width, height }), map }

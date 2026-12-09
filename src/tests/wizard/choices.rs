@@ -11,7 +11,7 @@ use llamatron_description::plain::Plain;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, ROCK};
+use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_song_writing::chart::{Chart, Choices, OwnSection, Part};
 use llamatron_song_writing::energy::Arc;

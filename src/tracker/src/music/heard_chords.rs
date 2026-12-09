@@ -10,13 +10,13 @@ use llamatron_engine::units::{
     PERFECT_FIFTH, TRITONE,
 };
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
+use llamatron_model::file::constants::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
 use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
 use llamatron_model::objects::choices::chord_quality::quality_mark;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::utils::pairs::{lookup, push_onto};
 
 use crate::music::chord_text::ChordScale;

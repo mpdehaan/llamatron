@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A built-in sound and its instrument built as data, never written as text.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{
+use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting,
 };
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_parts::synth::names::part_values;
+use llamatron_parts::synth::constants::part_values;
 use llamatron_parts::{Condition, Control, Layout, LayoutItem};
 use llamatron_tracker::tables::sounds::described;
 

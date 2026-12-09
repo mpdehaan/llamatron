@@ -9,17 +9,17 @@ use llamatron_strings::generator_texts::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
 };
 
-use crate::file::names::file_format::{
+use crate::file::constants::file_format::{
     AccompanimentSetting, ClipSlotSetting, RampPart, Row, SetlistSetting, Shape, ShapePart,
     TrackSetting, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
 use crate::objects::generators::accompaniment::AccompanimentSettings;
 use crate::objects::generators::arp::ArpSettings;
 use crate::objects::generators::chords::ChordsSettings;
+use crate::objects::generators::constants::generators;
 use crate::objects::generators::drift::DriftSettings;
 use crate::objects::generators::hocket::HocketSettings;
 use crate::objects::generators::musician::MusicianSettings;
-use crate::objects::generators::names::generator_names;
 use crate::objects::generators::phrasing::PhrasingSettings;
 use crate::objects::generators::shapes::{part_name, ShapesSettings};
 use crate::objects::generators::timing::{TimingPart, TimingSettings};
@@ -539,10 +539,10 @@ impl GeneratorField {
         }
         if let Some(part) = self.timing_part() {
             return match self.is_timing_step() {
-                true => {
-                    crate::objects::generators::names::name_templates::timing_part_step(part.word())
-                }
-                false => crate::objects::generators::names::name_templates::timing_part_amount(
+                true => crate::objects::generators::constants::name_templates::timing_part_step(
+                    part.word(),
+                ),
+                false => crate::objects::generators::constants::name_templates::timing_part_amount(
                     part.word(),
                 ),
             };
@@ -555,7 +555,7 @@ impl GeneratorField {
         match self {
             GeneratorField::SwitchedOn => GENERATOR_ENABLED,
             GeneratorField::Restart => GENERATOR_RESTART,
-            GeneratorField::ChordsFrom => generator_names::CHORDS_FROM,
+            GeneratorField::ChordsFrom => generators::CHORDS_FROM,
             GeneratorField::AccompanimentMode => AccompanimentSetting::MODE,
             GeneratorField::Style => AccompanimentSetting::STYLE,
             GeneratorField::StrumDirection => AccompanimentSetting::DIRECTION,
@@ -582,34 +582,34 @@ impl GeneratorField {
     /// Phrasing's or the Shapes' fields.
     fn other_file_name(self) -> &'static str {
         match self {
-            GeneratorField::ArpStep => generator_names::STEP,
-            GeneratorField::ArpOrder => generator_names::ORDER,
-            GeneratorField::OctaveRange => generator_names::OCTAVE_RANGE,
-            GeneratorField::OctaveJump => generator_names::OCTAVE_JUMP,
-            GeneratorField::ChordsMode => generator_names::MODE,
-            GeneratorField::ChordsEvery | GeneratorField::DriftEvery => generator_names::EVERY,
+            GeneratorField::ArpStep => generators::STEP,
+            GeneratorField::ArpOrder => generators::ORDER,
+            GeneratorField::OctaveRange => generators::OCTAVE_RANGE,
+            GeneratorField::OctaveJump => generators::OCTAVE_JUMP,
+            GeneratorField::ChordsMode => generators::MODE,
+            GeneratorField::ChordsEvery | GeneratorField::DriftEvery => generators::EVERY,
             GeneratorField::AutoChord => Row::CHORD,
-            GeneratorField::NoteOnTop => generator_names::NOTE_ON_TOP,
-            GeneratorField::VoiceLeading => generator_names::VOICE_LEADING,
+            GeneratorField::NoteOnTop => generators::NOTE_ON_TOP,
+            GeneratorField::VoiceLeading => generators::VOICE_LEADING,
             GeneratorField::VoicingLowestOctave => TrackSetting::LOWEST_OCTAVE,
             GeneratorField::VoicingHighestOctave => TrackSetting::HIGHEST_OCTAVE,
-            GeneratorField::RootInBass => generator_names::ROOT_IN_BASS,
-            GeneratorField::StepsToB => generator_names::STEPS_TO_B,
+            GeneratorField::RootInBass => generators::ROOT_IN_BASS,
+            GeneratorField::StepsToB => generators::STEPS_TO_B,
             GeneratorField::DriftPath => ClipSlotSetting::DIRECTION,
-            GeneratorField::HocketSource => generator_names::SOURCE,
+            GeneratorField::HocketSource => generators::SOURCE,
             GeneratorField::Player => TrackSetting::INSTRUMENT,
-            GeneratorField::TuneFrom => generator_names::TUNE_FROM,
-            GeneratorField::Activity => generator_names::ACTIVITY,
-            GeneratorField::Loudness => generator_names::LOUDNESS,
-            GeneratorField::Looseness => generator_names::LOOSENESS,
-            GeneratorField::GivesWay => generator_names::GIVES_WAY,
+            GeneratorField::TuneFrom => generators::TUNE_FROM,
+            GeneratorField::Activity => generators::ACTIVITY,
+            GeneratorField::Loudness => generators::LOUDNESS,
+            GeneratorField::Looseness => generators::LOOSENESS,
+            GeneratorField::GivesWay => generators::GIVES_WAY,
             GeneratorField::MusicianAccents => AccompanimentSetting::ACCENTS,
             GeneratorField::MusicianNotes | GeneratorField::NoteJoin => SetlistSetting::NOTES,
-            GeneratorField::Range => generator_names::RANGE,
-            GeneratorField::LineBars => generator_names::LINE_BARS,
-            GeneratorField::Breath => generator_names::BREATH,
-            GeneratorField::RiseAndFall => generator_names::RISE_AND_FALL,
-            _ => generator_names::SWELL_ACCENT,
+            GeneratorField::Range => generators::RANGE,
+            GeneratorField::LineBars => generators::LINE_BARS,
+            GeneratorField::Breath => generators::BREATH,
+            GeneratorField::RiseAndFall => generators::RISE_AND_FALL,
+            _ => generators::SWELL_ACCENT,
         }
     }
 }

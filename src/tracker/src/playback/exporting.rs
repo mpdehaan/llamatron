@@ -8,10 +8,10 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_engine::error::RenderError;
+use llamatron_exporters::constants::export_kinds;
 use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
-use llamatron_exporters::names::export_kinds;
-use llamatron_model::file::names::file_format::{InstrumentKind, Row};
+use llamatron_model::file::constants::file_format::{InstrumentKind, Row};
 use llamatron_strings::{errors, messages, names};
 
 use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
@@ -189,7 +189,7 @@ pub fn export_song(
             let xml = live_set(&grid, template.unwrap_or(DEFAULT_TEMPLATE)).map_err(refused)?;
             vec![(
                 named(
-                    llamatron_exporters::names::name_templates::LIVE_SET_FILE,
+                    llamatron_exporters::constants::name_templates::LIVE_SET_FILE,
                     &[(fill::NAME, (name).to_string().into())],
                 ),
                 zipped(&xml).map_err(|error| error.to_string())?,
@@ -208,7 +208,7 @@ pub fn export_song(
                 document,
                 &grid,
                 &directory.join(named(
-                    crate::names::name_templates::WAV_FILE,
+                    crate::constants::name_templates::WAV_FILE,
                     &[(fill::NAME, (name).to_string().into())],
                 )),
             )?;
@@ -226,27 +226,27 @@ pub fn export_song(
 fn shown_path(kind: &str, directory: &Path, name: &str) -> PathBuf {
     let file = match kind {
         export_kinds::ABLETON => named(
-            llamatron_exporters::names::name_templates::LIVE_SET_FILE,
+            llamatron_exporters::constants::name_templates::LIVE_SET_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
         export_kinds::STEMS => named(
-            llamatron_exporters::names::name_templates::MIDI_STEM_FILES,
+            llamatron_exporters::constants::name_templates::MIDI_STEM_FILES,
             &[(fill::NAME, (name).to_string().into())],
         ),
         export_kinds::CLIPTREE => named(
-            llamatron_exporters::names::name_templates::MIDI_CLIP_FILES,
+            llamatron_exporters::constants::name_templates::MIDI_CLIP_FILES,
             &[(fill::NAME, (name).to_string().into())],
         ),
         export_kinds::GM => named(
-            llamatron_exporters::names::name_templates::MIDI_GM_FILE,
+            llamatron_exporters::constants::name_templates::MIDI_GM_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
         export_kinds::WAV => named(
-            crate::names::name_templates::WAV_FILE,
+            crate::constants::name_templates::WAV_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
         _ => named(
-            llamatron_exporters::names::name_templates::MIDI_SONG_FILE,
+            llamatron_exporters::constants::name_templates::MIDI_SONG_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
     };
@@ -285,14 +285,14 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
     match kind {
         export_kinds::STEMS => numbered(
             named(
-                llamatron_exporters::names::name_templates::MIDI_STEM_FILE_START,
+                llamatron_exporters::constants::name_templates::MIDI_STEM_FILE_START,
                 &[(fill::NAME, (name).to_string().into())],
             ),
             STEM_DIGITS,
         ),
         export_kinds::CLIPTREE => numbered(
             named(
-                llamatron_exporters::names::name_templates::MIDI_CLIP_FILE_START,
+                llamatron_exporters::constants::name_templates::MIDI_CLIP_FILE_START,
                 &[(fill::NAME, (name).to_string().into())],
             ),
             1,

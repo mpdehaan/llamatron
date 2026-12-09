@@ -4,6 +4,6 @@
 //! The tracker's key bindings, how legends show them, and which way a key moves.
 
 pub mod bindings;
-pub mod names;
+pub mod constants;
 pub mod shown;
 pub mod stepping;

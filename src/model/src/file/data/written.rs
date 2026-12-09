@@ -4,7 +4,7 @@
 //! A value written out: for a message, as the frozen answers write it, as YAML, and a text or a float in the
 //! file's own form.
 
-use llamatron_math::names::characters::{DECIMAL_POINT, EXPONENT_MARK};
+use llamatron_math::constants::characters::{DECIMAL_POINT, EXPONENT_MARK};
 use llamatron_math::number::shortest_float_text;
 use llamatron_strings::characters::FIRST_PRINTABLE;
 use llamatron_strings::{characters, reprs};
@@ -95,9 +95,12 @@ impl Data {
             Data::Null => "None".into(),
             Data::Bool(flag) => if *flag { "True" } else { "False" }.into(),
             Data::Whole(whole) => whole.to_string(),
-            Data::Float(float) if float.is_nan() => llamatron_math::names::yaml_words::NAN.into(),
+            Data::Float(float) if float.is_nan() => {
+                llamatron_math::constants::yaml_words::NAN.into()
+            }
             Data::Float(float) if float.is_infinite() => {
-                if *float > 0.0 { llamatron_math::names::yaml_words::INF } else { "-inf" }.into()
+                if *float > 0.0 { llamatron_math::constants::yaml_words::INF } else { "-inf" }
+                    .into()
             }
             Data::Float(float) => shortest_float_text(*float),
             Data::Text(text) => llamatron_strings::template::single_quoted(text),

@@ -5,7 +5,7 @@
 
 use rmpv::Value;
 
-use super::names;
+use super::constants;
 use crate::dsp::resample::Sides;
 use crate::dsp::tape_transport::{
     Movement, Sway, Transports, CASSETTE, HOME_REEL, PORTABLE, STUDIO_REEL,
@@ -20,23 +20,23 @@ pub struct WowFlutter {
 impl WowFlutter {
     pub fn compiled(spec: &Value, rate: f64) -> WowFlutter {
         let share = |key: &str| number(spec, key, 0.0).clamp(0.0, 1.0);
-        let machine = match word(spec, names::MACHINE, names::CASSETTE) {
-            names::STUDIO_REEL => &STUDIO_REEL,
-            names::HOME_REEL => &HOME_REEL,
-            names::PORTABLE => &PORTABLE,
+        let machine = match word(spec, constants::MACHINE, constants::CASSETTE) {
+            constants::STUDIO_REEL => &STUDIO_REEL,
+            constants::HOME_REEL => &HOME_REEL,
+            constants::PORTABLE => &PORTABLE,
             _ => &CASSETTE,
         };
         let movement = Movement {
-            wow: share(names::WOW),
-            flutter: share(names::FLUTTER),
-            uneven: share(names::UNEVEN),
-            drift: share(names::DRIFT),
-            scrape: share(names::SCRAPE),
-            catches: share(names::CATCHES),
+            wow: share(constants::WOW),
+            flutter: share(constants::FLUTTER),
+            uneven: share(constants::UNEVEN),
+            drift: share(constants::DRIFT),
+            scrape: share(constants::SCRAPE),
+            catches: share(constants::CATCHES),
         };
         WowFlutter {
             transports: Transports::new(machine, &movement, rate),
-            sway: if is_on(spec, names::STEREO) { Sway::Apart } else { Sway::Alike },
+            sway: if is_on(spec, constants::STEREO) { Sway::Apart } else { Sway::Alike },
         }
     }
 
@@ -65,7 +65,7 @@ impl WowFlutter {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_math::names::units;
+    use llamatron_math::constants::units;
 
     use super::*;
     use crate::dsp::testing::{sine, RATE, SECOND};
@@ -75,7 +75,7 @@ mod tests {
 
     /// The most the pitch is bent, as a share of it.
     fn bend(pairs: &[(&str, f64)], machine: &str) -> f64 {
-        let mut spec = vec![(Value::from(names::MACHINE), Value::from(machine))];
+        let mut spec = vec![(Value::from(constants::MACHINE), Value::from(machine))];
         for (key, value) in pairs {
             spec.push(((*key).into(), (*value).into()));
         }
@@ -102,8 +102,10 @@ mod tests {
 
     #[test]
     fn wow_is_as_deep_on_every_machine() {
-        let full = [(names::WOW, 1.0)];
-        for machine in [names::STUDIO_REEL, names::HOME_REEL, names::CASSETTE, names::PORTABLE] {
+        let full = [(constants::WOW, 1.0)];
+        for machine in
+            [constants::STUDIO_REEL, constants::HOME_REEL, constants::CASSETTE, constants::PORTABLE]
+        {
             let bent = bend(&full, machine);
             let (least, most) = (0.018, 0.036);
             assert!((least..most).contains(&bent), "{machine}: {bent}");
@@ -114,11 +116,11 @@ mod tests {
     fn the_two_sides_of_a_stereo_tape_move_mostly_together() {
         let half = 0.5;
         let spec = vec![
-            (Value::from(names::WOW), half.into()),
-            (names::FLUTTER.into(), half.into()),
-            (names::UNEVEN.into(), half.into()),
-            (names::CATCHES.into(), half.into()),
-            (names::STEREO.into(), true.into()),
+            (Value::from(constants::WOW), half.into()),
+            (constants::FLUTTER.into(), half.into()),
+            (constants::UNEVEN.into(), half.into()),
+            (constants::CATCHES.into(), half.into()),
+            (constants::STEREO.into(), true.into()),
         ];
         let mut effect = WowFlutter::compiled(&Value::Map(spec), RATE);
         effect.seed(0);
@@ -143,11 +145,17 @@ mod tests {
     #[test]
     fn nothing_moves_at_zero_and_every_amount_moves_the_pitch() {
         let still = 0.0005;
-        assert!(bend(&[], names::CASSETTE) < still);
+        assert!(bend(&[], constants::CASSETTE) < still);
         let half = 5.0;
-        let keys = [names::WOW, names::FLUTTER, names::DRIFT, names::SCRAPE, names::CATCHES];
+        let keys = [
+            constants::WOW,
+            constants::FLUTTER,
+            constants::DRIFT,
+            constants::SCRAPE,
+            constants::CATCHES,
+        ];
         for key in keys {
-            assert!(bend(&[(key, half)], names::CASSETTE) > still, "{key}");
+            assert!(bend(&[(key, half)], constants::CASSETTE) > still, "{key}");
         }
     }
 }

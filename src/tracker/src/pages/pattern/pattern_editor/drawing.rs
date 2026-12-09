@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's rows view and piano roll.
 
-use llamatron_math::names::units::{HALVES, PAIR};
+use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::Pattern;
 
@@ -11,8 +11,8 @@ use super::cursor::PitchSpan;
 use super::roll::Roll;
 use super::roll_edits::switches_keys;
 use super::{PatternEditor, LINES_AROUND_ROWS};
+use crate::constants::pages;
 use crate::music::patterns::{note_span, partial_cell};
-use crate::names::page_names;
 use crate::page_core::page::Drawn;
 use crate::pages::listening::sounding_step;
 use crate::pages::pattern::pattern_editor::header::Header;
@@ -247,7 +247,7 @@ impl PatternEditor {
         let shown = rows.visible_rows_from(height, self.rows.first_row);
         let section = rows.section_of(&cursor);
         let hint = match section {
-            Some(section) if section == page_names::KEYSWITCH_SECTION => {
+            Some(section) if section == pages::KEYSWITCH_SECTION => {
                 Some(rows.keyswitch_hint.clone())
             }
             _ => section.and_then(RowSection::named).and_then(RowSection::hint).map(str::to_string),

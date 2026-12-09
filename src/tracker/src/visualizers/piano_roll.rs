@@ -11,22 +11,22 @@
 //! their own at the bottom, where each hit is a short mark. The background is black.
 
 use llamatron_midi::MAX_MIDI_NUMBER;
-use llamatron_model::file::names::file_format::LIVE_OCTAVE_OFFSET;
-use llamatron_model::objects::choices::names::visualizer_names;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::texts::visualizers;
+use llamatron_model::file::constants::file_format::LIVE_OCTAVE_OFFSET;
+use llamatron_model::objects::choices::constants::visualizers::PIANO_ROLL;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::text::visualizers;
 use llamatron_strings::utils::pairs::lookup;
 
 use super::picture::{Color, CHANNEL_TOP};
 use super::{FrameClock, FrameInput, Mode, REFERENCE_SECONDS_PER_BEAT};
 use crate::prelude::*;
+use crate::screen::constants::styles;
 use crate::screen::drawing::LINE_CHARACTER;
-use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizer_names::PIANO_ROLL;
+pub const OPTION: &str = PIANO_ROLL;
 
 /// How fast the notes roll, in columns a beat, so a sixteenth is one column.
 const COLUMNS_PER_BEAT: f64 = 4.0;
@@ -292,7 +292,7 @@ impl PianoRoll {
             let [red, green, blue] = cell.color;
             let color = Style::rgb_parts(red.into(), green.into(), blue.into());
             let background = if cell.filled { color.clone() } else { Style::rgb_parts(0, 0, 0) };
-            let cell_style = Style::words_of(&[&color, style_names::ON, &background]);
+            let cell_style = Style::words_of(&[&color, styles::ON, &background]);
             if cell_style != style && !run.is_empty() {
                 text.append(&run, &style);
                 run.clear();

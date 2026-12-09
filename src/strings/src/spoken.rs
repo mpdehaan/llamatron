@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A name the program keeps, such as `harmonic_minor`, as a person reads it: its words apart, and as a title.
 
-use crate::texts::marks::MSG_NAME_WORDS_GAP;
+use crate::text::marks::MSG_NAME_WORDS_GAP;
 
 /// A name's words with a space between each, in place of the underscores that join them: `harmonic minor`.
 pub fn as_words(name: &str) -> String {

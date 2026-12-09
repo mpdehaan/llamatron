@@ -5,7 +5,7 @@
 
 use llamatron_strings::{labels, messages};
 
-use crate::file::names::file_format::Doubling;
+use crate::file::constants::file_format::Doubling;
 use crate::objects::named_choice::NamedChoice;
 
 /// Which notes of a chord a step plays again an octave away.

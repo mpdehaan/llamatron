@@ -9,10 +9,10 @@ use llamatron_strings::{labels, synths};
 use super::drum_voice::{
     CHOKE, CLAP_MODEL, KICK_MODEL, KNOBS, MACHINE, OVERLAP, RIM_MODEL, SNARE_MODEL, TOM_MODEL,
 };
-use super::texts;
-use crate::names::file_format::KitVoiceSetting;
-use crate::names::spec;
-use crate::names::spec::KIT_VOICES;
+use super::text;
+use crate::constants::file_format::KitVoiceSetting;
+use crate::constants::spec;
+use crate::constants::spec::KIT_VOICES;
 use crate::{
     Column, Condition, Control, Layout, LayoutItem, Offers, OneOfList, Part, Preset, Setting,
 };
@@ -27,19 +27,15 @@ const HATS_CHOKE: i64 = 1;
 const LEFT_TOM_PAN: i64 = -20;
 const RIGHT_TOM_PAN: i64 = 20;
 
-pub static LEVEL: Setting = Setting::percent(spec::LEVEL, texts::MSG_LEVEL, DEFAULT_LEVEL);
+pub static LEVEL: Setting = Setting::percent(spec::LEVEL, text::MSG_LEVEL, DEFAULT_LEVEL);
 pub static PAN: Setting = Setting::new(
     KitVoiceSetting::PAN,
-    texts::MSG_PAN,
-    Control::bounded(-MOST_PAN, MOST_PAN, texts::MSG_PAN_UNIT),
+    text::MSG_PAN,
+    Control::bounded(-MOST_PAN, MOST_PAN, text::MSG_PAN_UNIT),
     Preset::Whole(0),
 );
-pub static NOTE: Setting = Setting::new(
-    KitVoiceSetting::NOTE,
-    texts::MSG_NOTE,
-    Control::Note,
-    Preset::Whole(GmDrum::KICK),
-);
+pub static NOTE: Setting =
+    Setting::new(KitVoiceSetting::NOTE, text::MSG_NOTE, Control::Note, Preset::Whole(GmDrum::KICK));
 
 const fn machine(name: &'static str) -> (&'static str, Preset) {
     (spec::MACHINE, Preset::Text(name))
@@ -160,11 +156,11 @@ pub static VOICES: Setting = Setting::new(
 
 pub static KIT: Part = Part {
     name: spec::KIT,
-    shown_name: texts::MSG_KIT_NAME,
+    shown_name: text::MSG_KIT_NAME,
     settings: &[&VOICES],
     layout: Layout::OneOfList(OneOfList {
         key: KIT_VOICES,
-        heading: texts::MSG_KIT_VOICES_HEADING,
+        heading: text::MSG_KIT_VOICES_HEADING,
         name_key: KitVoiceSetting::NAME,
         names: labels::MSG_KIT_VOICE_NAMES,
         columns: &[
@@ -181,7 +177,7 @@ pub static KIT: Part = Part {
                 ],
             },
             Column {
-                heading: Some(texts::MSG_KIT_MIX_HEADING),
+                heading: Some(text::MSG_KIT_MIX_HEADING),
                 items: &[
                     LayoutItem::Setting(&LEVEL),
                     LayoutItem::Setting(&PAN),
@@ -201,7 +197,7 @@ pub static KIT: Part = Part {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::names::file_format::MECHADRUM_SOUNDS;
+    use crate::constants::file_format::MECHADRUM_SOUNDS;
 
     #[test]
     fn each_voice_has_a_name_and_starts_on_the_note_of_its_sound() {

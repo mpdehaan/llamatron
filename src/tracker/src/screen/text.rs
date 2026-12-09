@@ -4,10 +4,10 @@
 //! A line of the screen as the Rich library's Text holds one: its characters, a style under all of it, and spans of other
 //! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
 
-use llamatron_math::names::units::PAIR;
+use llamatron_math::constants::units::PAIR;
 use unicode_width::UnicodeWidthChar;
 
-use crate::names::characters;
+use crate::constants::characters;
 use crate::screen::style::Style;
 
 pub fn centered_start(room: usize, length: usize) -> usize {

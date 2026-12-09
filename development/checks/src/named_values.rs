@@ -8,10 +8,10 @@
 //! are a 2 or a half that multiplies or divides, or stand where a value is
 //! given its name: a number or a character inside a constant or a static, as the whole value of a `let` (a plain value,
 //! or a tuple or list of them), or in an attribute. A repeated value's length is read even where a `let` names the
-//! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only where names are given, the names crate, a crate's `names/` folder or an owner's
-//! `names.rs`, so a constant elsewhere that retypes one is reported.
+//! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only where constants are given, a crate's `constants/` folder or an owner's
+//! `constants.rs`, so a constant elsewhere that retypes one is reported.
 //! A macro's tokens are read as the expressions they hold. Its format is a text a person may see or a name the program
-//! makes, and is reported where it holds a word, which belongs in a template of the strings crate or the names crate;
+//! makes, and is reported where it holds a word, which belongs in a template of the strings crate or a constants folder;
 //! a test's, a panic's and the comparer's formats are passed over, since no person sees them in the program. A text
 //! passed to a function or a method that holds a space or a capital, a sentence or a format's name, is reported too,
 //! outside the tests and the comparer, but for an `expect`'s, which is a bug's report.
@@ -76,17 +76,17 @@ const COUNTED: &str = "lines type a value in place";
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
-/// A folder of names, a crate's or an owner's, and an owner's own file of names (.claude/rules/RUST.md, S14).
-const NAMES_FOLDER: &str = "/names/";
-const NAMES_FILE: &str = "/names.rs";
+/// A folder of constants, a crate's or an owner's, and an owner's own file of constants (.claude/rules/RUST.md, S14).
+const CONSTANTS_FOLDER: &str = "/constants/";
+const CONSTANTS_FILE: &str = "/constants.rs";
 const DEFINING_PLACES: [&str; 13] = [
-    "src/names/",
+    "src/midi/",
     "src/tracker/src/testing/test_names.rs",
     "src/tests/support/test_names.rs",
     "development/checks/src/rust_names.rs",
     "development/compare/src/screen_names.rs",
     "development/compare/src/workspace.rs",
-    "src/strings/src/texts/",
+    "src/strings/src/text/",
     "src/strings/src/generator_texts/",
     "src/model/src/schema/tables/",
     "src/model/src/fundamentals/tables/",
@@ -245,7 +245,7 @@ struct Finder {
     /// Whether the formats read are texts a person may see, which they are not in a test or the comparer.
     reads_formats: bool,
     /// Whether the literals read are a constant's or a static's value, which gives its numbers their names but may not
-    /// retype a name, every name being defined once in the names crate.
+    /// retype a name, every name being defined once in a constants folder.
     defining: bool,
 }
 
@@ -448,7 +448,7 @@ impl<'tree> Visit<'tree> for Finder {
 
 impl Finder {
     /// Note each text passed to a call that holds a space or a capital: a sentence a person may see, or a format's
-    /// name, which belongs in the strings crate or the names crate. A test's and the comparer's are passed over.
+    /// name, which belongs in the strings crate or a constants folder. A test's and the comparer's are passed over.
     fn read_arguments<'a>(&mut self, arguments: impl Iterator<Item = &'a Expr>) {
         if !self.reads_formats {
             return;
@@ -501,15 +501,15 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
     Ok(by_line)
 }
 
-/// The subtree of the synth and effect parts, and the files of a part's folder that define its own names and texts,
-/// as the names and the strings crates do for the rest (.claude/rules/RUST.md).
+/// The subtree of the synth and effect parts, and the files of a part's folder that define its own constants and
+/// messages, as the constants folders and the strings crate do for the rest (.claude/rules/RUST.md).
 const PARTS_FOLDER: &str = "src/parts/src/";
-const PART_DEFINING_FILES: [&str; 2] = ["/names.rs", "/texts.rs"];
+const PART_DEFINING_FILES: [&str; 2] = ["/constants.rs", "/text.rs"];
 
-/// Whether a file gives names beside what owns them: a `names/` folder, a crate's or an owner's, or an owner's own
-/// `names.rs`.
-fn is_names_file(path: &str) -> bool {
-    path.contains(NAMES_FOLDER) || path.ends_with(NAMES_FILE)
+/// Whether a file gives constants beside what owns them: a `constants/` folder, a crate's or an owner's, or an
+/// owner's own `constants.rs`.
+fn is_constants_file(path: &str) -> bool {
+    path.contains(CONSTANTS_FOLDER) || path.ends_with(CONSTANTS_FILE)
 }
 
 /// Whether a file is one the check reads: Rust, not built output, and no place where names are defined.
@@ -519,7 +519,7 @@ fn is_read(path: &str) -> bool {
     path.ends_with(RUST_SUFFIX)
         && !path.contains(BUILT)
         && !DEFINING_PLACES.iter().any(|place| path.starts_with(place))
-        && !is_names_file(path)
+        && !is_constants_file(path)
         && !defines_a_part
 }
 

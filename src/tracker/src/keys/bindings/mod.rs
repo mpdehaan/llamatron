@@ -11,7 +11,7 @@
 use llamatron_strings::labels::PageName;
 use llamatron_strings::legends::{self, KeyName, What};
 
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 
 mod arrange;
 mod dialogs;

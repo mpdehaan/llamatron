@@ -3,17 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Instrument side of a kit.
 
+use llamatron_model::file::constants::file_format::{InstrumentSetting, SectionKind};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{InstrumentSetting, SectionKind};
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_parts::names::file_format::{DrumMachine, KitVoiceSetting};
-use llamatron_parts::names::spec::{self, DRUMS};
+use llamatron_parts::constants::file_format::{DrumMachine, KitVoiceSetting};
+use llamatron_parts::constants::spec::{self, DRUMS};
 
 use crate::keybindings::{
     ChoiceDialog, ConfirmDialog, InstrumentEditor as Keys, KitGrid, PatternEditor, ValueField,
 };
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};

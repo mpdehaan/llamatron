@@ -35,6 +35,7 @@ after updating.
 sh build.sh
 ```
 
+
 ### `install_fluidsynth.sh`
 
 Installs FluidSynth and the free GeneralUser GS SoundFont on a Mac, offering

@@ -12,7 +12,7 @@ use llamatron_math::Rational;
 use llamatron_midi::MIDDLE_C;
 use llamatron_model::schema::tables::limits::{CC_LANES, MAX_GATE};
 use llamatron_strings::named;
-use llamatron_strings::texts::{fill, importing};
+use llamatron_strings::text::{fill, importing};
 use llamatron_strings::utils::pairs::push_onto;
 
 use crate::chord_naming::{chord_named, Hearing};

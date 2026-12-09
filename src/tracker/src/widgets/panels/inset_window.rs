@@ -4,8 +4,8 @@
 //! Draws a window over a page, with a colored border, a title, and the key that closes it.
 
 use crate::prelude::*;
+use crate::screen::constants::styles;
 use crate::screen::drawing::{fit, Style as Styles, SPACE};
-use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
@@ -109,7 +109,7 @@ impl InsetWindow<'_> {
 
     fn band_line(&self, band_width: usize, view_width: usize, band_row: BandRow<'_>) -> Text {
         let pad = true;
-        let band = Style::parse(&Style::words_of(&[style_names::ON, &Style::rgb(self.band)]));
+        let band = Style::parse(&Style::words_of(&[styles::ON, &Style::rgb(self.band)]));
         let frame = Frame::new(Weight::Light);
         let mut piece = Text::default();
         piece.append(frame.bar(), OUTLINE);

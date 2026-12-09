@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Amp tab.
 
-use llamatron_backend::names::spec;
+use llamatron_backend::constants::spec;
 use llamatron_model::schema::tables::limits::MAX_VOLUME_PERCENT;
-use llamatron_parts::names::spec::AMP;
+use llamatron_parts::constants::spec::AMP;
 use llamatron_strings::synths;
 
 use super::wiring::{Wiring, Write};

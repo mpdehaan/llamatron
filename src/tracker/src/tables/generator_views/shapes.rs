@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of the shapes: its columns and what each of its settings shows.
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::tables::generator_views::{

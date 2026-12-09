@@ -11,12 +11,12 @@ use super::stack::{
     classic_cents, even_cents, lanes, strayed_cents, LaneState, Lanes, StereoWidth, LANES,
 };
 use super::{CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
+use crate::constants::spec;
 use crate::dsp::blep::sine;
 use crate::dsp::flushed;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::stereo_chorus::ChorusDepth;
-use crate::names::spec;
 use crate::synth::oscillators::{
     free_phase, frequency_of, type_move, Moves, OscillatorPart, OscillatorSample, OscillatorState,
     MOST_STEP,

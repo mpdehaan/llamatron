@@ -5,12 +5,12 @@
 //! default, and the whole list as the backend compiles it.
 
 use llamatron_model::file::data::Data;
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::EFFECT;
 use llamatron_parts::dsp::PERCENT;
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::EFFECT;
 use llamatron_parts::{effects, Read};
 
-use crate::names::spec::BYPASS;
+use crate::constants::spec::BYPASS;
 use crate::playback::instrument_sound::PresetData;
 
 /// A setting of the block of a number, counted from 1: its own, or its effect's default, or nothing.

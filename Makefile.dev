@@ -18,7 +18,7 @@ STEPS := load layout migrate save edits pattern_edits render timeline player mid
 WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml,src/tests/data/pages/kits.yml
 
 .PHONY: targets check-tools test test-release check compare compare-all compare-tool shots keymap diagrams \
-	diagram-commit sweep loc clean on-main bump bump-now push-main publish push
+	diagram-commit test-screens loc clean-files prune-builds on-main bump bump-now push-main publish push
 
 targets:  ## list the targets of both makefiles
 	@grep -hE '^[a-z-]+:.*## ' Makefile Makefile.dev | sed 's/:.*## /\t/'
@@ -58,14 +58,14 @@ diagrams:  ## rewrite the architecture diagram from the code
 diagram-commit: diagrams  ## rewrite the architecture diagram, committing it where the code changed it
 	git diff --quiet -- development/developer_docs/ARCHITECTURE.md || git commit -q -m 'The architecture diagram follows the code.' -- development/developer_docs/ARCHITECTURE.md
 
-sweep: compare-tool  ## the crash sweep: every key every page offers, on sets holding every kind of page
+test-screens: compare-tool  ## the screens' test: every key every page offers, at both sizes, on sets holding every kind of page
 	$(COMPARER) explore "$(WALKED)"
 
 loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
 	sh development/scripts/lines_of_code.sh
 
-clean:  ## remove the tools' caches and the examples' exports
-	development/scripts/clean.sh
+clean-files:  ## the build folder, the tools' caches, the examples' exports and the compiled files, removed (make clean)
+	sh development/scripts/clean.sh
 
 on-main:
 	@test "$$(git rev-parse --abbrev-ref HEAD)" = main || { echo 'not pushed: only main is pushed and published' >&2; exit 1; }
@@ -83,4 +83,7 @@ push-main:
 publish:  ## publish the built website to the gh-pages branch, once main is pushed
 	development/scripts/publish_docs.sh
 
-push: on-main bump diagram-commit test-release compare-all sweep docs push-main publish  ## check everything, push main, publish the website
+prune-builds:  ## remove the builds in src/target/ that no build has used for a day (cargo-sweep)
+	sh development/scripts/prune_builds.sh
+
+push: on-main bump diagram-commit test-release compare-all test-screens docs push-main publish prune-builds  ## check everything, push main, publish the website

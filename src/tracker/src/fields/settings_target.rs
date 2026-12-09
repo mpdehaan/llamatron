@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The things that settings belong to, and how their settings are read and written.
 
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::clip::rows::ClipSurroundings;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;

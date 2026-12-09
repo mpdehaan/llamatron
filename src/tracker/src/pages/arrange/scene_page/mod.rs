@@ -6,8 +6,8 @@
 use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::RAMP_WAYS;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::RAMP_WAYS;
 use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
 use llamatron_model::objects::named_choice::shown_name_or_word;
 use llamatron_model::objects::scene::{Scene, SceneField};

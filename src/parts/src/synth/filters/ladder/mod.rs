@@ -9,10 +9,10 @@ use rmpv::Value;
 
 pub use self::sound::*;
 use super::{
-    texts, FilterMode, FilterRules, OwnSettings, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE,
+    text, FilterMode, FilterRules, OwnSettings, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE,
 };
+use crate::constants::spec;
 use crate::dsp::four_stages::STAGES;
-use crate::names::spec;
 use crate::values::{number, word};
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
@@ -39,18 +39,18 @@ fn own_settings(spec: &Value, own: &mut OwnSettings) {
 
 pub static SLOPE: Setting = Setting::new(
     spec::SLOPE,
-    texts::MSG_SLOPE,
-    Control::choice(&SLOPES, &texts::MSG_SLOPES),
+    text::MSG_SLOPE,
+    Control::choice(&SLOPES, &text::MSG_SLOPES),
     Preset::Whole(24),
 );
 pub static BASS_COMPENSATION: Setting =
-    Setting::percent(spec::BASS_COMPENSATION, texts::MSG_BASS_COMPENSATION, 80);
+    Setting::percent(spec::BASS_COMPENSATION, text::MSG_BASS_COMPENSATION, 80);
 /// The slopes a Ladder may take, in decibels an octave.
 const SLOPES: [&str; 4] = ["6", "12", "18", "24"];
 
 pub static LADDER: Part = Part {
     name: spec::LADDER,
-    shown_name: texts::MSG_LADDER_NAME,
+    shown_name: text::MSG_LADDER_NAME,
     settings: &[&CUTOFF, &RESONANCE, &SLOPE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE, &BASS_COMPENSATION],
     layout: Layout::InOrder,
     starts_on: &[],

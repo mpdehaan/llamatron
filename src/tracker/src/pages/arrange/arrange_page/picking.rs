@@ -43,7 +43,7 @@ impl ArrangePage {
     }
 
     pub(super) fn open_target(&self, app: &mut App, target: Target) {
-        use llamatron_model::file::names::file_format::{Section, TrackSetting};
+        use llamatron_model::file::constants::file_format::{Section, TrackSetting};
         match target.kind {
             Section::CHAINS => {
                 app.show_page(Box::new(ListPage::new(ChainEditor { name: target.name })));

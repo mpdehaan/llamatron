@@ -4,13 +4,13 @@
 //! The OTA amp: the chip VCA of the polysynths and modulars, opening exponentially and saturating rounder. Its
 //! settings are its own circuit's, set only in the file.
 
-use super::{texts, DRIVE, RESPONSE};
-use crate::names::spec;
+use super::{text, DRIVE, RESPONSE};
+use crate::constants::spec;
 use crate::{Layout, Offers, Part, Preset};
 
 pub static OTA: Part = Part {
     name: spec::OTA_VCA,
-    shown_name: texts::MSG_OTA_NAME,
+    shown_name: text::MSG_OTA_NAME,
     settings: &[&RESPONSE, &DRIVE],
     layout: Layout::Items(&[]),
     starts_on: &[(spec::RESPONSE, Preset::Whole(60)), (spec::DRIVE, Preset::Whole(10))],

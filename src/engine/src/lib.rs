@@ -7,6 +7,7 @@
 pub mod chord_source;
 pub mod clip;
 pub mod clip_player;
+pub(crate) mod constants;
 pub mod drift;
 pub mod error;
 pub mod generators;
@@ -14,7 +15,6 @@ pub mod grab_source;
 pub mod groove;
 pub mod keyswitch;
 pub mod morph;
-pub(crate) mod names;
 pub mod order;
 pub mod pattern_player;
 pub mod positions;

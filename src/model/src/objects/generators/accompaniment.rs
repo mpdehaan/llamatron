@@ -8,13 +8,13 @@ use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_strings::generator_texts::accompaniment;
 
-use crate::file::data::Data;
-use crate::file::names::file_format;
-use crate::file::names::file_format::{
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::{
     AccompanimentSetting, AccompanimentStyle, Approach, ChordColor, SingleNotes, Stroke,
     StrumDirection, Tuning,
 };
-use crate::objects::generators::names::generator_names;
+use crate::file::data::Data;
+use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::named_choice::NamedChoice;
 use crate::schema::validation::{time_length, InvalidValue, TimeLength};
@@ -266,9 +266,9 @@ impl NamedChoice for AccompanimentMode {
 
     fn word(self) -> &'static str {
         match self {
-            AccompanimentMode::Guitar => generator_names::GUITAR,
-            AccompanimentMode::Strum => generator_names::STRUM,
-            AccompanimentMode::KeysBand => generator_names::KEYS_BAND,
+            AccompanimentMode::Guitar => generators::GUITAR,
+            AccompanimentMode::Strum => generators::STRUM,
+            AccompanimentMode::KeysBand => generators::KEYS_BAND,
         }
     }
 
@@ -544,8 +544,8 @@ impl AccompanimentSettings for GeneratorSettings {
 
     fn mode(&self) -> AccompanimentMode {
         match self.written_text(AccompanimentSetting::MODE).as_deref() {
-            Some(generator_names::KEYS_BAND) => AccompanimentMode::KeysBand,
-            Some(generator_names::STRUM) => AccompanimentMode::Strum,
+            Some(generators::KEYS_BAND) => AccompanimentMode::KeysBand,
+            Some(generators::STRUM) => AccompanimentMode::Strum,
             _ => AccompanimentMode::Guitar,
         }
     }

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The table of a drift's values, with a column for each of its two versions.
 
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::{Section, DRIFT_VERSIONS};
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{Section, DRIFT_VERSIONS};
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::generators::drift::{version_limits, DriftSettings};
 use llamatron_model::objects::named_choice::NamedChoice;

@@ -5,15 +5,15 @@
 //! format does not allow, and opening it fails with the message saying what.
 
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_model::file::constants::file_format;
 use llamatron_model::file::corrections::Correction;
-use llamatron_model::file::names::file_format;
 use llamatron_model::objects::clip::MIN_MORPH_REPEAT;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_tests::{set_text, test_names};
-use llamatron_tracker::names::spec;
+use llamatron_tracker::constants::spec;
 
 /// The step of tie_on_a_note.yml that both plays and ties, numbered from 1.
 const TIED_STEP: i64 = 2;

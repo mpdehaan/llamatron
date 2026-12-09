@@ -5,7 +5,7 @@
 
 use llamatron_strings::{labels, marks};
 
-use crate::file::names::file_format::ChordSymbol;
+use crate::file::constants::file_format::ChordSymbol;
 use crate::objects::named_choice::NamedChoice;
 
 /// A chord a step writes by its symbol in the Chord cell: a triad, a seventh, an interval or a chord of the scale.

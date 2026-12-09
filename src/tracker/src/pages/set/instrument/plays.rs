@@ -3,24 +3,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds an instrument's kind, its role and the engine that plays it.
 
-use llamatron_model::file::names::file_format::{
+use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentRole, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_parts::names::spec;
+use llamatron_parts::constants::spec;
 
 use super::InstrumentEditor;
-use crate::names::spec::PERCUSSION;
+use crate::constants::spec::PERCUSSION;
 use crate::prelude::*;
 
 /// The choices of the Engine field.
 pub(super) const ENGINES: &[&str] = &[
     spec::OFF,
     InstrumentKind::MIDI,
-    llamatron_model::objects::choices::names::page_names::FLUIDSYNTH,
-    llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH,
+    llamatron_model::objects::choices::constants::pages::FLUIDSYNTH,
+    llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH,
     InstrumentKind::OTHER_TRACK,
 ];
 
@@ -31,7 +31,7 @@ impl InstrumentEditor {
         if app.document.song().can_play_fluidsynth(self.label()) {
             return Vec::new();
         }
-        vec![llamatron_model::objects::choices::names::page_names::FLUIDSYNTH.to_string()]
+        vec![llamatron_model::objects::choices::constants::pages::FLUIDSYNTH.to_string()]
     }
 
     /// The other tracks of the song whose instruments this one could be used from.
@@ -90,10 +90,10 @@ impl InstrumentEditor {
             spec::OFF => spec::OFF,
             InstrumentKind::OTHER_TRACK => InstrumentKind::OTHER_TRACK,
             TrackSetting::BUILT_IN => {
-                llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH
+                llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
             }
             _ if device == Some(FLUIDSYNTH_DEVICE) => {
-                llamatron_model::objects::choices::names::page_names::FLUIDSYNTH
+                llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
             }
             _ => InstrumentKind::MIDI,
         }

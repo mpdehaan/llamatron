@@ -7,7 +7,7 @@
 //! and a hook written by hand is the chorus's hook; and a node's later nodes written by hand are the ones a change
 //! would leave standing.
 
-use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, ROCK};
+use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::{Chart, Choices};
 use llamatron_song_writing::chorus_methods::plans::LinePlan;

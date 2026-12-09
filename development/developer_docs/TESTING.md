@@ -19,7 +19,7 @@ build is as optimized as the release but quick to rebuild; `make build` always
 makes the full release, and `make -f Makefile.dev push` tests it. It prints each step's time,
 slowest first, and its exit code says whether everything passed. `make -f Makefile.dev push`
 runs every check, whatever changed, before any push, with the screens'
-comparison, the crash sweep, the screenshots and the architecture diagram.
+comparison, the screens' test, the screenshots and the architecture diagram.
 
 ## The Rust's Own Tests
 
@@ -84,7 +84,7 @@ differs, as the data both read back as, so that formatting alone fails
 nothing. A checksum says that an answer changed, and not where. The screen
 tour's agreed differences are kept in `development/comparisons/screens/`.
 
-## The Walk and the Crash Sweep
+## The Walk and the Screens' Test
 
 `llamatron-compare explore SET,SET` walks the program by itself. From the main
 screen, on every page and dialog it reaches, it presses every key the page
@@ -95,8 +95,9 @@ reach it, so no place sees what another did, and the places a step deeper are
 reached side by side. On four sets it reaches about 26,000 places on 43 pages
 in about 20 seconds.
 
-The push runs it as the crash sweep (`make -f Makefile.dev sweep`): a key that panics anywhere
-fails the push, with the keys that reach it. The same walk writes
+The push runs it as the screens' test (`make -f Makefile.dev test-screens`): a key that panics anywhere,
+a layout that breaks at 80x24 or 160x50, or a key the legend offers that does nothing fails the push, with the
+keys that reach it. The same walk writes
 `.claude/reference/KEYMAP.md` (`make -f Makefile.dev keymap`).
 
 ## Screenshots

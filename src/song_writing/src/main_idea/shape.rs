@@ -6,8 +6,8 @@
 //! settled on the nearest tone of the chord under them; and one weak note is moved a step aside, the one note a
 //! listener would not expect.
 
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
 

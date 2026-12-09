@@ -5,10 +5,10 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
-use llamatron_model::file::names::file_format::{Row, SectionKind};
+use llamatron_model::file::constants::file_format::{Row, SectionKind};
+use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::generators::names::generator_names::MUSICIAN;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
@@ -28,7 +28,7 @@ use crate::keybindings::{
     ArrangePage as ArrangeKeys, ChoiceDialog as ChoiceKeys, ConfirmDialog as ConfirmKeys,
     Page as PageKeys, PatternEditor as EditorKeys, WizardPage as Keys,
 };
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters as Boxes;

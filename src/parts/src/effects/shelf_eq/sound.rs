@@ -14,7 +14,7 @@ use rmpv::Value;
 
 use super::gentle::{End, GentleShelf, ShelfLevel};
 use super::{
-    names, FIRM_SLOPE, HIGH_STEPS, LOW_STEPS, MOST_DECIBELS, SLOPE_START, STEPS_A_DECIBEL,
+    constants, FIRM_SLOPE, HIGH_STEPS, LOW_STEPS, MOST_DECIBELS, SLOPE_START, STEPS_A_DECIBEL,
 };
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
@@ -48,9 +48,9 @@ const LOW: ShelfSettings = ShelfSettings {
     steps: LOW_STEPS,
     frequency: Knob::LowFreq,
     gain: Knob::LowGain,
-    frequency_key: names::LOW_FREQ,
-    gain_key: names::LOW_GAIN,
-    slope_key: names::LOW_SLOPE,
+    frequency_key: constants::LOW_FREQ,
+    gain_key: constants::LOW_GAIN,
+    slope_key: constants::LOW_SLOPE,
 };
 
 const HIGH: ShelfSettings = ShelfSettings {
@@ -58,9 +58,9 @@ const HIGH: ShelfSettings = ShelfSettings {
     steps: HIGH_STEPS,
     frequency: Knob::HighFreq,
     gain: Knob::HighGain,
-    frequency_key: names::HIGH_FREQ,
-    gain_key: names::HIGH_GAIN,
-    slope_key: names::HIGH_SLOPE,
+    frequency_key: constants::HIGH_FREQ,
+    gain_key: constants::HIGH_GAIN,
+    slope_key: constants::HIGH_SLOPE,
 };
 
 /// The decibels of a place across a gain's turn, from its most cut at 0 to its most lift at 1.

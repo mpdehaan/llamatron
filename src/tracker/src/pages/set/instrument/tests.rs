@@ -3,30 +3,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the instrument page.
 
-use llamatron_backend::names::spec::{FILTER, LFOS};
-use llamatron_model::file::data::Data;
-use llamatron_model::file::layout::as_file_layout;
-use llamatron_model::file::names::file_format::{
+use llamatron_backend::constants::spec::{FILTER, LFOS};
+use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, Section,
     SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
+use llamatron_model::file::data::Data;
+use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_model::schema::tables::limits::{MATRIX_SLOTS, MAX_VOICES};
-use llamatron_music_theory::names::scales::ScaleKind;
-use llamatron_parts::effects::multitap::names::{NAME, TAP2_ON};
-use llamatron_parts::effects::multitap::texts::{
+use llamatron_music_theory::constants::scales::ScaleKind;
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::{EFFECT, EFFECTS, GLIDES, OSCILLATORS};
+use llamatron_parts::effects::multitap::constants::{NAME, TAP2_ON};
+use llamatron_parts::effects::multitap::text::{
     MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
 };
 use llamatron_parts::effects::multitap::MULTITAP;
-use llamatron_parts::effects::texts::MSG_EFFECT_MIX_LABEL;
+use llamatron_parts::effects::text::MSG_EFFECT_MIX_LABEL;
 use llamatron_parts::effects::{self, tilt_eq, REGISTRY};
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::{EFFECT, EFFECTS, GLIDES, OSCILLATORS};
-use llamatron_parts::synth::filters::texts::MSG_CUTOFF;
-use llamatron_parts::synth::matrix::texts::{
+use llamatron_parts::synth::filters::text::MSG_CUTOFF;
+use llamatron_parts::synth::matrix::text::{
     MSG_DESTINATION, MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES, MSG_SOURCE,
 };
 use llamatron_parts::synth::{modulators, oscillators, speeds as lfo_speed};
@@ -38,6 +38,8 @@ use super::matrix::{MatrixChoices, SourceCell};
 use super::values::{glides_on, listed_types, part_label, sorted_by_name, text, NOT_A_NAME};
 use super::wiring::Write;
 use super::*;
+use crate::constants::pages;
+use crate::constants::spec::{ENGINE, SONG, SOURCE_CC};
 use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::fields::field::Edit;
@@ -46,8 +48,6 @@ use crate::fields::gauges::hertz_text;
 use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
-use crate::names::page_names;
-use crate::names::spec::{ENGINE, SONG, SOURCE_CC};
 use crate::playback::instrument_sound::PresetData;
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters;
@@ -139,7 +139,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     let first = format!("{CONTROL_PREFIX}{DEFAULT_CC}");
     let source_cell = source;
     let handled =
-        edit_field(&editor, &mut app, source_cell, Edit::Choice(page_names::MIDI_CC.to_string()));
+        edit_field(&editor, &mut app, source_cell, Edit::Choice(pages::MIDI_CC.to_string()));
     assert_eq!(source_read(&app), first);
     assert_eq!(handled, EditOutcome::Done, "nothing asked");
     assert_eq!(cell_shown(&app, number_cell), Some(InstrumentEditor::cc_text(DEFAULT_CC)));
@@ -454,23 +454,23 @@ fn choosing_an_engine_sets_kind_and_device() {
         &editor,
         &mut app,
         engine,
-        Edit::Choice(llamatron_model::objects::choices::names::page_names::FLUIDSYNTH.to_string()),
+        Edit::Choice(llamatron_model::objects::choices::constants::pages::FLUIDSYNTH.to_string()),
     );
     assert_eq!(
         InstrumentEditor::engine_of(&instrument_of(&app)),
-        llamatron_model::objects::choices::names::page_names::FLUIDSYNTH
+        llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
     );
     edit_field(
         &editor,
         &mut app,
         engine,
         Edit::Choice(
-            llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH.to_string(),
+            llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH.to_string(),
         ),
     );
     assert_eq!(
         InstrumentEditor::engine_of(&instrument_of(&app)),
-        llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH
+        llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
     );
     edit_field(&editor, &mut app, engine, Edit::Choice(spec::OFF.to_string()));
     assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), spec::OFF);
@@ -485,7 +485,7 @@ fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_no
     let gm_sound_of =
         |app: &App| app.document.setlist().instrument(&fish_key()).and_then(Instrument::gm_sound);
     let fluidsynth =
-        Edit::Choice(llamatron_model::objects::choices::names::page_names::FLUIDSYNTH.to_string());
+        Edit::Choice(llamatron_model::objects::choices::constants::pages::FLUIDSYNTH.to_string());
     let editor = InstrumentEditor { name: fish_key() };
     let mut melodic = engine_app(fish(&[]));
     edit_field(&editor, &mut melodic, Write::Engine, fluidsynth.clone());
@@ -508,7 +508,7 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
     let mut app = engine_app(fish(&[(InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE))]));
     let editor = InstrumentEditor { name: fish_key() };
     let first_block = Write::Item(EFFECTS, 1, EFFECT);
-    let tilt = tilt_eq::names::NAME;
+    let tilt = tilt_eq::constants::NAME;
     edit_field(&editor, &mut app, first_block, Edit::Choice(tilt.to_string()));
     let instrument = match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
@@ -596,7 +596,7 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
         (spec::SPEED, Data::text(spec::MEDIUM)),
         (spec::RATE_PERCENT, Data::Whole(percent.into())),
     ]);
-    let rate = labeled(&medium, modulators::texts::MSG_RATE).expect("a Rate");
+    let rate = labeled(&medium, modulators::text::MSG_RATE).expect("a Rate");
     let shown = named(
         synths::MSG_LFO_RATE_SHOWN,
         &[
@@ -608,7 +608,7 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
         ],
     );
     assert!(rate.value().ends_with(&shown), "{}", rate.value());
-    assert!(labeled(&medium, modulators::texts::MSG_KEY).is_none(), "no Key below Very High");
+    assert!(labeled(&medium, modulators::text::MSG_KEY).is_none(), "no Key below Very High");
     let twice = "2:1";
     let keyed = fields_of(&[
         (spec::ON, Data::Bool(true)),
@@ -616,8 +616,8 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
         (spec::KEY, Data::Bool(true)),
         (spec::RATIO, Data::text(twice)),
     ]);
-    assert!(labeled(&keyed, modulators::texts::MSG_KEY).is_some());
-    let ratio = labeled(&keyed, modulators::texts::MSG_RATIO).expect("a ratio in the Rate's place");
+    assert!(labeled(&keyed, modulators::text::MSG_KEY).is_some());
+    let ratio = labeled(&keyed, modulators::text::MSG_RATIO).expect("a ratio in the Rate's place");
     assert_eq!(ratio.value(), twice);
 }
 
@@ -693,7 +693,7 @@ fn basics_tab_shows_its_one_oscillator_alone() {
         .expect("the Oscillators tab");
     let headings: Vec<Option<String>> =
         oscillators.columns.iter().map(|column| column.heading.clone()).collect();
-    let first = named(oscillators::texts::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, 1.into())]);
+    let first = named(oscillators::text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, 1.into())]);
     assert_eq!(headings, [Some(first)]);
 }
 
@@ -804,7 +804,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
 
 #[test]
 fn the_mod_matrix_draws_its_lanes_as_a_table() {
-    use llamatron_parts::synth::matrix::{slot, texts};
+    use llamatron_parts::synth::matrix::{slot, text};
     let amount = 30;
     let lane = map(&[
         (spec::SOURCE, Data::text(spec::LFO1)),
@@ -825,7 +825,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     let source = named_in(MSG_MATRIX_SOURCE_NAMES, spec::LFO1);
     let destination = named_in(MSG_MATRIX_DESTINATION_NAMES, spec::CUTOFF);
     let routed_lane = 2;
-    let lane_two = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, routed_lane.into())]);
+    let lane_two = named(text::MSG_LANE_LABEL, &[(fill::NUMBER, routed_lane.into())]);
     go_to(&mut tracker, &[&source, &destination]);
     let screen = Screen::of(&tracker);
     let shown = screen.lines();
@@ -833,7 +833,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         slot::SOURCE.shown.unwrap_or(slot::SOURCE.label),
         slot::VIA.shown.unwrap_or(slot::VIA.label),
         slot::DESTINATION.shown.unwrap_or(slot::DESTINATION.label),
-        texts::MSG_POLARITY_HEADING,
+        text::MSG_POLARITY_HEADING,
         slot::AMOUNT.shown.unwrap_or(slot::AMOUNT.label),
     ];
     assert!(
@@ -845,7 +845,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     let signed = named(synths::MSG_SIGNED_PERCENT_SHOWN, &[(fill::NUMBER, amount.into())]);
     assert!(row.contains(&signed), "{row}");
     for number in 1..=MATRIX_SLOTS as usize {
-        let label = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
+        let label = named(text::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
         let none_label = named_in(MSG_MATRIX_SOURCE_NAMES, spec::NONE);
         assert!(
             shown.iter().any(|line| line.contains(&format!("{label} "))
@@ -855,7 +855,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     }
     let range = InstrumentEditor::amount_range(amount, spec::LFO1, spec::BIPOLAR);
     let said = named(
-        texts::MSG_ROUTE_REMARK,
+        text::MSG_ROUTE_REMARK,
         &[
             (fill::SOURCE, source.as_str().into()),
             (fill::DESTINATION, destination.as_str().into()),

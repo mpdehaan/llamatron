@@ -4,7 +4,7 @@
 //! llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and
 //! a General MIDI file, and as an Ableton Live set.
 
+pub mod constants;
 pub mod live;
 pub mod midi;
-pub mod names;
 pub mod xml;

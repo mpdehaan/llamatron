@@ -75,7 +75,7 @@ fn the_gentle_shelves_follow_the_circuits_level_to_the_top_of_the_band() {
     for decibels in SHELF_DECIBELS {
         for hertz in HIGH_HEARD_HERTZ {
             let circuit = circuit_level(decibels, hertz, HIGH_TURNOVER_HERTZ, End::Over);
-            let heard = level_through(&[(names::HIGH_GAIN, steps_of(decibels))], hertz);
+            let heard = level_through(&[(constants::HIGH_GAIN, steps_of(decibels))], hertz);
             assert!(
                 (heard - circuit).abs() < near,
                 "high {decibels} at {hertz}: {heard} against {circuit}"
@@ -83,7 +83,7 @@ fn the_gentle_shelves_follow_the_circuits_level_to_the_top_of_the_band() {
         }
         for hertz in LOW_HEARD_HERTZ {
             let circuit = circuit_level(decibels, hertz, LOW_TURNOVER_HERTZ, End::Under);
-            let heard = level_through(&[(names::LOW_GAIN, steps_of(decibels))], hertz);
+            let heard = level_through(&[(constants::LOW_GAIN, steps_of(decibels))], hertz);
             assert!(
                 (heard - circuit).abs() < near,
                 "low {decibels} at {hertz}: {heard} against {circuit}"
@@ -98,9 +98,10 @@ fn the_gentle_shelves_follow_the_circuits_level_to_the_top_of_the_band() {
 fn the_firm_slope_is_steeper_than_the_gentle() {
     let lift = 12.0;
     let (octave_under, far_under) = (50.0, 20.0);
-    let gentle = [(names::LOW_GAIN, steps_of(lift))];
+    let gentle = [(constants::LOW_GAIN, steps_of(lift))];
     let firm_slope = 12;
-    let firm = [(names::LOW_GAIN, steps_of(lift)), (names::LOW_SLOPE, Value::from(firm_slope))];
+    let firm =
+        [(constants::LOW_GAIN, steps_of(lift)), (constants::LOW_SLOPE, Value::from(firm_slope))];
     assert!(level_through(&firm, octave_under) > level_through(&gentle, octave_under));
     let nearly = 1.5;
     assert!((level_through(&firm, far_under) - lift).abs() < nearly);
@@ -113,8 +114,9 @@ fn the_shelf_frequency_steps_and_sweeps() {
     let lift = 12.0;
     let heard = 200.0;
     let (from, to) = (100.0, 300.0);
-    let at_100 = [(names::LOW_GAIN, steps_of(lift))];
-    let at_300 = [(names::LOW_GAIN, steps_of(lift)), (names::LOW_FREQ, Value::from(to as i64))];
+    let at_100 = [(constants::LOW_GAIN, steps_of(lift))];
+    let at_300 =
+        [(constants::LOW_GAIN, steps_of(lift)), (constants::LOW_FREQ, Value::from(to as i64))];
     let stepped = level_through(&at_300, heard);
     assert!(stepped > level_through(&at_100, heard));
     let mut moved = [0.0; KNOB_COUNT];
@@ -129,9 +131,10 @@ fn the_shelf_frequency_steps_and_sweeps() {
 #[test]
 fn a_changed_slope_glides() {
     let (hertz, level, lift) = (40.0, 0.25, 12.0);
-    let gentle = [(names::LOW_GAIN, steps_of(lift))];
+    let gentle = [(constants::LOW_GAIN, steps_of(lift))];
     let firm_slope = 12;
-    let firm = [(names::LOW_GAIN, steps_of(lift)), (names::LOW_SLOPE, Value::from(firm_slope))];
+    let firm =
+        [(constants::LOW_GAIN, steps_of(lift)), (constants::LOW_SLOPE, Value::from(firm_slope))];
     let mut old = shelf_eq(&gentle);
     let mut last = 0.0;
     for place in 0..HALF_SECOND {

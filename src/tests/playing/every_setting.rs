@@ -6,10 +6,10 @@
 //! cannot hold, a name of something or a list of cells, is checked where its own feature is tested.
 
 use llamatron_engine::realizer::SongRealizer;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{AccompanimentSetting, AccompanimentStyle};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::{AccompanimentSetting, AccompanimentStyle};
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{
@@ -17,7 +17,7 @@ use llamatron_model::schema::tables::settings::{
 };
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_tests::test_names;
-use llamatron_tracker::names::spec;
+use llamatron_tracker::constants::spec;
 
 /// What the small set names its things, and the seed it renders with.
 const SCALE: &str = "C Major";
@@ -243,11 +243,11 @@ fn every_setting_plays() {
 /// Each Style an Accompaniment offers plays, written with the Mode that shows it: the set reads and its song renders.
 #[test]
 fn every_accompaniment_style_plays_in_keys_band_mode() {
-    let place = Place::Generator(generator_names::ACCOMPANIMENT);
+    let place = Place::Generator(generators::ACCOMPANIMENT);
     let mut refused = Vec::new();
     for style in AccompanimentStyle::ALL {
         let settings = [
-            (AccompanimentSetting::MODE, Data::text(generator_names::KEYS_BAND)),
+            (AccompanimentSetting::MODE, Data::text(generators::KEYS_BAND)),
             (AccompanimentSetting::STYLE, Data::text(style.word())),
         ];
         let setlist = match Setlist::read_data(set_with_all(place, &settings)) {

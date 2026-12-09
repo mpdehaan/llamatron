@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that lists the generators of a track, a scene or a clip, except its built-in ones.
 
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_kind::TrackKind;

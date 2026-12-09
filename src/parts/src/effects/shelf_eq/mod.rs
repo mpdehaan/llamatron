@@ -5,16 +5,16 @@
 //! 6 dB an octave as the classic hi-fi tone control does, or firmly at 12 dB. At its defaults it is that tone control,
 //! at 100 Hz and 10 kHz.
 
+pub mod constants;
 mod gentle;
-pub mod names;
 mod sound;
 #[cfg(test)]
 mod tests;
-pub mod texts;
+pub mod text;
 
 pub use self::sound::*;
+use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::names::spec;
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, StepFormat};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.
@@ -38,57 +38,57 @@ const FIRM_SLOPE: i64 = 12;
 const GAIN: Control = Control::Shelf { most: MOST_DECIBELS, steps_a_decibel: STEPS_A_DECIBEL };
 
 pub static LOW_FREQ: Setting = Setting {
-    shown: Some(texts::MSG_FREQ_SHOWN),
+    shown: Some(text::MSG_FREQ_SHOWN),
     ..Setting::new(
-        names::LOW_FREQ,
-        texts::MSG_LOW_FREQ_LABEL,
+        constants::LOW_FREQ,
+        text::MSG_LOW_FREQ_LABEL,
         LOW_STEPS.control(),
         Preset::Whole(LOW_STEPS.start),
     )
 };
 pub static LOW_GAIN: Setting = Setting {
-    shown: Some(texts::MSG_GAIN_SHOWN),
-    ..Setting::new(names::LOW_GAIN, texts::MSG_LOW_GAIN_LABEL, GAIN, Preset::Whole(0))
+    shown: Some(text::MSG_GAIN_SHOWN),
+    ..Setting::new(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL, GAIN, Preset::Whole(0))
 };
 pub static LOW_SLOPE: Setting = Setting {
-    shown: Some(texts::MSG_SLOPE_SHOWN),
+    shown: Some(text::MSG_SLOPE_SHOWN),
     ..Setting::new(
-        names::LOW_SLOPE,
-        texts::MSG_LOW_SLOPE_LABEL,
+        constants::LOW_SLOPE,
+        text::MSG_LOW_SLOPE_LABEL,
         Control::Steps { values: &SLOPES, format: StepFormat::Slope },
         Preset::Whole(SLOPE_START),
     )
 };
 pub static HIGH_FREQ: Setting = Setting {
-    shown: Some(texts::MSG_FREQ_SHOWN),
+    shown: Some(text::MSG_FREQ_SHOWN),
     ..Setting::new(
-        names::HIGH_FREQ,
-        texts::MSG_HIGH_FREQ_LABEL,
+        constants::HIGH_FREQ,
+        text::MSG_HIGH_FREQ_LABEL,
         HIGH_STEPS.control(),
         Preset::Whole(HIGH_STEPS.start),
     )
 };
 pub static HIGH_GAIN: Setting = Setting {
-    shown: Some(texts::MSG_GAIN_SHOWN),
-    ..Setting::new(names::HIGH_GAIN, texts::MSG_HIGH_GAIN_LABEL, GAIN, Preset::Whole(0))
+    shown: Some(text::MSG_GAIN_SHOWN),
+    ..Setting::new(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL, GAIN, Preset::Whole(0))
 };
 pub static HIGH_SLOPE: Setting = Setting {
-    shown: Some(texts::MSG_SLOPE_SHOWN),
+    shown: Some(text::MSG_SLOPE_SHOWN),
     ..Setting::new(
-        names::HIGH_SLOPE,
-        texts::MSG_HIGH_SLOPE_LABEL,
+        constants::HIGH_SLOPE,
+        text::MSG_HIGH_SLOPE_LABEL,
         Control::Steps { values: &SLOPES, format: StepFormat::Slope },
         Preset::Whole(SLOPE_START),
     )
 };
 
 pub static SHELF_EQ: Part = Part {
-    name: names::NAME,
-    shown_name: texts::MSG_NAME_SHOWN,
+    name: constants::NAME,
+    shown_name: text::MSG_NAME_SHOWN,
     settings: &[&LOW_FREQ, &LOW_GAIN, &LOW_SLOPE, &HIGH_FREQ, &HIGH_GAIN, &HIGH_SLOPE],
     layout: Layout::Columns(&[
         Column {
-            heading: Some(texts::MSG_LOW_HEADING),
+            heading: Some(text::MSG_LOW_HEADING),
             items: &[
                 LayoutItem::Setting(&LOW_FREQ),
                 LayoutItem::Setting(&LOW_GAIN),
@@ -96,7 +96,7 @@ pub static SHELF_EQ: Part = Part {
             ],
         },
         Column {
-            heading: Some(texts::MSG_HIGH_HEADING),
+            heading: Some(text::MSG_HIGH_HEADING),
             items: &[
                 LayoutItem::Setting(&HIGH_FREQ),
                 LayoutItem::Setting(&HIGH_GAIN),

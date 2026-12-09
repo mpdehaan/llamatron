@@ -3,18 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests putting the part of a sound under the cursor back as it starts.
 
-use llamatron_backend::names::spec::{FILTER, VOLUME};
+use llamatron_backend::constants::spec::{FILTER, VOLUME};
 use llamatron_model::file::data::Data;
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::effects::{self, EFFECT_BLOCKS};
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::{EFFECT, EFFECTS, OSCILLATORS};
-use llamatron_parts::synth::texts::MSG_PART_HEADINGS;
+use llamatron_parts::synth::text::MSG_PART_HEADINGS;
 use llamatron_strings::synths;
 
 use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::keybindings::{ConfirmDialog, FieldPage, InstrumentEditor as Keys, Page};
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};

@@ -6,10 +6,10 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use llamatron_exporters::names::export_kinds;
+use llamatron_exporters::constants::export_kinds;
 use llamatron_midi::midi_file;
-use llamatron_model::file::names::file_format;
-use llamatron_model::objects::choices::names::visualizer_names;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::choices::constants::visualizers;
 use llamatron_tests::{from_top, set_path, test_names};
 
 /// The brace that opens a template's first field.
@@ -64,7 +64,7 @@ fn launch_options_are_checked_before_anything_opens() {
     let set = scale_set();
     let set = set.to_str().expect("a path of text");
     let (worked, said) = ran(&[set, "--visualizer", test_names::NO_SUCH_MODE]);
-    assert!(!worked && said.contains(visualizer_names::LAVA_LAMP), "{said}");
+    assert!(!worked && said.contains(visualizers::LAVA_LAMP), "{said}");
     let (worked, said) = ran(&[set, "--to", file_format::InstrumentKind::MIDI, "--autoplay"]);
     assert!(!worked && said.contains("--autoplay"), "{said}");
 }

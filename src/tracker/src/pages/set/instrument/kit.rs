@@ -5,7 +5,7 @@
 
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::data::Data;
-use llamatron_parts::names::spec;
+use llamatron_parts::constants::spec;
 use llamatron_parts::{Column, Condition, Control, Layout, LayoutItem, OneOfList, Setting};
 use llamatron_strings::{messages, shown};
 

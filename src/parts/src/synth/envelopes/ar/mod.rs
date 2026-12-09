@@ -3,16 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The AR: an attack and a release alone, the note falling at once, played by the ADSR's sound.
 
-use super::{texts, ATTACK_CURVE};
-use crate::names::spec;
+use super::{text, ATTACK_CURVE};
+use crate::constants::spec;
 use crate::{Layout, Offers, Part, Setting};
 
-pub static ATTACK: Setting = Setting::time(spec::ATTACK, texts::MSG_ATTACK, 5);
-pub static RELEASE: Setting = Setting::time(spec::RELEASE, texts::MSG_RELEASE, 200);
+pub static ATTACK: Setting = Setting::time(spec::ATTACK, text::MSG_ATTACK, 5);
+pub static RELEASE: Setting = Setting::time(spec::RELEASE, text::MSG_RELEASE, 200);
 
 pub static AR: Part = Part {
     name: spec::AR,
-    shown_name: texts::MSG_AR_NAME,
+    shown_name: text::MSG_AR_NAME,
     settings: &[&ATTACK, &ATTACK_CURVE, &RELEASE],
     layout: Layout::InOrder,
     starts_on: &[],

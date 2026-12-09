@@ -6,7 +6,7 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_tests::{read_set, test_names};
-use llamatron_tracker::names::spec;
+use llamatron_tracker::constants::spec;
 
 /// The scenario: a song whose one track plays the same eight-step pattern in its first scene and in its second.
 const SCENARIO: &str = "playing/a_pattern_in_two_scenes.yml";

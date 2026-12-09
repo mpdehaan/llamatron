@@ -219,7 +219,7 @@ fn filled_field(
         return format!("{{{field}}}");
     };
     let spec = fill(spec, named, positional);
-    if conversion == crate::texts::label_keys::R {
+    if conversion == crate::text::label_keys::R {
         return formatted(&Value::Text(value.repr()), &spec);
     }
     formatted(&value, &spec)

@@ -6,10 +6,10 @@
 //! The band as played is the subgenre's players with these choices laid over them.
 
 use llamatron_description::plain::Plain;
-use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::names::generator_names::{
+use llamatron_model::objects::generators::constants::generators::{
     AS_WRITTEN, BUSY, DOWNBEAT, HIGH, LIGHT, OFFBEATS, OFTEN, VERY_BUSY,
 };
+use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::band::{PlayerStyle, PlayerType};
 use crate::last_chorus::LeadDouble;

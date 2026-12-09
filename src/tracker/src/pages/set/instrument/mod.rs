@@ -33,7 +33,7 @@ pub(in crate::pages::set) mod values;
 pub(in crate::pages::set) mod wiring;
 mod writing;
 
-use llamatron_model::file::names::file_format::Section;
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_strings::{messages, synths};
@@ -41,6 +41,7 @@ use llamatron_strings::{messages, synths};
 use self::kit::is_kit;
 use self::settings_tab::EngineSettings;
 use self::wiring::Wiring;
+use crate::constants::spec;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
@@ -48,7 +49,6 @@ use crate::fields::field_page::{Form, FormKeyEntry, Node, Sides};
 use crate::fields::settings_target::InstrumentRef;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
-use crate::names::spec;
 use crate::page_core::app::TrackSide;
 use crate::page_core::page::{follow_name, Identity, Named};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
@@ -88,7 +88,7 @@ impl InstrumentEditor {
         };
         let mut tabs = vec![Self::settings_tab(instrument, engine, &mut wiring)];
         if Self::engine_of(instrument)
-            == llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH
+            == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
         {
             // The voice's parts after a gap from the instrument's settings, and its modulation after a gap from them.
             tabs.push(Self::oscillators_tab(app, &sound, &mut wiring).after_gap());
@@ -107,7 +107,7 @@ impl InstrumentEditor {
         // FluidSynth plays its sounds itself, so its instrument has only the sound it plays and its effects beside its
         // settings.
         if Self::engine_of(instrument)
-            == llamatron_model::objects::choices::names::page_names::FLUIDSYNTH
+            == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
         {
             tabs.push(self.voice_tab(app, instrument, &mut wiring));
             tabs.push(Self::effects_tab(&sound, &mut wiring));

@@ -5,22 +5,22 @@
 
 use std::process::ExitCode;
 
-use llamatron_exporters::names::export_kinds;
-use llamatron_model::file::names::file_format;
-use llamatron_model::names::problem_keys;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_exporters::constants::export_kinds;
+use llamatron_model::constants::problem_keys;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_parts::names::file_format::SoundEngine;
-use llamatron_parts::names::spec;
+use llamatron_parts::constants::file_format::SoundEngine;
+use llamatron_parts::constants::spec;
 use llamatron_strings::named;
-use llamatron_strings::texts::fill;
-use llamatron_tracker::keys::names::keys;
-use llamatron_tracker::names::spec::SONG;
-use llamatron_tracker::names::svg::SCREENSHOT_TITLE;
+use llamatron_strings::text::fill;
+use llamatron_tracker::constants::spec::SONG;
+use llamatron_tracker::constants::svg::SCREENSHOT_TITLE;
+use llamatron_tracker::keys::constants::keys;
 
 use super::edits::{HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS, VERSION_PLACEHOLDER};
 use super::{screen_names, FIVE_TIMES, FOUR_TIMES, MISUSED, NO_BREAK_SPACE, SIX_TIMES};
-use crate::names::command_names;
+use crate::constants::commands;
 
 /// The most rows a screenshot is taken at.
 const MOST_SHOT_ROWS: usize = 50;
@@ -156,7 +156,7 @@ pub(super) fn turn_to_tab(
 /// its tab, since two tabs may hold fields of one name.
 fn is_tabs_field(place: &str, field: &str) -> bool {
     let after_any_tab = named(
-        llamatron_tracker::names::name_templates::PLACE_IN_TAB,
+        llamatron_tracker::constants::name_templates::PLACE_IN_TAB,
         &[
             (fill::KIND, "".into()),
             (fill::TAB, "".into()),
@@ -377,7 +377,7 @@ const SHOTS: &[ShotEntry] = &[
         ])],
     ),
     shot(
-        command_names::SCENE_VIEW,
+        commands::SCENE_VIEW,
         DENSITY_SET,
         &[Leg::Keys(&[keys::A, keys::W])],
     ),
@@ -525,7 +525,7 @@ const SHOTS: &[ShotEntry] = &[
     shot(
         screen_names::SHAPES_EDITOR,
         SWELL_SET,
-        &[Leg::Generator(generator_names::HITS, 1)],
+        &[Leg::Generator(generators::HITS, 1)],
     ),
     // A clip's Timing tab: the second scene's acid track's clip, the row of tabs, and Right to Timing.
     shot(

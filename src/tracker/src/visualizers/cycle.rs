@@ -10,7 +10,7 @@
 use std::sync::OnceLock;
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_model::objects::choices::names::visualizer_names;
+use llamatron_model::objects::choices::constants::visualizers;
 
 use super::{made, FrameInput, Mode};
 use crate::document::settings::mode_name;
@@ -18,7 +18,7 @@ use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizer_names::CYCLE;
+pub const OPTION: &str = visualizers::CYCLE;
 
 /// How long each mode shows before the next.
 const CYCLE_SECONDS: f64 = 15.0;
