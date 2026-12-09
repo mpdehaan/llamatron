@@ -22,7 +22,7 @@ then on a file. A demo can also be opened from the command line:
 Press `A` for Arrange, move to the top left corner and press `Space` to play.
 
 The synth demos need nothing installed. The others use FluidSynth, which is
-installed with `sh user_scripts/install_fluidsynth.sh`. FluidSynth's sounds are
+installed with `make install-fluidsynth`. FluidSynth's sounds are
 basic, so try the built-in synths or other instruments on the tracks.
 
 Each demo has notes that explain it. Press `F` for File/Global and open Notes.
@@ -46,8 +46,8 @@ Turn it on to hear it.
 
 ## Exporting Every Demo
 
-Export every demo as General MIDI with `sh user_scripts/demos_to_midi.sh`, or
-as WAV files with `sh user_scripts/demos_to_wavs.sh`. See [User
+Export every demo as General MIDI with `make demos-midi`, or
+as WAV files with `make demos-wav`. See [User
 Scripts](USER_SCRIPTS.md#listening-to-the-demos).
 
 ## MIDI Files for Import

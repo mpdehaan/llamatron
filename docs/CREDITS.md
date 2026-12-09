@@ -78,8 +78,8 @@ Download the collections for study into `output/corpus/`. From the project
 folder:
 
 ```
-sh user_scripts/fetch_corpus.sh                 # asks collection by collection, with each one's size and terms
-sh user_scripts/fetch_corpus.sh joplin thesession   # only the named collections
+make fetch-corpus                # asks collection by collection, with each one's size and terms
+make fetch-corpus OPTIONS="joplin thesession"   # only the named collections
 ```
 
 Use the folder names in the table above. See [User Scripts](USER_SCRIPTS.md).

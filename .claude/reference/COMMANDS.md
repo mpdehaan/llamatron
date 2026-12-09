@@ -43,6 +43,10 @@ holds their words.
 
 ## User Scripts
 
+Each runs from `Makefile`, as the documents show it, its arguments in `OPTIONS=` and a set in `SET=`: `make
+demos-midi`, `make demos-wav`, `make demos-live`, `make fetch-corpus`, `make install-fluidsynth`, `make
+install-blackhole`, `make serve-docs` and `make record`.
+
 ```
 sh user_scripts/demos_to_midi.sh [SET ...]       # every example, or the sets named, as one General MIDI file each in output/previews/ (--to gm)
 sh user_scripts/demos_to_wavs.sh [MIDI ...]      # those previews played through FluidSynth into WAV files beside them, made first where missing

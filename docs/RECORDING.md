@@ -19,7 +19,7 @@ Make the terminal window the shape the video should be, which is 16 by 9 for
 video sites. From the project folder:
 
 ```
-sh user_scripts/record.sh examples/learning/01_hello_world.yml
+make record SET=examples/learning/01_hello_world.yml
 ```
 
 Choose the clips or a visualizer when asked. `01_hello_world.yml` lasts three
@@ -47,14 +47,14 @@ To record the set's own instruments, the built-in synths and FluidSynth, with
 no DAW:
 
 ```
-sh user_scripts/record.sh --sound own examples/learning/01_hello_world.yml
+make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own"
 ```
 
 The sound goes to BlackHole and is not heard. To hear it as it records, name
 the Multi-Output Device:
 
 ```
-sh user_scripts/record.sh --sound own examples/learning/01_hello_world.yml --sound-output "Multi-Output Device"
+make record SET=examples/learning/01_hello_world.yml OPTIONS='--sound own --sound-output "Multi-Output Device"'
 ```
 
 ### Performed Takes
@@ -62,8 +62,8 @@ sh user_scripts/record.sh --sound own examples/learning/01_hello_world.yml --sou
 To launch scenes and edit during the video, add `--interactive`:
 
 ```
-sh user_scripts/record.sh --interactive examples/learning/01_hello_world.yml
-sh user_scripts/record.sh --sound own --interactive examples/learning/01_hello_world.yml
+make record SET=examples/learning/01_hello_world.yml OPTIONS=--interactive
+make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own --interactive"
 ```
 
 Press `Space` on `▶ song` to begin. Press `Space` on the corner again, or

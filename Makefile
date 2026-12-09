@@ -9,7 +9,8 @@
 CARGO := PATH="$(HOME)/.cargo/bin:$$PATH" cargo
 MANIFEST := --manifest-path src/Cargo.toml
 
-.PHONY: help setup build clean run record site docs serve-docs
+.PHONY: help setup build clean run record site docs serve-docs install-fluidsynth install-blackhole demos-midi \
+	demos-wav demos-live fetch-corpus
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -26,6 +27,24 @@ clean:  ## remove what the builds and the tools make and can make again, leaving
 run: build  ## open the tracker, on SET= where given
 	./llamatron.sh $(SET)
 
+install-fluidsynth:  ## install FluidSynth and a General MIDI SoundFont, each on a yes
+	sh user_scripts/install_fluidsynth.sh
+
+install-blackhole:  ## install BlackHole, the audio device the recorder takes the sound from, on a yes
+	sh user_scripts/install_blackhole.sh
+
+demos-midi:  ## export every demo, or the sets in OPTIONS=, as General MIDI into output/previews/
+	sh user_scripts/demos_to_midi.sh $(OPTIONS)
+
+demos-wav:  ## export every demo, or the files in OPTIONS=, as WAV through FluidSynth
+	sh user_scripts/demos_to_wavs.sh $(OPTIONS)
+
+demos-live:  ## export every demo as a Live set beside it
+	sh user_scripts/demos_to_live_sets.sh
+
+fetch-corpus:  ## download the public domain tune collections, asking for each, or those in OPTIONS=
+	sh user_scripts/fetch_corpus.sh $(OPTIONS)
+
 record:  ## record a video of a set playing, SET= such as examples/learning/08_tie.yml, OPTIONS= as docs/RECORDING.md says
 	sh user_scripts/record.sh $(SET) $(OPTIONS)
 
@@ -36,5 +55,5 @@ docs:  ## the screenshots, then the website
 	$(MAKE) -f Makefile.dev shots
 	$(MAKE) site
 
-serve-docs:  ## open the built website in the browser
-	user_scripts/launch_docs.sh
+serve-docs:  ## open the built website in the browser, with the options in OPTIONS=
+	user_scripts/launch_docs.sh $(OPTIONS)

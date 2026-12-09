@@ -75,11 +75,17 @@ grep '^|' docs/GUIDE.md > "$problems.rows"
 done >> "$problems"
 rm -f "$problems.rows"
 
-# Every user script says what it does and has its section in docs/USER_SCRIPTS.md.
+# Every user script says what it does, runs from a target of the Makefile, and has that target's section in
+# docs/USER_SCRIPTS.md, since the documents show the make command.
 for script in user_scripts/*.sh; do
     name=$(basename "$script")
     grep -qF '# What it does:' "$script" || echo "$script: must say what it does (# What it does:)" >> "$problems"
-    grep -qF "### \`$name\`" docs/USER_SCRIPTS.md || echo "docs/USER_SCRIPTS.md: no section for $name" >> "$problems"
+    target=$(awk -v script="user_scripts/$name" '/^[a-z-]+:/ { sub(/:.*/, ""); current = $0 } index($0, script) { print current; exit }' Makefile)
+    if [ -z "$target" ]; then
+        echo "Makefile: no target runs $script" >> "$problems"
+    else
+        grep -qF "### \`make $target\`" docs/USER_SCRIPTS.md || echo "docs/USER_SCRIPTS.md: no section for make $target" >> "$problems"
+    fi
 done
 
 if [ -s "$problems" ]; then

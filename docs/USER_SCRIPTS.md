@@ -1,6 +1,7 @@
 # User Scripts
 
-Run these from the project folder. Options can be in any order.
+Run these from the project folder. `make` alone lists them. A command's
+options go in `OPTIONS=`, in any order, and a set in `SET=`.
 
 ## Installing
 
@@ -13,7 +14,7 @@ once after cloning ([Installing](INSTALLING.md)).
 sh setup.sh
 ```
 
-### `build.sh`
+### `make build`
 
 Builds llamatron. Run it after cloning or updating ([Building
 llamatron](BUILDING_THE_BACKEND.md)).
@@ -33,37 +34,37 @@ starts from nothing and takes a few minutes longer.
 make clean
 ```
 
-### `install_fluidsynth.sh`
+### `make install-fluidsynth`
 
 Installs FluidSynth and its sounds, asking first. See
 [FluidSynth](FLUIDSYNTH.md).
 
 ```
-sh user_scripts/install_fluidsynth.sh
+make install-fluidsynth
 ```
 
 Set `SOUNDFONT_DIR` to download the sounds to another folder. llamatron looks
 for them in `~/soundfonts`.
 
-### `install_blackhole.sh`
+### `make install-blackhole`
 
 Installs BlackHole 2ch for recording videos, asking first. See
 [Recording](INSTALLING_RECORDING.md).
 
 ```
-sh user_scripts/install_blackhole.sh
+make install-blackhole
 ```
 
 ## Documentation
 
-### `launch_docs.sh`
+### `make serve-docs`
 
 Opens this guide in the browser from this computer, building it if needed.
 `Ctrl+C` stops it.
 
 ```
-sh user_scripts/launch_docs.sh
-sh user_scripts/launch_docs.sh --port 8080 --no-browser
+make serve-docs
+make serve-docs OPTIONS="--port 8080 --no-browser"
 ```
 
 | Option | What it does |
@@ -73,48 +74,48 @@ sh user_scripts/launch_docs.sh --port 8080 --no-browser
 
 ## Listening to the Demos
 
-### `demos_to_midi.sh`
+### `make demos-midi`
 
 Exports demos as General MIDI files in `output/previews/`. With no set named,
 it exports every demo.
 
 ```
-sh user_scripts/demos_to_midi.sh
-sh user_scripts/demos_to_midi.sh examples/learning/02_pachelbel.yml
+make demos-midi
+make demos-midi OPTIONS=examples/learning/02_pachelbel.yml
 ```
 
-### `demos_to_wavs.sh`
+### `make demos-wav`
 
 Turns demos into WAV files in `output/previews/`, through FluidSynth. With no
 preview named, it makes every demo. The synth demos also use FluidSynth's
 sounds here. To hear them on the built-in synths, export them with `--to wav`.
 
 ```
-sh user_scripts/demos_to_wavs.sh
-sh user_scripts/demos_to_wavs.sh output/previews/pachelbel.mid
+make demos-wav
+make demos-wav OPTIONS=output/previews/pachelbel.mid
 ```
 
-### `demos_to_live_sets.sh`
+### `make demos-live`
 
 Exports every demo as an Ableton Live set beside it, replacing earlier
 exports.
 
 ```
-sh user_scripts/demos_to_live_sets.sh
+make demos-live
 ```
 
 ## The Corpus
 
-### `fetch_corpus.sh`
+### `make fetch-corpus`
 
 Downloads public domain scores and tunes into `output/corpus/`, asking before
 each category of collections. It needs `jq`, which `sh setup.sh` offers to
 install. [Credits](CREDITS.md) lists the collections.
 
 ```
-sh user_scripts/fetch_corpus.sh
-sh user_scripts/fetch_corpus.sh joplin thesession
-sh user_scripts/fetch_corpus.sh --all
+make fetch-corpus
+make fetch-corpus OPTIONS="joplin thesession"
+make fetch-corpus OPTIONS=--all
 ```
 
 | Option | What it does |
@@ -127,15 +128,15 @@ sh user_scripts/fetch_corpus.sh --all
 Set up recording first ([Recording](INSTALLING_RECORDING.md), under
 Installing). [Recording](RECORDING.md) describes making videos.
 
-### `record.sh`
+### `make record`
 
 Records a video of a set playing.
 
 ```
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound own
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound own --visualizer plasma --go
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound own --interactive
-sh user_scripts/record.sh my_set.yml --use-driver "My Synth" --track-assign 1,1,2 --max-seconds 60
+make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own"
+make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own --visualizer plasma --go"
+make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own --interactive"
+make record SET=my_set.yml OPTIONS='--use-driver "My Synth" --track-assign 1,1,2 --max-seconds 60'
 ```
 
 | Option | What it does |
@@ -153,7 +154,3 @@ sh user_scripts/record.sh my_set.yml --use-driver "My Synth" --track-assign 1,1,
 | `--track-assign-auto` | With `daw`, the first track on channel 1, the second on 2 and so on. This is the default. |
 | `--track-assign CHANNELS` | With `daw`, a channel for each track, such as `1,1,2` |
 | `--sound-output DEVICE` | With `own`, the audio output to play to |
-
-### `record_all.sh`
-
-Records every demo. It is coming back in a later version.

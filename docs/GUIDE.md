@@ -220,7 +220,7 @@ llamatron's built-in synthesizers.
 
 | Page | What it covers |
 | --- | --- |
-| [User Scripts](USER_SCRIPTS.md) | The scripts in `user_scripts/` and their options. |
+| [User Scripts](USER_SCRIPTS.md) | The `make` commands for installing, exporting every demo, recording and the website, and their options. |
 | [Recording](RECORDING.md) | Making videos of a set playing. |
 | [Architecture](../development/developer_docs/ARCHITECTURE.md) | How the code is organized. |
 | [Backend](BACKEND.md) | How the sound engine works, and how to change it. |
