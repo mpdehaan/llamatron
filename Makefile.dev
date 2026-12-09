@@ -82,6 +82,6 @@ publish:  ## publish the built website to the gh-pages branch, once main is push
 	development/scripts/publish_docs.sh
 
 prune-builds:  ## remove the builds in src/target/ that a newer build of the same thing replaced, keeping the newest
-	.venv/bin/python development/scripts/prune_builds.py
+	sh development/scripts/prune_builds.sh
 
 push: on-main bump diagram-commit test-release compare-all test-screens docs push-main publish prune-builds  ## check everything, push main, publish the website

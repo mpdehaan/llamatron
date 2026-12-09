@@ -107,7 +107,7 @@ make -f Makefile.dev push                        # the one way to push: on main,
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
                                                  #   caches and scratch folders, the examples' exports, the compiled files and .DS_Store removed;
                                                  #   output/ and .venv/ kept
-.venv/bin/python development/scripts/prune_builds.py [--dry-run]   # make -f Makefile.dev prune-builds: the builds a newer
+sh development/scripts/prune_builds.sh [--dry-run]               # make -f Makefile.dev prune-builds, with jq: the builds a newer
                                                  #   build of the same thing replaced removed, the newest of each kept however old;
                                                  #   commit.sh runs it after each commit, and the push runs it last
 make -f Makefile.dev test-screens                # the screens' test: every key every page offers, at each kind of place, on the sets the key map walks
