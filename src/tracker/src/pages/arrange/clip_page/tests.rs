@@ -6,7 +6,7 @@
 use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
-use llamatron_names::generator_names;
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::generator_texts::{arp, chords};
 use llamatron_strings::{errors, legends};
 
@@ -335,7 +335,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     turn_to_tab(&mut tracker, crate::keys::names::keys::RIGHT, arp_tab);
     go_down_to(&mut tracker, label);
     press(&mut tracker, &FieldKeys::ENTER);
-    let what = generator_names::ARPEGGIATOR.to_uppercase();
+    let what = arp::MSG_CAPTION_WORD.to_uppercase();
     let shown = Screen::of(&tracker);
     let title = shown.lines().iter().find(|line| line.contains(&what));
     let title = title.expect("the editor's title shows");

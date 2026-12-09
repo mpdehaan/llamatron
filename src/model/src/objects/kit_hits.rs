@@ -6,7 +6,7 @@
 
 use llamatron_names::file_format::{KitVoiceSetting, Row};
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::{fill, spec};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -69,7 +69,7 @@ fn sound_of(voice: &Data) -> Result<i64, InvalidValue> {
     let sound = voice.get(KitVoiceSetting::SOUND).and_then(Data::as_i64);
     let sound = sound.filter(|sound| (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(sound));
     sound.ok_or_else(|| {
-        let words = [(spec::DATA, voice.into())];
+        let words = [(fill::DATA, voice.into())];
         InvalidValue::new(named(errors::ERR_KIT_VOICE_EXPECTED, &words))
     })
 }

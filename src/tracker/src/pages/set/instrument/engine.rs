@@ -13,7 +13,6 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_names::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
-use llamatron_names::spec;
 use llamatron_strings::{messages, synths};
 
 use super::gm_sounds::gm_sound_text;
@@ -24,6 +23,7 @@ use super::{InstrumentEditor, InstrumentView};
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, gauge, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
+use crate::names::spec;
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge};
 

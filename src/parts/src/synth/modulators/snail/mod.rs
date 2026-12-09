@@ -6,11 +6,11 @@
 
 mod sound;
 
-use llamatron_names::spec;
 use llamatron_strings::synths;
 
 pub use self::sound::*;
 use super::{names, texts, ON};
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 /// How far either way a weighting reaches, in percent.

@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the mixers page as a person uses it, read from the drawn screen.
 
+use llamatron_backend::names::spec::{MIXERS, VOLUME};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::file_format::MixerSetting;
-use llamatron_names::spec;
 use llamatron_parts::effects::program_eq::texts as program_eq;
 use llamatron_parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_parts::effects::tilt_eq::texts as tilt_eq;
+use llamatron_parts::names::spec;
 use llamatron_parts::synth::amp::texts::MSG_DRIVE;
 use llamatron_strings::synths;
 
@@ -72,14 +73,10 @@ fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
     let muted = stored_setting(&tracker, third_index, MixerSetting::MUTE);
     assert!(muted.is_some_and(|muted| muted.is_true()));
     let sent = mixers_spec(tracker.app.document.song(), &FluidChannels::default());
-    let submixers = sent.get(spec::MIXERS).and_then(Data::as_list).expect("the submixers");
+    let submixers = sent.get(MIXERS).and_then(Data::as_list).expect("the submixers");
     let silent = Some(0.0);
-    assert_eq!(submixers[third_index].get(spec::VOLUME).and_then(Data::as_f64), silent);
-    assert_ne!(
-        submixers[0].get(spec::VOLUME).and_then(Data::as_f64),
-        silent,
-        "the others still play"
-    );
+    assert_eq!(submixers[third_index].get(VOLUME).and_then(Data::as_f64), silent);
+    assert_ne!(submixers[0].get(VOLUME).and_then(Data::as_f64), silent, "the others still play");
 }
 
 /// The two ends of a gauge's bar, as the gauge template draws them.

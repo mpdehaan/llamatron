@@ -14,7 +14,6 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::{mpsc, Arc, Mutex};
 
-use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
 use llamatron_parts::values::{as_number, field, is_on, list, word};
 use rmpv::Value;
 
@@ -25,6 +24,7 @@ use crate::daemon::{
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
+use crate::names::wire::{self, INSTRUMENTS_PER_PORT};
 use crate::protocol::{self, message};
 use crate::sender::engine::{SenderEngine, NOTE_ON};
 use crate::sender::outputs::{Output, Shared};
@@ -134,7 +134,7 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
 
 #[cfg(not(target_os = "macos"))]
 fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failed> {
-    use llamatron_names::fill;
+    use llamatron_strings::texts::fill;
     use llamatron_strings::{errors, named};
     let output = midir::MidiOutput::new(wire::LLAMATRON)
         .map_err(|problem| Failed(wire::PORT, problem.to_string()))?;

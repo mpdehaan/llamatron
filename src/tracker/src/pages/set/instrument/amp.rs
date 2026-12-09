@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Amp tab.
 
+use llamatron_backend::names::spec;
 use llamatron_model::schema::tables::limits::MAX_VOLUME_PERCENT;
-use llamatron_names::spec;
+use llamatron_parts::names::spec::AMP;
 use llamatron_strings::synths;
 
 use super::wiring::{Wiring, Write};
@@ -29,9 +30,9 @@ impl InstrumentEditor {
     }
 
     pub(super) fn amp_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
-        let top = vec![Self::type_field(sound, spec::AMP, wiring)];
+        let top = vec![Self::type_field(sound, AMP, wiring)];
         let mut fields = vec![Self::volume_field(sound, wiring)];
-        fields.extend(Self::setting_fields(sound, spec::AMP, wiring));
+        fields.extend(Self::setting_fields(sound, AMP, wiring));
         let mut tab = Tab::new(synths::MSG_AMP_TAB, vec![TabColumn::new(None, fields)]);
         tab.top = top;
         tab

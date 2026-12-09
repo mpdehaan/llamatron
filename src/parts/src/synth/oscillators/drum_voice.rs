@@ -4,10 +4,10 @@
 //! The settings of one of MechaDrum's voices, which it has alone on a drum track and as one of a kit's.
 
 use llamatron_names::midi::MAX_CC_VALUE;
-use llamatron_names::spec;
 use llamatron_strings::synths;
 
 use super::texts;
+use crate::names::spec;
 use crate::{Control, Preset, Setting};
 
 pub static MACHINE: Setting = Setting::new(

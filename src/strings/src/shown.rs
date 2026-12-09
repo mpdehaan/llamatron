@@ -4,11 +4,9 @@
 //! Values as the program shows them, where one template is filled the same way in several places: each is filled
 //! here once, by a function that takes the value by its type.
 
-use llamatron_names::fill;
-
-use crate::fill::{named, Value};
 use crate::spoken::as_words;
-use crate::texts::{labels, marks, messages, synths};
+use crate::template::{named, Value};
+use crate::texts::{fill, labels, marks, messages, synths};
 
 /// The hertz in a kilohertz, past which a frequency step is shown in kilohertz.
 const HERTZ_A_KILOHERTZ: i64 = 1000;

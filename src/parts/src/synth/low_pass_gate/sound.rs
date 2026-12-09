@@ -16,13 +16,13 @@
 
 use std::f64::consts::LN_10;
 
-use llamatron_names::spec;
 use rmpv::Value;
 
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::{
     flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF, MIDDLE_C, SEMITONES_AN_OCTAVE,
 };
+use crate::names::spec;
 use crate::synth::envelopes::{
     EnvelopeMemory, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
 };

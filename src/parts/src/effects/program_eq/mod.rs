@@ -14,11 +14,11 @@ mod steps;
 mod tests;
 pub mod texts;
 
-use llamatron_names::spec;
 use llamatron_strings::synths;
 
 pub use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
+use crate::names::spec;
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};
 
 /// A knob's steps, in percent, and the place the bandwidth starts on, its middle.

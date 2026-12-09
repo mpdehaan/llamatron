@@ -19,7 +19,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use llamatron_names::wire::{self, event};
 use llamatron_parts::drums::{self, DrumNote, Hit};
 use llamatron_parts::dsp::{
     MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND,
@@ -32,6 +31,7 @@ use crate::fluid::{Fluid, FluidProblem};
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::{Patch, VELOCITY_STEP};
 use crate::mixers::Mixers;
+use crate::names::wire::{self, event};
 use crate::protocol::{self, mapping, message};
 
 const REPORT_EVERY: Duration = Duration::from_millis(500);

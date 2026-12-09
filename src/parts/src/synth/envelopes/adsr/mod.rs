@@ -5,10 +5,9 @@
 
 mod sound;
 
-use llamatron_names::spec;
-
 pub use self::sound::*;
 use super::{texts, ATTACK_CURVE};
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static ATTACK: Setting = Setting::time(spec::ATTACK, texts::MSG_ATTACK, 5);

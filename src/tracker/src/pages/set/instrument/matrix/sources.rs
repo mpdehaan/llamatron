@@ -4,7 +4,7 @@
 //! The Mod Matrix's MIDI CC sources, and the sources that cannot be a Via.
 
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::spec;
+use llamatron_parts::names::spec;
 
 pub(in crate::pages::set::instrument) const CONTROL_PREFIX: &str = spec::CC;
 

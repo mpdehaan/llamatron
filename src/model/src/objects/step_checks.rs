@@ -9,12 +9,13 @@
 //! except on an on or off row.
 
 use llamatron_math::Rational;
+use llamatron_names::file_format;
 use llamatron_names::file_format::{
     Row, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DOUBLINGS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, STATEMENT_OF_ROW, TENSIONS,
     VALUE_NAMES,
 };
-use llamatron_names::{file_format, fill, spec};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -181,8 +182,8 @@ fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), InvalidValu
     let message = named(
         errors::ERR_NOTE_BAD_OCTAVE,
         &[
-            (spec::LOWEST, lowest.into()),
-            (spec::HIGHEST, highest.into()),
+            (fill::LOWEST, lowest.into()),
+            (fill::HIGHEST, highest.into()),
             (file_format::StatementPart::VALUE, value.into()),
         ],
     );
@@ -278,8 +279,8 @@ fn statement_value_problem(value: &Data) -> Option<String> {
         value.as_whole().is_some_and(|number| number.abs() <= MAX_STATEMENT_NUMBER as i128);
     let choices = listed(VALUE_NAMES);
     let bounds = [
-        (spec::LOWEST, (-MAX_STATEMENT_NUMBER).into()),
-        (spec::HIGHEST, MAX_STATEMENT_NUMBER.into()),
+        (fill::LOWEST, (-MAX_STATEMENT_NUMBER).into()),
+        (fill::HIGHEST, MAX_STATEMENT_NUMBER.into()),
         (problem_keys::CHOICES, choices.into()),
     ];
     unless(named_draw || number, named(errors::ERR_NOT_STATEMENT_VALUE, &bounds))

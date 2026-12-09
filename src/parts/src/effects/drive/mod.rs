@@ -6,10 +6,9 @@
 mod sound;
 pub mod texts;
 
-use llamatron_names::file_format::CURVES;
-use llamatron_names::spec;
-
 pub use self::sound::*;
+use crate::names::file_format::CURVES;
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static DRIVE: Part = Part {

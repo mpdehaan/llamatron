@@ -4,9 +4,8 @@
 //! The Transistor amp: the classic monosynths' discrete VCA, warming its loudest notes. Its settings are its own
 //! circuit's, set only in the file.
 
-use llamatron_names::spec;
-
 use super::{texts, DRIVE, RESPONSE};
+use crate::names::spec;
 use crate::{Layout, Offers, Part, Preset};
 
 pub static TRANSISTOR: Part = Part {

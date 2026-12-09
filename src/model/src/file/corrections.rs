@@ -16,7 +16,7 @@
 use llamatron_names::file_format::{
     FileLayout, PatternSetting, Section, TrackSetting, PATTERN_ROWS,
 };
-use llamatron_names::fill;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::file::data::Data;

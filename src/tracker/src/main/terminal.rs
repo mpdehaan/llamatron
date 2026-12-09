@@ -16,6 +16,7 @@ use crossterm::terminal::{
 };
 use crossterm::{cursor, queue};
 use llamatron_names::{characters, file_format};
+use llamatron_parts::names::file_format::VactrolLight;
 use llamatron_strings::errors;
 
 use crate::dialogs::MessageDialog;
@@ -222,7 +223,7 @@ fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
         (style_names::ITALIC, Attribute::Italic),
         (style_names::UNDERLINE, Attribute::Underlined),
         (style_names::REVERSE, Attribute::Reverse),
-        (file_format::VactrolLight::STRIKE, Attribute::CrossedOut),
+        (VactrolLight::STRIKE, Attribute::CrossedOut),
     ];
     for (name, attribute) in attributes {
         if style.is_on(name) {

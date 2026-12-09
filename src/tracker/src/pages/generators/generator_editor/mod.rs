@@ -11,7 +11,7 @@ mod writing;
 
 use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::{generator_names, spec};
+use llamatron_names::{generator_names, sound_shape};
 use llamatron_strings::messages;
 
 use self::generator_fields::shows_in;
@@ -55,7 +55,7 @@ pub fn caption_word(kind: &str) -> &'static str {
     match kind {
         generator_names::ARP => arp::MSG_CAPTION_WORD,
         generator_names::CHORDS => chords::MSG_CAPTION_WORD,
-        spec::DRIFT => drift::MSG_CAPTION_WORD,
+        sound_shape::DRIFT => drift::MSG_CAPTION_WORD,
         generator_names::ACCOMPANIMENT => accompaniment::MSG_CAPTION_WORD,
         generator_names::HOCKET => hocket::MSG_CAPTION_WORD,
         generator_names::MUSICIAN => musician::MSG_CAPTION_WORD,

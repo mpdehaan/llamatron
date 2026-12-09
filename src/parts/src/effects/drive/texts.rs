@@ -4,7 +4,7 @@
 //! The texts the drive shows: its labels, the short labels its tab shows beside them, and the names of its
 //! choices.
 
-use llamatron_names::file_format;
+use crate::names::file_format;
 
 pub const MSG_EFFECT_CURVE_LABEL: &str = "FX {number} curve";
 pub const MSG_EFFECT_AMOUNT_LABEL: &str = "FX {number} amount";

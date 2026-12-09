@@ -3,11 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The step that compiles a patch from the sound the tracker sends, on the reader thread.
 
-use llamatron_names::spec;
+use llamatron_names::sound_shape::{EFFECTS, GLIDES, OSCILLATORS};
 use llamatron_parts::dsp::stereo_chorus::StereoChorus;
 use llamatron_parts::dsp::{Random, MIDDLE_C, MOST_FRAMES, TENTHS_A_CENT};
 use llamatron_parts::effects::chain::{ChainInput, EffectChain};
 use llamatron_parts::effects::knobs::UNMOVED;
+use llamatron_parts::names::spec::{
+    AMP, DETUNE, DISCONNECT_AMP, DISCONNECT_FILTER, FINE, MATRIX, RESONANCE, VOICES,
+};
 use llamatron_parts::synth::amp::AmpState;
 use llamatron_parts::synth::envelopes::{
     self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
@@ -31,6 +34,7 @@ use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT};
 use crate::mixers::{submixer_of, Placing, CENTER};
+use crate::names::spec;
 
 /// The level an instrument plays at where its spec names none.
 const DEFAULT_VOLUME: f64 = 0.9;
@@ -53,23 +57,23 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     let oscillator = oscillators::compiled(oscillators, rate);
     // An engine of one oscillator, such as the SID's, is tuned by its Detune in cents and its Fine in tenths of one;
     // the engines of several tune each oscillator their own way and have neither.
-    let tuning_cents = number(oscillators, spec::DETUNE, 0.0)
-        + number(oscillators, spec::FINE, 0.0) / TENTHS_A_CENT
+    let tuning_cents = number(oscillators, DETUNE, 0.0)
+        + number(oscillators, FINE, 0.0) / TENTHS_A_CENT
         + percussion_cents(spec, &oscillator);
     let filter_spec = field(spec, spec::FILTER).unwrap_or(&empty);
-    let resonance = number(filter_spec, spec::RESONANCE, 0.0);
+    let resonance = number(filter_spec, RESONANCE, 0.0);
     let envelope_specs = list(spec, spec::ENVELOPES);
     let envelope =
         |place: usize| envelopes::compiled(envelope_specs.get(place).unwrap_or(&empty), resonance);
     let filter = FilterPart::compiled(filter_spec, rate);
-    let amp_spec = field(spec, spec::AMP).unwrap_or(&empty);
+    let amp_spec = field(spec, AMP).unwrap_or(&empty);
     let gates = [GatePart::compiled(filter_spec, rate), GatePart::compiled(amp_spec, rate)];
     let gates_read = |place: usize| gates.iter().flatten().any(|gate| gate.reads_envelope(place));
-    let matrix = ModMatrix::compiled(list(spec, spec::MATRIX));
+    let matrix = ModMatrix::compiled(list(spec, MATRIX));
     let matrix_reads_env2 = matrix.uses(Source::Env2);
     let snail_reads = matrix.snail_outputs_read();
-    let env2_to_filter = !is_on(spec, spec::DISCONNECT_FILTER);
-    let env1_to_amp = !is_on(spec, spec::DISCONNECT_AMP);
+    let env2_to_filter = !is_on(spec, DISCONNECT_FILTER);
+    let env1_to_amp = !is_on(spec, DISCONNECT_AMP);
     // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
     // its level is never worked out.
     let envelopes = [envelope(ENV1_PLACE), envelope(ENV2_PLACE), envelope(ENV3_PLACE)];
@@ -155,7 +159,7 @@ impl Patch {
     /// The instrument a spec describes, as the tracker writes it (src/tracker/src/playback/sound_spec.rs).
     pub fn compiled(spec: &Value, rate: f64) -> Patch {
         let empty = Value::Nil;
-        let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
+        let oscillators = field(spec, OSCILLATORS).unwrap_or(&empty);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
         let plays = oscillators::plays_of(oscillators);
         let sound = match plays {
@@ -176,15 +180,15 @@ impl Patch {
         };
         let voices = match plays {
             oscillators::Plays::OneVoice => 1,
-            _ => (number(spec, spec::VOICES, 1.0) as usize).max(1),
+            _ => (number(spec, VOICES, 1.0) as usize).max(1),
         };
         // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.
         let mut voices_read = sound.modular().snail_reads.clone();
-        let knob_routes = matrix::knob_routes(list(spec, spec::MATRIX));
+        let knob_routes = matrix::knob_routes(list(spec, MATRIX));
         for knob in &knob_routes {
             voices_read.extend(knob.route().snail_outputs_read());
         }
-        let effects = EffectChain::compiled(list(spec, spec::EFFECTS), chain_input(&sound), rate);
+        let effects = EffectChain::compiled(list(spec, EFFECTS), chain_input(&sound), rate);
         Patch {
             right: right_channel(&sound, &effects, rate),
             sound,
@@ -194,13 +198,13 @@ impl Patch {
                 volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
             },
             voices,
-            glides: is_on(spec, spec::GLIDES) && oscillators::offers_glide_of(oscillators),
+            glides: is_on(spec, GLIDES) && oscillators::offers_glide_of(oscillators),
             glide: Glide::compiled(spec, rate),
             effects,
             knob_routes,
             lfos: LfoBank::compiled(list(spec, spec::LFOS), rate)
-                .with_rate_routes(matrix::rate_routes(list(spec, spec::MATRIX)))
-                .with_weight_routes(matrix::weight_routes(list(spec, spec::MATRIX)))
+                .with_rate_routes(matrix::rate_routes(list(spec, MATRIX)))
+                .with_weight_routes(matrix::weight_routes(list(spec, MATRIX)))
                 .hearing_only(&voices_read),
             buffer: vec![0.0; MOST_FRAMES],
             set_aside: vec![0.0; MOST_FRAMES],

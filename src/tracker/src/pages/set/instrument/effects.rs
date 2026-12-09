@@ -4,7 +4,7 @@
 //! The Effects tab.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::spec;
+use llamatron_names::sound_shape;
 use llamatron_parts::effects::EFFECT_BLOCKS;
 use llamatron_parts::{effects, Column, Layout};
 use llamatron_strings::synths;
@@ -15,6 +15,7 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
+use crate::names::spec::BYPASS;
 use crate::playback::instrument_sound::{PresetData, Sound};
 use crate::prelude::*;
 
@@ -34,14 +35,14 @@ impl InstrumentEditor {
         let mut columns = Vec::new();
         for number in 1..=blocks {
             let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
-            let chosen_effect = text(&effect(number, spec::EFFECT));
+            let chosen_effect = text(&effect(number, sound_shape::EFFECT));
             let label = numbered(effects::texts::MSG_EFFECT_BLOCK_LABEL);
             let effect_types = sorted_by_name(effects::offered());
             let mut fields = vec![wiring.connected(
-                Write::Item(spec::EFFECTS, number, spec::EFFECT),
+                Write::Item(sound_shape::EFFECTS, number, sound_shape::EFFECT),
                 type_choice(&label, effect_types, &chosen_effect),
             )];
-            let slot = Slot { list: spec::EFFECTS, number, value: Sound::effect_setting };
+            let slot = Slot { list: sound_shape::EFFECTS, number, value: Sound::effect_setting };
             let mut further = Vec::new();
             let mut first_heading = None;
             if let Some(part) = effects::effect(&chosen_effect) {
@@ -64,11 +65,11 @@ impl InstrumentEditor {
                 if effects::has_mix(&chosen_effect) {
                     fields.push(Self::labeled_field(&effects::MIX, sound, slot, wiring));
                 }
-                let bypassed = flag(&effect(number, spec::BYPASS));
+                let bypassed = flag(&effect(number, BYPASS));
                 fields.push(
                     wiring
                         .connected(
-                            Write::Item(spec::EFFECTS, number, spec::BYPASS),
+                            Write::Item(sound_shape::EFFECTS, number, BYPASS),
                             Field::toggle(synths::MSG_BYPASS_LABEL, bypassed),
                         )
                         .with_gap_above(),
@@ -114,7 +115,7 @@ pub(super) fn starting_point(
     name: &str,
     value: Option<&Data>,
 ) -> Option<Vec<(&'static str, Data)>> {
-    let effect = text(&sound.effect_setting(number, spec::EFFECT));
+    let effect = text(&sound.effect_setting(number, sound_shape::EFFECT));
     let given = value.and_then(Data::as_str)?;
     let part = effects::effect(&effect)?;
     let change = part.changes.iter().find(|change| change.key == name && change.value == given)?;

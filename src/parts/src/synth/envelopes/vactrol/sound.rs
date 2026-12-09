@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The vactrol: one photoresistor cell (`photocell.rs`), struck by a flash or lit while the key is held.
 
-use llamatron_names::spec;
-
+use crate::names::spec;
 use crate::synth::envelopes::{number, spec_number, word, EnvelopePart, Value};
 use crate::synth::photocell::{self, Cell, CellSettings, Lit};
 

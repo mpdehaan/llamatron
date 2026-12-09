@@ -361,6 +361,7 @@ pub fn header_lines(page: &dyn Page, height: usize) -> usize {
 
 pub use drawing::cursor_mark;
 use llamatron_math::Rational;
+use llamatron_names::file_format;
 use llamatron_names::units::SECONDS_A_MINUTE;
 
 pub fn editing_caption(what: &str, name: &str) -> String {
@@ -379,7 +380,7 @@ pub fn follow_name(name: &mut String, section: &str, renames: &Renames) {
 }
 
 pub fn named_exists(app: &App, section: &str, name: &str) -> bool {
-    use llamatron_names::file_format::Section;
+    use file_format::Section;
     if section == Section::TRACKS {
         return app.document.song().track(name).is_some();
     }

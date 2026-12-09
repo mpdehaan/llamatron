@@ -4,6 +4,7 @@
 //! The Mod Matrix's tests.
 
 use super::*;
+use crate::names::spec;
 
 /// A Unipolar route moves its destination from 0 to the amount, a Bipolar one from minus it to plus it: an LFO at its
 /// lowest moves a Unipolar route's pitch not at all.

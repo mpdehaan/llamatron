@@ -9,11 +9,12 @@ pub mod rows;
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
+use llamatron_names::file_format;
 use llamatron_names::file_format::{
     DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
 };
 use llamatron_names::pairs::lookup;
-use llamatron_names::{file_format, fill, spec};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
@@ -50,7 +51,7 @@ pub(crate) fn checked_octave_order(settings: &Holder) -> Result<(), InvalidValue
     if lowest > highest {
         return Err(InvalidValue::new(named(
             errors::ERR_OCTAVE_RANGE_BACKWARDS,
-            &[(spec::LOWEST, lowest.into()), (spec::HIGHEST, highest.into())],
+            &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
         )));
     }
     Ok(())
@@ -65,7 +66,7 @@ fn checked_draw_range(settings: &Holder) -> Result<(), InvalidValue> {
     if lowest > highest {
         return Err(InvalidValue::new(named(
             errors::ERR_DRAW_VALUES_OUT_OF_ORDER,
-            &[(spec::LOWEST, lowest.into()), (spec::HIGHEST, highest.into())],
+            &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
         )));
     }
     let slots = settings.get(DrawSetting::SLOTS).and_then(Data::as_list).unwrap_or(&[]);
@@ -76,8 +77,8 @@ fn checked_draw_range(settings: &Holder) -> Result<(), InvalidValue> {
             let message = named(
                 errors::ERR_DRAW_SLOT_OUT_OF_RANGE,
                 &[
-                    (spec::LOWEST, lowest.into()),
-                    (spec::HIGHEST, highest.into()),
+                    (fill::LOWEST, lowest.into()),
+                    (fill::HIGHEST, highest.into()),
                     (file_format::StatementPart::VALUE, slot.into()),
                 ],
             );
@@ -149,7 +150,7 @@ impl Draw {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(
                 errors::ERR_DRAW_EXPECTED_SETTINGS,
-                &[(spec::DATA, (&data).into())],
+                &[(fill::DATA, (&data).into())],
             )));
         }
         // A setting left at its default, written as nothing, is not checked.
@@ -245,7 +246,7 @@ impl Draw {
         if lowest > highest {
             return Err(InvalidValue::new(named(
                 errors::ERR_DRAW_VALUES_OUT_OF_ORDER,
-                &[(spec::LOWEST, lowest.into()), (spec::HIGHEST, highest.into())],
+                &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
             )));
         }
         let Some(slots) = self.slots() else {

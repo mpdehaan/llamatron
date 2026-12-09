@@ -18,8 +18,9 @@ use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_names::file_format::{Restart, ACCIDENTALS, TENSIONS};
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format, fill};
+use llamatron_names::{characters, file_format};
 use llamatron_strings::errors;
+use llamatron_strings::texts::fill;
 
 use crate::chord_source::{ChordSource, HeardChord};
 use crate::clip::Clip;

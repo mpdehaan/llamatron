@@ -6,11 +6,12 @@
 mod sound;
 pub mod texts;
 
-use llamatron_names::{file_format, spec};
+use llamatron_names::file_format::ReadyBar;
 use llamatron_strings::{marks, synths};
 
 pub use self::sound::*;
 use super::{texts as shared, DETUNE, FINE};
+use crate::names::{file_format, spec};
 use crate::{
     Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unhook,
 };
@@ -48,7 +49,7 @@ pub static PACE: Setting = Setting::new(
         lowest: 0,
         highest: 8,
         unit: marks::MSG_PACE_SHOWN,
-        zero: Some(file_format::ReadyBar::HELD),
+        zero: Some(ReadyBar::HELD),
     },
     Preset::Whole(0),
 );

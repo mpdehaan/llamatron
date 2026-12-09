@@ -4,8 +4,7 @@
 //! The SID chip's oscillator: its triangle, saw, pulse and noise through the chip's own converter, Ring and Sync from a
 //! second oscillator, each a switch of its own as on the chip, and its arpeggio.
 
-use llamatron_names::spec;
-
+use crate::names::spec;
 use crate::synth::oscillators::{
     blep, frequency_of, is_on, number, numbers, read, tables, word, wrapped, OscillatorPart,
     OscillatorState, SampledNote, SidWave, Value, FRAMES_PER_SECOND, MOST_STEP, NARROWEST,

@@ -29,8 +29,9 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::file_format::{ClipSlotSetting, GeneratorKind};
-use llamatron_names::{file_format, fill, generator_names};
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named, names};
 
 use crate::chord_source::ChordSource;

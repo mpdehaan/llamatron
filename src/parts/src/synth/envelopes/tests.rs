@@ -22,6 +22,7 @@ use rmpv::Value;
 
 use super::*;
 use crate::dsp::{HALF, MAX_VELOCITY, MILLISECONDS_A_SECOND};
+use crate::names::spec;
 
 const CHIP_TOP_LEVEL: f64 = 15.0;
 

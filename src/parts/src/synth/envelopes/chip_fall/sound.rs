@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The level of the chip's falling envelope.
 
-use llamatron_names::spec;
 use rmpv::Value;
 
+use crate::names::spec;
 use crate::synth::envelopes::{
     EnvelopePart, EnvelopeState, NoteTime, CHIP_FADE, CHIP_LEVELS, SHORTEST_ATTACK,
 };

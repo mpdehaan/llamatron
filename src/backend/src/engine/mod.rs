@@ -20,13 +20,13 @@ pub mod workers;
 
 use std::collections::BinaryHeap;
 
-use llamatron_names::wire;
 use safety::OutputGuard;
 
 pub use self::events::{Bin, Event, MidiEvent, Trash};
 use crate::fluid::{Fluid, FluidBlock};
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
+use crate::names::wire;
 
 /// How far after a note's start its last note's end may fall and still count as ending first, not overlapping.
 const OVERLAP_TOLERANCE_SECONDS: f64 = 0.003;

@@ -11,12 +11,12 @@
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
-use llamatron_names::spec;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
 use crate::dsp::blep::TRIANGLE_SLOPE;
 use crate::dsp::{HALF, OCTAVE};
+use crate::names::spec;
 
 /// The smallest peak a table is scaled from.
 const SMALLEST_PEAK: f64 = 1e-9;

@@ -5,7 +5,6 @@
 
 mod sound;
 
-use llamatron_names::spec;
 use rmpv::Value;
 
 pub use self::sound::*;
@@ -13,6 +12,7 @@ use super::{
     texts, FilterMode, FilterRules, OwnSettings, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE,
 };
 use crate::dsp::four_stages::STAGES;
+use crate::names::spec;
 use crate::values::{number, word};
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 

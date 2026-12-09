@@ -8,8 +8,9 @@
 mod tests;
 
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
+use llamatron_backend::names::spec;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_names::spec;
+use llamatron_parts::names::spec::AMP;
 use llamatron_parts::synth::amp;
 use llamatron_strings::synths;
 
@@ -18,6 +19,7 @@ use crate::fields::field_page::{Form, Node};
 use crate::fields::gauges::gauge;
 use crate::fields::tab_box::{Tab, TabBox};
 use crate::keybindings::{KeyClass, MixersPage as Keys};
+use crate::names::spec::MUTE;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::set::instrument::mixer_ref::MixerRef;
 use crate::pages::set::instrument::values::{sorted_by_name, type_choice};
@@ -82,20 +84,18 @@ fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
 
 /// A submixer's Mute, which silences everything that plays into it; off by default.
 fn mute_field(sound: &Sound, wiring: &mut Wiring) -> Field {
-    let muted = sound.value(spec::MUTE).is_true();
-    wiring.connected(Write::Sound(spec::MUTE), Field::toggle(labels::MSG_MUTE_LABEL, muted))
+    let muted = sound.value(MUTE).is_true();
+    wiring.connected(Write::Sound(MUTE), Field::toggle(labels::MSG_MUTE_LABEL, muted))
 }
 
 /// The Character, an Amp type held open over everything the mixer plays, and those of its settings that act on it.
 fn character_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
-    let kind = sound.part_type(spec::AMP);
+    let kind = sound.part_type(AMP);
     let types = sorted_by_name(amp::character_types());
-    let mut fields = vec![wiring.connected(
-        Write::PartType(spec::AMP),
-        type_choice(synths::MSG_CHARACTER_LABEL, types, &kind),
-    )];
+    let mut fields = vec![wiring
+        .connected(Write::PartType(AMP), type_choice(synths::MSG_CHARACTER_LABEL, types, &kind))];
     for setting in amp::held_open_settings(&kind) {
-        fields.extend(InstrumentEditor::part_fields(setting, sound, spec::AMP, wiring));
+        fields.extend(InstrumentEditor::part_fields(setting, sound, AMP, wiring));
     }
     fields
 }

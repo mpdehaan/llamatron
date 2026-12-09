@@ -4,9 +4,12 @@
 //! The columns and cells of the Mod Matrix's table.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::MATRIX_POLARITIES;
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::spec;
+use llamatron_parts::names::file_format::MATRIX_POLARITIES;
+use llamatron_parts::names::spec;
+use llamatron_parts::synth::matrix::texts::{
+    MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
+};
 use llamatron_parts::synth::matrix::{self, slot};
 use llamatron_strings::synths;
 
@@ -91,14 +94,14 @@ fn names_of(table: &[(&str, &str)]) -> Vec<String> {
 }
 
 fn every_source_label() -> Vec<String> {
-    let mut sources = names_of(labels::MSG_MATRIX_SOURCE_NAMES);
+    let mut sources = names_of(MSG_MATRIX_SOURCE_NAMES);
     sources.push(synths::MSG_MIDI_CC_CHOICE.to_string());
     sources.push(InstrumentEditor::cc_text(MAX_CC_NUMBER));
     sources
 }
 
 fn every_destination_label() -> Vec<String> {
-    names_of(labels::MSG_MATRIX_DESTINATION_NAMES)
+    names_of(MSG_MATRIX_DESTINATION_NAMES)
 }
 
 fn every_polarity_label() -> Vec<String> {

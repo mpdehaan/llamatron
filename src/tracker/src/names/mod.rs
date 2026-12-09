@@ -6,4 +6,5 @@
 pub mod environment;
 pub mod name_templates;
 pub mod page_names;
+pub mod spec;
 pub mod svg;

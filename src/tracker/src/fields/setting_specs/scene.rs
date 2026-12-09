@@ -10,7 +10,7 @@ use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::validation::number;
-use llamatron_strings::fill::shortest_float;
+use llamatron_strings::template::shortest_float;
 use llamatron_strings::{legends, messages, names, shown};
 
 use crate::fields::field::{Edit, Field, NumberField};

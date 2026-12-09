@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Grain: holds a sound for a number of steps in each cycle of the note, so that what it adds is in tune.
 
-use llamatron_names::spec;
 use rmpv::Value;
 
 use super::texts;
 use crate::dsp::blep::{next_sample, this_sample};
+use crate::names::spec;
 use crate::values::number;
 use crate::{Control, Preset, Setting, StepFormat};
 

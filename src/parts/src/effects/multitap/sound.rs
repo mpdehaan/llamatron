@@ -12,14 +12,15 @@
 
 use std::f64::consts::PI;
 
-use llamatron_names::{fill, spec};
 use llamatron_strings::named;
+use llamatron_strings::texts::fill;
 use rmpv::Value;
 
 use super::bucket_brigade::{BucketBrigade, Design};
 use super::DELAY_DIVISIONS;
 use crate::dsp::{flushed, FIRST_TEMPO, HIGHEST_SHARE, MILLISECONDS_A_SECOND, SECONDS_A_MINUTE};
 use crate::effects::sides::Side;
+use crate::names::spec;
 use crate::values::{is_not_off, number, word};
 
 /// What a MultiTap takes where its spec names none: its loop's tone and low cut in hertz, and the Analog mode's

@@ -21,9 +21,9 @@ pub mod showing;
 pub mod spectrum;
 pub mod warp;
 
-#[cfg(test)]
-use llamatron_names::spec;
 use llamatron_names::{file_format, midi, units};
+#[cfg(test)]
+use llamatron_parts::names::spec;
 
 use crate::document::settings::mode_name;
 use crate::prelude::*;

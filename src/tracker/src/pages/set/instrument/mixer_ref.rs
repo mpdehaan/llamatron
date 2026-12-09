@@ -7,14 +7,17 @@
 use std::rc::Rc;
 
 use llamatron_backend::mixers::SUBMIXERS;
+use llamatron_backend::names::spec::VOLUME;
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::MixerSetting;
-use llamatron_names::spec;
+use llamatron_names::sound_shape;
+use llamatron_parts::names::spec::AMP;
 
 use super::wiring::Write;
 use super::writing::{change_sound, value_to_write};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
+use crate::names::spec::MUTE;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
@@ -27,10 +30,10 @@ pub(in crate::pages::set) enum MixerRef {
 
 /// A mixer's sound and its own settings, paired as the sound names them and as the set file does.
 const SOUND_KEYS: [(&str, &str); 4] = [
-    (spec::VOLUME, MixerSetting::VOLUME),
-    (spec::MUTE, MixerSetting::MUTE),
-    (spec::AMP, MixerSetting::CHARACTER),
-    (spec::EFFECTS, MixerSetting::EFFECTS),
+    (VOLUME, MixerSetting::VOLUME),
+    (MUTE, MixerSetting::MUTE),
+    (AMP, MixerSetting::CHARACTER),
+    (sound_shape::EFFECTS, MixerSetting::EFFECTS),
 ];
 
 impl MixerRef {

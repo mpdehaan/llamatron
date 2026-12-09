@@ -10,9 +10,8 @@ pub mod names;
 mod sound;
 pub mod texts;
 
-use llamatron_names::spec;
-
 pub use self::sound::*;
+use crate::names::spec;
 use crate::{
     Cell, Change, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Row, Setting,
     Unit,

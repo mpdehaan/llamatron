@@ -4,12 +4,13 @@
 //! Opens the Keyswitch Map dialog, and stores its slots.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::spec;
+use llamatron_names::sound_shape::INSTRUMENT;
 use llamatron_strings::messages;
 
 use super::InstrumentEditor;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::music::keyswitches::{instrument_keyswitches, Keyswitch};
+use crate::names::spec;
 use crate::prelude::*;
 
 fn slot_to_store(slot: &Keyswitch) -> Data {
@@ -36,8 +37,7 @@ fn slots_to_store(slots: &[Keyswitch]) -> Option<Data> {
 impl InstrumentEditor {
     pub(super) fn open_keyswitch_map(&self, app: &mut App) {
         let keyswitches = instrument_keyswitches(app, Some(&self.name));
-        let title =
-            named(messages::MSG_KEYSWITCH_MAP_TITLE, &[(spec::INSTRUMENT, self.label().into())]);
+        let title = named(messages::MSG_KEYSWITCH_MAP_TITLE, &[(INSTRUMENT, self.label().into())]);
         let target = self.target();
         let then = Box::new(move |app: &mut App, slots: Vec<Keyswitch>| {
             target.change(app, |instrument| {

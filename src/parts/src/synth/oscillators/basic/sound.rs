@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic's oscillator: one plain wave, made every sample from its phase, its jumps smoothed by polyBLEPs.
 
-use llamatron_names::spec;
+use llamatron_names::sound_shape::OSCILLATORS;
 
 use crate::dsp::{OCTAVE, PERCENT, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
+use crate::names::spec;
 use crate::synth::oscillators::{
     blep, frequency_of, list, number, word, OscillatorPart, OscillatorState, Partial, SampledNote,
     Value, Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS,
@@ -22,7 +23,7 @@ pub fn compiled(spec: &Value) -> OscillatorPart {
     // Each oscillator's settings fall back on their own defaults where it leaves them out.
     let default = |setting: &Setting| setting.default_read().unwrap_or(0.0);
     let unset_wave = super::WAVEFORM.default.text().unwrap_or(spec::OFF);
-    for entry in list(spec, spec::OSCILLATORS).iter().take(super::PLAYED) {
+    for entry in list(spec, OSCILLATORS).iter().take(super::PLAYED) {
         let Some(waveform) = Waveform::named(word(entry, spec::WAVEFORM, unset_wave)) else {
             continue;
         };

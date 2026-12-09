@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A built-in instrument's sound: its parts, each part's settings and types, and the Mod Matrix's sources and
-//! destinations.
+//! The set file's words for a sound: its settings, its parts and their settings, the Mod Matrix's sources and
+//! destinations, and the values each takes.
 
-use crate::spec;
+use crate::names::spec;
 
 pub struct SoundSetting;
 
@@ -38,20 +38,6 @@ impl PartSetting {
     pub const OPEN: &'static str = "open";
 }
 
-pub struct OscillatorType;
-
-impl OscillatorType {
-    pub const OH3: &'static str = "oh3";
-}
-
-pub struct EnvelopeType;
-
-impl EnvelopeType {}
-
-pub struct VactrolCell;
-
-impl VactrolCell {}
-
 pub struct VactrolLight;
 
 impl VactrolLight {
@@ -80,10 +66,6 @@ pub struct GateMode;
 
 impl GateMode {}
 
-pub struct GateInput;
-
-impl GateInput {}
-
 pub struct MatrixSetting;
 
 impl MatrixSetting {
@@ -109,23 +91,11 @@ impl MatrixDestination {
     pub const AMP: &'static str = "amp";
 }
 
-pub struct OscillatorSetting;
-
-impl OscillatorSetting {}
-
-pub struct EffectSetting;
-
-impl EffectSetting {}
-
 pub struct SoundEngine;
 
 impl SoundEngine {
     pub const OH3: &'static str = "oh3";
 }
-
-pub struct AcidWave;
-
-impl AcidWave {}
 
 pub struct Waveform;
 
@@ -134,10 +104,6 @@ impl Waveform {}
 pub struct SidWave;
 
 impl SidWave {}
-
-pub struct Modulation;
-
-impl Modulation {}
 
 pub struct ChipVoice;
 
@@ -159,10 +125,6 @@ impl ChipDirection {
     pub const DOWN: &'static str = "down";
 }
 
-pub struct WaveShape;
-
-impl WaveShape {}
-
 pub struct Noise;
 
 impl Noise {
@@ -175,14 +137,6 @@ impl LfoSetting {
     pub const ON: &'static str = "on";
     pub const RESTART: &'static str = "restart";
 }
-
-pub struct LfoShape;
-
-impl LfoShape {}
-
-pub struct FilterType;
-
-impl FilterType {}
 
 pub struct FilterMode;
 
@@ -207,61 +161,19 @@ impl DrumMachine {
     pub const KICK: &'static str = "kick";
 }
 
-pub static SOUND_ENGINES: &[&str] = &["basic", "drum", "asheville", "sid", "pocket", "oh3"];
-
 pub static ENGINES_OF_ROLE: &[(&str, &[&str])] =
     &[("normal", &["basic", "asheville", "sid", "pocket", "oh3"]), ("percussion", &["drum"])];
 
-pub static ACID_WAVES: &[&str] = &["saw", "square"];
-
-pub static WAVEFORMS: &[&str] = &["square", "saw", "sine", "triangle", "pulse"];
-
 pub static OSCILLATOR_WAVEFORMS: &[&str] = &["off", "square", "saw", "sine", "triangle", "pulse"];
-
-pub static SID_WAVES: &[&str] = &["triangle", "saw", "pulse", "noise"];
-
-pub static MODULATIONS: &[&str] = &["off", "ring", "sync"];
-
-pub static CHIP_VOICES: &[&str] = &["pulse", "wave", "noise"];
-
-pub static DUTIES: &[&str] = &["eighth", "quarter", "half", "three_quarters"];
-
-pub static CHIP_DIRECTIONS: &[&str] = &["down", "up"];
-
-pub static WAVE_SHAPES: &[&str] = &["triangle", "saw", "square", "sine", "organ"];
-
-pub static NOISES: &[&str] = &["long", "short"];
 
 pub static LFO_SHAPES: &[&str] =
     &["sine", "triangle", "saw_up", "saw_down", "square", "sample_and_hold", "smooth_random"];
 
-/// When a modulator's cycle starts again.
-pub static LFO_TYPES: &[&str] = &["lfo", "snail"];
-
 pub static LFO_RESTARTS: &[&str] = &["each_note", "each_scene", "on_play", "never"];
-
-pub static FILTER_TYPES: &[&str] = &["none", "ladder", "multimode", "diode", "low_pass_gate"];
-
-pub static AMP_TYPES: &[&str] = &["clean", "transistor", "ota_vca", "low_pass_gate_amp"];
-
-pub static OSCILLATOR_TYPES: &[&str] = &["basic", "asheville", "sid", "pocket", "oh3", "drum"];
-
-pub static ENVELOPE_TYPES: &[&str] =
-    &["none", "adsr", "ar", "asr", "sid_adsr", "vactrol", "acid_gate", "chip_steps"];
-
-pub static PARTS: &[&str] = &["oscillators", "env1", "env2", "env3", "filter"];
 
 pub static ENVELOPE_PARTS: &[&str] = &["env1", "env2", "env3"];
 
-pub static VACTROL_TRIGGERS: &[&str] = &["trigger", "gate"];
-
 pub static FILTER_SHARINGS: &[&str] = &["per_note", "shared"];
-
-pub static GATE_MODES: &[&str] = &["vca", "lowpass", "both"];
-
-pub static GATE_INPUTS: &[&str] = &["oscillator", "ping", "both"];
-
-pub static LADDER_SLOPES: &[i64] = &[6, 12, 18, 24];
 
 pub static MATRIX_SOURCES: &[&str] = &[
     "none",
@@ -482,7 +394,5 @@ pub static MATRIX_DESTINATIONS: &[&str] = &[
     spec::FX4_TILT,
     spec::FX4_PIVOT,
 ];
-
-pub static FILTER_MODES: &[&str] = &["low", "band", "high", "notch"];
 
 pub static CURVES: &[&str] = &["soft", "warm", "hard", "fold", "wrap"];

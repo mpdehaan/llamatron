@@ -7,9 +7,9 @@
 use std::path::PathBuf;
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_names::spec;
 use llamatron_tests::read_set;
 use llamatron_tracker::document::Document;
+use llamatron_tracker::names::spec;
 use llamatron_tracker::playback::wav::{export, fluidsynth_installed, read_wave};
 
 const SEED: i64 = 7;

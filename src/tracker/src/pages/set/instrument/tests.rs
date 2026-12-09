@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the instrument page.
 
+use llamatron_backend::names::spec::{FILTER, LFOS};
 use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
@@ -14,6 +15,7 @@ use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
     Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
+use llamatron_names::sound_shape::{EFFECT, EFFECTS, GLIDES, OSCILLATORS};
 use llamatron_parts::effects::multitap::names::{NAME, TAP2_ON};
 use llamatron_parts::effects::multitap::texts::{
     MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
@@ -21,8 +23,11 @@ use llamatron_parts::effects::multitap::texts::{
 use llamatron_parts::effects::multitap::MULTITAP;
 use llamatron_parts::effects::texts::MSG_EFFECT_MIX_LABEL;
 use llamatron_parts::effects::{self, tilt_eq, REGISTRY};
+use llamatron_parts::names::spec;
 use llamatron_parts::synth::filters::texts::MSG_CUTOFF;
-use llamatron_parts::synth::matrix::texts::{MSG_DESTINATION, MSG_SOURCE};
+use llamatron_parts::synth::matrix::texts::{
+    MSG_DESTINATION, MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES, MSG_SOURCE,
+};
 use llamatron_parts::synth::{modulators, oscillators, speeds as lfo_speed};
 use llamatron_parts::{Condition, Layout, LayoutItem};
 
@@ -41,6 +46,7 @@ use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
 use crate::names::page_names;
+use crate::names::spec::{ENGINE, SONG, SOURCE_CC};
 use crate::playback::instrument_sound::PresetData;
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters;
@@ -70,7 +76,7 @@ fn map(pairs: &[(&str, Data)]) -> Data {
 }
 
 fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![(spec::ENGINE, Data::text(engine))];
+    let mut pairs = vec![(ENGINE, Data::text(engine))];
     pairs.extend(more.iter().cloned());
     map(&pairs)
 }
@@ -89,7 +95,7 @@ fn instrument_of(data: &Data) -> Instrument {
 }
 
 fn matrix_choices(engine: &str, slots: &[Data]) -> MatrixChoices {
-    let more = [(spec::LFOS, Data::List(slots.to_vec()))];
+    let more = [(LFOS, Data::List(slots.to_vec()))];
     let sound = Sound::of(&instrument_of(&built_in_fish(sound_of(engine, &more))));
     MatrixChoices::of(&sound)
 }
@@ -97,7 +103,7 @@ fn matrix_choices(engine: &str, slots: &[Data]) -> MatrixChoices {
 fn ladder_at(cutoff: i64) -> Instrument {
     let filter =
         map(&[(spec::TYPE, Data::text(spec::LADDER)), (spec::CUTOFF, Data::Whole(cutoff.into()))]);
-    instrument_of(&built_in_fish(sound_of(spec::BASIC, &[(spec::FILTER, filter)])))
+    instrument_of(&built_in_fish(sound_of(spec::BASIC, &[(FILTER, filter)])))
 }
 
 #[test]
@@ -105,8 +111,8 @@ fn a_filter_cutoff_shows_in_hertz() {
     let cutoff = 1200;
     let sound = Sound::of(&ladder_at(cutoff));
     let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
-    let cutoff_label = part_label(spec::FILTER, MSG_CUTOFF);
-    let fields = InstrumentEditor::setting_fields(&sound, spec::FILTER, &mut wiring);
+    let cutoff_label = part_label(FILTER, MSG_CUTOFF);
+    let fields = InstrumentEditor::setting_fields(&sound, FILTER, &mut wiring);
     let field = fields
         .into_iter()
         .find(|field| field.label == cutoff_label)
@@ -121,7 +127,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     let editor = InstrumentEditor { name: fish_key() };
     let lane = 1;
     let source = Write::Item(spec::MATRIX, lane, spec::SOURCE);
-    let number_cell = Write::Item(spec::MATRIX, lane, spec::SOURCE_CC);
+    let number_cell = Write::Item(spec::MATRIX, lane, SOURCE_CC);
     let source_read = |app: &App| {
         let editor = InstrumentEditor { name: fish_key() };
         let sound = Sound::of(editor.instrument(app).expect(test_names::FISH));
@@ -181,11 +187,11 @@ fn glide_shows_on_the_oscillators_with_one_voice_and_filter_sharing_on_the_setti
 #[test]
 fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     let fields_of = |more: &[(&str, Data)]| {
-        let mut effect = vec![(spec::EFFECT, Data::text(NAME))];
+        let mut effect = vec![(EFFECT, Data::text(NAME))];
         effect.extend(more.iter().cloned());
         let instrument = instrument_of(&built_in_fish(sound_of(
             spec::BASIC,
-            &[(spec::EFFECTS, Data::List(vec![map(&effect)]))],
+            &[(EFFECTS, Data::List(vec![map(&effect)]))],
         )));
         let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
         InstrumentEditor::effects_tab(&Sound::of(&instrument), &mut wiring).columns[0]
@@ -240,7 +246,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
 }
 
 fn fish_key() -> String {
-    let held = HoldingTrack { song: spec::SONG, track: test_names::FISH };
+    let held = HoldingTrack { song: SONG, track: test_names::FISH };
     held.key()
 }
 
@@ -266,7 +272,7 @@ fn engine_app(instrument: Data) -> App {
         (
             Section::SONGS,
             Data::List(vec![named_map(
-                spec::SONG,
+                SONG,
                 &[
                     (SongSetting::SCALE, Data::text(scale)),
                     (Section::TRACKS, Data::List(vec![track])),
@@ -323,7 +329,7 @@ fn voices_field_of(sound: Data) -> Option<Field> {
 }
 
 fn oscillators_of(kind: &str, more: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![(spec::OSCILLATORS, map(&[(spec::TYPE, Data::text(kind))]))];
+    let mut pairs = vec![(OSCILLATORS, map(&[(spec::TYPE, Data::text(kind))]))];
     pairs.extend(more.iter().cloned());
     sound_of(spec::BASIC, &pairs)
 }
@@ -356,7 +362,7 @@ fn a_new_type_of_oscillators_plays_its_own_voices() {
         spec::BASIC,
         &[(spec::VOICES, raised.clone())],
     ))));
-    let asheville = sound.with_part_type(spec::OSCILLATORS, spec::ASHEVILLE);
+    let asheville = sound.with_part_type(OSCILLATORS, spec::ASHEVILLE);
     let mono = Sound::of(&instrument_of(&built_in_fish(asheville)));
     assert_eq!(mono.value(spec::VOICES), Data::Whole(1));
     let raised_again =
@@ -500,22 +506,22 @@ fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_no
 fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
     let mut app = engine_app(fish(&[(InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE))]));
     let editor = InstrumentEditor { name: fish_key() };
-    let first_block = Write::Item(spec::EFFECTS, 1, spec::EFFECT);
+    let first_block = Write::Item(EFFECTS, 1, EFFECT);
     let tilt = tilt_eq::names::NAME;
     edit_field(&editor, &mut app, first_block, Edit::Choice(tilt.to_string()));
     let instrument = match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
-    assert_eq!(Sound::of(&instrument).effect_setting(1, spec::EFFECT), Data::text(tilt));
+    assert_eq!(Sound::of(&instrument).effect_setting(1, EFFECT), Data::text(tilt));
     let effects = crate::playback::sound_spec::instrument_effects(&instrument);
     let first = effects.as_list().and_then(|blocks| blocks.first());
-    assert_eq!(first.and_then(|block| block.get(spec::EFFECT)), Some(&Data::text(tilt)));
+    assert_eq!(first.and_then(|block| block.get(EFFECT)), Some(&Data::text(tilt)));
     let written = dump_file_layout(&as_file_layout(&app.document.setlist().to_data()));
     let read = Setlist::read_text(&written).expect("a saved set reads");
     let saved = read.instrument(&fish_key()).expect("the saved instrument");
     assert_eq!(
-        Sound::of(saved).effect_setting(1, spec::EFFECT),
+        Sound::of(saved).effect_setting(1, EFFECT),
         Data::text(tilt),
         "a saved set keeps it"
     );
@@ -523,13 +529,13 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
 
 #[test]
 fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
-    let multitap = map(&[(spec::EFFECT, Data::text(NAME))]);
+    let multitap = map(&[(EFFECT, Data::text(NAME))]);
     let mut app = engine_app(built_in_fish(sound_of(
         spec::ASHEVILLE,
-        &[(spec::EFFECTS, Data::List(vec![multitap]))],
+        &[(EFFECTS, Data::List(vec![multitap]))],
     )));
     let editor = InstrumentEditor { name: fish_key() };
-    let mode = Write::Item(spec::EFFECTS, 1, spec::MODE);
+    let mode = Write::Item(EFFECTS, 1, spec::MODE);
     edit_field(&editor, &mut app, mode, Edit::Choice(spec::ANALOG.to_string()));
     let instrument = match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
@@ -571,7 +577,7 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
     let fields_of = |lfo: &[(&str, Data)]| {
         let instrument = instrument_of(&built_in_fish(sound_of(
             spec::BASIC,
-            &[(spec::LFOS, Data::List(vec![map(lfo)]))],
+            &[(LFOS, Data::List(vec![map(lfo)]))],
         )));
         let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
         let tab = InstrumentEditor::lfos_tab(&Sound::of(&instrument), &mut wiring);
@@ -643,8 +649,8 @@ fn no_field_shows_an_unfilled_placeholder() {
     let pairs =
         engines.flat_map(|engine| REGISTRY.iter().map(move |entry| (engine, entry.part.name)));
     for (engine, effect) in pairs {
-        let effects = Data::List(vec![map(&[(spec::EFFECT, Data::text(effect))])]);
-        let app = engine_app(built_in_fish(sound_of(engine, &[(spec::EFFECTS, effects)])));
+        let effects = Data::List(vec![map(&[(EFFECT, Data::text(effect))])]);
+        let app = engine_app(built_in_fish(sound_of(engine, &[(EFFECTS, effects)])));
         let editor = InstrumentEditor { name: fish_key() };
         let (nodes, _) = editor.built(&app);
         let tab_box = nodes
@@ -700,7 +706,7 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
         );
         field.choice_labels()
     };
-    let shown = |key: &str| named_in(labels::MSG_MATRIX_DESTINATION_NAMES, key);
+    let shown = |key: &str| named_in(MSG_MATRIX_DESTINATION_NAMES, key);
     let asheville = names(spec::ASHEVILLE);
     let one = names(spec::BASIC);
     assert!(
@@ -739,7 +745,7 @@ fn the_matrix_pickers_name_each_slots_type() {
 
     let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
     let adsr = map(&[(spec::TYPE, Data::text(spec::ADSR))]);
-    let more = [(spec::LFOS, Data::List(vec![snail])), (spec::ENV1, adsr)];
+    let more = [(LFOS, Data::List(vec![snail])), (spec::ENV1, adsr)];
     let sound = Sound::of(&instrument_of(&built_in_fish(sound_of(spec::BASIC, &more))));
     let matrix_choices = MatrixChoices::of(&sound);
     let with_type = |shown: &str, kind: &str| {
@@ -749,7 +755,7 @@ fn the_matrix_pickers_name_each_slots_type() {
         )
     };
     let listed = |field: &Field| field.choice_labels();
-    let source_name = |key: &str| named_in(labels::MSG_MATRIX_SOURCE_NAMES, key);
+    let source_name = |key: &str| named_in(MSG_MATRIX_SOURCE_NAMES, key);
     let cell = SourceCell { label: MSG_SOURCE, current: spec::LFO1_SLOW_X, via: false };
     let source = InstrumentEditor::source_field(&cell, &matrix_choices);
     let sources = listed(&source);
@@ -765,7 +771,7 @@ fn the_matrix_pickers_name_each_slots_type() {
     assert_eq!(source.value(), snail_output);
     let destination =
         InstrumentEditor::destination_field(MSG_DESTINATION, spec::NONE, &matrix_choices);
-    let snail_input = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::LFO1_SLOW);
+    let snail_input = named_in(MSG_MATRIX_DESTINATION_NAMES, spec::LFO1_SLOW);
     let typed_input = snail_slot + &after_slot(&snail_input);
     let destinations = listed(&destination);
     assert!(destinations.contains(&typed_input), "{destinations:?}");
@@ -779,13 +785,13 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
         let field = InstrumentEditor::source_field(&cell, &matrix_choices(engine, &[]));
         field.choice_labels()
     };
-    let first = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::OSC);
-    let per_note = named_in(labels::MSG_MATRIX_SOURCE_NAMES, SOURCES_ONLY[0]);
+    let first = named_in(MSG_MATRIX_SOURCE_NAMES, spec::OSC);
+    let per_note = named_in(MSG_MATRIX_SOURCE_NAMES, SOURCES_ONLY[0]);
     let one = names_of(spec::BASIC, as_source);
     assert_eq!(one.iter().filter(|name| **name == first).count(), 1, "{one:?}");
     let three = names_of(spec::ASHEVILLE, as_source);
     for source in [spec::OSC1, spec::OSC2, spec::OSC3] {
-        assert!(three.contains(&named_in(labels::MSG_MATRIX_SOURCE_NAMES, source)), "{three:?}");
+        assert!(three.contains(&named_in(MSG_MATRIX_SOURCE_NAMES, source)), "{three:?}");
     }
     assert_eq!(
         three.iter().filter(|name| **name == first).count(),
@@ -815,8 +821,8 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_MATRIX_TAB.to_string());
     tracker.app.show_page(Box::new(page));
     tracker.process_requests();
-    let source = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::LFO1);
-    let destination = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::CUTOFF);
+    let source = named_in(MSG_MATRIX_SOURCE_NAMES, spec::LFO1);
+    let destination = named_in(MSG_MATRIX_DESTINATION_NAMES, spec::CUTOFF);
     let routed_lane = 2;
     let lane_two = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, routed_lane.into())]);
     go_to(&mut tracker, &[&source, &destination]);
@@ -839,7 +845,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     assert!(row.contains(&signed), "{row}");
     for number in 1..=MATRIX_SLOTS as usize {
         let label = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
-        let none_label = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::NONE);
+        let none_label = named_in(MSG_MATRIX_SOURCE_NAMES, spec::NONE);
         assert!(
             shown.iter().any(|line| line.contains(&format!("{label} "))
                 && (line.contains(&none_label) || line.contains(&source))),
@@ -920,12 +926,12 @@ fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     let editor = InstrumentEditor { name: fish_key() };
     let to_filter = spec::DISCONNECT_FILTER;
-    let filter_type = Write::PartType(spec::FILTER);
+    let filter_type = Write::PartType(FILTER);
     let in_filter = low_pass_gate::IN_FILTER.name.to_string();
     edit_field(&editor, &mut app, filter_type, Edit::Choice(in_filter));
     assert!(!connection_drawn(&app, to_filter), "nothing for To Filter to reach");
     let ladder = filters::ladder::LADDER.name.to_string();
-    let filter_type = Write::PartType(spec::FILTER);
+    let filter_type = Write::PartType(FILTER);
     edit_field(&editor, &mut app, filter_type, Edit::Choice(ladder));
     assert!(is_connection_visible(&app, to_filter), "back with a filter, on again");
     let amp_type = Write::PartType(spec::AMP);
@@ -980,14 +986,14 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
 fn an_instrument_a_track_holds_is_edited_inside_the_track() {
     let set = read_set("playing/a_synth_used_by_two_tracks.yml");
     let mut tracker = Tracker::new(Document::new(set, None));
-    let lead = HoldingTrack { song: spec::SONG, track: LEAD };
+    let lead = HoldingTrack { song: SONG, track: LEAD };
     let editor = InstrumentEditor { name: lead.key() };
     tracker.app.show_page(Box::new(FieldPage::new(editor.clone())));
     tracker.process_requests();
     let screen = Screen::of(&tracker);
     assert!(screen.shows(LEAD));
     let switched_on = Edit::Toggle(true);
-    editor.edit_write(&mut tracker.app, Write::Sound(spec::GLIDES), &switched_on);
+    editor.edit_write(&mut tracker.app, Write::Sound(GLIDES), &switched_on);
     let _setlist = tracker.app.document.setlist();
     let song = tracker.app.document.song();
     for (track, glides) in [(LEAD, true), ("echo track", true), ("other track", false)] {

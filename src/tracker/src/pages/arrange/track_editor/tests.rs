@@ -278,7 +278,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
         &[
             (fill::KIND, file_format::FileLayout::TRACK.to_uppercase().into()),
             (fill::NAME, track.as_str().into()),
-            (fill::WHAT, generator_names::ARPEGGIATOR.to_uppercase().into()),
+            (fill::WHAT, arp::MSG_CAPTION_WORD.to_uppercase().into()),
         ],
     );
     assert!(Screen::of(&tracker).shows(&title), "{title}");

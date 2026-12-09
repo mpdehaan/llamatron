@@ -20,7 +20,8 @@ pub mod timing;
 
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{Restart, GENERATOR_ENABLED, GENERATOR_RESTART};
-use llamatron_names::{file_format, fill, generator_names, spec};
+use llamatron_names::{file_format, generator_names, sound_shape};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -42,7 +43,7 @@ pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
     Some(match entry {
         generator_names::ARP => tables::ARP_SETTINGS,
         generator_names::CHORDS => tables::CHORDS_SETTINGS,
-        spec::DRIFT => tables::DRIFT_SETTINGS,
+        sound_shape::DRIFT => tables::DRIFT_SETTINGS,
         generator_names::ACCOMPANIMENT => tables::ACCOMPANIMENT_SETTINGS,
         generator_names::HOCKET => tables::HOCKET_SETTINGS,
         generator_names::MUSICIAN => tables::MUSICIAN_SETTINGS,
@@ -66,7 +67,7 @@ fn checked_voicing_range(data: &Data) -> Result<(), InvalidValue> {
     if lowest > highest {
         return Err(InvalidValue::new(named(
             errors::ERR_VOICE_LEADING_RANGE,
-            &[(spec::LOWEST, lowest.into()), (spec::HIGHEST, highest.into())],
+            &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
         )));
     }
     Ok(())

@@ -5,10 +5,12 @@
 //! default, and the whole list as the backend compiles it.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::spec;
+use llamatron_names::sound_shape::EFFECT;
 use llamatron_parts::dsp::PERCENT;
+use llamatron_parts::names::spec;
 use llamatron_parts::{effects, Read};
 
+use crate::names::spec::BYPASS;
 use crate::playback::instrument_sound::PresetData;
 
 /// A setting of the block of a number, counted from 1: its own, or its effect's default, or nothing.
@@ -18,7 +20,7 @@ pub fn block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data
         return stored.clone();
     }
     let effect =
-        block.and_then(|item| item.get(spec::EFFECT)).and_then(Data::as_str).unwrap_or(spec::NONE);
+        block.and_then(|item| item.get(EFFECT)).and_then(Data::as_str).unwrap_or(spec::NONE);
     effects::default_of(effect, name).map_or(Data::Null, |preset| preset.to_data())
 }
 
@@ -29,7 +31,7 @@ pub fn blocks_spec(blocks: Option<&[Data]>, most: usize) -> Data {
     let settings = effects::every_setting();
     let mut specs = Vec::new();
     for number in 1..=count {
-        if block_setting(blocks, number, spec::BYPASS).is_true() {
+        if block_setting(blocks, number, BYPASS).is_true() {
             continue;
         }
         let mut pairs: Vec<(&str, Data)> = settings
@@ -38,7 +40,7 @@ pub fn blocks_spec(blocks: Option<&[Data]>, most: usize) -> Data {
             .collect();
         pairs.push((spec::BLOCK, Data::whole(number as i64 - 1)));
         let mut effect = Data::map_of(pairs);
-        if effect.get(spec::EFFECT).and_then(Data::as_str) == Some(spec::NONE) {
+        if effect.get(EFFECT).and_then(Data::as_str) == Some(spec::NONE) {
             continue;
         }
         let fractions = settings

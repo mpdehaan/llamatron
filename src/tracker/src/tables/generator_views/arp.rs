@@ -5,7 +5,8 @@
 
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, generator_names};
+use llamatron_names::generator_names;
+use llamatron_parts::names::file_format;
 use llamatron_strings::generator_texts::arp;
 
 use crate::tables::generator_views::{

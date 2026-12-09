@@ -35,12 +35,11 @@ mod triangle_tom;
 use std::f64::consts::{PI, TAU};
 use std::sync::Arc;
 
-use llamatron_names::spec;
-
 use crate::dsp::{
     self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, HALF,
     MAX_CC_VALUE, MAX_VELOCITY, MIDDLE_C, OCTAVE, SEMITONES_AN_OCTAVE,
 };
+use crate::names::spec;
 use crate::registry::{self, Entry};
 
 /// The knob's middle, where a knob a spec leaves out stands; each knob's place among the five; and a velocity's top.

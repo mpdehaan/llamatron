@@ -6,9 +6,10 @@
 //! its track ends, and is counted; a part keeps its channel's CC messages and the General MIDI program its channel is set to.
 
 use llamatron_math::Rational;
+use llamatron_names::midi;
 use llamatron_names::midi::DRUM_CHANNEL;
 use llamatron_names::pairs::{lookup, push_onto, put_first};
-use llamatron_names::{fill, midi};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, importing, named};
 
 /// The ticks of a beat where a file's header is too short to say, and the beats of a whole note.

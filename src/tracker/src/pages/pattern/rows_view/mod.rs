@@ -18,9 +18,10 @@ use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::pattern_rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::file_format::{
-    LfoSetting, Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
-    DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
+    Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
+    DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
 };
+use llamatron_parts::names::file_format::LfoSetting;
 use llamatron_strings::reprs;
 
 pub use self::drawing::GridView;

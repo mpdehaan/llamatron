@@ -8,10 +8,10 @@ mod programs;
 mod sound;
 pub mod texts;
 
-use llamatron_names::spec;
 use llamatron_strings::{marks, synths};
 
 pub use self::sound::*;
+use crate::names::spec;
 use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unit};
 
 const START_MIX: i64 = 30;

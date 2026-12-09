@@ -6,8 +6,8 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::{timed_events, NoteEvent};
-use llamatron_names::spec;
 use llamatron_tests::{read_set, test_names};
+use llamatron_tracker::names::spec;
 
 /// The scenario: one pattern whose first step glides into a fifth above, on a MIDI track with Glide on, the lead, and
 /// on one with Glide off, the bass.

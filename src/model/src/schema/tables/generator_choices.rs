@@ -10,8 +10,8 @@ use crate::schema::tables::settings::Plain;
 
 /// The choices of the field ArpOrder.
 pub static ARP_ORDER_CHOICES: &[Plain] = &[
-    Plain::Text(file_format::ChipDirection::UP),
-    Plain::Text(file_format::ChipDirection::DOWN),
+    Plain::Text(generator_names::UP),
+    Plain::Text(generator_names::DOWN),
     Plain::Text(generator_names::UP_DOWN),
     Plain::Text(file_format::StrumDirection::DOWN_UP),
     Plain::Text(file_format::Direction::RANDOM),
@@ -55,7 +55,7 @@ pub static ACTIVITY_CHOICES: &[Plain] = &[
 
 /// The choices of the field GivesWay.
 pub static GIVES_WAY_CHOICES: &[Plain] = &[
-    Plain::Text(file_format::MatrixSource::NONE),
+    Plain::Text(generator_names::NONE),
     Plain::Text(generator_names::SOME),
     Plain::Text(generator_names::OFTEN),
     Plain::Text("plays in the gaps"),
@@ -63,7 +63,7 @@ pub static GIVES_WAY_CHOICES: &[Plain] = &[
 
 /// The choices of the field MusicianAccents.
 pub static MUSICIAN_ACCENTS_CHOICES: &[Plain] = &[
-    Plain::Text(file_format::MatrixSource::NONE),
+    Plain::Text(generator_names::NONE),
     Plain::Text(generator_names::DOWNBEAT),
     Plain::Text(file_format::ReadyBar::BACKBEAT),
     Plain::Text(generator_names::OFFBEATS),
@@ -73,26 +73,26 @@ pub static MUSICIAN_ACCENTS_CHOICES: &[Plain] = &[
 pub static MUSICIAN_NOTES_CHOICES: &[Plain] = &[
     Plain::Text("as written"),
     Plain::Text(file_format::ReadyBar::HELD),
-    Plain::Text(file_format::Noise::SHORT),
+    Plain::Text(generator_names::SHORT),
 ];
 
 /// The choices of the field Range.
 pub static RANGE_CHOICES: &[Plain] = &[
-    Plain::Text(file_format::FilterMode::LOW),
+    Plain::Text(generator_names::LOW),
     Plain::Text("as written"),
-    Plain::Text(file_format::FilterMode::HIGH),
+    Plain::Text(generator_names::HIGH),
 ];
 
 /// The choices of the field Breath.
 pub static BREATH_CHOICES: &[Plain] = &[
-    Plain::Text(file_format::MatrixSource::NONE),
+    Plain::Text(generator_names::NONE),
     Plain::Text(generator_names::QUICK),
     Plain::Text(generator_names::DEEP),
 ];
 
 /// The choices of the field RiseAndFall.
 pub static RISE_AND_FALL_CHOICES: &[Plain] =
-    &[Plain::Text(file_format::MatrixSource::NONE), Plain::Text("a little"), Plain::Text("a lot")];
+    &[Plain::Text(generator_names::NONE), Plain::Text("a little"), Plain::Text("a lot")];
 
 /// The choices of the field NoteJoin.
 pub static NOTE_JOIN_CHOICES: &[Plain] = &[

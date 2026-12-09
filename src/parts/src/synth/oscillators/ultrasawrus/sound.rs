@@ -5,7 +5,6 @@
 
 use std::f64::consts::{PI, SQRT_2};
 
-use llamatron_names::spec;
 use rmpv::Value;
 
 use super::stack::{
@@ -17,6 +16,7 @@ use crate::dsp::flushed;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::stereo_chorus::ChorusDepth;
+use crate::names::spec;
 use crate::synth::oscillators::{
     free_phase, frequency_of, type_move, Moves, OscillatorPart, OscillatorSample, OscillatorState,
     MOST_STEP,

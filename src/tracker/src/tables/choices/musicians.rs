@@ -4,6 +4,7 @@
 //! The kinds of musician, and what a new musician's settings start as.
 
 use llamatron_names::{file_format, generator_names};
+use llamatron_parts::names::file_format::MatrixSource;
 
 /// A kind of musician, by the instrument it plays: whether it plays pitches, and how it gives way and holds its notes
 /// unless told.
@@ -26,13 +27,13 @@ pub static MUSICIAN_KINDS: &[MusicianKind] = &[
     MusicianKind {
         instrument: generator_names::BASSIST,
         plays_pitches: true,
-        gives_way: file_format::MatrixSource::NONE,
+        gives_way: MatrixSource::NONE,
         notes: "as written",
     },
     MusicianKind {
         instrument: generator_names::DRUMMER,
         plays_pitches: false,
-        gives_way: file_format::MatrixSource::NONE,
+        gives_way: MatrixSource::NONE,
         notes: "as written",
     },
     MusicianKind {
@@ -93,7 +94,7 @@ pub static MUSICIAN_KINDS: &[MusicianKind] = &[
         instrument: "horn section",
         plays_pitches: true,
         gives_way: generator_names::SOME,
-        notes: file_format::Noise::SHORT,
+        notes: generator_names::SHORT,
     },
     MusicianKind {
         instrument: "string section",
@@ -104,7 +105,7 @@ pub static MUSICIAN_KINDS: &[MusicianKind] = &[
     MusicianKind {
         instrument: generator_names::PERCUSSIONIST,
         plays_pitches: false,
-        gives_way: file_format::MatrixSource::NONE,
+        gives_way: MatrixSource::NONE,
         notes: "as written",
     },
 ];

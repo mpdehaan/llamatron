@@ -5,11 +5,13 @@
 
 mod sound;
 
-use llamatron_names::{file_format, spec};
+use llamatron_names::file_format;
 use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::texts;
+use crate::names::file_format::ChipDirection;
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub static START_LEVEL: Setting = Setting::new(
@@ -33,10 +35,10 @@ pub static LEVEL_DIRECTION: Setting = Setting::new(
     spec::LEVEL_DIRECTION,
     texts::MSG_LEVEL_DIRECTION,
     Control::choice(
-        &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP],
+        &[ChipDirection::DOWN, ChipDirection::UP],
         &texts::MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES,
     ),
-    Preset::Text(file_format::ChipDirection::DOWN),
+    Preset::Text(ChipDirection::DOWN),
 );
 
 pub static CHIP_STEPS: Part = Part {

@@ -14,7 +14,7 @@ use llamatron_math::Rational;
 use llamatron_names::file_format::{
     FileLayout, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
 };
-use llamatron_names::fill;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::corrections::{corrected, Correction};

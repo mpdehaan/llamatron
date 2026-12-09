@@ -5,11 +5,11 @@
 
 mod sound;
 
-use llamatron_names::spec;
 use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::{texts, DETUNE, FINE};
+use crate::names::spec;
 use crate::{Control, Layout, Part, Preset, Setting};
 
 pub static WAVE: Setting = Setting::new(

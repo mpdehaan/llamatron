@@ -7,6 +7,7 @@ use llamatron_names::units::PAIR;
 
 use super::*;
 use crate::dsp::testing::{HALF_SECOND, RATE};
+use crate::names::spec;
 use crate::synth::matrix::rate_routes;
 
 /// A fast LFO's rate in hertz; and how near two counts of cycles or two cycles' places agree.

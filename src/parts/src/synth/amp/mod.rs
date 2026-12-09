@@ -13,10 +13,9 @@ pub mod ota_vca;
 pub mod texts;
 pub mod transistor;
 
-use llamatron_names::spec;
-
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::{Averaged, Curve, SOFT_LIMIT};
+use crate::names::spec;
 use crate::registry::{self, Registered};
 use crate::synth::low_pass_gate;
 use crate::values::{number, word};

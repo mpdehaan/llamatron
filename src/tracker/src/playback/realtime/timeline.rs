@@ -7,6 +7,7 @@
 //! came from, the seconds it plays at, its track's port and channel, and a tag naming its scene and track, so that one
 //! clip's events can be dropped or stopped.
 
+use llamatron_backend::names::wire::{self, TEMPO_PART};
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::{Grid, GridRow};
@@ -14,7 +15,7 @@ use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_exporters::midi::{control_events, row_starts, tempos_in};
 use llamatron_math::Rational;
 use llamatron_names::midi;
-use llamatron_names::wire::{self, control, TEMPO_PART};
+use llamatron_names::midi::control;
 
 use crate::playback::realtime::row_clock::RowClock;
 

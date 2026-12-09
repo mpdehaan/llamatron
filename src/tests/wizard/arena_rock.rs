@@ -20,8 +20,9 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::file_format::{Omission, Row, Stroke};
 use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, TIMING};
-use llamatron_names::spec;
+use llamatron_names::sound_shape;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_parts::names::spec::ROTARY;
 use llamatron_song_writing::chart::{Chart, Choices, Part};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::make_song;
@@ -249,11 +250,11 @@ fn the_organ_plays_through_the_rotating_speaker() {
     let effects = organ
         .own_instrument()
         .sound()
-        .and_then(|sound| sound.get(spec::EFFECTS))
+        .and_then(|sound| sound.get(sound_shape::EFFECTS))
         .and_then(|effects| effects.as_list())
         .unwrap_or(&[]);
-    let first = effects.first().and_then(|block| block.get(spec::EFFECT));
-    assert_eq!(first.and_then(|effect| effect.as_str()), Some(spec::ROTARY));
+    let first = effects.first().and_then(|block| block.get(sound_shape::EFFECT));
+    assert_eq!(first.and_then(|effect| effect.as_str()), Some(ROTARY));
 }
 
 #[test]

@@ -22,7 +22,7 @@ use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_names::file_format::{Quality, Row, Section};
 use llamatron_names::generator_names::{ACCOMPANIMENT, ACCOMPANIMENTS, MUSICIAN};
-use llamatron_names::spec;
+use llamatron_tracker::names::spec;
 
 use crate::test_names;
 

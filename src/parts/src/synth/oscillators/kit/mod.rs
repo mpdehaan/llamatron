@@ -4,13 +4,14 @@
 //! MechaDrum as a kit: twelve voices in place of the oscillators, each a machine of its own with its level and its pan.
 
 use llamatron_names::file_format::{GmDrum, KitVoiceSetting};
-use llamatron_names::spec;
+use llamatron_names::sound_shape::KIT_VOICES;
 use llamatron_strings::{labels, synths};
 
 use super::drum_voice::{
     CHOKE, CLAP_MODEL, KICK_MODEL, KNOBS, MACHINE, OVERLAP, RIM_MODEL, SNARE_MODEL, TOM_MODEL,
 };
 use super::texts;
+use crate::names::spec;
 use crate::{
     Column, Condition, Control, Layout, LayoutItem, Offers, OneOfList, Part, Preset, Setting,
 };
@@ -150,7 +151,7 @@ static STARTING_VOICES: [Preset; VOICE_COUNT] = [
 ];
 
 pub static VOICES: Setting = Setting::new(
-    spec::KIT_VOICES,
+    KIT_VOICES,
     synths::MSG_VOICES_LABEL,
     Control::ByTab,
     Preset::List(&STARTING_VOICES),
@@ -161,7 +162,7 @@ pub static KIT: Part = Part {
     shown_name: texts::MSG_KIT_NAME,
     settings: &[&VOICES],
     layout: Layout::OneOfList(OneOfList {
-        key: spec::KIT_VOICES,
+        key: KIT_VOICES,
         heading: texts::MSG_KIT_VOICES_HEADING,
         name_key: KitVoiceSetting::NAME,
         names: labels::MSG_KIT_VOICE_NAMES,

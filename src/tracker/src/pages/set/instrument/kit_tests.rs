@@ -6,8 +6,10 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::{DrumMachine, InstrumentSetting, KitVoiceSetting, SectionKind};
-use llamatron_names::spec::{self, DRUMS};
+use llamatron_names::file_format::{InstrumentSetting, KitVoiceSetting, SectionKind};
+use llamatron_names::sound_shape;
+use llamatron_parts::names::file_format::DrumMachine;
+use llamatron_parts::names::spec::{self, DRUMS};
 
 use crate::keybindings::{
     ChoiceDialog, ConfirmDialog, InstrumentEditor as Keys, KitGrid, PatternEditor, ValueField,
@@ -45,8 +47,8 @@ fn kit() -> Tracker {
 fn snare_setting(tracker: &Tracker, key: &str) -> Option<Data> {
     let song = tracker.app.document.song();
     let data = song.track(DRUMS)?.own_instrument().to_data();
-    let oscillators = data.get(InstrumentSetting::SOUND)?.get(spec::OSCILLATORS)?.clone();
-    let voice = oscillators.get(spec::KIT_VOICES)?.as_list()?.get(SNARE_VOICE)?;
+    let oscillators = data.get(InstrumentSetting::SOUND)?.get(sound_shape::OSCILLATORS)?.clone();
+    let voice = oscillators.get(sound_shape::KIT_VOICES)?.as_list()?.get(SNARE_VOICE)?;
     voice.get(key).cloned()
 }
 

@@ -4,7 +4,7 @@
 //! The Hocket generator's settings: the track whose notes it deals out among the tracks that play it.
 
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::MatrixSetting;
+use llamatron_names::generator_names;
 
 use crate::file::data::Data;
 use crate::objects::generators::GeneratorSettings;
@@ -18,10 +18,10 @@ pub trait HocketSettings {
 
 impl HocketSettings for GeneratorSettings {
     fn source(&self) -> Option<String> {
-        self.written_text(MatrixSetting::SOURCE)
+        self.written_text(generator_names::SOURCE)
     }
 
     fn set_source(&mut self, track: Option<String>) -> Result<(), Refusal> {
-        self.put(MatrixSetting::SOURCE, Data::optional_text(track))
+        self.put(generator_names::SOURCE, Data::optional_text(track))
     }
 }

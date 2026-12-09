@@ -8,15 +8,18 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_backend::names::spec::{ENVELOPES, FILTER};
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::{LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
-use llamatron_names::spec;
+use llamatron_names::sound_shape::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::drums::machines::MACHINES;
 use llamatron_parts::effects;
 use llamatron_parts::effects::knobs::KNOB_DESTINATIONS;
+use llamatron_parts::names::file_format::{LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
+use llamatron_parts::names::spec;
 use llamatron_parts::synth::{amp, envelopes, filters, matrix, modulators as lfos, oscillators};
 use llamatron_tests::sounds::{built_in, list, setting_control, settings, DRUMS_FROM};
 use llamatron_tests::test_names;
+use llamatron_tracker::names::spec::ENGINE;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::playback::sound_spec::synth_spec;
 use llamatron_tracker::tables::sounds::{offered_types, Control, VOICE_PARTS};
@@ -33,7 +36,7 @@ const ENVELOPE_SLOTS: usize = 3;
 fn written_type(spec: &Data, part: &str) -> String {
     let found = if let Some(slot) = part.strip_prefix(test_names::ENV) {
         let place: usize = slot.parse::<usize>().expect("an envelope slot's number") - 1;
-        spec.get(spec::ENVELOPES)
+        spec.get(ENVELOPES)
             .and_then(Data::as_list)
             .and_then(|envelopes| envelopes.get(place))
             .and_then(|envelope| envelope.get(spec::TYPE))
@@ -49,8 +52,8 @@ fn written_type(spec: &Data, part: &str) -> String {
 /// The names a backend registry holds for a part of a voice.
 fn registered(part: &str) -> BTreeSet<&'static str> {
     match part {
-        spec::OSCILLATORS => oscillators::REGISTRY.iter().map(|entry| entry.name).collect(),
-        spec::FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
+        OSCILLATORS => oscillators::REGISTRY.iter().map(|entry| entry.name).collect(),
+        FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
         spec::AMP => amp::REGISTRY.iter().map(|entry| entry.name).collect(),
         envelope if envelope.starts_with(test_names::ENV) => {
             envelopes::REGISTRY.iter().map(|entry| entry.name).collect()
@@ -62,13 +65,13 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
 /// The sound of the basic engine with a part set to a type, the other envelope slots ADSRs.
 fn sound_with(part: &str, kind: &str) -> Data {
     let typed = |name: &str| settings(&[(spec::TYPE, Data::text(name))]);
-    let engine = (spec::ENGINE, Data::text(spec::BASIC));
+    let engine = (ENGINE, Data::text(spec::BASIC));
     if let Some(slot) = part.strip_prefix(test_names::ENV) {
         let place: usize = slot.parse::<usize>().expect("an envelope slot's number") - 1;
         let slots = (0..ENVELOPE_SLOTS)
             .map(|number| typed(if number == place { kind } else { spec::ADSR }))
             .collect();
-        return settings(&[engine, (spec::ENVELOPES, list(slots))]);
+        return settings(&[engine, (ENVELOPES, list(slots))]);
     }
     settings(&[engine, (part, typed(kind))])
 }
@@ -76,7 +79,7 @@ fn sound_with(part: &str, kind: &str) -> Data {
 /// Which registry a part's types are held in: the three envelope slots share one.
 fn registry_of(part: &str) -> &str {
     if part.starts_with(test_names::ENV) {
-        spec::ENVELOPES
+        ENVELOPES
     } else {
         part
     }
@@ -120,16 +123,14 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
     assert_eq!(offered.first(), Some(&spec::NONE), "the empty block comes first");
     assert_eq!(offered.len(), effects::REGISTRY.len() + 1, "every registered effect is offered");
     for name in offered.iter().filter(|name| **name != spec::NONE) {
-        let effect = settings(&[(spec::EFFECT, Data::text(name))]);
-        let written_spec = spec_of(settings(&[
-            (spec::ENGINE, Data::text(spec::BASIC)),
-            (spec::EFFECTS, list(vec![effect])),
-        ]));
+        let effect = settings(&[(EFFECT, Data::text(name))]);
+        let written_spec =
+            spec_of(settings(&[(ENGINE, Data::text(spec::BASIC)), (EFFECTS, list(vec![effect]))]));
         let written = written_spec
-            .get(spec::EFFECTS)
+            .get(EFFECTS)
             .and_then(Data::as_list)
             .and_then(|blocks| blocks.first())
-            .and_then(|block| block.get(spec::EFFECT))
+            .and_then(|block| block.get(EFFECT))
             .and_then(Data::as_str);
         assert_eq!(written, Some(*name), "the effect {name} is written as itself");
     }

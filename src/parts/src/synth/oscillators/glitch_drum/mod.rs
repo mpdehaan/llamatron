@@ -7,10 +7,9 @@ mod sound;
 pub mod texts;
 pub mod waves;
 
-use llamatron_names::spec;
-
 pub use self::sound::*;
 use super::grain::GRAIN;
+use crate::names::spec;
 use crate::{
     Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unhook,
     Unit, Zone, FULL_PERCENT,

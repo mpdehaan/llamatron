@@ -14,7 +14,7 @@ use llamatron_math::rational::Rational;
 use llamatron_names::file_format::{
     ClipSlotSetting, RampPart, RampWay, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
 };
-use llamatron_names::{fill, spec};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -46,7 +46,7 @@ fn checked_morph(settings: &Holder) -> Result<(), InvalidValue> {
     if morphs && repeat < MIN_MORPH_REPEAT {
         return Err(InvalidValue::new(named(
             errors::ERR_MORPH_TOO_FEW_REPEATS,
-            &[(spec::LOWEST, MIN_MORPH_REPEAT.into())],
+            &[(fill::LOWEST, MIN_MORPH_REPEAT.into())],
         )));
     }
     Ok(())
@@ -67,7 +67,7 @@ impl ClipSlot {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(
                 errors::ERR_CLIP_SLOT_EXPECTED_SETTINGS,
-                &[(spec::DATA, data.into())],
+                &[(fill::DATA, data.into())],
             )));
         }
         let mut data = built_ins_passed_over(

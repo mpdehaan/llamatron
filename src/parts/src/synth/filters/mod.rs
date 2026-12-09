@@ -19,7 +19,6 @@ pub mod ladder;
 pub mod multimode;
 pub mod texts;
 
-use llamatron_names::spec;
 use llamatron_strings::{marks, synths};
 use rmpv::Value;
 
@@ -29,6 +28,7 @@ use self::multimode::{MultimodeSettings, MultimodeState};
 use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
+use crate::names::spec;
 use crate::registry::{self, Registered};
 use crate::synth::low_pass_gate;
 use crate::values::{number, word};

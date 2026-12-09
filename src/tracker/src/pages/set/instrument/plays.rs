@@ -9,9 +9,10 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{
     InstrumentKind, InstrumentRole, TrackSetting, FLUIDSYNTH_DEVICE,
 };
-use llamatron_names::spec;
+use llamatron_parts::names::spec;
 
 use super::InstrumentEditor;
+use crate::names::spec::PERCUSSION;
 use crate::prelude::*;
 
 /// The choices of the Engine field.
@@ -64,11 +65,8 @@ impl InstrumentEditor {
             return role;
         }
         let track = app.document.song().track(self.label());
-        let role = if track.is_some_and(Track::is_drum) {
-            spec::PERCUSSION
-        } else {
-            InstrumentRole::NORMAL
-        };
+        let role =
+            if track.is_some_and(Track::is_drum) { PERCUSSION } else { InstrumentRole::NORMAL };
         role.to_string()
     }
 
@@ -78,7 +76,7 @@ impl InstrumentEditor {
         if track.map(Track::kind) == Some(TrackKind::Kit) {
             return TrackKind::Kit;
         }
-        if self.role(app, instrument) == spec::PERCUSSION {
+        if self.role(app, instrument) == PERCUSSION {
             TrackKind::Drum
         } else {
             TrackKind::Normal

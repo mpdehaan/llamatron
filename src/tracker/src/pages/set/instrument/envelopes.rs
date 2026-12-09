@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Envelopes tab.
 
-use llamatron_names::spec;
+use llamatron_backend::names::spec::FILTER;
+use llamatron_parts::names::spec;
+use llamatron_parts::synth::texts::MSG_PART_HEADINGS;
 use llamatron_strings::synths;
 
 use super::wiring::{Wiring, Write};
@@ -12,7 +14,6 @@ use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
-use crate::prelude::*;
 
 impl InstrumentEditor {
     pub(super) fn envelopes_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
@@ -37,13 +38,13 @@ impl InstrumentEditor {
                         Field::toggle(label, !sound.connection_off(key)),
                     ));
                 }
-                TabColumn::new(Some(&named_in(labels::MSG_PART_HEADINGS, part)), fields)
+                TabColumn::new(Some(&named_in(MSG_PART_HEADINGS, part)), fields)
             })
             .collect();
         Tab::new(synths::MSG_ENVELOPES_TAB, columns)
     }
 
     fn filter_unhooks_env2(sound: &Sound) -> bool {
-        sound.part_unhooks(spec::FILTER, spec::DISCONNECT_FILTER)
+        sound.part_unhooks(FILTER, spec::DISCONNECT_FILTER)
     }
 }

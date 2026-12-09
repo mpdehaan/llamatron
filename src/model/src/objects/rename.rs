@@ -5,7 +5,7 @@
 //! of object share in following it. Each object follows a rename through its own settings, in its own file.
 
 use llamatron_names::file_format::{FileLayout, Section};
-use llamatron_names::{generator_names, spec};
+use llamatron_names::generator_names;
 
 use crate::file::data::Data;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -14,7 +14,7 @@ use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 4] = [
     (generator_names::ACCOMPANIMENT, &[generator_names::CHORDS_FROM]),
     (generator_names::CHORDS, &[generator_names::CHORDS_FROM]),
-    (generator_names::HOCKET, &[spec::SOURCE]),
+    (generator_names::HOCKET, &[generator_names::SOURCE]),
     (generator_names::MUSICIAN, &[generator_names::CHORDS_FROM, generator_names::TUNE_FROM]),
 ];
 

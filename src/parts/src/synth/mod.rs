@@ -15,6 +15,7 @@ pub mod names;
 pub mod oscillators;
 pub mod photocell;
 pub mod speeds;
+pub mod texts;
 
 /// The parts several kinds offer, each in a folder of its own beside the kinds': the low-pass gate, in the Filter's
 /// place and in the Amp's.

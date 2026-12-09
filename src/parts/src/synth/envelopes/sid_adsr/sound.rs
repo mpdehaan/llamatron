@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The SID chip's ADSR: its rate table, its sixteen-level sustain and its counter's bugs.
 
-use llamatron_names::spec;
 use llamatron_names::units::PAIR;
 
+use crate::names::spec;
 use crate::synth::envelopes::{
     number, EnvelopePart, EnvelopeState, NoteTime, Value, SID_CLOCK, SID_DIVISIONS, SID_PERIODS,
     SID_SUSTAIN_STEP, SID_TOP,

@@ -5,11 +5,11 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_names::{file_format, spec};
 use rmpv::Value;
 
 use crate::dsp::blep::pulse;
 use crate::dsp::flushed;
+use crate::names::{file_format, spec};
 use crate::synth::oscillators::tables::{self, Tables};
 use crate::synth::oscillators::{
     free_phase, frequency_of, read, wrapped, OscillatorPart, OscillatorState, SampledNote, Sweep,

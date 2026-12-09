@@ -6,51 +6,54 @@
 //! in seconds and its shares as fractions.
 
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
+use llamatron_backend::names::spec;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
-use llamatron_names::file_format::{MatrixSetting, MixerSetting};
-use llamatron_names::spec;
+use llamatron_names::file_format::MixerSetting;
+use llamatron_names::sound_shape::{EFFECTS, GLIDES, OSCILLATORS};
 use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
+use llamatron_parts::names::file_format::MatrixSetting;
+use llamatron_parts::names::spec::{
+    AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, GLIDE, MATRIX, ON, TYPE, VOICES,
+};
 use llamatron_parts::synth::{self, amp, matrix, modulators};
 use llamatron_parts::{effects, Part};
 
+use crate::names::spec::{ENGINE, FILTER_SHARING, KIND, PER_NOTE};
 use crate::playback::effect_blocks::blocks_spec;
 use crate::playback::instrument_sound::{PresetData, Sound, ENVELOPE_PARTS};
 
 /// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
 pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
     let value = |name: &str| sound.value(name);
-    let oscillators = part(sound, spec::OSCILLATORS);
+    let oscillators = part(sound, OSCILLATORS);
     let mut spec = vec![
-        (spec::KIND, value(spec::ENGINE)),
+        (KIND, value(ENGINE)),
         (spec::VOLUME, share(&value(spec::VOLUME), PERCENT)),
         (spec::MIXER, Data::whole(sound.mixer())),
         (spec::PAN, share(&Data::whole(sound.pan()), PERCENT)),
-        (spec::VOICES, value(spec::VOICES)),
-        (spec::GLIDES, Data::Bool(value(spec::GLIDES).is_true())),
-        (spec::GLIDE, glide(sound)),
+        (VOICES, value(VOICES)),
+        (GLIDES, Data::Bool(value(GLIDES).is_true())),
+        (GLIDE, glide(sound)),
         (spec::GLIDE_SHAPE, value(spec::GLIDE_SHAPE)),
-        (
-            spec::FILTER_PER_NOTE,
-            Data::Bool(value(spec::FILTER_SHARING).as_str() == Some(spec::PER_NOTE)),
-        ),
-        (spec::DISCONNECT_FILTER, Data::Bool(sound.connection_off(spec::DISCONNECT_FILTER))),
-        (spec::DISCONNECT_AMP, Data::Bool(sound.connection_off(spec::DISCONNECT_AMP))),
-        (spec::OSCILLATORS, oscillators.clone()),
+        (spec::FILTER_PER_NOTE, Data::Bool(value(FILTER_SHARING).as_str() == Some(PER_NOTE))),
+        (DISCONNECT_FILTER, Data::Bool(sound.connection_off(DISCONNECT_FILTER))),
+        (DISCONNECT_AMP, Data::Bool(sound.connection_off(DISCONNECT_AMP))),
+        (OSCILLATORS, oscillators.clone()),
         (
             spec::ENVELOPES,
             Data::List(ENVELOPE_PARTS.iter().map(|slot| part(sound, slot)).collect()),
         ),
         (spec::FILTER, part(sound, spec::FILTER)),
-        (spec::AMP, part(sound, spec::AMP)),
+        (AMP, part(sound, AMP)),
         (spec::LFOS, lfos(sound)),
-        (spec::EFFECTS, effects(sound)),
-        (spec::MATRIX, matrix(sound)),
+        (EFFECTS, effects(sound)),
+        (MATRIX, matrix(sound)),
     ];
     // A drum plays at its own pitch, from the set's drum tuning note.
-    let kind = oscillators.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default();
+    let kind = oscillators.get(TYPE).and_then(Data::as_str).unwrap_or_default();
     if synth::oscillators::range(kind) == synth::oscillators::Range::Drum {
         spec.push((spec::TUNED_FROM, Data::whole(drums_from)));
     }
@@ -59,7 +62,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
 
 /// The voice's Glide time, in seconds, the Voice column's on every engine, Oh3's included.
 fn glide(sound: &Sound) -> Data {
-    share(&sound.value(spec::GLIDE), MILLISECONDS_A_SECOND)
+    share(&sound.value(GLIDE), MILLISECONDS_A_SECOND)
 }
 
 /// A part of the voice as the backend reads it: its type alone where its type is none or has no description, else
@@ -68,7 +71,7 @@ fn part(sound: &Sound, part: &str) -> Data {
     let kind = sound.part_type(part);
     match crate::tables::sounds::described(&kind) {
         Some(described) => described_part(described, sound, part),
-        None => Data::map_of(vec![(spec::TYPE, Data::text(&kind))]),
+        None => Data::map_of(vec![(TYPE, Data::text(&kind))]),
     }
 }
 
@@ -80,10 +83,10 @@ fn lfos(sound: &Sound) -> Data {
     let mut lfos = Vec::new();
     for number in 1..=LFO_COUNT as usize {
         let setting = |name: &str| sound.lfo_setting(number, name);
-        let kind = text_of(&setting(spec::TYPE));
+        let kind = text_of(&setting(TYPE));
         let described = modulators::modulator(&kind);
         let Some(described) =
-            described.filter(|_| !is_falsy(&setting(spec::ON)) && read.contains(&number))
+            described.filter(|_| !is_falsy(&setting(ON)) && read.contains(&number))
         else {
             lfos.push(Data::Null);
             continue;
@@ -134,10 +137,8 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
     };
     // A Character with no type of its own, or one no registry holds, is the engine's default, a clean pass.
     let character = own(MixerSetting::CHARACTER);
-    let described = character
-        .and_then(|held| held.get(spec::TYPE))
-        .and_then(Data::as_str)
-        .and_then(amp::amp_type);
+    let described =
+        character.and_then(|held| held.get(TYPE)).and_then(Data::as_str).and_then(amp::amp_type);
     let character_spec = match described {
         Some(described) => described_settings(described, &|key| {
             character
@@ -150,9 +151,9 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
     };
     Data::map_of(vec![
         (spec::VOLUME, share(&volume, PERCENT)),
-        (spec::CHARACTER, character_spec),
+        (CHARACTER, character_spec),
         (
-            spec::EFFECTS,
+            EFFECTS,
             blocks_spec(own(MixerSetting::EFFECTS).and_then(Data::as_list), MIXER_EFFECT_BLOCKS),
         ),
     ])
@@ -161,12 +162,12 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
 /// The instrument's effect blocks in order, as many as it has, every setting given, shares as fractions, the empty
 /// ones left out.
 fn effects(sound: &Sound) -> Data {
-    blocks_spec(sound.value(spec::EFFECTS).as_list(), effects::EFFECT_BLOCKS as usize)
+    blocks_spec(sound.value(EFFECTS).as_list(), effects::EFFECT_BLOCKS as usize)
 }
 
 /// The Modulators slots a Mod Matrix route reads, by number, as its source or its via.
 fn lfos_read(sound: &Sound) -> Vec<usize> {
-    let count = sound.value(spec::MATRIX).as_list().map_or(0, <[Data]>::len);
+    let count = sound.value(MATRIX).as_list().map_or(0, <[Data]>::len);
     let mut read = Vec::new();
     for slot in 1..=count {
         let settings = matrix_slot(sound, slot);
@@ -183,7 +184,7 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
 /// The matrix's slots, each setting as the slot's description says the backend reads it, the amount a fraction either
 /// way.
 fn matrix(sound: &Sound) -> Data {
-    let count = sound.value(spec::MATRIX).as_list().map_or(0, <[Data]>::len);
+    let count = sound.value(MATRIX).as_list().map_or(0, <[Data]>::len);
     Data::List((1..=count).map(|number| matrix_slot(sound, number)).collect())
 }
 
@@ -224,7 +225,7 @@ fn described_part(described: &Part, sound: &Sound, part: &str) -> Data {
 /// A described part or slot as the backend reads it, each setting read by its key: its type, then each setting as its
 /// description says the backend reads it.
 fn described_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
-    let mut pairs = vec![(spec::TYPE, Data::text(described.name))];
+    let mut pairs = vec![(TYPE, Data::text(described.name))];
     pairs.extend(read_values(described, value_of));
     Data::map_of(pairs)
 }

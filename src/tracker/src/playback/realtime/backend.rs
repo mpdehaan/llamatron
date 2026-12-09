@@ -15,12 +15,13 @@ use std::time::{Duration, Instant};
 use llamatron_backend::daemon::sending::serve;
 use llamatron_backend::daemon::Output;
 use llamatron_backend::fluid::loadable_library;
+use llamatron_backend::names::wire::{self, RECORDS_VERSION};
 use llamatron_backend::sender::coremidi::destination_names;
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format;
-use llamatron_names::file_format::{PartSetting, RampPart};
+use llamatron_names::file_format::RampPart;
 use llamatron_names::midi::FLUIDSYNTH_PORT_PREFIX;
-use llamatron_names::wire::{self, RECORDS_VERSION};
+use llamatron_parts::names::file_format::PartSetting;
 use llamatron_strings::errors;
 use rmpv::Value;
 

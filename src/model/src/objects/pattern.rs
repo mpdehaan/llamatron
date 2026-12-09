@@ -15,7 +15,8 @@ use llamatron_names::file_format::{
 };
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::PAIR;
-use llamatron_names::{file_format, fill, generator_names, spec};
+use llamatron_names::{file_format, generator_names};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -147,7 +148,7 @@ impl Pattern {
             return Err(InvalidValue::new(named(
                 errors::ERR_BAD_STEPS,
                 &[
-                    (spec::LOWEST, MIN_STEPS.into()),
+                    (fill::LOWEST, MIN_STEPS.into()),
                     (file_format::StatementPart::VALUE, (&found).into()),
                 ],
             )));
@@ -373,7 +374,7 @@ impl Pattern {
             return Err(InvalidValue::new(named(
                 errors::ERR_BAD_STEPS,
                 &[
-                    (spec::LOWEST, MIN_STEPS.into()),
+                    (fill::LOWEST, MIN_STEPS.into()),
                     (file_format::StatementPart::VALUE, (steps as i64).into()),
                 ],
             )));
@@ -416,7 +417,7 @@ impl Pattern {
             return Err(InvalidValue::new(named(
                 errors::ERR_BAD_STEPS,
                 &[
-                    (spec::LOWEST, MIN_STEPS.into()),
+                    (fill::LOWEST, MIN_STEPS.into()),
                     (file_format::StatementPart::VALUE, ((self.steps - 1) as i64).into()),
                 ],
             )));
@@ -739,7 +740,7 @@ impl Pattern {
         statement: Option<&Data>,
     ) -> Result<(), InvalidValue> {
         self.check_step(step as i128)?;
-        if statement.is_some() && kind == file_format::LfoSetting::RESTART && step == 0 {
+        if statement.is_some() && kind == StepStatement::RESTART && step == 0 {
             return Err(InvalidValue::new(errors::ERR_RESTART_ON_FIRST_STEP.to_string()));
         }
         let rows = lookup(STATEMENT_ROWS, &kind).copied().unwrap_or(&[]);
