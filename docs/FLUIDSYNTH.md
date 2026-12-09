@@ -13,7 +13,7 @@ these on different tracks.
 On a Mac, from the project folder:
 
 ```
-sh user_scripts/install_fluidsynth.sh
+make install-fluidsynth
 ```
 
 The script installs FluidSynth with Homebrew, the Mac's package manager, and
@@ -80,5 +80,5 @@ NO_FLUIDSYNTH=1 ./llamatron.sh
 
 The WAV export includes the tracks that play through FluidSynth, and is faster
 than real time ([Exporting](EXPORTING.md)). To turn every demo into WAV files,
-run `sh user_scripts/demos_to_wavs.sh`
+run `make demos-wav`
 ([User Scripts](USER_SCRIPTS.md#listening-to-the-demos)).

@@ -16,7 +16,7 @@ This page covers what to install and set up before recording a first video.
    project folder:
 
    ```
-   sh user_scripts/install_blackhole.sh
+   make install-blackhole
    ```
 
    The script asks before installing. macOS asks for the password and restarts

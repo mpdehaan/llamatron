@@ -75,6 +75,6 @@ or `wav`:
 
 | Script | What it does |
 | --- | --- |
-| `sh user_scripts/demos_to_live_sets.sh` | Exports every demo as a Live set beside it |
-| `sh user_scripts/demos_to_midi.sh` | Exports every demo as General MIDI, into `output/previews/` |
-| `sh user_scripts/demos_to_wavs.sh` | Exports every demo as a WAV file through FluidSynth |
+| `make demos-live` | Exports every demo as a Live set beside it |
+| `make demos-midi` | Exports every demo as General MIDI, into `output/previews/` |
+| `make demos-wav` | Exports every demo as a WAV file through FluidSynth |

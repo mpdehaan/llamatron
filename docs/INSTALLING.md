@@ -54,7 +54,7 @@ built-in synths or MIDI instruments.
 On a Mac, install it from the project folder:
 
 ```
-sh user_scripts/install_fluidsynth.sh
+make install-fluidsynth
 ```
 
 To check that it works, open a demo:
