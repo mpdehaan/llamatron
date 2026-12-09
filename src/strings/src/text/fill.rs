@@ -29,7 +29,6 @@ pub const CIRCLE: &str = "circle";
 pub const CLIP: &str = "clip";
 pub const CLIPS: &str = "clips";
 pub const CLOCK: &str = "clock";
-pub const COMMAND: &str = "command";
 pub const COPY: &str = "copy";
 pub const COUNT: &str = "count";
 pub const DATE: &str = "date";

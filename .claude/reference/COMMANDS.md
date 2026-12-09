@@ -119,9 +119,7 @@ cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 `src/target/release/llamatron-helper` is the development tool, built by `make -f Makefile.dev helper` and `sh build.sh`.
 Run with no arguments, it lists every subcommand with its arguments and what it does; each subcommand answers `--help`.
 A subcommand is named for its kind: `check-` checks or tests, `compare-` holds an output to its answers, `generate-`
-writes a file, `show-` measures or reports. The scripts above that still do the work are its subcommands too
-(`check-before-commit`, `commit`, each `compare-` step and `compare-all`, `generate-diagrams`, `generate-docs`,
-`show-docs`, `show-loc`, `bump`, `clean`, `prune-builds`, `install-tools`, `hook`, `publish-docs`). Its own:
+writes a file, `show-` measures or reports. It holds only what it does itself; the scripts above are run directly.
 
 ```
 llamatron-helper check-screens [SET ...] [--all]   # every key of every page pressed at each kind of place; the screens' test;
@@ -143,8 +141,6 @@ llamatron-helper show-headroom oscillators [RATE]   # each type of oscillators' 
 llamatron-helper show-screenshot-changes BEFORE AFTER   # each screenshot in AFTER that differs from BEFORE, its lines printed before and after
 llamatron-helper show-screen SET KEYS WIDTH HEIGHT      # the screen a set shows after the keys in the file KEYS, which compare-screens runs
 llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it
-llamatron-helper export SET OUT.wav              # the current song exported to a WAV file, as Ctrl+X does
-llamatron-helper play SET [SECONDS]              # the first scene played in real time into LLAMATRON_AUDIO_DEVICE, such as BlackHole
 llamatron-helper serve                           # comparison steps answered on one process, which compare_llamatron.py starts
 ```
 

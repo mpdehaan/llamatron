@@ -18,10 +18,7 @@ use super::import::imported;
 use super::players::players;
 use super::renders::{exported_live, exported_midi, rendered_songs, timelines};
 use super::tour::toured;
-use super::{
-    DOES_NOT_APPLY, HEIGHT_PLACE, KEYS_PLACE, MISUSED, OUT_PLACE, PLAYED_SECONDS, RENDER_SEED,
-    SECONDS_PLACE, TICK_MILLISECONDS, WIDTH_PLACE,
-};
+use super::{DOES_NOT_APPLY, HEIGHT_PLACE, KEYS_PLACE, MISUSED, RENDER_SEED, WIDTH_PLACE};
 use crate::constants::commands;
 
 /// Put one set through one step, writing what the step prints into out and what went wrong into err; the code the step
@@ -172,62 +169,6 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepProblem> {
 pub(super) fn wav_count() -> usize {
     static WRITTEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     WRITTEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-}
-
-/// Play a set's current song's first scene in real time through its instruments for a few seconds, for checking the
-/// sender with a loopback audio device (LLAMATRON_AUDIO_DEVICE) that a check records.
-pub(super) fn play_set(path: &str, arguments: &[String]) -> ExitCode {
-    let seconds: f64 = arguments
-        .get(SECONDS_PLACE)
-        .and_then(|text| text.parse().ok())
-        .unwrap_or(PLAYED_SECONDS);
-    let played = llamatron_tracker::document::Document::open(std::path::Path::new(path)).and_then(
-        |document| {
-            let mut transport =
-                llamatron_tracker::playback::realtime::transport::Transport::default();
-            transport.play_scene(&document, 0)?;
-            let started = std::time::Instant::now();
-            while started.elapsed().as_secs_f64() < seconds {
-                transport.tick(&document);
-                std::thread::sleep(std::time::Duration::from_millis(TICK_MILLISECONDS));
-            }
-            transport.close();
-            Ok(())
-        },
-    );
-    match played {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(problem) => {
-            eprintln!("{path}: {problem}");
-            ExitCode::from(1)
-        }
-    }
-}
-
-/// Export a set's current song to a WAV file, as Ctrl+X does, for checking the built-in synths and FluidSynth.
-pub(super) fn wav_of_set(path: &str, arguments: &[String]) -> ExitCode {
-    let Some(out) = arguments.get(OUT_PLACE) else {
-        eprintln!("usage: llamatron-helper export SET OUT.wav");
-        return ExitCode::from(MISUSED);
-    };
-    let exported = llamatron_tracker::document::Document::open(std::path::Path::new(path))
-        .and_then(|document| {
-            let grid = llamatron_engine::realizer::SongRealizer::new(
-                document.setlist(),
-                document.song(),
-                Some(RENDER_SEED),
-            )
-            .render()
-            .map_err(|problem| format!("{problem:?}"))?;
-            llamatron_tracker::playback::wav::export(&document, &grid, std::path::Path::new(out))
-        });
-    match exported {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(problem) => {
-            eprintln!("{path}: {problem}");
-            ExitCode::from(1)
-        }
-    }
 }
 
 /// Print the screen a set shows after a run of keys, at a size, as the screens comparison reads it.

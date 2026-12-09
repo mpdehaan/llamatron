@@ -9,14 +9,10 @@ pub(crate) const MSG_SUBCOMMAND_LINE: &str = "  {name} {arguments}\n      {descr
 pub(crate) const MSG_SUBCOMMAND_HELP: &str =
     "usage: llamatron-helper {name} {arguments}\n\n{description}";
 pub(crate) const MSG_NO_SUCH_SUBCOMMAND: &str = "llamatron-helper: no subcommand called ({name})";
-pub(crate) const MSG_SCRIPT_NOT_STARTED: &str = "llamatron-helper: cannot start ({command})";
 
 pub(crate) const MSG_NO_ARGUMENTS: &str = "";
 pub(crate) const MSG_FILES_ARGUMENTS: &str = "[FILE ...]";
 
-pub(crate) const MSG_CHECK_BEFORE_COMMIT: &str =
-    "Everything a commit needs to pass: every check- subcommand, rustfmt, \
-clippy, the tests, the build, and the comparisons a change can affect.";
 pub(crate) const MSG_CHECK_IMPORT_GROUPS: &str =
     "Each file's use lines in their three blocks, a module's names on one \
 line, and no name taken through a parent module; the files named, or else every Rust file.";
@@ -52,22 +48,6 @@ pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
     "Every public item that nothing names; the files named, or else every \
 Rust file.";
 
-pub(crate) const MSG_COMPARE_ARGUMENTS: &str =
-    "[--only TEXT] [--record-approved-export-change] [--print FILE]";
-pub(crate) const MSG_COMPARE_STEP: &str =
-    "What llamatron makes of every example and test set at the step the \
-subcommand names, held to the frozen or the committed answers.";
-pub(crate) const MSG_COMPARE_SCREENS_ARGUMENTS: &str =
-    "[--only TEXT] [--differences N] [--baseline]";
-pub(crate) const MSG_COMPARE_ALL: &str =
-    "Every compare- subcommand in turn, as the push runs them, stopping at the \
-first that fails.";
-
-pub(crate) const MSG_GENERATE_DIAGRAMS_ARGUMENTS: &str = "[--check]";
-pub(crate) const MSG_GENERATE_DIAGRAMS: &str =
-    "The crates diagram in development/developer_docs/ARCHITECTURE.md \
-rewritten from the code, or with --check, a failure where it is out of date.";
-pub(crate) const MSG_GENERATE_DOCS: &str = "The documentation website built into output/web_docs/.";
 pub(crate) const MSG_GENERATE_KEYMAP_ARGUMENTS: &str = "[--out FILE]";
 pub(crate) const MSG_GENERATE_KEYMAP: &str =
     "Every page's keys, walked from the program, written to \
@@ -77,14 +57,9 @@ pub(crate) const MSG_GENERATE_SCREENSHOTS: &str =
     "The documents' screenshots, each a screen drawn as a terminal \
 picture, written to docs/screenshots/ or the folder named.";
 
-pub(crate) const MSG_SHOW_DOCS_ARGUMENTS: &str = "[--port N] [--no-browser]";
-pub(crate) const MSG_SHOW_DOCS: &str =
-    "The built documentation website served on this computer and opened in the \
-browser.";
 pub(crate) const MSG_SHOW_HEADROOM_ARGUMENTS: &str = "[effects | oscillators] [all] [RATE]";
 pub(crate) const MSG_SHOW_HEADROOM: &str = "The built-in synths timed against the audio thread's block: the costliest \
 of each kind, every one with all, or only the effects' or the oscillators' table, at 44.1 and 48 kHz or the rate given.";
-pub(crate) const MSG_SHOW_LOC: &str = "The lines of Rust in each crate.";
 pub(crate) const MSG_SHOW_SCREEN_ARGUMENTS: &str = "SET KEYS WIDTH HEIGHT";
 pub(crate) const MSG_SHOW_SCREEN: &str =
     "The screen a set shows after the keys in the file KEYS, at the size given.";
@@ -97,37 +72,6 @@ pub(crate) const MSG_SHOW_STEP: &str =
     "What one comparison step makes of a set, printed as the comparisons hold it to \
 its answer.";
 
-pub(crate) const MSG_BUMP_ARGUMENTS: &str = "[--before-push]";
-pub(crate) const MSG_BUMP: &str =
-    "The version's build number raised, or with --before-push, raised only where the \
-program's Rust changed since the last push.";
-pub(crate) const MSG_CLEAN: &str =
-    "Everything the builds and the tools make and can make again removed, output/ and \
-.venv/ kept.";
-pub(crate) const MSG_COMMIT_ARGUMENTS: &str = "FILE ... < MESSAGE";
-pub(crate) const MSG_COMMIT: &str = "The files named committed with the message read from the input, refused where \
-check-before-commit has not passed on them as they stand; the builds a newer one replaced removed after.";
-pub(crate) const MSG_EXPORT_ARGUMENTS: &str = "SET OUT.wav";
-pub(crate) const MSG_EXPORT: &str = "A set's current song exported to a WAV file, as Ctrl+X does.";
-pub(crate) const MSG_HOOK_ARGUMENTS: &str = "[--stop]";
-pub(crate) const MSG_HOOK: &str =
-    "The check Claude Code runs before each shell command, read from the input, or at \
-the end of a turn with --stop.";
-pub(crate) const MSG_INSTALL_TOOLS_ARGUMENTS: &str = "[--yes]";
-pub(crate) const MSG_INSTALL_TOOLS: &str =
-    "The commit check's own tools offered for install, each on a yes, or all at \
-once with --yes.";
-pub(crate) const MSG_PLAY_ARGUMENTS: &str = "SET [SECONDS]";
-pub(crate) const MSG_PLAY: &str =
-    "A set's first scene played in real time for the seconds given, into \
-LLAMATRON_AUDIO_DEVICE or the computer's own output.";
-pub(crate) const MSG_PRUNE_BUILDS_ARGUMENTS: &str = "[--dry-run]";
-pub(crate) const MSG_PRUNE_BUILDS: &str =
-    "The builds in src/target/ that a newer build of the same thing replaced \
-removed, the newest of each kept.";
-pub(crate) const MSG_PUBLISH_DOCS: &str =
-    "The built website pushed as the whole of the gh-pages branch, once main is \
-pushed.";
 pub(crate) const MSG_SERVE: &str =
     "Comparison steps answered one after another on one process, a step and a set read \
 on each line: what the comparisons start, not typed by a person.";
