@@ -21,8 +21,7 @@ no Chords tab.
 ## Applying the Generator
 
 Turn on the Chords tab of a clip or a track, or add a Chords generator to a
-chain. [Concepts](../CONCEPTS.md#chord-progressions) walks through making a
-progression.
+chain.
 
 | Demo | What it shows |
 | --- | --- |

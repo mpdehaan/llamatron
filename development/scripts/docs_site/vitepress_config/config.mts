@@ -25,7 +25,6 @@ export default withMermaid({
     nav: [
       { text: 'Home', link: '/' },
       { text: 'Demo Songs', link: '/DEMOS' },
-      { text: 'Concepts', link: '/CONCEPTS' },
     ],
     sidebar,
     search: { provider: 'local' },

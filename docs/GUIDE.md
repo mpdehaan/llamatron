@@ -32,12 +32,6 @@ groove, tracks, instruments, draws and scenes.
 | --- | --- |
 | [Getting Started](GETTING_STARTED.md) | Starting llamatron, the layout of every screen, keyboard control, opening and saving, and a first song. |
 
-### Concepts
-
-| Page | What it covers |
-| --- | --- |
-| [Concepts](CONCEPTS.md) | Sound, chord progressions, shaping sections, randomness, hockets, performing, recording and exporting. |
-
 ### Credits
 
 | Page | What it covers |

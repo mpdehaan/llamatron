@@ -45,35 +45,6 @@ from the top.
 A track with SILENT in its name is muted. Other tracks grab notes from it.
 Turn it on to hear it.
 
-## Demo Pages
-
-| page | demos |
-| --- | ---: |
-| [Tutorial Demos](demos/TUTORIAL.md) | 26 |
-| [Blues](demos/BLUES.md) | 3 |
-| [Blues Mashup](demos/BLUES_MASHUP.md) | 1 |
-| [Children's](demos/CHILDRENS.md) | 1 |
-| [Classical](demos/CLASSICAL.md) | 3 |
-| [Country](demos/COUNTRY.md) | 1 |
-| [Electronic](demos/ELECTRONIC.md) | 15 |
-| [Electronic Mashup](demos/ELECTRONIC_MASHUP.md) | 7 |
-| [Exercise](demos/EXERCISE.md) | 6 |
-| [Folk](demos/FOLK.md) | 3 |
-| [Funk Mashup](demos/FUNK_MASHUP.md) | 1 |
-| [Gospel](demos/GOSPEL.md) | 1 |
-| [Jazz Mashup](demos/JAZZ_MASHUP.md) | 2 |
-| [Metal](demos/METAL.md) | 2 |
-| [Metal Mashup](demos/METAL_MASHUP.md) | 3 |
-| [Pop](demos/POP.md) | 7 |
-| [Ragtime](demos/RAGTIME.md) | 1 |
-| [Rock](demos/ROCK.md) | 11 |
-| [Rock Mashup](demos/ROCK_MASHUP.md) | 6 |
-| [Soundtrack](demos/SOUNDTRACK.md) | 7 |
-| [Synth](demos/SYNTH.md) | 5 |
-| [TV Theme](demos/TV_THEME.md) | 13 |
-| [Video Game](demos/VIDEO_GAME.md) | 4 |
-| [World Mashup](demos/WORLD_MASHUP.md) | 1 |
-
 ## Exporting Every Demo
 
 Export every demo as General MIDI with `sh user_scripts/demos_to_midi.sh`, or
