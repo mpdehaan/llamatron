@@ -262,17 +262,30 @@ impl Screen {
     }
 }
 
+/// Goes to the top, where a person starts to look, then down to the first row that shows what is sought, so that the
+/// page scrolls as it does for a person reading down to it.
 fn can_go_to(tracker: &mut Tracker, shown: &[&str]) -> bool {
+    let at_edge = |_: &Screen| false;
+    press_toward(tracker, keys::UP, &at_edge);
+    press_toward(tracker, keys::DOWN, &|screen: &Screen| cursor_shows(screen, shown))
+}
+
+/// Presses a key until what is drawn holds, or until a press changes nothing drawn, which is where the cursor stops at
+/// an edge; the screen is drawn once a step.
+fn press_toward(tracker: &mut Tracker, key: &str, holds: &dyn Fn(&Screen) -> bool) -> bool {
+    let mut screen = Screen::of(tracker);
     for _ in 0..MAX_PRESSES {
-        tracker.press(keys::UP);
-    }
-    for _ in 0..MAX_PRESSES {
-        if cursor_shows(tracker, shown) {
+        if holds(&screen) {
             return true;
         }
-        tracker.press(keys::DOWN);
+        tracker.press(key);
+        let next = Screen::of(tracker);
+        if next.lines() == screen.lines() {
+            return false;
+        }
+        screen = next;
     }
-    cursor_shows(tracker, shown)
+    holds(&screen)
 }
 
 fn can_go_right_to(tracker: &mut Tracker, label: &str) -> bool {
@@ -345,8 +358,7 @@ fn can_go_until_available(tracker: &mut Tracker, key: &str, binding: &Binding) -
     Screen::of(tracker).has_key(binding)
 }
 
-fn cursor_shows(tracker: &Tracker, shown: &[&str]) -> bool {
-    let screen = Screen::of(tracker);
+fn cursor_shows(screen: &Screen, shown: &[&str]) -> bool {
     let row = screen.cursor_row().unwrap_or_default();
     let button = screen.selected_button().unwrap_or_default();
     let on_row = shown.iter().all(|text| row.contains(text));
