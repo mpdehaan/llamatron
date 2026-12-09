@@ -6,7 +6,7 @@
 # What it does: remove everything the builds and the tools make and can make again: cargo's build folder (src/target/),
 # the tools' caches (.cache/, tests/.cache/), the comparison tools' scratch folders, the examples' exports, Python's
 # compiled files, the stray Python package folders an older install left in src/, and the Finder's .DS_Store files;
-# never output/, the tools' environment (.venv/) or a committed file. The next build starts from nothing.
+# never output/, an older install's Python environment (.venv/) or a committed file. The next build starts from nothing.
 
 set -eu
 # Run from the top folder, the one above this script's, wherever it is started from.

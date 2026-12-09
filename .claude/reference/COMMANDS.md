@@ -8,13 +8,13 @@ scripts for people.
 Scripts are plain `sh`, named with underscores, and run from the top folder wherever they are started. The top folder holds
 only `setup.sh`, `build.sh`, `llamatron.sh` and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
 them; `user_scripts/` is for anyone using llamatron, and `development/scripts/` (the support
-folder) for developing it. The Python they use is in `.venv`, made by `setup.sh` from `development/python/requirements.txt`; `development/py_legacy/frozen_test_data/`
+folder) for developing it. No tool needs Python; `development/py_legacy/frozen_test_data/`
 holds the retired Python program's frozen answers, read-only; the program itself is in git history before the commit that removed it (`git log --grep "The retired Python program's code is removed"`).
 
 ## The Top Folder
 
 ```
-sh setup.sh                    # once: make offered through Homebrew where missing, .venv for the tools from development/python/requirements.txt, then sh build.sh
+sh setup.sh                    # once: make and jq offered through Homebrew where missing, then sh build.sh, then the commit check's tools offered
 make                           # the Makefile's targets, those of playing llamatron, each with what it does
 make -f Makefile.dev           # every target, Makefile.dev's development targets with the Makefile's
 sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build,
@@ -69,7 +69,7 @@ sh user_scripts/record.sh SET [options]          # a video of llamatron playing 
 ## Development Tools
 
 ```
-development/scripts/check_before_commit.sh            # before committing code: first the steps that take seconds (the Python named values and tests, the documents' paths), then the import groups, how pages draw, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons of the exports on it; prints each step's time, slowest first, and the whole check's; the screens' comparison, the crash sweep, the screenshots and the architecture diagram are the push's; build.sh and the push build the release
+development/scripts/check_before_commit.sh            # before committing code: first the steps that take seconds (the documents' paths), then the import groups, how pages draw, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons of the exports on it; prints each step's time, slowest first, and the whole check's; the screens' comparison, the crash sweep, the screenshots and the architecture diagram are the push's; build.sh and the push build the release
 development/scripts/commit.sh FILE... < MESSAGE          # the only way to commit: the files named and no other, the message from its input; refuses code the commit check has not passed as it stands (the stamp it leaves)
 development/scripts/tree_stamp.sh                         # the stamp of the files the commit check reads, as they stand, for commit.sh
 development/scripts/check_repository.sh                   # the commit check's first step: every file's license header, the scripts' first
@@ -85,11 +85,8 @@ src/target/release/llamatron-helper check-touched-functions [FILE ...]          
 src/target/release/llamatron-helper check-shared-keys [FILE]                    # each binding of the key table, or of the file, that repeats another class's keys, legend name and word; the commit check runs it
 src/target/release/llamatron-helper check-unused-items [FILE ...]               # each public constant, static, function, type or trait of the Rust, or of the files named, that no code names, macros and format strings counted; only the program's own code and the development tools keep a program's item in use, a test's names counting only for the tests' own helpers (S36); the commit check runs it
 src/target/release/llamatron-helper check-object-privacy [FILE ...]             # each public door of a model object that reads or writes a setting by its name, and each use of such a door outside the model, outside the objects and files it lists as not yet moved, from each file's syntax tree; the commit check runs it
-.venv/bin/python development/scripts/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
 src/target/release/llamatron-helper check-shell-command   # BLD9 before every shell command Claude runs, from .claude/settings.json's hook, the command handed as JSON on standard input: refuses a build, check, format, fix or commit followed by ; or ||, the check piped, a write into the repository from the shell, an edit in place of its files, and an inline script that writes files; runs on any build
 src/target/release/llamatron-helper check-stale-build     # CHK4 as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
-                                                 #   the change can affect and the Python tests;
-                                                 #   read its real exit code
 make -f Makefile.dev keymap                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself (llamatron-helper generate-keymap), after make -f Makefile.dev helper
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
@@ -106,7 +103,7 @@ make -f Makefile.dev push                        # the one way to push: on main,
                                                  #   the screens' test (make -f Makefile.dev test-screens), make docs, main pushed, then make -f Makefile.dev publish
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
                                                  #   caches and scratch folders, the examples' exports, the compiled files and .DS_Store removed;
-                                                 #   output/ and .venv/ kept
+                                                 #   output/ kept
 sh development/scripts/prune_builds.sh [--dry-run]               # make -f Makefile.dev prune-builds, with jq: the builds a newer
                                                  #   build of the same thing replaced removed, the newest of each kept however old;
                                                  #   commit.sh runs it after each commit, and the push runs it last
