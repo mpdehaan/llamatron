@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of public items that nothing uses (.claude/rules/RUST.md, S14). The compiler warns of an unused item
+//! The check of public items that nothing uses (CLAUDE.md, S14). The compiler warns of an unused item
 //! only while the item is private to its crate; a `pub` constant, function or type that no crate names passes it
 //! silently. This check reads every Rust file of `src/` and `development/`, gathers each `pub` item (a constant, a
 //! static, a function, a type, a trait, and an inherent impl's constant or function), and counts each name's every
@@ -12,8 +12,9 @@
 //! it reads only those, as its test does.
 //!
 //! Only the program's own code and the development tools keep a program's item in use: a name in a file of tests, or in
-//! a `#[cfg(test)]` module of a program's file, does not, since what only tests use is obsolete (S36). An item of a
-//! file of tests, a helper of the tests, is kept in use by the tests.
+//! a `#[cfg(test)]` module of a program's file, does not, since what only tests use is obsolete (BLD4). An item of a
+//! file of tests, a helper of the tests, is kept in use by the tests, and so is an item of a crate the tests share
+//! with the development tools, such as the screen reader.
 
 use std::collections::BTreeMap;
 use std::process::ExitCode;
@@ -139,13 +140,24 @@ impl NameCounts {
     /// How often an item's name appears where it keeps the item in use: anywhere for a helper of the tests, in the
     /// program's own code for any other item.
     fn uses_of(&self, path: &str, name: &str) -> usize {
-        let counts = if is_test_file(path) {
+        let counts = if is_test_file(path) || is_shared_test_helper(path) {
             &self.everywhere
         } else {
             &self.in_program
         };
         counts.get(name).copied().unwrap_or(0)
     }
+}
+
+/// The crates the tests share with the development tools, such as the screen reader: the tests' own code, whose items
+/// the tests' use keeps in use (CLAUDE.md, BLD4), although they are not files of tests.
+const SHARED_TEST_HELPERS: [&str; 1] = ["/screen_reader/"];
+
+/// Whether a file belongs to a crate the tests share with the development tools.
+fn is_shared_test_helper(path: &str) -> bool {
+    SHARED_TEST_HELPERS
+        .iter()
+        .any(|folder| path.contains(folder))
 }
 
 /// What one file adds: its public items, and the count of each name it holds.

@@ -5,12 +5,12 @@
 
 use llamatron_math::rational::Rational;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
+use llamatron_screen_reader::reader::{go_to, press, Screen};
 
 use super::*;
 use crate::keybindings::{FieldPage as FieldKeys, ValueField as ValueKeys};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_to, press, Screen};
 
 #[test]
 fn enter_on_the_export_button_starts_the_export() {

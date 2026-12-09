@@ -9,6 +9,7 @@ use llamatron_parts::constants::spec;
 use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_parts::synth::text::MSG_PART_HEADINGS;
+use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::synths;
 
 use crate::document::settings::named_in;
@@ -20,7 +21,6 @@ use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::playback::instrument_sound::{PresetData, Sound};
 use crate::tables::sounds::{described, offered_types, SOUND_DEFAULTS};
-use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 

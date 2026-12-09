@@ -24,6 +24,7 @@ llamatron-importers = { path = "../importers" }
 llamatron-backend = { path = "../backend" }
 llamatron-song-writing = { path = "../song_writing" }
 llamatron-music-theory = { path = "../music_theory" }
+llamatron-screen-reader = { path = "../screen_reader" }
 rmpv = "1"
 llamatron-exporters = { path = "../exporters" }
 unicode-width = "0.2"

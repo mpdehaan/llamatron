@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Draws page.
 
+use llamatron_screen_reader::reader::Screen;
+
 use super::*;
 use crate::keybindings::FieldPage as FieldKeys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::screen::drawing::SELECTED_MARK;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::Screen;
 
 #[test]
 fn space_types_into_a_slot_as_enter_does() {

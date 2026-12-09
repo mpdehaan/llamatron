@@ -1,0 +1,19 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-screen-reader"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Reads a drawn screen and moves its cursor by what is drawn, as a person does, for the tests and the screenshots alike"
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+llamatron-strings = { path = "../strings" }
+
+[lints]
+workspace = true

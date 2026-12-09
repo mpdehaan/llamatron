@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Songs page.
 
+use llamatron_screen_reader::reader::{go_to, press, Screen};
+
 use super::*;
 use crate::keybindings::ConfirmDialog as ConfirmKeys;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_to, press, Screen};
 
 #[test]
 fn space_is_offered_on_every_song_but_the_current_one() {

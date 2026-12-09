@@ -6,7 +6,7 @@
 use crate::prelude::*;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::grids::pattern_grid::{
-    row_lines, rule_line, step_numbers_line, GridWidths, RowLines, Rule, StepSpan,
+    row_lines, rule_line, step_numbers_line, GridWidths, LabelKind, RowLines, Rule, StepSpan,
 };
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
@@ -40,12 +40,22 @@ impl StepGrid {
     }
 
     fn cursor_cell(&self, row: &RowLines, top: usize) -> Option<Area> {
+        if row.heading {
+            return self.cursor_heading(row, top);
+        }
         let (step, line) = row.selected?;
         Some(Area {
             left: self.widths.cell_column(self.first, step)?,
             top: top + line,
             size: Size { width: self.widths.cell, height: 1 },
         })
+    }
+
+    /// Where a section heading the cursor stands on is drawn: its label, which the page draws reversed, since a
+    /// heading has no cells.
+    fn cursor_heading(&self, row: &RowLines, top: usize) -> Option<Area> {
+        let line = row.label_kinds.iter().position(|kind| matches!(kind, LabelKind::Reversed))?;
+        Some(Area { left: 0, top: top + line, size: Size { width: self.widths.label, height: 1 } })
     }
 }
 
@@ -119,5 +129,36 @@ mod tests {
         let line = lines[cell.top].text();
         let drawn: String = line.chars().skip(cell.left).take(cell.size.width).collect();
         assert_eq!(drawn.trim(), "7", "{line}");
+    }
+
+    #[test]
+    fn the_grid_reports_a_section_heading_under_the_cursor_as_the_cursors_place() {
+        let (first, last) = (0, 4);
+        let heading = "- Advanced";
+        let row = RowLines {
+            labels: vec![heading.to_string()],
+            label_kinds: vec![LabelKind::Reversed],
+            heading: true,
+            cells: Vec::new(),
+            first,
+            last,
+            beats: Vec::new(),
+            selected: None,
+            blocked: Vec::new(),
+        };
+        let label_width = 16;
+        let grid = StepGrid {
+            parts: vec![GridPart::StepNumbers, GridPart::Row(row)],
+            first,
+            last,
+            beats: Vec::new(),
+            sounding: None,
+            widths: GridWidths::with_label(label_width),
+        };
+        let width = 80;
+        let mut map = Map::default();
+        let lines = grid.draw(width, &mut map);
+        let place = map.cursor().expect("the heading under the cursor is reported");
+        assert!(lines[place.top].text().contains(heading), "{}", lines[place.top].text());
     }
 }

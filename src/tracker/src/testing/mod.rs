@@ -4,7 +4,6 @@
 //! Helpers that the tracker's tests share.
 
 pub(crate) mod scenarios;
-pub(crate) mod screen_reader;
 pub(crate) mod sets;
 pub(crate) mod test_names;
 

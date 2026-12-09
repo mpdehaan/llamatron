@@ -114,15 +114,17 @@ documents are rebuilt, and the screenshots retaken, only before a push.
   compiler already guarantees.
 - A test of a page reaches its place by what is under the cursor, never by
   counting key presses, so that it still works when a field is added above.
-- A test of a page reads the screen through the one shared reader,
-  `src/tracker/src/testing/screen_reader.rs`: what a line shows, the row the cursor
-  is on, the selected button, a dialog's title, the status line and what the
-  legend offers, and moving the cursor until it is on a row. A question it
-  cannot answer yet is added to it rather than asked by hand.
+- A test of a page reads the screen through the one shared reader, the crate
+  `src/screen_reader/`: what a line shows, the row the cursor is on, the
+  selected button, a dialog's title, the status line and what the legend
+  offers, a name drawn whole or cut short, and moving the cursor until it is
+  on a row, a tab, a cell or a button. The screenshot tool reaches its places
+  through the same reader. A question it cannot answer yet is added to it
+  rather than asked by hand.
 - Name every value a test uses, such as `let seed = 7;`, and take limits from
   the program's own constants.
 - Check a named thing, the set's data, the status line or a field's value,
   rather than a whole screen.
 - A bug fixed comes with the test that would have caught it.
 
-The rules in full are in `.claude/rules/TESTING.md`.
+The rules in full are in `CLAUDE.md`.

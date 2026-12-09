@@ -6,6 +6,7 @@
 use llamatron_model::file::constants::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use llamatron_model::schema::tables::defaults::DEFAULT_STEP_SIZE;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_screen_reader::reader::{go_right_to, go_to, press, Screen};
 
 use super::*;
 use crate::document::settings::mode_name;
@@ -15,7 +16,6 @@ use crate::keybindings::{
     ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys, PickManyDialog as PickKeys,
 };
 use crate::main::tracker::Tracker;
-use crate::testing::screen_reader::{go_right_to, go_to, press, Screen};
 use crate::testing::sets::set_path;
 use crate::testing::test_names;
 

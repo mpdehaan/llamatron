@@ -5,6 +5,7 @@
 
 pub mod constants;
 pub mod drawing;
+pub(crate) mod reading;
 pub mod style;
 pub mod svg;
 pub mod text;
