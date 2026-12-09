@@ -310,5 +310,5 @@ To finish the song in a DAW, press `Ctrl+X` and choose Ableton Live set. Open
 `songs/first_untitled.als` in Live and put an instrument on each track. To
 rename the song first, press `S` for Songs and then `N`.
 
-[Concepts](CONCEPTS.md) comes next. The demos in `examples/learning/` are
-numbered in learning order, and [About Demos](DEMOS.md) lists them.
+The demos in `examples/learning/` are numbered in learning order, and
+[About Demos](DEMOS.md) lists them.
