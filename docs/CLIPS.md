@@ -9,7 +9,7 @@ change how they play there without changing the patterns.
 
 On Arrange, press `ENTER` on a clip. The page shows the clip's patterns, then
 tabs of settings. See
-[Settings Pages](GETTING_STARTED.md#settings-pages) for the keys.
+[Settings Pages](HOTKEYS.md#settings-pages) for the keys.
 
 **Patterns**
 
