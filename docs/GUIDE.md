@@ -125,6 +125,91 @@ A generator changes how a clip plays without changing its pattern.
 | Changing how many notes play, how loud and how long, over a section | [Shapes](generators/SHAPES.md) |
 | Playing chosen steps early, late, short or sliding | [Timing](generators/TIMING.md) |
 
+## Synthesizers
+
+llamatron's built-in synthesizers.
+
+| Page | What it covers |
+| --- | --- |
+| [Synthesizers](SYNTHS.md) | Choosing a synth, and what each tab does. |
+| [Mod Matrix](synths/MOD_MATRIX.md) | Connecting modulators, envelopes and controllers to settings. |
+
+### Oscillators
+
+| Page | What it covers |
+| --- | --- |
+| [Oscillators](synths/OSCILLATORS.md) | Every type of oscillators, voices and glide. |
+| [Basic](synths/oscillators/BASIC.md) | One plain oscillator. |
+| [Oh3](synths/oscillators/OH3.md) | An acid bass. |
+| [Asheville](synths/oscillators/ASHEVILLE.md) | Three oscillators and a ladder filter. |
+| [Ultrasawrus](synths/oscillators/ULTRASAWRUS.md) | Up to 64 stacked saws in stereo. |
+| [SID](synths/oscillators/SID.md) | An 8-bit sound chip's voice. |
+| [Pocket](synths/oscillators/POCKET.md) | A 4-bit chip's pulse, drawn wave and noise. |
+| [PowerCart](synths/oscillators/POWERCART.md) | An early home console's pulse, triangle and noise. |
+| [Glitch Computer](synths/oscillators/GLITCH_COMPUTER.md) | Digital tones from patterns of bits. |
+| [MechaDrum](synths/oscillators/MECHADRUM.md) | A drum machine of eight drums, as one drum or a whole kit. |
+| [Glitch1](synths/oscillators/GLITCH1.md) | Six tones struck together, for kicks, toms and metal. |
+
+### Envelopes
+
+| Page | What it covers |
+| --- | --- |
+| [Envelopes](synths/ENVELOPES.md) | How a note rises and falls, and every type of envelope. |
+| [ADSR](synths/envelopes/ADSR.md) | Attack, decay, sustain and release. |
+| [AR](synths/envelopes/AR.md) | Attack and release, for struck sounds. |
+| [ASR](synths/envelopes/ASR.md) | Attack, sustain and release, for organs. |
+| [SID ADSR](synths/envelopes/SID_ADSR.md) | The ADSR of an 8-bit sound chip. |
+| [Vactrol](synths/envelopes/VACTROL.md) | The light and sensor of a low-pass gate. |
+| [Acid Gate](synths/envelopes/ACID_GATE.md) | The envelope of an acid bass. |
+| [Chip Steps](synths/envelopes/CHIP_STEPS.md) | The volume envelope of a 4-bit chip. |
+| [Chip Fall](synths/envelopes/CHIP_FALL.md) | The volume envelope of an early home console. |
+
+### Modulators
+
+| Page | What it covers |
+| --- | --- |
+| [Modulators](synths/MODULATORS.md) | The Modulators tab and every type of modulator. |
+| [LFO](synths/modulators/LFO.md) | Moves a setting up and down repeatedly. |
+| [Snail](synths/modulators/SNAIL.md) | Moves a setting slowly and unpredictably. |
+
+### Filters
+
+| Page | What it covers |
+| --- | --- |
+| [Filters](synths/FILTERS.md) | Darker or brighter, and every type of filter. |
+| [Ladder](synths/filters/LADDER.md) | The warm filter of classic monosynths. |
+| [Multimode](synths/filters/MULTIMODE.md) | Low-pass, high-pass, band-pass or notch. |
+| [Diode](synths/filters/DIODE.md) | The squelchy filter of acid bass lines. |
+| [Low-pass Gate](synths/filters/LOW_PASS_GATE.md) | A filter and an amp in one. |
+
+### Amp
+
+| Page | What it covers |
+| --- | --- |
+| [Amp](synths/AMP.md) | Loudness and its character, and every type of Amp. |
+| [Clean](synths/amp/CLEAN.md) | No color. |
+| [Transistor](synths/amp/TRANSISTOR.md) | The amp of classic monosynths. |
+| [OTA](synths/amp/OTA.md) | The amp of polysynths and modular synths. |
+| [Low-pass Gate](synths/amp/LOW_PASS_GATE.md) | Closes and darkens the sound together. |
+
+### Effects
+
+| Page | What it covers |
+| --- | --- |
+| [Effects](synths/EFFECTS.md) | The FX tab and every effect. |
+| [Drive](synths/effects/DRIVE.md) | Distorts the sound. |
+| [Bitcrush](synths/effects/BITCRUSH.md) | Makes a sound lo-fi. |
+| [Cut Filter](synths/effects/CUT_FILTER.md) | Takes away rumble and treble. |
+| [Tilt EQ](synths/effects/TILT_EQ.md) | Tips the whole sound around a center. |
+| [Shelf EQ](synths/effects/SHELF_EQ.md) | Lifts or cuts the bass and the treble. |
+| [Program EQ](synths/effects/PROGRAM_EQ.md) | A passive program equalizer. |
+| [MultiTap](synths/effects/MULTITAP.md) | A delay with four echoes. |
+| [Reverb 1](synths/effects/REVERB1.md) | Halls, rooms and plates with a dark tail. |
+| [Reverb 2](synths/effects/REVERB2.md) | A dense, smooth room or plate. |
+| [Rotary](synths/effects/ROTARY.md) | A rotating speaker cabinet. |
+| [Tape](synths/effects/TAPE.md) | A reel-to-reel tape machine. |
+| [Wow & Flutter](synths/effects/WOW_FLUTTER.md) | Bends the pitch as an unsteady tape machine does. |
+
 ## File Operations
 
 | Page | What it covers |
@@ -139,70 +224,6 @@ A generator changes how a clip plays without changing its pattern.
 | [MIDI Setup](MIDI_SETUP.md) | Playing a synthesizer or Ableton Live from a Mac, and what to do when nothing sounds. |
 | [Playing Live](PLAYING_LIVE.md) | Launching scenes and clips, and editing as a song plays. |
 | [Visualizers](VISUALIZERS.md) | Moving pictures that follow the music. |
-
-## Synths
-
-llamatron's built-in synths.
-
-| Page | What it covers |
-| --- | --- |
-| [Synths](SYNTHS.md) | Choosing a synth, and what each tab does. |
-| [Oscillators](synths/OSCILLATORS.md) | The synths, voices and glide. |
-| [Envelopes](synths/ENVELOPES.md) | How a note rises and falls. |
-| [LFOs](synths/LFOS.md) | LFOs and slow random movement, on the Modulators tab. |
-| [Filters](synths/FILTERS.md) | The filters and the low-pass gate. |
-| [Amp](synths/AMP.md) | Loudness and its character. |
-| [Effects](synths/EFFECTS.md) | Drive, Bitcrush, the equalizers, MultiTap, Reverb 1 and 2, Rotary, Tape, and Wow & Flutter. |
-| [Mod Matrix](synths/MOD_MATRIX.md) | Connecting LFOs, envelopes and controllers to settings. |
-
-### Standard Engines
-
-#### Basic
-
-| Page | What it covers |
-| --- | --- |
-| [Basic](synths/engines/BASIC.md) | One plain oscillator. |
-
-#### Analog Mono
-
-| Page | What it covers |
-| --- | --- |
-| [Oh3](synths/engines/OH3.md) | An acid bass. |
-| [Asheville](synths/engines/ASHEVILLE.md) | Three oscillators and a ladder filter. |
-
-#### Analog Poly
-
-| Page | What it covers |
-| --- | --- |
-| [Ultrasawrus](synths/engines/ULTRASAWRUS.md) | Up to 64 stacked saws in stereo. |
-
-#### Chip
-
-| Page | What it covers |
-| --- | --- |
-| [SID](synths/engines/SID.md) | An 8-bit sound chip's voice. |
-| [Pocket](synths/engines/POCKET.md) | A 4-bit chip's pulse, drawn wave and noise. |
-| [PowerCart](synths/engines/POWERCART.md) | An early home console's pulse, triangle and noise. |
-
-#### Noise and Glitch
-
-| Page | What it covers |
-| --- | --- |
-| [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) | Digital tones from patterns of bits. |
-
-### Drum Engines
-
-#### Classic
-
-| Page | What it covers |
-| --- | --- |
-| [MechaDrum](synths/engines/MECHADRUM.md) | A drum machine of eight drums, several of them in more than one version. |
-
-#### Noise
-
-| Page | What it covers |
-| --- | --- |
-| [Glitch1](synths/engines/GLITCH1.md) | Six tones struck together, for kicks, toms and metal. |
 
 ## Advanced
 

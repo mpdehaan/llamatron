@@ -1,8 +1,9 @@
-# Synths
+# Synthesizers
 
-llamatron has built-in synths that need no DAW, hardware or SoundFont. Each
-one is made of parts that can be swapped, so an acid bass can play through a
-ladder filter, or a chip sound through a low-pass gate.
+llamatron has built-in synths that need no DAW, hardware or SoundFont.
+Llamatron's synthesizers have a semi-modular architecture, made of parts that
+can be swapped, so an acid bass can play through a ladder filter, or a chip
+sound through a low-pass gate.
 
 ## Choosing a Synth
 
@@ -22,11 +23,11 @@ These play notes, for leads, basses, pads and chords.
 
 | Kind | Synths |
 | --- | --- |
-| Basic | [Basic](synths/engines/BASIC.md), one plain oscillator |
-| Analog Mono | [Oh3](synths/engines/OH3.md), an acid bass, and [Asheville](synths/engines/ASHEVILLE.md), three oscillators and a ladder filter |
-| Analog Poly | [Ultrasawrus](synths/engines/ULTRASAWRUS.md), stacked saws |
-| Chip | [SID](synths/engines/SID.md), [Pocket](synths/engines/POCKET.md) and [PowerCart](synths/engines/POWERCART.md) |
-| Noise and Glitch | [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) |
+| Basic | [Basic](synths/oscillators/BASIC.md), one plain oscillator |
+| Analog Mono | [Oh3](synths/oscillators/OH3.md), an acid bass, and [Asheville](synths/oscillators/ASHEVILLE.md), three oscillators and a ladder filter |
+| Analog Poly | [Ultrasawrus](synths/oscillators/ULTRASAWRUS.md), stacked saws |
+| Chip | [SID](synths/oscillators/SID.md), [Pocket](synths/oscillators/POCKET.md) and [PowerCart](synths/oscillators/POWERCART.md) |
+| Noise and Glitch | [Glitch Computer](synths/oscillators/GLITCH_COMPUTER.md) |
 
 These play drums. One whose name ends in (Voice) plays one drum on a Drum
 (Single Voice) track, and the note tunes it. One whose name ends in (Kit) plays
@@ -34,8 +35,8 @@ a whole kit on a Kit track.
 
 | Kind | Synths |
 | --- | --- |
-| Classic | [MechaDrum](synths/engines/MECHADRUM.md), a drum machine |
-| Noise | [Glitch1](synths/engines/GLITCH1.md), six tones struck together |
+| Classic | [MechaDrum](synths/oscillators/MECHADRUM.md), a drum machine |
+| Noise | [Glitch1](synths/oscillators/GLITCH1.md), six tones struck together |
 
 ## Tabs
 
@@ -46,7 +47,7 @@ a whole kit on a Kit track.
 | [Filter](synths/FILTERS.md) | Darker or brighter |
 | [Amp](synths/AMP.md) | Loudness, and the instrument's Volume |
 | [FX](synths/EFFECTS.md) | Four effects in order |
-| [Modulators](synths/LFOS.md) | LFOs and slow random movement |
+| [Modulators](synths/MODULATORS.md) | LFOs and slow random movement |
 | [Mod Matrix](synths/MOD_MATRIX.md) | What moves what |
 
 `[` and `]` change a gauge, and `ENTER` types its value.

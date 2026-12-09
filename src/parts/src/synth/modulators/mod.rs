@@ -120,6 +120,11 @@ pub static ON: Setting =
 /// Every type a Modulators slot may hold, the one list of them, in the order its picker offers them.
 pub static REGISTRY: &[&Part] = &[&lfo::LFO, &snail::SNAIL];
 
+/// Every type a Modulators slot offers, each its name and its name on the picker.
+pub fn offered() -> Vec<(&'static str, &'static str)> {
+    REGISTRY.iter().map(|part| (part.name, part.shown_name)).collect()
+}
+
 /// The description of the slot type of a name, where one is registered.
 pub fn modulator(name: &str) -> Option<&'static Part> {
     REGISTRY.iter().copied().find(|part| part.name == name)

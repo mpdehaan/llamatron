@@ -1,44 +1,81 @@
 # Oscillators
 
 The oscillator makes the raw tone that the filter, envelopes and effects
-shape. Choose one with Type on the Oscillators tab. [Synths](../SYNTHS.md)
-lists them all.
+shape. Choose one with Type on the Oscillators tab.
+[Synthesizers](../SYNTHS.md) lists them all.
+
+![The Oscillators tab](../screenshots/synth_oscillators.svg)
 
 ## Basic
 
-![The Oscillators tab of Basic](../screenshots/synth_basic.svg)
+![The Oscillators tab of Basic](../screenshots/oscillators_basic.svg)
 
-See [Basic](engines/BASIC.md).
-
-## Asheville
-
-![The Oscillators tab of Asheville](../screenshots/synth_asheville.svg)
-
-See [Asheville](engines/ASHEVILLE.md).
-
-## SID
-
-![The Oscillators tab of SID](../screenshots/synth_sid.svg)
-
-See [SID](engines/SID.md).
-
-## Pocket
-
-![The Oscillators tab of Pocket](../screenshots/synth_pocket.svg)
-
-See [Pocket](engines/POCKET.md).
+One plain oscillator. See [Basic](oscillators/BASIC.md).
 
 ## Oh3
 
-![The Oscillators tab of Oh3](../screenshots/synth_oh3.svg)
+![The Oscillators tab of Oh3](../screenshots/oscillators_oh3.svg)
 
-See [Oh3](engines/OH3.md).
+An acid bass. See [Oh3](oscillators/OH3.md).
+
+## Asheville
+
+![The Oscillators tab of Asheville](../screenshots/oscillators_asheville.svg)
+
+Three oscillators and a ladder filter. See [Asheville](oscillators/ASHEVILLE.md).
+
+## Ultrasawrus
+
+![The Oscillators tab of Ultrasawrus](../screenshots/oscillators_ultrasawrus.svg)
+
+Up to 64 stacked saws in stereo. See [Ultrasawrus](oscillators/ULTRASAWRUS.md).
+
+## SID
+
+![The Oscillators tab of SID](../screenshots/oscillators_sid.svg)
+
+An 8-bit sound chip's voice. See [SID](oscillators/SID.md).
+
+## Pocket
+
+![The Oscillators tab of Pocket](../screenshots/oscillators_pocket.svg)
+
+A 4-bit chip's pulse, drawn wave and noise. See [Pocket](oscillators/POCKET.md).
+
+## PowerCart
+
+![The Oscillators tab of PowerCart](../screenshots/oscillators_power_cart.svg)
+
+An early home console's pulse, triangle and noise. See
+[PowerCart](oscillators/POWERCART.md).
+
+## Glitch Computer
+
+![The Oscillators tab of Glitch Computer](../screenshots/oscillators_glitch_computer.svg)
+
+Digital tones from patterns of bits. See
+[Glitch Computer](oscillators/GLITCH_COMPUTER.md).
 
 ## MechaDrum
 
-![The Oscillators tab of MechaDrum](../screenshots/synth_mechadrum.svg)
+![The Oscillators tab of MechaDrum, one drum](../screenshots/oscillators_drum.svg)
 
-See [MechaDrum](engines/MECHADRUM.md).
+A drum machine of eight drums. MechaDrum (Voice) plays one drum on a Drum
+track. See [MechaDrum](oscillators/MECHADRUM.md).
+
+## MechaDrum Kit
+
+![The Oscillators tab of MechaDrum, a whole kit](../screenshots/oscillators_kit.svg)
+
+MechaDrum (Kit) plays a whole kit on a Kit track. See
+[MechaDrum Kit](oscillators/MECHADRUM.md#mechadrum-kit).
+
+## Glitch1
+
+![The Oscillators tab of Glitch1](../screenshots/oscillators_glitch_drum.svg)
+
+Six tones struck together, for kicks, toms and metal. See
+[Glitch1](oscillators/GLITCH1.md).
 
 ## Voice Settings
 
