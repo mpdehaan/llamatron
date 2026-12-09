@@ -1,13 +1,14 @@
 ---
 paths:
   - "src/backend/**"
+  - "src/parts/**"
   - ".claude/notes/synthesis/**"
 ---
 
 # How the Built-In Synths Sound
 
 How the sound of every built-in engine, effect, filter and modulator is made. The rules for their code are in
-`.claude/rules/RUST.md`.
+`CLAUDE.md`.
 
 | Id | Rule | |
 | --- | --- | --- |

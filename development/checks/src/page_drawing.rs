@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of how pages draw (.claude/rules/UX_DRAWING.md, "Drawing"): a page says what to show and the shared widgets how,
+//! The check of how pages draw (CLAUDE.md, "Drawing"): a page says what to show and the shared widgets how,
 //! so no page counts a text's characters (a width is in terminal
 //! cells, by the one cell-width function), pads or aligns text with a format's width, or writes a box character of
 //! its own. It reads the pages of `src/tracker/src/pages/` by their syntax trees, and the widgets of

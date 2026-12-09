@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that every key doing the same job on many pages is written once (.claude/rules/RUST.md, S19): no two
+//! The check that every key doing the same job on many pages is written once (CLAUDE.md, S19): no two
 //! bindings of the key table hold the same keys, legend name and word. A page that needs a key another class already
 //! binds uses that one entry, so that a change to it reaches every page; a copy would drift from it unseen.
 //!

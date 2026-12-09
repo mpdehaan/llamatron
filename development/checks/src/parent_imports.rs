@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names a file takes through its parent module which the parent only imports (.claude/rules/RUST.md, RU12): a
+//! The names a file takes through its parent module which the parent only imports (CLAUDE.md, RU12): a
 //! file imports a name from where it is defined, so that a reader sees where it comes from, and so that a parent's
 //! own imports are only what the parent uses.
 

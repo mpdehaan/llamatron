@@ -6,8 +6,8 @@
 # What it does: check what the repository's files promise, in a few seconds, as the commit check's first step:
 #
 # - every tracked Rust, Python and shell file starts with llamatron's license header, below a #! line where it has one
-#   (.claude/COMPLIANCE.md, L2); every shell script starts with #!/bin/sh and is named with underscores; and no folder
-#   whose name starts with a dot is tracked but .claude/ (.claude/rules/RUST.md, FS1, FS2). The retired Python in
+#   (CLAUDE.md, L2); every shell script starts with #!/bin/sh and is named with underscores; and no folder
+#   whose name starts with a dot is tracked but .claude/ (CLAUDE.md, FS1, FS2). The retired Python in
 #   development/py_legacy/ is frozen and left as it is.
 # - no crate of the program names a development tool's crate, so that nothing of a tool is built into llamatron.
 # - every path a document names in backticks exists, so that a rename carries its documents with it; every chapter in

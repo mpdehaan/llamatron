@@ -1,4 +1,4 @@
-# The model crate's shape limits (.claude/rules/RUST.md, "Lints"): each at the crate's worst function, or at the
+# The model crate's shape limits (CLAUDE.md, "Lints"): each at the crate's worst function, or at the
 # rule's own number where the crate is already inside it, and only ever lowered (check-lint-limits).
 too-many-lines-threshold = 80
 excessive-nesting-threshold = 5

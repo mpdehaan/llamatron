@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of import groups (.claude/rules/RUST.md): each module's `use` lines stand in three blocks, in order, std's
+//! The check of import groups (CLAUDE.md): each module's `use` lines stand in three blocks, in order, std's
 //! first, then every other crate's, the workspace's own among them, then this crate's (`crate`, `self` and `super`),
 //! each block one run of lines and the blocks a blank line apart, so that a file's head reads as a table of what it
 //! uses. rustfmt sorts the lines inside each block; this check holds the blocks, which rustfmt does not. Within a run,

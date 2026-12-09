@@ -505,7 +505,7 @@ sit beside the code they test, in each crate, and those of the program as a
 whole in `src/tests/`.
 
 Changing the sound engine follows the same rules, written in
-`.claude/rules/RUST.md`. In short:
+`CLAUDE.md`. In short:
 
 - `make -f Makefile.dev check` formats the code, lints it with every warning an
   error, and runs the tests.

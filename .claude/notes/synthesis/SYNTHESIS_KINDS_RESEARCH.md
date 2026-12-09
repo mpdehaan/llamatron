@@ -143,7 +143,7 @@ trick.
   (by the bridge, thin) to 0.5 (the middle, hollow, every even harmonic gone).
 - *Dynamics* by a low-pass on the excitation whose cutoff rises with the
   pluck's strength; a shown setting (velocity to excitation brightness), not a
-  hidden connection (`.claude/rules/UX.md`, "Nothing hidden").
+  hidden connection (`CLAUDE.md`, "Nothing hidden").
 - *Feeding a running string.* A new pluck on a string still ringing adds its
   excitation into the line rather than clearing it, as a real string does: no
   click, and repeated notes have the slight build-up of a real instrument.

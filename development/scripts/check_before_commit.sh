@@ -7,7 +7,7 @@
 
 # There is no git hook, so that a person editing documents commits at once; Claude
 # stages its files and runs this before committing anything that changes code, tests, examples or
-# tools, and commits only when it passes (.claude/rules/TESTING.md).
+# tools, and commits only when it passes (CLAUDE.md).
 
 set -e
 cd "$(git rev-parse --show-toplevel)"
@@ -21,7 +21,7 @@ sh development/scripts/check_repository.sh
 changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/)' || true)
 if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
-    # commit check's own build, which the comparisons run (.claude/rules/RUST.md). The steps that take time run side by
+    # commit check's own build, which the comparisons run (CLAUDE.md). The steps that take time run side by
     # side, each into a file of its own, which is shown whole where its step fails.
     echo 'check before commit: checking the Rust with cargo'
     PATH="$HOME/.cargo/bin:$PATH"
@@ -60,20 +60,20 @@ if [ -n "$changed" ]; then
     helper="$built/llamatron-helper"
     cargo build --manifest-path src/Cargo.toml --profile commit-check --quiet -p llamatron-helper
     # Every value with a meaning is named: no line of the program types a number or a name in place, read from each
-    # file's syntax tree (.claude/rules/RUST.md).
+    # file's syntax tree (CLAUDE.md).
     beside check_named_values "$helper" check-named-values --everything
-    # Each module's use lines in three blocks, std's, other crates' and this crate's (.claude/rules/RUST.md).
+    # Each module's use lines in three blocks, std's, other crates' and this crate's (CLAUDE.md).
     beside check_import_groups "$helper" check-import-groups
     # No page counts characters, aligns text with a format or writes a box character: the
-    # widgets draw (.claude/rules/UX_DRAWING.md, "Drawing").
+    # widgets draw (CLAUDE.md, "Drawing").
     beside check_page_drawing "$helper" check-page-drawing
-    # No name holds the word python and no comment speaks of the retired program (.claude/rules/RUST.md).
+    # No name holds the word python and no comment speaks of the retired program (CLAUDE.md).
     beside check_retired_names "$helper" check-retired-names
-    # The shape lints' limits in each crate's clippy.toml only go down (.claude/rules/RUST.md, RU5).
+    # The shape lints' limits in each crate's clippy.toml only go down (CLAUDE.md, RU5).
     beside check_lint_limits "$helper" check-lint-limits
-    # Every function the change touches meets S4's and S8's numbers whole (.claude/rules/RUST.md, S2).
+    # Every function the change touches meets S4's and S8's numbers whole (CLAUDE.md, S2).
     beside check_touched_functions "$helper" check-touched-functions
-    # Every key that does the same job on many pages is written once in the key table (.claude/rules/RUST.md, S19).
+    # Every key that does the same job on many pages is written once in the key table (CLAUDE.md, S19).
     beside check_shared_keys "$helper" check-shared-keys
     # No public constant, function or type that nothing names: the compiler warns only of private ones (S14).
     beside check_unused_items "$helper" check-unused-items

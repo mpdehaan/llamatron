@@ -181,7 +181,7 @@ sounds most consonant in that scale. Each partial pulled toward the nearest
 note of the clip's scale, by an amount, makes chords unusually fused in their
 own key: an idea only a tracker, which knows the scale, can offer. The scale
 would reach the voice only through a setting shown on the page ("Nothing
-hidden", `.claude/rules/UX.md`).
+hidden", `CLAUDE.md`).
 
 ### 3.6 Morphing Two Spectra
 

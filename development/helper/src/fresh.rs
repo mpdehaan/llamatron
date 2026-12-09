@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Whether this program was built before the latest change to the code it is built from: nothing it reads, measures or
-//! shows may come from an older build (.claude/rules/COMMUNICATION.md, B9), so it refuses to run until rebuilt.
+//! shows may come from an older build (CLAUDE.md, CHK4), so it refuses to run until rebuilt.
 
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
