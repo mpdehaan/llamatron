@@ -185,7 +185,7 @@ heard on the next repeat. The sounding step is light yellow.
 | --- | --- |
 | Opened from a clip | That clip's track |
 | Played by a track in the song | The first such track on Arrange, from the left |
-| Not played by any track | The [Default Preview Instrument](OBJECT_MODEL.md#song-page), which by default is the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind |
+| Not played by any track | The [Default Preview Instrument](MODEL.md#song-page), which by default is the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind |
 
 It plays in the scale of the first clip that uses it, or in the song's. If the
 instrument cannot sound, the status line says why.

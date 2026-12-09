@@ -1,4 +1,4 @@
-# Object Model
+# Model
 
 A set is one file that can hold several songs. The songs share patterns,
 scales, generators, chains and grooves. This page covers the settings of the

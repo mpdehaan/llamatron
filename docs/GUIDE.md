@@ -95,7 +95,7 @@ Press `F1` on any page of the tracker for its keys.
 
 | Object | Key on the main screen | Page |
 | --- | --- | --- |
-| Sets and songs | `F`, `S` | [Object Model](OBJECT_MODEL.md) |
+| Sets and songs | `F`, `S` | [Model](MODEL.md) |
 | Patterns | `P` | [Patterns](PATTERNS.md) |
 | Scenes | `A`, then a scene's name | [Scenes](SCENES.md) |
 | Tracks | `A`, then a track's name | [Tracks](TRACKS.md) |

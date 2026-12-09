@@ -44,7 +44,7 @@ MIDI device is not connected, a dialog names it. Choose another on the
 ## Live Editing
 
 Edits are heard while the song plays. Choose when with Live response on the
-[Song page](OBJECT_MODEL.md#song-page): at the next bar, at the clip's next
+[Song page](MODEL.md#song-page): at the next bar, at the clip's next
 repeat, or at once.
 
 An edit does not change random choices already made. A scene or clip that is
