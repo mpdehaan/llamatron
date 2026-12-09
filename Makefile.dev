@@ -83,7 +83,7 @@ push-main:
 publish:  ## publish the built website to the gh-pages branch, once main is pushed
 	development/scripts/publish_docs.sh
 
-prune-builds:  ## remove the builds in src/target/ that no build has used for a day (cargo-sweep)
-	sh development/scripts/prune_builds.sh
+prune-builds:  ## remove the builds in src/target/ that a newer build of the same thing replaced, keeping the newest
+	.venv/bin/python development/scripts/prune_builds.py
 
 push: on-main bump diagram-commit test-release compare-all test-screens docs push-main publish prune-builds  ## check everything, push main, publish the website

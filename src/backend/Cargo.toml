@@ -10,6 +10,7 @@ description = "llamatron's backend: the built-in synths, FluidSynth, the MIDI se
 publish = false
 
 [lib]
+doctest = false
 name = "llamatron_backend"
 path = "src/lib.rs"
 

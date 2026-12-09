@@ -18,7 +18,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_TOMS_TRACK,
 };
 
-use crate::song_drums::{beats_of, steps_in_a_bar, struck_in_last_bar, MadeSong};
+use super::song_drums::{beats_of, steps_in_a_bar, struck_in_last_bar, MadeSong};
 
 const SEEDS: std::ops::Range<i64> = 1..9;
 /// The eighth of beat four's backbeat, where the sixties' tambourine strikes.

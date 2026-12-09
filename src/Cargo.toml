@@ -35,6 +35,9 @@ incremental = true
 [profile.dev.package.llamatron-backend]
 opt-level = 3
 
+[profile.dev.package.llamatron-parts]
+opt-level = 3
+
 # The wizard's tests make and play whole songs, which the unoptimized build runs many times slower, so the crates
 # that make and render a song are compiled optimized in the quick build too.
 [profile.dev.package.llamatron-song-writing]

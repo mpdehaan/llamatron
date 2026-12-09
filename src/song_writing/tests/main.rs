@@ -1,0 +1,26 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Every test of the song writing crate's tests/ folder, one program, each file a module.
+
+mod chord_lock;
+mod chorus_methods;
+mod chorus_plans;
+mod composition;
+mod contrast;
+mod doubles;
+mod drum_grooves;
+mod own_chords;
+mod pre_choruses;
+mod refrains;
+mod returns;
+mod riffs;
+mod section_bounds;
+mod section_chords;
+mod solos;
+mod subgenre_tunes_differ;
+mod subgenres;
+mod tune_patterns;
+mod tunes;
+mod twelve_bars;
+mod verses;

@@ -9,6 +9,9 @@ license = "GPL-3.0-or-later"
 description = "How an object describes what can be edited of it: its tabs, bands, columns, groups and rows, each row its label, value, allowed values, control and when it shows, for any front end to draw"
 publish = false
 
+[lib]
+doctest = false
+
 [dependencies]
 llamatron-strings = { path = "../strings" }
 llamatron-math = { path = "../math" }

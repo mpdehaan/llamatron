@@ -22,7 +22,7 @@ use llamatron_tracker::playback::instrument_sound::{ListItem, PartList, Sound};
 use llamatron_tracker::playback::msgpack::value_of;
 use llamatron_tracker::playback::sound_spec::synth_spec;
 
-use crate::controls::values_of;
+use super::controls::values_of;
 
 const RATE: f64 = 48000.0;
 const FRAMES: usize = 4096;

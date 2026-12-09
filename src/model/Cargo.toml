@@ -8,6 +8,14 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "llamatron's model: the set as stored, its values, objects, schema and file (the Python package model/)"
 publish = false
+autotests = false
+
+[lib]
+doctest = false
+
+[[test]]
+name = "model"
+path = "tests/main.rs"
 
 [dependencies]
 llamatron-midi = { path = "../midi" }

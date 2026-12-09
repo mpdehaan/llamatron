@@ -8,6 +8,14 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "What the music theory notes state as rules a program runs: chords as Roman numerals, the pull of a chord change, and the checks a song is held to; it knows nothing of the song wizard"
 publish = false
+autotests = false
+
+[lib]
+doctest = false
+
+[[test]]
+name = "music_theory"
+path = "tests/main.rs"
 
 [dependencies]
 llamatron-math = { path = "../math" }
