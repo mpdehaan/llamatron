@@ -6,13 +6,16 @@
 //! `data/page_drawing_sample.rs` and `data/page_drawing_widget_sample.rs`, marks each such line with the comment
 //! `flagged`.
 
-use std::process::Command;
+use std::path::PathBuf;
 
-/// The samples, beside the tests; the mark of a line the check must report; and the check, as the build makes it.
+use llamatron_checks::page_drawing::run;
+
+use crate::read_with;
+
+/// The samples, beside the tests; and the mark of a line the check must report.
 const PAGE_SAMPLE: &str = "tests/data/page_drawing_sample.rs";
 const WIDGET_SAMPLE: &str = "tests/data/page_drawing_widget_sample.rs";
 const FLAGGED_MARK: &str = "// flagged";
-const CHECK: &str = env!("CARGO_BIN_EXE_check-page-drawing");
 /// The option that reads the files named as widgets.
 const WIDGETS_FLAG: &str = "--widgets";
 /// How the check writes a report's place: the path, a colon, the line and a colon.
@@ -32,8 +35,10 @@ fn marked_and_reported(
         .filter(|(_, line)| line.contains(FLAGGED_MARK))
         .map(|(place, _)| place + 1)
         .collect();
-    let output = Command::new(CHECK).args(options).arg(&sample).output()?;
-    let mut reported: Vec<usize> = String::from_utf8_lossy(&output.stdout)
+    let mut arguments: Vec<PathBuf> = options.iter().map(PathBuf::from).collect();
+    arguments.push(sample);
+    let mut reported: Vec<usize> = read_with(run, &arguments)
+        .printed
         .lines()
         .filter_map(|line| line.split(PLACE_SEPARATOR).nth(1))
         .filter_map(|number| number.parse().ok())

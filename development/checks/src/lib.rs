@@ -10,10 +10,19 @@ use std::process::Command;
 use crate::rename_only::is_rename_only;
 
 pub mod chains;
+pub mod import_groups;
+pub mod lint_limits;
+pub mod named_values;
+pub mod object_privacy;
+pub mod page_drawing;
 pub mod parent_imports;
 pub mod preludes;
 pub mod rename_only;
+pub mod retired_names;
 pub mod rust_names;
+pub mod shared_keys;
+pub mod touched_functions;
+pub mod unused_items;
 
 /// The folders of Rust the checks read, and a change's lines are read in: the program's crates and the development
 /// tools' crates.

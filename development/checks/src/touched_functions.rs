@@ -15,12 +15,13 @@
 use std::collections::BTreeSet;
 use std::process::ExitCode;
 
-use llamatron_checks::chains::{block_chains, working_steps};
-use llamatron_checks::{rust_names, touched_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{Attribute, Block, Expr, ExprLit, ImplItemFn, ItemFn, Lit, Signature};
+
+use crate::chains::{block_chains, working_steps};
+use crate::{rust_names, touched_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 
 /// The most parameters a function takes, `self` among them, and the most blocks deep its body goes.
 const MOST_PARAMETERS: usize = 4;
@@ -311,8 +312,8 @@ fn file_breakages(path: &str, touched: Option<&BTreeSet<usize>>) -> Result<Vec<S
     Ok(finder.found)
 }
 
-fn main() -> ExitCode {
-    let named: Vec<String> = std::env::args().skip(1).collect();
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
+    let named: Vec<String> = arguments.to_vec();
     let chosen = if named.is_empty() {
         let mut changed = touched_lines();
         changed.retain(|path, _| !path.starts_with(SAMPLES));
@@ -328,9 +329,7 @@ fn main() -> ExitCode {
         match file_breakages(path, touched.as_ref()) {
             Ok(found) => {
                 reported = reported || !found.is_empty();
-                for line in &found {
-                    println!("{line}");
-                }
+                report.extend(found.iter().cloned());
             }
             Err(problem) => {
                 eprintln!("{problem}");

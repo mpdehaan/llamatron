@@ -669,11 +669,11 @@ pub(super) fn shot_lines(path: &std::path::Path) -> Option<Vec<String>> {
 /// sees change, each before and after, so that every change can be explained before the shots are committed.
 pub(super) fn shot_changes(before: Option<&str>, after: Option<&str>) -> ExitCode {
     let (Some(before), Some(after)) = (before, after) else {
-        eprintln!("usage: llamatron-compare shot-changes BEFORE AFTER");
+        eprintln!("usage: llamatron-helper show-screenshot-changes BEFORE AFTER");
         return ExitCode::from(MISUSED);
     };
     let Ok(entries) = std::fs::read_dir(after) else {
-        eprintln!("llamatron-compare: cannot read {after}");
+        eprintln!("llamatron-helper: cannot read {after}");
         return ExitCode::from(1);
     };
     let mut names: Vec<String> = entries

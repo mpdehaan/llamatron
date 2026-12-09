@@ -11,13 +11,11 @@ include Makefile
 
 .DEFAULT_GOAL := targets
 
-COMPARER := src/target/release/llamatron-compare
+HELPER := src/target/release/llamatron-helper
 # Every comparison with the frozen and committed answers, in the order the push runs them.
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav screens
-# The sets whose walk between them reaches every kind of page, for the key map.
-WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml,src/tests/data/pages/kits.yml
 
-.PHONY: targets check-tools test test-release check compare compare-all compare-tool shots keymap diagrams \
+.PHONY: targets check-tools test test-release check compare compare-all helper shots keymap diagrams \
 	diagram-commit test-screens loc clean-files prune-builds on-main bump bump-now push-main publish push
 
 targets:  ## list the targets of both makefiles
@@ -35,22 +33,22 @@ test-release:  ## every crate's tests, in the release build the push holds
 check:  ## the commit check: lints, tests and the comparisons of the exports
 	development/scripts/check_before_commit.sh
 
-compare: compare-tool  ## one comparison with the frozen answers, STEP= such as render
+compare: helper  ## one comparison with the frozen answers, STEP= such as render
 	.venv/bin/python development/scripts/compare_llamatron.py $(STEP)
 
-compare-%: compare-tool
+compare-%: helper
 	.venv/bin/python development/scripts/compare_llamatron.py $* > /dev/null
 
 compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push runs them
 
-compare-tool:  ## build the comparer the screenshots and the key map are taken with
-	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-compare
+helper:  ## build llamatron-helper, the development tool; run with no arguments it lists its subcommands
+	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-helper
 
-shots: compare-tool  ## retake the screenshots, print what changed in each, and commit those that changed
+shots: helper  ## retake the screenshots, print what changed in each, and commit those that changed
 	development/scripts/retake_screenshots.sh
 
-keymap: compare-tool  ## rewrite .claude/reference/KEYMAP.md from a walk of llamatron
-	$(COMPARER) keymap "$(WALKED)" .claude/reference/KEYMAP.md
+keymap: helper  ## rewrite .claude/reference/KEYMAP.md from a walk of llamatron
+	$(HELPER) generate-keymap
 
 diagrams:  ## rewrite the architecture diagram from the code
 	.venv/bin/python development/scripts/make_diagrams.py
@@ -58,8 +56,8 @@ diagrams:  ## rewrite the architecture diagram from the code
 diagram-commit: diagrams  ## rewrite the architecture diagram, committing it where the code changed it
 	git diff --quiet -- development/developer_docs/ARCHITECTURE.md || git commit -q -m 'The architecture diagram follows the code.' -- development/developer_docs/ARCHITECTURE.md
 
-test-screens: compare-tool  ## the screens' test: every key every page offers, at both sizes, on sets holding every kind of page
-	$(COMPARER) explore "$(WALKED)"
+test-screens: helper  ## the screens' test: every key every page offers, at both sizes, on sets holding every kind of page
+	$(HELPER) check-screens
 
 loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
 	sh development/scripts/lines_of_code.sh

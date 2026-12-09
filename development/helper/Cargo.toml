@@ -4,15 +4,15 @@
 [package]
 # The workspace this crate is a member of, which stands with the program's crates.
 workspace = "../../src"
-name = "llamatron-compare"
+name = "llamatron-helper"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "What llamatron makes of a set, printed for development/scripts/compare_llamatron.py to hold against the Python program"
+description = "llamatron's development tool: a subcommand for each check, comparison, generated file, measurement and chore of the work"
 publish = false
 
 [[bin]]
-name = "llamatron-compare"
+name = "llamatron-helper"
 path = "src/main.rs"
 
 [dependencies]
@@ -26,6 +26,7 @@ llamatron-importers = { path = "../../src/importers" }
 llamatron-tracker = { path = "../../src/tracker" }
 llamatron-backend = { path = "../../src/backend" }
 llamatron-music-theory = { path = "../../src/music_theory" }
+llamatron-checks = { path = "../checks" }
 
 [lints]
 workspace = true

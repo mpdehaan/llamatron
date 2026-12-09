@@ -6,7 +6,10 @@
 #![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+
+use llamatron_checks::named_values::run;
+
+use crate::read_with;
 
 /// The samples, beside the tests: one of every kind of value, and one of the texts passed to calls, which the check
 /// reads only outside the tests' folders.
@@ -14,9 +17,8 @@ const SAMPLE: &str = "tests/data/named_values_sample.rs";
 const CALLS_SAMPLE: &str = "tests/data/worded_calls_sample.rs";
 /// The calls' sample's copy, in a folder named for this crate inside the system's temporary folder.
 const CALLS_COPY: &str = "sample.rs";
-/// The mark of a line the check must report, and the check, as the build makes it.
+/// The mark of a line the check must report.
 const FLAGGED_MARK: &str = "// flagged";
-const CHECK: &str = env!("CARGO_BIN_EXE_check-named-values");
 /// How the check writes a report's place: the path, a colon, the line and a colon.
 const PLACE_SEPARATOR: char = ':';
 
@@ -37,11 +39,7 @@ fn marked_lines(sample: &Path) -> Vec<usize> {
 
 /// The numbers of the lines the check reports in a file.
 fn reported_lines(file: &Path) -> Vec<usize> {
-    let output = Command::new(CHECK)
-        .arg(file)
-        .output()
-        .expect("the check runs");
-    let printed = String::from_utf8_lossy(&output.stdout).to_string();
+    let printed = read_with(run, &[file]).printed;
     let places = printed
         .lines()
         .filter_map(|line| line.split(PLACE_SEPARATOR).nth(1));

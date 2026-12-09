@@ -12,12 +12,11 @@
 
 use std::process::ExitCode;
 
-use llamatron_checks::{
-    every_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
-};
 use proc_macro2::{Span, TokenTree};
 use syn::visit::Visit;
 use syn::{Expr, ExprMethodCall, Lit, Macro};
+
+use crate::{every_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
 
 /// The pages read, a Rust file's suffix, and the samples of the checks' own tests, which break the rules on purpose.
 const PAGES_FOLDER: &str = "src/tracker/src/pages";
@@ -170,8 +169,8 @@ fn is_read(path: &str) -> bool {
 }
 
 /// Report every place a page draws for itself, and fail where there is one or a file cannot be read.
-fn main() -> ExitCode {
-    let mut named: Vec<String> = std::env::args().skip(1).collect();
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
+    let mut named: Vec<String> = arguments.to_vec();
     // The files named after --widgets are read as widgets, as the check's own tests read a widget sample.
     let named_widgets = named.first().is_some_and(|first| first == WIDGETS_FLAG);
     if named_widgets {
@@ -195,7 +194,7 @@ fn main() -> ExitCode {
         match places_of(path, reading) {
             Ok(found) => {
                 for (line, why) in found {
-                    println!("{path}:{line}: {why}");
+                    report.push(format!("{path}:{line}: {why}"));
                     reported = true;
                 }
             }

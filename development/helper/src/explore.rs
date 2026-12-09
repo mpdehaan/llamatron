@@ -49,7 +49,7 @@ struct Walk {
 /// many places it reached, on which pages, and every key that panicked, with the keys that reach it.
 pub(super) fn explore(set: Option<&str>) -> ExitCode {
     let Some(set) = set else {
-        eprintln!("usage: llamatron-compare explore SET");
+        eprintln!("usage: llamatron-helper check-screens [SET ...] [--all]");
         return ExitCode::from(MISUSED);
     };
     // The places on every set named, separated by commas, are reported together.
@@ -191,7 +191,7 @@ fn layout_report(explored: &[crate::key_walk::Explored], size: Size) -> usize {
 /// What KEYMAP.md says of itself above the pages.
 pub(super) const KEYMAP_HEADING: &str = "# Key Map
 
-Written by `make -f Makefile.dev keymap` from a walk of llamatron (`llamatron-compare keymap`); never edit it by hand. For
+Written by `make -f Makefile.dev keymap` from a walk of llamatron (`llamatron-helper generate-keymap`); never edit it by hand. For
 every page and dialog the walk reaches, it says what each key does with the cursor at each kind of place, as the page names
 the place. The keys that work everywhere are listed once:
 
@@ -213,7 +213,7 @@ pub(super) const ANY_PLACE: &str = commands::ANYWHERE;
 /// Write KEYMAP.md from a walk of the program on the sets named, separated by commas: each page's keys at each kind of place.
 pub(super) fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {
     let (Some(sets), Some(out)) = (sets, out) else {
-        eprintln!("usage: llamatron-compare keymap SET,SET OUT.md");
+        eprintln!("usage: llamatron-helper generate-keymap [--out FILE]");
         return ExitCode::from(MISUSED);
     };
     let folder = std::path::PathBuf::from(EXPLORE_FOLDER);

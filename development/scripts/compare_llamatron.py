@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Hold llamatron to the Python program's last answers, frozen in development/py_legacy/frozen_test_data/ before the Python program was
 retired: every example set and test set is put through a step by llamatron, and what it makes is compared with what the
-Python made of the same file. The Rust side is src/target/release/llamatron-compare.
+Python made of the same file. The Rust side is src/target/release/llamatron-helper.
 
     .venv/bin/python development/scripts/compare_llamatron.py load      # every example's and test set's data, as both load it
     .venv/bin/python development/scripts/compare_llamatron.py render    # every song rendered from one seed, each clip's notes
@@ -43,7 +43,7 @@ from llamatron_tools.stored_answers import Fingerprint, approved, record  # noqa
 # The comparer run: the release build's, unless the variable names another, from the top folder, as the commit check
 # names its own build's.
 COMPARER_VARIABLE = 'LLAMATRON_COMPARER'
-RUST = TOP / os.environ.get(COMPARER_VARIABLE, pathlib.Path('src') / 'target' / 'release' / 'llamatron-compare')
+RUST = TOP / os.environ.get(COMPARER_VARIABLE, pathlib.Path('src') / 'target' / 'release' / 'llamatron-helper')
 EXAMPLES = TOP / 'examples'
 FROZEN = TOP / 'development' / 'py_legacy' / 'frozen_test_data'
 # The test sets, which the frozen answers name test_data/...
@@ -142,7 +142,7 @@ def key_of(path):
 
 
 class Server:
-    """One llamatron-compare that answers step after step on its pipes, so that a set starts no program of its own."""
+    """One llamatron-helper that answers step after step on its pipes, so that a set starts no program of its own."""
 
     def __init__(self):
         self.process = subprocess.Popen([str(RUST), 'serve'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -203,7 +203,7 @@ def rust(command, path):
     return rust_answers(command, [path])[0]
 
 
-# What llamatron-compare exits with for a set using a part of the program not ported yet, and for a set the step is
+# What llamatron-helper exits with for a set using a part of the program not ported yet, and for a set the step is
 # not one for.
 NOT_PORTED = 3
 DOES_NOT_APPLY = 4
@@ -214,7 +214,7 @@ NOT_APPLICABLE = object()
 
 
 class NotPorted(str):
-    """What llamatron-compare says of a set that uses a part of the program not ported yet, which is counted apart."""
+    """What llamatron-helper says of a set that uses a part of the program not ported yet, which is counted apart."""
 
 
 def first_difference(first, second):
@@ -409,7 +409,7 @@ def compare_screens(shown_most=None, baseline=False):
         held = stops[0]['path']
         opened = str(folder / 'tour.yml') if held.startswith(FOLDER) else held
         # The MIDI import's picker starts in the home folder, which is the tour's own, as the Python's tour patched it.
-        done = subprocess.run([str(RUST), 'screens', opened, str(keys_file), str(size[0]), str(size[1])], capture_output=True, text=True, cwd=folder, env={**os.environ, 'HOME': str(TOUR_HOME)})
+        done = subprocess.run([str(RUST), 'show-screen', opened, str(keys_file), str(size[0]), str(size[1])], capture_output=True, text=True, cwd=folder, env={**os.environ, 'HOME': str(TOUR_HOME)})
         if done.returncode != 0:
             print('{}x{}: the Rust tour failed: {}'.format(*size, done.stderr.strip()[:SHOWN]))
             return 1

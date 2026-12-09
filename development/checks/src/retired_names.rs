@@ -11,16 +11,17 @@
 
 use std::process::ExitCode;
 
-use llamatron_checks::{
-    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
-};
 use syn::visit::Visit;
 use syn::Ident;
+
+use crate::{
+    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+};
 
 /// What speaks of the retired program by its nature: the comparisons with its frozen answers, the screen tour among
 /// them, and this check, which names what it looks for.
 const EXEMPT: [&str; 2] = [
-    "development/compare/",
+    "development/helper/",
     "development/checks/src/retired_names.rs",
 ];
 /// The words of a comment that speak of the retired program rather than of the language.
@@ -114,8 +115,8 @@ fn is_read(path: &str) -> bool {
 }
 
 /// Report every place a file points at the retired program, and fail where there is one or a file cannot be read.
-fn main() -> ExitCode {
-    let named: Vec<String> = std::env::args().skip(1).collect();
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
+    let named: Vec<String> = arguments.to_vec();
     let files = if named.is_empty() {
         every_rust_file()
     } else {
@@ -126,7 +127,7 @@ fn main() -> ExitCode {
         match places_of(path) {
             Ok(found) => {
                 for (line, why) in found {
-                    println!("{path}:{line}: {why}");
+                    report.push(format!("{path}:{line}: {why}"));
                     reported = true;
                 }
             }

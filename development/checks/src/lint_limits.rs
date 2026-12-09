@@ -11,8 +11,9 @@
 
 use std::process::{Command, ExitCode};
 
-use llamatron_checks::{rust_names, FAILED, REPORTED, RUST_FOLDERS};
 use toml_edit::DocumentMut;
+
+use crate::{rust_names, FAILED, REPORTED, RUST_FOLDERS};
 
 /// Where the crates are, the file in each that holds its limits, and the limits held.
 const LIMITS_FILE: &str = "clippy.toml";
@@ -93,11 +94,10 @@ fn limits_files() -> Vec<String> {
 }
 
 /// The pairs held against each other: two files named, or each crate's file against the last commit's copy.
-fn pairs() -> Result<Vec<(String, String, String)>, String> {
-    let named: Vec<String> = std::env::args().skip(1).collect();
+fn pairs(named: &[String]) -> Result<Vec<(String, String, String)>, String> {
     let read =
         |path: &str| std::fs::read_to_string(path).map_err(|problem| format!("{path}: {problem}"));
-    if let [older, newer] = named.as_slice() {
+    if let [older, newer] = named {
         return Ok(vec![(newer.clone(), read(older)?, read(newer)?)]);
     }
     let mut every = Vec::new();
@@ -111,8 +111,8 @@ fn pairs() -> Result<Vec<(String, String, String)>, String> {
 }
 
 /// Report every limit raised, and fail where one was or a file cannot be read.
-fn main() -> ExitCode {
-    let pairs = match pairs() {
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
+    let pairs = match pairs(arguments) {
         Ok(pairs) => pairs,
         Err(problem) => {
             eprintln!("{problem}");
@@ -124,7 +124,7 @@ fn main() -> ExitCode {
         match raised(&older, &newer) {
             Ok(found) => {
                 for (name, was, now) in found {
-                    println!("{path}: {name} {was} -> {now} {RAISED}");
+                    report.push(format!("{path}: {name} {was} -> {now} {RAISED}"));
                     reported = true;
                 }
             }

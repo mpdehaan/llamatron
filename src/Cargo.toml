@@ -6,7 +6,7 @@
 # the crates its manifest names, so the compiler keeps the layering tests/rules/test_layers.py keeps for the Python.
 [workspace]
 resolver = "2"
-members = ["midi", "description", "../development/checks", "parts", "backend", "math", "strings", "model", "music_theory", "song_writing", "engine", "exporters", "importers", "tracker", "../development/compare", "tests"]
+members = ["midi", "description", "../development/checks", "parts", "backend", "math", "strings", "model", "music_theory", "song_writing", "engine", "exporters", "importers", "tracker", "../development/helper", "tests"]
 
 [profile.release]
 opt-level = 3

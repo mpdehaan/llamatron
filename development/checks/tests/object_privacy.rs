@@ -5,14 +5,15 @@
 //! outside the model, a read or a write by name; inside it, a public door on an object already moved. Each sample marks
 //! each such line with the comment `flagged`.
 
-use std::process::Command;
+use llamatron_checks::object_privacy::run;
 
-/// The samples, beside the tests: one outside the model and one inside it; the mark of a line the check must report;
-/// and the check, as the build makes it.
+use crate::read_with;
+
+/// The samples, beside the tests: one outside the model and one inside it; and the mark of a line the check must
+/// report.
 const OUTSIDE_SAMPLE: &str = "tests/data/object_privacy_sample.rs";
 const MODEL_SAMPLE: &str = "tests/data/object_privacy/src/model/objects_sample.rs";
 const FLAGGED_MARK: &str = "// flagged";
-const CHECK: &str = env!("CARGO_BIN_EXE_check-object-privacy");
 /// How the check writes a report's place: the path, a colon, the line and a colon.
 const PLACE_SEPARATOR: char = ':';
 
@@ -27,11 +28,9 @@ fn marked_and_reported(sample: &str) -> (Vec<usize>, Vec<usize>) {
         .filter(|(_, line)| line.contains(FLAGGED_MARK))
         .map(|(place, _)| place + 1)
         .collect();
-    let output = Command::new(CHECK)
-        .arg(&sample)
-        .output()
-        .expect("the check runs");
-    let mut reported: Vec<usize> = String::from_utf8_lossy(&output.stdout)
+    let output = read_with(run, &[&sample]);
+    let mut reported: Vec<usize> = output
+        .printed
         .lines()
         .filter_map(|line| line.split(PLACE_SEPARATOR).nth(1))
         .filter_map(|number| number.parse().ok())
