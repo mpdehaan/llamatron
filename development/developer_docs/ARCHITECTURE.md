@@ -93,6 +93,7 @@ flowchart TD
     engine["engine"]
     exporters["exporters"]
     importers["importers"]
+    screen_reader["screen-reader"]
     song_writing["song-writing"]
     tracker["tracker"]
     helper["helper"]
@@ -121,6 +122,7 @@ flowchart TD
     song_writing --> model
     song_writing --> parts
     song_writing --> strings
+    screen_reader --> strings
     importers --> engine
     importers --> math
     importers --> midi
@@ -167,6 +169,7 @@ flowchart TD
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `constants`, `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
+| screen-reader | `src/screen_reader/` | Reads a drawn screen and moves its cursor by what is drawn, as a person does. | `interface`, `reader` |
 | song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `chorus_methods`, `chorus_tune`, `composition`, `contrast`, `draws`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `key_choice`, `last_chorus`, `main_idea`, `melody`, `own_chords`, `pre_chorus_styles`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `song_tunes`, `subgenre`, `swing`, `touch`, `verse_tune`, `writing` |
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `constants`, `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `comparing`, `constants`, `digests`, `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shots`, `steps`, `subcommands`, `text`, `workspace` |
