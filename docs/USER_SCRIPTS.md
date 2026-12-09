@@ -108,7 +108,8 @@ sh user_scripts/demos_to_live_sets.sh
 ### `fetch_corpus.sh`
 
 Downloads public domain scores and tunes into `output/corpus/`, asking before
-each collection. [Credits](CREDITS.md) lists them.
+each category of collections. It needs `jq`, which `sh setup.sh` offers to
+install. [Credits](CREDITS.md) lists the collections.
 
 ```
 sh user_scripts/fetch_corpus.sh
