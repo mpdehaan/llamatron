@@ -222,8 +222,7 @@ llamatron's built-in synthesizers.
 | --- | --- |
 | [User Scripts](USER_SCRIPTS.md) | The `make` commands for installing, exporting every demo, recording and the website, and their options. |
 | [Recording](RECORDING.md) | Making videos of a set playing. |
-| [Architecture](../development/developer_docs/ARCHITECTURE.md) | How the code is organized. |
-| [Backend](BACKEND.md) | How the sound engine works, and how to change it. |
+| [Architecture](../development/developer_docs/ARCHITECTURE.md) | How the code is organized, how the sound engine works, and how to change it. |
 
 [![llamatron's visualizers, on
 YouTube](https://img.youtube.com/vi/yt9NffJ1HF4/hqdefault.jpg)](https://www.youtube.com/watch?v=yt9NffJ1HF4)
