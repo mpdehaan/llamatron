@@ -154,17 +154,22 @@ trap 'rm -r "$work"' EXIT
 # screencapture records until a character is typed into its own terminal, so it runs under script, which gives it
 # one, reading what to type from a named pipe that stays open until the take ends.
 mkfifo "$work/stop"
-script -q /dev/null screencapture -x -v -l "$window_id" -G "$device_id" "$video" < "$work/stop" > /dev/null 2>&1 &
+# A write to the pipe after screencapture has gone fails here, never ending the script without a word.
+trap '' PIPE
+script -q /dev/null screencapture -x -v -l "$window_id" -G "$device_id" "$video" < "$work/stop" > "$work/capture" 2>&1 &
 capture=$!
 exec 3> "$work/stop"
 started=$(date +%s)
 
 printf '\033[48;2;0;0;0m\033[2J\033[H'
 sleep "$settle_seconds"
+if ! kill -0 "$capture" 2> /dev/null; then
+    fail "screencapture stopped before the take began: $(tr -d '\r' < "$work/capture")"
+fi
 played=0
 "$llamatron" "$@" 2> "$work/played" || played=$?
 
-printf q >&3
+printf q >&3 || true
 exec 3>&-
 waited=0
 while kill -0 "$capture" 2> /dev/null && [ "$waited" -lt "$stop_timeout_seconds" ]; do
@@ -176,7 +181,7 @@ captured=0
 wait "$capture" || captured=$?
 
 [ "$played" = 0 ] || echo "llamatron could not play the take: $(cat "$work/played")" >&2
-[ "$captured" = 0 ] && [ -e "$video" ] || fail "no video was written: screencapture ended with $captured"
+[ "$captured" = 0 ] && [ -e "$video" ] || fail "no video was written: screencapture ended with $captured: $(tr -d '\r' < "$work/capture")"
 
 # The start and the end cut off, so that the video opens on black and ends on the title.
 recorded=$(($(date +%s) - started))
