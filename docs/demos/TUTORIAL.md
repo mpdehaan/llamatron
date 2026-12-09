@@ -227,8 +227,10 @@ jumps and offsets. Mute the tune to hear the arpeggio alone.
 <a id="acid_glide"></a>
 ## Glide and Shorten: `12_acid_glide.yml`
 
-Acid techno from one sixteen-note line, for a synth with portamento. Glide and
-Shorten rows of 5, 7 and 3 steps move the slides and short notes each bar.
+Acid techno from one sixteen-note line, played on
+[Oh3](../synths/oscillators/OH3.md) with its Glide switch on. The line leaps
+an octave on three of its notes, so its slides travel far. Glide and Shorten
+rows of 5, 7 and 3 steps move the slides and short notes each bar.
 
 [`examples/learning/12_acid_glide.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/12_acid_glide.yml)
 · A minor · 128 BPM · 3:00 · 8 scenes · 4 tracks
