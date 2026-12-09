@@ -21,7 +21,7 @@ use crate::widgets::geometry::Size;
 pub const OPTION: &str = visualizers::CYCLE;
 
 /// How long each mode shows before the next.
-const CYCLE_SECONDS: f64 = 15.0;
+pub(crate) const CYCLE_SECONDS: f64 = 15.0;
 
 /// The order Cycle shows the modes in, shuffled once as the program starts from the clock, so that each run has its own.
 fn cycle_order() -> &'static [&'static str] {

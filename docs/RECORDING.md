@@ -26,8 +26,10 @@ From the project folder:
 make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own"
 ```
 
-Choose the clips or a visualizer when asked. `01_hello_world.yml` lasts three
-seconds, so try it first. Leave the window alone until llamatron quits.
+Choose the clips or a visualizer when asked. A visualizer fills the whole
+window. Cycle alternates 15 seconds of Arrange with 15 seconds of each
+visualizer in turn. `01_hello_world.yml` lasts three seconds, so try it first.
+Leave the window alone until llamatron quits.
 
 The video is `output/recordings/<set>.mov`, which YouTube accepts. Recording
 the same set again replaces it. Recording does not change the set's file.

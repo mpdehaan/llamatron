@@ -384,6 +384,9 @@ impl Page for ArrangePage {
     }
 
     fn over_screen(&self, app: &App, screen: Vec<Text>, size: Size) -> Vec<Text> {
+        if let Some(frame) = self.take_frame(app, size) {
+            return frame;
+        }
         let Some(inset) = &self.inset else {
             return screen;
         };

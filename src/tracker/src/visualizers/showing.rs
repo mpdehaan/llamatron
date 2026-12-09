@@ -6,7 +6,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::{made, Mode};
+use super::{cycle, made, Mode};
 use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::widgets::geometry::Size;
@@ -17,6 +17,18 @@ const NAME_SECONDS: f64 = 8.0;
 pub const FRAME_INTERVAL: Duration = Duration::from_millis(50);
 /// A name is shown with a space either side, in reverse video.
 const NAME_PADDING: &str = " ";
+
+/// Whether a mode has the screen some seconds after it began showing, in a take whose visualizer fills it: always, but
+/// for Cycle, which takes turns with Arrange, Arrange first, each turn as long as one of Cycle's modes shows, so that
+/// each of its turns shows the next mode.
+fn has_screen_at(option: &str, seconds: f64) -> bool {
+    if option != cycle::OPTION {
+        return true;
+    }
+    let turn = (seconds / cycle::CYCLE_SECONDS) as u64;
+    let arrange_and_visualizer = 2;
+    turn % arrange_and_visualizer == 1
+}
 
 /// A visualizer showing: its mode, and what it needs to draw each frame.
 pub struct Showing {
@@ -43,6 +55,11 @@ impl Showing {
         self.mode.option()
     }
 
+    /// Whether the visualizer has the screen now, in a take whose visualizer fills it (has_screen_at).
+    pub fn has_screen(&self) -> bool {
+        has_screen_at(self.option(), self.began.elapsed().as_secs_f64())
+    }
+
     /// The lines of the frame for an area, from what the song playing has sounded since the last frame.
     pub fn frame(&mut self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let (heard_at, heard) = app.transport.heard(&app.document, self.heard_since);
@@ -63,5 +80,30 @@ impl Showing {
             return None;
         }
         Some(Text::styled(&format!("{NAME_PADDING}{}{NAME_PADDING}", self.name), styles::REVERSE))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_model::objects::choices::constants::visualizers;
+
+    use super::*;
+
+    /// Cycle takes turns with Arrange, Arrange first, a turn as long as one of its modes shows; any other mode keeps
+    /// the screen throughout.
+    #[test]
+    fn cycle_takes_turns_with_arrange_and_any_other_mode_keeps_the_screen() {
+        let turn = cycle::CYCLE_SECONDS;
+        let halfway = 0.5;
+        let turns_before_the_third = 2.0;
+        let arrange_first = halfway * turn;
+        let visualizer_second = (1.0 + halfway) * turn;
+        let arrange_third = (turns_before_the_third + halfway) * turn;
+        assert!(!has_screen_at(cycle::OPTION, arrange_first));
+        assert!(has_screen_at(cycle::OPTION, visualizer_second));
+        assert!(!has_screen_at(cycle::OPTION, arrange_third));
+        for seconds in [arrange_first, visualizer_second, arrange_third] {
+            assert!(has_screen_at(visualizers::LAVA_LAMP, seconds));
+        }
     }
 }
