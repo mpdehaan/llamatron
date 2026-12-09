@@ -17,7 +17,7 @@ check_started=$(date +%s)
 # program may use a development tool's crate.
 .venv/bin/python development/scripts/check_named_values.py
 sh development/scripts/check_repository.sh
-.venv/bin/python -m unittest -q development.python.tests.test_record development.python.tests.test_check_named_values development.python.tests.test_compare_answers
+.venv/bin/python -m unittest -q development.python.tests.test_record development.python.tests.test_check_named_values
 changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/)' || true)
 if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
@@ -132,8 +132,8 @@ if [ -n "$changed" ]; then
         esac
     done
     # llamatron held to the Python program's frozen answers and its own committed ones, by the check's build, the steps
-    # side by side; a difference shows what differs and stops the check. The screens' comparison, the screens' test, the
-    # screenshots and the architecture diagram are the push's (285 A).
+    # side by side; a difference shows what differs and stops the check. The screens' test, the screenshots and the
+    # architecture diagram are the push's (285 A).
     for step in $steps; do
         beside "$step" "$helper" "compare-$(echo "$step" | tr _ -)"
     done

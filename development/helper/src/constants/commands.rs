@@ -15,6 +15,5 @@ pub(crate) const PATTERN_EDITS: &str = "pattern_edits";
 pub(crate) const RENDER: &str = "render";
 pub(crate) const SAVE: &str = "save";
 pub(crate) const SCENE_VIEW: &str = "scene_view";
-pub(crate) const SCREENS: &str = "screens";
 pub(crate) const SYNTH: &str = "synth";
 pub(crate) const TIMELINE: &str = "timeline";

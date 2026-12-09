@@ -211,19 +211,6 @@ impl Document {
             .map(|name| name.to_string_lossy().to_string())
     }
 
-    pub fn take_up(&mut self, file: &Path, dirty: bool, song: &str) -> Result<(), String> {
-        let text = std::fs::read_to_string(file)
-            .map_err(|error| format!("{}: {error}", file.display()))?;
-        let setlist = Setlist::read_text(&text)
-            .map_err(|error| format!("{}: {}", file.display(), error.message))?;
-        self.setlist =
-            require_song(setlist).map_err(|problem| format!("{}: {problem}", file.display()))?;
-        self.dirty = dirty;
-        self.current = song.to_string();
-        self.record_edit();
-        Ok(())
-    }
-
     pub fn revision(&self) -> u64 {
         self.revision
     }
@@ -295,19 +282,6 @@ impl Document {
         };
         self.dirty = self.setlist != self.clean;
         HistoryStep { what, renames }
-    }
-
-    /// The parts of the set, by their names in the file, that differ from the set as opened or last saved.
-    pub fn differences_from_clean(&self) -> Vec<String> {
-        let (now, clean) = (self.setlist.to_data(), self.clean.to_data());
-        let names = |data: &Data| -> Vec<String> {
-            data.as_map().map_or(Vec::new(), |pairs| {
-                pairs.iter().filter_map(|(key, _)| key.as_str().map(str::to_string)).collect()
-            })
-        };
-        let mut keys = names(&now);
-        keys.extend(names(&clean).into_iter().filter(|key| !names(&now).contains(key)));
-        keys.into_iter().filter(|key| now.get(key) != clean.get(key)).collect()
     }
 }
 

@@ -10,18 +10,44 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{Row, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_tracker::keys::constants::keys;
 use llamatron_tracker::screen::constants::styles;
 
-use super::tour::{
-    DIVIDED_STEP_PARTS, EDITED_SECTIONS, EVERY_OTHER, INVERTED_OCTAVE, INVERTED_SCALE, RENAMED,
-    TONES_OCTAVE,
-};
 use super::{ADDED_STEPS, EDITED_DEGREE, EDITED_VELOCITY};
 use crate::constants::{commands, edits};
+
+/// What the note munges of the pattern_edits step are given, as the frozen answers hold them: the step length long notes
+/// are divided by, how often a step is cleared, and the scale and default octave a melody is inverted in.
+const DIVIDED_STEP_PARTS: i128 = 16;
+const EVERY_OTHER: i64 = 2;
+const INVERTED_SCALE: i64 = 7;
+const INVERTED_OCTAVE: i64 = 3;
+/// The octave a step's chord tones are worked out in, as a step with none takes the default.
+const TONES_OCTAVE: i64 = 3;
+
+/// The sections whose first item the edits step renames, copies, deletes, moves and sorts, and what a renamed item's name
+/// adds.
+const EDITED_SECTIONS: [&str; 14] = [
+    file_format::Section::SCALES,
+    file_format::Section::PATTERNS,
+    file_format::Section::GROOVES,
+    file_format::Section::CHAINS,
+    generators::ARPS,
+    generators::CHORDS,
+    generators::DRIFTS,
+    generators::ACCOMPANIMENTS,
+    generators::HOCKETS,
+    generators::MUSICIANS,
+    generators::PHRASINGS,
+    generators::SHAPES,
+    generators::TIMINGS,
+    file_format::Section::SONGS,
+];
+const RENAMED: &str = "-renamed";
 
 /// A set's data after each edit of the first item of each section and of each song's first track, as JSON: renamed, copied,
 /// deleted, moved down one and sorted, each on a fresh copy of the set.

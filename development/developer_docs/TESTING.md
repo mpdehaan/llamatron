@@ -63,13 +63,12 @@ makes with what the Python made of the same file:
 | `midi`, `live` | Every MIDI file and each Live set, byte for byte. |
 | `import` | Each MIDI export and each MIDI example imported again. |
 | `wav` | The WAV export of each song played only on the built-in synths, byte for byte; held to llamatron's own answers alone, and run when the synths, the exporters or the examples change. |
-| `screens` | The Python's key tour pressed into llamatron, every screen at 80x24 and 160x50, text and styles. |
 
-Each step but `screens` is a subcommand of the helper, `llamatron-helper
-compare-STEP` (`compare-pattern-edits` for `pattern_edits`), which answers the
-sets on a thread for each core, so a step takes a second or two; `screens` is
-`development/scripts/compare_llamatron.py`, whose `llamatron-helper serve`
-processes answer set after set on their pipes. A set changed or made since
+Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
+(`compare-pattern-edits` for `pattern_edits`), which answers the sets on a
+thread for each core, so a step takes a second or two. The screens are held
+by the screenshots, whose changes each push shows, and by the screens' test,
+not by a comparison. A set changed or made since
 the answers were frozen is held to llamatron's own answers, committed in
 `development/comparisons/answers/` and changed only by
 `--record-approved-export-change`. One file there, `checksums.json`, names
@@ -84,8 +83,7 @@ is stored in the smallest way that still holds it:
 
 A saved set is held to the set's own file: as text first and, where the text
 differs, as the data both read back as, so that formatting alone fails
-nothing. A checksum says that an answer changed, and not where. The screen
-tour's agreed differences are kept in `development/comparisons/screens/`.
+nothing. A checksum says that an answer changed, and not where.
 
 ## The Walk and the Screens' Test
 

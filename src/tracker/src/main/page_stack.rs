@@ -58,18 +58,6 @@ impl PageStack {
         }
     }
 
-    pub fn stack_names(&self) -> Vec<String> {
-        let mut names = vec![self.main.name().to_string()];
-        for layer in &self.layers {
-            names.push(layer.stack_name().to_string());
-        }
-        names
-    }
-
-    pub fn top_is_not_ported(&self) -> bool {
-        self.layers.last().is_some_and(Layer::is_not_ported)
-    }
-
     pub fn first_missing(&self, app: &App) -> Option<usize> {
         (0..self.count()).find(|place| {
             self.page_at(*place).is_some_and(|page| !page.identity().still_exists(app))

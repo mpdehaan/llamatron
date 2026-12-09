@@ -21,8 +21,6 @@ dist/
 # which classes run which source files, made by development/scripts/test_map.sh, with the coverage data it is made from.
 tests/.cache/
 examples/**/*.wav
-.compare_screens/
-.compare_screens_again/
 .sample_profiles/
 # What cargo builds from the workspace's source.
 src/target/
