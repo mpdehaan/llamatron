@@ -31,6 +31,7 @@ use crate::playback::msgpack::value_of;
 use crate::playback::realtime::player::Sender;
 use crate::playback::realtime::timeline::{ClipTag, Playing};
 use crate::playback::wav::{fluidsynth_path, soundfont_path};
+use crate::prelude::*;
 
 const OPEN_TIMEOUT: Duration = Duration::from_secs(20);
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -209,7 +210,7 @@ impl BackendSender {
         };
         if !ready {
             sender.close();
-            return Err(errors::ERR_SENDER_DID_NOT_START.to_string());
+            return Err(start_refusal(answer.as_ref()));
         }
         // The sender's later messages are read here: its load reports are kept, and the rest, its answer as it closes among
         // them, passed over.
@@ -381,6 +382,23 @@ impl Drop for BackendSender {
     }
 }
 
+/// Where the backend's answer to a failed start holds its reason: after the word "failed" and the kind of failure.
+const REASON_PLACE: usize = 2;
+
+/// Why the sender did not start: the backend's own reason where its answer gave one, the general text where it gave
+/// none in time.
+fn start_refusal(answer: Option<&Value>) -> String {
+    let items = answer.and_then(Value::as_array);
+    let failed = items.filter(|items| items.first().and_then(Value::as_str) == Some(wire::FAILED));
+    let reason = failed.and_then(|items| items.get(REASON_PLACE)).and_then(Value::as_str);
+    match reason {
+        Some(reason) => {
+            named(errors::ERR_SENDER_COULD_NOT_START, &[(fill::PROBLEM, reason.into())])
+        }
+        None => errors::ERR_SENDER_DID_NOT_START.to_string(),
+    }
+}
+
 /// The audio output a launch sends the sound card's stream to, such as the loopback device a recording records, set
 /// once for the run by `--sound-output`.
 static SOUND_OUTPUT: OnceLock<String> = OnceLock::new();
@@ -414,6 +432,17 @@ mod tests {
 
     use super::*;
     use crate::testing::test_names;
+
+    /// A failed start says the backend's own reason; a start with no answer says the general text.
+    #[test]
+    fn a_failed_start_says_the_backends_reason() {
+        let reason = "no sound output device called (made-up output)";
+        let kind = "no_device";
+        let answer = Value::Array(vec![wire::FAILED.into(), kind.into(), reason.into()]);
+        let said = start_refusal(Some(&answer));
+        assert!(said.contains(reason), "{said}");
+        assert_eq!(start_refusal(None), errors::ERR_SENDER_DID_NOT_START);
+    }
 
     #[test]
     fn the_sender_takes_every_message_on_no_ports_and_closes() {

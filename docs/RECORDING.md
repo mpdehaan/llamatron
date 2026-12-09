@@ -16,8 +16,8 @@ See [Recording](INSTALLING_RECORDING.md), under Installing.
 ## Takes
 
 Make the terminal window the shape the video should be, which is 16 by 9 for
-video sites. Every take chooses where its sound comes from with `--sound`.
-`--sound own` plays each track's own instrument, as the tracker does.
+video sites. Every take records sound. `--sound` chooses what plays the
+notes. `--sound own` plays each track's own instrument, as the tracker does.
 `--sound daw` sends the notes to a DAW over MIDI, and the DAW plays them.
 
 From the project folder:
@@ -82,7 +82,7 @@ way.
 | --- | --- |
 | `--use-driver TEXT` | Uses the MIDI port whose name contains the text. The default is `IAC`. |
 | `--track-assign-auto` | Puts the first track on channel 1, the second on 2 and so on. This is the default. |
-| `--track-assign 1,1,2` | Chooses a channel for each track. `-` keeps a track's own instrument. |
+| `--track-assign 1,1,2` | With `--sound daw`, chooses a channel for each track, in order. Every track plays through the DAW. |
 | `--audio-device TEXT` | Records from the audio input whose name contains the text. The default is `BlackHole`. |
 | `--max-seconds N` | Stops after this many seconds. The default is fifteen minutes. |
 | `--window-id N` | Records that window, for terminals other than Terminal and iTerm2 |
@@ -104,7 +104,7 @@ way.
 | `--details` | Opens Arrange with Details View |
 | `--visualizer NAME` | Opens Arrange with a visualizer, playing |
 | `--midi-port TEXT` | Plays every track out of the MIDI port whose name contains the text, the first track on channel 1, the second on 2 and so on |
-| `--track-assign 1,1,2` | With `--midi-port`, chooses a channel for each track. `-` keeps a track's own instrument. |
+| `--track-assign 1,1,2` | With `--midi-port`, chooses a channel for each track, in order |
 | `--list-routes` | With `--midi-port`, prints what each track plays through, and quits |
 | `--sound-output NAME` | Sends the set's own sound to the audio output of that name |
 
