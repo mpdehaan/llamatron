@@ -2,7 +2,8 @@
 
 Asheville is three analog oscillators into a ladder filter, for fat basses and
 leads. The oscillators drift against each other, and the mixer growls as it is
-turned up. It plays one note at a time.
+turned up. It plays one note at a time. Asheville is designed to use the
+filter [Ladder](../FILTERS.md#ladder).
 
 ![The Oscillators tab of Asheville](../../screenshots/synth_asheville.svg)
 

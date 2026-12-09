@@ -20,5 +20,5 @@ and zaps.
 A sweep up that goes out of range stops the note. Pitches are the chip's own,
 and are slightly out of tune.
 
-Choosing Pocket also sets the [Chip steps](../ENVELOPES.md#chip-steps)
-envelope.
+Pocket is designed to use the envelope
+[Chip Steps](../ENVELOPES.md#chip-steps).

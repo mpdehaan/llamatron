@@ -21,8 +21,7 @@ use crate::constants::spec::{ENGINE, MUTE, PERCUSSION};
 use crate::playback::effect_blocks::block_setting;
 use crate::playback::realtime::transport::is_built_in;
 use crate::tables::sounds::{
-    described, type_default, Preset, ENGINE_PRESETS, SOUND_DEFAULTS, STARTING_ENVELOPES,
-    VOICE_PARTS,
+    described, type_default, Preset, ENGINE_PRESETS, SOUND_DEFAULTS, VOICE_PARTS,
 };
 
 /// The envelopes' parts, in the order a sound's list of envelopes holds them.
@@ -400,12 +399,6 @@ impl Sound {
         if part == OSCILLATORS {
             if let Data::Map(pairs) = &mut sound {
                 pairs.retain(|(key, _)| key.as_str() != Some(spec::VOICES));
-            }
-        }
-        for starting in STARTING_ENVELOPES {
-            if part == OSCILLATORS && starting.oscillators == kind {
-                let changed = Sound { written: Some(sound), ..*self };
-                sound = changed.with_part_type(starting.slot, starting.envelope);
             }
         }
         sound
