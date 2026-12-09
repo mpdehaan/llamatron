@@ -151,7 +151,7 @@ the recorder sets it for a take of the set's own sound.
 
 `src/tracker/src/version.rs` holds `PROGRAM_VERSION` (1.1 and a build number, such as `1.1.1`), shown by About and
 written into every set file. Versions are compared number by number, never as decimals. The build number is raised once per
-push by `make -f Makefile.dev push` (its `make -f Makefile.dev bump`, `development/scripts/bump_version.py --before-push`) when Rust under `src/` changed; by hand
+push by `make -f Makefile.dev push` (its `make -f Makefile.dev bump`, `development/scripts/bump_version.sh --before-push`) when Rust under `src/` changed; by hand
 only with `make -f Makefile.dev bump-now`, never a hand edit. The first two numbers are the user's. `BUILD_DATE` and `BUILD_TIME` are
 written with each bump. While no older file needs opening, a layout change needs no migration:
 every shipped set and test set is moved to the new layout in the same change, and `src/model/src/file/migrations.rs`
