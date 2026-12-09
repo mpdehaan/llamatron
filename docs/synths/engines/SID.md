@@ -18,4 +18,4 @@ leads and swept pulse basses.
 
 Ring and Sync can be used together.
 
-Choosing SID also sets the [SID ADSR](../ENVELOPES.md#sid-adsr) envelope.
+SID is designed to use the envelope [SID ADSR](../ENVELOPES.md#sid-adsr).

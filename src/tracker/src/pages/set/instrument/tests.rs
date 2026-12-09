@@ -371,6 +371,31 @@ fn a_new_type_of_oscillators_plays_its_own_voices() {
     assert_eq!(raised_again.value(spec::VOICES), raised);
 }
 
+#[test]
+fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
+    let own_attack = 7;
+    let attack = Data::Whole(own_attack);
+    let chosen = Sound::of(&instrument_of(&built_in_fish(oscillators_of(spec::BASIC, &[]))));
+    let mut sound = chosen.with_part_type(FILTER, spec::LADDER);
+    for envelope in [spec::ENV1, spec::ENV2, spec::ENV3] {
+        let typed =
+            Sound::of(&instrument_of(&built_in_fish(sound))).with_part_type(envelope, spec::ADSR);
+        sound = Sound::of(&instrument_of(&built_in_fish(typed))).with_part_value(
+            envelope,
+            spec::ATTACK,
+            attack.clone(),
+        );
+    }
+    let before = Sound::of(&instrument_of(&built_in_fish(sound)));
+    for (kind, _) in oscillators::offered() {
+        let after =
+            Sound::of(&instrument_of(&built_in_fish(before.with_part_type(OSCILLATORS, kind))));
+        for part in [FILTER, spec::ENV1, spec::ENV2, spec::ENV3] {
+            assert_eq!(after.part(part), before.part(part), "choosing {kind} keeps {part}");
+        }
+    }
+}
+
 /// The fields of a FluidSynth instrument's Voice tab.
 fn voice_fields(app: &App) -> Vec<Field> {
     let voice = tab_named(app, synths::MSG_VOICE_TAB);

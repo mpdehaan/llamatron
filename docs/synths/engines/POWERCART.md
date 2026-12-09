@@ -19,4 +19,5 @@ round basses, and chip drums.
 | Detune | Tunes it in cents |
 | Fine | Tunes it in tenths of a cent |
 
-Choosing PowerCart sets Env 1 to [Chip fall](../ENVELOPES.md#chip-fall).
+PowerCart is designed to use the envelope
+[Chip Fall](../ENVELOPES.md#chip-fall).

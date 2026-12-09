@@ -5,9 +5,9 @@ with accents and slides.
 
 ![The Oscillators tab of Oh3](../../screenshots/synth_oh3.svg)
 
-Choosing Oh3 also sets the [acid gate](../ENVELOPES.md#acid-gate) envelope,
-the [Diode filter](../FILTERS.md#diode) and a gentle
-[drive](../EFFECTS.md#drive).
+Oh3 is designed to use the envelope
+[Acid Gate](../ENVELOPES.md#acid-gate), the filter
+[Diode](../FILTERS.md#diode) and a gentle [drive](../EFFECTS.md#drive).
 
 | Setting | What it does |
 | --- | --- |

@@ -12,8 +12,9 @@ a synth with Type.
 
 ![The instrument page, the cursor on the Engine field](screenshots/synth_engine_field.svg)
 
-Choosing a synth sets all of its parts to a finished sound. Change any of them
-afterward.
+Choosing a synth changes only the oscillators. The envelopes, the filter, the
+Amp and the effects stay as they are. A synth's page names the envelope or the
+filter it is designed to use.
 
 ## Synths
 
