@@ -3,7 +3,6 @@
 Demo songs in the electronic style. [About Demos](../DEMOS.md) lists the other
 demos.
 
-- [IDM](#aaaargh): `aaaargh.yml`
 - [Articulate](#acid_articulate): `13_acid_articulate.yml`
 - [Glide and Shorten](#acid_glide): `12_acid_glide.yml`
 - [Density](#edm_density): `edm_density.yml`
@@ -20,34 +19,6 @@ demos.
 - [Big Beat](#the_mineral): `the_mineral.yml`
 - [Ties](#tie): `08_tie.yml`
 
-<a id="aaaargh"></a>
-## IDM: `aaaargh.yml`
-
-An IDM piece of small zaps, clicks and bleeps, every part on the built-in
-synths, sparse and hard to predict. There are no chords and almost no drums.
-The pitched parts take the drums' place, each moving over a narrow range.
-Each part is a sparse cell that loops at its own odd length, so the cells
-slip against each other and no two bars match. The zaps play on
-[PowerCart](../synths/oscillators/POWERCART.md), sweeping down with
-[Chip Fall](../synths/envelopes/CHIP_FALL.md). The clicks and bloops play on
-[Pocket](../synths/oscillators/POCKET.md) with
-[Chip Steps](../synths/envelopes/CHIP_STEPS.md). The bleeps play on
-[SID](../synths/oscillators/SID.md) with the
-[SID ADSR](../synths/envelopes/SID_ADSR.md), through a short
-[MultiTap](../synths/effects/MULTITAP.md) echo. The
-[Glitch Computer](../synths/oscillators/GLITCH_COMPUTER.md) plays bit
-glitches, and a short saw is struck through the
-[low-pass gate](../synths/filters/LOW_PASS_GATE.md) by a
-[Vactrol](../synths/envelopes/VACTROL.md). A
-[Glitch1](../synths/oscillators/GLITCH1.md) hit and a low sine thump come
-rarely, in long loops. The second half creeps up to its tempo.
-
-[`examples/by_genre/electronic/aaaargh.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/aaaargh.yml)
-· A minor · 126 BPM · 2:33 · 10 scenes · 8 tracks
-
-| Synth | tempo changes |
-| :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../SCENES.md#tempo-ramps) |
 
 <a id="acid_articulate"></a>
 ## Articulate: `13_acid_articulate.yml`
