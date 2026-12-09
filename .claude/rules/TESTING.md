@@ -36,6 +36,7 @@ development/scripts/check_before_commit.sh                              # before
 | T15 | A feature no example uses | Where no example uses a feature, Claude MUST discuss with the user how to feature it: in a learning example (the examples MUST stay progressive, with nothing advanced hidden in an earlier one), in a demo it serves (`F4`), or, where it is too unusual, in test data. The feature's own tests MUST hold it meanwhile. |
 | T16 | A test that looks wrong | Claude MUST NOT change a test just to make it pass. Claude MUST work out what the test protected, and MUST ask the user where the choice is theirs. |
 | T17 | Test data | Test data MUST NOT live in `examples/`. A set made to test the program MUST be a data file beside the tests. |
+| T29 | A screenshot of every component | The screenshots are a check (`DC16`), so every component a page offers MUST have a screenshot of its settings: every type of oscillators, every filter, every Amp setting, every envelope type, every modulator, every effect, every built-in generator shown enabled on a track, with one for each mode of a generator whose modes change its settings, and the import and export pages. Each screenshot MUST stand on the component's own page of the documents and on its kind's index page. A new component MUST come with its screenshot in the same change. A test MUST walk the registries and fail for a component that has no screenshot. |
 
 ## How tests are written
 
