@@ -47,7 +47,7 @@ elif ! command -v brew >/dev/null 2>&1; then
 elif asked_yes "Install jq with Homebrew?"; then
     brew install jq
 else
-    echo "jq was not installed; the corpus download needs it."
+    echo "jq was not installed; the corpus download and the build pruner after each commit need it."
 fi
 
 python3 -m venv .venv
