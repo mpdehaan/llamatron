@@ -20,6 +20,6 @@ editing and no cursor moving.
 
 [`examples/by_genre/ragtime/entertainer.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/ragtime/entertainer.yml) · C major · 72 BPM · 4:13 · 19 scenes · 3 tracks · [▶ watch the video](https://www.youtube.com/watch?v=zcIWxtHWwtQ)
 
-| chords | ties | key changes | CCs | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#ccs) | [✓](../PATTERNS.md#chords) |
+| FluidSynth | chords | ties | key changes | CCs | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#ccs) | [✓](../PATTERNS.md#chords) |

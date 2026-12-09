@@ -20,9 +20,9 @@ calm part for harp and strings comes before it returns.
 
 [`examples/by_genre/soundtrack/angry_shark.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/soundtrack/angry_shark.yml) · D minor · 150 BPM · 3:03 · 9 scenes · 10 tracks
 
-| chords | arps | ties | tempo changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | arps | ties | tempo changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="four_wheels_g"></a>
 ## Eighties Synth Film Theme: `four_wheels_g.yml`
@@ -33,9 +33,9 @@ marimba plays the second part, and bells play a slow theme.
 
 [`examples/by_genre/soundtrack/four_wheels_g.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/soundtrack/four_wheels_g.yml) · D minor · 117 BPM · 3:01 · 10 scenes · 9 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="get_the_traps_egon"></a>
 ## Spooky Funk Film Theme: `get_the_traps_egon.yml`
@@ -46,9 +46,9 @@ tune, the middle is on IV and V, and ghostly whistles play over the drums.
 
 [`examples/by_genre/soundtrack/get_the_traps_egon.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/soundtrack/get_the_traps_egon.yml) · G mixolydian · 116 BPM · 3:02 · 11 scenes · 10 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="space_tv"></a>
 ## Symphonic Space Theme: `space_tv.yml`
@@ -59,9 +59,9 @@ strings play the second theme, and the horns play the bridge.
 
 [`examples/by_genre/soundtrack/space_tv.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/soundtrack/space_tv.yml) · D major · 106 BPM · 3:01 · 8 scenes · 8 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="strange_woodworking"></a>
 ## Analog-Synth Score: `strange_woodworking.yml`
@@ -72,9 +72,9 @@ iv v.
 
 [`examples/by_genre/soundtrack/strange_woodworking.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/soundtrack/strange_woodworking.yml) · E minor · 84 BPM · 3:03 · 7 scenes · 6 tracks
 
-| chords | arps | chains | ties | shapes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | arps | chains | ties | shapes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="tumbleweeds"></a>
 ## Italian Western Theme: `tumbleweeds.yml`
@@ -86,9 +86,9 @@ bell.
 
 [`examples/by_genre/soundtrack/tumbleweeds.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/soundtrack/tumbleweeds.yml) · E minor · 112 BPM · 3:00 · 10 scenes · 12 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="very_large_mammals"></a>
 ## Boogie-Woogie Film Tune: `very_large_mammals.yml`
@@ -99,6 +99,6 @@ calliope.
 
 [`examples/by_genre/soundtrack/very_large_mammals.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/soundtrack/very_large_mammals.yml) · G major · 112 BPM · 3:00 · 7 scenes · 9 tracks
 
-| chords | ties | grooves | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | grooves | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |

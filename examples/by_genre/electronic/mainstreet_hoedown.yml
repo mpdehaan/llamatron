@@ -150,10 +150,10 @@ songs:
       - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
       - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: block, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: lead, instrument: { kind: built_in, sound: { engine: basic, volume: 32, oscillators: { type: asheville, osc1_range: 8, osc1_wave: square, osc1_mix: 75, osc2_range: 8, osc2_wave: saw, osc2_tune: 6, osc2_mix: 55, osc3_on: false }, envelopes: [{ type: adsr, attack: 2, decay: 250, sustain: 60, release: 120 }, { type: adsr, attack: 0, decay: 300, sustain: 20, release: 150 }], filter: { type: ladder, cutoff: 2200, resonance: 25, env_amount: 35, key_track: 50 }, amp: { type: transistor, response: 10 } } } }
       - { name: harmony, instrument: { device: "*FluidSynth", gm_sound: 83 } }
       - { name: harpsichord, instrument: { device: "*FluidSynth", gm_sound: 7 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: bass, instrument: { kind: built_in, sound: { engine: basic, volume: 36, oscillators: { type: asheville, osc1_range: 16, osc1_wave: saw, osc1_mix: 80, osc2_range: 16, osc2_wave: square, osc2_tune: -4, osc2_mix: 50, osc3_on: false }, envelopes: [{ type: adsr, attack: 1, decay: 200, sustain: 70, release: 60 }, { type: adsr, attack: 0, decay: 180, sustain: 10, release: 80 }], filter: { type: ladder, cutoff: 900, resonance: 15, env_amount: 40, key_track: 30 } } } }
 
     scenes:
       - name: intro

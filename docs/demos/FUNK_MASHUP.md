@@ -16,6 +16,6 @@ chords are new.
 
 [`examples/mashups/funk/toccata_and_funk.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/funk/toccata_and_funk.yml) · D minor · 100 BPM · 3:06 · 24 scenes · 18 tracks
 
-| ties | tempo changes |
-| :---: | :---: |
-| [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| FluidSynth | ties | tempo changes |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |

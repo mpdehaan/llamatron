@@ -171,9 +171,9 @@ songs:
       - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
-      - { name: riff, instrument: { device: "*FluidSynth", gm_sound: 18 } }
+      - { name: riff, instrument: { kind: built_in, sound: { engine: basic, volume: 30, voices: 4, oscillators: { type: basic, oscillators: [{ waveform: saw }, { waveform: pulse, detune: 5, level: 60 }] }, envelopes: [{ type: adsr, attack: 2, decay: 180, sustain: 50, release: 120 }], filter: { type: multimode, mode: band, cutoff: 1500, resonance: 20 } } } }
       - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 2 } }
-      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
+      - { name: pad, instrument: { kind: built_in, sound: { engine: basic, volume: 26, oscillators: { type: ultrasawrus, saws: sixteen, spread: 50, stereo_width: half }, envelopes: [{ type: adsr, attack: 300, decay: 400, sustain: 80, release: 600 }], amp: { type: ota_vca, response: 20, drive: 5 } } } }
       - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
 
     scenes:

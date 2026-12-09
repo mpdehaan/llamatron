@@ -15,9 +15,9 @@ walking bass, piano chords, answers, solos and drums are new.
 
 [`examples/mashups/jazz/bop_invention.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/jazz/bop_invention.yml) · A minor · 200 BPM · 2:55 · 14 scenes · 9 tracks
 
-| chords | ties | grooves |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| FluidSynth | chords | ties | grooves |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
 
 <a id="the_bucket"></a>
 ## The Funeral March as a New Orleans Brass Band: `the_bucket.yml`
@@ -29,6 +29,6 @@ saxophones, shouts, solos and parade drums are new.
 
 [`examples/mashups/jazz/the_bucket.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/jazz/the_bucket.yml) · Bb major · 152 BPM · 3:06 · 13 scenes · 10 tracks
 
-| chords | ties | grooves | tempo changes |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) |
+| FluidSynth | chords | ties | grooves | tempo changes |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) |

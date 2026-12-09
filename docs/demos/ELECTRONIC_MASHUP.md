@@ -20,9 +20,9 @@ fifth higher. The rave piano, bass, arpeggios, solos and drums are new.
 
 [`examples/mashups/electronic/can_can_cant_stop.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/electronic/can_can_cant_stop.yml) · D major · 172 BPM · 2:59 · 15 scenes · 10 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="chipped_jazz"></a>
 ## The Maple Leaf Rag as a Chiptune: `chipped_jazz.yml`
@@ -33,9 +33,9 @@ bass, second voice, solos and drums are new.
 
 [`examples/mashups/electronic/chipped_jazz.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/electronic/chipped_jazz.yml) · Ab major · 116 BPM · 2:54 · 12 scenes · 7 tracks
 
-| ties |
-| :---: |
-| [✓](../PATTERNS.md#ties) |
+| Synth | FluidSynth | ties |
+| :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#ties) |
 
 <a id="house_entertainer"></a>
 ## The Entertainer as Piano House: `house_entertainer.yml`
@@ -46,9 +46,9 @@ solos and drums are new.
 
 [`examples/mashups/electronic/house_entertainer.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/electronic/house_entertainer.yml) · C major · 124 BPM · 2:58 · 11 scenes · 11 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="jungle_alarm_clock"></a>
 ## Morning Mood as Jungle: `jungle_alarm_clock.yml`
@@ -60,9 +60,9 @@ bass, stabs and piano answers are new.
 
 [`examples/mashups/electronic/jungle_alarm_clock.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/electronic/jungle_alarm_clock.yml) · E major · 168 BPM · 3:03 · 14 scenes · 11 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="south_florida_squad"></a>
 ## The Moonlight Sonata's Last Movement as an Eighties Synthesizer Action Score: `south_florida_squad.yml`
@@ -74,9 +74,9 @@ tom-tom breaks are new.
 
 [`examples/mashups/electronic/south_florida_squad.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/electronic/south_florida_squad.yml) · C# minor · 126 BPM · 3:03 · 16 scenes · 14 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="tripped_went_to_hospital"></a>
 ## St. James Infirmary as Trip Hop: `tripped_went_to_hospital.yml`
@@ -87,9 +87,9 @@ vibraphone and solos are new.
 
 [`examples/mashups/electronic/tripped_went_to_hospital.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/electronic/tripped_went_to_hospital.yml) · D minor · 80 BPM · 3:00 · 11 scenes · 10 tracks
 
-| chords | ties | grooves |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| FluidSynth | chords | ties | grooves |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
 
 <a id="zap_swing_kapow"></a>
 ## The Charleston as Electro Swing: `zap_swing_kapow.yml`
@@ -100,6 +100,6 @@ solos are new.
 
 [`examples/mashups/electronic/zap_swing_kapow.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/electronic/zap_swing_kapow.yml) · Bb major · 126 BPM · 3:01 · 11 scenes · 10 tracks
 
-| chords | ties | grooves |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| Synth | FluidSynth | chords | ties | grooves |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |

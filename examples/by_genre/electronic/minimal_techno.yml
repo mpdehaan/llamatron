@@ -94,7 +94,7 @@ songs:
       - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
-      - { name: stab, instrument: { device: "*FluidSynth", gm_sound: 51 } }
+      - { name: stab, instrument: { device: "*FluidSynth", gm_sound: 51, sound: { effects: [{ effect: multitap, mix: 20 }] } } }
       - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 81 } }
 
     scenes:

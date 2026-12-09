@@ -26,9 +26,9 @@ Described in [Tutorial Demos](TUTORIAL.md#acid_articulate).
 
 [`examples/learning/13_acid_articulate.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/13_acid_articulate.yml) · A minor · 120 BPM · 3:00 · 9 scenes · 6 tracks
 
-| chords | chains | ties | CCs | shapes |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#ccs) | [✓](../SCENES.md#section-shapes) |
+| Synth | FluidSynth | chords | chains | ties | CCs | shapes |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#ccs) | [✓](../SCENES.md#section-shapes) |
 
 <a id="acid_glide"></a>
 ## Glide and Shorten: `12_acid_glide.yml`
@@ -37,9 +37,9 @@ Described in [Tutorial Demos](TUTORIAL.md#acid_glide).
 
 [`examples/learning/12_acid_glide.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/12_acid_glide.yml) · A minor · 128 BPM · 3:00 · 8 scenes · 4 tracks
 
-| feel |
-| :---: |
-| [✓](../generators/TIMING.md) |
+| Synth | FluidSynth | feel |
+| :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../generators/TIMING.md) |
 
 <a id="edm_density"></a>
 ## Density: `edm_density.yml`
@@ -52,9 +52,9 @@ swap the arp and the lead in the second drop.
 
 [`examples/by_genre/electronic/edm_density.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/edm_density.yml) · F minor · 128 BPM · 3:00 · 8 scenes · 7 tracks
 
-| chords | chains | ties | shapes |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#section-shapes) |
+| Synth | FluidSynth | chords | chains | ties | shapes |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#section-shapes) |
 
 [![The Density demo, edm_density.yml, on
 YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)
@@ -68,9 +68,9 @@ fifths, the middle is in the dominant key, and the last time is a step higher.
 
 [`examples/by_genre/electronic/mainstreet_hoedown.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/mainstreet_hoedown.yml) · D major · 138 BPM · 3:01 · 12 scenes · 7 tracks
 
-| chords | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="microwave_snacks"></a>
 ## Synthesizer Novelty Tune: `microwave_snacks.yml`
@@ -81,9 +81,9 @@ relative major with strings, and the last time is a step higher.
 
 [`examples/by_genre/electronic/microwave_snacks.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/microwave_snacks.yml) · A minor · 130 BPM · 2:54 · 10 scenes · 8 tracks
 
-| chords | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="minimal_techno"></a>
 ## Minimal Techno: `minimal_techno.yml`
@@ -92,9 +92,9 @@ A minimal techno piece, about three minutes long.
 
 [`examples/by_genre/electronic/minimal_techno.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/minimal_techno.yml) · F minor · 126 BPM · 3:00 · 8 scenes · 6 tracks
 
-| chords | ratchets | morphs | probability | key changes | tempo changes |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) |
+| FluidSynth | chords | ratchets | morphs | probability | key changes | tempo changes |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) |
 
 <a id="mtn_king_direction"></a>
 ## Directions: `10_mtn_king_direction.yml`
@@ -103,9 +103,9 @@ Described in [Tutorial Demos](TUTORIAL.md#mtn_king_direction).
 
 [`examples/learning/10_mtn_king_direction.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/10_mtn_king_direction.yml) · B minor · 138 BPM · 2:33 · 11 scenes · 2 tracks
 
-| directions |
-| :---: |
-| [✓](../PATTERNS.md#play-directions) |
+| FluidSynth | directions |
+| :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#play-directions) |
 
 <a id="nomore_nomore"></a>
 ## Eurodance: `nomore_nomore.yml`
@@ -116,9 +116,9 @@ and a breakdown on the pad.
 
 [`examples/by_genre/electronic/nomore_nomore.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/nomore_nomore.yml) · D minor · 124 BPM · 3:02 · 10 scenes · 10 tracks
 
-| chords | chains | ties | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | chains | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="percussion_fish"></a>
 ## Drum and Bass: `percussion_fish.yml`
@@ -130,9 +130,9 @@ drop again.
 
 [`examples/by_genre/electronic/percussion_fish.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/percussion_fish.yml) · A minor · 174 BPM · 4:58 · 11 scenes · 18 tracks
 
-| chords | chains | ties | shapes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | shapes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="roll_d20"></a>
 ## Dungeon Synth: `roll_d20.yml`
@@ -144,9 +144,9 @@ instrument, and ends on a bell.
 
 [`examples/by_genre/electronic/roll_d20.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/roll_d20.yml) · D minor · 72 BPM · 5:05 · 8 scenes · 13 tracks
 
-| chords | chains | ties | tempo changes | shapes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | chains | ties | tempo changes | shapes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="sailor_arpeggiator"></a>
 ## Arpeggiator: `11_sailor_arpeggiator.yml`
@@ -155,9 +155,9 @@ Described in [Tutorial Demos](TUTORIAL.md#sailor_arpeggiator).
 
 [`examples/learning/11_sailor_arpeggiator.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/11_sailor_arpeggiator.yml) · D dorian · 112 BPM · 3:26 · 24 scenes · 2 tracks
 
-| chords | arps |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) |
+| FluidSynth | chords | arps |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) |
 
 <a id="sandworm"></a>
 ## Trance Builds by Density: `sandworm.yml`
@@ -169,9 +169,9 @@ a long breakdown plays on the pad.
 
 [`examples/by_genre/electronic/sandworm.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/sandworm.yml) · G minor · 136 BPM · 3:04 · 10 scenes · 10 tracks
 
-| chords | chains | ties | shapes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | chains | ties | shapes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="techno_morph"></a>
 ## Morphing: `16_techno_morph.yml`
@@ -180,9 +180,9 @@ Described in [Tutorial Demos](TUTORIAL.md#techno_morph).
 
 [`examples/learning/16_techno_morph.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/16_techno_morph.yml) · A minor · 126 BPM · 2:17 · 8 scenes · 4 tracks
 
-| morphs | CCs |
-| :---: | :---: |
-| [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#ccs) |
+| FluidSynth | morphs | CCs |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#ccs) |
 
 <a id="the_mineral"></a>
 ## Big Beat: `the_mineral.yml`
@@ -191,9 +191,9 @@ A late-nineties big beat track.
 
 [`examples/by_genre/electronic/the_mineral.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/the_mineral.yml) · E minor · 126 BPM · 3:03 · 10 scenes · 14 tracks
 
-| chords | arps | chains | ties | shapes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | arps | chains | ties | shapes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="tie"></a>
 ## Ties: `08_tie.yml`
@@ -202,6 +202,6 @@ Described in [Tutorial Demos](TUTORIAL.md#tie).
 
 [`examples/learning/08_tie.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/08_tie.yml) · D mixolydian · 84 BPM · 2:58 · 9 scenes · 8 tracks
 
-| chords | arps | ratchets | grabs | morphs | directions | ties | probability | key changes | tempo changes | CCs | draws |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#play-directions) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#ccs) | [✓](../DRAWS.md) |
+| FluidSynth | chords | arps | ratchets | grabs | morphs | directions | ties | probability | key changes | tempo changes | CCs | draws |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#play-directions) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#ccs) | [✓](../DRAWS.md) |

@@ -436,7 +436,7 @@ songs:
       - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 60 } }
       - { name: vibes, instrument: { device: "*FluidSynth", gm_sound: 12 } }
-      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
+      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5, sound: { effects: [{ effect: tape, mix: 30 }, { effect: wow_flutter, mix: 30 }] } } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
       - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
 

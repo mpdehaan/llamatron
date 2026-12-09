@@ -16,9 +16,9 @@ and the tune end it.
 
 [`examples/by_genre/metal/bad_pelican.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/metal/bad_pelican.yml) · B minor · 152 BPM · 2:56 · 13 scenes · 13 tracks
 
-| chords | ties | tempo changes | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | tempo changes | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="loud_complaint"></a>
 ## Fast Heavy Metal: `loud_complaint.yml`
@@ -30,6 +30,6 @@ twin-guitar tune, two solos and a breakdown.
 
 [`examples/by_genre/metal/loud_complaint.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/metal/loud_complaint.yml) · D minor · 184 BPM · 3:03 · 14 scenes · 12 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |

@@ -67,7 +67,7 @@ patterns:
     drum: true
     group: snare
     step_size: 1/16
-    degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
+    degree: [~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~]
     octave: [~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, ~]
     velocity: [~, ~, ~, ~, 124, ~, ~, ~, ~, ~, ~, ~, 124, ~, ~, ~]
   - name: ghost
@@ -75,7 +75,7 @@ patterns:
     drum: true
     group: ghost
     step_size: 1/16
-    degree: [~, ~, ~, ~, ~, ~, ~, D, ~, D, ~, ~, ~, ~, ~, D]
+    degree: [~, ~, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~, C]
     octave: [~, ~, ~, ~, ~, ~, ~, 3, ~, 3, ~, ~, ~, ~, ~, 3]
     velocity: [~, ~, ~, ~, ~, ~, ~, 56, ~, 56, ~, ~, ~, ~, ~, 56]
   - name: hat
@@ -83,8 +83,7 @@ patterns:
     drum: true
     group: hat
     step_size: 1/16
-    degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
-    accidental: ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"]
+    degree: [C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C]
     octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
     velocity: [88, 51, 82, 51, 88, 51, 82, 51, 88, 51, 82, 51, 88, 51, 82, 51]
   - name: open
@@ -92,8 +91,7 @@ patterns:
     drum: true
     group: open
     step_size: 1/16
-    degree: [~, ~, A, ~, ~, ~, A, ~, ~, ~, A, ~, ~, ~, A, ~]
-    accidental: [~, ~, "#", ~, ~, ~, "#", ~, ~, ~, "#", ~, ~, ~, "#", ~]
+    degree: [~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~]
     octave: [~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~]
     velocity: [~, ~, 86, ~, ~, ~, 86, ~, ~, ~, 86, ~, ~, ~, 86, ~]
   - name: crash
@@ -102,15 +100,14 @@ patterns:
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
-    accidental: ["#", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
-    octave: [4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    octave: [3, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [116, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: roll
     steps: 16
     drum: true
     group: roll
     step_size: 1/16
-    degree: [D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D]
+    degree: [C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C]
     octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
     velocity: [104, 93, 98, 93, 104, 93, 98, 93, 104, 93, 98, 93, 104, 93, 98, 93]
   - name: bass
@@ -165,18 +162,18 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: kick 2, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: ghost, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: roll, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: kick, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 60, oscillators: { type: drum, machine: kick, kick_model: hard } } } }
+      - { name: kick 2, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 50, oscillators: { type: drum, machine: kick } } } }
+      - { name: snare, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 55, oscillators: { type: drum, machine: snare } } } }
+      - { name: ghost, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 40, oscillators: { type: drum, machine: snare } } } }
+      - { name: hat, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 40, oscillators: { type: drum, machine: hats, choke: 1 } } } }
+      - { name: open, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 34, oscillators: { type: drum, machine: hats, choke: 1, knobs: [80, 84, 72, 64, 64] } } } }
+      - { name: crash, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 34, oscillators: { type: drum, machine: hats, knobs: [60, 120, 90, 64, 64] } } } }
+      - { name: roll, drum: true, instrument: { kind: built_in, role: percussion, sound: { engine: drum, volume: 50, oscillators: { type: drum, machine: tom } } } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 40 } }
       - { name: dirt, instrument: { device: "*FluidSynth", gm_sound: 31 } }
       - { name: sequence, instrument: { device: "*FluidSynth", gm_sound: 82 } }
-      - { name: acid, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: acid, instrument: { kind: built_in, sound: { engine: basic, volume: 34, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 1100, resonance: 55, env_amount: 50 }, effects: [{ effect: drive, curve: warm, amount: 15, mix: 30 }] } } }
       - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
       - { name: sample, instrument: { device: "*FluidSynth", gm_sound: 55 } }
 

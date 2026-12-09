@@ -16,9 +16,9 @@ riffs, chromatic licks, solos and drums are new.
 
 [`examples/mashups/metal/got_some_strings.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/metal/got_some_strings.yml) · B minor · 172 BPM · 2:59 · 14 scenes · 12 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="not_so_simple"></a>
 ## Simple Gifts as Progressive Metal: `not_so_simple.yml`
@@ -32,9 +32,9 @@ drums are new.
 
 [`examples/mashups/metal/not_so_simple.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/metal/not_so_simple.yml) · D major · 96 BPM · 3:06 · 14 scenes · 15 tracks
 
-| chords | ties | tempo changes |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| FluidSynth | chords | ties | tempo changes |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
 
 <a id="trooping_trolls"></a>
 ## Grieg as Galloping Heavy Metal: `trooping_trolls.yml`
@@ -48,6 +48,6 @@ twin-guitar line, licks, solos and drums are new.
 
 [`examples/mashups/metal/trooping_trolls.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/metal/trooping_trolls.yml) · B minor · 138 BPM · 3:03 · 20 scenes · 11 tracks
 
-| chords | ties | tempo changes |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| FluidSynth | chords | ties | tempo changes |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |

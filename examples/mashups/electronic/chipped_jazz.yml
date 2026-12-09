@@ -335,10 +335,10 @@ songs:
       - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
       - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: pulse, instrument: { device: "*FluidSynth", gm_sound: 81 } }
-      - { name: second pulse, instrument: { device: "*FluidSynth", gm_sound: 82 } }
+      - { name: pulse, instrument: { kind: built_in, sound: { engine: basic, volume: 28, oscillators: { type: power_cart, chip_voice: pulse, duty: quarter }, envelopes: [{ type: ar, attack: 1, release: 120 }] } } }
+      - { name: second pulse, instrument: { kind: built_in, sound: { engine: basic, volume: 24, oscillators: { type: power_cart, chip_voice: pulse, duty: half }, envelopes: [{ type: ar, attack: 1, release: 100 }], effects: [{ effect: bitcrush, bits: 12, mix: 30 }] } } }
       - { name: arp, instrument: { kind: other_track, track: pulse } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: bass, instrument: { kind: built_in, sound: { engine: basic, volume: 34, oscillators: { type: power_cart, chip_voice: triangle }, envelopes: [{ type: ar, attack: 1, release: 80 }] } } }
 
     scenes:
       - name: arpeggios

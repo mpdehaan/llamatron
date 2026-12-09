@@ -391,7 +391,7 @@ songs:
       - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 2 } }
-      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 18 } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 18, sound: { effects: [{ effect: rotary, mix: 40 }] } } }
       - { name: chords, instrument: { device: "*FluidSynth", gm_sound: 1 } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
       - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }

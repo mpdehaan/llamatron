@@ -289,8 +289,8 @@ songs:
       - { name: snare, drum: true, instrument: { kind: other_track, track: timpani } }
       - { name: toms, drum: true, instrument: { kind: other_track, track: timpani } }
       - { name: crash, drum: true, instrument: { kind: other_track, track: timpani } }
-      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 20 } }
-      - { name: choir, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: organ, instrument: { kind: built_in, sound: { engine: basic, volume: 28, voices: 4, oscillators: { type: basic, oscillators: [{ waveform: sine }, { waveform: square, level: 30 }] }, envelopes: [{ type: asr, attack: 5, release: 150 }], filter: { type: none } } } }
+      - { name: choir, instrument: { device: "*FluidSynth", gm_sound: 53, sound: { effects: [{ effect: reverb1, reverb1_program: large_hall, mix: 20 }] } } }
       - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
       - { name: harpsichord, instrument: { device: "*FluidSynth", gm_sound: 7 } }
       - { name: recorder, instrument: { device: "*FluidSynth", gm_sound: 75 } }

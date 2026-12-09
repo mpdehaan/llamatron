@@ -14,6 +14,6 @@ for the guitar. The bass, slide answers, harmonica and solos are new.
 
 [`examples/mashups/blues/going_home_slow.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/blues/going_home_slow.yml) · D major · 86 BPM · 3:04 · 9 scenes · 5 tracks
 
-| chords | ties | grooves |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| FluidSynth | chords | ties | grooves |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |

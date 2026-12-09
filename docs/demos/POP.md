@@ -20,9 +20,9 @@ flute solo.
 
 [`examples/by_genre/pop/bless_the_rains.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/pop/bless_the_rains.yml) · C major · 93 BPM · 3:06 · 8 scenes · 17 tracks
 
-| chords | chains | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="chord_progression_generator"></a>
 ## Progressions: `06_chord_progression_generator.yml`
@@ -31,9 +31,9 @@ Described in [Tutorial Demos](TUTORIAL.md#chord_progression_generator).
 
 [`examples/learning/06_chord_progression_generator.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/06_chord_progression_generator.yml) · C major · 96 BPM · 3:00 · 6 scenes · 6 tracks
 
-| chords | chains | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="follow_chords"></a>
 ## Follow Chords: `22_follow_chords.yml`
@@ -42,9 +42,9 @@ Described in [Tutorial Demos](TUTORIAL.md#follow_chords).
 
 [`examples/learning/22_follow_chords.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/22_follow_chords.yml) · A minor · 96 BPM · 2:40 · 8 scenes · 8 tracks
 
-| chords | follow chords | ties | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | follow chords | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="goodnight_world"></a>
 ## Synth-Pop: `goodnight_world.yml`
@@ -55,9 +55,9 @@ suspended i and a major IV.
 
 [`examples/by_genre/pop/goodnight_world.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/pop/goodnight_world.yml) · D minor · 126 BPM · 3:03 · 11 scenes · 10 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="peanut_buttercup"></a>
 ## Soul-Pop: `peanut_buttercup.yml`
@@ -69,9 +69,9 @@ on IV, iii and ii, and long notes rise on V.
 
 [`examples/by_genre/pop/peanut_buttercup.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/pop/peanut_buttercup.yml) · Bb major · 134 BPM · 3:06 · 11 scenes · 11 tracks
 
-| chords | ties | grooves | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | grooves | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="phrasing"></a>
 ## Phrasing: `23_phrasing.yml`
@@ -80,9 +80,9 @@ Described in [Tutorial Demos](TUTORIAL.md#phrasing).
 
 [`examples/learning/23_phrasing.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/23_phrasing.yml) · A minor · 68 BPM · 3:46 · 8 scenes · 6 tracks
 
-| chords | phrasing | ties |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | phrasing | ties |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#ties) |
 
 <a id="rick_rolling"></a>
 ## Dance-Pop: `rick_rolling.yml`
@@ -93,6 +93,6 @@ band stops before each chorus, and the voice is low.
 
 [`examples/by_genre/pop/rick_rolling.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/pop/rick_rolling.yml) · Bb major · 114 BPM · 2:59 · 13 scenes · 12 tracks
 
-| chords | chains | ties | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
