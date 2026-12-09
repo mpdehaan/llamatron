@@ -219,14 +219,14 @@ impl Player {
             Some(name) => host
                 .output_devices()
                 .map_err(|problem| StartProblem::Settings(problem.to_string()))?
-                .find(|device| device.name().is_ok_and(|found| found == name)),
+                .find(|device| is_named(device, name)),
             None => host.default_output_device(),
         }
         .ok_or(StartProblem::NoDevice)?;
         let supported = device
             .default_output_config()
             .map_err(|problem| StartProblem::Settings(problem.to_string()))?;
-        let rate = supported.sample_rate().0 as f64;
+        let rate = f64::from(supported.sample_rate());
         let channels = supported.channels() as usize;
         let format = supported.sample_format();
         let mut config: cpal::StreamConfig = supported.into();
@@ -247,7 +247,7 @@ impl Player {
             right: vec![0.0; MOST_FRAMES],
             channels,
         };
-        let output = Output { device: &device, config: &config, format };
+        let output = Output { device: &device, config, format };
         let stream = open_stream(output, callback, statistics.clone())?;
         stream.play().map_err(|problem| StartProblem::Stream(problem.to_string()))?;
         let latency = wait_for_first_chunk(&statistics)?;
@@ -306,11 +306,16 @@ fn start_housekeeper(
     })
 }
 
+/// Whether an output device has a name, as the system names it, such as "Multi-Output Device".
+fn is_named(device: &cpal::Device, name: &str) -> bool {
+    device.description().is_ok_and(|description| description.name() == name)
+}
+
 /// The sound output a stream is opened on: the device, its stream's settings, and its sample format.
 #[derive(Clone, Copy)]
 struct Output<'d> {
     device: &'d cpal::Device,
-    config: &'d cpal::StreamConfig,
+    config: cpal::StreamConfig,
     format: cpal::SampleFormat,
 }
 
@@ -320,7 +325,7 @@ fn open_stream(
     statistics: Arc<Statistics>,
 ) -> Result<cpal::Stream, StartProblem> {
     let Output { device, config, format } = output;
-    let on_error = move |problem: cpal::StreamError| {
+    let on_error = move |problem: cpal::Error| {
         statistics.stream_errors.fetch_add(1, Ordering::Relaxed);
         log::warn!("sound output stream: {problem}");
     };
@@ -398,11 +403,8 @@ impl Callback {
     ) {
         let began = clock::now();
         let stamps = info.timestamp();
-        let latency = stamps
-            .playback
-            .duration_since(&stamps.callback)
-            .map(|span| span.as_secs_f64())
-            .unwrap_or(0.0);
+        // A playback time before the callback's gives zero.
+        let latency = stamps.playback.duration_since(stamps.callback).as_secs_f64();
         if !self.statistics.started.load(Ordering::Relaxed) {
             self.statistics.latency_bits.store(latency.to_bits(), Ordering::Release);
             self.statistics.started.store(true, Ordering::Release);
