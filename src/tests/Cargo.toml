@@ -28,28 +28,8 @@ test = false
 doc = false
 
 [[test]]
-name = "reading"
-path = "reading/main.rs"
-
-[[test]]
-name = "playing"
-path = "playing/main.rs"
-
-[[test]]
-name = "synths"
-path = "synths/main.rs"
-
-[[test]]
-name = "registries"
-path = "registries/main.rs"
-
-[[test]]
-name = "command_line"
-path = "command_line/main.rs"
-
-[[test]]
-name = "wizard"
-path = "wizard/main.rs"
+name = "tests"
+path = "main.rs"
 
 [dependencies]
 llamatron-parts = { path = "../parts" }

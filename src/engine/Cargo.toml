@@ -9,6 +9,9 @@ license = "GPL-3.0-or-later"
 description = "llamatron's engine: the realizer that plays a song into clips, the generators and the timing (the Python package engine/)"
 publish = false
 
+[lib]
+doctest = false
+
 [dependencies]
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }

@@ -36,5 +36,5 @@ for file in "$@"; do
 done
 git commit -q -F - -- "$@"
 git log --oneline -1
-# Builds no build has used for a day go, so that the build folder stops growing.
-sh development/scripts/prune_builds.sh
+# The builds a newer build of the same thing replaced go, so that the build folder stops growing.
+.venv/bin/python development/scripts/prune_builds.py

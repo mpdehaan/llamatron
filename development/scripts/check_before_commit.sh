@@ -76,9 +76,10 @@ if [ -n "$changed" ]; then
     "$built/check-unused-items"
     # No object of the model offers a door to its settings by name, and nothing outside it goes through one (OB8).
     "$built/check-object-privacy"
-    # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, and cargo-machete for
-    # unused dependencies (development/scripts/install_check_tools.sh).
-    if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1; then
+    # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, cargo-machete for unused
+    # dependencies, and cargo-nextest, which runs every test side by side (development/scripts/install_check_tools.sh).
+    if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1 \
+        || ! command -v cargo-nextest >/dev/null 2>&1; then
         echo 'check before commit: the check needs its tools: run sh development/scripts/install_check_tools.sh' >&2
         exit 1
     fi
@@ -100,7 +101,7 @@ if [ -n "$changed" ]; then
     done
     if [ -n "$test_scope" ]; then
         # shellcheck disable=SC2086 # the scope is a list of cargo's own arguments
-        beside tests cargo test --manifest-path src/Cargo.toml $test_scope --quiet
+        beside tests cargo nextest run --manifest-path src/Cargo.toml $test_scope --cargo-quiet --status-level fail --final-status-level fail
     else
         echo 0 > "$results/tests.code"
         : > "$results/tests"

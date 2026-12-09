@@ -9,6 +9,9 @@ license = "GPL-3.0-or-later"
 description = "Every message llamatron shows, the filling of its templates, and the few lookups no other crate owns"
 publish = false
 
+[lib]
+doctest = false
+
 [dependencies]
 llamatron-math = { path = "../math" }
 

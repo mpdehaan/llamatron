@@ -9,5 +9,8 @@ license = "GPL-3.0-or-later"
 description = "llamatron's exact arithmetic and random sources, the units it counts in, and how it writes a number"
 publish = false
 
+[lib]
+doctest = false
+
 [lints]
 workspace = true

@@ -10,6 +10,7 @@ description = "llamatron's built-in synths' and effects' parts: each part's desc
 publish = false
 
 [lib]
+doctest = false
 name = "llamatron_parts"
 path = "src/lib.rs"
 

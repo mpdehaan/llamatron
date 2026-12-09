@@ -9,6 +9,9 @@ license = "GPL-3.0-or-later"
 description = "llamatron's exporters: a rendered song as MIDI files and a Live set (the Python package exporters/)"
 publish = false
 
+[lib]
+doctest = false
+
 [dependencies]
 llamatron-midi = { path = "../midi" }
 llamatron-strings = { path = "../strings" }

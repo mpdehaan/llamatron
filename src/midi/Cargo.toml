@@ -9,6 +9,9 @@ license = "GPL-3.0-or-later"
 description = "MIDI's numbers: its messages, its files, the controllers llamatron marks its playing with, and the General MIDI drums"
 publish = false
 
+[lib]
+doctest = false
+
 [dependencies]
 
 [lints]

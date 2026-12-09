@@ -1,0 +1,9 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Every test of the model crate's tests/ folder, one program, each file a module.
+
+mod defaults_left_out;
+mod generator_saving;
+mod set_items;
+mod yaml_scalars;

@@ -9,6 +9,9 @@ license = "GPL-3.0-or-later"
 description = "llamatron's importers: a MIDI file made into a song of a set (the Python package importers/)"
 publish = false
 
+[lib]
+doctest = false
+
 [dependencies]
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }
