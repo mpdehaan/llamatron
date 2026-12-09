@@ -6,3 +6,5 @@
 pub(crate) mod commands;
 pub(crate) mod edits;
 pub(crate) mod name_templates;
+pub(crate) mod scripts;
+pub(crate) mod subcommands;

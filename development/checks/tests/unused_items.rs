@@ -5,12 +5,13 @@
 //! names inside macros and inline format arguments as uses: the sample, `data/unused_items_sample.rs`, marks each
 //! such item's line with the comment `flagged`.
 
-use std::process::Command;
+use llamatron_checks::unused_items::run;
 
-/// The sample, beside the tests; the mark of a line the check must report; and the check, as the build makes it.
+use crate::read_with;
+
+/// The sample, beside the tests; and the mark of a line the check must report.
 const SAMPLE: &str = "tests/data/unused_items_sample.rs";
 const FLAGGED_MARK: &str = "// flagged";
-const CHECK: &str = env!("CARGO_BIN_EXE_check-unused-items");
 /// How the check writes a report's place: the path, a colon, the line and a colon.
 const PLACE_SEPARATOR: char = ':';
 
@@ -25,11 +26,9 @@ fn exactly_the_unused_public_items_are_reported() {
         .filter(|(_, line)| line.contains(FLAGGED_MARK))
         .map(|(place, _)| place + 1)
         .collect();
-    let output = Command::new(CHECK)
-        .arg(&sample)
-        .output()
-        .expect("the check runs");
-    let mut reported: Vec<usize> = String::from_utf8_lossy(&output.stdout)
+    let output = read_with(run, &[&sample]);
+    let mut reported: Vec<usize> = output
+        .printed
         .lines()
         .filter_map(|line| line.split(PLACE_SEPARATOR).nth(1))
         .filter_map(|number| number.parse().ok())

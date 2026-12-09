@@ -16,3 +16,5 @@ pub(crate) const TESTS_FILE_END: &str = "tests";
 /// The extension of a Rust file, and the name of each crate's manifest.
 pub(crate) const RUST_EXTENSION: &str = "rs";
 pub(crate) const MANIFEST: &str = "Cargo.toml";
+/// The folder of the example sets, which check-screens --all walks.
+pub(crate) const EXAMPLES: &str = "examples";

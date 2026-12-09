@@ -18,7 +18,7 @@ sh setup.sh                    # once: make offered through Homebrew where missi
 make                           # the Makefile's targets, those of playing llamatron, each with what it does
 make -f Makefile.dev           # every target, Makefile.dev's development targets with the Makefile's
 sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build,
-                               #   with the development tools (llamatron-compare and the checks), which refuse to run when older than the code;
+                               #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
                                #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
 ./llamatron.sh [SET]           # the tracker on a set, or a new set; never builds
 ```
@@ -67,20 +67,20 @@ development/scripts/check_before_commit.sh            # before committing code: 
 development/scripts/commit.sh FILE... < MESSAGE          # the only way to commit: the files named and no other, the message from its input; refuses code the commit check has not passed as it stands (the stamp it leaves)
 development/scripts/tree_stamp.sh                         # the stamp of the files the commit check reads, as they stand, for commit.sh
 development/scripts/install_check_tools.sh [--yes]    # offers to install the check's own tools, each on a yes: cargo-deny and cargo-machete; --yes installs them unasked
-src/target/release/check-named-values [--everything | FILE ...]   # the Rust lines a change adds, or every line or file's, that type a number or a name in place, or pass a call a sentence or a format's name, or define a constant only renaming another without a comment giving its own meaning, from each file's syntax tree; the commit check runs it over every line
-src/target/release/check-import-groups [FILE ...]             # each module's use lines in three blocks, std's, other crates' and this crate's, each module's names on one use line, and no name taken through a parent module that only imports it; a crate's prelude holding only names more than a quarter of its files use, none imported by its own path; from each file's syntax tree; the commit check runs it
-src/target/release/check-page-drawing [--widgets] [FILE ...]  # the pages that count characters, align text with a format's width or write a box character, and the widgets that count characters, from each file's syntax tree; the commit check runs it
-src/target/release/check-retired-names [FILE ...]             # names that hold the word python, and comments that speak of the retired program or name its files, outside the comparisons and the screen tour; the commit check runs it
-src/target/release/check-lint-limits [OLDER NEWER]             # each crate's clippy.toml limits raised above the last commit's, or the second file's above the first's; the commit check runs it
-src/target/release/check-touched-functions [FILE ...]          # each function the change touches, or every function of each file, with more than four parameters, a bare true or false passed, or more than three blocks deep; the commit check runs it
-src/target/release/check-shared-keys [FILE]                    # each binding of the key table, or of the file, that repeats another class's keys, legend name and word; the commit check runs it
-src/target/release/check-unused-items [FILE ...]               # each public constant, static, function, type or trait of the Rust, or of the files named, that no code names, macros and format strings counted; only the program's own code and the development tools keep a program's item in use, a test's names counting only for the tests' own helpers (S36); the commit check runs it
-src/target/release/check-object-privacy [FILE ...]             # each public door of a model object that reads or writes a setting by its name, and each use of such a door outside the model, outside the objects and files it lists as not yet moved, from each file's syntax tree; the commit check runs it
+src/target/release/llamatron-helper check-named-values [--everything | FILE ...]   # the Rust lines a change adds, or every line or file's, that type a number or a name in place, or pass a call a sentence or a format's name, or define a constant only renaming another without a comment giving its own meaning, from each file's syntax tree; the commit check runs it over every line
+src/target/release/llamatron-helper check-import-groups [FILE ...]             # each module's use lines in three blocks, std's, other crates' and this crate's, each module's names on one use line, and no name taken through a parent module that only imports it; a crate's prelude holding only names more than a quarter of its files use, none imported by its own path; from each file's syntax tree; the commit check runs it
+src/target/release/llamatron-helper check-page-drawing [--widgets] [FILE ...]  # the pages that count characters, align text with a format's width or write a box character, and the widgets that count characters, from each file's syntax tree; the commit check runs it
+src/target/release/llamatron-helper check-retired-names [FILE ...]             # names that hold the word python, and comments that speak of the retired program or name its files, outside the comparisons and the screen tour; the commit check runs it
+src/target/release/llamatron-helper check-lint-limits [OLDER NEWER]             # each crate's clippy.toml limits raised above the last commit's, or the second file's above the first's; the commit check runs it
+src/target/release/llamatron-helper check-touched-functions [FILE ...]          # each function the change touches, or every function of each file, with more than four parameters, a bare true or false passed, or more than three blocks deep; the commit check runs it
+src/target/release/llamatron-helper check-shared-keys [FILE]                    # each binding of the key table, or of the file, that repeats another class's keys, legend name and word; the commit check runs it
+src/target/release/llamatron-helper check-unused-items [FILE ...]               # each public constant, static, function, type or trait of the Rust, or of the files named, that no code names, macros and format strings counted; only the program's own code and the development tools keep a program's item in use, a test's names counting only for the tests' own helpers (S36); the commit check runs it
+src/target/release/llamatron-helper check-object-privacy [FILE ...]             # each public door of a model object that reads or writes a setting by its name, and each use of such a door outside the model, outside the objects and files it lists as not yet moved, from each file's syntax tree; the commit check runs it
 .venv/bin/python development/scripts/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
 .venv/bin/python development/scripts/check_shell_command.py   # B4 and B8 before every shell command Claude runs, from .claude/settings.json's hook (with --stop, B8 as Claude stops): refuses a test or clippy run while the built program is older than the code, and a build, check, format, fix or commit chained with another command, a write into the repository from the shell, and an inline script that writes files
                                                  #   the change can affect and the Python tests;
                                                  #   read its real exit code
-.venv/bin/python development/scripts/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change] [--print FILE]  # LLAMATRON_COMPARER names the comparer to run, the release's unless set, as the commit check sets its own build's
+.venv/bin/python development/scripts/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change] [--print FILE]  # LLAMATRON_COMPARER names the llamatron-helper to run, the release's unless set, as the commit check sets its own build's
                                                  # llamatron held to the retired Python's frozen answers: load, layout, migrate, save,
                                                  #   edits, pattern_edits, render, timeline, player, midi, live, import, screens; a set changed
                                                  #   or made since the freeze held to llamatron's own answers in development/comparisons/answers/, which the
@@ -90,12 +90,12 @@ src/target/release/check-object-privacy [FILE ...]             # each public doo
                                                  #   development/comparisons/screens/ and committed, which --baseline retakes after a change the
                                                  #   user agreed and each run shrinks as stops come to match; the answers are one file of checksums,
                                                  #   a set's steps under its name, with each set's rendered notes whole beside it; --print FILE prints the step's answer for one file
-make -f Makefile.dev keymap                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make -f Makefile.dev compare-tool
+make -f Makefile.dev keymap                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself (llamatron-helper generate-keymap), after make -f Makefile.dev helper
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
-make -f Makefile.dev shots                       # development/scripts/retake_screenshots.sh after make -f Makefile.dev compare-tool: the screenshots retaken as SVG, each
+make -f Makefile.dev shots                       # development/scripts/retake_screenshots.sh after make -f Makefile.dev helper: the screenshots retaken as SVG, each
                                                  #   changed one's lines printed before and after, the changed ones committed; the shots and their
-                                                 #   keys are shots() in development/compare/src/main.rs, the synths' set development/comparisons/sets/synths.yml
+                                                 #   keys are shots() in development/helper/src/shots.rs, the synths' set development/comparisons/sets/synths.yml
 development/scripts/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
                                                  #   staged by development/scripts/stage_docs_site.py, Node.js offered and VitePress kept in .cache/docs_site/
 make docs                                        # make -f Makefile.dev shots, then make site
@@ -116,28 +116,36 @@ make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 ```
 
-`src/target/release/llamatron-compare` also offers:
+`src/target/release/llamatron-helper` is the development tool, built by `make -f Makefile.dev helper` and `sh build.sh`.
+Run with no arguments, it lists every subcommand with its arguments and what it does; each subcommand answers `--help`.
+A subcommand is named for its kind: `check-` checks or tests, `compare-` holds an output to its answers, `generate-`
+writes a file, `show-` measures or reports. The scripts above that still do the work are its subcommands too
+(`check-before-commit`, `commit`, each `compare-` step and `compare-all`, `generate-diagrams`, `generate-docs`,
+`show-docs`, `show-loc`, `bump`, `clean`, `prune-builds`, `install-tools`, `hook`, `publish-docs`). Its own:
 
 ```
-llamatron-compare explore SET,SET                # every key of every page pressed at each kind of place; the screens' test;
+llamatron-helper check-screens [SET ...] [--all]   # every key of every page pressed at each kind of place; the screens' test;
                                                  #   at 80x24 and 160x50 it reports each kind of layout problem (a line
                                                  #   past the screen, a box joint not met within its layer);
                                                  #   EXPLORE_SCREEN=KEYS prints that place's screen and layer
-llamatron-compare keymap                         # what make -f Makefile.dev keymap writes
-llamatron-compare screenshots [FOLDER]           # what make -f Makefile.dev shots writes
-llamatron-compare headroom                       # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
+llamatron-helper generate-keymap [--out FILE]    # what make -f Makefile.dev keymap writes
+llamatron-helper generate-screenshots [FOLDER]   # what make -f Makefile.dev shots writes
+llamatron-helper show-headroom                   # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
                                                  #   every engine, filter, LFO shape, the Snail, the Mod Matrix and every effect alone,
                                                  #   then the worst combination, then every type of oscillators at its own Voices
                                                  #   with the costliest effect in every block; each one's share of a block a voice
                                                  #   and how many instruments fit, up to 256; about two minutes, in the release build
-llamatron-compare headroom effects [RATE]        # each effect's own cost alone in one block of a one-voice Basic instrument with no
+llamatron-helper show-headroom effects [RATE]    # each effect's own cost alone in one block of a one-voice Basic instrument with no
                                                  #   filter, less that instrument, costliest first, each also as a multiple of Reverb 1's;
                                                  #   the multiples hold from run to run far better than the times
-llamatron-compare headroom oscillators [RATE]    # each type of oscillators' cost at one voice with no filter and no effect, costliest
+llamatron-helper show-headroom oscillators [RATE]   # each type of oscillators' cost at one voice with no filter and no effect, costliest
                                                  #   first, each also as a multiple of Basic's; both words may be given together
-llamatron-compare shot-changes BEFORE AFTER      # each screenshot in AFTER that differs from BEFORE, its lines a person sees printed before and after
-llamatron-compare wav SET OUT.wav                # the current song exported to a WAV file, as Ctrl+X does
-llamatron-compare play SET SECONDS               # the first scene played in real time into LLAMATRON_AUDIO_DEVICE, such as BlackHole
+llamatron-helper show-screenshot-changes BEFORE AFTER   # each screenshot in AFTER that differs from BEFORE, its lines printed before and after
+llamatron-helper show-screen SET KEYS WIDTH HEIGHT      # the screen a set shows after the keys in the file KEYS, which compare-screens runs
+llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it
+llamatron-helper export SET OUT.wav              # the current song exported to a WAV file, as Ctrl+X does
+llamatron-helper play SET [SECONDS]              # the first scene played in real time into LLAMATRON_AUDIO_DEVICE, such as BlackHole
+llamatron-helper serve                           # comparison steps answered on one process, which compare_llamatron.py starts
 ```
 
 `LLAMATRON_AUDIO_DEVICE` names the audio output the built-in synths and FluidSynth play to, the computer's default otherwise;

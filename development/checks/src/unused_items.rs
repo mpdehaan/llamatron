@@ -18,14 +18,15 @@
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
-use llamatron_checks::{
-    every_rust_file, is_test_file, is_test_only, rust_names, FAILED, REPORTED, RUST_SUFFIX,
-    SAMPLES, UNPARSED, UNREADABLE,
-};
 use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::visit::Visit;
 use syn::{ImplItem, ItemImpl, Visibility};
+
+use crate::{
+    every_rust_file, is_test_file, is_test_only, rust_names, FAILED, REPORTED, RUST_SUFFIX,
+    SAMPLES, UNPARSED, UNREADABLE,
+};
 
 /// What a report says of an item that nothing names.
 const NAMED_NOWHERE: &str = "is named nowhere else: remove it";
@@ -175,11 +176,11 @@ fn count_program_names(tree: &syn::File, counts: &mut BTreeMap<String, usize>) {
 }
 
 /// Report every public item that nothing names, and fail where there is one or a file cannot be read.
-fn main() -> ExitCode {
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let mut counts = NameCounts::default();
     let mut defined: Vec<(String, Definition)> = Vec::new();
     let mut unreadable = false;
-    let named: Vec<String> = std::env::args().skip(1).collect();
+    let named: Vec<String> = arguments.to_vec();
     let files = if named.is_empty() {
         every_rust_file()
             .into_iter()
@@ -206,7 +207,10 @@ fn main() -> ExitCode {
     for (path, item) in &defined {
         let uses = counts.uses_of(path, &item.name);
         if uses <= definitions_of[item.name.as_str()] {
-            println!("{path}:{}: {} {NAMED_NOWHERE}", item.line, item.name);
+            report.push(format!(
+                "{path}:{}: {} {NAMED_NOWHERE}",
+                item.line, item.name
+            ));
             reported = true;
         }
     }

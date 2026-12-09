@@ -9,11 +9,12 @@
 
 use std::process::ExitCode;
 
-use llamatron_checks::{
-    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
-};
 use syn::visit::Visit;
 use syn::{ExprMethodCall, ImplItem, ItemImpl, Visibility};
+
+use crate::{
+    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+};
 
 /// The model's crate, whose objects' own files hold their doors: from the top folder, or deeper, as a test's sample of
 /// the model stands.
@@ -100,8 +101,8 @@ fn is_read(path: &str) -> bool {
 }
 
 /// Report every door outside its object, and fail where there is one or a file cannot be read.
-fn main() -> ExitCode {
-    let named: Vec<String> = std::env::args().skip(1).collect();
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
+    let named: Vec<String> = arguments.to_vec();
     let files = if named.is_empty() {
         every_rust_file()
     } else {
@@ -112,7 +113,7 @@ fn main() -> ExitCode {
         match doors_of(path) {
             Ok(found) => {
                 for (line, why) in found {
-                    println!("{path}:{line}: {why}");
+                    report.push(format!("{path}:{line}: {why}"));
                     reported = true;
                 }
             }

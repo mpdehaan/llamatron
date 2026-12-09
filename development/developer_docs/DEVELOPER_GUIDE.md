@@ -22,9 +22,11 @@ since a crate can reach only what its manifest names:
   synths, FluidSynth and the MIDI sender, on threads of their own.
 - `tracker`: the text UI, its pages, dialogs and keys, the document the pages
   edit, and real-time playback's transport and player.
-- `compare`: the development tool `llamatron-compare`, which holds llamatron
-  to the program it replaced, walks llamatron's pages, takes the screenshots
-  and writes the key map.
+- `helper`: the development tool `llamatron-helper`, a subcommand for each
+  check, comparison, generated file and measurement of the work; it holds
+  llamatron to the program it replaced, walks llamatron's pages, takes the
+  screenshots and writes the key map. Run with no arguments, it lists its
+  subcommands.
 
 A song travels up the layers: the model reads the file into objects, the
 engine plays a song into a grid of clips, and the exporters write the grid,

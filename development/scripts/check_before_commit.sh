@@ -55,27 +55,29 @@ if [ -n "$changed" ]; then
         done
         [ "$failed" = 0 ] || exit 1
     }
+    # The code readers are subcommands of llamatron-helper, which the comparisons run too, built first.
+    helper="$built/llamatron-helper"
+    cargo build --manifest-path src/Cargo.toml --profile commit-check --quiet -p llamatron-helper
     # Every value with a meaning is named: no line of the program types a number or a name in place, read from each
     # file's syntax tree (.claude/rules/RUST.md).
-    cargo build --manifest-path src/Cargo.toml --profile commit-check --quiet -p llamatron-checks
-    beside check_named_values "$built/check-named-values" --everything
+    beside check_named_values "$helper" check-named-values --everything
     # Each module's use lines in three blocks, std's, other crates' and this crate's (.claude/rules/RUST.md).
-    beside check_import_groups "$built/check-import-groups"
+    beside check_import_groups "$helper" check-import-groups
     # No page counts characters, aligns text with a format or writes a box character: the
     # widgets draw (.claude/rules/UX_DRAWING.md, "Drawing").
-    beside check_page_drawing "$built/check-page-drawing"
+    beside check_page_drawing "$helper" check-page-drawing
     # No name holds the word python and no comment speaks of the retired program (.claude/rules/RUST.md).
-    beside check_retired_names "$built/check-retired-names"
+    beside check_retired_names "$helper" check-retired-names
     # The shape lints' limits in each crate's clippy.toml only go down (.claude/rules/RUST.md, RU5).
-    beside check_lint_limits "$built/check-lint-limits"
+    beside check_lint_limits "$helper" check-lint-limits
     # Every function the change touches meets S4's and S8's numbers whole (.claude/rules/RUST.md, S2).
-    beside check_touched_functions "$built/check-touched-functions"
+    beside check_touched_functions "$helper" check-touched-functions
     # Every key that does the same job on many pages is written once in the key table (.claude/rules/RUST.md, S19).
-    beside check_shared_keys "$built/check-shared-keys"
+    beside check_shared_keys "$helper" check-shared-keys
     # No public constant, function or type that nothing names: the compiler warns only of private ones (S14).
-    beside check_unused_items "$built/check-unused-items"
+    beside check_unused_items "$helper" check-unused-items
     # No object of the model offers a door to its settings by name, and nothing outside it goes through one (OB8).
-    beside check_object_privacy "$built/check-object-privacy"
+    beside check_object_privacy "$helper" check-object-privacy
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, cargo-machete for unused
     # dependencies, and cargo-nextest, which runs every test side by side (development/scripts/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1 \
@@ -94,7 +96,7 @@ if [ -n "$changed" ]; then
     test_scope=''
     for path in $changed; do
         case "$path" in
-            src/*|development/compare/*) test_scope='--workspace' ;;
+            src/*|development/helper/*) test_scope='--workspace' ;;
             examples/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-tests" ;;
             development/checks/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-checks" ;;
         esac
@@ -116,7 +118,7 @@ if [ -n "$changed" ]; then
     add() { for step in "$@"; do case " $steps " in *" $step "*) ;; *) steps="$steps $step" ;; esac; done; }
     for path in $changed; do
         case "$path" in
-            src/model/*|src/math/*|src/strings/*|src/midi/*|src/music_theory/*|src/description/*|src/parts/*|development/compare/*|development/comparisons/*|src/Cargo.*|examples/*|development/py_legacy/*|development/scripts/*)
+            src/model/*|src/math/*|src/strings/*|src/midi/*|src/music_theory/*|src/description/*|src/parts/*|development/helper/*|development/comparisons/*|src/Cargo.*|examples/*|development/py_legacy/*|development/scripts/*)
                 add load layout migrate save edits pattern_edits render timeline player midi live import wav ;;
             src/engine/*) add render timeline player midi live import wav ;;
             src/exporters/*) add midi live ;;
@@ -131,7 +133,7 @@ if [ -n "$changed" ]; then
     # llamatron held to the Python program's frozen answers and its own committed ones, by the check's build, the steps
     # side by side; a difference shows what differs and stops the check. The screens' comparison, the screens' test, the
     # screenshots and the architecture diagram are the push's (285 A).
-    LLAMATRON_COMPARER="$built/llamatron-compare"
+    LLAMATRON_COMPARER="$helper"
     export LLAMATRON_COMPARER
     for step in $steps; do
         beside "$step" .venv/bin/python development/scripts/compare_llamatron.py "$step"

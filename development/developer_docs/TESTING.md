@@ -9,7 +9,7 @@ How llamatron is checked: what to run, and how each check works. The
 make -f Makefile.dev check                                                     # everything a change can affect, before a commit
 make -f Makefile.dev test                                                      # the Rust's own tests
 make -f Makefile.dev compare STEP=render                                       # one comparison step
-src/target/release/llamatron-compare explore SET               # a walk of the program on a set
+src/target/release/llamatron-helper check-screens SET          # a walk of the program on a set
 ```
 
 `make -f Makefile.dev check` first runs the checks that take seconds, then rustfmt and
@@ -65,7 +65,7 @@ makes with what the Python made of the same file:
 | `wav` | The WAV export of each song played only on the built-in synths, byte for byte; held to llamatron's own answers alone, and run when the synths, the exporters or the examples change. |
 | `screens` | The Python's key tour pressed into llamatron, every screen at 80x24 and 160x50, text and styles. |
 
-A few `llamatron-compare` processes, one for each core, answer set after set
+A few `llamatron-helper serve` processes, one for each core, answer set after set
 on their pipes, so a step takes a second or two. A set changed or made since
 the answers were frozen is held to llamatron's own answers, committed in
 `development/comparisons/answers/` and changed only by
@@ -86,7 +86,7 @@ tour's agreed differences are kept in `development/comparisons/screens/`.
 
 ## The Walk and the Screens' Test
 
-`llamatron-compare explore SET,SET` walks the program by itself. From the main
+`llamatron-helper check-screens SET ...` walks the program by itself. From the main
 screen, on every page and dialog it reaches, it presses every key the page
 offers, once at each kind of place, as the page says what its cursor is on: a
 clip or a scene's name on Arrange, each field of a settings page, each kind of

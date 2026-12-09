@@ -24,14 +24,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
-use llamatron_checks::{
-    added_lines, every_rust_file, is_test_only, rust_names, BUILT, FAILED, REPORTED, RUST_SUFFIX,
-    UNPARSED, UNREADABLE,
-};
 use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
 use syn::{BinOp, Expr, ExprLit, Lit, Local, Macro, Token};
+
+use crate::{
+    added_lines, every_rust_file, is_test_only, rust_names, BUILT, FAILED, REPORTED, RUST_SUFFIX,
+    UNPARSED, UNREADABLE,
+};
 
 /// The numbers that need no name, in their plain sense.
 const PLAIN_NUMBERS: [&str; 4] = ["0", "1", "0.0", "1.0"];
@@ -84,8 +85,8 @@ const DEFINING_PLACES: [&str; 13] = [
     "src/tracker/src/testing/test_names.rs",
     "src/tests/support/test_names.rs",
     "development/checks/src/rust_names.rs",
-    "development/compare/src/screen_names.rs",
-    "development/compare/src/workspace.rs",
+    "development/helper/src/screen_names.rs",
+    "development/helper/src/workspace.rs",
     "src/strings/src/text/",
     "src/strings/src/generator_texts/",
     "src/model/src/schema/tables/",
@@ -106,8 +107,8 @@ const TEXT_MACROS: [&str; 7] = [
     rust_names::WRITE,
     rust_names::WRITELN,
 ];
-/// The places whose formats are no text a person sees: the tests, and the comparer's printout of what a step made.
-const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "development/compare/"];
+/// The places whose formats are no text a person sees: the tests, and the helper's printouts of what a step made.
+const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "development/helper/"];
 /// The methods whose text is a bug's report, as a panic's is: what a value always holds, when it does not.
 const BUG_REPORTS: [&str; 2] = [rust_names::EXPECT, rust_names::EXPECT_ERR];
 /// The fewest letters in a row that make a word in a format, past its fields.
@@ -523,16 +524,20 @@ fn is_read(path: &str) -> bool {
         && !defines_a_part
 }
 
-/// Print the literals typed in place in a file's chosen lines, every line where none is chosen, and count the lines
-/// printed; or why the file cannot be read.
-fn report_file(path: &str, chosen: Option<&BTreeSet<usize>>) -> Result<usize, String> {
+/// Report the literals typed in place in a file's chosen lines, every line where none is chosen, and count the lines
+/// reported; or why the file cannot be read.
+fn report_file(
+    path: &str,
+    chosen: Option<&BTreeSet<usize>>,
+    report: &mut Vec<String>,
+) -> Result<usize, String> {
     let mut reported = 0;
     for (line, literals) in typed_in_place(path)? {
         if chosen.is_some_and(|lines| !lines.contains(&line)) {
             continue;
         }
         let joined = literals.join(LITERALS_JOIN);
-        println!("{path}:{line}: {joined} {TYPED_IN_PLACE}");
+        report.push(format!("{path}:{line}: {joined} {TYPED_IN_PLACE}"));
         reported += 1;
     }
     Ok(reported)
@@ -540,8 +545,7 @@ fn report_file(path: &str, chosen: Option<&BTreeSet<usize>>) -> Result<usize, St
 
 /// Report the literals typed in place in the lines chosen, by file, and how many lines report one where every line
 /// is read; fail where any does or a file cannot be read.
-fn main() -> ExitCode {
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let everything = arguments.iter().any(|argument| argument == EVERYTHING);
     let named: Vec<&String> = arguments
         .iter()
@@ -560,7 +564,7 @@ fn main() -> ExitCode {
         if !is_read(path) {
             continue;
         }
-        match report_file(path, lines.as_ref()) {
+        match report_file(path, lines.as_ref(), report) {
             Ok(count) => reported += count,
             Err(problem) => {
                 eprintln!("{problem}");
@@ -569,7 +573,7 @@ fn main() -> ExitCode {
         }
     }
     if everything {
-        println!("{reported} {COUNTED}");
+        report.push(format!("{reported} {COUNTED}"));
     }
     if unreadable {
         ExitCode::from(FAILED)

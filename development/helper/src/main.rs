@@ -1,13 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron-compare: what llamatron makes of a set, printed for development/scripts/compare_llamatron.py to hold against
-//! the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages.
-//!
-//! `llamatron-compare load SET` prints the set file's data as JSON, as Python's json.dumps writes what PyYAML loaded;
-//! `llamatron-compare layout SET` writes that data back as a set file, as the Python writer lays it out;
-//! `llamatron-compare migrate SET` moves the data to today's layout, into the objects' layout and back, and writes it;
-//! `llamatron-compare save SET` reads the set into objects and saves it, as the Python program saves a set.
+//! llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file,
+//! measurement and chore of the work, listed when it is run with no arguments; each answers --help.
 
 mod constants;
 mod edits;
@@ -22,19 +17,20 @@ mod renders;
 mod screen_names;
 mod shots;
 mod steps;
+mod subcommands;
+mod text;
 mod tour;
 mod workspace;
 
 use std::process::ExitCode;
 
-use llamatron_exporters::constants::export_kinds;
 use llamatron_strings::text::fill;
 use llamatron_strings::{characters, errors, named};
 
-use self::explore::{explore, keymap};
-use self::shots::{screenshots, shot_changes};
-use self::steps::{play_set, run_step, screens_of_set, wav_of_set};
-use crate::constants::commands;
+use self::steps::run_step;
+use self::subcommands::{Build, Subcommand, SUBCOMMANDS};
+use self::text::{MSG_NO_SUCH_SUBCOMMAND, MSG_SUBCOMMAND_HELP, MSG_SUBCOMMAND_LINE, MSG_USAGE};
+use crate::constants::subcommands::SHOW_STEP;
 
 /// The separator between the parts of a tour key, which no key or name holds.
 const UNIT_SEPARATOR: char = '\x1f';
@@ -82,7 +78,7 @@ const SIX_TIMES: usize = 6;
 /// Answer step after step on one process, so that no set starts a program of its own: each line read is a step and a
 /// set's path, separated by a tab, and each answer is its code, the lengths in bytes of what it printed and of what went
 /// wrong, separated by tabs, on a line, then the two texts.
-fn serve() -> ExitCode {
+fn serve(_arguments: &[String]) -> ExitCode {
     use std::io::{BufRead, Write as _};
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout().lock();
@@ -100,67 +96,79 @@ fn serve() -> ExitCode {
 }
 
 fn main() -> ExitCode {
-    if let Some(file) = fresh::newer_code() {
-        let shown = file.display().to_string();
-        let said = named(
-            errors::ERR_TOOL_BUILT_BEFORE_CHANGE,
-            &[(fill::FILE, shown.as_str().into())],
-        );
-        eprintln!("{said}");
-        return ExitCode::from(1);
-    }
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    if arguments.first().map(String::as_str) == Some(commands::KEYMAP) {
-        return keymap(
-            arguments.get(1).map(String::as_str),
-            arguments.get(OUT_PLACE).map(String::as_str),
-        );
-    }
-    if arguments.first().map(String::as_str) == Some(commands::EXPLORE) {
-        return explore(arguments.get(1).map(String::as_str));
-    }
-    if arguments.first().map(String::as_str) == Some(commands::SHOT_CHANGES) {
-        return shot_changes(
-            arguments.get(1).map(String::as_str),
-            arguments.get(OUT_PLACE).map(String::as_str),
-        );
-    }
-    if arguments.first().map(String::as_str) == Some(commands::HEADROOM) {
-        headroom::report(&arguments[1..]);
+    let Some(name) = arguments.first().filter(|name| *name != HELP_OPTION) else {
+        print_usage();
         return ExitCode::SUCCESS;
-    }
-    if arguments.first().map(String::as_str) == Some(commands::SCREENSHOTS) {
-        return screenshots(arguments.get(1).map(String::as_str));
-    }
-    if arguments.first().map(String::as_str) == Some(commands::SERVE) {
-        return serve();
-    }
-    let (Some(command), Some(path)) = (arguments.first(), arguments.get(1)) else {
-        eprintln!("usage: llamatron-compare load SET");
+    };
+    let Some(subcommand) = Subcommand::named(name) else {
+        eprintln!(
+            "{}",
+            named(
+                MSG_NO_SUCH_SUBCOMMAND,
+                &[(fill::NAME, name.as_str().into())]
+            )
+        );
+        print_usage();
         return ExitCode::from(MISUSED);
     };
-    if command == commands::SERVE {
-        return serve();
+    let given = &arguments[1..];
+    if given.iter().any(|argument| argument == HELP_OPTION) {
+        println!("{}", filled(MSG_SUBCOMMAND_HELP, subcommand));
+        return ExitCode::SUCCESS;
     }
-    if !matches!(
-        command.as_str(),
-        commands::PLAY | export_kinds::WAV | commands::SCREENS
-    ) {
-        let (mut out, mut err) = (String::new(), String::new());
-        let code = run_step(command, path, &mut out, &mut err);
-        print!("{out}");
-        eprint!("{err}");
-        return ExitCode::from(code);
-    }
-    match command.as_str() {
-        commands::PLAY => play_set(path, &arguments),
-        export_kinds::WAV => wav_of_set(path, &arguments),
-        commands::SCREENS => screens_of_set(path, &arguments),
-        other => {
-            eprintln!("llamatron-compare: a command it does not know: {other}");
-            ExitCode::from(MISUSED)
+    if subcommand.build() == Build::Current {
+        if let Some(file) = fresh::newer_code() {
+            let shown = file.display().to_string();
+            eprintln!(
+                "{}",
+                named(
+                    errors::ERR_TOOL_BUILT_BEFORE_CHANGE,
+                    &[(fill::FILE, shown.as_str().into())]
+                )
+            );
+            return ExitCode::from(1);
         }
     }
+    subcommand.run(given)
+}
+
+/// The option every subcommand answers with its usage.
+const HELP_OPTION: &str = "--help";
+
+/// The usage, and every subcommand with its arguments and what it does.
+fn print_usage() {
+    println!("{MSG_USAGE}\n");
+    for subcommand in SUBCOMMANDS {
+        println!("{}", filled(MSG_SUBCOMMAND_LINE, subcommand));
+    }
+}
+
+/// A template filled with a subcommand's name, arguments and description.
+fn filled(template: &str, subcommand: &Subcommand) -> String {
+    named(
+        template,
+        &[
+            (fill::NAME, subcommand.name().into()),
+            (fill::ARGUMENTS, subcommand.arguments().into()),
+            (fill::DESCRIPTION, subcommand.description().into()),
+        ],
+    )
+}
+
+/// What one comparison step makes of a set, printed as the comparisons read it, and the step's own exit code.
+fn show_step(arguments: &[String]) -> ExitCode {
+    let (Some(step), Some(path)) = (arguments.first(), arguments.get(1)) else {
+        if let Some(subcommand) = Subcommand::named(SHOW_STEP) {
+            eprintln!("{}", filled(MSG_SUBCOMMAND_HELP, subcommand));
+        }
+        return ExitCode::from(MISUSED);
+    };
+    let (mut out, mut err) = (String::new(), String::new());
+    let code = run_step(step, path, &mut out, &mut err);
+    print!("{out}");
+    eprint!("{err}");
+    ExitCode::from(code)
 }
 
 /// The seed every comparison renders from, the harness's RENDER_SEED.

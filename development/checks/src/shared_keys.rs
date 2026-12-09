@@ -12,10 +12,11 @@
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
-use llamatron_checks::rust_names::RUST_EXTENSION;
-use llamatron_checks::{FAILED, REPORTED, UNPARSED, UNREADABLE};
 use quote::ToTokens;
 use syn::{Item, ItemMod, ItemStatic};
+
+use crate::rust_names::RUST_EXTENSION;
+use crate::{FAILED, REPORTED, UNPARSED, UNREADABLE};
 
 /// The key table's folder, whose files hold every binding of the tracker.
 const KEY_TABLE: &str = "src/tracker/src/keys/bindings";
@@ -95,10 +96,9 @@ fn copies(files: &[TableFile]) -> Vec<String> {
 }
 
 /// The table's files: those named, or every file of its folder, in order.
-fn table_paths() -> Vec<String> {
-    let named: Vec<String> = std::env::args().skip(1).collect();
+fn table_paths(named: &[String]) -> Vec<String> {
     if !named.is_empty() {
-        return named;
+        return named.to_vec();
     }
     let entries = std::fs::read_dir(KEY_TABLE).into_iter().flatten().flatten();
     let mut paths: Vec<String> = entries
@@ -123,9 +123,9 @@ fn read_file(path: &str) -> Result<TableFile, String> {
     })
 }
 
-fn main() -> ExitCode {
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let mut files = Vec::new();
-    for path in table_paths() {
+    for path in table_paths(arguments) {
         match read_file(&path) {
             Ok(file) => files.push(file),
             Err(problem) => {
@@ -134,11 +134,10 @@ fn main() -> ExitCode {
             }
         }
     }
-    let reports = copies(&files);
-    for report in &reports {
-        println!("{report}");
-    }
-    if reports.is_empty() {
+    let copied = copies(&files);
+    let is_clean = copied.is_empty();
+    report.extend(copied);
+    if is_clean {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(REPORTED)

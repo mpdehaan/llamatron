@@ -6,14 +6,16 @@
 //! `flagged`.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
-/// The samples, beside the tests: one of blocks, and one file beside its parent module; the mark of a line the check
-/// must report; and the check, as the build makes it.
+use llamatron_checks::import_groups::run;
+
+use crate::read_with;
+
+/// The samples, beside the tests: one of blocks, and one file beside its parent module; and the mark of a line the
+/// check must report.
 const SAMPLE: &str = "tests/data/import_groups_sample.rs";
 const CHILD_SAMPLE: &str = "tests/data/import_parent_sample/child.rs";
 const FLAGGED_MARK: &str = "// flagged";
-const CHECK: &str = env!("CARGO_BIN_EXE_check-import-groups");
 /// How the check writes a report's place: the path, a colon, the line and a colon.
 const PLACE_SEPARATOR: char = ':';
 
@@ -52,8 +54,8 @@ fn marked_lines(sample: &str) -> std::io::Result<Vec<usize>> {
 
 /// The lines the check reports of a sample, in order.
 fn reported_lines(sample: &str) -> std::io::Result<Vec<usize>> {
-    let output = Command::new(CHECK).arg(sample_path(sample)).output()?;
-    let printed = String::from_utf8_lossy(&output.stdout);
+    let output = read_with(run, &[sample_path(sample)]);
+    let printed = output.printed;
     let places = printed
         .lines()
         .filter_map(|line| line.split(PLACE_SEPARATOR).nth(1));

@@ -1,0 +1,51 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The helper's subcommands' names, as a person types them.
+
+pub(crate) const BUMP: &str = "bump";
+pub(crate) const CHECK_BEFORE_COMMIT: &str = "check-before-commit";
+pub(crate) const CHECK_IMPORT_GROUPS: &str = "check-import-groups";
+pub(crate) const CHECK_LINT_LIMITS: &str = "check-lint-limits";
+pub(crate) const CHECK_NAMED_VALUES: &str = "check-named-values";
+pub(crate) const CHECK_OBJECT_PRIVACY: &str = "check-object-privacy";
+pub(crate) const CHECK_PAGE_DRAWING: &str = "check-page-drawing";
+pub(crate) const CHECK_RETIRED_NAMES: &str = "check-retired-names";
+pub(crate) const CHECK_SCREENS: &str = "check-screens";
+pub(crate) const CHECK_SHARED_KEYS: &str = "check-shared-keys";
+pub(crate) const CHECK_TOUCHED_FUNCTIONS: &str = "check-touched-functions";
+pub(crate) const CHECK_UNUSED_ITEMS: &str = "check-unused-items";
+pub(crate) const CLEAN: &str = "clean";
+pub(crate) const COMMIT: &str = "commit";
+pub(crate) const COMPARE_ALL: &str = "compare-all";
+pub(crate) const COMPARE_EDITS: &str = "compare-edits";
+pub(crate) const COMPARE_IMPORT: &str = "compare-import";
+pub(crate) const COMPARE_LAYOUT: &str = "compare-layout";
+pub(crate) const COMPARE_LIVE: &str = "compare-live";
+pub(crate) const COMPARE_LOAD: &str = "compare-load";
+pub(crate) const COMPARE_MIDI: &str = "compare-midi";
+pub(crate) const COMPARE_MIGRATE: &str = "compare-migrate";
+pub(crate) const COMPARE_PATTERN_EDITS: &str = "compare-pattern-edits";
+pub(crate) const COMPARE_PLAYER: &str = "compare-player";
+pub(crate) const COMPARE_RENDER: &str = "compare-render";
+pub(crate) const COMPARE_SAVE: &str = "compare-save";
+pub(crate) const COMPARE_SCREENS: &str = "compare-screens";
+pub(crate) const COMPARE_TIMELINE: &str = "compare-timeline";
+pub(crate) const COMPARE_WAV: &str = "compare-wav";
+pub(crate) const EXPORT: &str = "export";
+pub(crate) const GENERATE_DIAGRAMS: &str = "generate-diagrams";
+pub(crate) const GENERATE_DOCS: &str = "generate-docs";
+pub(crate) const GENERATE_KEYMAP: &str = "generate-keymap";
+pub(crate) const GENERATE_SCREENSHOTS: &str = "generate-screenshots";
+pub(crate) const HOOK: &str = "hook";
+pub(crate) const INSTALL_TOOLS: &str = "install-tools";
+pub(crate) const PLAY_SET: &str = "play";
+pub(crate) const PRUNE_BUILDS: &str = "prune-builds";
+pub(crate) const PUBLISH_DOCS: &str = "publish-docs";
+pub(crate) const SERVE: &str = "serve";
+pub(crate) const SHOW_DOCS: &str = "show-docs";
+pub(crate) const SHOW_HEADROOM: &str = "show-headroom";
+pub(crate) const SHOW_LOC: &str = "show-loc";
+pub(crate) const SHOW_SCREEN: &str = "show-screen";
+pub(crate) const SHOW_SCREENSHOT_CHANGES: &str = "show-screenshot-changes";
+pub(crate) const SHOW_STEP: &str = "show-step";

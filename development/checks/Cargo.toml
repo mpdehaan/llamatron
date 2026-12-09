@@ -8,54 +8,9 @@ name = "llamatron-checks"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "The commit check's readers of the Rust source, by its syntax tree: every literal typed in place, the import groups, how pages draw, and names of the retired program"
+description = "The commit check's readers of the Rust source, by its syntax tree, which llamatron-helper runs as its check- subcommands"
 publish = false
 autotests = false
-
-[[bin]]
-name = "check-named-values"
-path = "src/named_values.rs"
-test = false
-
-[[bin]]
-name = "check-import-groups"
-path = "src/import_groups.rs"
-test = false
-
-[[bin]]
-name = "check-page-drawing"
-path = "src/page_drawing.rs"
-test = false
-
-[[bin]]
-name = "check-retired-names"
-path = "src/retired_names.rs"
-test = false
-
-[[bin]]
-name = "check-lint-limits"
-path = "src/lint_limits.rs"
-test = false
-
-[[bin]]
-name = "check-touched-functions"
-path = "src/touched_functions.rs"
-test = false
-
-[[bin]]
-name = "check-shared-keys"
-path = "src/shared_keys.rs"
-test = false
-
-[[bin]]
-name = "check-unused-items"
-path = "src/unused_items.rs"
-test = false
-
-[[bin]]
-name = "check-object-privacy"
-path = "src/object_privacy.rs"
-test = false
 
 [lib]
 doctest = false

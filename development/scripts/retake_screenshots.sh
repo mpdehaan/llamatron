@@ -14,13 +14,13 @@ if [ -n "$(git status --porcelain -- docs/screenshots)" ]; then
     echo "not retaken: docs/screenshots has changes that are not committed; commit or discard them first" >&2
     exit 1
 fi
-comparer=src/target/release/llamatron-compare
+comparer=src/target/release/llamatron-helper
 before=output/screenshots_before
 rm -rf "$before"
 mkdir -p "$before"
 cp docs/screenshots/*.svg "$before"/
-"$comparer" screenshots docs/screenshots
-"$comparer" shot-changes "$before" docs/screenshots
+"$comparer" generate-screenshots docs/screenshots
+"$comparer" show-screenshot-changes "$before" docs/screenshots
 rm -rf "$before"
 if [ -n "$(git status --porcelain -- docs/screenshots)" ]; then
     git add docs/screenshots

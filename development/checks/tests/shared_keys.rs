@@ -4,12 +4,15 @@
 //! The check of shared keys reports exactly the bindings of a sample key table that repeat an earlier class's: the
 //! sample, `data/shared_keys_sample.rs`, marks each such line with the comment `flagged`.
 
-use std::process::Command;
+use std::process::ExitCode;
 
-/// The sample, beside the tests; the mark of a line the check must report; and the check, as the build makes it.
+use llamatron_checks::shared_keys::run;
+
+use crate::read_with;
+
+/// The sample, beside the tests; and the mark of a line the check must report.
 const SAMPLE: &str = "tests/data/shared_keys_sample.rs";
 const FLAGGED_MARK: &str = "// flagged";
-const CHECK: &str = env!("CARGO_BIN_EXE_check-shared-keys");
 /// How the check writes a report's place: the path, a colon, the line and a colon.
 const PLACE_SEPARATOR: char = ':';
 
@@ -40,9 +43,9 @@ struct Reported {
 
 /// What the check says of some files read together.
 fn reported(files: &[std::path::PathBuf]) -> std::io::Result<Reported> {
-    let output = Command::new(CHECK).args(files).output()?;
+    let output = read_with(run, files);
     let mut places = Vec::new();
-    for line in String::from_utf8_lossy(&output.stdout).lines() {
+    for line in output.printed.lines() {
         if let Some(place) = place_of(line) {
             places.push(place);
         }
@@ -50,7 +53,7 @@ fn reported(files: &[std::path::PathBuf]) -> std::io::Result<Reported> {
     places.sort();
     Ok(Reported {
         places,
-        failed: !output.status.success(),
+        failed: output.code != ExitCode::SUCCESS,
     })
 }
 

@@ -152,7 +152,7 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepProblem> {
     .render()
     .map_err(render_refusal)?;
     let written = std::env::temp_dir().join(format!(
-        "llamatron-compare-{}-{}.wav",
+        "llamatron-helper-{}-{}.wav",
         std::process::id(),
         wav_count()
     ));
@@ -207,7 +207,7 @@ pub(super) fn play_set(path: &str, arguments: &[String]) -> ExitCode {
 /// Export a set's current song to a WAV file, as Ctrl+X does, for checking the built-in synths and FluidSynth.
 pub(super) fn wav_of_set(path: &str, arguments: &[String]) -> ExitCode {
     let Some(out) = arguments.get(OUT_PLACE) else {
-        eprintln!("usage: llamatron-compare wav SET OUT.wav");
+        eprintln!("usage: llamatron-helper export SET OUT.wav");
         return ExitCode::from(MISUSED);
     };
     let exported = llamatron_tracker::document::Document::open(std::path::Path::new(path))
@@ -237,7 +237,7 @@ pub(super) fn screens_of_set(path: &str, arguments: &[String]) -> ExitCode {
         arguments.get(WIDTH_PLACE),
         arguments.get(HEIGHT_PLACE),
     ) else {
-        eprintln!("usage: llamatron-compare screens SET KEYS WIDTH HEIGHT");
+        eprintln!("usage: llamatron-helper show-screen SET KEYS WIDTH HEIGHT");
         return ExitCode::from(MISUSED);
     };
     match toured(

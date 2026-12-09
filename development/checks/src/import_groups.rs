@@ -15,14 +15,15 @@
 
 use std::process::ExitCode;
 
-use llamatron_checks::parent_imports::taken_through_parent;
-use llamatron_checks::preludes::prelude_breaks;
-use llamatron_checks::{
-    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
-};
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::{Item, ItemUse, UseTree, Visibility};
+
+use crate::parent_imports::taken_through_parent;
+use crate::preludes::prelude_breaks;
+use crate::{
+    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+};
 
 /// The crates of the standard library, and the names of this crate's own paths.
 const STANDARD_CRATES: [&str; 3] = [rust_names::STD, rust_names::CORE, rust_names::ALLOC];
@@ -192,8 +193,8 @@ fn breaks_of(path: &str) -> Result<Vec<(usize, &'static str)>, String> {
 }
 
 /// Report every place the files read break the blocks, and fail where there is one or a file cannot be read.
-fn main() -> ExitCode {
-    let named: Vec<String> = std::env::args().skip(1).collect();
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
+    let named: Vec<String> = arguments.to_vec();
     let files = if named.is_empty() {
         every_rust_file()
     } else {
@@ -207,7 +208,7 @@ fn main() -> ExitCode {
         match breaks_of(path) {
             Ok(found) => {
                 for (line, why) in found {
-                    println!("{path}:{line}: {why}");
+                    report.push(format!("{path}:{line}: {why}"));
                     reported = true;
                 }
             }
@@ -223,7 +224,7 @@ fn main() -> ExitCode {
         .cloned()
         .collect();
     for (path, line, why) in prelude_breaks(&read) {
-        println!("{path}:{line}: {why}");
+        report.push(format!("{path}:{line}: {why}"));
         reported = true;
     }
     if unreadable {

@@ -549,22 +549,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "llamatron-compare"
-version = "0.1.0"
-dependencies = [
- "llamatron-backend",
- "llamatron-engine",
- "llamatron-exporters",
- "llamatron-importers",
- "llamatron-math",
- "llamatron-model",
- "llamatron-music-theory",
- "llamatron-parts",
- "llamatron-strings",
- "llamatron-tracker",
-]
-
-[[package]]
 name = "llamatron-description"
 version = "0.1.0"
 dependencies = [
@@ -593,6 +577,23 @@ dependencies = [
  "llamatron-midi",
  "llamatron-model",
  "llamatron-strings",
+]
+
+[[package]]
+name = "llamatron-helper"
+version = "0.1.0"
+dependencies = [
+ "llamatron-backend",
+ "llamatron-checks",
+ "llamatron-engine",
+ "llamatron-exporters",
+ "llamatron-importers",
+ "llamatron-math",
+ "llamatron-model",
+ "llamatron-music-theory",
+ "llamatron-parts",
+ "llamatron-strings",
+ "llamatron-tracker",
 ]
 
 [[package]]

@@ -74,7 +74,7 @@ fi
 # than the code (.claude/rules/COMMUNICATION.md, B9).
 mkdir -p src/target/release
 touch src/target/release/build_started
-cargo build --release --manifest-path src/Cargo.toml -p llamatron-tracker -p llamatron-compare -p llamatron-checks
+cargo build --release --manifest-path src/Cargo.toml -p llamatron-tracker -p llamatron-helper -p llamatron-checks
 # The time that the last whole build started, which development/scripts/check_shell_command.py compares with the code.
 mv src/target/release/build_started src/target/release/built_at
 echo 'llamatron is built: ./llamatron.sh opens it.'
