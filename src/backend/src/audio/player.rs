@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use llamatron_names::units;
+use llamatron_math::names::units;
 use llamatron_parts::drums::Hit;
 use llamatron_parts::dsp::MOST_FRAMES;
 use llamatron_strings::texts::fill;

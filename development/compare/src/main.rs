@@ -28,9 +28,8 @@ mod workspace;
 use std::process::ExitCode;
 
 use llamatron_exporters::names::export_kinds;
-use llamatron_names::characters;
 use llamatron_strings::texts::fill;
-use llamatron_strings::{errors, named};
+use llamatron_strings::{characters, errors, named};
 
 use self::explore::{explore, keymap};
 use self::shots::{screenshots, shot_changes};

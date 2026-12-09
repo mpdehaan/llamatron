@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Styles, box characters and helpers for fitting text, used wherever something is drawn.
 
-use llamatron_names::characters;
-
+use crate::names::characters;
 use crate::prelude::*;
 use crate::screen::names::style_names;
 use crate::screen::style::Style as RichStyle;
@@ -194,10 +193,7 @@ pub struct Canvas {
 
 impl Canvas {
     pub fn new(width: usize) -> Canvas {
-        Canvas {
-            characters: vec![characters::SPACE; width],
-            styles: vec![RichStyle::default(); width],
-        }
+        Canvas { characters: vec![' '; width], styles: vec![RichStyle::default(); width] }
     }
 
     pub fn write(&mut self, column: i64, text: &str, style: &str) {

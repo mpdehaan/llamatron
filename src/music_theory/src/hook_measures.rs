@@ -6,7 +6,7 @@
 //! stress, a plain contour, a compact range of few pitches, the strong beats holding the longer notes, and the long
 //! note on the third or fifth of its chord. The bands are starting values, to be corrected by listening.
 
-use llamatron_names::units::PAIR;
+use llamatron_math::names::units::PAIR;
 
 use crate::tune::{eighths, TuneNote};
 

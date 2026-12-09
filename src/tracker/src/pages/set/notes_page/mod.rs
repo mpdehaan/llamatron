@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that shows and edits the set's Notes. Edits stay in a draft until Save.
 
-use llamatron_names::characters;
-use llamatron_strings::messages;
+use llamatron_strings::{characters, messages};
 
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::keybindings::{KeyClass, NotesPage as Keys};

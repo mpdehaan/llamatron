@@ -9,7 +9,7 @@ pub mod rows;
 
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
-use llamatron_names::units::UNCHANGED_PERCENT;
+use llamatron_math::names::units::UNCHANGED_PERCENT;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 

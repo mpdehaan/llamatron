@@ -4,14 +4,15 @@
 //! The units the engine reckons in, each named once: the half steps of an octave, a hundred percent, the tempo a song
 //! plays at until it says, and the seconds of a whole note at one quarter note a minute, which a tempo divides.
 
-use llamatron_names::units;
+use llamatron_math::names::units;
 
 /// A hundred percent, by which a percentage becomes a share, the percentage that leaves a value as it is, and the
 /// quarter notes of a whole note, in the exact numbers the engine reckons in; and the seconds of a minute, in its
 /// seconds.
 pub const PERCENT: i128 = units::PERCENT as i128;
 pub const UNCHANGED_PERCENT: i128 = units::UNCHANGED_PERCENT as i128;
-pub const QUARTERS_A_WHOLE_NOTE: i128 = units::QUARTERS_A_WHOLE_NOTE as i128;
+pub const QUARTERS_A_WHOLE_NOTE: i128 =
+    llamatron_music_theory::names::units::QUARTERS_A_WHOLE_NOTE as i128;
 pub const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
 /// The two halves a thing is cut into, in the exact numbers the engine reckons in.
 pub const HALVES: i128 = units::HALVES as i128;

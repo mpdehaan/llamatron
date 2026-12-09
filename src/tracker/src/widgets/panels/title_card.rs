@@ -5,7 +5,6 @@
 
 use std::f64::consts::{PI, TAU};
 
-use llamatron_names::characters::SPACE;
 use llamatron_strings::texts::about;
 
 use crate::prelude::*;
@@ -144,7 +143,7 @@ fn line_from_cells(cells: &[Cell]) -> Text {
     for cell in cells {
         let (character, cell_style) = match cell {
             Some((character, style)) => (*character, style.clone()),
-            None => (SPACE, black.clone()),
+            None => (' ', black.clone()),
         };
         if style.as_ref() != Some(&cell_style) && !run.is_empty() {
             line.append(&run, style.as_deref().unwrap_or(""));
@@ -268,7 +267,7 @@ impl TitleCard {
         let Some(line) = cells.get_mut(layout.top + SCANNER_ROW) else {
             return;
         };
-        let block = about::MSG_BLOCK.chars().next().unwrap_or(SPACE);
+        let block = about::MSG_BLOCK.chars().next().unwrap_or(' ');
         for offset in 0..layout.letters_width {
             let level = scanner_level(offset, layout.letters_width, self.elapsed);
             let cell_column = layout.left + offset;
@@ -311,7 +310,7 @@ fn draw_row(cells: &mut [Vec<Cell>], row: &LetterRow<'_>) {
     };
     for (offset, character) in row.text.chars().enumerate() {
         let cell_column = row.column + offset;
-        if character != SPACE && cell_column < cells_line.len() {
+        if character != ' ' && cell_column < cells_line.len() {
             cells_line[cell_column] = Some((character, row.style.to_string()));
         }
     }

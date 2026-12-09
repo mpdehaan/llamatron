@@ -4,10 +4,10 @@
 //! A line of the screen as the Rich library's Text holds one: its characters, a style under all of it, and spans of other
 //! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
 
-use llamatron_names::characters;
-use llamatron_names::units::PAIR;
+use llamatron_math::names::units::PAIR;
 use unicode_width::UnicodeWidthChar;
 
+use crate::names::characters;
 use crate::screen::style::Style;
 
 pub fn centered_start(room: usize, length: usize) -> usize {
@@ -29,7 +29,7 @@ pub struct Segment {
 
 pub fn padded(text: &str, room: usize) -> String {
     let spaces = room.saturating_sub(cell_width(text));
-    format!("{text}{}", characters::SPACE.to_string().repeat(spaces))
+    format!("{text}{}", ' '.to_string().repeat(spaces))
 }
 
 pub fn cell_width(text: &str) -> usize {

@@ -15,11 +15,12 @@ use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::file::names::file_format;
+use llamatron_model::names::characters;
 use llamatron_model::values::time_signature::TimeSignature;
+use llamatron_names::midi;
 use llamatron_names::midi::{
     control, ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
 };
-use llamatron_names::{characters, midi};
 use llamatron_strings::named;
 use llamatron_strings::texts::fill;
 
@@ -85,10 +86,7 @@ fn midi_text(text: &str) -> Vec<u8> {
 pub fn safe_file_name(text: &str) -> String {
     text.chars()
         .map(|character| {
-            if character.is_whitespace()
-                || character == characters::PATH_SEPARATOR
-                || character == characters::BACKSLASH
-            {
+            if character.is_whitespace() || character == '/' || character == '\\' {
                 characters::WORD_JOINER
             } else {
                 character

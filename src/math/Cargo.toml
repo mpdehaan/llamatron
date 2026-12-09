@@ -6,11 +6,8 @@ name = "llamatron-math"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "llamatron's exact arithmetic and random sources (the Python package math/)"
+description = "llamatron's exact arithmetic and random sources, the units it counts in, and how it writes a number"
 publish = false
-
-[dependencies]
-llamatron-names = { path = "../names" }
 
 [lints]
 workspace = true

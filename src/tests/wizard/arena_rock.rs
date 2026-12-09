@@ -22,7 +22,7 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, ROCK};
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_parts::names::spec;
 use llamatron_parts::names::spec::ROTARY;
 use llamatron_song_writing::chart::{Chart, Choices, Part};

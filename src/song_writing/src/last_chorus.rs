@@ -6,13 +6,13 @@
 //! instrument (below for a low instrument, above for a high one, else the other where the first leaves its range),
 //! never past its highest note; a lead whose range is not known, or that neither octave fits, does not double.
 
+use llamatron_math::names::units::PAIR;
 use llamatron_model::values::tables::note::{
     FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES,
 };
 use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_names::pairs::lookup;
-use llamatron_names::units::PAIR;
 
 use crate::chart::{Part, Section};
 use crate::draws::{Draws, Source};

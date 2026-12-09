@@ -5,8 +5,8 @@
 //! line for each member of a mapping and each item of a list of mappings, every other list written inline on one line,
 //! so that a long list of short lists stays one line an entry.
 
-use llamatron_names::characters;
-use llamatron_names::characters::FIRST_PRINTABLE;
+use llamatron_strings::characters;
+use llamatron_strings::characters::FIRST_PRINTABLE;
 
 use crate::file::data::written::json_text;
 use crate::file::data::Data;
@@ -65,11 +65,11 @@ pub fn json_written(data: &Data, out: &mut String) {
         Data::Whole(value) => out.push_str(&value.to_string()),
         Data::Float(value) => out.push_str(&llamatron_math::number::shortest_float_text(*value)),
         Data::Text(text) => {
-            out.push(characters::QUOTE);
+            out.push('"');
             for character in text.chars() {
                 match character {
-                    characters::QUOTE => out.push_str("\\\""),
-                    characters::BACKSLASH => out.push_str("\\\\"),
+                    '"' => out.push_str("\\\""),
+                    '\\' => out.push_str("\\\\"),
                     characters::NEWLINE => out.push_str("\\n"),
                     character if (character as u32) < FIRST_PRINTABLE => {
                         out.push_str(&format!("\\u{:04x}", character as u32));
@@ -77,20 +77,20 @@ pub fn json_written(data: &Data, out: &mut String) {
                     character => out.push(character),
                 }
             }
-            out.push(characters::QUOTE);
+            out.push('"');
         }
         Data::List(items) => {
-            out.push(characters::OPENING_BRACKET);
+            out.push('[');
             for (place, item) in items.iter().enumerate() {
                 if place > 0 {
                     out.push_str(yaml_words::ITEM_SEPARATOR);
                 }
                 json_written(item, out);
             }
-            out.push(characters::CLOSING_BRACKET);
+            out.push(']');
         }
         Data::Map(pairs) => {
-            out.push(characters::OPENING_BRACE);
+            out.push('{');
             for (place, (key, value)) in pairs.iter().enumerate() {
                 if place > 0 {
                     out.push_str(yaml_words::ITEM_SEPARATOR);
@@ -99,7 +99,7 @@ pub fn json_written(data: &Data, out: &mut String) {
                 out.push_str(yaml_words::KEY_SEPARATOR);
                 json_written(value, out);
             }
-            out.push(characters::CLOSING_BRACE);
+            out.push('}');
         }
     }
 }

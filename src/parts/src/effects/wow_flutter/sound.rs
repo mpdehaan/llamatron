@@ -65,6 +65,8 @@ impl WowFlutter {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_math::names::units;
+
     use super::*;
     use crate::dsp::testing::{sine, RATE, SECOND};
 
@@ -85,7 +87,7 @@ mod tests {
         let mut last: Option<f64> = None;
         let mut most: f64 = 0.0;
         let settled = &samples[SECOND..];
-        for (place, pair) in settled.windows(llamatron_names::units::PAIR).enumerate() {
+        for (place, pair) in settled.windows(units::PAIR).enumerate() {
             if pair[0] < 0.0 && pair[1] >= 0.0 {
                 let exact = place as f64 + pair[0] / (pair[0] - pair[1]);
                 if let Some(last) = last {
@@ -126,7 +128,7 @@ mod tests {
             // A ramp reads back as the moment the head is at.
             let ramp = place as f64;
             let out = effect.process_sides(Sides { left: ramp, right: ramp });
-            if place > SECOND / llamatron_names::units::PAIR {
+            if place > SECOND / units::PAIR {
                 apart = apart.max((out.left - out.right).abs());
                 delays.push(ramp - out.left);
             }

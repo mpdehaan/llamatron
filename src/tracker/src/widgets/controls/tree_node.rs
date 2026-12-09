@@ -190,6 +190,7 @@ impl Widget for TreeNode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::names::characters;
 
     /// A node that holds nodes, and a short name of a section.
     const HOLDER: &str = "a holder";
@@ -282,7 +283,7 @@ mod tests {
         let long = section("pre-chorus-12", count, level).line().text();
         let bar = energy_bar(level);
         assert_eq!(column_of(&short, &bar), column_of(&long, &bar));
-        assert!(long.contains(llamatron_names::characters::ELLIPSIS));
+        assert!(long.contains(characters::ELLIPSIS));
     }
 
     #[test]

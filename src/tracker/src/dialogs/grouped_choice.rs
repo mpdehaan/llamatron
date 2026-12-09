@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog that picks one choice from groups, whose headings open and close. Typing searches every group.
 
-use llamatron_names::characters;
-
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::keybindings::{Binding, GroupedChoiceDialog as Keys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
@@ -257,6 +255,6 @@ impl GroupedChoiceDialog {
     }
 
     fn start_search(&mut self, app: &mut App, key: &str) {
-        self.type_text(app, key.chars().next().unwrap_or(characters::SPACE));
+        self.type_text(app, key.chars().next().unwrap_or(' '));
     }
 }

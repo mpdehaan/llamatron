@@ -5,8 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::SetField;
-use llamatron_names::characters;
-use llamatron_strings::messages;
+use llamatron_strings::{characters, messages};
 
 use crate::document::settings::mode_name;
 use crate::fields::field::{ChoiceField, Edit, Field};

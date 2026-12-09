@@ -4,6 +4,7 @@
 //! Every text llamatron shows or raises, in `texts/`, a module for each way a text is used, and `fill`, which fills a
 //! text's blanks by name.
 
+pub mod characters;
 pub mod generator_texts;
 pub mod shown;
 pub mod spoken;

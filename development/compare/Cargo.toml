@@ -17,7 +17,6 @@ path = "src/main.rs"
 
 [dependencies]
 llamatron-parts = { path = "../../src/parts" }
-llamatron-names = { path = "../../src/names" }
 llamatron-strings = { path = "../../src/strings" }
 llamatron-math = { path = "../../src/math" }
 llamatron-model = { path = "../../src/model" }
@@ -26,6 +25,7 @@ llamatron-exporters = { path = "../../src/exporters" }
 llamatron-importers = { path = "../../src/importers" }
 llamatron-tracker = { path = "../../src/tracker" }
 llamatron-backend = { path = "../../src/backend" }
+llamatron-music-theory = { path = "../../src/music_theory" }
 
 [lints]
 workspace = true

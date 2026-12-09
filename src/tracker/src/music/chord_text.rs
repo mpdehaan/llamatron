@@ -13,9 +13,8 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
-use llamatron_names::characters;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::pairs::lookup;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
 use llamatron_strings::spoken::as_words;
 
@@ -226,7 +225,7 @@ pub fn with_tensions(mut half_steps: Vec<i64>, tensions: &[String]) -> Vec<i64> 
 
 fn first_chord_name(symbol: &str) -> String {
     let names = chord_said(symbol);
-    in_title_case(names.split(characters::LIST_SEPARATOR).next().unwrap_or(""))
+    in_title_case(names.split(',').next().unwrap_or(""))
 }
 
 /// The tensions written on a chord that its own notes do not already hold, each with its half steps above the root.

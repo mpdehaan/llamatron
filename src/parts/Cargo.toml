@@ -18,6 +18,8 @@ llamatron-names = { path = "../names" }
 llamatron-strings = { path = "../strings" }
 rmpv = "1"
 rustfft = "6"
+llamatron-math = { path = "../math" }
+llamatron-music-theory = { path = "../music_theory" }
 
 [features]
 # The helpers the parts' tests share, which the engine's tests use too.

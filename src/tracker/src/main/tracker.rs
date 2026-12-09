@@ -4,7 +4,6 @@
 //! The tracker itself: the stack of pages, the keys that work everywhere, undo and redo, and
 //! drawing the screen.
 
-use llamatron_names::characters;
 use llamatron_strings::messages;
 
 use crate::dialogs::about::AboutDialog;
@@ -406,7 +405,7 @@ impl Tracker {
 
 fn typed_character(key: &str) -> Option<char> {
     if key == crate::keys::names::keys::SPACE {
-        return Some(characters::SPACE);
+        return Some(' ');
     }
     let mut characters = key.chars();
     match (characters.next(), characters.next()) {

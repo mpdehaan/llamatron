@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the main screen's grid of buttons and the bar of keys under it.
 
-use llamatron_names::characters;
-
 use crate::prelude::*;
 use crate::screen::drawing::{padded, Canvas, Style};
 use crate::screen::style::Style as RichStyle;
@@ -156,7 +154,7 @@ impl KeyGrid {
             let mut text = format!("{NAME_GAP}{}", key.name);
             let mut style = style_of(Role::Plain);
             if key.chosen {
-                text.push(characters::SPACE);
+                text.push(' ');
                 style = Style::REVERSE;
             }
             canvas.write(start + key_width, &text, style);

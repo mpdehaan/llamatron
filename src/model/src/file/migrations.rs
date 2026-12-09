@@ -30,7 +30,7 @@ pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
 }
 
 /// The version a file was saved by, if it says.
-use llamatron_names::characters;
+use crate::names::characters;
 
 fn saved_version(data: &Data) -> Option<(u64, u64, u64)> {
     data.get(SetlistSetting::VERSION).and_then(Data::as_str).and_then(version_numbers)

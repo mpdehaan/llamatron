@@ -6,7 +6,7 @@
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets.
 
-use llamatron_names::characters;
+use llamatron_strings::characters::NEWLINE;
 
 use crate::file::data::loading::load;
 use crate::file::data::written::{json_text, yaml_float};
@@ -16,6 +16,7 @@ use crate::file::names::file_format::{
     PATTERN_ROWS,
 };
 use crate::file::names::yaml_words;
+use crate::names::characters;
 
 const INDENT: &str = "  ";
 const LIST_ITEM: &str = "- ";
@@ -147,19 +148,15 @@ fn notes(written: &str) -> Vec<String> {
         return vec![setting(key, &text(&Data::text(written)))];
     }
     // A block whose first line starts with a space says how far it is indented, which YAML can't work out from that line.
-    let indent = if written.trim_start_matches(characters::NEWLINE).starts_with(characters::SPACE) {
-        "2"
-    } else {
-        ""
-    };
+    let indent = if written.trim_start_matches(NEWLINE).starts_with(' ') { "2" } else { "" };
     let mut chomp = "-";
     let mut body = written;
-    if let Some(trimmed) = written.strip_suffix(characters::NEWLINE) {
+    if let Some(trimmed) = written.strip_suffix(NEWLINE) {
         chomp = if written.ends_with("\n\n") { "+" } else { "" };
         body = trimmed;
     }
     let mut lines = vec![format!("{key}: |{indent}{chomp}")];
-    lines.extend(body.split(characters::NEWLINE).map(|line| {
+    lines.extend(body.split(NEWLINE).map(|line| {
         if line.is_empty() {
             String::new()
         } else {
@@ -368,7 +365,7 @@ fn joined(sections: &[Vec<String>]) -> String {
     };
     let mut written = first.join("\n");
     for section in rest {
-        written.push_str(if written.ends_with(characters::NEWLINE) { "\n" } else { "\n\n" });
+        written.push_str(if written.ends_with(NEWLINE) { "\n" } else { "\n\n" });
         written.push_str(&section.join("\n"));
     }
     written

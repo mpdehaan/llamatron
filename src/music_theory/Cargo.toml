@@ -10,7 +10,7 @@ description = "What the music theory notes state as rules a program runs: chords
 publish = false
 
 [dependencies]
-llamatron-names = { path = "../names" }
+llamatron-math = { path = "../math" }
 
 [lints]
 workspace = true

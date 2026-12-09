@@ -17,7 +17,6 @@ pub mod texts;
 
 use std::f64::consts::PI;
 
-use llamatron_names::characters;
 use rmpv::Value;
 
 use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
@@ -136,7 +135,7 @@ pub fn in_slot(names: &[&str], number: usize) -> Vec<String> {
 /// reads one.
 pub fn slot_read(name: &str) -> Option<usize> {
     let rest = name.strip_prefix(spec::LFO)?;
-    let number = rest.split(characters::WORD_JOINER).next()?;
+    let number = rest.split(spec::KEY_JOINER).next()?;
     number.parse::<usize>().ok()
 }
 

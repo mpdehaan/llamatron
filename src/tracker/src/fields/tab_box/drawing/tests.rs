@@ -8,6 +8,7 @@ use llamatron_model::file::names::file_format;
 use super::*;
 use crate::fields::field::Field;
 use crate::keys::shown::KeyItem;
+use crate::names::characters;
 use crate::screen::drawing::{BoxCharacters as Box, INDENT};
 use crate::screen::text::Segment;
 
@@ -355,7 +356,7 @@ fn a_panel_wider_than_its_room_is_cut_at_the_side_and_its_remarks_wrap() {
     }
     assert!(lines.iter().any(|line| line.contains("node 0")));
     let cut = lines.iter().find(|line| line.contains("a label wide"));
-    assert!(cut.is_some_and(|line| line.contains(llamatron_names::characters::ELLIPSIS)));
+    assert!(cut.is_some_and(|line| line.contains(characters::ELLIPSIS)));
     let first_words = lines.iter().any(|line| line.contains("a remark far"));
     let last_words = lines.iter().any(|line| line.contains("eighty column box"));
     assert!(first_words && last_words, "{lines:#?}");

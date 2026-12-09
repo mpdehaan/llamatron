@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the notes in Scene View.
 
-use llamatron_names::characters::SPACE;
-
 use crate::prelude::*;
 use crate::screen::style::Style;
 use crate::widgets::geometry::{Area, Size};
@@ -49,12 +47,12 @@ impl SceneRoll {
         let plain = style_of(Role::Plain);
         for cell in 0..self.zoom {
             if has_gap && cell == self.zoom - 1 {
-                line.append(&SPACE.to_string(), plain);
+                line.append(&' '.to_string(), plain);
                 continue;
             }
             let is_after_first = column.fill == Fill::First && cell > 0;
             let is_off_middle = column.shared && cell != middle;
-            let character = if is_after_first || is_off_middle { SPACE } else { column.character };
+            let character = if is_after_first || is_off_middle { ' ' } else { column.character };
             match &column.style {
                 Some(style) => line.append_style(&character.to_string(), style.clone()),
                 None => line.append(&character.to_string(), plain),
@@ -123,7 +121,7 @@ mod tests {
         };
         let mut map = Map::default();
         let lines = roll.draw(0, &mut map);
-        let expected = format!("{label}{note}{note}{SPACE}{bar}{SPACE}{SPACE}");
+        let expected = format!("{label}{note}{note} {bar}  ");
         assert_eq!(lines[0].text(), expected);
         let cell = map.cursor().expect("the cursor's cell is reported");
         assert_eq!(cell.left, label.len() + cursor_column * zoom);

@@ -10,14 +10,15 @@
 //! shape alone for now, as far as the comparisons need.
 
 use llamatron_description::refusal::Refusal;
+use llamatron_math::names::characters;
 use llamatron_math::Rational;
-use llamatron_names::characters;
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::file::data::Data;
 use crate::file::names::file_format;
+use crate::names::characters::VERSION_SEPARATOR;
 use crate::names::problem_keys;
 use crate::objects::generators::names::generator_names;
 use crate::objects::track_kind::TrackKind;
@@ -418,7 +419,7 @@ pub fn is_version(value: &Data) -> bool {
     let Some(text) = value.as_str() else {
         return false;
     };
-    let parts: Vec<&str> = text.split(characters::VERSION_SEPARATOR).collect();
+    let parts: Vec<&str> = text.split(VERSION_SEPARATOR).collect();
     parts.len() == VERSION_PARTS
         && parts
             .iter()
@@ -824,7 +825,7 @@ fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
 
 /// A scale's kind, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
 fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
-    let member = value.as_written().trim().to_uppercase().replace(characters::SPACE, "_");
+    let member = value.as_written().trim().to_uppercase().replace(' ', "_");
     let fits = crate::values::scale::ScaleType::named(&member).is_some();
     refused_unless(fits, errors::ERR_UNKNOWN_SCALE_TYPE, || {
         vec![

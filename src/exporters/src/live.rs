@@ -12,10 +12,10 @@ use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::{RenderError, Rendered};
 use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
+use llamatron_math::names::characters;
 use llamatron_math::Rational;
 use llamatron_model::file::names::yaml_words;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::characters;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 

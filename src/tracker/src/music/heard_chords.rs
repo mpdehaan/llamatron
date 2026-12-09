@@ -16,9 +16,8 @@ use llamatron_model::objects::choices::chord_quality::quality_mark;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
-use llamatron_names::characters;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::pairs::{lookup, push_onto};
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::music::chord_text::ChordScale;
 use crate::music::scales::scale_notes;
@@ -190,7 +189,7 @@ fn scale_names(scale: Option<&ChordScale>) -> Vec<String> {
         return Vec::new();
     };
     spell_scale_by_letter(scale).unwrap_or_else(|| {
-        scale_notes(&scale.root, &scale.kind).split(characters::SPACE).map(str::to_string).collect()
+        scale_notes(&scale.root, &scale.kind).split(' ').map(str::to_string).collect()
     })
 }
 

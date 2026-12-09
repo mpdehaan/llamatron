@@ -27,13 +27,16 @@ pub mod testing;
 
 use std::f64::consts::TAU;
 
-use llamatron_names::units::PAIR;
-use llamatron_names::{midi, units};
+use llamatron_math::names::units;
+use llamatron_math::names::units::PAIR;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_names::midi;
 
 /// A hundred percent, the seconds of a minute and the quarter notes of a whole note, as the synthesis reckons them.
 pub const PERCENT: f64 = units::PERCENT as f64;
 pub const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
-pub const QUARTERS_A_WHOLE_NOTE: f64 = units::QUARTERS_A_WHOLE_NOTE as f64;
+pub const QUARTERS_A_WHOLE_NOTE: f64 =
+    llamatron_music_theory::names::units::QUARTERS_A_WHOLE_NOTE as f64;
 /// The highest velocity and controller value, and middle C's note number, as the synthesis reckons them.
 pub const MAX_VELOCITY: f64 = midi::MAX_VELOCITY as f64;
 pub const MAX_CC_VALUE: f64 = midi::MAX_CC_VALUE as f64;
@@ -44,7 +47,7 @@ pub const HIGHEST_CONTROL: u8 = midi::MAX_CC_NUMBER as u8;
 
 /// The ratio an octave multiplies a frequency by, and the semitones of an octave.
 pub const OCTAVE: f64 = 2.0;
-pub const SEMITONES_AN_OCTAVE: f64 = units::HALF_STEPS_PER_OCTAVE as f64;
+pub const SEMITONES_AN_OCTAVE: f64 = HALF_STEPS_PER_OCTAVE as f64;
 /// Decibels as an amplitude, ten to the power of a twentieth of them: the base, and twenty decibels a tenfold; and
 /// decibels as a power, ten a tenfold.
 pub const DECIBEL_BASE: f64 = 10.0;

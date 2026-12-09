@@ -5,12 +5,12 @@
 //! in lines, each growing toward its main note and falling away, a breath after it, its notes run together or apart. No note
 //! is left out, no pitch changes and nothing is drawn by chance.
 
+use llamatron_math::names::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::phrasing::{
     Breath, NoteJoin, PhrasingSettings, RiseAndFall,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_names::units::PAIR;
 use llamatron_strings::errors;
 
 use crate::clip::Clip;

@@ -445,3 +445,5 @@ pub const WAVE_SHAPE: &str = "wave_shape";
 pub const WIDE: &str = "wide";
 pub const WORN: &str = "worn";
 pub const WRAP: &str = "wrap";
+/// What joins a setting key's words, as the `_` of `lfo1_rate`.
+pub const KEY_JOINER: char = '_';

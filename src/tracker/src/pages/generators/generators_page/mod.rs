@@ -7,7 +7,6 @@ use llamatron_model::file::names::file_format::{Section, CHAIN_KIND};
 use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::characters;
 use llamatron_strings::{errors, legends, messages, names};
 
 use crate::dialogs::rename::ask_rename;
@@ -135,7 +134,7 @@ pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
 }
 
 fn suggested_word(label: &str) -> String {
-    label.trim().to_lowercase().replace(characters::SPACE, "_")
+    label.trim().to_lowercase().replace(' ', "_")
 }
 
 pub type GeneratorChosen = dyn Fn(&mut App, &str, &str);

@@ -6,8 +6,6 @@
 use std::fmt::Write;
 use std::process::ExitCode;
 
-use llamatron_names::characters;
-
 use super::MISUSED;
 use crate::names::command_names;
 
@@ -55,7 +53,7 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
         return ExitCode::from(MISUSED);
     };
     // The places on every set named, separated by commas, are reported together.
-    let sets: Vec<&str> = set.split(characters::LIST_SEPARATOR).collect();
+    let sets: Vec<&str> = set.split(',').collect();
     // The walk's copies of the set go where every working file of the project's tools goes.
     let folder = std::path::PathBuf::from(EXPLORE_FOLDER);
     if let Err(problem) = std::fs::create_dir_all(&folder) {
@@ -224,7 +222,7 @@ pub(super) fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {
     // Each page's kinds of place in the order the walk first reached them, each with the keys it offered there.
     let mut pages: std::collections::BTreeMap<String, Vec<PlaceKeys>> =
         std::collections::BTreeMap::new();
-    for set in sets.split(characters::LIST_SEPARATOR) {
+    for set in sets.split(',') {
         let explored = match crate::key_walk::explore(
             std::path::Path::new(set),
             &folder,

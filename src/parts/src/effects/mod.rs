@@ -486,7 +486,7 @@ pub(crate) fn new_effect_spec(part: &Part, chosen_key: &str, chosen: &str) -> Va
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::units::PAIR;
+    use llamatron_math::names::units::PAIR;
 
     use super::*;
     use crate::dsp::testing::{self, SECOND, TENTH_SECOND};

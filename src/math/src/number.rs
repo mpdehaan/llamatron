@@ -14,8 +14,7 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
-use llamatron_names::characters;
-
+use crate::names::characters;
 use crate::rational::Rational;
 
 /// A half, which Python rounds to the even neighbor, and two, by which a whole number is even.

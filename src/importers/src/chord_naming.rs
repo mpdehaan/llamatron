@@ -14,8 +14,8 @@ use llamatron_model::file::names::file_format::{
     DOUBLINGS, INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
 };
 use llamatron_model::fundamentals::role_of;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::pairs::lookup;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 const SLASH_GAP: i64 = 7;
 /// The fewest notes a chord has; the notes of a triad, the one shape an omission is read from; the most inversions a

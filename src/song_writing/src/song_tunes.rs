@@ -6,8 +6,8 @@
 //! and its pre-chorus tune, written from the measures of both.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::numeral::KeyScale;
-use llamatron_names::units::PAIR;
 
 use crate::chart::{Choices, OwnSection, Part};
 use crate::chorus_methods::plans::LinePlan;

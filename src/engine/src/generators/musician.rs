@@ -6,12 +6,13 @@
 //! chords another plays, with the player's own touch. Every note is one the clip wrote, moved to the chord, left out, held,
 //! shortened, struck again or made louder or softer; nothing is drawn by chance but a loose player's loudness.
 
+use llamatron_math::names::units::PAIR;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::names::file_format;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, PAIR};
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::chord_source::ChordSource;
 use crate::clip::Clip;

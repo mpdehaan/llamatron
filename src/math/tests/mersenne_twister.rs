@@ -4,13 +4,15 @@
 //! The Rust port of CPython's random numbers, held to CPython case for case: tests/data/python_random_cases.txt, written once
 //! from CPython itself.
 
+use llamatron_math::names::characters;
 use llamatron_math::{MersenneTwister, Seed};
-use llamatron_names::characters;
 
 /// Where a call's step stands among its arguments.
 /// What marks a text as a float already: a point, an exponent, or the n and i of nan and inf.
 const FLOAT_MARKS: [char; 4] = [characters::DECIMAL_POINT, characters::EXPONENT_MARK, 'n', 'i'];
 const STEP_PLACE: usize = 2;
+/// What separates a case's fields in the reference's file of cases.
+const FIELD_SEPARATOR: char = '\t';
 
 const CASES: &str = include_str!("data/python_random_cases.txt");
 const WEIGHTS: [f64; 4] = [1.0, 2.0, 3.0, 0.5];
@@ -66,12 +68,12 @@ fn drawn(generator: &mut MersenneTwister, call: &str, arguments: &[f64]) -> Stri
 fn every_call_draws_what_the_reference_drew() {
     let mut checked = 0;
     for line in CASES.lines() {
-        let fields: Vec<&str> = line.split(characters::TAB).collect();
+        let fields: Vec<&str> = line.split(FIELD_SEPARATOR).collect();
         let [kind, seed, call, arguments, expected] = fields[..] else {
             panic!("a case of the wrong shape: {line}")
         };
         let arguments: Vec<f64> = arguments
-            .split(characters::LIST_SEPARATOR)
+            .split(',')
             .filter(|part| !part.is_empty())
             .map(|part| part.parse().expect("a number"))
             .collect();

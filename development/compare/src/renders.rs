@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The render steps: the timelines, the clips and the songs rendered, and the MIDI and Live exports.
 
-use llamatron_names::characters;
+use llamatron_strings::characters;
 
 use super::players::{is_tempo_message, made_up_routes};
 use super::RENDER_SEED;

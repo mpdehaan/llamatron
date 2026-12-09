@@ -11,7 +11,7 @@ use llamatron_model::fundamentals::role_of;
 use llamatron_model::schema::tables::limits::MIN_OCTAVE;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::Scale;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 
 use crate::drift::StepEffects;

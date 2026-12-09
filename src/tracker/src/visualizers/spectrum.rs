@@ -10,8 +10,8 @@
 //! eight steps a row, colored up its height from green through yellow to red, held under a ceiling so that it never
 //! glares. A cap above each bar marks its highest recent level, hangs a moment and drops slowly.
 
+use llamatron_math::names::units::PAIR;
 use llamatron_model::objects::choices::names::visualizer_names;
-use llamatron_names::units::PAIR;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
 use super::{FrameClock, FrameInput, Mode, MAX_VELOCITY};

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's rows view and piano roll.
 
+use llamatron_math::names::units::{HALVES, PAIR};
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_names::units::{HALVES, PAIR};
 
 use super::cursor::PitchSpan;
 use super::roll::Roll;

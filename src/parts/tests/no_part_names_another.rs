@@ -4,19 +4,17 @@
 //! No part names another: every type a part's registry holds is named only in its own folder and in its kind's own
 //! files, which register it, and nowhere in the tracker but its tables of ready-made sounds; so that changing a type
 //! changes its folder alone, and no part or page decides by another part's name. A type is named by the constant its
-//! description names it with, or by any constant of the names crate holding its name that is no setting's key, as
+//! description names it with, or by any constant of the parts' word files holding its name that is no setting's key, as
 //! Drive is both a setting and an effect. Tests are left out: a test names the types it plays.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use llamatron_names::characters;
 use llamatron_parts::synth::{amp, envelopes, filters, modulators, oscillators, SHARED};
 use llamatron_parts::{effects, Layout, LayoutItem, Part};
 
-/// The workspace's folder, the names crate's files of constants, the parts' folder, and the tracker's.
-const NAMES_FILES: [&str; 3] =
-    ["names/src/spec.rs", "names/src/words.rs", "names/src/file_format/sound.rs"];
+/// The workspace's folder, the parts' files of words, the parts' folder, and the tracker's.
+const WORD_FILES: [&str; 2] = ["parts/src/names/spec.rs", "parts/src/names/file_format.rs"];
 const PARTS_FOLDER: &str = "parts/src";
 const TRACKER_FOLDER: &str = "tracker/src";
 /// The tracker's tables of ready-made sounds, which name the types each combines.
@@ -35,7 +33,7 @@ const PATH_JOIN: &str = "::";
 const TYPE_MARK: char = ':';
 const FIELD_END: char = ',';
 
-/// How a description names its type, and how a constant is written in the names crate.
+/// How a description names its type, and how a constant is written in a word file.
 const PART_NAME: &str = "name: ";
 const CONSTANT: &str = "pub const ";
 const IMPL: &str = "impl ";
@@ -88,17 +86,18 @@ fn rust_files(folder: &Path, files: &mut Vec<PathBuf>) {
 fn constant_of(line: &str) -> Option<(String, String)> {
     let rest = line.trim().strip_prefix(CONSTANT)?;
     let (name, after) = rest.split_once(TYPE_MARK)?;
-    let text = after.split(characters::QUOTE).nth(1)?;
+    let text = after.split('"').nth(1)?;
     Some((name.trim().to_string(), text.to_string()))
 }
 
-/// Every constant of the names crate by the path a file names it through, such as `spec::LADDER` or
+/// Every constant of the parts' word files by the path a file names it through, such as `spec::LADDER` or
 /// `file_format::Duty::HALF`, and the text it holds.
-fn names_crate() -> BTreeMap<String, String> {
+fn part_words() -> BTreeMap<String, String> {
     let mut paths = BTreeMap::new();
-    for file in NAMES_FILES {
-        // A file of the names crate is its module, named as the file is.
+    for file in WORD_FILES {
+        // A word file is its module, named as the file is.
         let path_of_file = source().join(file);
+        assert!(path_of_file.is_file(), "a word file the test reads is missing: {file}");
         let module = path_of_file
             .file_stem()
             .map(|stem| stem.to_string_lossy().to_string())
@@ -113,7 +112,7 @@ fn names_crate() -> BTreeMap<String, String> {
                 continue;
             };
             // A constant indented under an impl is the impl's own, named through it.
-            let path = match (&holder, line.starts_with(characters::SPACE)) {
+            let path = match (&holder, line.starts_with(' ')) {
                 (Some(holder), true) => [module, holder, &name].join(PATH_JOIN),
                 _ => [module, &name].join(PATH_JOIN),
             };
@@ -123,7 +122,7 @@ fn names_crate() -> BTreeMap<String, String> {
     paths
 }
 
-/// The paths of the names crate a text names, each where it stands.
+/// The paths of the parts' words a text names, each where it stands.
 fn named_paths<'a>(text: &str, paths: &'a BTreeMap<String, String>) -> Vec<&'a String> {
     paths
         .keys()
@@ -131,8 +130,7 @@ fn named_paths<'a>(text: &str, paths: &'a BTreeMap<String, String>) -> Vec<&'a S
             text.match_indices(path.as_str()).any(|(at, _)| {
                 let after = text[at + path.len()..].chars().next();
                 let before = text[..at].chars().next_back();
-                let in_a_name =
-                    |next: char| next.is_alphanumeric() || next == characters::WORD_JOINER;
+                let in_a_name = |next: char| next.is_alphanumeric() || next == '_';
                 let ends = after.is_none_or(|next| !in_a_name(next));
                 let starts = before.is_none_or(|last| !in_a_name(last));
                 ends && starts
@@ -229,10 +227,10 @@ fn may_name(file: &Path, owner: &Path, shared: Shared) -> bool {
 #[test]
 fn no_part_or_page_names_another_part() {
     let types = every_type();
-    let mut paths = names_crate();
+    let mut paths = part_words();
     let (owners, naming) = owners(&types, &paths);
     let keys = setting_keys(&types);
-    // A constant of the names crate names a type where it holds its name and is no setting's key.
+    // A constant of the word files names a type where it holds its name and is no setting's key.
     paths.retain(|path, text| naming.contains_key(path) || !keys.contains(&text.as_str()));
     paths.extend(naming);
     let mut files = Vec::new();

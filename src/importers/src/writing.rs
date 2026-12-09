@@ -19,8 +19,8 @@ use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
+use llamatron_names::midi;
 use llamatron_names::pairs::{lookup, put, put_first};
-use llamatron_names::{characters, midi};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{importing, named};
@@ -222,7 +222,7 @@ pub fn tempo_of(microseconds: i64) -> Data {
 
 /// A word a name is made from, as the program makes one: lowercase, underscores for spaces.
 fn suggested_word(text: &str) -> String {
-    text.trim().to_lowercase().replace(characters::SPACE, "_")
+    text.trim().to_lowercase().replace(' ', "_")
 }
 
 /// The instrument a voice's track holds: its sound through FluidSynth.

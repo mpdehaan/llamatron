@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws Scene View, except for its sidebar.
 
-use llamatron_names::characters::{DECIMAL_RADIX, SPACE};
-use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, PAIR};
+use llamatron_math::names::characters::DECIMAL_RADIX;
+use llamatron_math::names::units::PAIR;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::texts::visualizers;
 
 use super::sidebar::{cut_text, track_label};
@@ -60,7 +61,7 @@ fn ruled_cell(key: SceneRollRow, column: i64, bar_columns: i64) -> (char, Option
     if column % bar_columns == 0 {
         return (DASHED_BAR, Some(color_style(LINE_COLOR, None)));
     }
-    (SPACE, None)
+    (' ', None)
 }
 
 pub(super) fn body_width(width: usize) -> usize {
@@ -203,8 +204,8 @@ impl SceneView {
         sixteenths: i64,
     ) -> Vec<Text> {
         let cells = sixteenths as usize * self.zoom;
-        let mut names = vec![SPACE; cells];
-        let mut numerals = vec![SPACE; cells];
+        let mut names = vec![' '; cells];
+        let mut numerals = vec![' '; cells];
         let heard: Vec<SoundingNote> = notes
             .notes
             .iter()
@@ -322,7 +323,7 @@ impl SceneView {
             }
             SceneRollRow::Key(pitch) => pitch,
         };
-        let mut cells: Vec<(char, Option<Style>)> = vec![(SPACE, None); LABEL_COLUMNS];
+        let mut cells: Vec<(char, Option<Style>)> = vec![(' ', None); LABEL_COLUMNS];
         if pitch % HALF_STEPS_PER_OCTAVE == 0 {
             let octave = shown_octave(app.document.setlist(), pitch / HALF_STEPS_PER_OCTAVE);
             let shown =

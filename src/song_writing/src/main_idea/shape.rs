@@ -7,9 +7,9 @@
 //! listener would not expect.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
-use llamatron_names::units::PAIR;
 
 use crate::main_idea::rhythm::Row;
 use crate::subgenre::TICKS_IN_A_BAR;

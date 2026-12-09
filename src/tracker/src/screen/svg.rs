@@ -7,11 +7,12 @@
 //!
 //! The arithmetic follows Rich's operation for operation, since a float printed differently would change every file.
 
+use llamatron_math::names::characters;
 use llamatron_math::number::shortest_float_text;
 use llamatron_model::file::names::file_format::ChordSymbol;
-use llamatron_names::characters;
 use llamatron_parts::names::file_format;
 
+use crate::names::characters::HEX_COLOR_MARK;
 use crate::names::svg;
 use crate::prelude::*;
 use crate::screen::names::style_names;
@@ -203,7 +204,7 @@ fn drawn_lines(
                     ],
                 ));
             }
-            if !text.is_empty() && text.chars().any(|character| character != characters::SPACE) {
+            if !text.is_empty() && text.chars().any(|character| character != ' ') {
                 matrix.push_str(&named(
                     svg::SVG_TEXT,
                     &[
@@ -300,29 +301,21 @@ fn color_named(word: &str) -> Color {
     if word == style_names::DEFAULT {
         return Color::Default;
     }
-    if let Some(hex) = word.strip_prefix(characters::HEX_COLOR_MARK) {
+    if let Some(hex) = word.strip_prefix(HEX_COLOR_MARK) {
         let part = |at: usize| hex_channel(hex, at).unwrap_or(0);
         let [red, green, blue] = HEX_PLACES;
         return Color::Exact((part(red), part(green), part(blue)));
     }
-    if let Some(inner) = word
-        .strip_prefix("rgb(")
-        .and_then(|rest| rest.strip_suffix(characters::CLOSING_PARENTHESIS))
-    {
-        let parts: Vec<u8> = inner
-            .split(characters::LIST_SEPARATOR)
-            .map(|part| part.trim().parse().unwrap_or(0))
-            .collect();
+    if let Some(inner) = word.strip_prefix("rgb(").and_then(|rest| rest.strip_suffix(')')) {
+        let parts: Vec<u8> =
+            inner.split(',').map(|part| part.trim().parse().unwrap_or(0)).collect();
         return Color::Exact((
             parts.first().copied().unwrap_or(0),
             parts.get(1).copied().unwrap_or(0),
             parts.get(BLUE_PLACE).copied().unwrap_or(0),
         ));
     }
-    if let Some(number) = word
-        .strip_prefix("color(")
-        .and_then(|rest| rest.strip_suffix(characters::CLOSING_PARENTHESIS))
-    {
+    if let Some(number) = word.strip_prefix("color(").and_then(|rest| rest.strip_suffix(')')) {
         let number: usize = number.parse().unwrap_or(0);
         return Color::Exact(NUMBERED[number.min(NUMBERED.len() - 1)]);
     }
@@ -358,8 +351,8 @@ fn escaped(text: &str) -> String {
             AMPERSAND => out.push_str("&amp;"),
             LESS_THAN => out.push_str("&lt;"),
             GREATER_THAN => out.push_str("&gt;"),
-            characters::QUOTE => out.push_str("&quot;"),
-            characters::APOSTROPHE => out.push_str("&#x27;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#x27;"),
             NO_BREAK_SPACE_SOURCE => out.push_str("&#160;"),
             other => out.push(other),
         }

@@ -5,7 +5,7 @@
 
 use llamatron_math::rational::Rational;
 use llamatron_model::file::names::file_format;
-use llamatron_names::characters;
+use llamatron_strings::characters;
 
 use super::{
     CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS, PROGRAM_EVERY, RENDER_SEED,

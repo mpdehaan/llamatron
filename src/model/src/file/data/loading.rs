@@ -4,8 +4,8 @@
 //! The loading of YAML: the file's structure read by yaml-rust2, and each plain scalar's kind decided by YAML
 //! 1.1's rules.
 
-use llamatron_names::characters;
-use llamatron_names::characters::{DECIMAL_RADIX, HEX_RADIX};
+use llamatron_math::names::characters;
+use llamatron_math::names::characters::{DECIMAL_RADIX, HEX_RADIX};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 use yaml_rust2::parser::{Event, Parser};

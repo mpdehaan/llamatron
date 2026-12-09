@@ -17,9 +17,8 @@ use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
-use llamatron_names::characters;
+use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 use llamatron_strings::texts::fill;
 
@@ -171,7 +170,7 @@ impl<'a> ChordsPlan<'a> {
 
 /// The scale type a chord's Scale names, its words joined as the scale types write them.
 fn scale_type_named(kind: &str) -> Option<ScaleType> {
-    ScaleType::named(&kind.trim().to_uppercase().replace(characters::SPACE, "_"))
+    ScaleType::named(&kind.trim().to_uppercase().replace(' ', "_"))
 }
 
 /// The tensions a chord's value holds, in the order the tensions come, as half steps above the root.
