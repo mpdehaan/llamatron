@@ -39,6 +39,17 @@ else
     echo "make was not installed; the Makefile's tasks need it, and every script still runs on its own."
 fi
 
+# jq reads the JSON that the corpus download and the build pruner read; it is installed with Homebrew only on a yes.
+if command -v jq >/dev/null 2>&1; then
+    echo "jq is installed."
+elif ! command -v brew >/dev/null 2>&1; then
+    echo "jq is not installed, nor Homebrew to install it with: install Homebrew from https://brew.sh, then run sh setup.sh again."
+elif asked_yes "Install jq with Homebrew?"; then
+    brew install jq
+else
+    echo "jq was not installed; the corpus download needs it."
+fi
+
 python3 -m venv .venv
 .venv/bin/python -m pip install -r development/python/requirements.txt
 sh build.sh
