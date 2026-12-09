@@ -37,11 +37,10 @@ use crate::constants::subcommands::SHOW_STEP;
 const NO_BREAK_SPACE: char = '\u{a0}';
 
 /// The made-up routes give every fourth track a built-in sound; an edited step's velocity; the steps the pattern
-/// edits add; and how many times the tour presses a key in a row.
+/// edits add.
 const SYNTH_EVERY: usize = 4;
 const EDITED_VELOCITY: i128 = 100;
 const ADDED_STEPS: i128 = 2;
-const FOUR_TIMES: usize = 4;
 /// The made-up routes' other turns: three ports, sixteen channels, a program on every other track and a device's
 /// latency, in seconds, on every fifth.
 const MADE_UP_PORTS: usize = 3;
@@ -61,8 +60,6 @@ const SIXTEENTH: i128 = 16;
 const QUARTER: i128 = 4;
 /// The degree the edits set.
 const EDITED_DEGREE: i128 = 3;
-const FIVE_TIMES: usize = 5;
-const SIX_TIMES: usize = 6;
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();

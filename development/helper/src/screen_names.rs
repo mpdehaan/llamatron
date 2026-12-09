@@ -63,17 +63,27 @@ pub(crate) const MODULATOR_SHOT: &str = "modulator";
 pub(crate) const FILTER_SHOT: &str = "filter";
 pub(crate) const AMP_SHOT: &str = "amp";
 pub(crate) const EFFECT_SHOT: &str = "effect";
-/// The word the synths' set's track for each type of a kind starts with, before the type's name.
-pub(crate) const OSCILLATORS_TRACK: &str = "osc";
-pub(crate) const ENVELOPE_TRACK: &str = "env";
-pub(crate) const MODULATOR_TRACK: &str = "mod";
-pub(crate) const FILTER_TRACK: &str = "filter";
-pub(crate) const AMP_TRACK: &str = "amp";
-pub(crate) const EFFECT_TRACK: &str = "fx";
 /// The user guide's folder, its screenshots' folder inside it, and the suffix of its pages.
 pub(crate) const DOCUMENTS_FOLDER: &str = "docs";
 pub(crate) const SCREENSHOTS_FOLDER: &str = "screenshots";
 #[cfg(test)]
 pub(crate) const PAGE_SUFFIX: &str = "md";
-/// The synths' set's track on the Basic oscillators, where the Engine field's shot is taken.
-pub(crate) const BASIC_TRACK: &str = "osc basic";
+/// The bass line the pattern editor's shots show, and the group of scales the Chord Selector's shot opens.
+pub(crate) const BASS_LINE: &str = "b tumble";
+pub(crate) const COMMON_SCALES: &str = "Common";
+/// The tracks, scenes and groove the shots find by name.
+pub(crate) const BASS_TRACK: &str = "bass";
+pub(crate) const KICK_TRACK: &str = "kick";
+pub(crate) const FLOOR_SCENE: &str = "floor";
+pub(crate) const SWING_GROOVE: &str = "swing 58";
+pub(crate) const RHYTHM_TRACK: &str = "rhythm";
+pub(crate) const PICKING_SCENE: &str = "picking";
+pub(crate) const ACID_TRACK: &str = "acid";
+pub(crate) const FIVE_STEPS_SCENE: &str = "five steps";
+pub(crate) const GIFTS_TRACK: &str = "gifts";
+pub(crate) const OCTAVE_SPARKLE_SCENE: &str = "Tune: octave sparkle";
+/// The synths' set's lead, which uses every part, for the shots of the Instrument page's tabs.
+pub(crate) const LEAD: &str = "lead";
+/// The synths' set's track on the Basic oscillators, where the Engine field's shot is taken and every part but the
+/// oscillators is chosen for its shot.
+pub(crate) const BASIC_TRACK: &str = "basic";

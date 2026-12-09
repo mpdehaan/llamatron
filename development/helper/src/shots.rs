@@ -9,19 +9,21 @@ use llamatron_exporters::constants::export_kinds;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_parts::constants::spec;
 use llamatron_parts::effects;
 use llamatron_parts::synth::{amp, envelopes, filters, modulators, oscillators};
-use llamatron_strings::generator_texts::timing;
-use llamatron_strings::named;
-use llamatron_strings::text::{fill, labels};
+use llamatron_screen_reader::reader::{
+    can_go_down_to, can_go_down_to_button, can_go_right_to, can_go_to, can_go_to_cell,
+    can_press_to_label, can_press_to_line, can_turn_to_tab, Screen,
+};
+use llamatron_strings::generator_texts::{arp, chords, timing};
+use llamatron_strings::text::{labels, messages, synths};
 use llamatron_tracker::constants::spec::SONG;
 use llamatron_tracker::constants::svg::SCREENSHOT_TITLE;
 use llamatron_tracker::keys::constants::keys;
 
 use super::edits::{HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS, VERSION_PLACEHOLDER};
-use super::{screen_names, FIVE_TIMES, FOUR_TIMES, MISUSED, NO_BREAK_SPACE, SIX_TIMES};
+use super::{screen_names, MISUSED, NO_BREAK_SPACE};
 use crate::constants::commands;
 
 /// The most rows a screenshot is taken at.
@@ -103,78 +105,115 @@ pub(super) const DRIFT_SET: &str = "examples/by_genre/rock/volcano.yml";
 pub(super) const DENSITY_SET: &str = "examples/by_genre/electronic/edm_density.yml";
 pub(super) const GLIDE_SET: &str = "examples/learning/12_acid_glide.yml";
 
-/// One screenshot: its file's name, the set it shows, the keys that reach its screen from the main screen, and the place of
-/// a settings page the cursor then goes to.
+/// One screenshot: its file's name, the set it shows, the keys that reach its page from the main screen, and the moves
+/// that then find its place on the page by what the page shows.
 pub(super) struct Shot {
     name: String,
     set: &'static str,
     keys: Vec<String>,
-    reach: Option<Reach>,
+    instrument: Option<String>,
+    reach: Vec<Reach>,
 }
 
-/// A place of a settings page a shot goes to, by what the page says the cursor is on.
-#[derive(Clone, Copy)]
+/// A move a shot makes on its page, each found by a name the page shows and never by counting keys; the shared
+/// screen reader makes every move, as the tests' moves are made.
+#[derive(Clone, Copy, Debug)]
 pub(super) enum Reach {
-    /// From the row of tabs, the tab whose first field is the one named.
+    /// From the row of tabs, Right to the tab of a drawn name, then Down to its first field.
     Tab(&'static str),
-    /// From the row of tabs, the tab of a name, by its name and its first field, where several tabs start alike.
+    /// From the row of tabs, Right to the tab of a drawn name, then Down to the field of a label on it.
     NamedTab(&'static str, &'static str),
+    /// From inside a tab box, PgDn to the tab of a drawn name, the cursor staying in the box.
+    PageTo(&'static str),
+    /// Down to the field of a label.
+    Field(&'static str),
+    /// From the top, Down to the list row that shows a name.
+    Row(&'static str),
+    /// Down a grid to the row labeled with a text, as the pattern editor's rows view labels its rows.
+    Label(&'static str),
+    /// A key pressed, such as Space on an Enabled field or ENTER on a row.
+    Press(&'static str),
+    /// PgDn from heading to heading to the section of a name.
+    Section(&'static str),
+    /// Right until the cursor's row starts with a text.
+    RightTo(&'static str),
+    /// Down until the button of a name is under the cursor.
+    Button(&'static str),
+    /// On Arrange, to the name of the track of a name.
+    Track(&'static str),
+    /// On Arrange, to the cell of a scene and a track.
+    Cell(&'static str, &'static str),
 }
 
 /// The set of the built-in synths' screenshots: an instrument on each engine, and a lead using every part.
 pub(super) const SYNTH_SET: &str = "development/comparisons/sets/synths.yml";
-/// The most tabs a shot tries before it gives up on finding its place.
-pub(super) const MOST_TABS: usize = 16;
-/// The first field of an instrument's Oscillators tab, which finds it.
-pub(super) const OSCILLATORS_FIELD: &str = "Osc Type";
-/// The first fields of the Envelopes and Filter tabs.
-pub(super) const ENVELOPES_FIELD: &str = "Env 1 Type";
-pub(super) const FILTER_FIELD: &str = "Filter Type";
-/// The first field of the LFOs tab, the first LFO's type.
-pub(super) const LFOS_FIELD: &str = "LFO 1 type";
 
-/// Turn a settings page, its cursor on the row of tabs, to the tab a shot names: Down goes into the tab under the cursor
-/// and the page says which field it reached; Up comes back to the row and Right moves along it.
-pub(super) fn turn_to_tab(
+/// Find a shot's place on its page: the instrument of its track, where it shows one, then each of its moves in order.
+fn reach_place(
+    tracker: &mut llamatron_tracker::main::tracker::Tracker,
+    shot: &Shot,
+) -> Result<(), String> {
+    if let Some(track) = &shot.instrument {
+        let arrived = can_go_to_cell(tracker, track, track);
+        reached(tracker, arrived, track)?;
+        press_and_draw(tracker, keys::ENTER);
+        press_and_draw(tracker, screen_names::I);
+    }
+    for reach in &shot.reach {
+        make_move(tracker, *reach)?;
+    }
+    Ok(())
+}
+
+/// Make one move on a shot's page.
+fn make_move(
     tracker: &mut llamatron_tracker::main::tracker::Tracker,
     reach: Reach,
 ) -> Result<(), String> {
-    let wanted = reach.place_end();
-    let mut tried = Vec::new();
-    for _ in 0..MOST_TABS {
-        press_and_draw(tracker, keys::DOWN);
-        let drawn = tracker.screen_drawn();
-        let place = drawn.map.place().trim();
-        if place.ends_with(&wanted) {
-            return Ok(());
+    let arrived = match reach {
+        Reach::Tab(tab) => can_turn_to_tab(tracker, keys::RIGHT, tab) && go_into_tab(tracker, ""),
+        Reach::NamedTab(tab, field) => {
+            can_turn_to_tab(tracker, keys::RIGHT, tab) && go_into_tab(tracker, field)
         }
-        tried.push(place.to_string());
-        press_and_draw(tracker, keys::UP);
-        press_and_draw(tracker, keys::RIGHT);
-    }
-    Err(format!(
-        "no tab whose first field ends ({wanted}): the tabs tried start with {tried:?}"
-    ))
+        Reach::PageTo(tab) => can_turn_to_tab(tracker, keys::PAGEDOWN, tab),
+        Reach::Field(label) => can_go_down_to(tracker, label),
+        Reach::Row(name) => can_go_to(tracker, &[name]),
+        Reach::Label(label) => can_press_to_label(tracker, keys::DOWN, label),
+        Reach::Press(key) => {
+            press_and_draw(tracker, key);
+            true
+        }
+        Reach::Section(heading) => can_press_to_line(tracker, keys::PAGEDOWN, heading),
+        Reach::RightTo(text) => can_go_right_to(tracker, text),
+        Reach::Button(name) => can_go_down_to_button(tracker, name),
+        Reach::Track(name) => can_go_to_cell(tracker, name, name),
+        Reach::Cell(scene, track) => can_go_to_cell(tracker, scene, track),
+    };
+    reached(tracker, arrived, &format!("{reach:?}"))
 }
 
-impl Reach {
-    /// How the page names the field the shot's tab starts with, from its end: the page names a tab's field after its
-    /// tab, since two tabs may hold fields of one name.
-    fn place_end(self) -> String {
-        let (tab, field) = match self {
-            Reach::Tab(field) => ("", field),
-            Reach::NamedTab(tab, field) => (tab, field),
-        };
-        let place = named(
-            llamatron_tracker::constants::name_templates::PLACE_IN_TAB,
-            &[
-                (fill::KIND, "".into()),
-                (fill::TAB, tab.into()),
-                (fill::NAME, field.into()),
-            ],
-        );
-        place.trim().to_string()
+/// From the row of tabs, Down into the tab turned to: to a field of it, or to its first field where none is named.
+fn go_into_tab(tracker: &mut llamatron_tracker::main::tracker::Tracker, field: &str) -> bool {
+    if field.is_empty() {
+        press_and_draw(tracker, keys::DOWN);
+        return true;
     }
+    can_go_down_to(tracker, field)
+}
+
+/// A move's outcome: where it did not arrive, what it sought and the screen it stopped at.
+fn reached(
+    tracker: &llamatron_tracker::main::tracker::Tracker,
+    arrived: bool,
+    sought: &str,
+) -> Result<(), String> {
+    if arrived {
+        return Ok(());
+    }
+    Err(format!(
+        "{sought} is not reached: {:#?}",
+        Screen::of(tracker).lines()
+    ))
 }
 
 /// Press a key as a person does, and draw the screen it leaves at the shots' size.
@@ -187,13 +226,10 @@ fn press_and_draw(tracker: &mut llamatron_tracker::main::tracker::Tracker, key: 
 enum Leg {
     /// Keys pressed in order.
     Keys(&'static [&'static str]),
-    /// A key pressed a number of times.
-    Repeat(&'static str, usize),
-    /// The bass line the pattern editor's shots show, found by the Patterns page's search.
+    /// The Patterns page searched for the bass line the pattern editor's shots show; a Row move then finds its row.
     BassLine,
-    /// A generator opened from the Generators page by searching for its name, then Down past the names found before it
-    /// that hold the same text.
-    Generator(&'static str, usize),
+    /// The Generators page searched for a name; a Row move then finds the generator's own row among those found.
+    Generator(&'static str),
 }
 
 /// How a shot's screen is reached from the main screen: by steps, or by opening the Instrument side of a track of the
@@ -203,13 +239,13 @@ enum Route {
     Instrument(&'static str),
 }
 
-/// One of the documents' screenshots in the table: its file's name, its set, how its screen is reached, and the place of
-/// a settings page the cursor then goes to.
+/// One of the documents' screenshots in the table: its file's name, its set, how its page is reached, and the moves
+/// that then find its place on the page.
 struct ShotEntry {
     name: &'static str,
     set: &'static str,
     route: Route,
-    reach: Option<Reach>,
+    reach: &'static [Reach],
 }
 
 /// A shot reached by steps alone.
@@ -218,104 +254,101 @@ const fn shot(name: &'static str, set: &'static str, legs: &'static [Leg]) -> Sh
         name,
         set,
         route: Route::Legs(legs),
-        reach: None,
+        reach: &[],
     }
 }
 
-/// A shot reached by steps, then turned to a tab of the settings page they reach.
-const fn tab_shot(
+/// A shot reached by steps, then moved on the page it reaches.
+const fn moved_shot(
     name: &'static str,
     set: &'static str,
     legs: &'static [Leg],
-    reach: Reach,
+    reach: &'static [Reach],
 ) -> ShotEntry {
     ShotEntry {
         name,
         set,
         route: Route::Legs(legs),
-        reach: Some(reach),
+        reach,
     }
 }
 
-/// The keys that reach the row of tabs of the clip on Arrange's first track, second scene.
-const CLIP_TABS: Leg = Leg::Keys(&[keys::A, keys::DOWN, keys::RIGHT, keys::ENTER, keys::TAB]);
+/// Arrange, where a move to a track or a cell by name starts.
+const ARRANGE_CORNER: &[Leg] = &[Leg::Keys(&[keys::A])];
+/// The bass line the pattern editor's shots show, found among the Patterns page's search and opened.
+const OPEN_BASS_LINE: &[Reach] = &[
+    Reach::Row(screen_names::BASS_LINE),
+    Reach::Press(keys::ENTER),
+];
 
-/// A shot of an instrument of the synths' set, on the tab whose first field is named.
-const fn synth(
-    name: &'static str,
-    instrument: &'static str,
-    first_field: &'static str,
-) -> ShotEntry {
+/// A shot of an instrument of the synths' set, moved on its page, such as to the tab whose first field is named.
+const fn synth(name: &'static str, instrument: &'static str, reach: &'static [Reach]) -> ShotEntry {
     ShotEntry {
         name,
         set: SYNTH_SET,
         route: Route::Instrument(instrument),
-        reach: Some(Reach::Tab(first_field)),
+        reach,
     }
 }
 
-/// The first field of an instrument's Engine tab, the field that chooses a built-in synth.
-const ENGINE_FIELD: &str = "Engine";
-/// The first fields of the Effects tab, and of the Mod Matrix table, headed by its first slot's number.
-const EFFECTS_FIELD: &str = "FX 1";
-const MATRIX_FIELD: &str = "1";
-/// The instruments of the synths' set the parts are shown on: a lead using every part, and one for each envelope and
-/// filter type.
-const WOBBLE_LEAD: &str = "wobble lead";
-/// The first field of the Amp tab.
-const AMP_FIELD: &str = "Amp Type";
+/// Where a kind's types are shown: each on its own track, named for the type, as oscillators are; or each chosen in
+/// the first field of the kind's tab on one track, as a person tries one envelope after another.
+#[derive(Clone, Copy)]
+enum ShownOn {
+    OwnTrack,
+    ChosenOn(&'static str),
+}
 
 /// A kind of synth part whose every registered type has a screenshot of its settings: the shot is named by the kind's
-/// prefix and the type's name (`effect_tape`), and is taken on the synths' set's track named by the kind's word and the
-/// type's name with its underscores as spaces (`fx tape`), on the tab whose first field is named.
+/// prefix and the type's name (`effect_tape`), and is taken on the Instrument page's tab of the kind.
 struct PartKind {
     shot_prefix: &'static str,
-    track_word: &'static str,
     types: fn() -> Vec<(&'static str, &'static str)>,
-    first_field: &'static str,
+    tab: &'static str,
+    shown_on: ShownOn,
 }
 
 /// Every kind of synth part a page offers, in the Instrument page's order of tabs.
 const PART_KINDS: [PartKind; 6] = [
     PartKind {
         shot_prefix: screen_names::OSCILLATORS_SHOT,
-        track_word: screen_names::OSCILLATORS_TRACK,
         types: oscillators::offered,
-        first_field: OSCILLATORS_FIELD,
+        tab: synths::MSG_OSCILLATORS_TAB,
+        shown_on: ShownOn::OwnTrack,
     },
     PartKind {
         shot_prefix: screen_names::ENVELOPE_SHOT,
-        track_word: screen_names::ENVELOPE_TRACK,
         types: envelopes::offered,
-        first_field: ENVELOPES_FIELD,
+        tab: synths::MSG_ENVELOPES_TAB,
+        shown_on: ShownOn::ChosenOn(screen_names::BASIC_TRACK),
     },
     PartKind {
         shot_prefix: screen_names::MODULATOR_SHOT,
-        track_word: screen_names::MODULATOR_TRACK,
         types: modulators::offered,
-        first_field: LFOS_FIELD,
+        tab: synths::MSG_LFOS_TAB,
+        shown_on: ShownOn::ChosenOn(screen_names::BASIC_TRACK),
     },
     PartKind {
         shot_prefix: screen_names::FILTER_SHOT,
-        track_word: screen_names::FILTER_TRACK,
         types: filters::offered,
-        first_field: FILTER_FIELD,
+        tab: synths::MSG_FILTER_TAB,
+        shown_on: ShownOn::ChosenOn(screen_names::BASIC_TRACK),
     },
     PartKind {
         shot_prefix: screen_names::AMP_SHOT,
-        track_word: screen_names::AMP_TRACK,
         types: amp::offered,
-        first_field: AMP_FIELD,
+        tab: synths::MSG_AMP_TAB,
+        shown_on: ShownOn::ChosenOn(screen_names::BASIC_TRACK),
     },
     PartKind {
         shot_prefix: screen_names::EFFECT_SHOT,
-        track_word: screen_names::EFFECT_TRACK,
         types: effects::offered,
-        first_field: EFFECTS_FIELD,
+        tab: synths::MSG_FX_TAB,
+        shown_on: ShownOn::ChosenOn(screen_names::BASIC_TRACK),
     },
 ];
 
-/// The word between a shot's prefix and its type's name, and between a track's word and the type's name.
+/// The word between a shot's prefix and its type's name, and between the words of a track named for a type.
 const SHOT_JOIN: &str = "_";
 const TRACK_JOIN: &str = " ";
 
@@ -352,97 +385,120 @@ const SHOTS: &[ShotEntry] = &[
         SHOT_SET,
         &[Leg::Keys(&[screen_names::P])],
     ),
-    shot(screen_names::PATTERN_EDITOR, SHOT_SET, &[Leg::BassLine]),
-    shot(
+    moved_shot(
+        screen_names::PATTERN_EDITOR,
+        SHOT_SET,
+        &[Leg::BassLine],
+        OPEN_BASS_LINE,
+    ),
+    moved_shot(
         screen_names::PATTERN_EDITOR_ROWS,
         SHOT_SET,
-        &[Leg::BassLine, Leg::Keys(&[keys::TAB])],
+        &[Leg::BassLine],
+        &[
+            Reach::Row(screen_names::BASS_LINE),
+            Reach::Press(keys::ENTER),
+            Reach::Press(keys::TAB),
+        ],
     ),
-    // PgDn jumps from heading to heading; Space opens the fifth, Advanced, and Down goes to its first row.
-    shot(
+    // The rows view's Advanced section, opened with Space, Down going to its first row.
+    moved_shot(
         screen_names::PATTERN_EDITOR_ADVANCED,
         SHOT_SET,
+        &[Leg::BassLine],
         &[
-            Leg::BassLine,
-            Leg::Keys(&[keys::TAB]),
-            Leg::Repeat(keys::PAGEDOWN, FOUR_TIMES),
-            Leg::Keys(&[keys::SPACE, keys::DOWN]),
+            Reach::Row(screen_names::BASS_LINE),
+            Reach::Press(keys::ENTER),
+            Reach::Press(keys::TAB),
+            Reach::Section(labels::MSG_ADVANCED_SECTION_NAME),
+            Reach::Press(keys::SPACE),
+            Reach::Label(labels::MSG_PROBABILITY_PATTERN_ROW_LABEL),
         ],
     ),
-    // The Chord section's Chord row opens the Chord Selector, where Right four times reaches the scales and Down and
-    // ENTER open the flyout of Common.
-    shot(
+    // The Chord section's Chord row opens the Chord Selector, whose list of Common scales opens over it.
+    moved_shot(
         screen_names::CHORD_SELECTOR,
         SHOT_SET,
+        &[Leg::BassLine],
         &[
-            Leg::BassLine,
-            Leg::Keys(&[
-                keys::TAB,
-                keys::PAGEDOWN,
-                keys::PAGEDOWN,
-                keys::SPACE,
-                keys::DOWN,
-                keys::ENTER,
-            ]),
-            Leg::Repeat(keys::RIGHT, FOUR_TIMES),
-            Leg::Keys(&[keys::DOWN, keys::ENTER]),
+            Reach::Row(screen_names::BASS_LINE),
+            Reach::Press(keys::ENTER),
+            Reach::Press(keys::TAB),
+            Reach::Section(labels::MSG_CHORD_SECTION_NAME),
+            Reach::Press(keys::SPACE),
+            Reach::Label(labels::MSG_CHORD_PATTERN_ROW_LABEL),
+            Reach::Press(keys::ENTER),
+            Reach::RightTo(messages::MSG_SCALE_NOT_BORROWED),
+            Reach::Button(screen_names::COMMON_SCALES),
+            Reach::Press(keys::ENTER),
         ],
     ),
-    shot(
+    moved_shot(
         screen_names::PATTERN_EDITOR_CC,
         SHOT_SET,
+        &[Leg::BassLine],
         &[
-            Leg::BassLine,
-            Leg::Keys(&[keys::TAB]),
-            Leg::Repeat(keys::PAGEDOWN, FIVE_TIMES),
-            Leg::Keys(&[keys::SPACE, keys::DOWN]),
+            Reach::Row(screen_names::BASS_LINE),
+            Reach::Press(keys::ENTER),
+            Reach::Press(keys::TAB),
+            Reach::Section(labels::MSG_CCS_SECTION_NAME),
+            Reach::Press(keys::SPACE),
         ],
     ),
-    // Up from the first scene's name reaches Arrange's corner, and Right the first track's name.
-    shot(
+    moved_shot(
         screen_names::TRACK_EDITOR,
         SHOT_SET,
-        &[Leg::Keys(&[keys::A, keys::UP, keys::RIGHT, keys::ENTER])],
+        ARRANGE_CORNER,
+        &[
+            Reach::Track(screen_names::BASS_TRACK),
+            Reach::Press(keys::ENTER),
+        ],
     ),
     shot(
         file_format::FileLayout::GENERATORS,
         ARP_SET,
         &[Leg::Keys(&[screen_names::G])],
     ),
-    shot(
+    moved_shot(
         screen_names::ARP_EDITOR,
         ARP_SET,
-        &[Leg::Generator(screen_names::TRILL_IN_THIRDS, 0)],
-    ),
-    // Offsets is the sixth setting of an arpeggiator after its Name.
-    shot(
-        screen_names::OFFSETS_EDITOR,
-        ARP_SET,
+        &[Leg::Generator(screen_names::TRILL_IN_THIRDS)],
         &[
-            Leg::Generator(screen_names::TRILL_IN_THIRDS, 0),
-            Leg::Repeat(keys::DOWN, SIX_TIMES),
-            Leg::Keys(&[keys::ENTER]),
+            Reach::Row(screen_names::TRILL_IN_THIRDS),
+            Reach::Press(keys::ENTER),
         ],
     ),
-    shot(
+    // The arpeggiator's Offsets field opens the offsets editor.
+    moved_shot(
+        screen_names::OFFSETS_EDITOR,
+        ARP_SET,
+        &[Leg::Generator(screen_names::TRILL_IN_THIRDS)],
+        &[
+            Reach::Row(screen_names::TRILL_IN_THIRDS),
+            Reach::Press(keys::ENTER),
+            Reach::Field(arp::MSG_OFFSETS_LABEL),
+            Reach::Press(keys::ENTER),
+        ],
+    ),
+    moved_shot(
         screen_names::CHAIN_EDITOR,
         ARP_SET,
-        &[Leg::Generator(screen_names::SHRED, 1)],
+        &[Leg::Generator(screen_names::SHRED)],
+        &[Reach::Row(screen_names::SHRED), Reach::Press(keys::ENTER)],
     ),
     shot(
         file_format::Section::GROOVES,
         SHOT_SET,
         &[Leg::Keys(&[screen_names::V])],
     ),
-    shot(
+    moved_shot(
         screen_names::GROOVE_EDITOR,
         SHOT_SET,
-        &[Leg::Keys(&[
-            screen_names::V,
-            keys::DOWN,
-            keys::DOWN,
-            keys::ENTER,
-        ])],
+        &[Leg::Keys(&[screen_names::V])],
+        &[
+            Reach::Row(screen_names::SWING_GROOVE),
+            Reach::Press(keys::ENTER),
+        ],
     ),
     shot(screen_names::ARRANGE, SHOT_SET, &[Leg::Keys(&[keys::A])]),
     shot(
@@ -450,16 +506,16 @@ const SHOTS: &[ShotEntry] = &[
         DRIFT_SET,
         &[Leg::Keys(&[keys::A, keys::D])],
     ),
-    shot(
+    // The rhythm track's cell in the scene "picking", the details locked open there, and Tab into them.
+    moved_shot(
         screen_names::ARRANGE_DETAILS_LOCKED,
         DRIFT_SET,
-        &[Leg::Keys(&[
-            keys::A,
-            file_format::GateModifier::DOTTED,
-            keys::RIGHT,
-            keys::DOWN,
-            keys::TAB,
-        ])],
+        ARRANGE_CORNER,
+        &[
+            Reach::Cell(screen_names::PICKING_SCENE, screen_names::RHYTHM_TRACK),
+            Reach::Press(file_format::GateModifier::DOTTED),
+            Reach::Press(keys::TAB),
+        ],
     ),
     shot(
         commands::SCENE_VIEW,
@@ -476,210 +532,242 @@ const SHOTS: &[ShotEntry] = &[
         SHOT_SET,
         &[Leg::Keys(&[keys::A, keys::ENTER])],
     ),
-    shot(
+    moved_shot(
         problem_keys::CLIP,
         SHOT_SET,
+        ARRANGE_CORNER,
         &[
-            Leg::Keys(&[keys::A]),
-            Leg::Repeat(keys::RIGHT, FIVE_TIMES),
-            Leg::Keys(&[keys::ENTER]),
+            Reach::Cell(screen_names::FLOOR_SCENE, screen_names::KICK_TRACK),
+            Reach::Press(keys::ENTER),
         ],
     ),
-    // The Scene page's Velocity tab, the second, and Shapes, the fourth, gone into with Down.
-    shot(
+    // The first scene's page, on its Velocity tab and its Shapes tab, found by their names.
+    moved_shot(
         screen_names::SCENE_SWELL,
         SWELL_SET,
-        &[Leg::Keys(&[
-            keys::A,
-            keys::ENTER,
-            keys::TAB,
-            keys::RIGHT,
-            keys::DOWN,
-        ])],
+        &[Leg::Keys(&[keys::A, keys::ENTER, keys::TAB])],
+        &[Reach::PageTo(labels::MSG_VELOCITY_TAB)],
     ),
-    shot(
+    moved_shot(
         screen_names::SCENE_DENSITY,
         DENSITY_SET,
-        &[Leg::Keys(&[
-            keys::A,
-            keys::ENTER,
-            keys::TAB,
-            keys::RIGHT,
-            keys::RIGHT,
-            keys::RIGHT,
-            keys::DOWN,
-        ])],
+        &[Leg::Keys(&[keys::A, keys::ENTER, keys::TAB])],
+        &[Reach::PageTo(labels::MSG_SHAPES_TAB)],
     ),
-    shot(
+    moved_shot(
         screen_names::INSTRUMENT_EDITOR,
         SHOT_SET,
-        &[Leg::Keys(&[
-            keys::A,
-            keys::UP,
-            keys::RIGHT,
-            keys::ENTER,
-            screen_names::I,
-        ])],
+        ARRANGE_CORNER,
+        &[
+            Reach::Track(screen_names::BASS_TRACK),
+            Reach::Press(keys::ENTER),
+            Reach::Press(screen_names::I),
+        ],
     ),
     // The instrument page with the cursor on Engine, the field that chooses a built-in synth, first on its tab.
     synth(
         screen_names::SYNTH_ENGINE_FIELD,
         screen_names::BASIC_TRACK,
-        ENGINE_FIELD,
+        &[Reach::NamedTab(
+            synths::MSG_INSTRUMENT_SETTINGS_TAB,
+            synths::MSG_ENGINE_LABEL,
+        )],
     ),
     synth(
         screen_names::SYNTH_OSCILLATORS,
-        WOBBLE_LEAD,
-        OSCILLATORS_FIELD,
+        screen_names::LEAD,
+        &[Reach::Tab(synths::MSG_OSCILLATORS_TAB)],
     ),
-    synth(screen_names::SYNTH_ENVELOPES, WOBBLE_LEAD, ENVELOPES_FIELD),
-    synth(screen_names::SYNTH_LFOS, WOBBLE_LEAD, LFOS_FIELD),
-    synth(screen_names::SYNTH_FILTER, WOBBLE_LEAD, FILTER_FIELD),
-    synth(screen_names::SYNTH_EFFECTS, WOBBLE_LEAD, EFFECTS_FIELD),
-    synth(screen_names::SYNTH_MATRIX, WOBBLE_LEAD, MATRIX_FIELD),
-    shot(
+    synth(
+        screen_names::SYNTH_ENVELOPES,
+        screen_names::LEAD,
+        &[Reach::Tab(synths::MSG_ENVELOPES_TAB)],
+    ),
+    synth(
+        screen_names::SYNTH_LFOS,
+        screen_names::LEAD,
+        &[Reach::Tab(synths::MSG_LFOS_TAB)],
+    ),
+    synth(
+        screen_names::SYNTH_FILTER,
+        screen_names::LEAD,
+        &[Reach::Tab(synths::MSG_FILTER_TAB)],
+    ),
+    synth(
+        screen_names::SYNTH_EFFECTS,
+        screen_names::LEAD,
+        &[Reach::Tab(synths::MSG_FX_TAB)],
+    ),
+    synth(
+        screen_names::SYNTH_MATRIX,
+        screen_names::LEAD,
+        &[Reach::Tab(synths::MSG_MATRIX_TAB)],
+    ),
+    moved_shot(
         screen_names::CHORDS_GENERATOR,
         PROGRESSION_SET,
-        &[Leg::Generator(file_format::NamedProgression::POP, 1)],
-    ),
-    // The fourth setting after the Name opens the chords editor.
-    shot(
-        screen_names::CHORDS_EDITOR,
-        PROGRESSION_SET,
+        &[Leg::Generator(file_format::NamedProgression::POP)],
         &[
-            Leg::Generator(file_format::NamedProgression::POP, 1),
-            Leg::Repeat(keys::DOWN, FOUR_TIMES),
-            Leg::Keys(&[keys::ENTER]),
+            Reach::Row(file_format::NamedProgression::POP),
+            Reach::Press(keys::ENTER),
         ],
     ),
-    shot(
+    // The chords generator's Chords field opens the chords editor.
+    moved_shot(
+        screen_names::CHORDS_EDITOR,
+        PROGRESSION_SET,
+        &[Leg::Generator(file_format::NamedProgression::POP)],
+        &[
+            Reach::Row(file_format::NamedProgression::POP),
+            Reach::Press(keys::ENTER),
+            Reach::Field(chords::MSG_LABEL),
+            Reach::Press(keys::ENTER),
+        ],
+    ),
+    moved_shot(
         screen_names::DRIFT_EDITOR,
         DRIFT_SET,
-        &[Leg::Generator(screen_names::CLIMB, 0)],
+        &[Leg::Generator(screen_names::CLIMB)],
+        &[Reach::Row(screen_names::CLIMB), Reach::Press(keys::ENTER)],
     ),
-    shot(
+    moved_shot(
         screen_names::HOCKET_EDITOR,
         HOCKET_SET,
-        &[Leg::Generator(screen_names::TRADE, 1)],
+        &[Leg::Generator(screen_names::TRADE)],
+        &[Reach::Row(screen_names::TRADE), Reach::Press(keys::ENTER)],
     ),
-    shot(
+    moved_shot(
         screen_names::SHAPES_EDITOR,
         SWELL_SET,
-        &[Leg::Generator(generators::HITS, 1)],
+        &[Leg::Generator(generators::HITS)],
+        &[Reach::Row(generators::HITS), Reach::Press(keys::ENTER)],
     ),
-    // A clip's Timing tab: the second scene's acid track's clip, the row of tabs, and the tab named Timing.
-    tab_shot(
+    // A clip's Timing tab: the acid track's clip in the scene "five steps", its row of tabs, and the tab named Timing.
+    moved_shot(
         screen_names::TIMING_EDITOR,
         GLIDE_SET,
-        &[CLIP_TABS],
-        Reach::NamedTab(timing::MSG_TAB_LABEL, labels::MSG_ENABLED_LABEL),
+        ARRANGE_CORNER,
+        &[
+            Reach::Cell(screen_names::FIVE_STEPS_SCENE, screen_names::ACID_TRACK),
+            Reach::Press(keys::ENTER),
+            Reach::Press(keys::TAB),
+            Reach::NamedTab(timing::MSG_TAB_LABEL, labels::MSG_ENABLED_LABEL),
+        ],
     ),
-    tab_shot(
+    moved_shot(
         screen_names::CHAIN_LIST,
         ARP_SET,
-        &[CLIP_TABS],
-        Reach::NamedTab(labels::MSG_USER_TAB, labels::MSG_GENERATORS_FIELD_LABEL),
+        ARRANGE_CORNER,
+        &[
+            Reach::Cell(
+                screen_names::OCTAVE_SPARKLE_SCENE,
+                screen_names::GIFTS_TRACK,
+            ),
+            Reach::Press(keys::ENTER),
+            Reach::Press(keys::TAB),
+            Reach::NamedTab(labels::MSG_USER_TAB, labels::MSG_GENERATORS_FIELD_LABEL),
+        ],
     ),
 ];
 
 /// Each of the documents' screenshots, with the keys that reach it.
 /// Every screenshot: the table's, then one of each type of every kind of synth part; or the first shot whose track the
 /// synths' set does not hold.
-pub(super) fn shots() -> Result<Vec<Shot>, String> {
+pub(super) fn shots() -> Vec<Shot> {
     let mut shots = Vec::new();
     for entry in SHOTS {
+        let (keys, instrument) = match &entry.route {
+            Route::Legs(legs) => (legs.iter().flat_map(leg_keys).collect(), None),
+            Route::Instrument(track) => (to_arrange_corner(), Some(track.to_string())),
+        };
         shots.push(Shot {
             name: entry.name.to_string(),
             set: entry.set,
-            keys: route_keys(&entry.route)?,
-            reach: entry.reach,
+            keys,
+            instrument,
+            reach: entry.reach.to_vec(),
         });
     }
     for kind in &PART_KINDS {
-        shots.extend(part_shots(kind)?);
+        shots.extend(part_shots(kind));
     }
-    Ok(shots)
+    shots
 }
 
-/// One screenshot of each type a kind of synth part offers.
-fn part_shots(kind: &PartKind) -> Result<Vec<Shot>, String> {
+/// One screenshot of each type a kind of synth part offers, on the instrument of its track.
+fn part_shots(kind: &PartKind) -> Vec<Shot> {
     let mut shots = Vec::new();
-    for (name, track) in part_shot_names(kind) {
+    for PartShot { name, track, shown } in part_shot_names(kind) {
+        let mut reach = vec![Reach::Tab(kind.tab)];
+        if let ShownOn::ChosenOn(_) = kind.shown_on {
+            reach.extend([
+                Reach::Press(keys::ENTER),
+                Reach::Row(shown),
+                Reach::Press(keys::ENTER),
+            ]);
+        }
         shots.push(Shot {
             name,
             set: SYNTH_SET,
-            keys: instrument_keys(&track)?,
-            reach: Some(Reach::Tab(kind.first_field)),
+            keys: to_arrange_corner(),
+            instrument: Some(track),
+            reach,
         });
     }
-    Ok(shots)
+    shots
 }
 
-/// The shot's name and the synths' set's track of each type a kind offers, the empty slot left out, since it has no
-/// settings.
-fn part_shot_names(kind: &PartKind) -> Vec<(String, String)> {
+/// One type's screenshot: the shot's name, the synths' set's track it is taken on, and the type's name as its picker
+/// shows it.
+struct PartShot {
+    name: String,
+    track: String,
+    shown: &'static str,
+}
+
+/// The keys of the route to Arrange's corner, where a move along the tracks' names starts.
+fn to_arrange_corner() -> Vec<String> {
+    ARRANGE_CORNER.iter().flat_map(leg_keys).collect()
+}
+
+/// The screenshot of each type a kind offers, the empty slot left out, since it has no settings.
+fn part_shot_names(kind: &PartKind) -> Vec<PartShot> {
     let types = (kind.types)();
-    let shown = types.into_iter().filter(|(name, _)| *name != spec::NONE);
-    shown.map(|(name, _)| part_shot_name(kind, name)).collect()
+    let offered = types.into_iter().filter(|(name, _)| *name != spec::NONE);
+    offered
+        .map(|(name, shown)| part_shot_name(kind, name, shown))
+        .collect()
 }
 
-/// The shot's name and the synths' set's track of one type of a kind: `effect_wow_flutter` and `fx wow flutter`.
-fn part_shot_name(kind: &PartKind, name: &str) -> (String, String) {
-    let track = [kind.track_word, &name.replace(SHOT_JOIN, TRACK_JOIN)].join(TRACK_JOIN);
-    ([kind.shot_prefix, name].join(SHOT_JOIN), track)
-}
-
-/// The keys a route presses, in order.
-fn route_keys(route: &Route) -> Result<Vec<String>, String> {
-    match route {
-        Route::Legs(legs) => Ok(legs.iter().flat_map(leg_keys).collect()),
-        Route::Instrument(track) => instrument_keys(track),
+/// The screenshot of one type of a kind: `effect_wow_flutter`, taken on the track the kind names, or on the track named
+/// for the type with its underscores as spaces (`glitch computer`).
+fn part_shot_name(kind: &PartKind, name: &str, shown: &'static str) -> PartShot {
+    let track = match kind.shown_on {
+        ShownOn::OwnTrack => name.replace(SHOT_JOIN, TRACK_JOIN),
+        ShownOn::ChosenOn(track) => track.to_string(),
+    };
+    PartShot {
+        name: [kind.shot_prefix, name].join(SHOT_JOIN),
+        track,
+        shown,
     }
-}
-
-/// Up from the first scene's name to Arrange's corner, Right to a track's name, and its Instrument side; or what is
-/// missing where the synths' set holds no track of the name.
-fn instrument_keys(track: &str) -> Result<Vec<String>, String> {
-    let column = arrange_column(std::path::Path::new(SYNTH_SET), track)
-        .ok_or_else(|| format!("{SYNTH_SET}: no track called ({track})"))?;
-    let mut pressed = vec![keys::A.to_string(), keys::UP.to_string()];
-    pressed.extend(vec![keys::RIGHT.to_string(); column + 1]);
-    pressed.extend([keys::ENTER.to_string(), screen_names::I.to_string()]);
-    Ok(pressed)
-}
-
-/// The column of Arrange that a track of a set's first song stands in, counted from the first track: the melodic tracks,
-/// then the column that adds one, then the drum tracks; or none where the set does not read or holds no such track.
-fn arrange_column(set: &std::path::Path, track: &str) -> Option<usize> {
-    let text = std::fs::read_to_string(set).ok()?;
-    let setlist = Setlist::read_text(&text).ok()?;
-    let songs = setlist.song_names();
-    let song = songs.first().and_then(|name| setlist.song(name))?;
-    let place = song
-        .shown_tracks()
-        .iter()
-        .position(|(name, _)| name == track)?;
-    let past_the_add_column = usize::from(place >= song.melodic_count());
-    Some(place + past_the_add_column)
 }
 
 /// The keys a step presses, in order.
 fn leg_keys(leg: &Leg) -> Vec<String> {
     match leg {
         Leg::Keys(keys) => keys.iter().map(|key| key.to_string()).collect(),
-        Leg::Repeat(key, times) => vec![key.to_string(); *times],
-        Leg::BassLine => searched(screen_names::P, screen_names::TUMBLE, 0),
-        Leg::Generator(name, before) => searched(screen_names::G, name, *before),
+        Leg::BassLine => searched(screen_names::P, screen_names::TUMBLE),
+        Leg::Generator(name) => searched(screen_names::G, name),
     }
 }
 
-/// A list page opened by its key and searched for a name, Down past the names found before it that hold the same text,
-/// and the name found opened.
-fn searched(page: &str, name: &str, before: usize) -> Vec<String> {
+/// A list page opened by its key and searched for a text, ENTER keeping the cursor and showing every row again; a Row
+/// move then finds the row of the name.
+fn searched(page: &str, text: &str) -> Vec<String> {
     let mut pressed = vec![page.to_string(), keys::SLASH.to_string()];
-    pressed.extend(name.chars().map(typed_key));
-    pressed.extend(vec![keys::DOWN.to_string(); before]);
-    pressed.extend([keys::ENTER.to_string(), keys::ENTER.to_string()]);
+    pressed.extend(text.chars().map(typed_key));
+    pressed.push(keys::ENTER.to_string());
     pressed
 }
 
@@ -795,14 +883,7 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
     );
     llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED
         .store(false, std::sync::atomic::Ordering::SeqCst);
-    let shots = match shots() {
-        Ok(shots) => shots,
-        Err(problem) => {
-            eprintln!("{problem}");
-            return ExitCode::from(1);
-        }
-    };
-    for shot in shots {
+    for shot in shots() {
         // The set is opened by its whole path, as a person opens one, which the File page shows.
         let path =
             std::fs::canonicalize(shot.set).unwrap_or_else(|_| std::path::PathBuf::from(shot.set));
@@ -821,15 +902,9 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
             tracker.press(&llamatron_tracker::keys::shown::pressed_key(key));
             crate::key_walk::composed(&tracker);
         }
-        let reached = match shot.reach {
-            Some(reach) => turn_to_tab(&mut tracker, reach),
-            None => Ok(()),
-        };
-        {
-            if let Err(problem) = reached {
-                eprintln!("{}: {problem}", shot.name);
-                return ExitCode::from(1);
-            }
+        if let Err(problem) = reach_place(&mut tracker, &shot) {
+            eprintln!("{}: {problem}", shot.name);
+            return ExitCode::from(1);
         }
         show_everything(&mut tracker);
         let screen = home_hidden(crate::key_walk::composed(&tracker));
@@ -858,10 +933,23 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
 mod tests {
     use std::path::{Path, PathBuf};
 
+    use llamatron_model::objects::setlist::Setlist;
+
     use super::*;
     use crate::screen_names::{
         DOCUMENTS_FOLDER as DOCUMENTS, PAGE_SUFFIX, SCREENSHOTS_FOLDER as SCREENSHOTS,
     };
+
+    /// Whether a set's first song holds a track of a name.
+    fn has_track(set: &Path, track: &str) -> bool {
+        let text = std::fs::read_to_string(set).unwrap_or_default();
+        let Ok(setlist) = Setlist::read_text(&text) else {
+            return false;
+        };
+        let songs = setlist.song_names();
+        let song = songs.first().and_then(|name| setlist.song(name));
+        song.is_some_and(|song| song.track_names().contains(&track))
+    }
 
     /// The repository's top folder, two above this crate's.
     fn top() -> PathBuf {
@@ -890,10 +978,13 @@ mod tests {
         let mut pages = Vec::new();
         pages_under(&top.join(DOCUMENTS), &mut pages);
         for kind in &PART_KINDS {
-            for (shot, track) in part_shot_names(kind) {
+            for PartShot {
+                name: shot, track, ..
+            } in part_shot_names(kind)
+            {
                 let set = top.join(SYNTH_SET);
                 assert!(
-                    arrange_column(&set, &track).is_some(),
+                    has_track(&set, &track),
                     "{SYNTH_SET} has no track ({track}) for {shot}"
                 );
                 let file = format!("{shot}{SHOT_SUFFIX}");
