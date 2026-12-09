@@ -4,7 +4,6 @@ Well-known tunes played by electronic bands. [About Demos](../DEMOS.md) lists
 the other demos.
 
 - [The Can-Can as Happy Hardcore](#can_can_cant_stop): `can_can_cant_stop.yml`
-- [The Maple Leaf Rag as a Chiptune](#chipped_jazz): `chipped_jazz.yml`
 - [The Entertainer as Piano House](#house_entertainer): `house_entertainer.yml`
 - [Morning Mood as Jungle](#jungle_alarm_clock): `jungle_alarm_clock.yml`
 - [The Moonlight Sonata's Last Movement as an Eighties Synthesizer Action Score](#south_florida_squad): `south_florida_squad.yml`
@@ -23,19 +22,6 @@ fifth higher. The rave piano, bass, arpeggios, solos and drums are new.
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
 | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
-
-<a id="chipped_jazz"></a>
-## The Maple Leaf Rag as a Chiptune: `chipped_jazz.yml`
-
-The first two strains of the Maple Leaf Rag (Scott Joplin, 1899, public
-domain) as a chiptune, with the notes from the piano score. The arpeggios,
-bass, second voice, solos and drums are new.
-
-[`examples/mashups/electronic/chipped_jazz.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/electronic/chipped_jazz.yml) · Ab major · 116 BPM · 2:54 · 12 scenes · 7 tracks
-
-| Synth | FluidSynth | ties |
-| :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#ties) |
 
 <a id="house_entertainer"></a>
 ## The Entertainer as Piano House: `house_entertainer.yml`
