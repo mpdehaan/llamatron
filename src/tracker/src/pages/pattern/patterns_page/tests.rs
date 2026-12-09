@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Patterns page.
 
+use llamatron_screen_reader::reader::{press, Screen};
+
 use super::*;
 use crate::constants::pages;
 use crate::keybindings::Shared as SharedKeys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{press, Screen};
 
 fn grouped_patterns_page() -> Tracker {
     Scenario::GROUPED_PATTERNS.on_patterns()

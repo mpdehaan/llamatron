@@ -31,6 +31,7 @@ use llamatron_parts::synth::matrix::text::{
 };
 use llamatron_parts::synth::{modulators, oscillators, speeds as lfo_speed};
 use llamatron_parts::{Condition, Layout, LayoutItem};
+use llamatron_screen_reader::reader::{go_to, press, Screen};
 
 use super::lfos::modulator_types;
 use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
@@ -52,7 +53,6 @@ use crate::playback::instrument_sound::PresetData;
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters;
 use crate::tables::sounds::{described, Control, ENGINES_OF_ROLE, VOICE_PARTS};
-use crate::testing::screen_reader::{go_to, press, Screen};
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 use crate::testing::{test_names, LARGE_HEIGHT, LARGE_WIDTH};

@@ -17,6 +17,7 @@ use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
+use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::generator_texts::{accompaniment, chords};
 use llamatron_strings::shown;
 
@@ -32,7 +33,6 @@ use crate::tables::generator_views::accompaniment::ACCOMPANIMENT;
 use crate::tables::generator_views::chords::CHORDS;
 use crate::tables::generator_views::{SettingView, VIEWS};
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
 use crate::testing::test_names;
 
 fn page_of(generator: &str) -> Tracker {

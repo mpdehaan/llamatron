@@ -4,12 +4,12 @@
 //! Tests a list page's Move mode.
 
 use llamatron_model::file::constants::file_format::Section;
+use llamatron_screen_reader::reader::{go_to, press};
 
 use crate::keybindings::{ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys};
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_to, press};
 
 fn scale_names(tracker: &Tracker) -> Vec<String> {
     let scales = tracker.app.document.setlist().items(Section::SCALES);

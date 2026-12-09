@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Notes page.
 
+use llamatron_screen_reader::reader::{press, Screen};
+
 use super::*;
 use crate::keybindings::ConfirmDialog as ConfirmKeys;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{press, Screen};
 
 #[test]
 fn clearing_the_notes_asks_first() {

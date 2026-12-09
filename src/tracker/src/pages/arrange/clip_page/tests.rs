@@ -8,6 +8,9 @@ use llamatron_model::file::constants::file_format::{MORPH_STYLE_CHOICES, PATTERN
 use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_screen_reader::reader::{
+    go_down_to, go_right_to, go_to, go_to_cell, press, turn_to_tab, Screen,
+};
 use llamatron_strings::generator_texts::{arp, chords};
 use llamatron_strings::{errors, legends};
 
@@ -18,9 +21,6 @@ use crate::keybindings::{
 };
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{
-    go_down_to, go_right_to, go_to, go_to_cell, press, turn_to_tab, Screen,
-};
 use crate::testing::test_names;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 

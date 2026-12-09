@@ -641,6 +641,7 @@ dependencies = [
  "llamatron-model",
  "llamatron-music-theory",
  "llamatron-parts",
+ "llamatron-screen-reader",
  "llamatron-strings",
  "llamatron-tracker",
  "sha2",
@@ -703,6 +704,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "llamatron-screen-reader"
+version = "0.1.0"
+dependencies = [
+ "llamatron-strings",
+]
+
+[[package]]
 name = "llamatron-song-writing"
 version = "0.1.0"
 dependencies = [
@@ -755,6 +763,7 @@ dependencies = [
  "llamatron-model",
  "llamatron-music-theory",
  "llamatron-parts",
+ "llamatron-screen-reader",
  "llamatron-song-writing",
  "llamatron-strings",
  "rmpv",

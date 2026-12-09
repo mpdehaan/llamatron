@@ -143,12 +143,13 @@ pub fn made(option: &str, hidden: &[String]) -> Option<Box<dyn Mode>> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_screen_reader::reader::Screen;
+
     use super::*;
     use crate::document::Document;
     use crate::keybindings::{ArrangePage as ArrangeKeys, MainPage as MainKeys};
     use crate::keys::shown::first_key;
     use crate::main::tracker::Tracker;
-    use crate::testing::screen_reader::Screen;
 
     /// What a frame hears while a bass note and a drum hit start, on two tracks.
     fn two_notes() -> FrameInput {

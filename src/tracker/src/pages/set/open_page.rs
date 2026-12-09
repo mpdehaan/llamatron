@@ -278,12 +278,13 @@ impl OpenPage {
 
 #[cfg(test)]
 mod corrections_tests {
+    use llamatron_screen_reader::reader::Screen;
+
     use super::*;
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
     use crate::keys::shown::first_key;
     use crate::main::tracker::Tracker;
     use crate::testing::scenarios::Scenario;
-    use crate::testing::screen_reader::Screen;
     use crate::testing::sets::set_path;
 
     #[test]

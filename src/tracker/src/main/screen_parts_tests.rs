@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests where the parts of the screen are reported to be.
 
+use llamatron_screen_reader::reader::press;
+
 use crate::keybindings::Page as PageKeys;
 use crate::page_core::app::SMALL_HEIGHT;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::press;
 
 #[test]
 fn a_pages_parts_fill_the_screen_and_a_dialog_is_reported_over_them() {

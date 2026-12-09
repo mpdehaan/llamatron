@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the main screen.
 
+use llamatron_screen_reader::reader::{go_to_cell, Screen};
+
 use super::*;
 use crate::document::Document;
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
-use crate::testing::screen_reader::{go_to_cell, Screen};
 use crate::testing::{LARGE_HEIGHT, LARGE_WIDTH};
 
 fn boxed_width(tracker: &Tracker, page: &str) -> usize {

@@ -7,13 +7,13 @@ use llamatron_model::file::constants::file_format::{Row, SectionKind};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_parts::constants::file_format::DrumMachine;
+use llamatron_screen_reader::reader::{go_down_to_line, press, Screen};
 
 use super::*;
 use crate::keybindings::{ChoiceDialog, DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_down_to_line, press, Screen};
 use crate::testing::test_names;
 use crate::testing::test_names::BEAT;
 

@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Generators page.
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_screen_reader::reader::{press, Screen};
 
 use super::*;
 use crate::keybindings::ChoiceDialog as ChoiceKeys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{press, Screen};
 use crate::testing::test_names;
 
 fn mixed_kinds_page() -> Tracker {

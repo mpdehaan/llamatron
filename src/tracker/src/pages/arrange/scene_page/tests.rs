@@ -6,6 +6,7 @@
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
+use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
 use llamatron_strings::legends;
 use llamatron_strings::shown::percent;
 
@@ -18,7 +19,6 @@ use crate::keybindings::{
 };
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_down_to, go_to, press, turn_to_tab, Screen};
 use crate::testing::{test_names, LARGE_HEIGHT, LARGE_WIDTH};
 
 fn type_name(tracker: &mut Tracker, old: &str, new: &str) {

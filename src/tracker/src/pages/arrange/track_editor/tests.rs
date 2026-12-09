@@ -13,6 +13,9 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_screen_reader::reader::{
+    go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
+};
 use llamatron_strings::generator_texts::arp;
 use llamatron_strings::{errors, synths};
 
@@ -31,9 +34,6 @@ use crate::main::tracker::Tracker;
 use crate::pages::arrange::track_sides::track_page;
 use crate::screen::drawing::{BoxCharacters, SPACE};
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{
-    go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
-};
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 use crate::widgets::controls::from_above::{Above, FromAbove};

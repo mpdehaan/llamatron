@@ -12,6 +12,7 @@ use llamatron_parts::effects::program_eq::text as program_eq;
 use llamatron_parts::effects::text::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_parts::effects::tilt_eq::text as tilt_eq;
 use llamatron_parts::synth::amp::text::MSG_DRIVE;
+use llamatron_screen_reader::reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
 use llamatron_strings::synths;
 
 use crate::document::Document;
@@ -21,7 +22,6 @@ use crate::main::tracker::Tracker;
 use crate::playback::sound_spec::{mixers_spec, FluidChannels};
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters;
-use crate::testing::screen_reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
 
 /// The scenario: a new set, its mixers left plain, with the mixers page opened from the main page.
 fn on_a_new_sets_mixers() -> Tracker {
