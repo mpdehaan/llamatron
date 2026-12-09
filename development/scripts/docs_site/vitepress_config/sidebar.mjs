@@ -15,7 +15,7 @@ export const GROUPED = [
   'Demo Songs',
   'Demos (Synth)',
   'Mashup Demos',
-  'Objects',
+  'Model',
   'Generators',
   'Song Wizard',
   'File Operations',
