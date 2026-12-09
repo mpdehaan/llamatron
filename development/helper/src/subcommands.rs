@@ -22,7 +22,7 @@ use crate::text::{
     MSG_CHECK_IMPORT_GROUPS, MSG_CHECK_LINT_LIMITS, MSG_CHECK_LINT_LIMITS_ARGUMENTS,
     MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS, MSG_CHECK_OBJECT_PRIVACY,
     MSG_CHECK_PAGE_DRAWING, MSG_CHECK_PAGE_DRAWING_ARGUMENTS, MSG_CHECK_RETIRED_NAMES,
-    MSG_CHECK_SCREENS, MSG_CHECK_SCREENS_ARGUMENTS, MSG_CHECK_SHARED_KEYS,
+    MSG_CHECK_SCREENS, MSG_CHECK_SCREENS_ARGUMENTS, MSG_CHECK_SHARED_KEYS, MSG_CHECK_SHELL_COMMAND,
     MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL,
     MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS,
     MSG_GENERATE_KEYMAP, MSG_GENERATE_KEYMAP_ARGUMENTS, MSG_GENERATE_SCREENSHOTS,
@@ -31,7 +31,7 @@ use crate::text::{
     MSG_SHOW_STEP_ARGUMENTS,
 };
 use crate::workspace::EXAMPLES;
-use crate::{headroom, show_step};
+use crate::{headroom, shell_command, show_step};
 
 /// A code reader's run: the arguments given, and the report it adds a line to for each finding.
 type Reader = fn(&[String], &mut Vec<String>) -> ExitCode;
@@ -73,6 +73,22 @@ impl Subcommand {
             description,
             action: Action::Function(run),
             build: Build::Current,
+        }
+    }
+
+    /// A subcommand Claude Code runs as a hook, which runs on any build, since a hook must never stop work because the
+    /// tool is older than the code.
+    const fn hook(
+        name: &'static str,
+        description: &'static str,
+        run: fn(&[String]) -> ExitCode,
+    ) -> Subcommand {
+        Subcommand {
+            name,
+            arguments: "",
+            description,
+            action: Action::Function(run),
+            build: Build::Any,
         }
     }
 
@@ -185,6 +201,11 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_SHARED_KEYS,
         shared_keys::run,
+    ),
+    Subcommand::hook(
+        subcommands::CHECK_SHELL_COMMAND,
+        MSG_CHECK_SHELL_COMMAND,
+        shell_command::run,
     ),
     Subcommand::reader(
         subcommands::CHECK_TOUCHED_FUNCTIONS,

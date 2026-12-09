@@ -17,6 +17,7 @@ mod layout_checks;
 mod players;
 mod renders;
 mod screen_names;
+mod shell_command;
 mod shots;
 mod steps;
 mod subcommands;

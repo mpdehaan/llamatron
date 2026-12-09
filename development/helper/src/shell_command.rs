@@ -1,0 +1,314 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The hook Claude Code runs before every shell command Claude issues (`.claude/settings.json`), handed the command as
+//! JSON on standard input: it refuses what BLD9 forbids, answering as Claude Code reads a hook's denial, and lets every
+//! other command run. A saved script run by its path, such as one in `/tmp/claude/llamatron/scripts/`, passes.
+
+use std::io::Read;
+use std::path::{Component, Path, PathBuf};
+use std::process::ExitCode;
+
+use llamatron_model::file::data::json::json;
+use llamatron_model::file::data::loading::load;
+use llamatron_model::file::data::Data;
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
+
+use crate::constants::shell_command::{
+    ALONE, COMMAND, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER, FOLLOWERS, HEREDOC, HOME,
+    HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, OUTPUT,
+    PRE_TOOL_USE, REASON, REDIRECT, SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, TOOL_INPUT, WRITES,
+};
+use crate::text::{
+    MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_REFUSED_BY, MSG_SHELL_RULE,
+    MSG_WRITES_INTO,
+};
+
+/// Read the command Claude Code hands over and answer with a denial where BLD9 refuses it; anything unreadable passes,
+/// since a hook must never stop work it cannot judge.
+pub(crate) fn run(_arguments: &[String]) -> ExitCode {
+    let mut asked = String::new();
+    if std::io::stdin().read_to_string(&mut asked).is_err() {
+        return ExitCode::SUCCESS;
+    }
+    let Ok(asked) = load(&asked) else {
+        return ExitCode::SUCCESS;
+    };
+    let given = asked.get(TOOL_INPUT).and_then(|input| input.get(COMMAND));
+    let command = given.and_then(Data::as_str).unwrap_or_default();
+    let named_folder = asked.get(FOLDER).and_then(Data::as_str).map(PathBuf::from);
+    let folder = named_folder
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_default();
+    if let Some(why) = refusal(command, &folder) {
+        println!("{}", json(&denial(&why)));
+    }
+    ExitCode::SUCCESS
+}
+
+/// The answer that refuses a command, saying why.
+fn denial(why: &str) -> Data {
+    let reason = named(
+        MSG_REFUSED_BY,
+        &[
+            (fill::RULE, MSG_SHELL_RULE.into()),
+            (fill::PROBLEM, why.into()),
+        ],
+    );
+    let output = Data::map_of(vec![
+        (EVENT, Data::text(PRE_TOOL_USE)),
+        (DECISION, Data::text(DENY)),
+        (REASON, Data::text(&reason)),
+    ]);
+    Data::map_of(vec![(OUTPUT, output)])
+}
+
+/// Why BLD9 refuses a command run from a folder, or None where it passes.
+pub(crate) fn refusal(command: &str, folder: &Path) -> Option<String> {
+    let line = first_line(command);
+    followed(line)
+        .or_else(|| written(line, folder))
+        .or_else(|| edited_in_place(line, folder))
+        .or_else(|| inline_writes(command))
+}
+
+/// The command without a heredoc's body, which is text handed to it, never commands.
+fn first_line(command: &str) -> &str {
+    if !command.contains(HEREDOC) {
+        return command;
+    }
+    command.lines().next().unwrap_or_default()
+}
+
+/// The command with what its quotes hold blanked, since a `>`, a `;` or a `|` inside quotes is text, such as a
+/// pattern to search for, and never a redirect or another command.
+fn unquoted(line: &str) -> String {
+    let mut bare = String::new();
+    let mut quote = None;
+    for character in line.chars() {
+        quote = next_quote(quote, character);
+        let in_quotes = quote.is_some() || character == SINGLE_QUOTE || character == DOUBLE_QUOTE;
+        bare.push(if in_quotes { ' ' } else { character });
+    }
+    bare
+}
+
+/// The quote a character leaves the reading in: opening one, closing the one open, or none.
+fn next_quote(quote: Option<char>, character: char) -> Option<char> {
+    match quote {
+        Some(open) if open == character => None,
+        Some(open) => Some(open),
+        None if character == SINGLE_QUOTE || character == DOUBLE_QUOTE => Some(character),
+        None => None,
+    }
+}
+
+/// Why a build, the check, a format, a fix or a commit is followed by another command after `;` or a pipe; None where
+/// it is not. `&&`, which runs the next command only after it succeeds, lets it pass.
+fn followed(line: &str) -> Option<String> {
+    let bare = unquoted(line);
+    let (alone, at) = ALONE
+        .iter()
+        .find_map(|alone| bare.find(alone).map(|at| (*alone, at)))?;
+    let after = &bare[at + alone.len()..];
+    if !after.contains(FOLLOWERS) {
+        return None;
+    }
+    Some(named(MSG_FOLLOWED, &[(fill::NAME, alone.into())]))
+}
+
+/// Why the command writes into the repository by a redirect or `tee`; None where it does not.
+fn written(line: &str, folder: &Path) -> Option<String> {
+    let bare = unquoted(line);
+    let mut targets = redirect_targets(&bare);
+    targets.extend(tee_target(&bare));
+    let into = targets
+        .into_iter()
+        .find(|target| is_in_repository(target, folder))?;
+    Some(named(
+        MSG_WRITES_INTO,
+        &[(fill::FILE, into.as_str().into())],
+    ))
+}
+
+/// What each redirect of a command writes into, the descriptors and the null device left out.
+fn redirect_targets(bare: &str) -> Vec<String> {
+    let mut targets = Vec::new();
+    for (at, character) in bare.char_indices() {
+        if character != REDIRECT || !is_redirect_start(bare, at) {
+            continue;
+        }
+        let rest = bare[at..].trim_start_matches(REDIRECT).trim_start();
+        let target: String = rest
+            .chars()
+            .take_while(|ending| !TARGET_ENDS.contains(ending))
+            .collect();
+        if !target.is_empty() && !NOT_FILES.contains(&target.as_str()) {
+            targets.push(target);
+        }
+    }
+    targets
+}
+
+/// Whether a `>` at a byte starts a redirect: not the second of `>>`, and not after a descriptor's number or `&`.
+fn is_redirect_start(bare: &str, at: usize) -> bool {
+    let before = bare[..at].chars().last();
+    !before.is_some_and(|before| before == REDIRECT || before == '&' || before.is_ascii_digit())
+}
+
+/// What `tee` copies into, where the command holds one.
+fn tee_target(bare: &str) -> Option<String> {
+    let words: Vec<&str> = bare.split_whitespace().collect();
+    let at = words.iter().position(|word| *word == TEE)?;
+    let rest = words.get(at + 1..)?;
+    let target = rest.iter().find(|word| **word != TEE_APPEND)?;
+    Some((*target).to_string())
+}
+
+/// Why the command edits a file of the repository in place with `sed -i` or `perl -i`; None where it does not.
+fn edited_in_place(line: &str, folder: &Path) -> Option<String> {
+    let words = words_of(line);
+    let editing = words
+        .iter()
+        .any(|word| IN_PLACE_EDITORS.contains(&word.as_str()));
+    let in_place = words.iter().any(|word| is_in_place_option(word));
+    if !(editing && in_place) {
+        return None;
+    }
+    let files = words.iter().filter(|word| names_a_file(word, folder));
+    let mut inside = files.filter(|word| is_in_repository(word, folder));
+    inside.next().map(|_| MSG_EDITS_IN_PLACE.to_string())
+}
+
+/// Whether a word is an editor's option that edits in place: `-i`, or a group of letters holding it, such as `-Ei`.
+fn is_in_place_option(word: &str) -> bool {
+    let Some(letters) = word.strip_prefix('-') else {
+        return false;
+    };
+    letters.chars().next().is_some_and(char::is_alphabetic) && letters.contains(IN_PLACE_OPTION)
+}
+
+/// Whether a word names a file that is there, as an edit in place edits only such files: never an option, an editor's
+/// expression such as `s/old/new/`, or the command's own name.
+fn names_a_file(word: &str, folder: &Path) -> bool {
+    !word.is_empty() && !word.starts_with('-') && resolved(word, folder).is_file()
+}
+
+/// Why an inline script writes files; None where there is none or it only reads.
+fn inline_writes(command: &str) -> Option<String> {
+    let words = words_of(first_line(command));
+    let interpreter_and_option = 2;
+    let inline = words.windows(interpreter_and_option).any(|pair| {
+        INTERPRETERS.contains(&pair[0].as_str()) && INLINE_OPTIONS.contains(&pair[1].as_str())
+    });
+    let writes = WRITES.iter().any(|mark| command.contains(mark));
+    (inline && writes).then(|| MSG_INLINE_WRITES.to_string())
+}
+
+/// A command's words as the shell splits them: quotes keep their spaces and are taken off, and a backslash in double
+/// quotes keeps the character after it.
+fn words_of(line: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = String::new();
+    let mut quote = None;
+    let mut escaped = false;
+    for character in line.chars() {
+        if escaped {
+            word.push(character);
+            escaped = false;
+        } else if character == ESCAPE && quote == Some(DOUBLE_QUOTE) {
+            escaped = true;
+        } else if quote.is_none() && character.is_whitespace() {
+            words.extend((!word.is_empty()).then(|| std::mem::take(&mut word)));
+        } else if next_quote(quote, character) != quote {
+            quote = next_quote(quote, character);
+        } else {
+            word.push(character);
+        }
+    }
+    words.extend((!word.is_empty()).then_some(word));
+    words
+}
+
+/// Whether a path, from the folder a command runs in, lies inside the repository.
+fn is_in_repository(target: &str, folder: &Path) -> bool {
+    resolved(target, folder).starts_with(repository())
+}
+
+/// A path as the command means it: the home folder for `~/`, the command's folder for a relative path, with `.` and
+/// `..` worked out.
+fn resolved(target: &str, folder: &Path) -> PathBuf {
+    let home = std::env::var(HOME).unwrap_or_default();
+    let expanded = match target.strip_prefix(HOME_START) {
+        Some(rest) => Path::new(&home).join(rest),
+        None => PathBuf::from(target),
+    };
+    let joined = if expanded.is_absolute() {
+        expanded
+    } else {
+        folder.join(expanded)
+    };
+    let mut path = PathBuf::new();
+    for part in joined.components() {
+        match part {
+            Component::ParentDir => {
+                path.pop();
+            }
+            Component::CurDir => {}
+            other => path.push(other),
+        }
+    }
+    path
+}
+
+/// The repository's top folder, two above this crate's.
+fn repository() -> PathBuf {
+    resolved("../..", Path::new(env!("CARGO_MANIFEST_DIR")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FOLLOWED_BUILD: &str = "sh build.sh; git status";
+    const PIPED_BUILD: &str = "cargo build -q 2>&1 | grep error";
+    const REDIRECT_INTO_REPOSITORY: &str = "echo text > src/written.rs";
+    const SED_ON_A_REPOSITORY_FILE: &str = "sed -i '' 's/old/new/' README.md";
+    const INLINE_WRITER: &str = "python3 -c \"open('notes.txt', 'w').write('x')\"";
+    const QUOTED_ARROW: &str =
+        "grep -n \"(MORPH_TO, Edit::Enter) =>\" src/tracker/src/pages/arrange/clip_page.rs";
+    const BUILD_ALONE: &str = "sh build.sh > /tmp/claude/llamatron/build.log 2>&1";
+    const BUILD_AFTER_A_MOVE: &str = "cd src && cargo build";
+    const SED_ON_A_SCRATCH_FILE: &str =
+        "sed -i '' 's/\"Old\"/\"New\"/' /tmp/claude/llamatron/scripts/rename.py";
+    const SAVED_SCRIPT: &str = "python3 /tmp/claude/llamatron/scripts/rename.py --apply";
+
+    #[test]
+    fn a_followed_or_piped_build_a_write_into_the_repository_and_an_inline_writer_are_refused() {
+        let top = repository();
+        for command in [
+            FOLLOWED_BUILD,
+            PIPED_BUILD,
+            REDIRECT_INTO_REPOSITORY,
+            SED_ON_A_REPOSITORY_FILE,
+            INLINE_WRITER,
+        ] {
+            assert!(refusal(command, &top).is_some(), "{command}");
+        }
+    }
+
+    #[test]
+    fn a_quoted_arrow_a_build_alone_or_after_and_an_edit_of_a_scratch_file_pass() {
+        let top = repository();
+        for command in [
+            QUOTED_ARROW,
+            BUILD_ALONE,
+            BUILD_AFTER_A_MOVE,
+            SED_ON_A_SCRATCH_FILE,
+            SAVED_SCRIPT,
+        ] {
+            assert_eq!(refusal(command, &top), None, "{command}");
+        }
+    }
+}

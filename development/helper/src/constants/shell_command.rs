@@ -1,0 +1,68 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The words of the shell-command hook: the commands that run in a call of their own, what may follow them, what marks
+//! a write, and the keys of what Claude Code hands a hook and reads back from it.
+
+/// The commands a build, the check, a format, a fix and a commit are, which run in a call of their own.
+pub(crate) const ALONE: [&str; 14] = [
+    "sh build.sh",
+    "check_before_commit.sh",
+    "commit.sh",
+    "cargo build",
+    "cargo fmt",
+    "cargo fix",
+    "cargo clippy",
+    "make build",
+    "make check",
+    "make push",
+    "make -f Makefile.dev build",
+    "make -f Makefile.dev check",
+    "make -f Makefile.dev push",
+    "git commit",
+];
+/// What may not follow one of them: a command run whatever it did, or its output piped on.
+pub(crate) const FOLLOWERS: [char; 2] = [';', '|'];
+/// A heredoc, whose body is text handed to the command, never commands.
+pub(crate) const HEREDOC: &str = "<<";
+/// A redirect into a file, and what follows it that is no file: a descriptor or the null device.
+pub(crate) const REDIRECT: char = '>';
+pub(crate) const NOT_FILES: [&str; 5] = ["&1", "&2", "/dev/null", "/dev/stdout", "/dev/stderr"];
+/// The characters that end a redirect's target.
+pub(crate) const TARGET_ENDS: [char; 6] = [';', '&', '|', '<', '>', ' '];
+/// The command that copies what it reads into a file, and its option to add to the file.
+pub(crate) const TEE: &str = "tee";
+pub(crate) const TEE_APPEND: &str = "-a";
+/// The editors that change a file in place with `-i`.
+pub(crate) const IN_PLACE_EDITORS: [&str; 2] = ["sed", "perl"];
+pub(crate) const IN_PLACE_OPTION: char = 'i';
+/// The interpreters an inline script runs in, the options that hand them one, and what such a script writes files with.
+pub(crate) const INTERPRETERS: [&str; 4] = ["python", "python3", ".venv/bin/python", "perl"];
+pub(crate) const INLINE_OPTIONS: [&str; 2] = ["-c", "-e"];
+pub(crate) const WRITES: [&str; 8] = [
+    "write_text",
+    "write_bytes",
+    ".write(",
+    "open(",
+    "os.remove",
+    "shutil.",
+    "unlink(",
+    "print {",
+];
+/// The quotes a command's words may stand in, and the escape inside double quotes.
+pub(crate) const SINGLE_QUOTE: char = '\'';
+pub(crate) const DOUBLE_QUOTE: char = '"';
+pub(crate) const ESCAPE: char = '\\';
+/// The start of a path in the home folder, and the variable that names it.
+pub(crate) const HOME_START: &str = "~/";
+pub(crate) const HOME: &str = "HOME";
+/// The keys of what Claude Code hands the hook, and of its answer that refuses a command.
+pub(crate) const TOOL_INPUT: &str = "tool_input";
+pub(crate) const COMMAND: &str = "command";
+pub(crate) const FOLDER: &str = "cwd";
+pub(crate) const OUTPUT: &str = "hookSpecificOutput";
+pub(crate) const EVENT: &str = "hookEventName";
+pub(crate) const PRE_TOOL_USE: &str = "PreToolUse";
+pub(crate) const DECISION: &str = "permissionDecision";
+pub(crate) const REASON: &str = "permissionDecisionReason";
+pub(crate) const DENY: &str = "deny";
