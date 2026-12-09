@@ -89,7 +89,7 @@ The demo songs played wholly on llamatron's built-in synths.
 | [Rock](demos/ROCK_MASHUP.md) | Well-known tunes played by rock bands. |
 | [World](demos/WORLD_MASHUP.md) | Well-known tunes played by world bands. |
 
-## Objects
+## Model
 
 Press `F1` on any page of the tracker for its keys.
 
