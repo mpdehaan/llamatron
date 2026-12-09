@@ -45,6 +45,12 @@ impl Launch {
         self.plays() || self.details || self.for_recording
     }
 
+    /// Whether the visualizer fills the whole window: in a take that plays by itself, never a performed one, which
+    /// needs Arrange to be played from.
+    pub fn fills_screen(&self) -> bool {
+        self.for_recording && !self.interactive && self.visualizer.is_some()
+    }
+
     fn quits_when_done(&self) -> bool {
         self.quit_when_finished || self.for_recording
     }
@@ -175,6 +181,21 @@ mod tests {
                 (plays, opens_arrange),
                 "{launch:?}"
             );
+        }
+    }
+
+    /// A take's visualizer fills the window when the take plays by itself, never when it is performed or shows clips.
+    #[test]
+    fn a_takes_visualizer_fills_the_window_only_when_the_take_plays_by_itself() {
+        let visualizer = Some(visualizers::LAVA_LAMP.to_string());
+        let take =
+            Launch { for_recording: true, visualizer: visualizer.clone(), ..Launch::default() };
+        let performed = Launch { interactive: true, ..take.clone() };
+        let clips = Launch { for_recording: true, ..Launch::default() };
+        let tracker = Launch { visualizer, ..Launch::default() };
+        assert!(take.fills_screen());
+        for launch in [performed, clips, tracker] {
+            assert!(!launch.fills_screen(), "{launch:?}");
         }
     }
 }

@@ -59,6 +59,7 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
     }
     terminal::start_terminal()?;
     tracker.app.session.recording = launch.for_recording;
+    tracker.app.session.visualizer_fills_screen = launch.fills_screen();
     if !launch.for_recording && !launch.plays() && !terminal::show_start_screen()? {
         tracker.app.transport.close();
         tracker.app.preview.close();

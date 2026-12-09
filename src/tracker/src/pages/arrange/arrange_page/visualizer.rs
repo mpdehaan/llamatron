@@ -11,6 +11,7 @@ use crate::prelude::*;
 use crate::visualizers;
 use crate::visualizers::area::VisualizerArea;
 use crate::visualizers::showing::Showing;
+use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::overlay;
 use crate::widgets::Widget;
@@ -83,7 +84,7 @@ impl ArrangePage {
         mut lines: Vec<Text>,
         page: PageSize,
     ) -> Vec<Text> {
-        if !self.shows_visualizer() {
+        if !self.shows_visualizer() || app.session.visualizer_fills_screen {
             return lines;
         }
         while lines.len() < page.height {
@@ -102,6 +103,17 @@ impl ArrangePage {
             }
         }
         lines
+    }
+
+    /// The visualizer's frame over the whole window, in a take whose visualizer fills it, while the visualizer has the
+    /// screen; None while Arrange has it, or where no visualizer shows.
+    pub(super) fn take_frame(&self, app: &App, size: Size) -> Option<Vec<Text>> {
+        let has_screen = self.visualizer.borrow().as_ref().is_some_and(Showing::has_screen);
+        if !(app.session.visualizer_fills_screen && has_screen) {
+            return None;
+        }
+        let area = VisualizerArea { app, showing: &self.visualizer, height: size.height };
+        Some(area.draw(size.width, &mut Map::default()))
     }
 }
 
