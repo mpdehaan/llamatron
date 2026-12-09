@@ -51,7 +51,7 @@ keymap: helper  ## rewrite .claude/reference/KEYMAP.md from a walk of llamatron
 	$(HELPER) generate-keymap
 
 diagrams:  ## rewrite the architecture diagram from the code
-	.venv/bin/python development/scripts/make_diagrams.py
+	sh development/scripts/make_diagrams.sh
 
 diagram-commit: diagrams  ## rewrite the architecture diagram, committing it where the code changed it
 	git diff --quiet -- development/developer_docs/ARCHITECTURE.md || git commit -q -m 'The architecture diagram follows the code.' -- development/developer_docs/ARCHITECTURE.md
