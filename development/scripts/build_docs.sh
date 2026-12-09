@@ -8,10 +8,10 @@
 # The site is VitePress (https://vitepress.dev), which needs Node.js 18 or later. On a Mac it uses the
 # Homebrew that matches the machine, /opt/homebrew on Apple Silicon and /usr/local on Intel, and when its
 # Node.js is missing or too old it offers to install it with Homebrew, installing nothing without a yes.
-# Then, in .cache/docs_site/ (ignored by git, and outside development/scripts/ so that the tests' walks of its Python
-# never reach node_modules), it installs VitePress and its plugins at the versions
-# development/scripts/docs_site/package.json and package-lock.json pin, only when one is missing or at another version, stages the pages
-# (development/scripts/stage_docs_site.py), and builds the site into output/web_docs/, replacing what was there.
+# Then, in .cache/docs_site/ (ignored by git), it installs VitePress and its plugins at the versions
+# development/scripts/docs_site/package.json and package-lock.json pin, only when one is missing or at another version, stages the pages,
+# and builds the site into output/web_docs/, replacing what was there; the VitePress config builds the sidebar from the
+# guide's tables (development/scripts/docs_site/vitepress_config/sidebar.mjs).
 #
 #     development/scripts/build_docs.sh
 #     development/scripts/build_docs.sh preview     # build, then serve output/web_docs/ at http://localhost:4173/llamatron/
@@ -23,7 +23,6 @@ SOURCES='development/scripts/docs_site'
 SITE='.cache/docs_site'
 STAGING="$SITE/site"
 OUT="$(pwd)/output/web_docs"
-PYTHON='.venv/bin/python'
 NEEDED_NODE=18
 
 if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = '1' ]; then
@@ -74,9 +73,24 @@ if ! (cd "$SITE" && npm ls --depth=0 >/dev/null 2>&1); then
     cp "$SITE/package-lock.json" "$SOURCES/package-lock.json"
 fi
 
-"$PYTHON" development/scripts/stage_docs_site.py --out "$STAGING"
+# The staging folder, built afresh: the guide as the front page, index.md, every chapter in the subfolders docs/ has
+# it in, the architecture page, and the screenshots. A link to the guide becomes one to the front page, and the links
+# between the guide and the architecture page, a folder apart in the repository, become links beside each other.
+# The Markdown in docs/ is never changed.
+rm -rf "$STAGING"
 mkdir -p "$STAGING/.vitepress"
+to_front_page() {
+    sed 's#\(](\(\.\./\)*\)GUIDE\.md#\1index.md#g'
+}
+sed 's#\.\./development/developer_docs/##g' docs/GUIDE.md | to_front_page > "$STAGING/index.md"
+(cd docs && find . -name '*.md' ! -path ./GUIDE.md) | while read -r chapter; do
+    mkdir -p "$STAGING/$(dirname "$chapter")"
+    to_front_page < "docs/$chapter" > "$STAGING/$chapter"
+done
+sed 's#\.\./\.\./docs/##g' development/developer_docs/ARCHITECTURE.md | to_front_page > "$STAGING/ARCHITECTURE.md"
+cp -R docs/screenshots "$STAGING/screenshots"
 cp "$SOURCES/vitepress_config/config.mts" "$STAGING/.vitepress/config.mts"
+cp "$SOURCES/vitepress_config/sidebar.mjs" "$STAGING/.vitepress/sidebar.mjs"
 
 echo "Building the site into output/web_docs/"
 (cd "$SITE" && LLAMATRON_SITE_OUT="$OUT" npx vitepress build site)

@@ -24,7 +24,7 @@ pub(crate) const HOOK: [&str; 2] = [PYTHON, "development/scripts/check_shell_com
 pub(crate) const INSTALL_TOOLS: [&str; 2] = [SHELL, "development/scripts/install_check_tools.sh"];
 pub(crate) const PRUNE_BUILDS: [&str; 2] = [PYTHON, "development/scripts/prune_builds.py"];
 pub(crate) const PUBLISH_DOCS: [&str; 2] = [SHELL, "development/scripts/publish_docs.sh"];
-pub(crate) const SHOW_DOCS: [&str; 2] = [PYTHON, "development/scripts/serve_docs.py"];
+pub(crate) const SHOW_DOCS: [&str; 2] = [SHELL, "user_scripts/launch_docs.sh"];
 pub(crate) const SHOW_LOC: [&str; 2] = [SHELL, "development/scripts/lines_of_code.sh"];
 
 pub(crate) const COMPARE_EDITS: [&str; 3] = [PYTHON, COMPARE, commands::EDITS];
