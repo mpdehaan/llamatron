@@ -116,7 +116,7 @@ if [ -n "$changed" ]; then
     add() { for step in "$@"; do case " $steps " in *" $step "*) ;; *) steps="$steps $step" ;; esac; done; }
     for path in $changed; do
         case "$path" in
-            src/model/*|src/math/*|src/strings/*|development/compare/*|development/comparisons/*|src/Cargo.*|examples/*|development/py_legacy/*|development/scripts/*)
+            src/model/*|src/math/*|src/strings/*|src/midi/*|src/music_theory/*|src/description/*|src/parts/*|development/compare/*|development/comparisons/*|src/Cargo.*|examples/*|development/py_legacy/*|development/scripts/*)
                 add load layout migrate save edits pattern_edits render timeline player midi live import wav ;;
             src/engine/*) add render timeline player midi live import wav ;;
             src/exporters/*) add midi live ;;
