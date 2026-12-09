@@ -46,6 +46,21 @@ rules of a function's shape; the files named, or else the changed files.";
 pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
     "Every public item that nothing names; the files named, or else every \
 Rust file.";
+pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
+    "Claude Code's hook before every shell command: refuses a build, the \
+check, a format or a commit followed by ; or a pipe, a write into the repository from the shell, an edit in place \
+of its files, and an inline script that writes files; reads the command as JSON on standard input.";
+/// The rule the hook holds, and why it refuses each kind of command.
+pub(crate) const MSG_SHELL_RULE: &str = "BLD9 (CLAUDE.md)";
+pub(crate) const MSG_REFUSED_BY: &str = "refused by {rule}: {problem}";
+pub(crate) const MSG_FOLLOWED: &str =
+    "'{name}' is followed by another command after ; or a pipe: run it in a call of its own";
+pub(crate) const MSG_WRITES_INTO: &str =
+    "it writes {file} in the repository from the shell: edit it with the editing tool";
+pub(crate) const MSG_EDITS_IN_PLACE: &str =
+    "it edits a file of the repository in place: edit it with the editing tool";
+pub(crate) const MSG_INLINE_WRITES: &str = "an inline script writes files: save the script in \
+/tmp/claude/llamatron/scripts/ and run it by its path";
 
 pub(crate) const MSG_GENERATE_KEYMAP_ARGUMENTS: &str = "[--out FILE]";
 pub(crate) const MSG_GENERATE_KEYMAP: &str =

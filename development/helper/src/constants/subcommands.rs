@@ -11,6 +11,7 @@ pub(crate) const CHECK_PAGE_DRAWING: &str = "check-page-drawing";
 pub(crate) const CHECK_RETIRED_NAMES: &str = "check-retired-names";
 pub(crate) const CHECK_SCREENS: &str = "check-screens";
 pub(crate) const CHECK_SHARED_KEYS: &str = "check-shared-keys";
+pub(crate) const CHECK_SHELL_COMMAND: &str = "check-shell-command";
 pub(crate) const CHECK_TOUCHED_FUNCTIONS: &str = "check-touched-functions";
 pub(crate) const CHECK_UNUSED_ITEMS: &str = "check-unused-items";
 pub(crate) const COMPARE_ALL: &str = "compare-all";
