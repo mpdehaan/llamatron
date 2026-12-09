@@ -1,7 +1,7 @@
 # llamatron: a music program
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Refuse a shell command that breaks .claude/rules/COMMUNICATION.md's B4 or B8, before Claude Code runs it.
+"""Refuse a shell command that breaks CLAUDE.md's BLD9 or CHK4, before Claude Code runs it.
 
 Claude Code runs this before every shell command Claude issues (`.claude/settings.json`, a PreToolUse hook), handing it
 the command as JSON on standard input. Run with `--stop`, as the Stop hook does, it holds B8: it refuses to let
@@ -27,8 +27,8 @@ import shlex
 import sys
 
 TOP = pathlib.Path(__file__).resolve().parent.parent.parent
-RULE = "B4 (.claude/rules/COMMUNICATION.md)"
-BUILD_RULE = "B8 (.claude/rules/COMMUNICATION.md)"
+RULE = "BLD9 (CLAUDE.md)"
+BUILD_RULE = "CHK4 (CLAUDE.md)"
 OLDER = "the built program is older than the code: run sh build.sh first"
 CODE_FOLDERS = (TOP / "src", TOP / "development" / "checks", TOP / "development" / "compare")
 CODE_FILES = (".rs", ".toml")

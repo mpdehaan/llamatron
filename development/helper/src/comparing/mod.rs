@@ -5,7 +5,7 @@
 //! llamatron makes compared with what the retired program made of the same file. A set changed or made since the
 //! answers were frozen is held to llamatron's own answers, committed under development/comparisons/answers/, which
 //! change only through --record-approved-export-change, run in the commit that makes the change asked for
-//! (.claude/rules/TESTING.md). A set held to neither fails, as a demo whose answer is a failure always does.
+//! (CLAUDE.md). A set held to neither fails, as a demo whose answer is a failure always does.
 
 mod constants;
 mod frozen;

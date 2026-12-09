@@ -152,7 +152,7 @@ pub fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
 }
 
 /// The added lines that change what a function is, by file: those of every hunk but the ones that only rename or
-/// move a line break, which leave a function as it was (.claude/rules/RUST.md, S2).
+/// move a line break, which leave a function as it was (CLAUDE.md, S2).
 pub fn touched_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
     let hunks = diff_hunks();
     let changing = hunks

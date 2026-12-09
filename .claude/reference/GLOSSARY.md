@@ -3,7 +3,7 @@
 What the user says, what the tracker shows for it, and what the code calls it, read when a word is unclear.
 Explanations to the user use the middle column, the words on screen. Where one word could mean two things, the row
 says which, and a reply says which too. The rows where the user's word differs most stand in
-`.claude/rules/COMMUNICATION.md`, "The user's words".
+`CLAUDE.md`, "The user's words".
 
 | The user says | The tracker shows | The code calls it |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ says which, and a reply says which too. The rows where the user's word differs m
 | Live, Ableton | Ableton Live set, in the export dialog | `live::live_set` |
 | the legend, the footer | the keys listed at the bottom of a page | the keys a page offers, each class's `IN_LEGEND` in `src/tracker/src/keys/bindings/` |
 | a key binding, a hotkey | a key with its name in the legend and what the key does | a `Binding` in the page's class of `src/tracker/src/keys/bindings/` |
-| the everywhere keys | the Ctrl+ and function keys every page answers to (`.claude/rules/UX.md`, `K1`) | `everywhere_keys`, `EVERYWHERE_KEYS` in `src/tracker/src/main/tracker.rs` |
+| the everywhere keys | the Ctrl+ and function keys every page answers to (`CLAUDE.md`, `K1`) | `everywhere_keys`, `EVERYWHERE_KEYS` in `src/tracker/src/main/tracker.rs` |
 | the status line | the dim line above the legend | `StatusLine`, `Page::say` |
 | the crumbs | the path at the left of every header | `Crumb`, `crumbs` |
 | a picker | a dialog with a list of choices | `ChoiceDialog`, `GridChoiceDialog` |

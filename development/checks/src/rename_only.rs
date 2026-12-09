@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Whether a change to some lines of Rust only renames things: the lines before and after have the same shape, which
 //! is their tokens with every name replaced by one mark. A change that only renames, or only moves a line break,
-//! leaves a function as it was, so the check of touched functions passes over it (.claude/rules/RUST.md, S2).
+//! leaves a function as it was, so the check of touched functions passes over it (CLAUDE.md, S2).
 
 use std::iter::Peekable;
 use std::str::Chars;

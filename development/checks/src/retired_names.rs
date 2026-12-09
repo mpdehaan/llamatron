@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of names and comments that point at the retired program (.claude/rules/RUST.md): no name in the Rust holds
+//! The check of names and comments that point at the retired program (CLAUDE.md): no name in the Rust holds
 //! the word python, and no comment speaks of the retired program or names one of its files. A comment may still say
 //! how the Python language writes or rounds a value, since the frozen answers were made by it; and the comparisons
 //! with those answers, and the screen tour that replays its keys, speak of the retired program by their nature.

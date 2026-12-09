@@ -2,7 +2,7 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The tests that read a set or use several crates (.claude/rules/TESTING.md, T24), a test program a subject, each in a
+# The tests that read a set or use several crates (CLAUDE.md, T24), a test program a subject, each in a
 # folder of its own. No part of it is built into llamatron.
 [package]
 name = "llamatron-tests"

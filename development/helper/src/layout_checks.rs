@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The layout checks every screen passes (.claude/rules/TESTING.md, "Layout without baselines"): no line wider than the
+//! The layout checks every screen passes (CLAUDE.md, "Layout without baselines"): no line wider than the
 //! screen, and every box character's arms met by its neighbors', so that no line of a box is broken.
 
 use llamatron_strings::text::fill;

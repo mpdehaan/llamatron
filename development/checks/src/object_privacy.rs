@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that an object's settings stay inside it (.claude/rules/RUST.md, OB8): no object of the model offers a
+//! The check that an object's settings stay inside it (CLAUDE.md, OB8): no object of the model offers a
 //! public door that reads or writes a setting by its name, and no file outside the model goes through such a door.
 //!
 //! Run with no arguments, it reads every Rust file of `src/` and `development/`; with files named, each of them. It

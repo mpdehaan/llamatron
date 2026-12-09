@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that every function a change touches is brought up whole (.claude/rules/RUST.md, S2): each function holding
+//! The check that every function a change touches is brought up whole (CLAUDE.md, S2): each function holding
 //! a line the working tree adds to the last commit, a change that only renames aside, or every function of a file git
 //! does not track yet, is read from the file's syntax tree and held to what S4, S5, S6 and S8 can be counted by: at most four parameters,
 //! `self` among them; no `true` or `false` passed to a call bare or labelled by a `let`; three blocks deep at most; at
