@@ -75,3 +75,34 @@ its answer.";
 pub(crate) const MSG_SERVE: &str =
     "Comparison steps answered one after another on one process, a step and a set read \
 on each line: what the comparisons start, not typed by a person.";
+
+pub(crate) const MSG_COMPARE_ARGUMENTS: &str =
+    "[--only TEXT] [--record-approved-export-change] [--print FILE]";
+pub(crate) const MSG_COMPARE_STEP: &str =
+    "What llamatron makes of every example and test set at the step the \
+subcommand names, held to the retired program's frozen answers or llamatron's committed ones.";
+pub(crate) const MSG_COMPARE_ALL_ARGUMENTS: &str = "[--only TEXT]";
+pub(crate) const MSG_COMPARE_ALL: &str =
+    "Every compare- step in turn, as the push runs them, stopping at the first \
+that fails.";
+
+pub(crate) const MSG_COMPARE_OLDER: &str =
+    "{count} sets saved in a layout llamatron no longer reads, counted apart";
+pub(crate) const MSG_COMPARE_RECORDED: &str =
+    "{count} sets changed since the answers were frozen had \
+llamatron's answers recorded as approved";
+pub(crate) const MSG_COMPARE_CHANGED: &str =
+    "{count} sets changed since the answers were frozen, held \
+to llamatron's own committed answers";
+pub(crate) const MSG_COMPARE_NOT_HELD: &str = "{path}: not held: {text}";
+pub(crate) const MSG_COMPARE_DIFFERS: &str = "{path}: {text}";
+pub(crate) const MSG_COMPARE_COUNT: &str = "{count} of {total} sets differ";
+pub(crate) const MSG_COMPARE_COUNT_SKIPPING: &str =
+    "{count} of {total} sets differ, {number} skipped as the step does not apply";
+pub(crate) const MSG_NO_ANSWER_RECORDED: &str = "no answer recorded";
+pub(crate) const MSG_STEP_PANICKED: &str = "{path}: the step panicked";
+pub(crate) const MSG_DIFFERS_FROM_CHECKSUM: &str =
+    "differs from the checksum of the approved answer";
+pub(crate) const MSG_LENGTHS_DIFFER: &str = "lengths {first} and {other}";
+pub(crate) const MSG_FIRST_DIFFERENCE: &str = "at {place}: held {first!r}, made {other!r}";
+pub(crate) const ERR_ANSWERS_NOT_RECORDED: &str = "the answers could not be recorded: {problem}";

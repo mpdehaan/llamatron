@@ -11,7 +11,10 @@ use llamatron_checks::{
     import_groups, lint_limits, named_values, object_privacy, page_drawing, retired_names,
     shared_keys, touched_functions, unused_items,
 };
+use llamatron_exporters::constants::export_kinds;
+use llamatron_model::objects::generators::constants::generators;
 
+use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
 use crate::explore::{explore, keymap};
 use crate::shots::{screenshots, shot_changes};
@@ -21,11 +24,13 @@ use crate::text::{
     MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS, MSG_CHECK_OBJECT_PRIVACY,
     MSG_CHECK_PAGE_DRAWING, MSG_CHECK_PAGE_DRAWING_ARGUMENTS, MSG_CHECK_RETIRED_NAMES,
     MSG_CHECK_SCREENS, MSG_CHECK_SCREENS_ARGUMENTS, MSG_CHECK_SHARED_KEYS,
-    MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_UNUSED_ITEMS, MSG_FILES_ARGUMENTS, MSG_GENERATE_KEYMAP,
-    MSG_GENERATE_KEYMAP_ARGUMENTS, MSG_GENERATE_SCREENSHOTS, MSG_GENERATE_SCREENSHOTS_ARGUMENTS,
-    MSG_NO_ARGUMENTS, MSG_SERVE, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_SCREEN,
-    MSG_SHOW_SCREENSHOT_CHANGES, MSG_SHOW_SCREENSHOT_CHANGES_ARGUMENTS, MSG_SHOW_SCREEN_ARGUMENTS,
-    MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS,
+    MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL,
+    MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS,
+    MSG_GENERATE_KEYMAP, MSG_GENERATE_KEYMAP_ARGUMENTS, MSG_GENERATE_SCREENSHOTS,
+    MSG_GENERATE_SCREENSHOTS_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_SERVE, MSG_SHOW_HEADROOM,
+    MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_SCREEN, MSG_SHOW_SCREENSHOT_CHANGES,
+    MSG_SHOW_SCREENSHOT_CHANGES_ARGUMENTS, MSG_SHOW_SCREEN_ARGUMENTS, MSG_SHOW_STEP,
+    MSG_SHOW_STEP_ARGUMENTS,
 };
 use crate::workspace::EXAMPLES;
 use crate::{headroom, serve, show_step};
@@ -33,10 +38,11 @@ use crate::{headroom, serve, show_step};
 /// A code reader's run: the arguments given, and the report it adds a line to for each finding.
 type Reader = fn(&[String], &mut Vec<String>) -> ExitCode;
 
-/// What a subcommand runs: a function of the helper's own, or a code reader.
+/// What a subcommand runs: a function of the helper's own, a code reader, or a comparison step.
 enum Action {
     Function(fn(&[String]) -> ExitCode),
     Reader(Reader),
+    Comparison(&'static str),
 }
 
 /// Whether a subcommand runs the program, and so needs the helper built from the code as it stands.
@@ -88,6 +94,17 @@ impl Subcommand {
         }
     }
 
+    /// A subcommand that holds llamatron's answers for one step to the frozen and the committed answers.
+    const fn comparison(name: &'static str, step: &'static str) -> Subcommand {
+        Subcommand {
+            name,
+            arguments: MSG_COMPARE_ARGUMENTS,
+            description: MSG_COMPARE_STEP,
+            action: Action::Comparison(step),
+            build: Build::Current,
+        }
+    }
+
     /// The subcommand of a name, or none.
     pub(crate) fn named(name: &str) -> Option<&'static Subcommand> {
         SUBCOMMANDS
@@ -116,6 +133,7 @@ impl Subcommand {
         match self.action {
             Action::Function(run) => run(arguments),
             Action::Reader(run) => print_reading(run, arguments),
+            Action::Comparison(step) => compare(step, arguments),
         }
     }
 }
@@ -181,6 +199,25 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_UNUSED_ITEMS,
         unused_items::run,
+    ),
+    Subcommand::comparison(subcommands::COMPARE_LOAD, commands::LOAD),
+    Subcommand::comparison(subcommands::COMPARE_LAYOUT, commands::LAYOUT),
+    Subcommand::comparison(subcommands::COMPARE_MIGRATE, commands::MIGRATE),
+    Subcommand::comparison(subcommands::COMPARE_SAVE, commands::SAVE),
+    Subcommand::comparison(subcommands::COMPARE_EDITS, commands::EDITS),
+    Subcommand::comparison(subcommands::COMPARE_PATTERN_EDITS, commands::PATTERN_EDITS),
+    Subcommand::comparison(subcommands::COMPARE_RENDER, commands::RENDER),
+    Subcommand::comparison(subcommands::COMPARE_TIMELINE, commands::TIMELINE),
+    Subcommand::comparison(subcommands::COMPARE_PLAYER, generators::PLAYER),
+    Subcommand::comparison(subcommands::COMPARE_MIDI, export_kinds::MIDI),
+    Subcommand::comparison(subcommands::COMPARE_LIVE, commands::LIVE),
+    Subcommand::comparison(subcommands::COMPARE_IMPORT, commands::IMPORT),
+    Subcommand::comparison(subcommands::COMPARE_WAV, export_kinds::WAV),
+    Subcommand::program(
+        subcommands::COMPARE_ALL,
+        MSG_COMPARE_ALL_ARGUMENTS,
+        MSG_COMPARE_ALL,
+        compare_all,
     ),
     Subcommand::program(
         subcommands::GENERATE_KEYMAP,
@@ -313,4 +350,32 @@ fn show_screenshot_changes(arguments: &[String]) -> ExitCode {
 fn show_screen(arguments: &[String]) -> ExitCode {
     let path = arguments.first().map_or("", String::as_str);
     screens_of_set(path, &as_step(commands::SCREENS, arguments))
+}
+
+/// Every comparison step, in the order compare-all and the push run them.
+const EVERY_STEP: [&str; 13] = [
+    commands::LOAD,
+    commands::LAYOUT,
+    commands::MIGRATE,
+    commands::SAVE,
+    commands::EDITS,
+    commands::PATTERN_EDITS,
+    commands::RENDER,
+    commands::TIMELINE,
+    generators::PLAYER,
+    export_kinds::MIDI,
+    commands::LIVE,
+    commands::IMPORT,
+    export_kinds::WAV,
+];
+
+/// Every comparison step in turn, stopping at the first that fails.
+fn compare_all(arguments: &[String]) -> ExitCode {
+    for step in EVERY_STEP {
+        let code = compare(step, arguments);
+        if code != ExitCode::SUCCESS {
+            return code;
+        }
+    }
+    ExitCode::SUCCESS
 }

@@ -631,6 +631,7 @@ dependencies = [
 name = "llamatron-helper"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "llamatron-backend",
  "llamatron-checks",
  "llamatron-engine",

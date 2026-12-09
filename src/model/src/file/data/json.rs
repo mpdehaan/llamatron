@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Data as JSON, as Python's json.dumps writes it: on one line, the form the comparisons' answers hold; or laid out a
-//! line for each member of a mapping and each item of a list of mappings, every other list written inline on one line,
-//! so that a long list of short lists stays one line an entry.
+//! Data as JSON, as Python's json.dumps writes it: on one line, the form the comparisons' answers hold; or laid out as
+//! json.dumps writes it with an indent of one, a line for each member and each item, the form the comparisons' stored
+//! checksums are kept in.
 
 use llamatron_strings::characters;
 use llamatron_strings::characters::FIRST_PRINTABLE;
@@ -37,6 +37,56 @@ pub fn json(data: &Data) -> String {
                 .join(yaml_words::ITEM_SEPARATOR)
         ),
     }
+}
+
+/// What each level of laid-out JSON is indented by, past the level that holds it.
+const LAID_OUT_INDENT: &str = " ";
+
+/// Data as Python's json.dumps writes it with an indent of one: each member of a mapping and each item of a list on a
+/// line of its own, one space deeper than the mapping or the list that holds it, an empty one written as `{}` or `[]`.
+pub fn json_laid_out(data: &Data) -> String {
+    let mut out = String::new();
+    write_laid_out(data, 0, &mut out);
+    out
+}
+
+fn write_laid_out(data: &Data, depth: usize, out: &mut String) {
+    match data {
+        Data::List(items) if !items.is_empty() => {
+            out.push('[');
+            for (index, item) in items.iter().enumerate() {
+                start_laid_out_entry(index, depth + 1, out);
+                write_laid_out(item, depth + 1, out);
+            }
+            start_laid_out_line(depth, out);
+            out.push(']');
+        }
+        Data::Map(pairs) if !pairs.is_empty() => {
+            out.push('{');
+            for (index, (key, value)) in pairs.iter().enumerate() {
+                start_laid_out_entry(index, depth + 1, out);
+                out.push_str(&json_key(key));
+                out.push_str(yaml_words::KEY_SEPARATOR);
+                write_laid_out(value, depth + 1, out);
+            }
+            start_laid_out_line(depth, out);
+            out.push('}');
+        }
+        other => out.push_str(&json(other)),
+    }
+}
+
+/// The comma that ends the entry before, where there is one, and the line an entry at a depth starts on.
+fn start_laid_out_entry(index: usize, depth: usize, out: &mut String) {
+    if index > 0 {
+        out.push(',');
+    }
+    start_laid_out_line(depth, out);
+}
+
+fn start_laid_out_line(depth: usize, out: &mut String) {
+    out.push(characters::NEWLINE);
+    out.push_str(&LAID_OUT_INDENT.repeat(depth));
 }
 
 /// A mapping's key as json.dumps writes one: text as it is, a number or flag as its text.

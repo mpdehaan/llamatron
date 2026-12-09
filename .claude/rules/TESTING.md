@@ -4,7 +4,7 @@ How the checks work, and where a test goes: `development/developer_docs/TESTING.
 
 ```
 cargo test --manifest-path src/Cargo.toml --workspace             # every crate's tests, in the quick dev build
-.venv/bin/python development/scripts/compare_llamatron.py STEP          # llamatron held to the retired Python's frozen answers
+make -f Makefile.dev compare STEP=render                                # llamatron held to the retired Python's frozen answers
 development/scripts/check_before_commit.sh                              # before committing code; read its real exit code
 ```
 

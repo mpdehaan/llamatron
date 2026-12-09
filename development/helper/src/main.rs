@@ -4,6 +4,7 @@
 //! llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file,
 //! measurement and chore of the work, listed when it is run with no arguments; each answers --help.
 
+mod comparing;
 mod constants;
 mod digests;
 mod edits;

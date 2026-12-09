@@ -83,16 +83,11 @@ src/target/release/llamatron-helper check-object-privacy [FILE ...]             
 .venv/bin/python development/scripts/check_shell_command.py   # B4 and B8 before every shell command Claude runs, from .claude/settings.json's hook (with --stop, B8 as Claude stops): refuses a test or clippy run while the built program is older than the code, and a build, check, format, fix or commit chained with another command, a write into the repository from the shell, and an inline script that writes files
                                                  #   the change can affect and the Python tests;
                                                  #   read its real exit code
-.venv/bin/python development/scripts/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change] [--print FILE]  # LLAMATRON_COMPARER names the llamatron-helper to run, the release's unless set, as the commit check sets its own build's
-                                                 # llamatron held to the retired Python's frozen answers: load, layout, migrate, save,
-                                                 #   edits, pattern_edits, render, timeline, player, midi, live, import, screens; a set changed
-                                                 #   or made since the freeze held to llamatron's own answers in development/comparisons/answers/, which the
-                                                 #   flag records, only in the commit making a change the user asked for; wav, llamatron's
-                                                 #   own step, holds the digest of the WAV of each song played on the built-in synths alone;
-                                                 #   screens fails only on a stop outside those agreed to differ, kept in
+.venv/bin/python development/scripts/compare_llamatron.py screens [--only TEXT] [--differences N] [--baseline]  # LLAMATRON_COMPARER names the llamatron-helper to run, the release's unless set
+                                                 # the retired Python's key tour pressed into llamatron, every screen at 80x24 and 160x50;
+                                                 #   fails only on a stop outside those agreed to differ, kept in
                                                  #   development/comparisons/screens/ and committed, which --baseline retakes after a change the
-                                                 #   user agreed and each run shrinks as stops come to match; the answers are one file of checksums,
-                                                 #   a set's steps under its name, with each set's rendered notes whole beside it; --print FILE prints the step's answer for one file
+                                                 #   user agreed and each run shrinks as stops come to match; --differences N shows N differing stops
 make -f Makefile.dev keymap                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself (llamatron-helper generate-keymap), after make -f Makefile.dev helper
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
@@ -129,6 +124,16 @@ llamatron-helper check-screens [SET ...] [--all]   # every key of every page pre
                                                  #   at 80x24 and 160x50 it reports each kind of layout problem (a line
                                                  #   past the screen, a box joint not met within its layer);
                                                  #   EXPLORE_SCREEN=KEYS prints that place's screen and layer
+llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [--print FILE]
+                                                 # llamatron held to the retired Python's frozen answers, one subcommand a step:
+                                                 #   compare-load, -layout, -migrate, -save, -edits, -pattern-edits, -render, -timeline,
+                                                 #   -player, -midi, -live, -import, -wav (llamatron's own step: the digest of the WAV of each
+                                                 #   song played on the built-in synths alone); a set changed or made since the freeze held to
+                                                 #   llamatron's own answers in development/comparisons/answers/, which the flag records, only in
+                                                 #   the commit making a change the user asked for; the answers are one file of checksums, a
+                                                 #   set's steps under its name, with each set's rendered notes whole beside it; --only TEXT
+                                                 #   holds only the sets whose path holds TEXT; --print FILE prints the step's answer for one file
+llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, stopping at the first that fails
 llamatron-helper generate-keymap [--out FILE]    # what make -f Makefile.dev keymap writes
 llamatron-helper generate-screenshots [FOLDER]   # what make -f Makefile.dev shots writes
 llamatron-helper show-headroom                   # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
@@ -144,7 +149,7 @@ llamatron-helper show-headroom oscillators [RATE]   # each type of oscillators' 
 llamatron-helper show-screenshot-changes BEFORE AFTER   # each screenshot in AFTER that differs from BEFORE, its lines printed before and after
 llamatron-helper show-screen SET KEYS WIDTH HEIGHT      # the screen a set shows after the keys in the file KEYS, which compare-screens runs
 llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it
-llamatron-helper serve                           # comparison steps answered on one process, which compare_llamatron.py starts
+llamatron-helper serve                           # comparison steps answered on one process, which the screens' comparison starts
 ```
 
 `LLAMATRON_AUDIO_DEVICE` names the audio output the built-in synths and FluidSynth play to, the computer's default otherwise;
