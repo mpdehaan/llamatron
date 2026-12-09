@@ -457,54 +457,51 @@ fn written(value: &str) -> Data {
 }
 
 /// Every setting of every type of every part: moved across its range, at least two of its values sound different. The
-/// parts' types are tried side by side, one thread a type, since each plays many notes.
+/// settings are tried side by side, one thread a setting, since each plays many notes.
 #[test]
 fn every_synth_control_changes_the_sound() {
-    let trials: Vec<(&str, &str)> = VOICE_PARTS
+    let trials: Vec<(&str, &str, &str)> = VOICE_PARTS
         .iter()
         .flat_map(|part| {
             offered_types(part).into_iter().map(move |(part_type, _)| (*part, part_type))
+        })
+        .flat_map(|(part, part_type)| {
+            type_settings(part_type).into_iter().map(move |setting| (part, part_type, setting))
         })
         .collect();
     let unwired: Vec<String> = std::thread::scope(|scope| {
         let running: Vec<_> = trials
             .iter()
-            .map(|(part, part_type)| scope.spawn(move || unwired_controls(part, part_type)))
+            .map(|(part, part_type, setting)| {
+                scope.spawn(move || unwired_control(part, part_type, setting))
+            })
             .collect();
         running
             .into_iter()
-            .flat_map(|thread| thread.join().expect("a trial runs to its end"))
+            .filter_map(|thread| thread.join().expect("a trial runs to its end"))
             .collect()
     });
     assert!(unwired.is_empty(), "these controls change nothing: {unwired:#?}");
 }
 
-/// The controls of one type of part that change nothing, each named by its part, type and setting.
-fn unwired_controls(part: &str, part_type: &str) -> Vec<String> {
-    let mut unwired = Vec::new();
-    let plain = instrument(tried_in(part, part_type));
-    for setting in type_settings(part_type) {
-        if tried_apart(part_type, setting) {
-            continue;
-        }
-        let Some(kind) = kind_of(part_type, setting) else {
-            continue;
-        };
-        let mut base = plain.clone();
-        for (name, value) in company(part_type, setting) {
-            base = with_sound(&base, Sound::of(&base).with_part_value(part, name, written(value)));
-        }
-        let sound = Sound::of(&base);
-        let playings: Vec<Vec<f32>> = values_of(kind)
-            .into_iter()
-            .map(|value| played(&with_sound(&base, sound.with_part_value(part, setting, value))))
-            .collect();
-        let any_differ = playings.iter().skip(1).any(|playing| differs(&playings[0], playing));
-        if !any_differ {
-            unwired.push(format!("{part} {part_type} {setting}"));
-        }
+/// A control of one type of part, named by its part, type and setting, when moving it across its range changes
+/// nothing; None when it changes the sound, or is tried apart or by other fields.
+fn unwired_control(part: &str, part_type: &str, setting: &str) -> Option<String> {
+    if tried_apart(part_type, setting) {
+        return None;
     }
-    unwired
+    let kind = kind_of(part_type, setting)?;
+    let mut base = instrument(tried_in(part, part_type));
+    for (name, value) in company(part_type, setting) {
+        base = with_sound(&base, Sound::of(&base).with_part_value(part, name, written(value)));
+    }
+    let sound = Sound::of(&base);
+    let playings: Vec<Vec<f32>> = values_of(kind)
+        .into_iter()
+        .map(|value| played(&with_sound(&base, sound.with_part_value(part, setting, value))))
+        .collect();
+    let any_differ = playings.iter().skip(1).any(|playing| differs(&playings[0], playing));
+    (!any_differ).then(|| format!("{part} {part_type} {setting}"))
 }
 
 /// The trials' controls that change nothing: each trial plays a note with the control at two settings, the trials side

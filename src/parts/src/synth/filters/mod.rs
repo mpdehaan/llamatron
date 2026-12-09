@@ -741,15 +741,31 @@ mod tests {
 
     /// The largest a filter of a kind strays from a reference render of it, over the measured settings and levels, in
     /// decibels under the sound's level: the reference the swept saw at a level through the filter, as a test
-    /// renders it more exactly.
-    fn largest_difference(kind: &str, reference: impl Fn(&FilterPart, f64) -> Vec<f64>) -> f64 {
+    /// renders it more exactly. The settings are rendered side by side, one thread a setting.
+    fn largest_difference(
+        kind: &str,
+        reference: impl Fn(&FilterPart, f64) -> Vec<f64> + Sync,
+    ) -> f64 {
+        let filters = measured_filters(kind);
+        let reference = &reference;
+        std::thread::scope(|scope| {
+            let running: Vec<_> = filters
+                .iter()
+                .map(|filter| scope.spawn(move || largest_at(filter, reference)))
+                .collect();
+            running
+                .into_iter()
+                .map(|thread| thread.join().expect("a setting renders to its end"))
+                .fold(f64::NEG_INFINITY, f64::max)
+        })
+    }
+
+    /// The largest a filter at one setting strays from its reference render, over the measured levels.
+    fn largest_at(filter: &FilterPart, reference: &impl Fn(&FilterPart, f64) -> Vec<f64>) -> f64 {
         let mut largest = f64::NEG_INFINITY;
-        for filter in measured_filters(kind) {
-            for level in MEASURED_LEVELS {
-                let moved =
-                    difference_decibels(&swept_saw(&filter, level), &reference(&filter, level));
-                largest = largest.max(moved);
-            }
+        for level in MEASURED_LEVELS {
+            let moved = difference_decibels(&swept_saw(filter, level), &reference(filter, level));
+            largest = largest.max(moved);
         }
         largest
     }
