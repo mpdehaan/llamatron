@@ -124,7 +124,10 @@ set -- "$set_path" --launch-for-recording --max-seconds "$max_seconds"
 
 echo "sound is recorded from ($device_name)"
 if [ "$sound" = own ]; then
-    output=${sound_output:-$device_name}
+    # A Multi-Output Device, where the Mac has one, reaches the speakers as well as the recorded device, so the take is
+    # heard as it records; the recorded device alone otherwise.
+    multi_output=$(system_profiler SPAudioDataType 2> /dev/null | sed -n 's/^ *\(.*Multi-Output.*\):$/\1/p' | head -n 1)
+    output=${sound_output:-${multi_output:-$device_name}}
     set -- "$@" --sound-output "$output"
     echo "the set plays on its own instruments, its sound sent to ($output)"
 else

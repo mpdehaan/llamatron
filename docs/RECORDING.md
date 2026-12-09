@@ -34,11 +34,13 @@ the same set again replaces it. Recording does not change the set's file.
 
 ### Hearing a Take
 
-With `--sound own`, the sound goes to BlackHole and is not heard. To hear it
-as it records, name the Multi-Output Device:
+With `--sound own`, the take plays to the Multi-Output Device when the Mac has
+one, so it is heard as it records. The Multi-Output Device must hold BlackHole
+as well as the speakers. Without one, the sound goes to BlackHole alone and is
+not heard. To play to another output, name it:
 
 ```
-make record SET=examples/learning/01_hello_world.yml OPTIONS='--sound own --sound-output "Multi-Output Device"'
+make record SET=examples/learning/01_hello_world.yml OPTIONS='--sound own --sound-output "Studio Speakers and BlackHole"'
 ```
 
 ### Takes Through a DAW
