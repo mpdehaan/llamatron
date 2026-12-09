@@ -7,8 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::file::names::file_format::{InstrumentSetting, SectionKind};
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::kit::KitVoiceSetting;
-use llamatron_parts::names::file_format::DrumMachine;
+use llamatron_parts::names::file_format::{DrumMachine, KitVoiceSetting};
 use llamatron_parts::names::spec::{self, DRUMS};
 
 use crate::keybindings::{

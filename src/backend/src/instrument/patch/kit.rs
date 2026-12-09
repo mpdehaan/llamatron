@@ -5,8 +5,8 @@
 
 use std::f64::consts::{FRAC_PI_4, SQRT_2};
 
-use llamatron_names::kit::KitVoiceSetting;
 use llamatron_parts::dsp::PERCENT;
+use llamatron_parts::names::file_format::KitVoiceSetting;
 use llamatron_parts::names::spec;
 use llamatron_parts::names::spec::LEVEL;
 use llamatron_parts::synth::oscillators::kit::{DEFAULT_LEVEL, MOST_PAN};

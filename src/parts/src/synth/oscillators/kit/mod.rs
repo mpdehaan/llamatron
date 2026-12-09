@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum as a kit: twelve voices in place of the oscillators, each a machine of its own with its level and its pan.
 
-use llamatron_names::kit::{GmDrum, KitVoiceSetting};
+use llamatron_names::kit::GmDrum;
 use llamatron_strings::{labels, synths};
 
 use super::drum_voice::{
     CHOKE, CLAP_MODEL, KICK_MODEL, KNOBS, MACHINE, OVERLAP, RIM_MODEL, SNARE_MODEL, TOM_MODEL,
 };
 use super::texts;
+use crate::names::file_format::KitVoiceSetting;
 use crate::names::spec;
 use crate::names::spec::KIT_VOICES;
 use crate::{
@@ -199,9 +200,8 @@ pub static KIT: Part = Part {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::kit::MECHADRUM_SOUNDS;
-
     use super::*;
+    use crate::names::file_format::MECHADRUM_SOUNDS;
 
     #[test]
     fn each_voice_has_a_name_and_starts_on_the_note_of_its_sound() {

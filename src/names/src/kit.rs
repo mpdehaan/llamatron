@@ -4,15 +4,6 @@
 //! The set file's words for a drum kit's voices, and the General MIDI drum sounds they play, which the model stores
 //! and the parts and the backend read.
 
-pub struct KitVoiceSetting;
-
-impl KitVoiceSetting {
-    pub const SOUND: &'static str = "sound";
-    pub const NAME: &'static str = "name";
-    pub const NOTE: &'static str = "note";
-    pub const PAN: &'static str = "pan";
-}
-
 /// The General MIDI numbers of the drums that MechaDrum's voices start as.
 pub struct GmDrum;
 
@@ -35,18 +26,3 @@ pub const LOWEST_GM_DRUM: i64 = GmDrum::KICK_2;
 
 pub const HIGHEST_GM_DRUM: i64 = 81;
 
-/// The sound each of MechaDrum's twelve voices plays, in the voices' order.
-pub static MECHADRUM_SOUNDS: &[i64] = &[
-    GmDrum::KICK,
-    GmDrum::KICK_2,
-    GmDrum::SNARE,
-    GmDrum::HIGH_CONGA,
-    GmDrum::LOW_TOM,
-    GmDrum::MID_TOM,
-    GmDrum::HIGH_TOM,
-    GmDrum::CLOSED_HAT,
-    GmDrum::OPEN_HAT,
-    GmDrum::RIM,
-    GmDrum::CLAP,
-    GmDrum::COWBELL,
-];

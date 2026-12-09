@@ -5,7 +5,8 @@
 
 use llamatron_model::file::names::file_format::InstrumentKind;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_names::kit::{KitVoiceSetting, HIGHEST_GM_DRUM, LOWEST_GM_DRUM, MECHADRUM_SOUNDS};
+use llamatron_names::kit::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
+use llamatron_parts::names::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
 use llamatron_parts::names::spec;
 use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
