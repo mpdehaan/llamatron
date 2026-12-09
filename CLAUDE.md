@@ -94,7 +94,7 @@ needs it:
 | Text the program shows or raises | `src/strings/src/text/` |
 | The documents for people | `README.md`, `docs/`; the user edits them too (`.claude/rules/DOCS.md`) |
 
-`development/python/tests/test_doc_paths.py` checks that every path these documents name from a top folder of the repository
+`development/scripts/check_repository.sh` checks that every path these documents name from a top folder of the repository
 exists.
 
 ## Compliance

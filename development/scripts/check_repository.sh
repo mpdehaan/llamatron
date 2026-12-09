@@ -1,0 +1,88 @@
+#!/bin/sh
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# What it does: check what the repository's files promise, in a few seconds, as the commit check's first step:
+#
+# - every tracked Rust, Python and shell file starts with llamatron's license header, below a #! line where it has one
+#   (.claude/COMPLIANCE.md, L2); every shell script starts with #!/bin/sh and is named with underscores; and no folder
+#   whose name starts with a dot is tracked but .claude/ (.claude/rules/RUST.md, FS1, FS2). The retired Python in
+#   development/py_legacy/ is frozen and left as it is.
+# - no crate of the program names a development tool's crate, so that nothing of a tool is built into llamatron.
+# - every path a document names in backticks exists, so that a rename carries its documents with it; every chapter in
+#   docs/ is linked from a row of the guide's tables; and every user script says what it does and has its section in
+#   docs/USER_SCRIPTS.md.
+#
+# It prints each problem on a line and fails where it prints any.
+
+set -eu
+# Run from the top folder, the one above this script's folder's, wherever it is started from.
+cd "$(dirname "$0")/../.."
+
+problems=$(mktemp /tmp/claude-repository.XXXXXX)
+trap 'rm -f "$problems"' EXIT
+
+# The license header and the scripts' first line, every file read in one pass.
+git ls-files '*.rs' '*.py' '*.sh' | grep -v '^development/py_legacy/' | tr '\n' '\0' | xargs -0 awk '
+    FNR == 1 {
+        comment = (FILENAME ~ /\.rs$/) ? "//" : "#"
+        wanted[1] = comment " llamatron: a music program"
+        wanted[2] = comment " Copyright (C) 2026  Michael DeHaan"
+        wanted[3] = comment " SPDX-License-Identifier: GPL-3.0-or-later"
+        offset = 0
+        if ($0 ~ /^#!/) offset = 1
+        if (FILENAME ~ /\.sh$/ && $0 != "#!/bin/sh") print FILENAME ": a script must start with #!/bin/sh"
+    }
+    FNR > offset && FNR <= offset + 3 && $0 != wanted[FNR - offset] { print FILENAME ": the license header is missing or wrong"; nextfile }
+' >> "$problems"
+git ls-files '*.sh' | awk -F / '$NF ~ /-/ { print $0 ": a script must be named with underscores" }' >> "$problems"
+git ls-files | awk -F / '{ for (i = 1; i < NF; i++) if ($i ~ /^\./ && $i != ".claude") { print $0 ": no folder starting with a dot but .claude/ is tracked"; break } }' >> "$problems"
+
+# No crate of the program names a development tool's crate.
+tools=$(for manifest in development/*/Cargo.toml; do
+    sed -n 's/^name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1
+done)
+for manifest in src/*/Cargo.toml; do
+    for tool in $tools; do
+        if grep -qF "$tool" "$manifest"; then
+            echo "$manifest: names the development tool $tool" >> "$problems"
+        fi
+    done
+done
+
+# Every path a document names in backticks exists. The synthesis notes name other projects' files, the worktrees are
+# whole copies of the repository, and the research folder is kept on one computer only.
+{
+    echo CLAUDE.md
+    echo README.md
+    find docs development/developer_docs -name '*.md'
+    find .claude -name '*.md' ! -path '*/synthesis/*' ! -path '*/worktrees/*' ! -path '*/research/*'
+} | while read -r document; do
+    grep -oE '`(src|test|development|user_scripts|examples|docs)/[A-Za-z0-9_./-]+\.(py|rs|toml|yml|svg|sh|md|mid|als|ly)`' "$document" \
+        | tr -d '`' | sort -u | while read -r path; do
+            [ -f "$path" ] || echo "$document: names $path, which does not exist"
+        done
+done >> "$problems"
+if ! grep -qE '`(src|development)/[A-Za-z0-9_./-]+\.(rs|sh|md)`' CLAUDE.md; then
+    echo 'CLAUDE.md: names no path, so the paths check would check nothing' >> "$problems"
+fi
+
+# Every chapter in docs/ is linked from a row of the guide's tables.
+grep '^|' docs/GUIDE.md > "$problems.rows"
+(cd docs && find . -name '*.md' ! -path ./GUIDE.md | sed 's#^\./##') | while read -r chapter; do
+    grep -qF "]($chapter)" "$problems.rows" || echo "docs/GUIDE.md: no table row links $chapter"
+done >> "$problems"
+rm -f "$problems.rows"
+
+# Every user script says what it does and has its section in docs/USER_SCRIPTS.md.
+for script in user_scripts/*.sh; do
+    name=$(basename "$script")
+    grep -qF '# What it does:' "$script" || echo "$script: must say what it does (# What it does:)" >> "$problems"
+    grep -qF "### \`$name\`" docs/USER_SCRIPTS.md || echo "docs/USER_SCRIPTS.md: no section for $name" >> "$problems"
+done
+
+if [ -s "$problems" ]; then
+    cat "$problems"
+    exit 1
+fi
