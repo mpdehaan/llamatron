@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 

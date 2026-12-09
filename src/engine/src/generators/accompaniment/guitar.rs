@@ -12,6 +12,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
+use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_model::file::names::file_format::{
     Approach, ChordColor, SingleNotes, Stroke, Tuning,
 };
@@ -20,7 +21,6 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_strings::errors;
 
 use crate::chord_source::{nearest, ChordSource, HeardChord};

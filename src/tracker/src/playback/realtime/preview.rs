@@ -11,6 +11,7 @@
 //! pattern, or the song's. It sounds through the instrument that `listened_instrument` finds for the pattern.
 
 use llamatron_engine::order::walk_order;
+use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::data::Data;
 use llamatron_model::file::names::file_format;
 use llamatron_model::file::names::file_format::{
@@ -29,7 +30,6 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_parts::names::file_format::KitVoiceSetting;
 use llamatron_strings::{errors, names};
 

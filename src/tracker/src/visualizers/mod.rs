@@ -23,7 +23,6 @@ pub mod warp;
 
 use llamatron_math::names::units;
 use llamatron_model::file::names::file_format;
-use llamatron_names::midi;
 #[cfg(test)]
 use llamatron_parts::names::spec;
 
@@ -46,7 +45,7 @@ pub const REFERENCE_SECONDS_PER_BEAT: f64 = 0.5;
 /// The longest a frame is taken to have lasted, in seconds, however late it comes, so that nothing jumps after a pause.
 const LONGEST_FRAME_SECONDS: f64 = 0.2;
 /// A note at full velocity.
-pub const MAX_VELOCITY: f64 = midi::MAX_VELOCITY as f64;
+pub const MAX_VELOCITY: f64 = llamatron_midi::MAX_VELOCITY as f64;
 
 /// A note heard this frame: its track's place in the song's order, its MIDI number, its velocity, whether it started this
 /// frame, and whether its track is a drum's.

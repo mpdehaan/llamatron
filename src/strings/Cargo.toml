@@ -6,11 +6,10 @@ name = "llamatron-strings"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "Every text llamatron shows, and Python's template filling (the Python package user_strings/)"
+description = "Every message llamatron shows, the filling of its templates, and the few lookups no other crate owns"
 publish = false
 
 [dependencies]
-llamatron-names = { path = "../names" }
 llamatron-math = { path = "../math" }
 
 [lints]

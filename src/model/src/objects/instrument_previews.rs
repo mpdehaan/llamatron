@@ -13,9 +13,9 @@
 
 use std::sync::OnceLock;
 
+use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::names::scales;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::kit::GmDrum;
 use llamatron_parts::names::file_format::KitVoiceSetting;
 
 use crate::file::data::Data;

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Mod Matrix's MIDI CC sources, and the sources that cannot be a Via.
 
-use llamatron_names::midi::MAX_CC_NUMBER;
+use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_parts::names::spec;
 
 pub(in crate::pages::set::instrument) const CONTROL_PREFIX: &str = spec::CC;

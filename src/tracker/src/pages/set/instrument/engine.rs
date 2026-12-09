@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Engine tab, which chooses what plays the instrument.
 
+use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::names::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
@@ -12,7 +13,6 @@ use llamatron_model::schema::tables::limits::{
     FIRST_SUBMIXER, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_INSTRUMENT_LATENCY,
     MIN_KEYSWITCH_LEAD, MIN_PAN, SUBMIXERS,
 };
-use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_strings::{messages, synths};
 
 use super::gm_sounds::gm_sound_text;

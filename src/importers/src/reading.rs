@@ -6,10 +6,12 @@
 //! its track ends, and is counted; a part keeps its channel's CC messages and the General MIDI program its channel is set to.
 
 use llamatron_math::Rational;
-use llamatron_names::midi;
-use llamatron_names::midi::DRUM_CHANNEL;
-use llamatron_names::pairs::{lookup, push_onto, put_first};
+use llamatron_midi::{
+    midi_file, CHANNEL_MASK, CHANNEL_PRESSURE, CONTROL_CHANGE, DATA_TOP, DRUM_CHANNEL, KIND_MASK,
+    NOTE_OFF, NOTE_ON, PITCH_BEND, POLY_PRESSURE, PROGRAM_CHANGE, STATUS_BIT,
+};
 use llamatron_strings::texts::fill;
+use llamatron_strings::utils::pairs::{lookup, push_onto, put_first};
 use llamatron_strings::{errors, importing, named};
 
 /// The ticks of a beat where a file's header is too short to say, and the beats of a whole note.
@@ -125,8 +127,8 @@ impl Bytes<'_> {
 
     /// A chunk's length, its four bytes big-endian.
     fn chunk_length(&mut self) -> Result<usize, NotMidi> {
-        let mut length = [0; midi::CHUNK_LENGTH_BYTES];
-        length.copy_from_slice(self.take(midi::CHUNK_LENGTH_BYTES)?);
+        let mut length = [0; midi_file::CHUNK_LENGTH_BYTES];
+        length.copy_from_slice(self.take(midi_file::CHUNK_LENGTH_BYTES)?);
         Ok(u32::from_be_bytes(length) as usize)
     }
 
@@ -134,8 +136,8 @@ impl Bytes<'_> {
         let mut value = 0u64;
         loop {
             let byte = self.byte()?;
-            value = (value << midi::DATA_BITS) | (byte as u64 & midi::DATA_MASK);
-            if byte & midi::MORE_BYTES == 0 {
+            value = (value << midi_file::DATA_BITS) | (byte as u64 & midi_file::DATA_MASK);
+            if byte & midi_file::MORE_BYTES == 0 {
                 return Ok(value);
             }
         }
@@ -149,8 +151,9 @@ fn key_name(sharps: i8, minor: u8) -> String {
         "Abm", "Ebm", "Bbm", "Fm", "Cm", "Gm", "Dm", "Am", "Em", "Bm", "F#m", "C#m", "G#m", "D#m",
         "A#m",
     ];
-    let place = (sharps.clamp(-midi::MOST_SHARPS, midi::MOST_SHARPS) + midi::MOST_SHARPS) as usize;
-    if minor == midi::MINOR_KEY {
+    let place = (sharps.clamp(-midi_file::MOST_SHARPS, midi_file::MOST_SHARPS)
+        + midi_file::MOST_SHARPS) as usize;
+    if minor == midi_file::MINOR_KEY {
         minors[place].to_string()
     } else {
         majors[place].to_string()
@@ -165,37 +168,41 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
     while bytes.place < data.len() {
         let delta = bytes.variable()?;
         let mut status = bytes.byte()?;
-        if status < midi::STATUS_BIT {
+        if status < STATUS_BIT {
             status = running
                 .ok_or_else(|| NotMidi(errors::ERR_MIDI_RUNNING_STATUS_ALONE.to_string()))?;
             bytes.place -= 1;
         }
-        let clip = |byte: u8| (byte.min(midi::DATA_TOP)) as i64;
+        let clip = |byte: u8| (byte.min(DATA_TOP)) as i64;
         let message = match status {
-            midi::META => {
+            midi_file::META => {
                 let kind = bytes.byte()?;
                 let length = bytes.variable()? as usize;
                 let payload = bytes.take(length)?.to_vec();
                 running = None;
                 match kind {
-                    midi::TRACK_NAME => {
+                    midi_file::TRACK_NAME => {
                         Message::TrackName(payload.iter().map(|byte| *byte as char).collect())
                     }
-                    midi::SET_TEMPO if payload.len() >= midi::SET_TEMPO_LENGTH as usize => {
+                    midi_file::SET_TEMPO
+                        if payload.len() >= midi_file::SET_TEMPO_LENGTH as usize =>
+                    {
                         let [high, middle, low] =
                             [payload[0], payload[1], payload[TEMPO_LOW_PLACE]];
                         Message::Tempo(u32::from_be_bytes([0, high, middle, low]) as i64)
                     }
-                    midi::TIME_SIGNATURE if payload.len() >= TIME_SIGNATURE_READ => {
+                    midi_file::TIME_SIGNATURE if payload.len() >= TIME_SIGNATURE_READ => {
                         Message::TimeSignature(payload[0] as i64, 1i64 << payload[1])
                     }
-                    midi::KEY_SIGNATURE if payload.len() >= midi::KEY_SIGNATURE_LENGTH => {
+                    midi_file::KEY_SIGNATURE
+                        if payload.len() >= midi_file::KEY_SIGNATURE_LENGTH =>
+                    {
                         Message::Key(key_name(payload[0] as i8, payload[1]))
                     }
                     _ => Message::Other,
                 }
             }
-            midi::SYSTEM_EXCLUSIVE | midi::ESCAPE => {
+            midi_file::SYSTEM_EXCLUSIVE | midi_file::ESCAPE => {
                 let length = bytes.variable()? as usize;
                 bytes.take(length)?;
                 running = None;
@@ -203,33 +210,33 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
             }
             _ => {
                 running = Some(status);
-                let channel = (status & midi::CHANNEL_MASK) as i64;
-                match status & midi::KIND_MASK {
-                    midi::NOTE_OFF => {
+                let channel = (status & CHANNEL_MASK) as i64;
+                match status & KIND_MASK {
+                    NOTE_OFF => {
                         let note = clip(bytes.byte()?);
                         bytes.byte()?;
                         Message::NoteOff(channel, note)
                     }
-                    midi::NOTE_ON => {
+                    NOTE_ON => {
                         let note = clip(bytes.byte()?);
                         let velocity = clip(bytes.byte()?);
                         Message::NoteOn(channel, note, velocity)
                     }
-                    midi::POLY_PRESSURE => {
+                    POLY_PRESSURE => {
                         bytes.take(TWO_DATA_BYTES)?;
                         Message::LeftOut
                     }
-                    midi::CONTROL_CHANGE => {
+                    CONTROL_CHANGE => {
                         let number = clip(bytes.byte()?);
                         let value = clip(bytes.byte()?);
                         Message::Control(channel, number, value)
                     }
-                    midi::PROGRAM_CHANGE => Message::Program(channel, clip(bytes.byte()?)),
-                    midi::CHANNEL_PRESSURE => {
+                    PROGRAM_CHANGE => Message::Program(channel, clip(bytes.byte()?)),
+                    CHANNEL_PRESSURE => {
                         bytes.take(1)?;
                         Message::LeftOut
                     }
-                    midi::PITCH_BEND => {
+                    PITCH_BEND => {
                         bytes.take(TWO_DATA_BYTES)?;
                         Message::LeftOut
                     }
@@ -304,12 +311,12 @@ fn parts_of_track(
 /// What a MIDI file's bytes hold: a part for each channel of each track that plays notes.
 pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
     let mut bytes = Bytes { data, place: 0 };
-    if bytes.take(midi::CHUNK_ID_BYTES)? != midi::HEADER_CHUNK {
+    if bytes.take(midi_file::CHUNK_ID_BYTES)? != midi_file::HEADER_CHUNK {
         return Err(NotMidi(errors::ERR_MIDI_HEADER_NOT_FOUND.to_string()));
     }
     let length = bytes.chunk_length()?;
     let header = bytes.take(length)?.to_vec();
-    let ticks_place = midi::TICKS_PER_BEAT_PLACE;
+    let ticks_place = midi_file::TICKS_PER_BEAT_PLACE;
     let ticks_per_beat = if header.len() > ticks_place + 1 {
         u16::from_be_bytes([header[ticks_place], header[ticks_place + 1]]) as i128
     } else {
@@ -326,11 +333,11 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         controls_without_notes: 0,
     };
     let mut reading = FileReading { contents, programs: Vec::new(), next_number: 1 };
-    while bytes.place + midi::CHUNK_ID_BYTES + midi::CHUNK_LENGTH_BYTES <= data.len() {
-        let name = bytes.take(midi::CHUNK_ID_BYTES)?.to_vec();
+    while bytes.place + midi_file::CHUNK_ID_BYTES + midi_file::CHUNK_LENGTH_BYTES <= data.len() {
+        let name = bytes.take(midi_file::CHUNK_ID_BYTES)?.to_vec();
         let size = bytes.chunk_length()?;
         let chunk = bytes.take(size.min(data.len() - bytes.place))?.to_vec();
-        if name != midi::TRACK_CHUNK {
+        if name != midi_file::TRACK_CHUNK {
             continue;
         }
         read_track(&chunk, &whole_notes, &mut reading)?;
@@ -342,7 +349,7 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         }
     }
     contents.keys.sort_by_key(|change: &Change<String>| change.time);
-    contents.tempos = from_the_start(contents.tempos, midi::DEFAULT_TEMPO);
+    contents.tempos = from_the_start(contents.tempos, midi_file::DEFAULT_TEMPO);
     contents.time_signatures = from_the_start(contents.time_signatures, (COMMON_TIME, COMMON_TIME));
     Ok(contents)
 }

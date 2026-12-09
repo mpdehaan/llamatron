@@ -10,7 +10,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::values::tables::note::SEMITONES_ABOVE_C;
 use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::midi_of;
-use llamatron_names::pairs::lookup;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::shares::Share;
 use crate::subgenre::Subgenre;

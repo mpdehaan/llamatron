@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use llamatron_exporters::names::export_kinds;
+use llamatron_midi::midi_file;
 use llamatron_model::file::names::file_format;
 use llamatron_model::objects::choices::names::visualizer_names;
-use llamatron_names::midi;
 use llamatron_tests::{from_top, set_path, test_names};
 
 /// The brace that opens a template's first field.
@@ -126,7 +126,10 @@ fn a_soloed_track_is_exported_alone() {
             .expect("an entry")
             .path();
         let bytes = std::fs::read(file).expect("the MIDI file reads back");
-        bytes.windows(midi::CHUNK_ID_BYTES).filter(|four| *four == midi::TRACK_CHUNK).count()
+        bytes
+            .windows(midi_file::CHUNK_ID_BYTES)
+            .filter(|four| *four == midi_file::TRACK_CHUNK)
+            .count()
     };
     let (tempo_and_one, tempo_and_two) = (2, 3);
     assert_eq!(tracks_in("exporting/soloed_fluidsynth.yml", test_names::SOLOED), tempo_and_one);

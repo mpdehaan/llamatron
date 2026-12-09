@@ -16,7 +16,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use llamatron_names::midi::{
+use llamatron_midi::{
     control, ALL_NOTES_OFF, ALL_SOUND_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF,
     NOTE_ON,
 };

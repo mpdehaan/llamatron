@@ -12,7 +12,7 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_math::names::characters;
 use llamatron_math::Rational;
-use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
+use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, messages, named, reprs, Value};
 

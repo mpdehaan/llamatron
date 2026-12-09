@@ -6,8 +6,8 @@
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
 use llamatron_math::names::characters::HEX_RADIX;
-use llamatron_names::pairs::lookup;
 use llamatron_strings::texts::fill;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{characters, errors, named};
 
 use crate::names::xml_entities;

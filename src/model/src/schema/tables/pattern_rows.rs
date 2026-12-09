@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The rows a pattern has: how each keeps and writes its steps, and what the pattern editor says of each.
 
+use llamatron_midi::{MAX_CC_VALUE, MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_music_theory::names::scales;
-use llamatron_names::midi;
 use llamatron_strings::labels;
 
 use crate::file::names::file_format;
@@ -286,8 +286,8 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         )
     },
     RowDescription {
-        lowest: Some(midi::MIN_VELOCITY),
-        highest: Some(midi::MAX_VELOCITY),
+        lowest: Some(MIN_VELOCITY),
+        highest: Some(MAX_VELOCITY),
         default: Some(Plain::Whole(defaults::DEFAULT_VELOCITY)),
         ..RowDescription::plain(file_format::Row::VELOCITY, labels::MSG_VELOCITY_PATTERN_ROW_LABEL)
     },
@@ -369,28 +369,28 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     },
     RowDescription {
         lowest: Some(0),
-        highest: Some(midi::MAX_CC_VALUE),
+        highest: Some(MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
         ..RowDescription::plain(file_format::Row::CC1, labels::MSG_CC1_PATTERN_ROW_LABEL)
     },
     RowDescription {
         lowest: Some(0),
-        highest: Some(midi::MAX_CC_VALUE),
+        highest: Some(MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
         ..RowDescription::plain(file_format::Row::CC2, labels::MSG_CC2_PATTERN_ROW_LABEL)
     },
     RowDescription {
         lowest: Some(0),
-        highest: Some(midi::MAX_CC_VALUE),
+        highest: Some(MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
         ..RowDescription::plain(file_format::Row::CC3, labels::MSG_CC3_PATTERN_ROW_LABEL)
     },
     RowDescription {
         lowest: Some(0),
-        highest: Some(midi::MAX_CC_VALUE),
+        highest: Some(MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
         ..RowDescription::plain(file_format::Row::CC4, labels::MSG_CC4_PATTERN_ROW_LABEL)

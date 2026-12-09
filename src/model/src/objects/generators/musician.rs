@@ -7,7 +7,7 @@
 //! and for its notes are the engine's, which knows the players.
 
 use llamatron_description::refusal::Refusal;
-use llamatron_names::pairs::{lookup, put};
+use llamatron_strings::utils::pairs::{lookup, put};
 
 use crate::file::data::Data;
 use crate::file::names::file_format::{AccompanimentSetting, SetlistSetting, TrackSetting};

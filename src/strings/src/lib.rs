@@ -10,6 +10,7 @@ pub mod shown;
 pub mod spoken;
 pub mod template;
 pub mod texts;
+pub mod utils;
 
 pub use template::{fill, named, out_of_line, Value};
 pub use texts::*;

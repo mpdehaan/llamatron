@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The columns and cells of the Mod Matrix's table.
 
+use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::file::data::Data;
-use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_parts::names::file_format::MATRIX_POLARITIES;
 use llamatron_parts::names::spec;
 use llamatron_parts::synth::matrix::texts::{

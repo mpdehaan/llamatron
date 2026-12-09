@@ -528,7 +528,7 @@ dependencies = [
  "libc",
  "libloading",
  "llamatron-math",
- "llamatron-names",
+ "llamatron-midi",
  "llamatron-parts",
  "llamatron-strings",
  "log",
@@ -577,9 +577,9 @@ name = "llamatron-engine"
 version = "0.1.0"
 dependencies = [
  "llamatron-math",
+ "llamatron-midi",
  "llamatron-model",
  "llamatron-music-theory",
- "llamatron-names",
  "llamatron-strings",
 ]
 
@@ -590,8 +590,8 @@ dependencies = [
  "flate2",
  "llamatron-engine",
  "llamatron-math",
+ "llamatron-midi",
  "llamatron-model",
- "llamatron-names",
  "llamatron-strings",
 ]
 
@@ -601,9 +601,9 @@ version = "0.1.0"
 dependencies = [
  "llamatron-engine",
  "llamatron-math",
+ "llamatron-midi",
  "llamatron-model",
  "llamatron-music-theory",
- "llamatron-names",
  "llamatron-strings",
 ]
 
@@ -612,13 +612,17 @@ name = "llamatron-math"
 version = "0.1.0"
 
 [[package]]
+name = "llamatron-midi"
+version = "0.1.0"
+
+[[package]]
 name = "llamatron-model"
 version = "0.1.0"
 dependencies = [
  "llamatron-description",
  "llamatron-math",
+ "llamatron-midi",
  "llamatron-music-theory",
- "llamatron-names",
  "llamatron-parts",
  "llamatron-strings",
  "yaml-rust2",
@@ -632,17 +636,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "llamatron-names"
-version = "0.1.0"
-
-[[package]]
 name = "llamatron-parts"
 version = "0.1.0"
 dependencies = [
  "assert_no_alloc",
  "llamatron-math",
+ "llamatron-midi",
  "llamatron-music-theory",
- "llamatron-names",
  "llamatron-strings",
  "rmpv",
  "rustfft",
@@ -656,7 +656,6 @@ dependencies = [
  "llamatron-math",
  "llamatron-model",
  "llamatron-music-theory",
- "llamatron-names",
  "llamatron-parts",
  "llamatron-strings",
 ]
@@ -666,7 +665,6 @@ name = "llamatron-strings"
 version = "0.1.0"
 dependencies = [
  "llamatron-math",
- "llamatron-names",
 ]
 
 [[package]]
@@ -679,9 +677,9 @@ dependencies = [
  "llamatron-exporters",
  "llamatron-importers",
  "llamatron-math",
+ "llamatron-midi",
  "llamatron-model",
  "llamatron-music-theory",
- "llamatron-names",
  "llamatron-parts",
  "llamatron-song-writing",
  "llamatron-strings",
@@ -699,9 +697,9 @@ dependencies = [
  "llamatron-exporters",
  "llamatron-importers",
  "llamatron-math",
+ "llamatron-midi",
  "llamatron-model",
  "llamatron-music-theory",
- "llamatron-names",
  "llamatron-parts",
  "llamatron-song-writing",
  "llamatron-strings",

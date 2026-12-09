@@ -4,7 +4,7 @@
 //! The generators built into a track or a clip, kept by kind: one kind's settings read out, and stored back at the
 //! kind's place, a kind left with no settings taken out and the whole list taken out once no kind is left.
 
-use llamatron_names::pairs::put;
+use llamatron_strings::utils::pairs::put;
 
 use crate::file::data::Data;
 use crate::objects::generators::{generator_setting_table, GeneratorSettings};

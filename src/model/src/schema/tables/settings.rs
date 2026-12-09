@@ -4,8 +4,8 @@
 //! What every setting of the set file may hold: a table an object, a line a setting, with how its value is checked
 //! and what is said of a wrong one.
 
+use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_music_theory::names::scales;
-use llamatron_names::midi;
 use llamatron_strings::errors;
 
 use crate::file::names::file_format;
@@ -384,8 +384,8 @@ pub static INSTRUMENT: &[Setting] = &[
     Setting::text(file_format::InstrumentSetting::DEVICE, errors::ERR_DEVICE_NOT_TEXT),
     Setting::whole(
         file_format::InstrumentSetting::CHANNEL,
-        midi::MIN_CHANNEL,
-        midi::MAX_CHANNEL,
+        MIN_CHANNEL,
+        MAX_CHANNEL,
         errors::ERR_BAD_CHANNEL,
     ),
     Setting::whole(
@@ -416,16 +416,11 @@ pub static INSTRUMENT: &[Setting] = &[
     ),
     Setting::whole(
         file_format::InstrumentSetting::DEFAULT_VELOCITY,
-        midi::MIN_VELOCITY,
-        midi::MAX_VELOCITY,
+        MIN_VELOCITY,
+        MAX_VELOCITY,
         errors::ERR_BAD_DEFAULT_VELOCITY,
     ),
-    Setting::whole(
-        file_format::InstrumentSetting::ACCENT,
-        0,
-        midi::MAX_VELOCITY,
-        errors::ERR_BAD_ACCENT,
-    ),
+    Setting::whole(file_format::InstrumentSetting::ACCENT, 0, MAX_VELOCITY, errors::ERR_BAD_ACCENT),
     Setting::whole(
         file_format::InstrumentSetting::VELOCITY,
         limits::MIN_VELOCITY_PERCENT,
@@ -791,16 +786,11 @@ pub static TRACK: &[Setting] = &[
     Setting::checked_in_song(file_format::TrackSetting::GROOVE, Check::GrooveChoice),
     Setting::whole(
         file_format::TrackSetting::DEFAULT_VELOCITY,
-        midi::MIN_VELOCITY,
-        midi::MAX_VELOCITY,
+        MIN_VELOCITY,
+        MAX_VELOCITY,
         errors::ERR_BAD_DEFAULT_VELOCITY,
     ),
-    Setting::whole(
-        file_format::TrackSetting::ACCENT,
-        0,
-        midi::MAX_VELOCITY,
-        errors::ERR_BAD_ACCENT,
-    ),
+    Setting::whole(file_format::TrackSetting::ACCENT, 0, MAX_VELOCITY, errors::ERR_BAD_ACCENT),
     Setting::whole(
         file_format::TrackSetting::VELOCITY,
         limits::MIN_VELOCITY_PERCENT,
@@ -1056,12 +1046,7 @@ pub static DRIFT_SETTINGS: &[Setting] = &[
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::whole(
-        generator_names::A_VELOCITY,
-        -midi::MAX_VELOCITY,
-        midi::MAX_VELOCITY,
-        errors::ERR_BAD_VALUE,
-    ),
+    Setting::whole(generator_names::A_VELOCITY, -MAX_VELOCITY, MAX_VELOCITY, errors::ERR_BAD_VALUE),
     Setting::whole(
         generator_names::A_PROBABILITY,
         -limits::MAX_PERCENT,
@@ -1094,12 +1079,7 @@ pub static DRIFT_SETTINGS: &[Setting] = &[
         limits::MAX_PROBABILITY,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::whole(
-        generator_names::B_VELOCITY,
-        -midi::MAX_VELOCITY,
-        midi::MAX_VELOCITY,
-        errors::ERR_BAD_VALUE,
-    ),
+    Setting::whole(generator_names::B_VELOCITY, -MAX_VELOCITY, MAX_VELOCITY, errors::ERR_BAD_VALUE),
     Setting::whole(
         generator_names::B_PROBABILITY,
         -limits::MAX_PERCENT,

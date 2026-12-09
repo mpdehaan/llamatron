@@ -7,13 +7,13 @@
 //! A chord's length is its longest note's.
 
 use llamatron_math::{Number, Rational};
+use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::note::{semitones_above_c, Expression, Note, Spelling};
 use llamatron_model::values::tables::note::{
     NoteName, FLAT_NAMES, FLAT_SIGN, NOTE_NAMES, SHARP_NAMES,
 };
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The rows of a kit pattern's grid: the voices of the kit that plays it, and any other sound that it hits.
 
+use llamatron_midi::drums::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
 use llamatron_model::file::names::file_format::InstrumentKind;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_names::kit::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
 use llamatron_parts::names::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
 use llamatron_parts::names::spec;
 use llamatron_strings::importing::MSG_DRUM_NAMES;
@@ -77,7 +77,7 @@ pub fn kit_rows(document: &Document, pattern: &str, opened_track: Option<&str>) 
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::kit::GmDrum;
+    use llamatron_midi::drums::GmDrum;
 
     use super::*;
     use crate::testing::sets::read_set;

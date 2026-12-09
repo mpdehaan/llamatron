@@ -14,6 +14,7 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::{mpsc, Arc, Mutex};
 
+use llamatron_midi::NOTE_ON;
 use llamatron_parts::values::{as_number, field, is_on, list, word};
 use rmpv::Value;
 
@@ -26,7 +27,7 @@ use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 use crate::names::wire::{self, INSTRUMENTS_PER_PORT};
 use crate::protocol::{self, message};
-use crate::sender::engine::{SenderEngine, NOTE_ON};
+use crate::sender::engine::SenderEngine;
 use crate::sender::outputs::{Output, Shared};
 use crate::sender::{self, Closed, SenderCommand};
 

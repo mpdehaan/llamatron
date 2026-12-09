@@ -17,7 +17,7 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::pairs::{lookup, push_onto};
+use llamatron_strings::utils::pairs::{lookup, push_onto};
 
 use crate::music::chord_text::ChordScale;
 use crate::music::scales::scale_notes;

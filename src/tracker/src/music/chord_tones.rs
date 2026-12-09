@@ -15,7 +15,7 @@ use llamatron_model::fundamentals::tables::chord_shapes;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::pairs::lookup;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::music::chord_text::{borrowed, own_half_steps, with_tensions, ChordScale};
 use crate::music::patterns::value;

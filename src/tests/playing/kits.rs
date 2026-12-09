@@ -9,10 +9,10 @@ use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
+use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::kit::GmDrum;
 use llamatron_tests::read_set;
 use llamatron_tracker::names::spec;
 

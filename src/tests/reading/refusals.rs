@@ -4,12 +4,12 @@
 //! What a set file refuses as it opens: each small set in `data/refused/` that is named here holds one thing the file
 //! format does not allow, and opening it fails with the message saying what.
 
+use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::corrections::Correction;
 use llamatron_model::file::names::file_format;
 use llamatron_model::objects::clip::MIN_MORPH_REPEAT;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits;
-use llamatron_names::midi;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 use llamatron_tests::{set_text, test_names};
@@ -47,10 +47,7 @@ fn refusals() -> Vec<(&'static str, String)> {
             "velocity_out_of_range.yml",
             named(
                 errors::ERR_NOT_IN_RANGE,
-                &[
-                    (spec::LOWEST, midi::MIN_VELOCITY.into()),
-                    (spec::HIGHEST, midi::MAX_VELOCITY.into()),
-                ],
+                &[(spec::LOWEST, MIN_VELOCITY.into()), (spec::HIGHEST, MAX_VELOCITY.into())],
             ),
         ),
         ("chord_on_a_drum_pattern.yml", errors::ERR_CHORD_ON_DRUMS.to_string()),
@@ -127,7 +124,7 @@ fn a_set_with_values_out_of_range_opens_corrected() {
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let (setlist, corrections) = (read.setlist, read.corrections);
     let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
-    let loudest = llamatron_model::file::data::Data::whole(midi::MAX_VELOCITY);
+    let loudest = llamatron_model::file::data::Data::whole(MAX_VELOCITY);
     assert_eq!(
         pattern.row(file_format::TrackSetting::VELOCITY).and_then(|steps| steps.first()),
         Some(&loudest)

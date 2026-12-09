@@ -69,7 +69,7 @@ pub fn offered<Kind: Registered>(entries: &'static [Kind]) -> Vec<(&'static str,
 
 /// Every registry with its kind's folder, for the tests that hold each folder's files to its registry.
 #[cfg(test)]
-use llamatron_names::pairs::lookup;
+use llamatron_strings::utils::pairs::lookup;
 #[cfg(test)]
 pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
     vec![(

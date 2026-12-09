@@ -7,7 +7,7 @@
 //! searching folders, and no part is added from outside the program. The tracker builds the page, the defaults and the
 //! spec from the descriptions, and the engine plays each part's sound.
 
-use llamatron_names::pairs::lookup;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 

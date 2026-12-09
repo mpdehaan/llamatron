@@ -9,6 +9,7 @@
 use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
+use llamatron_midi::midi_file;
 use llamatron_model::file::data::Data;
 use llamatron_model::file::names::file_format;
 use llamatron_model::file::names::file_format::{
@@ -19,10 +20,9 @@ use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
-use llamatron_names::midi;
-use llamatron_names::pairs::{lookup, put, put_first};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::texts::fill;
+use llamatron_strings::utils::pairs::{lookup, put, put_first};
 use llamatron_strings::{importing, named};
 
 use crate::cutting::{Cut, CutPattern, CutScene, SceneClip};
@@ -489,7 +489,7 @@ impl SongWriter<'_> {
 
     fn song_microseconds(&self) -> i64 {
         let tempos: Vec<i64> = self.cut.scenes.iter().map(|scene| scene.tempo).collect();
-        let lowest = *tempos.iter().min().unwrap_or(&midi::DEFAULT_TEMPO);
+        let lowest = *tempos.iter().min().unwrap_or(&midi_file::DEFAULT_TEMPO);
         tempos[0].min(lowest * i128::from(MAX_TEMPO_PERCENT) as i64 / PERCENT as i64)
     }
 
