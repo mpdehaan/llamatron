@@ -7,7 +7,7 @@
 pub const MSG_CLI_WROTE: &str = "wrote {target} output for song ({song}) to {path}";
 pub const MSG_CLI_WOULD_CHANGE: &str = "would change {change}";
 pub const MSG_CLI_CHANGED: &str = "changed {change}";
-pub const MSG_CLI_USAGE: &str = "usage: llamatron [SET] [--to ableton|midi|stems|cliptree|gm|wav] [--song NAME] [--out DIRECTORY] [--replace] [--force] [--template LIVE_SET]\n       llamatron SET [--autoplay] [--autoplay-quit-when-finished] [--visualizer MODE] [--details] [--max-seconds SECONDS] [--launch-for-recording] [--interactive] [--midi-port TEXT [--track-assign CHANNELS] [--list-routes]] [--sound-output NAME]\n       llamatron --list-midi-ports | --list-visualizers";
+pub const MSG_CLI_USAGE: &str = "usage: llamatron [SET] [--to ableton|midi|stems|cliptree|gm|wav] [--song NAME] [--out DIRECTORY] [--replace] [--force] [--template LIVE_SET]\n       llamatron SET [--autoplay] [--autoplay-quit-when-finished] [--visualizer MODE] [--details] [--max-seconds SECONDS] [--launch-for-recording] [--interactive] [--midi-port TEXT [--track-assign CHANNELS] [--list-routes]] [--sound-output NAME]\n       llamatron --list-midi-ports | --list-audio-outputs | --list-visualizers";
 pub const ERR_CLI_NO_SONG: &str = "no song called ({name}) in {path}";
 pub const ERR_CLI_UNKNOWN_KIND: &str = "unknown export ({kind}), expected one of: {kinds}";
 pub const ERR_CLI_NEEDS_A_SET: &str = "--to needs a set file to read";
@@ -21,6 +21,4 @@ pub const MSG_CLI_PROBLEM: &str = "llamatron: {problem}";
 pub const MSG_CLI_VISUALIZER_LINE: &str = "{mode}\t{name}";
 pub const MSG_CLI_PORT_FOUND: &str = "MIDI goes out of ({device})";
 pub const MSG_CLI_TRACK_ROUTED: &str = "  track ({track}) plays through (RECORDER {number}) on channel {number}";
-pub const MSG_CLI_TRACK_KEPT: &str = "  track ({track}) keeps its own instrument ({device})";
-pub const MSG_CLI_TRACK_SILENT: &str = "  track ({track}) has no instrument and stays silent";
 pub const MSG_WAV_EXPORT_USAGE: &str = "usage: wav_export SET OUT.wav";

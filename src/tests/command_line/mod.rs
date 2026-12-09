@@ -70,6 +70,13 @@ fn launch_options_are_checked_before_anything_opens() {
     assert!(!worked && said.contains("--autoplay"), "{said}");
 }
 
+/// The sound outputs are listed on any computer, one with no sound card included, which lists none.
+#[test]
+fn the_sound_outputs_are_listed_on_any_computer() {
+    let (worked, said) = ran(&["--list-audio-outputs"]);
+    assert!(worked, "{said}");
+}
+
 /// A set of two FluidSynth pianos, the first panned to 20%, the second never panned.
 fn panned_set() -> PathBuf {
     set_path("exporting/panned_fluidsynth.yml")

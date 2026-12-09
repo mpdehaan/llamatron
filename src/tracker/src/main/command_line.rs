@@ -39,6 +39,7 @@ const LIST_ROUTES: &str = "--list-routes";
 /// The listings that print and quit.
 const LIST_MIDI_PORTS: &str = "--list-midi-ports";
 const LIST_VISUALIZERS: &str = "--list-visualizers";
+const LIST_AUDIO_OUTPUTS: &str = "--list-audio-outputs";
 
 const LAUNCH_OPTIONS: [&str; 11] = [
     AUTOPLAY,
@@ -56,13 +57,14 @@ const LAUNCH_OPTIONS: [&str; 11] = [
 const EXPORT_OPTIONS: [&str; 5] = [SONG, OUT, REPLACE, FORCE, TEMPLATE];
 const OPTION_SEPARATOR: &str = ", ";
 
-/// What llamatron prints and quits on instead of opening: the MIDI output ports, the visualizers, or the routes of a
-/// recording's take.
+/// What llamatron prints and quits on instead of opening: the MIDI output ports, the visualizers, the routes of a
+/// recording's take, or the sound outputs it can play to.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Listing {
     MidiPorts,
     Visualizers,
     Routes,
+    AudioOutputs,
 }
 
 /// The command line as read: the set, the export's kind and options, the launch, and a listing.
@@ -126,6 +128,7 @@ impl CommandLine {
             LIST_ROUTES => self.listing = Some(Listing::Routes),
             LIST_MIDI_PORTS => self.listing = Some(Listing::MidiPorts),
             LIST_VISUALIZERS => self.listing = Some(Listing::Visualizers),
+            LIST_AUDIO_OUTPUTS => self.listing = Some(Listing::AudioOutputs),
             _ => return Err(named(cli::ERR_CLI_UNKNOWN_OPTION, &[(fill::OPTION, option.into())])),
         }
         Ok(())

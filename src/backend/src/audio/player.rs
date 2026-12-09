@@ -110,8 +110,9 @@ fn push_waiting(queue: &mut rtrb::Producer<Command>, mut command: Command) {
 /// Why the stream could not start.
 #[derive(Debug, thiserror::Error)]
 pub enum StartProblem {
-    #[error("no sound output device")]
-    NoDevice,
+    /// No output by the name asked for, or no default output; it holds the text that says which.
+    #[error("{0}")]
+    NoDevice(String),
     #[error("the sound output device's settings could not be read: {0}")]
     Settings(String),
     #[error("the sound output stream could not be opened: {0}")]
@@ -124,7 +125,7 @@ impl StartProblem {
     /// The word the tracker reads to choose its message.
     pub fn code(&self) -> &'static str {
         match self {
-            StartProblem::NoDevice => spec::NO_DEVICE,
+            StartProblem::NoDevice(_) => spec::NO_DEVICE,
             StartProblem::Settings(_) => spec::SETTINGS,
             StartProblem::Stream(_) => spec::STREAM,
             StartProblem::TooSlow => spec::TOO_SLOW,
@@ -222,7 +223,7 @@ impl Player {
                 .find(|device| is_named(device, name)),
             None => host.default_output_device(),
         }
-        .ok_or(StartProblem::NoDevice)?;
+        .ok_or_else(|| StartProblem::NoDevice(no_device_text(device_name)))?;
         let supported = device
             .default_output_config()
             .map_err(|problem| StartProblem::Settings(problem.to_string()))?;
@@ -309,6 +310,28 @@ fn start_housekeeper(
 /// Whether an output device has a name, as the system names it, such as "Multi-Output Device".
 fn is_named(device: &cpal::Device, name: &str) -> bool {
     device.description().is_ok_and(|description| description.name() == name)
+}
+
+/// The text that says no output was found: none by the name asked for, or no default output.
+fn no_device_text(device_name: Option<&str>) -> String {
+    match device_name {
+        Some(name) => named(errors::ERR_NO_OUTPUT_CALLED, &[(fill::NAME, name.into())]),
+        None => errors::ERR_NO_DEFAULT_OUTPUT.to_string(),
+    }
+}
+
+/// The names of the sound outputs a stream can be opened on, as `Player::start` finds them by name: the outputs whose
+/// settings can be read, in the system's order.
+pub fn output_names() -> Vec<String> {
+    let Ok(devices) = cpal::default_host().output_devices() else {
+        return Vec::new();
+    };
+    devices
+        .filter(|device| device.default_output_config().is_ok())
+        .filter_map(|device| {
+            device.description().ok().map(|description| description.name().to_string())
+        })
+        .collect()
 }
 
 /// The sound output a stream is opened on: the device, its stream's settings, and its sample format.
@@ -504,5 +527,21 @@ impl Callback {
             self.engine.guard.is_muted() || self.engine.right_guard.is_muted(),
             Ordering::Relaxed,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An output asked for by a name no device has is named in the reason; with no name asked for, the reason says
+    /// there is no output at all. Nothing is opened.
+    #[test]
+    fn a_missing_output_is_named_in_the_reason() {
+        let name = "made-up output";
+        let missing = StartProblem::NoDevice(no_device_text(Some(name)));
+        assert!(missing.to_string().contains(name), "{missing}");
+        let no_default = StartProblem::NoDevice(no_device_text(None));
+        assert_eq!(no_default.to_string(), errors::ERR_NO_DEFAULT_OUTPUT);
     }
 }

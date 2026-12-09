@@ -5,6 +5,7 @@
 
 use std::process::ExitCode;
 
+use llamatron_backend::audio::player::output_names;
 use llamatron_strings::text::fill;
 use llamatron_strings::{cli, errors, messages, named};
 use llamatron_tracker::document::settings::mode_name;
@@ -37,10 +38,12 @@ fn main() -> ExitCode {
     ExitCode::FAILURE
 }
 
-/// Print a listing, a line each: the MIDI output ports, the visualizers by mode and name, or a take's routes.
+/// Print a listing, a line each: the MIDI output ports, the sound outputs, the visualizers by mode and name, or a
+/// take's routes.
 fn print_listing(listing: Listing, command_line: &CommandLine) -> Result<(), String> {
     let lines = match listing {
         Listing::MidiPorts => device_port_names(),
+        Listing::AudioOutputs => output_names(),
         Listing::Visualizers => ported_modes().into_iter().map(visualizer_line).collect(),
         Listing::Routes => {
             let set = command_line.set.as_deref().ok_or(cli::ERR_CLI_LAUNCH_NEEDS_SET)?;
