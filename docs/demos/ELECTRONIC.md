@@ -11,7 +11,6 @@ demos.
 - [Minimal Techno](#minimal_techno): `minimal_techno.yml`
 - [Directions](#mtn_king_direction): `10_mtn_king_direction.yml`
 - [Eurodance](#nomore_nomore): `nomore_nomore.yml`
-- [Drum and Bass](#percussion_fish): `percussion_fish.yml`
 - [Dungeon Synth](#roll_d20): `roll_d20.yml`
 - [Arpeggiator](#sailor_arpeggiator): `11_sailor_arpeggiator.yml`
 - [Trance Builds by Density](#sandworm): `sandworm.yml`
@@ -120,20 +119,6 @@ and a breakdown on the pad.
 | Synth | FluidSynth | chords | chains | ties | progressions |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
-
-<a id="percussion_fish"></a>
-## Drum and Bass: `percussion_fish.yml`
-
-An original drum and bass track with a changing breakbeat, a reese bass, a
-quick tune and layers of hand percussion. After a pad and piano intro, it has
-two drops, a stretch of percussion and sub, a half-time section, and the first
-drop again.
-
-[`examples/by_genre/electronic/percussion_fish.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/percussion_fish.yml) · A minor · 174 BPM · 4:58 · 11 scenes · 18 tracks
-
-| Synth | FluidSynth | chords | chains | ties | shapes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="roll_d20"></a>
 ## Dungeon Synth: `roll_d20.yml`
