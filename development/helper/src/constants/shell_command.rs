@@ -30,6 +30,11 @@ pub(crate) const THE_CHECK: [&str; 3] = [
     "make check",
     "make -f Makefile.dev check",
 ];
+/// The characters that separate one command from the next, the shell a script is handed to, and the sign of a
+/// variable set for one command, such as `PATH=...`, before which a command still starts.
+pub(crate) const COMMAND_BREAKS: [char; 4] = [';', '&', '|', '('];
+pub(crate) const SHELL: &str = "sh";
+pub(crate) const ASSIGNMENT: char = '=';
 /// A heredoc, whose body is text handed to the command, never commands.
 pub(crate) const HEREDOC: &str = "<<";
 /// A redirect into a file, and what follows it that is no file: a descriptor or the null device.

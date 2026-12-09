@@ -16,10 +16,10 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{
-    ALONE, COMMAND, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER, FOLLOWERS, HEREDOC, HOME,
-    HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, OUTPUT,
-    PIPE, PRE_TOOL_USE, REASON, REDIRECT, SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK,
-    TOOL_INPUT, WRITES,
+    ALONE, ASSIGNMENT, COMMAND, COMMAND_BREAKS, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT,
+    FOLDER, FOLLOWERS, HEREDOC, HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS,
+    IN_PLACE_OPTION, NOT_FILES, OUTPUT, PIPE, PRE_TOOL_USE, REASON, REDIRECT, SHELL, SINGLE_QUOTE,
+    TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WRITES,
 };
 use crate::text::{
     MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_REFUSED_BY, MSG_SHELL_RULE,
@@ -112,7 +112,7 @@ fn followed(line: &str) -> Option<String> {
     let bare = unquoted(line);
     let (alone, at) = ALONE
         .iter()
-        .find_map(|alone| bare.find(alone).map(|at| (*alone, at)))?;
+        .find_map(|alone| run_at(&bare, alone).map(|at| (*alone, at)))?;
     let after = &bare[at + alone.len()..];
     let chained = FOLLOWERS.iter().any(|follower| after.contains(follower));
     let piped_check = THE_CHECK.contains(&alone) && after.contains(PIPE);
@@ -120,6 +120,40 @@ fn followed(line: &str) -> Option<String> {
         return None;
     }
     Some(named(MSG_FOLLOWED, &[(fill::NAME, alone.into())]))
+}
+
+/// Where a command runs one of the commands that run alone, as a command and not as a word handed to another, such as
+/// a file `sed` reads; None where it does not.
+fn run_at(bare: &str, alone: &str) -> Option<usize> {
+    let mut found = bare.match_indices(alone);
+    found
+        .find(|(at, _)| starts_command(bare, *at))
+        .map(|(at, _)| at)
+}
+
+/// Whether the word at a byte starts a command: first on the line, or after a separator, an `sh`, or a variable set for
+/// the command, such as `PATH=...`; a path before the name, such as `development/scripts/`, belongs to the word.
+fn starts_command(bare: &str, at: usize) -> bool {
+    let word_start = bare[..at].rfind(is_word_break).map_or(0, |found| found + 1);
+    let path = &bare[word_start..at];
+    if !(path.is_empty() || path.ends_with('/')) {
+        return false;
+    }
+    let mut before = bare[..word_start].trim_end();
+    while !(before.is_empty() || before.ends_with(COMMAND_BREAKS)) {
+        let last_start = before.rfind(is_word_break).map_or(0, |found| found + 1);
+        let last = &before[last_start..];
+        if last != SHELL && !last.contains(ASSIGNMENT) {
+            return false;
+        }
+        before = before[..last_start].trim_end();
+    }
+    true
+}
+
+/// Whether a character ends a word of a command: a space, or a character that separates commands.
+fn is_word_break(character: char) -> bool {
+    character.is_whitespace() || COMMAND_BREAKS.contains(&character)
 }
 
 /// Why the command writes into the repository by a redirect or `tee`; None where it does not.
@@ -288,6 +322,11 @@ mod tests {
     const SED_ON_A_SCRATCH_FILE: &str =
         "sed -i '' 's/\"Old\"/\"New\"/' /tmp/claude/llamatron/scripts/rename.py";
     const SAVED_SCRIPT: &str = "python3 /tmp/claude/llamatron/scripts/rename.py --apply";
+    const CHECK_SCRIPT_READ: &str =
+        "sed -n 1,9p development/scripts/check_before_commit.sh; git grep -n venv";
+    const FOLLOWED_CLIPPY_ON_A_PATH: &str =
+        "PATH=\"$HOME/.cargo/bin:$PATH\" cargo clippy -q > /tmp/claude/llamatron/clippy.log; grep error x";
+    const FOLLOWED_CHECK_SCRIPT: &str = "development/scripts/check_before_commit.sh; echo done";
 
     #[test]
     fn a_followed_build_a_piped_check_a_write_into_the_repository_and_an_inline_writer_are_refused()
@@ -295,6 +334,8 @@ mod tests {
         let top = repository();
         for command in [
             FOLLOWED_BUILD,
+            FOLLOWED_CLIPPY_ON_A_PATH,
+            FOLLOWED_CHECK_SCRIPT,
             PIPED_CHECK,
             REDIRECT_INTO_REPOSITORY,
             SED_ON_A_REPOSITORY_FILE,
@@ -314,6 +355,7 @@ mod tests {
             BUILD_AFTER_A_MOVE,
             SED_ON_A_SCRATCH_FILE,
             SAVED_SCRIPT,
+            CHECK_SCRIPT_READ,
         ] {
             assert_eq!(refusal(command, &top), None, "{command}");
         }
