@@ -6,7 +6,6 @@ songs. They are in `examples/`.
 | Folder | What it contains |
 | --- | --- |
 | `learning/` | Demos that each teach one feature, numbered in the order to learn them |
-| `synth/` | Songs played entirely on the built-in synths |
 | `mashups/` | Well-known tunes played by bands of another genre |
 | `by_genre/` | Every other song, by genre |
 | `midi/` | MIDI files for trying the import |
