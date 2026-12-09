@@ -7,11 +7,11 @@
 use std::rc::Rc;
 
 use llamatron_description::plain::Plain;
+use llamatron_model::file::names::file_format::Section as SetSection;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_names::file_format::Section as SetSection;
 use llamatron_song_writing::band::PlayerType;
 use llamatron_song_writing::band_choices::PlayerChoice;
 use llamatron_song_writing::chart::{Chart, Choices, DrummerChoice, OwnSection, Part};

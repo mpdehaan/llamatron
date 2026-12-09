@@ -7,12 +7,12 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::named::Groove as WrittenGroove;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::limits::MAX_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::validation::written_length;
-use llamatron_names::generator_names;
 use llamatron_strings::errors;
 use llamatron_strings::texts::fill;
 

@@ -4,7 +4,10 @@
 //! The tabs that the scene, clip and track pages share.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS};
 use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::shown_name_or_word;
 use llamatron_model::objects::scene::SceneField;
@@ -15,8 +18,6 @@ use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
 };
-use llamatron_names::file_format::{DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS};
-use llamatron_names::{file_format, generator_names};
 use llamatron_strings::{legends, messages, shown};
 
 use crate::document::Document;
@@ -24,6 +25,7 @@ use crate::fields::field::{Field, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::settings_target::{GeneratorHolder, SceneRef, SettingsTarget};
 use crate::fields::tab_box::{columns_of_sections, Tab, TabColumn};
+use crate::pages::arrange::text::MSG_VELOCITY_RAMP_LABELS;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generator_ref::GeneratorRef;
@@ -129,7 +131,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             shown::percent(AS_WRITTEN)
         };
         let field = Field::number(NumberField {
-            label: find_for_ramp(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
+            label: find_for_ramp(MSG_VELOCITY_RAMP_LABELS, way, part),
             number: own,
             lowest: Some(MIN_VELOCITY_PERCENT),
             highest: Some(MAX_VELOCITY_PERCENT),
@@ -157,7 +159,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         let cleared =
             if taken.is_some() { legends::MSG_FROM_SCENE_WHAT } else { marks::MSG_NONE_SHOWN };
         let field = Field::number(NumberField {
-            label: find_for_ramp(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
+            label: find_for_ramp(MSG_VELOCITY_RAMP_LABELS, way, part),
             number: own,
             lowest: Some(MIN_RAMP_BARS),
             highest: Some(MAX_RAMP_BARS),

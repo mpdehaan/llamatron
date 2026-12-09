@@ -4,7 +4,8 @@
 //! A style a piece of the screen is drawn in, as the Rich library holds one, and written as Rich writes it, so that the
 //! screens compare with the frozen screens: its attributes, then its color, then `on` its background.
 
-use llamatron_names::{characters, generator_names};
+use llamatron_model::objects::generators::names::generator_names;
+use llamatron_names::characters;
 
 use crate::screen::names::style_names;
 

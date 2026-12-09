@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use llamatron_exporters::names::export_kinds;
+use llamatron_model::file::names::file_format;
 use llamatron_model::objects::choices::names::visualizer_names;
-use llamatron_names::{file_format, midi};
+use llamatron_names::midi;
 use llamatron_tests::{from_top, set_path, test_names};
 
 /// The brace that opens a template's first field.

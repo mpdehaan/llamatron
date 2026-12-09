@@ -19,7 +19,6 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_names::sound_shape::DRIFT;
 use rmpv::Value;
 
 use super::LOW_RANGE;
@@ -29,6 +28,7 @@ use crate::dsp::{
     UNIFORM_VARIANCE_DIVISOR,
 };
 use crate::names::spec;
+use crate::names::spec::DRIFT;
 use crate::synth::names::part_values;
 use crate::synth::oscillators::{frequency_of, OscillatorState, SampledNote};
 use crate::synth::speeds as lfo_speed;

@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Generators page.
-
-use llamatron_names::{generator_names, sound_shape};
+use llamatron_model::objects::generators::names::generator_names;
 
 use super::*;
 use crate::keybindings::ChoiceDialog as ChoiceKeys;
@@ -24,7 +23,7 @@ fn the_page_lists_every_generator_by_name_with_its_kind() {
     let expected = [
         (test_names::ALPHA, labels::MSG_CHAIN_LABEL),
         ("Bounce", arpeggiator),
-        (test_names::CLIMB, label_of(sound_shape::DRIFT)),
+        (test_names::CLIMB, label_of(generator_names::DRIFT)),
         (test_names::ZIP, arpeggiator),
     ];
     let mut line_above = None;

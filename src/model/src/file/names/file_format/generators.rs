@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The generators: their kinds, their shared settings, and each kind's own settings and the values they take.
 
-use crate::{generator_names, sound_shape};
+use crate::objects::generators::names::generator_names;
 
 /// A kind of generator, a closed set: each knows the word a set's file writes it as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -39,7 +39,7 @@ impl GeneratorKind {
             GeneratorKind::Accompaniment => generator_names::ACCOMPANIMENT,
             GeneratorKind::Arp => generator_names::ARP,
             GeneratorKind::Chords => generator_names::CHORDS,
-            GeneratorKind::Drift => sound_shape::DRIFT,
+            GeneratorKind::Drift => generator_names::DRIFT,
             GeneratorKind::Hocket => generator_names::HOCKET,
             GeneratorKind::Musician => generator_names::MUSICIAN,
             GeneratorKind::Phrasing => generator_names::PHRASING,

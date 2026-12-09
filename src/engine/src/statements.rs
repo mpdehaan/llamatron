@@ -6,7 +6,7 @@
 //! down and a remainder takes the sign of what divides; a draw that divides and holds 0 makes the statement true.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format;
+use llamatron_model::file::names::file_format;
 
 use crate::registers::{draw_place, Values};
 

@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests what the keys store on a generator's page.
 
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{AccompanimentStyle, SECTION_KINDS};
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::accompaniment::{
@@ -11,11 +13,10 @@ use llamatron_model::objects::generators::accompaniment::{
 use llamatron_model::objects::generators::chords::ChordsMode;
 use llamatron_model::objects::generators::drift::DriftSettings;
 use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
-use llamatron_names::file_format::{AccompanimentStyle, SECTION_KINDS};
-use llamatron_names::{file_format, generator_names, sound_shape};
 use llamatron_strings::generator_texts::{accompaniment, chords};
 use llamatron_strings::shown;
 
@@ -114,7 +115,7 @@ fn a_drifts_cells_step_and_empty() {
     let value = file_format::TrackSetting::VELOCITY;
     go_to(&mut tracker, &[velocity]);
     press(&mut tracker, &Keys::MORE);
-    let drift = sound_shape::DRIFT;
+    let drift = generator_names::DRIFT;
     let written = |tracker: &Tracker| {
         let settings = settings_of(tracker, test_names::CLIMB, drift);
         settings.own_version_number(first_version, value)

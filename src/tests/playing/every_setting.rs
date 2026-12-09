@@ -7,14 +7,15 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{AccompanimentSetting, AccompanimentStyle};
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{
     Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK,
 };
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
-use llamatron_names::{file_format, generator_names};
 use llamatron_tests::test_names;
 use llamatron_tracker::names::spec;
 

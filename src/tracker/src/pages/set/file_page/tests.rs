@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the File/Global page.
 
+use llamatron_model::file::names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use llamatron_model::schema::tables::defaults::DEFAULT_STEP_SIZE;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_names::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 
 use super::*;
 use crate::document::settings::mode_name;

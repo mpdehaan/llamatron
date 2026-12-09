@@ -6,8 +6,8 @@
 use llamatron_backend::names::spec::GLIDE_SHAPE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
-use llamatron_names::sound_shape;
 use llamatron_parts::names::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
+use llamatron_parts::names::spec;
 use llamatron_parts::names::spec::{GLIDE, VOICES};
 use llamatron_parts::synth::texts::{
     MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES, MSG_PART_HEADINGS,
@@ -36,7 +36,7 @@ use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, Horizontal
 /// Whether the synth plays one note at a time: a one-voice type, or a type of voices set to one.
 fn plays_one_note(sound: &Sound) -> bool {
     let voices = sound.value(VOICES).as_i64().unwrap_or(0);
-    match oscillator_types::plays(&sound.part_type(sound_shape::OSCILLATORS)) {
+    match oscillator_types::plays(&sound.part_type(spec::OSCILLATORS)) {
         oscillator_types::Plays::OneVoice => true,
         oscillator_types::Plays::Voices => voices <= 1,
         oscillator_types::Plays::Hits | oscillator_types::Plays::Kit => false,
@@ -45,7 +45,7 @@ fn plays_one_note(sound: &Sound) -> bool {
 
 /// Whether the synth plays voices, more than one at a time.
 fn plays_chords(sound: &Sound) -> bool {
-    let kind = sound.part_type(sound_shape::OSCILLATORS);
+    let kind = sound.part_type(spec::OSCILLATORS);
     oscillator_types::plays(&kind).has_voices() && !plays_one_note(sound)
 }
 
@@ -288,7 +288,7 @@ impl InstrumentEditor {
     /// Glide, Glide time and Glide shape, when the synth's type offers Glide and it plays one note at a time, the only
     /// time a note slides.
     pub(super) fn glide_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
-        let offered = oscillator_types::offers_glide(&sound.part_type(sound_shape::OSCILLATORS));
+        let offered = oscillator_types::offers_glide(&sound.part_type(spec::OSCILLATORS));
         if !offered || !plays_one_note(sound) {
             return Vec::new();
         }
@@ -302,7 +302,7 @@ impl InstrumentEditor {
         };
         vec![
             wiring.connected(
-                Write::Sound(sound_shape::GLIDES),
+                Write::Sound(spec::GLIDES),
                 Field::toggle(synths::MSG_GLIDE_LABEL, glides_on(sound)),
             ),
             wiring.connected(
@@ -314,7 +314,7 @@ impl InstrumentEditor {
     }
 
     pub(super) fn voices_field(sound: &Sound, wiring: &mut Wiring) -> Option<Field> {
-        let kind = sound.part_type(sound_shape::OSCILLATORS);
+        let kind = sound.part_type(spec::OSCILLATORS);
         if oscillator_types::plays(&kind) != oscillator_types::Plays::Voices {
             return None;
         }

@@ -5,7 +5,7 @@
 //! eighth it starts on, how long it lasts and which of the chord's tones it sounds, or the clip's first bar repeated.
 //! The rhythms and degrees are the music theory notes' catalog of accompaniment styles.
 
-use llamatron_names::file_format::AccompanimentStyle;
+use llamatron_model::file::names::file_format::AccompanimentStyle;
 
 /// A figure's lengths, in sixteenths.
 pub(super) const SIXTEENTH: i64 = 1;

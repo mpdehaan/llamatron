@@ -5,21 +5,21 @@
 //! getters and setters, and its description in the generator's table.
 
 use llamatron_description::value::Value;
-use llamatron_names::file_format::{
-    AccompanimentSetting, ClipSlotSetting, RampPart, Row, SetlistSetting, Shape, ShapePart,
-    TrackSetting, GENERATOR_ENABLED, GENERATOR_RESTART,
-};
-use llamatron_names::generator_names;
 use llamatron_strings::generator_texts::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
 };
 
+use crate::file::names::file_format::{
+    AccompanimentSetting, ClipSlotSetting, RampPart, Row, SetlistSetting, Shape, ShapePart,
+    TrackSetting, GENERATOR_ENABLED, GENERATOR_RESTART,
+};
 use crate::objects::generators::accompaniment::AccompanimentSettings;
 use crate::objects::generators::arp::ArpSettings;
 use crate::objects::generators::chords::ChordsSettings;
 use crate::objects::generators::drift::DriftSettings;
 use crate::objects::generators::hocket::HocketSettings;
 use crate::objects::generators::musician::MusicianSettings;
+use crate::objects::generators::names::generator_names;
 use crate::objects::generators::phrasing::PhrasingSettings;
 use crate::objects::generators::shapes::{part_name, ShapesSettings};
 use crate::objects::generators::timing::{TimingPart, TimingSettings};

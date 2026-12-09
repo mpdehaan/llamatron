@@ -4,12 +4,12 @@
 //! Finds a musician's default settings, and builds the fields of a shape.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{SHAPE_PARTS, SHAPE_THENS};
 use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
-use llamatron_names::file_format;
-use llamatron_names::file_format::{SHAPE_PARTS, SHAPE_THENS};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::legends;
 

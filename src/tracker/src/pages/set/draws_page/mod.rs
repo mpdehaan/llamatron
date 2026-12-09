@@ -4,11 +4,11 @@
 //! The Draws page, which edits the song's draws.
 
 use llamatron_description::refusal::Refusal;
+use llamatron_model::file::names::file_format::{DRAW_DIRECTIONS, DRAW_NAMES};
 use llamatron_model::objects::song::Draw;
 use llamatron_model::schema::tables::limits::{
     MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE,
 };
-use llamatron_names::file_format::{DRAW_DIRECTIONS, DRAW_NAMES};
 use llamatron_strings::{legends, messages};
 
 use crate::fields::controls::number::TypedWith;

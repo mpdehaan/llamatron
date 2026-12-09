@@ -5,7 +5,6 @@
 
 mod sound;
 
-use llamatron_names::file_format;
 use llamatron_strings::marks;
 
 pub use self::sound::*;
@@ -23,12 +22,7 @@ pub static START_LEVEL: Setting = Setting::new(
 pub static LEVEL_PACE: Setting = Setting::new(
     spec::LEVEL_PACE,
     texts::MSG_LEVEL_PACE,
-    Control::Bounded {
-        lowest: 0,
-        highest: 7,
-        unit: marks::MSG_PACE_SHOWN,
-        zero: Some(file_format::ReadyBar::HELD),
-    },
+    Control::Bounded { lowest: 0, highest: 7, unit: marks::MSG_PACE_SHOWN, zero: Some(spec::HELD) },
     Preset::Whole(0),
 );
 pub static LEVEL_DIRECTION: Setting = Setting::new(

@@ -12,8 +12,8 @@ use std::rc::Rc;
 
 use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format;
-use llamatron_names::file_format::DRAW_NAMES;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::DRAW_NAMES;
 
 use crate::order::{chosen_move, walk_order};
 use crate::statements::Statement;

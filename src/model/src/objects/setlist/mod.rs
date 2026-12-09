@@ -11,9 +11,6 @@ pub mod rows;
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::Rational;
-use llamatron_names::file_format::{
-    FileLayout, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
-};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
@@ -21,6 +18,9 @@ use crate::file::corrections::{corrected, Correction};
 use crate::file::data::Data;
 use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
 use crate::file::migrations::migrated;
+use crate::file::names::file_format::{
+    FileLayout, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
+};
 use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::fracturing::Fracturing;
 use crate::objects::generators::{generator_setting_table, GeneratorSettings};

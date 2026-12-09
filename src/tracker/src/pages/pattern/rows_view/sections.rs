@@ -4,8 +4,8 @@
 //! The sections the pattern editor's rows view groups its rows under, each with its heading and the hint shown while
 //! the cursor is in it.
 
-use llamatron_names::file_format::TrackSetting;
-use llamatron_names::generator_names;
+use llamatron_model::file::names::file_format::TrackSetting;
+use llamatron_model::objects::generators::names::generator_names;
 
 use crate::names::page_names;
 use crate::prelude::*;

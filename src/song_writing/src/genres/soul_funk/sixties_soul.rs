@@ -8,12 +8,12 @@
 //! answering, a busy melodic bass, a snare or tambourine on every beat and I IV as the leading loop; the
 //! template's sixteenths are folded onto eighths. Every state and share is judgment.
 
-use llamatron_model::schema::tables::names::genre_names::{FUNK_GENRE, SIXTIES_SOUL};
-use llamatron_music_theory::numeral::{KeyScale, V};
-use llamatron_names::file_format::AccompanimentStyle;
-use llamatron_names::generator_names::{
+use llamatron_model::file::names::file_format::AccompanimentStyle;
+use llamatron_model::objects::generators::names::generator_names::{
     ANSWERING_PLAYER, BACKING_PIANO, BACKUP_SINGERS, BASSIST, HORN_SECTION, RHYTHM_GUITARIST,
 };
+use llamatron_model::schema::tables::names::genre_names::{FUNK_GENRE, SIXTIES_SOUL};
+use llamatron_music_theory::numeral::{KeyScale, V};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_LEAD_TRACK,
     MSG_WIZARD_PIANO_TRACK, MSG_WIZARD_VOICES_TRACK,

@@ -10,17 +10,17 @@ use llamatron_backend::instrument::patch::Patch;
 use llamatron_backend::names::spec::{ENVELOPES, FILTER, GLIDE_SHAPE, LFOS, VOLUME};
 use llamatron_model::file::data::loading::load;
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::{
+    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, TrackSetting,
+};
 use llamatron_model::file::names::yaml_words;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_names::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, TrackSetting,
-};
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::sound_shape::{DRIFT, EFFECT, EFFECTS, GLIDES, OSCILLATORS};
 use llamatron_parts::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_parts::dsp::MAX_VELOCITY;
 use llamatron_parts::effects::rotary;
+use llamatron_parts::names::spec::{DRIFT, EFFECT, EFFECTS, GLIDES, OSCILLATORS};
 use llamatron_parts::names::{file_format, spec};
 use llamatron_parts::synth::names::part_values;
 use llamatron_parts::synth::oscillators::{self, offers_glide};
@@ -1184,13 +1184,10 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
         let sound = settings(&[
             (file_format::SoundSetting::ENGINE, Data::text(spec::ASHEVILLE)),
             (
-                file_format::SoundSetting::OSCILLATORS,
+                OSCILLATORS,
                 settings(&[
                     (ScaleSetting::TYPE, Data::text(spec::ASHEVILLE)),
-                    (
-                        file_format::SoundSetting::OSCILLATORS,
-                        Data::List(vec![oscillator(true), oscillator(true)]),
-                    ),
+                    (OSCILLATORS, Data::List(vec![oscillator(true), oscillator(true)])),
                 ]),
             ),
             (LFOS, Data::List(vec![settings(&[(file_format::LfoSetting::ON, Data::Bool(true))])])),

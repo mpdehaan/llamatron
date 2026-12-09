@@ -7,11 +7,12 @@
 //! with a sharp or a flat, flats where the key's signature has them.
 
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format;
 use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
+use llamatron_names::characters;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format};
 
 use crate::compensated_sum;
 use crate::reading::PartNote;

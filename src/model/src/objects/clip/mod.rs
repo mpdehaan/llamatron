@@ -6,18 +6,19 @@
 //! check and refuses a bad value with its text (rules OB2, OB3). Only this file knows the file's names for its
 //! settings (OB8).
 
+pub mod names;
 pub mod rows;
 
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
-use llamatron_names::file_format::{
-    ClipSlotSetting, RampPart, RampWay, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
-};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::file::names::file_format::{
+    ClipSlotSetting, RampPart, RampWay, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
+};
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::holder::{in_table, passed_over, Holder};

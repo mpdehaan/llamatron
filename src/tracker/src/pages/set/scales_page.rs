@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Scales page, which lists the set's scales.
 
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::setlist::Item;
-use llamatron_names::file_format::Section;
 use llamatron_strings::{legends, messages, names, shown};
 
 use crate::document::uses::uses_of;

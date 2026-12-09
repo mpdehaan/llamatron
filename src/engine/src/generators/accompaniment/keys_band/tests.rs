@@ -5,13 +5,13 @@
 //! the notes each strike sounds, where it starts, how long it is heard, and the approach a bass line makes into the
 //! next root.
 
+use llamatron_model::file::names::file_format::Quality;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_names::file_format::Quality;
-use llamatron_names::generator_names;
 
 use super::figures::{
     EIGHTHS_IN_A_BAR, FOUR, FOUR_AND, HALF, ONE, ONE_AND, QUARTER, SIXTEENTH, THREE, THREE_AND,

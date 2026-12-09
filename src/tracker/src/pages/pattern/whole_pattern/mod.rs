@@ -7,10 +7,10 @@ mod munging;
 mod reconfiguring;
 
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
-use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, messages};
 
 pub use self::munging::munge;

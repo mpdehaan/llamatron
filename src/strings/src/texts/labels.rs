@@ -62,9 +62,7 @@ pub const MSG_SCALE_LABEL: &str = "Scale";
 pub const MSG_TEMPO_LABEL: &str = "Tempo";
 pub const MSG_TIME_SIGNATURE_LABEL: &str = "Time signature";
 pub const MSG_ENTRY_SIZE_LABEL: &str = "Entry size";
-pub static MSG_TEMPO_RAMP_LABELS: &[(&[&str], &str)] = &[(&[file_format::RampWay::IN, file_format::RampPart::START], "Tempo in start"), (&[file_format::RampWay::IN, file_format::RampPart::END], "Tempo in end"), (&[file_format::RampWay::IN, file_format::RampPart::OVER], "Tempo in over"), (&[file_format::RampWay::OUT, file_format::RampPart::START], "Tempo out start"), (&[file_format::RampWay::OUT, file_format::RampPart::END], "Tempo out end"), (&[file_format::RampWay::OUT, file_format::RampPart::OVER], "Tempo out over")];
 pub const MSG_VELOCITY_PERCENT_LABEL: &str = "Velocity";
-pub static MSG_VELOCITY_RAMP_LABELS: &[(&[&str], &str)] = &[(&[file_format::RampWay::IN, file_format::RampPart::START], "Velocity in start"), (&[file_format::RampWay::IN, file_format::RampPart::END], "Velocity in end"), (&[file_format::RampWay::IN, file_format::RampPart::OVER], "Velocity in over"), (&[file_format::RampWay::OUT, file_format::RampPart::START], "Velocity out start"), (&[file_format::RampWay::OUT, file_format::RampPart::END], "Velocity out end"), (&[file_format::RampWay::OUT, file_format::RampPart::OVER], "Velocity out over")];
 pub const MSG_REPEAT_LABEL: &str = "Repeat";
 pub const MSG_PATTERNS_LABEL: &str = "Patterns";
 pub const MSG_PATTERN_ORDER_LABEL: &str = "Pattern order";
@@ -545,8 +543,6 @@ pub static MSG_GM_FAMILIES: &[&str] = &["Piano", "Chromatic Percussion", "Organ"
 pub const MSG_SIDES_LABEL: &str = "Sides";
 pub const MSG_TRACK_SIDE: &str = "Track";
 pub const MSG_INSTRUMENT_SIDE: &str = "Instrument";
-/// The labels of Asheville's oscillator columns, beneath each column's heading.
-use llamatron_names::file_format;
 pub const MSG_DEFAULT_VELOCITY_LABEL: &str = "Default velocity";
 pub const MSG_LISTED_GENERATOR: &str = "{kind} ({name})";
 pub const MSG_GENERATORS_FIELD_LABEL: &str = "Generators";

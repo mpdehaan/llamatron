@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_names::file_format::{Direction, PatternOrder};
+use llamatron_model::file::names::file_format::{Direction, PatternOrder};
 
 /// Random numbers drawn from a seed as Python's random.Random(seed) draws them, the generator seeded only at the first draw,
 /// since a clip prepares a stream for each of its random choices and almost never draws from them; or from no seed, for a

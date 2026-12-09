@@ -5,9 +5,9 @@
 //! default, and the whole list as the backend compiles it.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::sound_shape::EFFECT;
 use llamatron_parts::dsp::PERCENT;
 use llamatron_parts::names::spec;
+use llamatron_parts::names::spec::EFFECT;
 use llamatron_parts::{effects, Read};
 
 use crate::names::spec::BYPASS;

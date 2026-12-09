@@ -6,16 +6,16 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
-use llamatron_names::file_format::{
-    InstrumentKind, InstrumentSetting, KeyswitchSetting, KitVoiceSetting, Section,
-    FLUIDSYNTH_DEVICE, MECHADRUM_SOUNDS,
-};
+use llamatron_names::kit::{KitVoiceSetting, MECHADRUM_SOUNDS};
 use llamatron_names::midi::MAX_CC_VALUE;
-use llamatron_names::sound_shape;
+use llamatron_parts::names::spec;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::file::names::file_format::{
+    InstrumentKind, InstrumentSetting, KeyswitchSetting, Section, FLUIDSYNTH_DEVICE,
+};
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::named::NamedScale;
@@ -79,10 +79,10 @@ impl Instrument {
     /// effect named and its settings given, the rest at their defaults, as an organ plays through a rotating speaker.
     pub fn general_midi_through(sound: i64, effect: &str, settings: &[(&str, Data)]) -> Instrument {
         let mut instrument = Instrument::general_midi(Some(sound));
-        let mut entries = vec![(Data::text(sound_shape::EFFECT), Data::text(effect))];
+        let mut entries = vec![(Data::text(spec::EFFECT), Data::text(effect))];
         entries.extend(settings.iter().map(|(name, value)| (Data::text(name), value.clone())));
         let block = Data::Map(entries);
-        let effects = Data::Map(vec![(Data::text(sound_shape::EFFECTS), Data::List(vec![block]))]);
+        let effects = Data::Map(vec![(Data::text(spec::EFFECTS), Data::List(vec![block]))]);
         instrument.settings.put(InstrumentSetting::SOUND, Some(effects));
         instrument
     }
@@ -327,7 +327,7 @@ impl Instrument {
             return self.settings.is_true(InstrumentSetting::GLIDES);
         }
         let sound = self.stored_value(InstrumentSetting::SOUND);
-        sound.and_then(|sound| sound.get(sound_shape::GLIDES)).is_some_and(Data::is_true)
+        sound.and_then(|sound| sound.get(spec::GLIDES)).is_some_and(Data::is_true)
     }
 
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
@@ -353,8 +353,8 @@ impl Instrument {
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.
     pub fn kit_notes(&self) -> Vec<(i64, i64)> {
         let sound = self.stored_value(InstrumentSetting::SOUND);
-        let oscillators = sound.and_then(|sound| sound.get(sound_shape::OSCILLATORS));
-        let voices = oscillators.and_then(|oscillators| oscillators.get(sound_shape::KIT_VOICES));
+        let oscillators = sound.and_then(|sound| sound.get(spec::OSCILLATORS));
+        let voices = oscillators.and_then(|oscillators| oscillators.get(spec::KIT_VOICES));
         if self.kind() != InstrumentKind::BUILT_IN {
             return Vec::new();
         }
@@ -411,9 +411,8 @@ const PAN_HALF_STEP: i64 = MAX_PAN / 2;
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::file_format::FileLayout;
-
     use super::*;
+    use crate::file::names::file_format::FileLayout;
 
     /// A piano on an outside device, its Pan set or left alone, built as the file's data.
     fn piano(pan: Option<i64>) -> Instrument {

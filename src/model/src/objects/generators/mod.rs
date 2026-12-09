@@ -13,19 +13,20 @@ pub mod field;
 pub mod field_choices;
 pub mod hocket;
 pub mod musician;
-pub(crate) mod names;
+pub mod names;
 pub mod phrasing;
 pub mod shapes;
 pub mod timing;
 
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::{Restart, GENERATOR_ENABLED, GENERATOR_RESTART};
-use llamatron_names::{file_format, generator_names, sound_shape};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::file::names::file_format;
+use crate::file::names::file_format::{Restart, GENERATOR_ENABLED, GENERATOR_RESTART};
 use crate::objects::generators::field::EVERY_FIELD;
+use crate::objects::generators::names::generator_names;
 use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;
 use crate::schema::tables::settings::{self as tables, Setting};
@@ -43,7 +44,7 @@ pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
     Some(match entry {
         generator_names::ARP => tables::ARP_SETTINGS,
         generator_names::CHORDS => tables::CHORDS_SETTINGS,
-        sound_shape::DRIFT => tables::DRIFT_SETTINGS,
+        generator_names::DRIFT => tables::DRIFT_SETTINGS,
         generator_names::ACCOMPANIMENT => tables::ACCOMPANIMENT_SETTINGS,
         generator_names::HOCKET => tables::HOCKET_SETTINGS,
         generator_names::MUSICIAN => tables::MUSICIAN_SETTINGS,

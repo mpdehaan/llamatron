@@ -123,12 +123,11 @@ impl EffectChain {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::sound_shape::EFFECT;
-
     use super::*;
     use crate::dsp::testing::{sine, HALF_SECOND, RATE};
     use crate::effects::{bitcrush, multitap, new_effect_spec, program_eq, shelf_eq, tape};
     use crate::names::spec;
+    use crate::names::spec::EFFECT;
 
     const SEED: u64 = 3;
     const TONE_HERTZ: f64 = 3_000.0;

@@ -15,7 +15,8 @@ use crossterm::terminal::{
     LeaveAlternateScreen,
 };
 use crossterm::{cursor, queue};
-use llamatron_names::{characters, file_format};
+use llamatron_model::file::names::file_format;
+use llamatron_names::characters;
 use llamatron_parts::names::file_format::VactrolLight;
 use llamatron_strings::errors;
 

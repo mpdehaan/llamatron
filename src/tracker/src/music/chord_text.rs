@@ -4,6 +4,8 @@
 //! Writes a chord's name and spells its notes.
 
 use llamatron_engine::tables::FIXED_CHORDS;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::{ChordSymbol, ACCIDENTALS, SCALE_CHORDS, TENSIONS};
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::choices::written_chord::{chord_said, WrittenChord};
@@ -11,10 +13,9 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
-use llamatron_names::file_format::{ChordSymbol, ACCIDENTALS, SCALE_CHORDS, TENSIONS};
+use llamatron_names::characters;
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format};
 use llamatron_strings::messages;
 use llamatron_strings::spoken::as_words;
 

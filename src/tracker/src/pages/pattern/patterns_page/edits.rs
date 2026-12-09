@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds patterns on the Patterns page, and makes, renames, copies and removes its groups.
 
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::naming::{copy_name, is_taken, new_name};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, messages, names};
 
 use super::{PatternTab, PatternsPage, BUTTON_ROW};

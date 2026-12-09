@@ -5,11 +5,11 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
+use llamatron_model::file::names::file_format::{Section, DIRECTIONS};
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::file_format::{Section, DIRECTIONS};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, legends, messages};
 

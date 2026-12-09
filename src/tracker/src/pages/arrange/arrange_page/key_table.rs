@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange's keys, with a table for each of its modes.
 
-use llamatron_names::file_format;
+use llamatron_model::file::names::file_format;
 use llamatron_strings::messages;
 
 use super::edits::AfterNewPattern;

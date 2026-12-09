@@ -4,6 +4,7 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::clip::rows::ClipSurroundings;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
@@ -18,7 +19,6 @@ use llamatron_model::objects::track::rows::TrackSurroundings;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::Described;
-use llamatron_names::file_format::Section;
 
 use crate::document::history::Renames;
 use crate::document::Document;

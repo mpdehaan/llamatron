@@ -33,9 +33,9 @@ pub(in crate::pages::set) mod values;
 pub(in crate::pages::set) mod wiring;
 mod writing;
 
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
-use llamatron_names::file_format::Section;
 use llamatron_strings::{messages, synths};
 
 use self::kit::is_kit;

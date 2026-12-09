@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a scale, and shows its notes on a keyboard.
 
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::ScaleField;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::Section;
 use llamatron_strings::messages;
 
 use crate::document::history::Renames;

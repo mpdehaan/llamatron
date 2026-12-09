@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::{Accidental, Row, Section};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::instrument_label;
@@ -18,7 +19,6 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::{Accidental, Row, Section};
 
 use crate::document::uses::clip_slots_naming;
 use crate::prelude::*;

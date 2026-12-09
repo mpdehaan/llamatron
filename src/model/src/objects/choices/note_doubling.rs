@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which notes of a chord a step plays again an octave away.
 
-use llamatron_names::file_format::Doubling;
 use llamatron_strings::{labels, messages};
 
+use crate::file::names::file_format::Doubling;
 use crate::objects::named_choice::NamedChoice;
 
 /// Which notes of a chord a step plays again an octave away.

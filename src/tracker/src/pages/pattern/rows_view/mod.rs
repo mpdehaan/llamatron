@@ -9,18 +9,19 @@ mod fitting;
 mod keys;
 pub(crate) mod sections;
 mod statements;
+mod text;
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::{
+    Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
+    DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
+};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::pattern_rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::file_format::{
-    Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
-};
 use llamatron_parts::names::file_format::LfoSetting;
 use llamatron_strings::reprs;
 

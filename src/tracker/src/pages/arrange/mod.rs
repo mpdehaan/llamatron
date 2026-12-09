@@ -9,5 +9,6 @@ pub mod clip_page;
 pub mod details;
 pub mod scene_page;
 pub mod scene_view;
+mod text;
 pub mod track_editor;
 pub mod track_sides;

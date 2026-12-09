@@ -4,7 +4,8 @@
 //! The real-time player's step: what it hands its sender for every song, on made-up routes, and the live edits it hears.
 
 use llamatron_math::rational::Rational;
-use llamatron_names::{characters, file_format};
+use llamatron_model::file::names::file_format;
+use llamatron_names::characters;
 
 use super::{
     CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS, PROGRAM_EVERY, RENDER_SEED,

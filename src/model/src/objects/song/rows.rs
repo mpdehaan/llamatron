@@ -9,13 +9,13 @@ use llamatron_description::control::Control;
 use llamatron_description::format::Format;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
-use llamatron_names::file_format::{
-    Section, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
-};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{labels, marks};
 
 use super::{Song, SongField};
+use crate::file::names::file_format::{
+    Section, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
+};
 use crate::objects::choices::live_responsiveness::LiveResponsiveness;
 use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::named_choice::shown_name_of;

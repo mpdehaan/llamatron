@@ -10,11 +10,11 @@
 //! fourth lines, and until the wizard writes refrain forms each such verse is written as a verse and a chorus twice,
 //! four bars each. Every state and share is judgment.
 
-use llamatron_model::schema::tables::names::genre_names::{FUNK, FUNK_GENRE};
-use llamatron_music_theory::numeral::{KeyScale, I, IV, V};
-use llamatron_names::generator_names::{
+use llamatron_model::objects::generators::names::generator_names::{
     ANSWERING_PLAYER, BACKING_PIANO, BASSIST, HORN_SECTION, RHYTHM_GUITARIST,
 };
+use llamatron_model::schema::tables::names::genre_names::{FUNK, FUNK_GENRE};
+use llamatron_music_theory::numeral::{KeyScale, I, IV, V};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_KEYS_TRACK,
     MSG_WIZARD_LEAD_TRACK,

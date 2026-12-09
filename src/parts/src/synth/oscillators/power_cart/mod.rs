@@ -6,7 +6,6 @@
 mod sound;
 pub mod texts;
 
-use llamatron_names::file_format::ReadyBar;
 use llamatron_strings::{marks, synths};
 
 pub use self::sound::*;
@@ -45,12 +44,7 @@ pub static NOISE: Setting = Setting::new(
 pub static PACE: Setting = Setting::new(
     spec::SWEEP_PACE,
     texts::MSG_PACE,
-    Control::Bounded {
-        lowest: 0,
-        highest: 8,
-        unit: marks::MSG_PACE_SHOWN,
-        zero: Some(ReadyBar::HELD),
-    },
+    Control::Bounded { lowest: 0, highest: 8, unit: marks::MSG_PACE_SHOWN, zero: Some(spec::HELD) },
     Preset::Whole(0),
 );
 pub static DIRECTION: Setting = Setting::new(

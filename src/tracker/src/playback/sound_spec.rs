@@ -8,15 +8,15 @@
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
 use llamatron_backend::names::spec;
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::MixerSetting;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
-use llamatron_names::file_format::MixerSetting;
-use llamatron_names::sound_shape::{EFFECTS, GLIDES, OSCILLATORS};
 use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_parts::names::file_format::MatrixSetting;
 use llamatron_parts::names::spec::{
-    AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, GLIDE, MATRIX, ON, TYPE, VOICES,
+    AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, GLIDE, GLIDES, MATRIX, ON,
+    OSCILLATORS, TYPE, VOICES,
 };
 use llamatron_parts::synth::{self, amp, matrix, modulators};
 use llamatron_parts::{effects, Part};

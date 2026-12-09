@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The values a Drift moves, each with its word in the file and the label of its row in the Drift's table.
 
-use llamatron_names::file_format::{DriftValue, Row, ScaleSetting, SongSetting, TrackSetting};
 use llamatron_strings::labels;
 
+use crate::file::names::file_format::{DriftValue, Row, ScaleSetting, SongSetting, TrackSetting};
 use crate::objects::named_choice::NamedChoice;
 
 /// A value a Drift moves, one row of its table: a note's velocity, probability or degree, or the scale or root.

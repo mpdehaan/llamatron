@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the bar of strokes of an Accompaniment generator.
 
+use llamatron_model::file::names::file_format::{Stroke, STROKES};
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
-use llamatron_names::file_format::{Stroke, STROKES};
-use llamatron_names::generator_names;
 use llamatron_strings::messages;
 
 use crate::dialogs::{ChoiceDialog, Pick};

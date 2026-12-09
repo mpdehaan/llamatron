@@ -6,10 +6,10 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
-use llamatron_names::file_format::{RampPart, ShapePart};
-use llamatron_names::generator_names;
 
 use crate::file::data::Data;
+use crate::file::names::file_format::{RampPart, ShapePart};
+use crate::objects::generators::names::generator_names;
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::validation::{time_length, TimeLength};
 

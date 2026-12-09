@@ -7,12 +7,12 @@
 //! in bright major keys. The research note (genres/SIXTIES_POP.md) says only bright major keys, stacked voices, light
 //! and bouncing; every state and share is judgment, and the template's light swing is not written yet.
 
-use llamatron_model::schema::tables::names::genre_names::{POP, SUNSHINE};
-use llamatron_music_theory::numeral::{KeyScale, V};
-use llamatron_names::file_format::AccompanimentStyle;
-use llamatron_names::generator_names::{
+use llamatron_model::file::names::file_format::AccompanimentStyle;
+use llamatron_model::objects::generators::names::generator_names::{
     ANSWERING_PLAYER, BACKING_ORGAN, BACKUP_SINGERS, BASSIST, RHYTHM_GUITARIST,
 };
+use llamatron_model::schema::tables::names::genre_names::{POP, SUNSHINE};
+use llamatron_music_theory::numeral::{KeyScale, V};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,
     MSG_WIZARD_VOICES_TRACK,

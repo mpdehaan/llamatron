@@ -6,14 +6,15 @@
 
 use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::{
-    AccompanimentSetting, AccompanimentStyle, Approach, ChordColor, SingleNotes, Stroke,
-    StrumDirection, Tuning,
-};
-use llamatron_names::{file_format, generator_names};
 use llamatron_strings::generator_texts::accompaniment;
 
 use crate::file::data::Data;
+use crate::file::names::file_format;
+use crate::file::names::file_format::{
+    AccompanimentSetting, AccompanimentStyle, Approach, ChordColor, SingleNotes, Stroke,
+    StrumDirection, Tuning,
+};
+use crate::objects::generators::names::generator_names;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::named_choice::NamedChoice;
 use crate::schema::validation::{time_length, InvalidValue, TimeLength};

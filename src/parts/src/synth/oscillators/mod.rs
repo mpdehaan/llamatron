@@ -701,7 +701,6 @@ impl OscillatorSample {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::sound_shape;
 
     use super::*;
     use crate::dsp::testing::{RATE, SECOND, TENTH_SECOND};
@@ -789,7 +788,7 @@ mod tests {
             let samples = played(
                 vec![
                     (spec::TYPE, spec::BASIC.into()),
-                    (sound_shape::OSCILLATORS, Value::Array(vec![oscillator])),
+                    (spec::OSCILLATORS, Value::Array(vec![oscillator])),
                 ],
                 pitch,
             );

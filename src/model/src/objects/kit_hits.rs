@@ -4,12 +4,13 @@
 //! The hits of a kit pattern: for each drum sound, a hit or nothing on each step. A sound is told by its General MIDI
 //! number, so that a pattern plays the same drums whatever kit its track has.
 
-use llamatron_names::file_format::{KitVoiceSetting, Row};
+use llamatron_names::kit::KitVoiceSetting;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::file::names::file_format::Row;
 use crate::names::problem_keys;
 use crate::objects::step_checks::check_step;
 use crate::schema::validation::InvalidValue;

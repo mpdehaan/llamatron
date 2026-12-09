@@ -9,12 +9,12 @@ pub mod rows;
 
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
-use llamatron_names::file_format::{Section, TrackSetting};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
+use crate::file::names::file_format::{Section, TrackSetting};
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::groove_choice::GrooveChoice;

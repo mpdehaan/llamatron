@@ -13,14 +13,14 @@
 //! or the default in place of each that cannot be used, and says what it changed, for the tracker's dialog or the command
 //! line to show before anything opens. Nothing here changes a file.
 
-use llamatron_names::file_format::{
-    FileLayout, PatternSetting, Section, TrackSetting, PATTERN_ROWS,
-};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
+use crate::file::names::file_format::{
+    FileLayout, PatternSetting, Section, TrackSetting, PATTERN_ROWS,
+};
 use crate::file::names::yaml_words;
 use crate::names::problem_keys;
 use crate::objects::generators::generator_setting_table;

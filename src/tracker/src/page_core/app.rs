@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The state that every page shares.
 
-use llamatron_names::generator_names;
+use llamatron_model::objects::generators::names::generator_names;
 
 use crate::dialogs::Answer;
 use crate::document::history::Renames;

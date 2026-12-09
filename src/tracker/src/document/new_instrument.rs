@@ -5,8 +5,10 @@
 //! kit track.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::{
+    InstrumentKind, InstrumentRole, InstrumentSetting,
+};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::{InstrumentKind, InstrumentRole, InstrumentSetting};
 use llamatron_parts::names::file_format::{DrumMachine, PartSetting, SoundSetting};
 
 use crate::tables::sounds::{first_engine, KIT_ENGINE};

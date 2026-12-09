@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a chain, a list of generators that run in order.
 
+use llamatron_model::file::names::file_format::{Section, CHAIN_KIND};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Chain;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{Section, CHAIN_KIND};
 use llamatron_strings::messages;
 
 use crate::dialogs::rename::ask_rename;

@@ -11,13 +11,15 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
+use llamatron_names::characters;
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_names::{characters, file_format, generator_names};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::file::data::Data;
+use crate::file::names::file_format;
 use crate::names::problem_keys;
+use crate::objects::generators::names::generator_names;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::limits;
 use crate::schema::tables::names::genre_names;

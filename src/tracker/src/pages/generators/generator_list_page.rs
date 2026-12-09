@@ -4,11 +4,11 @@
 //! The page that lists the generators of a track, a scene or a clip, except its built-in ones.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, messages};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};

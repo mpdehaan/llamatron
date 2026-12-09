@@ -4,10 +4,10 @@
 //! The engine's tests.
 use std::sync::Arc;
 
-use llamatron_names::sound_shape::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_parts::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
 use llamatron_parts::names::spec;
+use llamatron_parts::names::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use rmpv::Value;
 
 use super::*;

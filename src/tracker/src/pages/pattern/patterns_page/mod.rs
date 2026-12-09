@@ -9,12 +9,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_engine::units::seconds_at;
+use llamatron_model::file::names::file_format;
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format;
-use llamatron_names::file_format::Section;
 use llamatron_strings::{legends, messages};
 
 use crate::document::history::Renames;

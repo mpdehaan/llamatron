@@ -4,12 +4,12 @@
 //! Specs for the settings of a clip.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
-use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::MessageDialog;

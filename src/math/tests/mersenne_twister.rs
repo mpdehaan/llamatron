@@ -5,7 +5,7 @@
 //! from CPython itself.
 
 use llamatron_math::{MersenneTwister, Seed};
-use llamatron_names::{characters, file_format};
+use llamatron_names::characters;
 
 /// Where a call's step stands among its arguments.
 /// What marks a text as a float already: a point, an exponent, or the n and i of nan and inf.
@@ -35,7 +35,7 @@ fn shortest_float(value: f64) -> String {
 fn drawn(generator: &mut MersenneTwister, call: &str, arguments: &[f64]) -> String {
     let whole = |place: usize| arguments[place] as i128;
     match call {
-        file_format::Direction::RANDOM => shortest_float(generator.random()),
+        test_names::RANDOM => shortest_float(generator.random()),
         test_names::GETRANDBITS => generator.getrandbits(whole(0) as u32).to_string(),
         test_names::RANDRANGE if arguments.len() == 1 => {
             generator.randrange_to(whole(0)).to_string()
@@ -45,7 +45,7 @@ fn drawn(generator: &mut MersenneTwister, call: &str, arguments: &[f64]) -> Stri
         }
         test_names::RANDINT => generator.randint(whole(0), whole(1)).to_string(),
         test_names::CHOICE => generator.choice_place(whole(0) as usize).to_string(),
-        file_format::ReadyBar::SHUFFLE => {
+        test_names::SHUFFLE => {
             let mut items: Vec<usize> = (0..whole(0) as usize).collect();
             generator.shuffle(&mut items);
             joined(items)
@@ -95,7 +95,9 @@ mod test_names {
     pub(crate) const CHOICES: &str = "choices";
     pub(crate) const GETRANDBITS: &str = "getrandbits";
     pub(crate) const RANDINT: &str = "randint";
+    pub(crate) const RANDOM: &str = "random";
     pub(crate) const RANDRANGE: &str = "randrange";
+    pub(crate) const SHUFFLE: &str = "shuffle";
     pub(crate) const UNIFORM: &str = "uniform";
     pub(crate) const WEIGHTED: &str = "weighted";
     pub(crate) const WHOLE: &str = "whole";

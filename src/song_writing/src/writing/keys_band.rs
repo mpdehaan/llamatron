@@ -5,12 +5,12 @@
 //! bar is played as the state's style, a piano's boom-chick or a bass's walk. No Chords from is set, so the figure is
 //! built from the chord the Musician moved the held chord onto, and the notes are moved onto the chords only once.
 
+use llamatron_model::file::names::file_format::AccompanimentStyle;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
+use llamatron_model::objects::generators::names::generator_names::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_names::file_format::AccompanimentStyle;
-use llamatron_names::generator_names::ACCOMPANIMENT;
 
 use crate::band::{KeysBandStyle, State, STATES};
 

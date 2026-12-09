@@ -2,11 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The generator kinds the model knows: each one's name, its section of a set, and where its built-in one runs.
-
-use llamatron_names::{generator_names, sound_shape};
 use llamatron_strings::generator_texts::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
 };
+
+use crate::objects::generators::names::generator_names;
 
 /// A generator kind as the model knows it: its name, its section of a set, and where its built-in one runs, or None.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -32,7 +32,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         changed_word: chords::MSG_CHANGED_WORD,
     },
     GeneratorEntry {
-        name: sound_shape::DRIFT,
+        name: generator_names::DRIFT,
         section: generator_names::DRIFTS,
         built_in_place: None,
         changed_word: drift::MSG_CHANGED_WORD,

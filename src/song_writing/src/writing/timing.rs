@@ -4,9 +4,9 @@
 //! Where a player sits against the beat, played through the Timing generator: every eighth pushed early or laid back
 //! by a share of a step, as the player's type says, or for each drum track as its drummer's feel says.
 
+use llamatron_model::objects::generators::names::generator_names::TIMING;
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_names::generator_names::TIMING;
 
 use crate::band::PlayerType;
 use crate::drums::{DrumFeel, DrumTrack};

@@ -11,11 +11,11 @@ use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
 use llamatron_description::value::Value;
 use llamatron_names::characters;
-use llamatron_names::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, labels, named};
 
 use crate::file::data::Data;
+use crate::file::names::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;
 use crate::objects::row_choices::{choice_of, Names};

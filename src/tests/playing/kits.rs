@@ -12,7 +12,7 @@ use llamatron_math::rational::Rational;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::GmDrum;
+use llamatron_names::kit::GmDrum;
 use llamatron_tests::read_set;
 use llamatron_tracker::names::spec;
 

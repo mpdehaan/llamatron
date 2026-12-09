@@ -6,8 +6,8 @@
 //! step through them; a chord chosen plays at that bar in every section of the kind, and Bksp gives the bar back to
 //! the subgenre, whose chords a cell says it shows.
 
+use llamatron_music_theory::names::scales::ScaleKind;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_names::file_format::ScaleKind;
 use llamatron_song_writing::chart::{Chart, Part};
 use llamatron_song_writing::own_chords::CHORD_CHOICES;
 use llamatron_strings::legends;

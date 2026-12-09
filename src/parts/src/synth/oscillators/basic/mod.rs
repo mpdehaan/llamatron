@@ -5,8 +5,6 @@
 
 mod sound;
 
-use llamatron_names::sound_shape;
-
 pub use self::sound::*;
 use super::texts;
 use crate::names::file_format::OSCILLATOR_WAVEFORMS;
@@ -14,7 +12,7 @@ use crate::names::spec;
 use crate::{Control, Layout, LayoutItem, List, Offers, Part, Preset, Setting, Unit};
 
 pub static OSCILLATORS: Setting = Setting::new(
-    sound_shape::OSCILLATORS,
+    spec::OSCILLATORS,
     texts::MSG_OSCILLATORS,
     Control::ByTab,
     Preset::List(&[Preset::Map(&[(spec::WAVEFORM, Preset::Text(spec::SAW))])]),
@@ -75,7 +73,7 @@ pub static BASIC: Part = Part {
     settings: &[&OSCILLATORS],
     // Each oscillator a column of its own, its Wave under its heading.
     layout: Layout::List(List {
-        key: sound_shape::OSCILLATORS,
+        key: spec::OSCILLATORS,
         count: PLAYED,
         heading: texts::MSG_OSCILLATOR_HEADING,
         items: &[

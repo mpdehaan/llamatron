@@ -5,7 +5,9 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_importers::writing::{add_imported, ImportedSong};
+use llamatron_model::file::names::file_format::{Quality, Section};
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
+use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, NamedScale};
@@ -14,8 +16,6 @@ use llamatron_model::objects::song::{NewTrack, Song};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::file_format::{Quality, Section};
-use llamatron_names::generator_names;
 use llamatron_strings::{errors, names};
 
 use crate::document::new_instrument::new_instrument;

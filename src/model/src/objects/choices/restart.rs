@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! When a generator starts its run over, named as a page shows it.
 
-use llamatron_names::file_format::Restart;
 use llamatron_strings::labels;
 
+use crate::file::names::file_format::Restart;
 use crate::objects::named_choice::NamedChoice;
 
 impl NamedChoice for Restart {

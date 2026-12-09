@@ -24,8 +24,6 @@ pub mod tape;
 pub mod texts;
 pub mod tilt_eq;
 pub mod wow_flutter;
-
-use llamatron_names::sound_shape;
 use rmpv::Value;
 
 use self::bitcrush::Bitcrush;
@@ -76,7 +74,7 @@ pub fn compiled(specs: &[Value], rate: f64) -> Vec<Effect> {
     let mut effects = Vec::new();
     for spec in specs {
         // An empty block, or a name no registry holds, adds no effect.
-        let Some(entry) = entry(word(spec, sound_shape::EFFECT, EMPTY)) else {
+        let Some(entry) = entry(word(spec, spec::EFFECT, EMPTY)) else {
             continue;
         };
         let mix = match entry.mixed {
@@ -230,7 +228,7 @@ pub fn in_block(endings: &[&str], number: usize) -> Vec<String> {
 
 /// The setting every block has first, its effect.
 pub static EFFECT: Setting = Setting::new(
-    sound_shape::EFFECT,
+    spec::EFFECT,
     texts::MSG_EFFECT_BLOCK_LABEL,
     Control::Part,
     Preset::Text(spec::NONE),
@@ -520,7 +518,7 @@ mod tests {
         let level = 0.7;
         let eighth = "1/8";
         let mut delay = effect(&[
-            (sound_shape::EFFECT, multitap::names::NAME.into()),
+            (spec::EFFECT, multitap::names::NAME.into()),
             (multitap::names::TAP1_DIVISION, eighth.into()),
             (multitap::names::TAP1_LEVEL, level.into()),
             (multitap::names::TAP2_ON, false.into()),
@@ -543,7 +541,7 @@ mod tests {
         let one_bit_and_three = [(1.0, 2), (3.0, 8)];
         for (bits, codes) in one_bit_and_three {
             let mut crush = effect(&[
-                (sound_shape::EFFECT, bitcrush::names::NAME.into()),
+                (spec::EFFECT, bitcrush::names::NAME.into()),
                 (bitcrush::names::BITS, bits.into()),
             ]);
             let mut buffer = sine(1.0);
@@ -564,7 +562,7 @@ mod tests {
         let quiet = DECIBEL_BASE.powf(quiet_decibels / DECIBELS_A_DECADE);
         let heard = |dither: bool| {
             let mut crush = effect(&[
-                (sound_shape::EFFECT, bitcrush::names::NAME.into()),
+                (spec::EFFECT, bitcrush::names::NAME.into()),
                 (bitcrush::names::BITS, bits.into()),
                 (bitcrush::names::DITHER, dither.into()),
             ]);
@@ -590,7 +588,7 @@ mod tests {
         let (bits, hold_rate) = (4.0, 7_000.0);
         let codes_each_way = 8.0;
         let mut crush = effect(&[
-            (sound_shape::EFFECT, bitcrush::names::NAME.into()),
+            (spec::EFFECT, bitcrush::names::NAME.into()),
             (bitcrush::names::BITS, bits.into()),
             (spec::RATE, hold_rate.into()),
         ]);
@@ -613,7 +611,7 @@ mod tests {
         let hold_rate = 7_000.0;
         let uncrushed_bits = 16.0;
         let mut crush = effect(&[
-            (sound_shape::EFFECT, bitcrush::names::NAME.into()),
+            (spec::EFFECT, bitcrush::names::NAME.into()),
             (bitcrush::names::BITS, uncrushed_bits.into()),
             (spec::RATE, hold_rate.into()),
         ]);

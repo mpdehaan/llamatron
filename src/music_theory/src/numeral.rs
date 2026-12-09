@@ -4,7 +4,7 @@
 //! A chord as a Roman numeral in a key: a degree of the key's scale, and whether it is the key's own chord or
 //! one borrowed from the minor key on the same root, as bVII, bVI, bIII and iv are (HARMONY, "Borrowed Chords").
 
-use llamatron_names::file_format::ScaleKind;
+use crate::names::scales::ScaleKind;
 
 /// The notes a triad stacks in thirds.
 pub const TRIAD_NOTES: i64 = 3;

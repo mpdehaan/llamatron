@@ -5,15 +5,15 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
+use llamatron_model::file::names::file_format::{Row, SectionKind};
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::names::generator_names::MUSICIAN;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::{Row, SectionKind};
-use llamatron_names::generator_names::MUSICIAN;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::grid::{Grid, GRIDS};
 use llamatron_song_writing::last_chorus::LEAD_DOUBLES;

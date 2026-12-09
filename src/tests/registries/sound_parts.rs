@@ -10,12 +10,12 @@ use std::collections::BTreeSet;
 
 use llamatron_backend::names::spec::{ENVELOPES, FILTER};
 use llamatron_model::file::data::Data;
-use llamatron_names::sound_shape::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::drums::machines::MACHINES;
 use llamatron_parts::effects;
 use llamatron_parts::effects::knobs::KNOB_DESTINATIONS;
 use llamatron_parts::names::file_format::{LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
 use llamatron_parts::names::spec;
+use llamatron_parts::names::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::synth::{amp, envelopes, filters, matrix, modulators as lfos, oscillators};
 use llamatron_tests::sounds::{built_in, list, setting_control, settings, DRUMS_FROM};
 use llamatron_tests::test_names;

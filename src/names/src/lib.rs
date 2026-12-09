@@ -8,10 +8,7 @@
 
 #[rustfmt::skip]
 pub mod characters;
-pub mod file_format;
-pub mod generator_names;
+pub mod kit;
 pub mod midi;
-pub mod morph_styles;
 pub mod pairs;
-pub mod sound_shape;
 pub mod units;

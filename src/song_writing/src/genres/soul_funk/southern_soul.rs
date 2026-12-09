@@ -10,11 +10,11 @@
 //! holds the refrain. Its twelve-bar progression is left out, since its verses are eight bars. Every state and
 //! share is judgment.
 
-use llamatron_model::schema::tables::names::genre_names::{FUNK_GENRE, SOUTHERN_SOUL};
-use llamatron_music_theory::numeral::{KeyScale, FLAT_VII, I, IV, V};
-use llamatron_names::generator_names::{
+use llamatron_model::objects::generators::names::generator_names::{
     BACKING_ORGAN, BASSIST, HORN_SECTION, LEAD_ORGAN, RHYTHM_GUITARIST,
 };
+use llamatron_model::schema::tables::names::genre_names::{FUNK_GENRE, SOUTHERN_SOUL};
+use llamatron_music_theory::numeral::{KeyScale, FLAT_VII, I, IV, V};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_LEAD_TRACK,
     MSG_WIZARD_ORGAN_TRACK,

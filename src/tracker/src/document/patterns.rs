@@ -4,13 +4,13 @@
 //! Adds, copies, groups, replaces and splits patterns.
 
 use llamatron_description::refusal::Refusal;
+use llamatron_model::file::names::file_format::Section;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, names};
 
 use crate::document::Document;

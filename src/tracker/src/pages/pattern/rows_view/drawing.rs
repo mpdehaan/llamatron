@@ -4,17 +4,18 @@
 //! Writes the labels and cells of the rows view, and lays out its grid.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::file::names::file_format::{
+    RegisterUse, Row, Section, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
+};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_names::characters;
-use llamatron_names::file_format::{
-    RegisterUse, Row, Section, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
-};
 use llamatron_strings::spoken::{as_title, as_words};
 
 use super::sections::RowSection;
+use super::text::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, RowName, Rows, CELL_TEXT_WIDTH};
 use crate::document::settings::shown_octave;
 use crate::document::uses::clip_slots_naming;
@@ -95,7 +96,7 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
         None => marks::MSG_UNSET_MARK.to_string(),
         Some(held) if name == Row::DOUBLE => {
             let text = data_text(held);
-            marks::MSG_CELL_MARKS
+            MSG_CELL_MARKS
                 .iter()
                 .find(|(row, _)| *row == name)
                 .and_then(|(_, marks)| marks.iter().find(|(found, _)| *found == text))

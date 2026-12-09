@@ -4,8 +4,6 @@
 //! The texts a Mod Matrix slot shows: each setting's label, filled with its number, their short labels, the names and
 //! marks of its polarities, and its row of the table.
 
-use llamatron_names::file_format::{Direction, TrackSetting};
-
 use crate::names::{file_format, spec};
 
 pub const MSG_SOURCE: &str = "Slot {number} source";
@@ -74,8 +72,8 @@ pub static MSG_MATRIX_SOURCE_NAMES: &[(&str, &str)] = &[
     (spec::LFO4_SLOWEST_X, "Mod 4 / Slowest X"),
     (spec::LFO4_SLOWEST_Y, "Mod 4 / Slowest Y"),
     (spec::LFO4_SLOWEST_Z, "Mod 4 / Slowest Z"),
-    (TrackSetting::VELOCITY, "Velocity"),
-    (Direction::RANDOM, "Per Note S&H"),
+    (spec::VELOCITY, "Velocity"),
+    (spec::RANDOM, "Per Note S&H"),
     (spec::OSC, "Osc 1"),
     (spec::OSC1, "Osc 1"),
     (spec::OSC2, "Osc 2"),

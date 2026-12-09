@@ -4,8 +4,8 @@
 //! The choices of a generator's chosen fields, in the order its page lists them, and the names its page shows them by.
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-use llamatron_names::{file_format, generator_names};
-
+use crate::file::names::file_format;
+use crate::objects::generators::names::generator_names;
 use crate::schema::tables::settings::Plain;
 
 /// The choices of the field ArpOrder.

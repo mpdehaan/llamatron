@@ -57,5 +57,8 @@ impl FollowAction {
 pub static FOLLOW_ACTION_CHOICES: &[&str] = &["with_scene", "next", "off"];
 
 /// Where a clip's morph sweeps in from, in the order its picker lists them.
-pub static MORPH_STYLE_CHOICES: &[&str] =
-    &[crate::morph_styles::LEFT, crate::morph_styles::MIDDLE, crate::morph_styles::RIGHT];
+pub static MORPH_STYLE_CHOICES: &[&str] = &[
+    crate::objects::clip::names::morph_styles::LEFT,
+    crate::objects::clip::names::morph_styles::MIDDLE,
+    crate::objects::clip::names::morph_styles::RIGHT,
+];

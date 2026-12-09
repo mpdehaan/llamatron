@@ -4,11 +4,11 @@
 //! How the tune is sung (WIZ-28.37): a Phrasing on the tune's track, its lines two bars long, each rising a little to
 //! its goal and falling away, with a quick breath at its end, the notes as written.
 
+use llamatron_model::objects::generators::names::generator_names::PHRASING;
 use llamatron_model::objects::generators::phrasing::{
     Breath, NoteJoin, PhrasingSettings, RiseAndFall,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_names::generator_names::PHRASING;
 
 /// The bars of one line of the tune.
 const TUNE_LINE_BARS: i64 = 2;
