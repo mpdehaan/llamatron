@@ -58,7 +58,6 @@ YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.yout
 | [Classical](demos/CLASSICAL.md) | The classical demo songs. |
 | [Country](demos/COUNTRY.md) | The country demo songs. |
 | [Electronic](demos/ELECTRONIC.md) | The electronic demo songs. |
-| [Exercise](demos/EXERCISE.md) | The exercise demo songs. |
 | [Folk](demos/FOLK.md) | The folk demo songs. |
 | [Gospel](demos/GOSPEL.md) | The gospel demo songs. |
 | [Metal](demos/METAL.md) | The metal demo songs. |
