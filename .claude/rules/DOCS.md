@@ -37,6 +37,7 @@ How `README.md` and every page of `docs/` and `development/developer_docs/` are 
 | DC21 | Names in context | A passage of the user guide MUST say what a name is where it first appears ("the Basic oscillators", "MechaDrum, the drum machine"), and MUST NOT leave a name standing alone. |
 | DC22 | Adult and exact | The user guide MUST be written as one musician explaining a tool to another: direct, using the proper terms, and never cute, chatty or simplified as for a child. Claude MUST write "also" in place of a closing "too". |
 | DC23 | Defaults | A passage of the user guide that says what something starts as MUST say "by default", and MUST say that it can be changed and where. |
+| DC24 | A section for each tab | A page of the program that has tabs MUST have, in its section of the user guide, a subsection for each tab, each with a screenshot of that tab. A page whose tabs need more than one page of the guide MUST have a chapter of its own. |
 
 ## Examples of the user guide's prose
 
