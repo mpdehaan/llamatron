@@ -29,8 +29,8 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::kit::KitVoiceSetting;
 use llamatron_names::midi::{DRUM_CHANNEL, MIN_CHANNEL};
+use llamatron_parts::names::file_format::KitVoiceSetting;
 use llamatron_strings::{errors, names};
 
 use crate::document::listened_instrument::ListenedInstrument;

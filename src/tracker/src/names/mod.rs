@@ -7,5 +7,6 @@ pub mod characters;
 pub mod environment;
 pub mod name_templates;
 pub mod page_names;
+pub(crate) mod ports;
 pub mod spec;
 pub mod svg;

@@ -4,6 +4,8 @@
 //! The set file's words for a sound: its settings, its parts and their settings, the Mod Matrix's sources and
 //! destinations, and the values each takes.
 
+use llamatron_names::kit::GmDrum;
+
 use crate::names::spec;
 
 pub struct SoundSetting;
@@ -394,3 +396,28 @@ pub static MATRIX_DESTINATIONS: &[&str] = &[
 ];
 
 pub static CURVES: &[&str] = &["soft", "warm", "hard", "fold", "wrap"];
+
+pub struct KitVoiceSetting;
+
+impl KitVoiceSetting {
+    pub const SOUND: &'static str = "sound";
+    pub const NAME: &'static str = "name";
+    pub const NOTE: &'static str = "note";
+    pub const PAN: &'static str = "pan";
+}
+
+/// The sound each of MechaDrum's twelve voices plays, in the voices' order.
+pub static MECHADRUM_SOUNDS: &[i64] = &[
+    GmDrum::KICK,
+    GmDrum::KICK_2,
+    GmDrum::SNARE,
+    GmDrum::HIGH_CONGA,
+    GmDrum::LOW_TOM,
+    GmDrum::MID_TOM,
+    GmDrum::HIGH_TOM,
+    GmDrum::CLOSED_HAT,
+    GmDrum::OPEN_HAT,
+    GmDrum::RIM,
+    GmDrum::CLAP,
+    GmDrum::COWBELL,
+];
