@@ -3,6 +3,7 @@
 Demo songs in the electronic style. [About Demos](../DEMOS.md) lists the other
 demos.
 
+- [IDM](#aaaargh): `aaaargh.yml`
 - [Articulate](#acid_articulate): `13_acid_articulate.yml`
 - [Glide and Shorten](#acid_glide): `12_acid_glide.yml`
 - [Density](#edm_density): `edm_density.yml`
@@ -18,6 +19,33 @@ demos.
 - [Morphing](#techno_morph): `16_techno_morph.yml`
 - [Big Beat](#the_mineral): `the_mineral.yml`
 - [Ties](#tie): `08_tie.yml`
+
+<a id="aaaargh"></a>
+## IDM: `aaaargh.yml`
+
+An IDM piece of blips, bloops and odd loops, every part on the built-in
+synths. Loops of five, seven, nine, eleven and thirteen sixteenths turn
+against a sixteen-step kick, so they slip a step against each other every bar
+and no two bars match. A pad and a sine bass, moved through i, VI, III and VII
+by the [Chords](../generators/CHORDS.md) generator, and a slow tune stay steady
+over them. The tune plays on [SID](../synths/oscillators/SID.md) with the
+[SID ADSR](../synths/envelopes/SID_ADSR.md), and SID also plays the blips. The
+bloops and noise ticks play on [Pocket](../synths/oscillators/POCKET.md) with
+[Chip Steps](../synths/envelopes/CHIP_STEPS.md), and the noise snaps on
+[PowerCart](../synths/oscillators/POWERCART.md) with
+[Chip Fall](../synths/envelopes/CHIP_FALL.md). The
+[Glitch Computer](../synths/oscillators/GLITCH_COMPUTER.md) plays bit
+patterns, [Glitch1](../synths/oscillators/GLITCH1.md) the kick, and a short
+saw is struck through the [low-pass gate](../synths/filters/LOW_PASS_GATE.md)
+by a [Vactrol](../synths/envelopes/VACTROL.md). The parts enter one at a time,
+the tune comes in the middle, and the pad and tune play alone in the break.
+
+[`examples/by_genre/electronic/aaaargh.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/aaaargh.yml)
+· A minor · 132 BPM · 2:25 · 10 scenes · 10 tracks
+
+| Synth | progressions |
+| :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../generators/CHORDS.md) |
 
 <a id="acid_articulate"></a>
 ## Articulate: `13_acid_articulate.yml`

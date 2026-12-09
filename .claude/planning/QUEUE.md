@@ -8,7 +8,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the song wizard
 
-- DEM-21 An IDM demo of blips and bloops.
 - OTH-111 Crates that earn their keep: its development tools as two programs with modes first, before the rest of
   OTH-109.
 - OTH-109 The file format only behind the API, as self-sufficient objects, before any other work, with OTH-108 in it:
