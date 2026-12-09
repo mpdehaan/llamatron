@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a kit pattern's grid and its lanes, and describes the step under the cursor.
 
+use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_names::midi::MAX_VELOCITY;
 use llamatron_strings::{messages, shown};
 
 use super::lane::{Lane, LANES};

@@ -4,7 +4,7 @@
 //! The set file's words for a sound: its settings, its parts and their settings, the Mod Matrix's sources and
 //! destinations, and the values each takes.
 
-use llamatron_names::kit::GmDrum;
+use llamatron_midi::drums::GmDrum;
 
 use crate::names::spec;
 

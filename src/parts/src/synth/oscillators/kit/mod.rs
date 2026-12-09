@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum as a kit: twelve voices in place of the oscillators, each a machine of its own with its level and its pan.
 
-use llamatron_names::kit::GmDrum;
+use llamatron_midi::drums::GmDrum;
 use llamatron_strings::{labels, synths};
 
 use super::drum_voice::{

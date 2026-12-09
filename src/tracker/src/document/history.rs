@@ -12,8 +12,8 @@ use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_names::pairs::lookup;
 use llamatron_strings::messages;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::prelude::*;
 

@@ -153,7 +153,7 @@ pub fn run(mut engine: SenderEngine, commands: &Receiver<SenderCommand>, delay: 
 
 #[cfg(test)]
 mod tests {
-    use engine::{NOTE_OFF, NOTE_ON};
+    use llamatron_midi::{NOTE_OFF, NOTE_ON};
     use outputs::Output;
 
     use super::*;

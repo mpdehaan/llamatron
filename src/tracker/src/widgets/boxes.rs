@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Chooses the box-drawing character for a cell from the lines that meet there.
 
-use llamatron_names::pairs::lookup;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::screen::drawing::{BoxCharacters as Box, SPACE};
 

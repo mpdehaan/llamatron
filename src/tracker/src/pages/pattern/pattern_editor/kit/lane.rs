@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The lanes under a kit pattern's grid, each a value of the hits of one voice.
 
+use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::names::file_format::Row;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::schema::tables::limits::{MAX_PROBABILITY, MIN_PROBABILITY};
 use llamatron_model::schema::tables::pattern_rows::row_label;
-use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::{messages, shown};
 
 use crate::prelude::*;

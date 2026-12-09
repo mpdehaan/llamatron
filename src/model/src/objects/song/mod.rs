@@ -9,8 +9,8 @@ pub mod rows;
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
-use llamatron_names::pairs::lookup;
 use llamatron_strings::texts::fill;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;

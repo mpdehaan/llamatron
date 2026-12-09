@@ -14,7 +14,7 @@ name = "llamatron_parts"
 path = "src/lib.rs"
 
 [dependencies]
-llamatron-names = { path = "../names" }
+llamatron-midi = { path = "../midi" }
 llamatron-strings = { path = "../strings" }
 rmpv = "1"
 rustfft = "6"

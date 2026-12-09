@@ -7,7 +7,7 @@ use llamatron_math::names::units;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::pairs::lookup;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::prelude::*;
 use crate::screen::drawing::{fit_aligned, Align};

@@ -14,17 +14,16 @@ use llamatron_engine::realizer::grid::{Grid, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_exporters::midi::{control_events, row_starts, tempos_in};
 use llamatron_math::Rational;
-use llamatron_names::midi;
-use llamatron_names::midi::control;
+use llamatron_midi::{control, PAN_CONTROL};
 
 use crate::playback::realtime::row_clock::RowClock;
 
 /// The kinds of event, as the status byte without its channel, in the numbers the timeline reckons in; a program
 /// change only FluidSynth's routes send, at the start of each clip.
-pub const NOTE_ON: i64 = midi::NOTE_ON as i64;
-pub const NOTE_OFF: i64 = midi::NOTE_OFF as i64;
-pub const CONTROL_CHANGE: i64 = midi::CONTROL_CHANGE as i64;
-pub const PROGRAM_CHANGE: i64 = midi::PROGRAM_CHANGE as i64;
+pub const NOTE_ON: i64 = llamatron_midi::NOTE_ON as i64;
+pub const NOTE_OFF: i64 = llamatron_midi::NOTE_OFF as i64;
+pub const CONTROL_CHANGE: i64 = llamatron_midi::CONTROL_CHANGE as i64;
+pub const PROGRAM_CHANGE: i64 = llamatron_midi::PROGRAM_CHANGE as i64;
 /// The controllers no MIDI device is sent, by which a built-in instrument is told its clip starting, the song's tempo
 /// in two parts, and playback starting from silence and stopping, in the numbers the timeline reckons in.
 pub const SCENE_STARTED: i64 = control::SCENE_STARTED as i64;
@@ -158,7 +157,7 @@ pub fn clip_timeline(
         events.push(at(Rational::ZERO, PROGRAM_CHANGE, program, NO_VELOCITY));
     }
     if let Some(pan) = route.pan {
-        events.push(at(Rational::ZERO, CONTROL_CHANGE, i64::from(midi::PAN_CONTROL), pan));
+        events.push(at(Rational::ZERO, CONTROL_CHANGE, i64::from(PAN_CONTROL), pan));
     }
     let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
     if route.sound.is_some() {

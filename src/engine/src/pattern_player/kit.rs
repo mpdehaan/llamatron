@@ -4,13 +4,13 @@
 //! The notes of a kit pattern's step: one for each hit that its chance lets play, all at once.
 
 use llamatron_math::Rational;
+use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MAX_PROBABILITY;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 
 use crate::order::DrawnWhenAsked;
 use crate::sound::{NoteSound, Sound};

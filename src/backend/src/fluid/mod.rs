@@ -20,7 +20,10 @@ mod names;
 use std::ffi::{c_char, c_double, c_int, c_void, CString};
 
 use libloading::Library;
-use llamatron_names::midi::{CHANNEL_MASK, KIND_MASK};
+use llamatron_midi::{
+    CHANNEL_MASK, CHANNEL_PRESSURE, CONTROL_CHANGE, KIND_MASK, NOTE_OFF, NOTE_ON, PITCH_BEND,
+    PROGRAM_CHANGE,
+};
 
 /// The end of a C string, which a value passed to FluidSynth may not hold.
 const NUL: char = '\0';
@@ -42,9 +45,6 @@ const FAILED: c_int = -1;
 pub const FLUID_CHANNELS: usize = 16;
 /// The buffers of FluidSynth's own effects, each a stereo pair: its reverb's, then its chorus's.
 const EFFECT_BUFFERS: usize = 4;
-use llamatron_names::midi::{
-    CHANNEL_PRESSURE, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PITCH_BEND, PROGRAM_CHANGE,
-};
 
 use crate::names::wav::STEREO;
 

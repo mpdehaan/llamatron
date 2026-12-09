@@ -14,13 +14,13 @@ use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_events};
 use llamatron_math::Rational;
+use llamatron_midi::{
+    control, midi_file, ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
+    PROGRAM_CHANGE,
+};
 use llamatron_model::file::names::file_format;
 use llamatron_model::names::characters;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::midi;
-use llamatron_names::midi::{
-    control, ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
-};
 use llamatron_strings::named;
 use llamatron_strings::texts::fill;
 
@@ -96,11 +96,11 @@ pub fn safe_file_name(text: &str) -> String {
 }
 
 fn variable_int(mut value: u64) -> Vec<u8> {
-    let mut bytes = vec![(value & midi::DATA_MASK) as u8];
-    value >>= midi::DATA_BITS;
+    let mut bytes = vec![(value & midi_file::DATA_MASK) as u8];
+    value >>= midi_file::DATA_BITS;
     while value > 0 {
-        bytes.push(((value & midi::DATA_MASK) as u8) | midi::MORE_BYTES);
-        value >>= midi::DATA_BITS;
+        bytes.push(((value & midi_file::DATA_MASK) as u8) | midi_file::MORE_BYTES);
+        value >>= midi_file::DATA_BITS;
     }
     bytes.reverse();
     bytes
@@ -116,7 +116,7 @@ impl Track {
     fn new(name: &str) -> Track {
         let mut track = Track { bytes: Vec::new(), running_status: None };
         let text = midi_text(name);
-        let mut data = vec![midi::META, midi::TRACK_NAME];
+        let mut data = vec![midi_file::META, midi_file::TRACK_NAME];
         data.extend(variable_int(text.len() as u64));
         data.extend(text);
         track.meta(0, &data);
@@ -150,9 +150,9 @@ impl Track {
                 self.meta(
                     delay,
                     &[
-                        midi::META,
-                        midi::TIME_SIGNATURE,
-                        midi::TIME_SIGNATURE_LENGTH,
+                        midi_file::META,
+                        midi_file::TIME_SIGNATURE,
+                        midi_file::TIME_SIGNATURE_LENGTH,
                         signature.beats() as u8,
                         denominator,
                         clocks,
@@ -164,17 +164,28 @@ impl Track {
                 let [_, high, middle, low] = (event.value as u32).to_be_bytes();
                 self.meta(
                     delay,
-                    &[midi::META, midi::SET_TEMPO, midi::SET_TEMPO_LENGTH, high, middle, low],
+                    &[
+                        midi_file::META,
+                        midi_file::SET_TEMPO,
+                        midi_file::SET_TEMPO_LENGTH,
+                        high,
+                        middle,
+                        low,
+                    ],
                 );
             }
-            NOTE_OFF => self
-                .channel(delay, &[midi::NOTE_OFF | channel, event.number as u8, NOTE_OFF_VELOCITY]),
+            NOTE_OFF => self.channel(
+                delay,
+                &[llamatron_midi::NOTE_OFF | channel, event.number as u8, NOTE_OFF_VELOCITY],
+            ),
             CONTROL_CHANGE => self.channel(
                 delay,
-                &[midi::CONTROL_CHANGE | channel, event.number as u8, event.value as u8],
+                &[llamatron_midi::CONTROL_CHANGE | channel, event.number as u8, event.value as u8],
             ),
-            _ => self
-                .channel(delay, &[midi::NOTE_ON | channel, event.number as u8, event.value as u8]),
+            _ => self.channel(
+                delay,
+                &[llamatron_midi::NOTE_ON | channel, event.number as u8, event.value as u8],
+            ),
         }
     }
 
@@ -184,10 +195,10 @@ impl Track {
         let channel = opening.channel;
         let mut track = Track::new(name);
         if let Some(program) = opening.program {
-            track.channel(0, &[midi::PROGRAM_CHANGE | channel, program]);
+            track.channel(0, &[PROGRAM_CHANGE | channel, program]);
         }
         if let Some(pan) = opening.pan {
-            track.channel(0, &[midi::CONTROL_CHANGE | channel, PAN_CONTROL, pan]);
+            track.channel(0, &[llamatron_midi::CONTROL_CHANGE | channel, PAN_CONTROL, pan]);
         }
         events.sort();
         let mut now = 0;
@@ -195,7 +206,10 @@ impl Track {
             track.event(event, event.tick - now, channel);
             now = event.tick;
         }
-        track.meta(end - now, &[midi::META, midi::END_OF_TRACK, midi::END_OF_TRACK_LENGTH]);
+        track.meta(
+            end - now,
+            &[midi_file::META, midi_file::END_OF_TRACK, midi_file::END_OF_TRACK_LENGTH],
+        );
         track.bytes
     }
 }
@@ -211,13 +225,13 @@ struct Opening {
 
 /// A MIDI file of a type, its tracks' bytes each a chunk.
 fn midi_file(format: u16, tracks: Vec<Vec<u8>>) -> Vec<u8> {
-    let mut bytes = midi::HEADER_CHUNK.to_vec();
-    bytes.extend(midi::HEADER_LENGTH.to_be_bytes());
+    let mut bytes = midi_file::HEADER_CHUNK.to_vec();
+    bytes.extend(midi_file::HEADER_LENGTH.to_be_bytes());
     bytes.extend(format.to_be_bytes());
     bytes.extend((tracks.len() as u16).to_be_bytes());
     bytes.extend((TICKS_PER_BEAT as u16).to_be_bytes());
     for track in tracks {
-        bytes.extend(midi::TRACK_CHUNK);
+        bytes.extend(midi_file::TRACK_CHUNK);
         bytes.extend((track.len() as u32).to_be_bytes());
         bytes.extend(track);
     }
@@ -702,7 +716,7 @@ impl TempoMap {
     fn tempos(&self) -> Vec<(f64, f64)> {
         let quarters_a_minute =
             |microseconds: i64| MICROSECONDS_PER_MINUTE / microseconds.max(1) as f64;
-        let mut tempos = vec![(0.0, quarters_a_minute(midi::DEFAULT_TEMPO))];
+        let mut tempos = vec![(0.0, quarters_a_minute(midi_file::DEFAULT_TEMPO))];
         for (change, changed) in &self.changes {
             let at = self.seconds(*change);
             if at <= 0.0 {
@@ -718,20 +732,20 @@ impl TempoMap {
     fn seconds(&self, tick: i128) -> f64 {
         let mut seconds = 0.0;
         let mut at = 0;
-        let mut tempo = midi::DEFAULT_TEMPO;
+        let mut tempo = midi_file::DEFAULT_TEMPO;
         for (change, changed) in &self.changes {
             if *change >= tick {
                 break;
             }
             seconds += (change - at) as f64 * tempo as f64
-                / midi::MICROSECONDS_A_SECOND
+                / midi_file::MICROSECONDS_A_SECOND
                 / TICKS_PER_BEAT as f64;
             at = *change;
             tempo = *changed;
         }
         seconds
             + (tick - at) as f64 * tempo as f64
-                / midi::MICROSECONDS_A_SECOND
+                / midi_file::MICROSECONDS_A_SECOND
                 / TICKS_PER_BEAT as f64
     }
 }

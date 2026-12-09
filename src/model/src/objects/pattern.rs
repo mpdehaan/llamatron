@@ -10,8 +10,8 @@ mod munges;
 use llamatron_description::refusal::Refusal;
 use llamatron_math::names::units::PAIR;
 use llamatron_math::Rational;
-use llamatron_names::pairs::lookup;
 use llamatron_strings::texts::fill;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;

@@ -53,7 +53,7 @@ path = "wizard/main.rs"
 
 [dependencies]
 llamatron-parts = { path = "../parts" }
-llamatron-names = { path = "../names" }
+llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }
 llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }

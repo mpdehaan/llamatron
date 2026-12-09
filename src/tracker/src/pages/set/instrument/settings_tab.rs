@@ -4,10 +4,10 @@
 //! The Settings tab.
 
 use llamatron_math::names::units::UNCHANGED_PERCENT;
+use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
-use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::{shown, synths};
 
 use super::values::PERCENT_STRIDES;

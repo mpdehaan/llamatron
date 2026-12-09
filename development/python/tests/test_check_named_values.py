@@ -38,7 +38,7 @@ class NamedValuesTest(unittest.TestCase):
             self.assertEqual(reported, marked, sample.name)
 
     def test_the_places_that_define_names_are_passed_over(self):
-        self.assertTrue(CHECK.passed_over("src/names/src/lib.rs"))
+        self.assertTrue(CHECK.passed_over("src/midi/src/lib.rs"))
         self.assertFalse(CHECK.passed_over("src/tracker/src/playback/sound_spec.rs"))
 
 

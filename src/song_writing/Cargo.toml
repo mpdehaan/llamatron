@@ -10,7 +10,6 @@ description = "The song writer the song wizard page drives: a song's chart writt
 publish = false
 
 [dependencies]
-llamatron-names = { path = "../names" }
 llamatron-math = { path = "../math" }
 llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }

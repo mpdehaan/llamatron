@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a track.
 
+use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_model::file::names::file_format::{Section, CC_ROWS};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::schema::tables::limits::CC_LANES;
-use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_strings::{messages, names};
 
 use crate::document::history::Renames;

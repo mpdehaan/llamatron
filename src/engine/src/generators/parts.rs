@@ -6,7 +6,7 @@
 //! changes how long a note is heard inside its place and how loud it is, and leaves where it starts alone.
 
 use llamatron_math::Rational;
-use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 
 use crate::sound::{NoteSound, Sound};
 

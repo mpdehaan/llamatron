@@ -17,8 +17,9 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
-use llamatron_names::midi::{ALL_NOTES_OFF, ALL_SOUND_OFF};
-pub use llamatron_names::midi::{CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE};
+use llamatron_midi::{
+    ALL_NOTES_OFF, ALL_SOUND_OFF, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,
+};
 use llamatron_parts::dsp::HIGHEST_NOTE;
 
 use crate::audio::clock;

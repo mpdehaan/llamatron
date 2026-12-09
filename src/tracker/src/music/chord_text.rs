@@ -14,9 +14,9 @@ use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::pairs::lookup;
 use llamatron_strings::messages;
 use llamatron_strings::spoken::as_words;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::prelude::*;
 

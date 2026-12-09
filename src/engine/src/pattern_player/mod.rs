@@ -18,6 +18,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use llamatron_math::Rational;
+use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::data::Data;
 use llamatron_model::file::names::file_format::{Direction, SCALE_CHORDS};
 use llamatron_model::names::problem_keys;
@@ -34,9 +35,8 @@ use llamatron_model::values::note::Spelling;
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_names::pairs::lookup;
 use llamatron_strings::texts::fill;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
 use crate::clip::Control;

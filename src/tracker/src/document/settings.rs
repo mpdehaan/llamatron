@@ -10,8 +10,8 @@ use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::pairs::lookup;
 use llamatron_strings::template::shortest_float;
+use llamatron_strings::utils::pairs::lookup;
 
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     let labels = setlist.octave_labels();

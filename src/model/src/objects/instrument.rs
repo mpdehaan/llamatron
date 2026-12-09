@@ -6,7 +6,7 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
-use llamatron_names::midi::MAX_CC_VALUE;
+use llamatron_midi::MAX_CC_VALUE;
 use llamatron_parts::names::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
 use llamatron_parts::names::spec;
 use llamatron_strings::texts::fill;

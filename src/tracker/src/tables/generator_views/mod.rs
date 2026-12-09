@@ -18,7 +18,7 @@ use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::pairs::lookup;
+use llamatron_strings::utils::pairs::lookup;
 
 use self::accompaniment::ACCOMPANIMENT;
 use self::arp::ARP;

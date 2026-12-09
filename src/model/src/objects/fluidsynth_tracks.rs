@@ -4,7 +4,7 @@
 //! How many melodic tracks of a song play through FluidSynth, which has a channel for 15; its drum tracks share one
 //! channel more. A muted track takes no channel.
 
-use llamatron_names::midi::MELODIC_CHANNELS;
+use llamatron_midi::MELODIC_CHANNELS;
 
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;

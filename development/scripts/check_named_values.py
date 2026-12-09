@@ -39,7 +39,7 @@ LIST_FILES, UNTRACKED, STANDARD_IGNORES = "ls-files", "--others", "--exclude-sta
 # Where a value is given its name, or where the program's shown text lives: the names crate, the strings crate's
 # texts, and the tables the schema and the tracker generate from them.
 DEFINING_PLACES = (
-    "src/names/",
+    "src/midi/",
     "development/python/tests/data/",
     "src/strings/src/texts/",
     "src/model/src/schema/tables/",

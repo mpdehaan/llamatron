@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Writes what a field of the instrument page changes.
 
+use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::file::data::Data;
 use llamatron_model::file::names::file_format::{InstrumentKind, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
-use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_parts::names::spec::{ARPEGGIO, EFFECTS, MATRIX, OFF, RATE, SOURCE, VIA};
 use llamatron_strings::errors;
 

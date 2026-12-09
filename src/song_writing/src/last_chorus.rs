@@ -12,7 +12,7 @@ use llamatron_model::values::tables::note::{
 };
 use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
-use llamatron_names::pairs::lookup;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::chart::{Part, Section};
 use crate::draws::{Draws, Source};

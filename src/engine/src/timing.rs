@@ -6,12 +6,12 @@
 //! that glides into a different one runs on into it a little, and every note is cut at the clip's end.
 
 use llamatron_math::Rational;
+use llamatron_midi::{midi_file, MAX_VELOCITY};
 use llamatron_model::file::names::file_format;
 use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::midi::MAX_VELOCITY;
 use llamatron_strings::errors;
 use llamatron_strings::texts::fill;
 
@@ -29,8 +29,7 @@ const GLIDE_OVERLAP_PARTS: i128 = 128;
 /// A tempo in quarter notes a minute as a MIDI file sets it, microseconds a quarter note, worked out as mido's bpm2tempo
 /// works it out, in its order, so that every export and import rounds alike.
 pub fn microseconds_a_quarter(tempo: f64) -> i64 {
-    (SECONDS_A_MINUTE * llamatron_names::midi::MICROSECONDS_A_SECOND / tempo * QUARTER_UNIT
-        / QUARTER_UNIT)
+    (SECONDS_A_MINUTE * midi_file::MICROSECONDS_A_SECOND / tempo * QUARTER_UNIT / QUARTER_UNIT)
         .round_ties_even() as i64
 }
 

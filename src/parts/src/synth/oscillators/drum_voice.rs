@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The settings of one of MechaDrum's voices, which it has alone on a drum track and as one of a kit's.
 
-use llamatron_names::midi::MAX_CC_VALUE;
+use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::synths;
 
 use super::texts;

@@ -9,7 +9,7 @@ mod sidebar;
 use std::cell::RefCell;
 
 use llamatron_math::Rational;
-use llamatron_names::midi::{MAX_MIDI_NUMBER, MIDDLE_C};
+use llamatron_midi::{MAX_MIDI_NUMBER, MIDDLE_C};
 use llamatron_strings::texts::visualizers;
 
 use self::roll::body_width;

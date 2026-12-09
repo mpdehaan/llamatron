@@ -8,10 +8,9 @@
 
 use std::fmt::Write;
 
-use llamatron_names::pairs::lookup;
-
 use crate::characters;
 use crate::characters::FIRST_PRINTABLE;
+use crate::utils::pairs::lookup;
 
 /// The brace that opens a template's field, doubled where it stands for itself.
 const FIELD_OPENING: char = '{';
