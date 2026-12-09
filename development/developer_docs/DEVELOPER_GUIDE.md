@@ -13,7 +13,7 @@ Each crate uses only the crates below it, and the compiler holds it to that,
 since a crate can reach only what its manifest names:
 
 - `math`: exact numbers for lengths and times, and the random sources.
-- `strings`: every word the program shows, in `src/strings/src/texts/`.
+- `strings`: every word the program shows, in `src/strings/src/text/`.
 - `model`: the set as its file holds it: values, objects, the schema that
   says what a file may hold, and reading and writing the file.
 - `engine`: a song played into clips, with its generators and timing.
@@ -59,7 +59,7 @@ project.
 | An export | `src/exporters/src/` |
 | A page or a dialog | `src/tracker/src/pages/`, in folders by what the page edits |
 | A key | `src/tracker/src/keys/bindings/` |
-| A word the program shows | `src/strings/src/texts/` |
+| A word the program shows | `src/strings/src/text/` |
 | Real-time playback | `src/tracker/src/playback/realtime/` and `src/backend/` |
 
 ## How a Page Works
@@ -122,7 +122,7 @@ small example to read first
    schema's kinds.
 4. Its keys, as a class of its own in `src/tracker/src/keys/bindings/`
    that takes the settings page's shared bindings and adds its own.
-5. Its words, as constants in `src/strings/src/texts/`.
+5. Its words, as constants in `src/strings/src/text/`.
 6. A way in: the page or key that opens it calls
    `app.show_page(Box::new(FieldPage::new(...)))`.
 
@@ -141,7 +141,7 @@ A setting added to a page written as a layout is three small changes:
    is what both reading a file and the field's edits ask.
 2. The setting's name in the page's layout, in the column it belongs to.
 3. Its entry in the target's table of setting specs, with its label, a
-   constant in `src/strings/src/texts/labels.rs`, and whatever else its field
+   constant in `src/strings/src/text/labels.rs`, and whatever else its field
    says beyond the schema.
 
 The label width, the cursor, the legend, `[` and `]`, ENTER, `Bksp`, storing
@@ -181,7 +181,7 @@ a one-row editor and a settings page each give the entries of their own keys
 besides the ones their rows and fields share. After changing a key, `make -f Makefile.dev keymap` writes
 `.claude/reference/KEYMAP.md` again.
 
-Every text the program shows is a constant in `src/strings/src/texts/`, by how
+Every text the program shows is a constant in `src/strings/src/text/`, by how
 it is used: `errors.rs` for what went wrong, `labels.rs` for names on screen,
 `legends.rs` for keys, and `messages.rs` for the status line and dialogs. A text with blanks is filled by name with `named`, so
 that `"no pattern called ({name})"` reads the same in the code and on screen.

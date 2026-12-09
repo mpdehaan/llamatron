@@ -8,10 +8,10 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_strings::generator_texts::chords;
 
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::{Row, Section, TrackSetting, ONE_BAR_WRITTEN};
 use crate::file::data::Data;
-use crate::file::names::file_format;
-use crate::file::names::file_format::{Row, Section, TrackSetting, ONE_BAR_WRITTEN};
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     GeneratorSettings, DEFAULT_VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE,
 };
@@ -36,10 +36,10 @@ impl ChordsMode {
     /// The mode a word of the file names; None for a word no mode has.
     fn of_word(word: &str) -> Option<ChordsMode> {
         match word {
-            generator_names::VOICING => Some(ChordsMode::Voicing),
-            generator_names::PROGRESSION => Some(ChordsMode::Progression),
-            generator_names::FOLLOW_PROGRESSION => Some(ChordsMode::FollowProgression),
-            generator_names::AUTO_CHORD => Some(ChordsMode::AutoChord),
+            generators::VOICING => Some(ChordsMode::Voicing),
+            generators::PROGRESSION => Some(ChordsMode::Progression),
+            generators::FOLLOW_PROGRESSION => Some(ChordsMode::FollowProgression),
+            generators::AUTO_CHORD => Some(ChordsMode::AutoChord),
             _ => None,
         }
     }
@@ -70,12 +70,12 @@ impl NamedChoice for AutoChordKind {
 
     fn word(self) -> &'static str {
         match self {
-            AutoChordKind::FromScale => generator_names::FROM_SCALE,
+            AutoChordKind::FromScale => generators::FROM_SCALE,
             AutoChordKind::Major => file_format::Quality::MAJOR,
             AutoChordKind::Minor => file_format::NamedProgression::MINOR,
             AutoChordKind::Augmented => file_format::Quality::AUGMENTED,
             AutoChordKind::Diminished => file_format::Quality::DIMINISHED,
-            AutoChordKind::Power => generator_names::POWER,
+            AutoChordKind::Power => generators::POWER,
         }
     }
 
@@ -103,10 +103,10 @@ impl NamedChoice for ChordsMode {
 
     fn word(self) -> &'static str {
         match self {
-            ChordsMode::Voicing => generator_names::VOICING,
-            ChordsMode::Progression => generator_names::PROGRESSION,
-            ChordsMode::FollowProgression => generator_names::FOLLOW_PROGRESSION,
-            ChordsMode::AutoChord => generator_names::AUTO_CHORD,
+            ChordsMode::Voicing => generators::VOICING,
+            ChordsMode::Progression => generators::PROGRESSION,
+            ChordsMode::FollowProgression => generators::FOLLOW_PROGRESSION,
+            ChordsMode::AutoChord => generators::AUTO_CHORD,
         }
     }
 
@@ -206,15 +206,15 @@ fn tension_names(tensions: Vec<String>) -> Data {
 impl ChordsSettings for GeneratorSettings {
     fn set_progression_chords(&mut self, chords: Option<Vec<i64>>) -> Result<(), Refusal> {
         let listed = chords.map(|chords| Data::List(chords.into_iter().map(Data::whole).collect()));
-        self.put(generator_names::CHORDS, listed)
+        self.put(generators::CHORDS, listed)
     }
 
     fn set_accidentals(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
-        self.put(generator_names::ACCIDENTALS, row_data(row, Data::Text))
+        self.put(generators::ACCIDENTALS, row_data(row, Data::Text))
     }
 
     fn set_inversions(&mut self, row: Option<Vec<Option<i64>>>) -> Result<(), Refusal> {
-        self.put(generator_names::INVERSIONS, row_data(row, Data::whole))
+        self.put(generators::INVERSIONS, row_data(row, Data::whole))
     }
 
     fn set_scale_names(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
@@ -222,27 +222,27 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn set_qualities(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
-        self.put(generator_names::QUALITIES, row_data(row, Data::Text))
+        self.put(generators::QUALITIES, row_data(row, Data::Text))
     }
 
     fn set_tensions(&mut self, row: Option<Vec<Option<Vec<String>>>>) -> Result<(), Refusal> {
-        self.put(generator_names::TENSIONS, row_data(row, tension_names))
+        self.put(generators::TENSIONS, row_data(row, tension_names))
     }
 
     fn own_mode_word(&self) -> Option<String> {
-        self.written_text(generator_names::MODE)
+        self.written_text(generators::MODE)
     }
 
     fn set_mode_word(&mut self, mode: Option<String>) -> Result<(), Refusal> {
-        self.put(generator_names::MODE, Data::optional_text(mode))
+        self.put(generators::MODE, Data::optional_text(mode))
     }
 
     fn own_every(&self) -> Option<String> {
-        self.written_text(generator_names::EVERY)
+        self.written_text(generators::EVERY)
     }
 
     fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal> {
-        self.put(generator_names::EVERY, Data::optional_text(length))
+        self.put(generators::EVERY, Data::optional_text(length))
     }
 
     fn own_auto_chord(&self) -> Option<String> {
@@ -254,15 +254,15 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_note_on_top(&self) -> Option<bool> {
-        self.stored_value(generator_names::NOTE_ON_TOP).map(Data::is_true)
+        self.stored_value(generators::NOTE_ON_TOP).map(Data::is_true)
     }
 
     fn set_note_on_top(&mut self, on_top: Option<bool>) -> Result<(), Refusal> {
-        self.put(generator_names::NOTE_ON_TOP, on_top.map(Data::Bool))
+        self.put(generators::NOTE_ON_TOP, on_top.map(Data::Bool))
     }
 
     fn set_voice_leading(&mut self, leading: Option<bool>) -> Result<(), Refusal> {
-        self.put(generator_names::VOICE_LEADING, leading.map(Data::Bool))
+        self.put(generators::VOICE_LEADING, leading.map(Data::Bool))
     }
 
     fn own_voicing_lowest_octave(&self) -> Option<i64> {
@@ -282,16 +282,15 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_root_in_bass(&self) -> Option<bool> {
-        self.stored_value(generator_names::ROOT_IN_BASS).map(Data::is_true)
+        self.stored_value(generators::ROOT_IN_BASS).map(Data::is_true)
     }
 
     fn set_root_in_bass(&mut self, in_bass: Option<bool>) -> Result<(), Refusal> {
-        self.put(generator_names::ROOT_IN_BASS, in_bass.map(Data::Bool))
+        self.put(generators::ROOT_IN_BASS, in_bass.map(Data::Bool))
     }
 
     fn mode_word(&self) -> String {
-        self.written_text(generator_names::MODE)
-            .unwrap_or_else(|| generator_names::VOICING.to_string())
+        self.written_text(generators::MODE).unwrap_or_else(|| generators::VOICING.to_string())
     }
 
     fn mode(&self) -> Option<ChordsMode> {
@@ -299,7 +298,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn voice_leading(&self) -> Option<bool> {
-        match self.stored_value(generator_names::VOICE_LEADING)? {
+        match self.stored_value(generators::VOICE_LEADING)? {
             Data::Null => None,
             Data::Bool(on) => Some(*on),
             _ => Some(true),
@@ -307,13 +306,13 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_progression_chords(&self) -> Option<Vec<i64>> {
-        let written = self.stored_value(generator_names::CHORDS)?.as_list()?;
+        let written = self.stored_value(generators::CHORDS)?.as_list()?;
         let chords = written.iter().filter_map(Data::as_whole);
         Some(chords.map(|chord| chord as i64).collect())
     }
 
     fn progression_chords(&self) -> Vec<i64> {
-        let written = self.stored_value(generator_names::CHORDS);
+        let written = self.stored_value(generators::CHORDS);
         let chords: Vec<i64> = written
             .and_then(Data::as_list)
             .unwrap_or(&[])
@@ -329,19 +328,19 @@ impl ChordsSettings for GeneratorSettings {
 
     fn every(&self) -> TimeLength {
         let written = self
-            .stored_value(generator_names::EVERY)
+            .stored_value(generators::EVERY)
             .filter(|every| !every.is_null() && every.as_str() != Some(""));
         let every = written.map_or_else(|| time_length(&Data::text(ONE_BAR_WRITTEN)), time_length);
         every.unwrap_or(ONE_BAR)
     }
 
     fn accidentals(&self, count: usize) -> Vec<Option<String>> {
-        let row = chord_row(self, generator_names::ACCIDENTALS, count);
+        let row = chord_row(self, generators::ACCIDENTALS, count);
         row.into_iter().map(|value| value.and_then(Data::as_str).map(str::to_string)).collect()
     }
 
     fn inversions(&self, count: usize) -> Vec<Option<i64>> {
-        let row = chord_row(self, generator_names::INVERSIONS, count);
+        let row = chord_row(self, generators::INVERSIONS, count);
         row.into_iter().map(|value| value.and_then(Data::as_i64)).collect()
     }
 
@@ -351,7 +350,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn tensions(&self, count: usize) -> Vec<Option<Vec<String>>> {
-        let row = chord_row(self, generator_names::TENSIONS, count);
+        let row = chord_row(self, generators::TENSIONS, count);
         row.into_iter()
             .map(|value| {
                 let names = value.map(|value| value.as_list().unwrap_or(&[]));
@@ -361,7 +360,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn qualities(&self, count: usize) -> Vec<Option<String>> {
-        let row = chord_row(self, generator_names::QUALITIES, count);
+        let row = chord_row(self, generators::QUALITIES, count);
         row.into_iter().map(|value| value.map(Data::as_written)).collect()
     }
 
@@ -376,14 +375,14 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn root_in_bass(&self) -> bool {
-        self.stored_value(generator_names::ROOT_IN_BASS).is_some_and(Data::is_true)
+        self.stored_value(generators::ROOT_IN_BASS).is_some_and(Data::is_true)
     }
 
     fn auto_chord(&self) -> String {
-        self.written_text(Row::CHORD).unwrap_or_else(|| generator_names::FROM_SCALE.to_string())
+        self.written_text(Row::CHORD).unwrap_or_else(|| generators::FROM_SCALE.to_string())
     }
 
     fn note_on_top(&self) -> bool {
-        self.stored_value(generator_names::NOTE_ON_TOP).is_some_and(Data::is_true)
+        self.stored_value(generators::NOTE_ON_TOP).is_some_and(Data::is_true)
     }
 }

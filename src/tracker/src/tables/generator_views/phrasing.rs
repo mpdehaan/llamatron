@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of a phrasing: its columns and what each of its settings shows.
 
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::schema::tables::settings::Plain;
 
 use crate::tables::generator_views::{
@@ -22,7 +22,7 @@ pub static PHRASING: GeneratorView = GeneratorView {
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::Breath,
-                default: Plain::Text(generator_names::QUICK),
+                default: Plain::Text(generators::QUICK),
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::RiseAndFall,

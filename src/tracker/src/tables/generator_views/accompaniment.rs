@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of an Accompaniment: its Mode, its columns and what each of its settings shows.
 
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::AccompanimentStyle;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::AccompanimentStyle;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_parts::names::file_format::PartSetting;
+use llamatron_parts::constants::file_format::PartSetting;
 use llamatron_strings::generator_texts::accompaniment;
 
 use crate::tables::generator_views::{
@@ -18,9 +18,9 @@ use crate::tables::generator_views::{
 
 /// The mode that shows the fretting and the strokes, the one that shows the strum, and the one that shows the
 /// keys/band settings.
-const GUITAR_MODE: &[Plain] = &[Plain::Text(generator_names::GUITAR)];
-const STRUM_MODE: &[Plain] = &[Plain::Text(generator_names::STRUM)];
-const KEYS_BAND_MODE: &[Plain] = &[Plain::Text(generator_names::KEYS_BAND)];
+const GUITAR_MODE: &[Plain] = &[Plain::Text(generators::GUITAR)];
+const STRUM_MODE: &[Plain] = &[Plain::Text(generators::STRUM)];
+const KEYS_BAND_MODE: &[Plain] = &[Plain::Text(generators::KEYS_BAND)];
 
 pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
     columns: &[
@@ -65,7 +65,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     setting: GeneratorField::Upstroke,
                     default: Some(Plain::Whole(4)),
                     shown: None,
-                    zero_shown: Some(generator_names::ALL),
+                    zero_shown: Some(generators::ALL),
                 }),
                 SettingView::Restart(RestartView),
             ],
@@ -151,7 +151,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     setting: GeneratorField::Upstroke,
                     default: Some(Plain::Whole(4)),
                     shown: None,
-                    zero_shown: Some(generator_names::ALL),
+                    zero_shown: Some(generators::ALL),
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Approach,
@@ -166,6 +166,6 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
     page_layout: PageLayout::Columns,
     mode: Some(&SettingView::Choice(ChoiceView {
         setting: GeneratorField::AccompanimentMode,
-        default: Plain::Text(generator_names::GUITAR),
+        default: Plain::Text(generators::GUITAR),
     })),
 };

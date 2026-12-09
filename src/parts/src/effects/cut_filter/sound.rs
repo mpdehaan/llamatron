@@ -7,7 +7,7 @@
 
 use rmpv::Value;
 
-use super::{names, HIGH_SLOPE_START, HIGH_STEPS, LOW_SLOPE_START, LOW_STEPS};
+use super::{constants, HIGH_SLOPE_START, HIGH_STEPS, LOW_SLOPE_START, LOW_STEPS};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients, SvfOutputs};
 use crate::dsp::{BUTTERWORTH_FOUR_Q, BUTTERWORTH_Q};
@@ -145,15 +145,15 @@ impl CutFilter {
         let low = SideSettings {
             steps: LOW_STEPS,
             keeps: Keeps::Over,
-            frequency_key: names::LOW_FREQ,
-            slope_key: names::LOW_SLOPE,
+            frequency_key: constants::LOW_FREQ,
+            slope_key: constants::LOW_SLOPE,
             slope_start: LOW_SLOPE_START,
         };
         let high = SideSettings {
             steps: HIGH_STEPS,
             keeps: Keeps::Under,
-            frequency_key: names::HIGH_FREQ,
-            slope_key: names::HIGH_SLOPE,
+            frequency_key: constants::HIGH_FREQ,
+            slope_key: constants::HIGH_SLOPE,
             slope_start: HIGH_SLOPE_START,
         };
         CutFilter {

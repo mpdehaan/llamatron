@@ -9,13 +9,13 @@
 
 use llamatron_math::Number;
 use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY};
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::texts::fill;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named, reprs, Value};
 
-use crate::file::names::file_format;
-use crate::names::problem_keys;
+use crate::constants::problem_keys;
+use crate::file::constants::file_format;
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES};
 use crate::ValueError;

@@ -8,15 +8,15 @@
 
 use llamatron_strings::characters::NEWLINE;
 
-use crate::file::data::loading::load;
-use crate::file::data::written::{json_text, yaml_float};
-use crate::file::data::Data;
-use crate::file::names::file_format::{
+use crate::constants::characters;
+use crate::file::constants::file_format::{
     FileLayout, PatternSetting, Section, SetlistSetting, SongSetting, OPEN_GENERATOR_TYPES,
     PATTERN_ROWS,
 };
-use crate::file::names::yaml_words;
-use crate::names::characters;
+use crate::file::constants::yaml_words;
+use crate::file::data::loading::load;
+use crate::file::data::written::{json_text, yaml_float};
+use crate::file::data::Data;
 
 const INDENT: &str = "  ";
 const LIST_ITEM: &str = "- ";

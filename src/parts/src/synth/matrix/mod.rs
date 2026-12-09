@@ -8,13 +8,13 @@
 pub mod slot;
 #[cfg(test)]
 mod tests;
-pub mod texts;
+pub mod text;
 
 use rmpv::Value;
 
+use crate::constants::spec;
 use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
 use crate::effects::knobs::{knob_destination, Knob, KnobMoves};
-use crate::names::spec;
 use crate::registry::{self, Named};
 use crate::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
 use crate::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};

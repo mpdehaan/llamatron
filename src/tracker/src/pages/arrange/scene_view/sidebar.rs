@@ -5,7 +5,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use super::roll::color_style;
 use super::{row_of, sixteenth, SceneView, COLUMNS_PER_WHOLE, SIDEBAR_COLUMNS};
@@ -13,7 +13,7 @@ use crate::document::settings::shown_octave;
 use crate::music::scene_notes::SceneNotes;
 use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
 use crate::prelude::*;
-use crate::screen::names::style_names;
+use crate::screen::constants::styles;
 use crate::screen::style::Style;
 use crate::screen::themes::text_style;
 use crate::widgets::panels::inset_window::cut_line;
@@ -47,8 +47,8 @@ impl SceneView {
             let Some(clip) = scene.clip_slot(name) else {
                 continue;
             };
-            let heading = color_style(self.track_color(app, place), None)
-                .and(&Style::parse(style_names::BOLD));
+            let heading =
+                color_style(self.track_color(app, place), None).and(&Style::parse(styles::BOLD));
             lines.push(Text::with_style(&track_label(name, place), heading));
             let mut details = clip_lines(setlist, song, clip);
             details.extend(track_lines(track));

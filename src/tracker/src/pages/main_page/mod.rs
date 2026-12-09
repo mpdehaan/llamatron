@@ -4,8 +4,8 @@
 //! The main screen, a grid of buttons that open the pages.
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_model::file::names::file_format::Section;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::objects::generators::constants::generators;
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
@@ -39,15 +39,15 @@ const GRID_ROWS: usize = 6;
 const FIRST_FILE_BAR_ROW: usize = 4;
 
 const GENERATOR_SECTIONS: [&str; 10] = [
-    generator_names::ARPS,
-    generator_names::CHORDS,
-    generator_names::DRIFTS,
-    generator_names::ACCOMPANIMENTS,
-    generator_names::HOCKETS,
-    generator_names::MUSICIANS,
-    generator_names::PHRASINGS,
-    generator_names::SHAPES,
-    generator_names::TIMINGS,
+    generators::ARPS,
+    generators::CHORDS,
+    generators::DRIFTS,
+    generators::ACCOMPANIMENTS,
+    generators::HOCKETS,
+    generators::MUSICIANS,
+    generators::PHRASINGS,
+    generators::SHAPES,
+    generators::TIMINGS,
     Section::CHAINS,
 ];
 

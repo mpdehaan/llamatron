@@ -9,7 +9,7 @@
 //! octave sets how bright it is. The limiter holds the picture's mean brightness under a level, changing its gain only
 //! slowly, and caps every channel below white: the visualizer never strobes or flashes brightly.
 
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use super::picture::{Color, Picture, CHANNELS};
 

@@ -7,11 +7,11 @@ mod keys;
 mod picking;
 mod shown;
 
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::TENSIONS;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::generators::chords::ChordsSettings;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
@@ -89,7 +89,7 @@ impl ChordsEditor {
 
     fn rows(&self, app: &App) -> Rows {
         let held = self.generator_ref().settings(&app.document);
-        let settings = held.or_else(|| GeneratorSettings::of_kind(generator_names::CHORDS));
+        let settings = held.or_else(|| GeneratorSettings::of_kind(generators::CHORDS));
         let Some(settings) = settings else {
             return Rows::default();
         };
@@ -149,7 +149,7 @@ impl Identity for ChordsEditor {
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
-        let what = caption_word(generator_names::CHORDS).to_uppercase();
+        let what = caption_word(generators::CHORDS).to_uppercase();
         Some(editing_caption(&what, self.name.as_str()))
     }
 

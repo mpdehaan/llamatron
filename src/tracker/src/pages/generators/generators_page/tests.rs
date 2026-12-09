@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Generators page.
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 
 use super::*;
 use crate::keybindings::ChoiceDialog as ChoiceKeys;
@@ -19,11 +19,11 @@ fn mixed_kinds_page() -> Tracker {
 fn the_page_lists_every_generator_by_name_with_its_kind() {
     let tracker = mixed_kinds_page();
     let screen = Screen::of(&tracker);
-    let arpeggiator = label_of(generator_names::ARP);
+    let arpeggiator = label_of(generators::ARP);
     let expected = [
         (test_names::ALPHA, labels::MSG_CHAIN_LABEL),
         ("Bounce", arpeggiator),
-        (test_names::CLIMB, label_of(generator_names::DRIFT)),
+        (test_names::CLIMB, label_of(generators::DRIFT)),
         (test_names::ZIP, arpeggiator),
     ];
     let mut line_above = None;

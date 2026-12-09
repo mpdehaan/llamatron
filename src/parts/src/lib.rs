@@ -11,10 +11,10 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 
+pub mod constants;
 pub mod drums;
 pub mod dsp;
 pub mod effects;
-pub mod names;
 pub mod registry;
 pub mod synth;
 pub mod values;

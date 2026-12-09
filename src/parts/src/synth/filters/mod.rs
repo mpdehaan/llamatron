@@ -17,7 +17,7 @@
 pub mod diode;
 pub mod ladder;
 pub mod multimode;
-pub mod texts;
+pub mod text;
 
 use llamatron_strings::{marks, synths};
 use rmpv::Value;
@@ -25,10 +25,10 @@ use rmpv::Value;
 use self::diode::AcidFilterState;
 use self::ladder::{LadderSettings, LadderState};
 use self::multimode::{MultimodeSettings, MultimodeState};
+use crate::constants::spec;
 use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
-use crate::names::spec;
 use crate::registry::{self, Registered};
 use crate::synth::low_pass_gate;
 use crate::values::{number, word};
@@ -53,26 +53,26 @@ pub enum Slot {
 
 pub static CUTOFF: Setting = Setting::new(
     spec::CUTOFF,
-    texts::MSG_CUTOFF,
+    text::MSG_CUTOFF,
     Control::gauge(20, 18000, Unit::Hertz),
     Preset::Whole(1200),
 );
 
-pub static RESONANCE: Setting = Setting::percent(spec::RESONANCE, texts::MSG_RESONANCE, 25);
+pub static RESONANCE: Setting = Setting::percent(spec::RESONANCE, text::MSG_RESONANCE, 25);
 
 pub static ENV_AMOUNT: Setting = Setting {
     read: Read::Fraction,
     ..Setting::new(
         spec::ENV_AMOUNT,
-        texts::MSG_ENV_AMOUNT,
+        text::MSG_ENV_AMOUNT,
         Control::bounded(-100, 100, synths::MSG_SIGNED_PERCENT_SHOWN),
         Preset::Whole(50),
     )
 };
 
-pub static KEY_TRACK: Setting = Setting::percent(spec::KEY_TRACK, texts::MSG_KEY_TRACK, 50);
+pub static KEY_TRACK: Setting = Setting::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, 50);
 
-pub static DRIVE: Setting = Setting::percent(spec::DRIVE, texts::MSG_DRIVE, 0);
+pub static DRIVE: Setting = Setting::percent(spec::DRIVE, text::MSG_DRIVE, 0);
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
 pub fn offered() -> Vec<(&'static str, &'static str)> {

@@ -4,12 +4,12 @@
 //! The About dialog, with a random quote.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_model::file::names::file_format;
-use llamatron_strings::texts::about;
+use llamatron_model::file::constants::file_format;
+use llamatron_strings::text::about;
 
+use crate::constants::characters;
 use crate::keybindings::{AboutDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::names::characters;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;

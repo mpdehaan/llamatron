@@ -5,9 +5,9 @@
 
 use std::collections::VecDeque;
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::Song;
@@ -36,15 +36,15 @@ pub struct History {
 const SETLIST_SECTIONS: [&str; 14] = [
     file_format::Section::SCALES,
     file_format::Section::PATTERNS,
-    generator_names::ARPS,
-    generator_names::CHORDS,
-    generator_names::DRIFTS,
-    generator_names::ACCOMPANIMENTS,
-    generator_names::HOCKETS,
-    generator_names::MUSICIANS,
-    generator_names::PHRASINGS,
-    generator_names::SHAPES,
-    generator_names::TIMINGS,
+    generators::ARPS,
+    generators::CHORDS,
+    generators::DRIFTS,
+    generators::ACCOMPANIMENTS,
+    generators::HOCKETS,
+    generators::MUSICIANS,
+    generators::PHRASINGS,
+    generators::SHAPES,
+    generators::TIMINGS,
     file_format::Section::CHAINS,
     file_format::Section::GROOVES,
     file_format::Section::SONGS,

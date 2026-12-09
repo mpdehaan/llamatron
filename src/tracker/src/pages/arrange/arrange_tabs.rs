@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tabs that the scene, clip and track pages share.
 
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{
+    DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
+};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::{DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS};
 use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::shown_name_or_word;
 use llamatron_model::objects::scene::SceneField;
@@ -284,11 +286,11 @@ pub fn tab_label_of(kind: &str) -> String {
         accompaniment, arp, chords, musician, phrasing, timing,
     };
     match kind {
-        generator_names::CHORDS => chords::MSG_TAB_LABEL,
-        generator_names::ARP => arp::MSG_TAB_LABEL,
-        generator_names::ACCOMPANIMENT => accompaniment::MSG_TAB_LABEL,
-        generator_names::MUSICIAN => musician::MSG_TAB_LABEL,
-        generator_names::TIMING => timing::MSG_TAB_LABEL,
+        generators::CHORDS => chords::MSG_TAB_LABEL,
+        generators::ARP => arp::MSG_TAB_LABEL,
+        generators::ACCOMPANIMENT => accompaniment::MSG_TAB_LABEL,
+        generators::MUSICIAN => musician::MSG_TAB_LABEL,
+        generators::TIMING => timing::MSG_TAB_LABEL,
         _ => phrasing::MSG_TAB_LABEL,
     }
     .to_string()
@@ -308,9 +310,8 @@ pub fn built_in_kinds(track: TrackKind) -> Vec<&'static str> {
 /// Whether a kind of generator is offered on a kind of track: a drum track, a kit or a single drum, has no chords,
 /// strumming or melodic phrasing for Chords, Accompaniment and Phrasing to work on, and a kit no pitches for an arp.
 pub fn suits(generator: &str, track: TrackKind) -> bool {
-    let melodic =
-        [generator_names::CHORDS, generator_names::ACCOMPANIMENT, generator_names::PHRASING];
-    let pitched = [generator_names::ARP];
+    let melodic = [generators::CHORDS, generators::ACCOMPANIMENT, generators::PHRASING];
+    let pitched = [generators::ARP];
     match track {
         TrackKind::Normal => true,
         TrackKind::Drum => !melodic.contains(&generator),

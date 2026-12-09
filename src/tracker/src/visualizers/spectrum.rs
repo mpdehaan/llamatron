@@ -10,8 +10,8 @@
 //! eight steps a row, colored up its height from green through yellow to red, held under a ceiling so that it never
 //! glares. A cap above each bar marks its highest recent level, hangs a moment and drops slowly.
 
-use llamatron_math::names::units::PAIR;
-use llamatron_model::objects::choices::names::visualizer_names;
+use llamatron_math::constants::units::PAIR;
+use llamatron_model::objects::choices::constants::visualizers;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
 use super::{FrameClock, FrameInput, Mode, MAX_VELOCITY};
@@ -20,7 +20,7 @@ use crate::screen::drawing::SPACE;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizer_names::SPECTRUM;
+pub const OPTION: &str = visualizers::SPECTRUM;
 
 /// The bars: each this many columns wide with a gap after it, and the pitches they span, low to high.
 const BAR_COLUMNS: usize = 2;

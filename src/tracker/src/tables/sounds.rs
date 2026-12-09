@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-use llamatron_backend::names::spec::{FILTER, GLIDE_SHAPE, LFOS, VOLUME};
-use llamatron_model::file::names::file_format::InstrumentRole;
-use llamatron_parts::names::spec::{EFFECT, EFFECTS, OSCILLATORS};
-use llamatron_parts::names::{file_format, spec};
+use llamatron_backend::constants::spec::{FILTER, GLIDE_SHAPE, LFOS, VOLUME};
+use llamatron_model::file::constants::file_format::InstrumentRole;
+use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_parts::constants::{file_format, spec};
 use llamatron_parts::Part;
 pub use llamatron_parts::{Control, Preset, Unit};
 
-use crate::names::spec::{ENGINE, FILTER_SHARING, PERCUSSION, PER_NOTE};
+use crate::constants::spec::{ENGINE, FILTER_SHARING, PERCUSSION, PER_NOTE};
 
 /// Each engine's preset sound, by the engine's name.
 pub static ENGINE_PRESETS: &[(&str, Preset)] = &[

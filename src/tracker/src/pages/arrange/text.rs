@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts the arrange pages show that are keyed by the set file's words: the tempo and velocity ramps' labels.
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 
 pub(crate) static MSG_TEMPO_RAMP_LABELS: &[(&[&str], &str)] = &[
     (&[file_format::RampWay::IN, file_format::RampPart::START], "Tempo in start"),

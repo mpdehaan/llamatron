@@ -95,7 +95,7 @@ impl Widget for PickList {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::keys::names::keys;
+    use crate::keys::constants::keys;
 
     #[test]
     fn space_turns_choices_over_and_enter_finishes_with_them_in_the_lists_order() {

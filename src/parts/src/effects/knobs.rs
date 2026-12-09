@@ -4,8 +4,8 @@
 //! The knobs of an effect block's effect that the Mod Matrix moves, the destinations that name them by block, and the
 //! knobs an effect turns, each gliding to where it is set and moved.
 
+use crate::constants::spec;
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
-use crate::names::spec;
 
 /// A knob of an effect block's effect that the Mod Matrix moves: Rotary's Speed, the Program EQ's Boosts, Attens,
 /// Bandwidth and frequencies, the Shelf EQ's Gains and frequencies, and the Tilt EQ's Tilt and Pivot. The Program EQ

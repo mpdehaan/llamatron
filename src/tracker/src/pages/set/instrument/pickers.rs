@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The questions that ask for an instrument's General MIDI sound, device and arpeggio.
 
-use llamatron_model::file::names::file_format::FLUIDSYNTH_DEVICE;
+use llamatron_model::file::constants::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::schema::tables::limits::MAX_ARPEGGIO_STEPS;
-use llamatron_parts::names::spec;
+use llamatron_parts::constants::spec;
 use llamatron_strings::{messages, synths};
 
 use super::gm_sounds::sound_families;

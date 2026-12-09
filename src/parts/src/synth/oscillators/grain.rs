@@ -5,9 +5,9 @@
 
 use rmpv::Value;
 
-use super::texts;
+use super::text;
+use crate::constants::spec;
 use crate::dsp::blep::{next_sample, this_sample};
-use crate::names::spec;
 use crate::values::number;
 use crate::{Control, Preset, Setting, StepFormat};
 
@@ -19,7 +19,7 @@ const FINEST: f64 = 256.0;
 
 pub static GRAIN: Setting = Setting::new(
     spec::GRAIN,
-    texts::MSG_GRAIN,
+    text::MSG_GRAIN,
     Control::Steps { values: &CHOICES, format: StepFormat::Count },
     Preset::Whole(0),
 );

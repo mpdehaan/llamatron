@@ -4,13 +4,15 @@
 //! Writes what a field of the instrument page changes.
 
 use llamatron_midi::MAX_CC_NUMBER;
+use llamatron_model::file::constants::file_format::{
+    InstrumentKind, TrackSetting, FLUIDSYNTH_DEVICE,
+};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{InstrumentKind, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
-use llamatron_parts::names::spec::{ARPEGGIO, EFFECTS, MATRIX, OFF, RATE, SOURCE, VIA};
+use llamatron_parts::constants::spec::{ARPEGGIO, EFFECTS, MATRIX, OFF, RATE, SOURCE, VIA};
 use llamatron_strings::errors;
 
 use super::effects::starting_point;
@@ -18,10 +20,10 @@ use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
 use super::values::{flag, part_list, text};
 use super::wiring::Write;
 use super::InstrumentEditor;
+use crate::constants::{pages, spec};
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
-use crate::names::{page_names, spec};
 use crate::playback::instrument_sound::{ListItem, ListItemEntry, PartEntry, Sound};
 use crate::prelude::*;
 use crate::tables::sounds::{described, KIT_ENGINE};
@@ -45,7 +47,7 @@ struct CcChange {
 fn find_cc_change(write: Write, edit: &Edit, sound: &Sound) -> Option<CcChange> {
     let (number, name, control) = match (write, edit) {
         (Write::Item(MATRIX, number, name @ (SOURCE | VIA)), Edit::Choice(chosen))
-            if chosen == page_names::MIDI_CC =>
+            if chosen == pages::MIDI_CC =>
         {
             let read = text(&sound.matrix_setting(number, name));
             (number, name, control_number(&read).unwrap_or(DEFAULT_CC))
@@ -256,22 +258,22 @@ impl InstrumentEditor {
         }
         let kind = match engine {
             OFF => Some(OFF.to_string()),
-            llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH => {
+            llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH => {
                 Some(TrackSetting::BUILT_IN.to_string())
             }
             _ => None,
         };
         let device = match engine {
-            llamatron_model::objects::choices::names::page_names::FLUIDSYNTH => {
+            llamatron_model::objects::choices::constants::pages::FLUIDSYNTH => {
                 Some(FLUIDSYNTH_DEVICE.to_string())
             }
             InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
             _ => device,
         };
-        let kit = (engine == llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH
+        let kit = (engine == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
             && self.lacks_kit(app))
         .then(|| Data::map_of(vec![(spec::ENGINE, Data::text(KIT_ENGINE))]));
-        let piano = (engine == llamatron_model::objects::choices::names::page_names::FLUIDSYNTH
+        let piano = (engine == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
             && self.lacks_gm_sound(app))
         .then_some(STARTING_GM_SOUND);
         self.target().change(app, |instrument| {

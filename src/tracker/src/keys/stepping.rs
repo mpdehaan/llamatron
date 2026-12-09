@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Turns keys into directions, and moves an index through a list without passing its ends.
 
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {

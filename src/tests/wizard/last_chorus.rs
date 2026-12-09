@@ -6,7 +6,7 @@
 //! changes key keeps its scale; and the lead plays its own pattern in the last chorus.
 
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, BLUES, ROCK, SHUFFLE};
+use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, BLUES, ROCK, SHUFFLE};
 use llamatron_song_writing::chart::{Chart, Choices, Part};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::make_song;

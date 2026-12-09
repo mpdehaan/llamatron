@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::preview_scale_instrument;
 use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;

@@ -12,8 +12,8 @@
 //! studio doubles its one backbeat with the clap and the tambourine; and soul pop's four on the snare rings the
 //! tambourine on every beat.
 
-use llamatron_math::names::units::PAIR;
-use llamatron_model::schema::tables::names::genre_names::{
+use llamatron_math::constants::units::PAIR;
+use llamatron_model::schema::tables::constants::genres::{
     BIG_STUDIO, BLUES, DISCO, FUNK, FUNK_GENRE, NEW_ORLEANS, POP, PUNK, ROCK, ROCK_BALLAD, SHUFFLE,
     SIXTIES_SOUL, SLOW_BLUES, SOUL_BALLAD, SOUL_POP, TEXAS_SHUFFLE,
 };

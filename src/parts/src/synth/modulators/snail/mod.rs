@@ -9,19 +9,19 @@ mod sound;
 use llamatron_strings::synths;
 
 pub use self::sound::*;
-use super::{names, texts, ON};
-use crate::names::spec;
+use super::{constants, text, ON};
+use crate::constants::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 /// How far either way a weighting reaches, in percent.
 const WEIGHTING_REACH: i64 = 100;
 
 pub static SLOW: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_SLOW),
+    shown: Some(text::MSG_SHORT_SLOW),
     read: Read::Fraction,
     ..Setting::new(
         spec::SLOW,
-        texts::MSG_SLOW,
+        text::MSG_SLOW,
         Control::Scaled {
             lowest: -WEIGHTING_REACH,
             highest: WEIGHTING_REACH,
@@ -32,11 +32,11 @@ pub static SLOW: Setting = Setting {
     )
 };
 pub static SLOWER: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_SLOWER),
+    shown: Some(text::MSG_SHORT_SLOWER),
     read: Read::Fraction,
     ..Setting::new(
         spec::SLOWER,
-        texts::MSG_SLOWER,
+        text::MSG_SLOWER,
         Control::Scaled {
             lowest: -WEIGHTING_REACH,
             highest: WEIGHTING_REACH,
@@ -48,31 +48,31 @@ pub static SLOWER: Setting = Setting {
 };
 /// Slow's speed in seconds.
 pub static SLOW_SPEED: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_SLOW_SPEED),
+    shown: Some(text::MSG_SHORT_SLOW_SPEED),
     ..Setting::new(
         spec::SLOW_SPEED,
-        texts::MSG_SLOW_SPEED,
-        Control::Scaled { lowest: 5, highest: 60, unit: texts::MSG_SECONDS, divisor: 1 },
+        text::MSG_SLOW_SPEED,
+        Control::Scaled { lowest: 5, highest: 60, unit: text::MSG_SECONDS, divisor: 1 },
         Preset::Whole(30),
     )
 };
 /// Slower's speed in tenths of a minute.
 pub static SLOWER_SPEED: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_SLOWER_SPEED),
+    shown: Some(text::MSG_SHORT_SLOWER_SPEED),
     ..Setting::new(
         spec::SLOWER_SPEED,
-        texts::MSG_SLOWER_SPEED,
-        Control::Scaled { lowest: 10, highest: 100, unit: texts::MSG_TENTH_MINUTES, divisor: 10 },
+        text::MSG_SLOWER_SPEED,
+        Control::Scaled { lowest: 10, highest: 100, unit: text::MSG_TENTH_MINUTES, divisor: 10 },
         Preset::Whole(50),
     )
 };
 /// Slowest's speed in minutes.
 pub static SLOWEST_SPEED: Setting = Setting {
-    shown: Some(texts::MSG_SHORT_SLOWEST_SPEED),
+    shown: Some(text::MSG_SHORT_SLOWEST_SPEED),
     ..Setting::new(
         spec::SLOWEST_SPEED,
-        texts::MSG_SLOWEST_SPEED,
-        Control::Scaled { lowest: 10, highest: 60, unit: texts::MSG_MINUTES, divisor: 1 },
+        text::MSG_SLOWEST_SPEED,
+        Control::Scaled { lowest: 10, highest: 60, unit: text::MSG_MINUTES, divisor: 1 },
         Preset::Whole(30),
     )
 };
@@ -91,7 +91,7 @@ pub fn lane_seconds(spec: &rmpv::Value, lane: usize) -> f64 {
 
 pub static SNAIL: Part = Part {
     name: spec::SNAIL,
-    shown_name: texts::MSG_SNAIL_NAME,
+    shown_name: text::MSG_SNAIL_NAME,
     settings: &[&SLOW, &SLOWER, &SLOW_SPEED, &SLOWER_SPEED, &SLOWEST_SPEED, &ON],
     layout: Layout::InOrder,
     starts_on: &[],
@@ -99,17 +99,17 @@ pub static SNAIL: Part = Part {
     // Each lane's three outputs to read, and the two weightings to move.
     offers: Offers {
         sources: &[
-            names::SLOW_X,
-            names::SLOW_Y,
-            names::SLOW_Z,
-            names::SLOWER_X,
-            names::SLOWER_Y,
-            names::SLOWER_Z,
-            names::SLOWEST_X,
-            names::SLOWEST_Y,
-            names::SLOWEST_Z,
+            constants::SLOW_X,
+            constants::SLOW_Y,
+            constants::SLOW_Z,
+            constants::SLOWER_X,
+            constants::SLOWER_Y,
+            constants::SLOWER_Z,
+            constants::SLOWEST_X,
+            constants::SLOWEST_Y,
+            constants::SLOWEST_Z,
         ],
-        destinations: &[names::SLOW, names::SLOWER],
+        destinations: &[constants::SLOW, constants::SLOWER],
     },
     unhooks: &[],
 };

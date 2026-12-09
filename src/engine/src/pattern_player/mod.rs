@@ -19,9 +19,9 @@ use std::rc::Rc;
 
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_model::constants::problem_keys;
+use llamatron_model::file::constants::file_format::{Direction, SCALE_CHORDS};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{Direction, SCALE_CHORDS};
-use llamatron_model::names::problem_keys;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -34,8 +34,8 @@ use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::Spelling;
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::texts::fill;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
@@ -379,7 +379,7 @@ impl<'a> PatternPlayer<'a> {
         let pattern_steps = &pattern.steps;
         let direction = direction.unwrap_or(&pattern.direction);
         let steps = order.next_steps(
-            &crate::names::name_templates::step_order_seed(pattern_name),
+            &crate::constants::name_templates::step_order_seed(pattern_name),
             pattern_steps.values.len(),
             direction,
         );

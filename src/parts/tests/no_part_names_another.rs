@@ -14,7 +14,7 @@ use llamatron_parts::synth::{amp, envelopes, filters, modulators, oscillators, S
 use llamatron_parts::{effects, Layout, LayoutItem, Part};
 
 /// The workspace's folder, the parts' files of words, the parts' folder, and the tracker's.
-const WORD_FILES: [&str; 2] = ["parts/src/names/spec.rs", "parts/src/names/file_format.rs"];
+const WORD_FILES: [&str; 2] = ["parts/src/constants/spec.rs", "parts/src/constants/file_format.rs"];
 const PARTS_FOLDER: &str = "parts/src";
 const TRACKER_FOLDER: &str = "tracker/src";
 /// The tracker's tables of ready-made sounds, which name the types each combines.

@@ -4,7 +4,7 @@
 //! Chords as Roman numerals: a borrowed chord names the minor scale it comes from, a loop that mixes the flat side
 //! with iii is caught, and a change into home from V pulls hardest while no change pulls least.
 
-use llamatron_music_theory::names::scales::ScaleKind;
+use llamatron_music_theory::constants::scales::ScaleKind;
 use llamatron_music_theory::numeral::{Numeral, FLAT_VI, FLAT_VII, I, IV, MINOR_IV, V, VI};
 
 /// Each chord with the major key's degrees its root, third and fifth fall on, those the key does not hold left out.

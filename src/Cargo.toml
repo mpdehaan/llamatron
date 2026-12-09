@@ -15,6 +15,11 @@ codegen-units = 1
 panic = "unwind"
 debug = 1
 
+# The quick build the tests run in keeps only line numbers for its debug information: a failing test's panic still says
+# where, and each test binary is several times smaller to write and link than with full debug information.
+[profile.dev]
+debug = "line-tables-only"
+
 # The commit check's build: as optimized as the release, but compiled on many threads, without link-time optimization
 # and reusing earlier work, so that a small change builds in seconds. Every export it makes is held byte for byte to the
 # committed answers, as the release's are; build.sh and the push build and test the release itself.

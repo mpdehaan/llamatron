@@ -5,7 +5,7 @@
 //! couples it into the Diode filter, after Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license,
 //! whose constants were measured from the circuit.
 
-use crate::names::spec;
+use crate::constants::spec;
 use crate::synth::oscillators::{
     frequency_of, number, read, tables, word, wrapped, OnePoleHighpass, OscillatorPart,
     OscillatorState, Tables, Value, TABLE_SIZE,

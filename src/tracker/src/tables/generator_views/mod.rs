@@ -14,8 +14,8 @@ pub mod phrasing;
 pub mod shapes;
 pub mod timing;
 
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::utils::pairs::lookup;
@@ -246,13 +246,13 @@ pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
 
 /// Each generator kind's view, by the kind's name.
 pub static VIEWS: &[(&str, &GeneratorView)] = &[
-    (generator_names::ARP, &ARP),
-    (generator_names::CHORDS, &CHORDS),
-    (generator_names::DRIFT, &DRIFT),
-    (generator_names::ACCOMPANIMENT, &ACCOMPANIMENT),
-    (generator_names::HOCKET, &HOCKET),
-    (generator_names::MUSICIAN, &MUSICIAN),
-    (generator_names::PHRASING, &PHRASING),
-    (generator_names::SHAPES, &SHAPES),
-    (generator_names::TIMING, &TIMING),
+    (generators::ARP, &ARP),
+    (generators::CHORDS, &CHORDS),
+    (generators::DRIFT, &DRIFT),
+    (generators::ACCOMPANIMENT, &ACCOMPANIMENT),
+    (generators::HOCKET, &HOCKET),
+    (generators::MUSICIAN, &MUSICIAN),
+    (generators::PHRASING, &PHRASING),
+    (generators::SHAPES, &SHAPES),
+    (generators::TIMING, &TIMING),
 ];

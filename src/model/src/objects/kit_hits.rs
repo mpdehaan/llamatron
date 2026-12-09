@@ -5,13 +5,13 @@
 //! number, so that a pattern plays the same drums whatever kit its track has.
 
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_parts::names::file_format::KitVoiceSetting;
-use llamatron_strings::texts::fill;
+use llamatron_parts::constants::file_format::KitVoiceSetting;
+use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
+use crate::constants::problem_keys;
+use crate::file::constants::file_format::Row;
 use crate::file::data::Data;
-use crate::file::names::file_format::Row;
-use crate::names::problem_keys;
 use crate::objects::step_checks::check_step;
 use crate::schema::validation::InvalidValue;
 

@@ -3,21 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
 
-use llamatron_backend::names::spec::{ENVELOPES, LFOS, VOLUME};
+use llamatron_backend::constants::spec::{ENVELOPES, LFOS, VOLUME};
+use llamatron_model::file::constants::file_format::MixerSetting;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::MixerSetting;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::{EFFECTS, OSCILLATORS};
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_parts::synth::oscillators;
 use llamatron_parts::{Condition, Setting};
 use llamatron_strings::utils::pairs::lookup;
 
-use crate::names::spec::{ENGINE, MUTE, PERCUSSION};
+use crate::constants::spec::{ENGINE, MUTE, PERCUSSION};
 use crate::playback::effect_blocks::block_setting;
 use crate::playback::realtime::transport::is_built_in;
 use crate::tables::sounds::{

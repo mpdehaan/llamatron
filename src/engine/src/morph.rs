@@ -7,9 +7,9 @@
 //! and the clip's outside, each side's lanes carried across the edges.
 
 use llamatron_math::Rational;
-use llamatron_model::objects::clip::names::morph_styles;
+use llamatron_model::objects::clip::constants::morph_styles;
 use llamatron_strings::errors;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 
 use crate::clip::{Clip, Control};
 use crate::error::{refused, Rendered};

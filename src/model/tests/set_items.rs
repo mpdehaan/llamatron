@@ -5,7 +5,7 @@
 //! offers the next free one.
 
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format::Section;
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::track_kind::TrackKind;

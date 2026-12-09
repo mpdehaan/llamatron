@@ -3,17 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests what the keys store on a generator's page.
 
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::{AccompanimentStyle, SECTION_KINDS};
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{AccompanimentStyle, SECTION_KINDS};
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
 use llamatron_model::objects::generators::chords::ChordsMode;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::drift::DriftSettings;
 use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
@@ -25,7 +25,7 @@ use super::*;
 use crate::keybindings::{
     ChoiceDialog as ChoiceKeys, GeneratorsPage as ListKeys, TreeView as TreeKeys,
 };
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::tables::generator_views::accompaniment::ACCOMPANIMENT;
@@ -43,7 +43,7 @@ fn page_of(generator: &str) -> Tracker {
 }
 
 fn open_density() -> Tracker {
-    let mut tracker = page_of(generator_names::SHAPES);
+    let mut tracker = page_of(generators::SHAPES);
     let density = Shape::Density.shown_name();
     go_to(&mut tracker, &[density]);
     press(&mut tracker, &TreeKeys::OPEN);
@@ -70,7 +70,7 @@ fn a_shapes_start_can_be_nothing_at_all() {
     press_until_visible(&mut tracker, first_key(&Keys::LESS), &shown::percent(1));
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, &shown::percent(0)));
-    let settings = settings_of(&tracker, generator_names::SHAPES, generator_names::SHAPES);
+    let settings = settings_of(&tracker, generators::SHAPES, generators::SHAPES);
     let nothing = 0;
     assert_eq!(settings.own_shape_start(file_format::Shape::DENSITY), Some(nothing));
 }
@@ -82,24 +82,24 @@ fn a_shape_over_its_whole_span_writes_no_length() {
     go_to(&mut tracker, &[over]);
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, labels::MSG_WHOLE_SPAN));
-    let settings = settings_of(&tracker, generator_names::SHAPES, generator_names::SHAPES);
+    let settings = settings_of(&tracker, generators::SHAPES, generators::SHAPES);
     assert_eq!(settings.own_shape_over(file_format::Shape::DENSITY), None);
 }
 
 #[test]
 fn a_musician_sits_out_a_section_and_plays_it_another_way() {
-    let mut tracker = page_of(generator_names::MUSICIAN);
+    let mut tracker = page_of(generators::MUSICIAN);
     let verse = file_format::SectionKind::VERSE;
-    go_to(&mut tracker, &[verse, generator_names::HITS]);
+    go_to(&mut tracker, &[verse, generators::HITS]);
     press(&mut tracker, &Keys::TOGGLE);
     assert!(cursor_row_shows(&tracker, marks::MSG_SITS_OUT_SHOWN));
     press(&mut tracker, &Keys::TOGGLE);
-    assert!(cursor_row_shows(&tracker, generator_names::HITS));
+    assert!(cursor_row_shows(&tracker, generators::HITS));
     tracker.press(keys::RIGHT);
-    press_until_visible(&mut tracker, first_key(&Keys::LESS), generator_names::SOFTER);
+    press_until_visible(&mut tracker, first_key(&Keys::LESS), generators::SOFTER);
     press(&mut tracker, &Keys::LESS);
-    assert!(cursor_row_shows(&tracker, generator_names::WHOLE));
-    let settings = settings_of(&tracker, generator_names::MUSICIAN, generator_names::MUSICIAN);
+    assert!(cursor_row_shows(&tracker, generators::WHOLE));
+    let settings = settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN);
     let is_unwritten = |kind: &&str| {
         settings.own_plays_in_section(kind).is_none()
             && settings.own_played_in_section(kind).is_none()
@@ -115,7 +115,7 @@ fn a_drifts_cells_step_and_empty() {
     let value = file_format::TrackSetting::VELOCITY;
     go_to(&mut tracker, &[velocity]);
     press(&mut tracker, &Keys::MORE);
-    let drift = generator_names::DRIFT;
+    let drift = generators::DRIFT;
     let written = |tracker: &Tracker| {
         let settings = settings_of(tracker, test_names::CLIMB, drift);
         settings.own_version_number(first_version, value)
@@ -252,12 +252,11 @@ fn labels_shown_in(mode: &str) -> Vec<&'static str> {
 
 /// The label of the first setting that shows in a mode and in no other mode.
 fn first_label_shown_in(mode: &str) -> &'static str {
-    let elsewhere: Vec<&str> =
-        [generator_names::GUITAR, generator_names::KEYS_BAND, generator_names::STRUM]
-            .into_iter()
-            .filter(|other| *other != mode)
-            .flat_map(labels_shown_in)
-            .collect();
+    let elsewhere: Vec<&str> = [generators::GUITAR, generators::KEYS_BAND, generators::STRUM]
+        .into_iter()
+        .filter(|other| *other != mode)
+        .flat_map(labels_shown_in)
+        .collect();
     labels_shown_in(mode)
         .into_iter()
         .find(|label| !elsewhere.contains(label))
@@ -266,22 +265,22 @@ fn first_label_shown_in(mode: &str) -> &'static str {
 
 /// The one Accompaniment the set holds, by its name.
 fn made_accompaniment(tracker: &Tracker) -> String {
-    let names = tracker.app.document.names_of(generator_names::ACCOMPANIMENTS);
+    let names = tracker.app.document.names_of(generators::ACCOMPANIMENTS);
     names.first().cloned().expect("the Accompaniment made")
 }
 
 /// The Mode an Accompaniment's set stores.
 fn stored_mode(tracker: &Tracker) -> Option<AccompanimentMode> {
     let name = made_accompaniment(tracker);
-    let kind = generator_names::ACCOMPANIMENT;
+    let kind = generators::ACCOMPANIMENT;
     settings_of(tracker, &name, kind).own_mode()
 }
 
 #[test]
 fn an_accompaniments_mode_steps_through_guitar_keys_band_and_strum_by_name() {
     let mut tracker = new_accompaniment_page();
-    let fretting = first_label_shown_in(generator_names::GUITAR);
-    let strumming = first_label_shown_in(generator_names::STRUM);
+    let fretting = first_label_shown_in(generators::GUITAR);
+    let strumming = first_label_shown_in(generators::STRUM);
     let screen = Screen::of(&tracker);
     assert!(screen
         .row_with(accompaniment::MSG_MODE_LABEL)
@@ -322,7 +321,7 @@ fn a_keys_band_accompaniments_style_steps_to_the_next_by_name() {
     press(&mut tracker, &Keys::MORE);
     assert!(cursor_row_shows(&tracker, accompaniment::MSG_BOOM_CHICK));
     let name = made_accompaniment(&tracker);
-    let kind = generator_names::ACCOMPANIMENT;
+    let kind = generators::ACCOMPANIMENT;
     let style = |tracker: &Tracker| settings_of(tracker, &name, kind).style_word();
     let boom_chick = AccompanimentStyle::BoomChick.word().to_string();
     assert_eq!(style(&tracker), Some(boom_chick));
@@ -345,7 +344,7 @@ fn every_generators_mode_lists_its_choices_by_name() {
         let mut by_name = shown.clone();
         by_name.sort_by_key(|name| name.to_lowercase());
         assert_eq!(shown, by_name, "{kind}");
-        if *kind == generator_names::CHORDS {
+        if *kind == generators::CHORDS {
             assert_eq!(shown[0], ChordsMode::AutoChord.shown_name());
         }
     }

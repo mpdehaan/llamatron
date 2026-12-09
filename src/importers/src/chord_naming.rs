@@ -9,12 +9,12 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::{
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{
     DOUBLINGS, INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
 };
 use llamatron_model::fundamentals::role_of;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::utils::pairs::lookup;
 
 const SLASH_GAP: i64 = 7;

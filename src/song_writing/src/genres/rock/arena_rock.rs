@@ -7,11 +7,11 @@
 //! chorus, at 110 to 145 beats a minute, in a major key three songs in four. Every list is a recipe from the subgenre
 //! research note (genres/ROCK.md, "Arena Rock"), its shares and its tempo band judgment until measured.
 
-use llamatron_model::file::names::file_format::{AccompanimentStyle, Stroke};
-use llamatron_model::objects::generators::names::generator_names::{
+use llamatron_model::file::constants::file_format::{AccompanimentStyle, Stroke};
+use llamatron_model::objects::generators::constants::generators::{
     BACKING_ORGAN, BACKUP_SINGERS, BASSIST, LEAD_GUITARIST, RHYTHM_GUITARIST,
 };
-use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, ROCK};
+use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VI, FLAT_VII, I, II, III, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{

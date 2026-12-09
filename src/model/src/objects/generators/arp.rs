@@ -9,9 +9,9 @@ use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 use llamatron_strings::generator_texts::arp;
 
+use crate::file::constants::file_format::{Direction, StrumDirection};
 use crate::file::data::Data;
-use crate::file::names::file_format::{Direction, StrumDirection};
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::named_choice::NamedChoice;
 use crate::schema::validation::{time_length, TimeLength};
@@ -38,9 +38,9 @@ impl ArpOrder {
     /// The order a word of the file names; random for any word no other order has.
     fn of_word(word: &str) -> ArpOrder {
         match word {
-            generator_names::UP => ArpOrder::Up,
-            generator_names::DOWN => ArpOrder::Down,
-            generator_names::UP_DOWN => ArpOrder::UpDown,
+            generators::UP => ArpOrder::Up,
+            generators::DOWN => ArpOrder::Down,
+            generators::UP_DOWN => ArpOrder::UpDown,
             StrumDirection::DOWN_UP => ArpOrder::DownUp,
             _ => ArpOrder::Random,
         }
@@ -48,9 +48,9 @@ impl ArpOrder {
 
     fn word(self) -> &'static str {
         match self {
-            ArpOrder::Up => generator_names::UP,
-            ArpOrder::Down => generator_names::DOWN,
-            ArpOrder::UpDown => generator_names::UP_DOWN,
+            ArpOrder::Up => generators::UP,
+            ArpOrder::Down => generators::DOWN,
+            ArpOrder::UpDown => generators::UP_DOWN,
             ArpOrder::DownUp => StrumDirection::DOWN_UP,
             ArpOrder::Random => Direction::RANDOM,
         }
@@ -68,7 +68,7 @@ impl OctaveJump {
     /// The jump a word of the file names; after the chord for any word but after each note.
     fn of_word(word: &str) -> OctaveJump {
         match word {
-            generator_names::AFTER_EACH_NOTE => OctaveJump::AfterEachNote,
+            generators::AFTER_EACH_NOTE => OctaveJump::AfterEachNote,
             _ => OctaveJump::AfterChord,
         }
     }
@@ -113,8 +113,8 @@ impl NamedChoice for OctaveJump {
 
     fn word(self) -> &'static str {
         match self {
-            OctaveJump::AfterChord => generator_names::AFTER_CHORD,
-            OctaveJump::AfterEachNote => generator_names::AFTER_EACH_NOTE,
+            OctaveJump::AfterChord => generators::AFTER_CHORD,
+            OctaveJump::AfterEachNote => generators::AFTER_EACH_NOTE,
         }
     }
 
@@ -156,19 +156,19 @@ impl ArpSettings for GeneratorSettings {
     fn set_offsets(&mut self, offsets: Option<Vec<Option<i64>>>) -> Result<(), Refusal> {
         let listed =
             offsets.map(|offsets| Data::List(offsets.into_iter().map(offset_data).collect()));
-        self.put(generator_names::OFFSETS, listed)
+        self.put(generators::OFFSETS, listed)
     }
 
     fn own_step(&self) -> Option<String> {
-        self.written_text(generator_names::STEP)
+        self.written_text(generators::STEP)
     }
 
     fn set_step(&mut self, length: Option<String>) -> Result<(), Refusal> {
-        self.put(generator_names::STEP, Data::optional_text(length))
+        self.put(generators::STEP, Data::optional_text(length))
     }
 
     fn step(&self) -> Option<TimeLength> {
-        let written = self.stored_value(generator_names::STEP)?;
+        let written = self.stored_value(generators::STEP)?;
         if written.is_null() {
             return None;
         }
@@ -176,7 +176,7 @@ impl ArpSettings for GeneratorSettings {
     }
 
     fn own_order(&self) -> Option<ArpOrder> {
-        self.written_text(generator_names::ORDER).map(|word| ArpOrder::of_word(&word))
+        self.written_text(generators::ORDER).map(|word| ArpOrder::of_word(&word))
     }
 
     fn order(&self) -> ArpOrder {
@@ -185,11 +185,11 @@ impl ArpSettings for GeneratorSettings {
 
     fn set_order(&mut self, order: Option<ArpOrder>) -> Result<(), Refusal> {
         let word = order.map(|order| Data::text(order.word()));
-        self.put(generator_names::ORDER, word)
+        self.put(generators::ORDER, word)
     }
 
     fn own_octave_range(&self) -> Option<i64> {
-        self.stored_value(generator_names::OCTAVE_RANGE).and_then(Data::as_i64)
+        self.stored_value(generators::OCTAVE_RANGE).and_then(Data::as_i64)
     }
 
     fn octave_range(&self) -> i64 {
@@ -197,11 +197,11 @@ impl ArpSettings for GeneratorSettings {
     }
 
     fn set_octave_range(&mut self, range: Option<i64>) -> Result<(), Refusal> {
-        self.put(generator_names::OCTAVE_RANGE, Data::optional_whole(range))
+        self.put(generators::OCTAVE_RANGE, Data::optional_whole(range))
     }
 
     fn own_octave_jump(&self) -> Option<OctaveJump> {
-        self.written_text(generator_names::OCTAVE_JUMP).map(|word| OctaveJump::of_word(&word))
+        self.written_text(generators::OCTAVE_JUMP).map(|word| OctaveJump::of_word(&word))
     }
 
     fn octave_jump(&self) -> OctaveJump {
@@ -210,11 +210,11 @@ impl ArpSettings for GeneratorSettings {
 
     fn set_octave_jump(&mut self, jump: Option<OctaveJump>) -> Result<(), Refusal> {
         let word = jump.map(|jump| Data::text(jump.word()));
-        self.put(generator_names::OCTAVE_JUMP, word)
+        self.put(generators::OCTAVE_JUMP, word)
     }
 
     fn offsets(&self) -> Option<Vec<Option<i64>>> {
-        let written = self.stored_value(generator_names::OFFSETS)?;
+        let written = self.stored_value(generators::OFFSETS)?;
         if written.is_null() {
             return None;
         }

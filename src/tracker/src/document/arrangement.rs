@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Changes the scenes, tracks and clips of the current song.
 
-use llamatron_model::file::names::file_format::InstrumentKind;
+use llamatron_model::file::constants::file_format::InstrumentKind;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::copy_name;

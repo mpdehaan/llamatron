@@ -6,7 +6,7 @@
 pub mod tables;
 pub mod voice_leading;
 
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::utils::pairs::lookup;
 use tables::chord_shapes::ROLES_BY_HALF_STEPS;
 

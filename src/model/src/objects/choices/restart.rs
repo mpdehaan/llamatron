@@ -5,7 +5,7 @@
 
 use llamatron_strings::labels;
 
-use crate::file::names::file_format::Restart;
+use crate::file::constants::file_format::Restart;
 use crate::objects::named_choice::NamedChoice;
 
 impl NamedChoice for Restart {

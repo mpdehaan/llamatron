@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Envelopes tab.
 
-use llamatron_backend::names::spec::FILTER;
-use llamatron_parts::names::spec;
-use llamatron_parts::synth::texts::MSG_PART_HEADINGS;
+use llamatron_backend::constants::spec::FILTER;
+use llamatron_parts::constants::spec;
+use llamatron_parts::synth::text::MSG_PART_HEADINGS;
 use llamatron_strings::synths;
 
 use super::wiring::{Wiring, Write};

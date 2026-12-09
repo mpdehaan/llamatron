@@ -9,15 +9,15 @@ mod tabs;
 #[cfg(test)]
 mod tests;
 
-use llamatron_model::names::problem_keys;
+use llamatron_model::constants::problem_keys;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::messages;
 
 pub use self::tabs::{choose_tab, chosen_tab, TabbedListPage, TabbedListing};
+use crate::constants::pages;
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::Step;
-use crate::names::page_names;
 use crate::page_core::move_mode::MoveMode;
 use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::prelude::*;
@@ -68,8 +68,7 @@ pub trait Listing: Identity + 'static {
 
     /// Tells the key walk which rows to treat as different places.
     fn row_kind(&self, app: &App, row: &str) -> String {
-        if self.is_current(app, row) { page_names::CURRENT_ROW } else { problem_keys::ROW }
-            .to_string()
+        if self.is_current(app, row) { pages::CURRENT_ROW } else { problem_keys::ROW }.to_string()
     }
 
     /// The row to move the cursor to, returned only once.
@@ -179,10 +178,10 @@ impl<L: Listing> ListPage<L> {
     fn cursor_place(&self, app: &App) -> String {
         // A search has different keys, so the key walk treats it as a place of its own.
         if self.list.is_searching() {
-            return page_names::SEARCHING.to_string();
+            return pages::SEARCHING.to_string();
         }
         let Some(row) = self.current(app) else {
-            return page_names::NEW_ROW_PLACE.to_string();
+            return pages::NEW_ROW_PLACE.to_string();
         };
         self.listing.row_kind(app, &row)
     }

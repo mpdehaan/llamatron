@@ -22,13 +22,13 @@ pub mod timing;
 pub mod tune;
 
 use llamatron_description::refusal::Refusal;
+use llamatron_model::file::constants::file_format::Section as SetSection;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::Section as SetSection;
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::generators::names::generator_names::{
+use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, BACKING_ORGAN, DRUMMER, LEAD_ORGAN, MUSICIAN, PHRASING, TIMING,
 };
+use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::NamedScale;
@@ -40,7 +40,7 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_parts::names::spec::{self, DRIVE_EFFECT, ROTARY};
+use llamatron_parts::constants::spec::{self, DRIVE_EFFECT, ROTARY};
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN,
@@ -48,7 +48,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN,
     MSG_WIZARD_STRONG_STATE, MSG_WIZARD_TUNE_TRACK,
 };
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 
 use crate::band::{Accompaniment, Job, PlayerStyle, State};
 use crate::band_choices::BandMember;

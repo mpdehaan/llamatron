@@ -13,9 +13,9 @@ use super::{
     LONGEST_DECAY_MS, LONGEST_HOLD_MS, MORPH, MOST_BEND, SHORTEST_BEND_MS, SHORTEST_DECAY_MS,
     SPREAD,
 };
+use crate::constants::spec;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{signed_draw, GOLDEN_GAMMA, MILLISECONDS_A_SECOND};
-use crate::names::spec;
 use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
 use crate::synth::oscillators::{
     frequency_of, type_move, Moves, OscillatorPart, OscillatorState, MOST_STEP,

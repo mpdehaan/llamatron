@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Settings tab.
 
-use llamatron_math::names::units::UNCHANGED_PERCENT;
+use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;

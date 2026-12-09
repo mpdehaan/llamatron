@@ -11,9 +11,9 @@ use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
 use super::tones::{patterns, Pattern, DRIVERS, DRIVER_COUNT, LETTERS, TONE_COUNT};
+use crate::constants::spec;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{signed_draw, GOLDEN_GAMMA};
-use crate::names::spec;
 use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
 use crate::synth::oscillators::{
     frequency_of, type_move, Moves, OscillatorPart, OscillatorState, MOST_STEP,

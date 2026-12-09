@@ -5,7 +5,7 @@
 
 use llamatron_strings::labels;
 
-use crate::file::names::file_format;
+use crate::file::constants::file_format;
 use crate::objects::named_choice::NamedChoice;
 
 /// What makes an instrument's sound: nothing, a MIDI port, the sampler, the built-in synth or another track's instrument.
@@ -33,8 +33,8 @@ impl NamedChoice for InstrumentEngine {
         match self {
             InstrumentEngine::Off => file_format::InstrumentKind::OFF,
             InstrumentEngine::Midi => file_format::InstrumentKind::MIDI,
-            InstrumentEngine::Fluidsynth => crate::objects::choices::names::page_names::FLUIDSYNTH,
-            InstrumentEngine::Synth => crate::objects::choices::names::page_names::BUILT_IN_SYNTH,
+            InstrumentEngine::Fluidsynth => crate::objects::choices::constants::pages::FLUIDSYNTH,
+            InstrumentEngine::Synth => crate::objects::choices::constants::pages::BUILT_IN_SYNTH,
             InstrumentEngine::OtherTrack => file_format::InstrumentKind::OTHER_TRACK,
         }
     }

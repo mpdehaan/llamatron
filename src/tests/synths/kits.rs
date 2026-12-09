@@ -4,20 +4,20 @@
 //! A kit as a person plays it: the sound the tracker writes, its voices struck on their notes. Every setting of a voice
 //! changes what is heard, voices sound together, a hat stops the other, and a pan moves a voice to a side.
 
+use llamatron_backend::constants::spec::{ENVELOPES, FILTER};
+use llamatron_backend::constants::wire::event;
 use llamatron_backend::daemon::{HitStore, Struck};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_backend::names::spec::{ENVELOPES, FILTER};
-use llamatron_backend::names::wire::event;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::data::Data;
-use llamatron_parts::names::file_format::KitVoiceSetting;
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::OSCILLATORS;
+use llamatron_parts::constants::file_format::KitVoiceSetting;
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::OSCILLATORS;
 use llamatron_parts::synth::oscillators::oscillator;
 use llamatron_parts::{Condition, Control, Layout, LayoutItem, Setting};
 use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
-use llamatron_tracker::names::spec::ENGINE;
+use llamatron_tracker::constants::spec::ENGINE;
 use llamatron_tracker::playback::instrument_sound::{ListItem, PartList, Sound};
 use llamatron_tracker::playback::msgpack::value_of;
 use llamatron_tracker::playback::sound_spec::synth_spec;

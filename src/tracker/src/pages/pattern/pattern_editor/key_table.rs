@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pattern editor's keys, except those of the rows view's rows.
 
-use llamatron_model::file::names::file_format::Row;
+use llamatron_model::file::constants::file_format::Row;
 use llamatron_model::objects::instrument_previews;
 use llamatron_strings::errors;
 

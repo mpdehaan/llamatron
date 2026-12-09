@@ -10,10 +10,10 @@
 //! Note on top, the chord's top, its other notes an octave down, so that a melody keeps its line. A sound already a chord of
 //! more than one note is left as it is, and rests, rhythm, velocity and gates stay as written.
 
-use llamatron_model::file::names::file_format::Quality;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::file::constants::file_format::Quality;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::values::scale::Scale;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::clip::Clip;
@@ -26,7 +26,7 @@ const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [
     (Quality::MINOR, [3, 7]),
     (Quality::AUGMENTED, [4, 8]),
     (Quality::DIMINISHED, [3, 6]),
-    (generator_names::POWER, [7, 12]),
+    (generators::POWER, [7, 12]),
 ];
 
 /// Auto chord: the chord it builds, and whether the note ends the chord rather than starting it.
@@ -137,8 +137,7 @@ mod tests {
         let middle_c = Spelling { name: "C", octave: MIDDLE_OCTAVE };
         let root = Note::new(middle_c, Expression::default()).expect("C");
         let c_major = Scale::new(root, ScaleType::named(Quality::MAJOR).expect(Quality::MAJOR));
-        let from_scale =
-            AutoChord { chord: generator_names::FROM_SCALE.to_string(), on_top: false };
+        let from_scale = AutoChord { chord: generators::FROM_SCALE.to_string(), on_top: false };
         let c = c4();
         assert_eq!(
             midis(&from_scale.built(&c, Some(&c_major))),

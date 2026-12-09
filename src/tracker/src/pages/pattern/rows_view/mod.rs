@@ -11,18 +11,18 @@ pub(crate) mod sections;
 mod statements;
 mod text;
 
-use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{
+use llamatron_model::file::constants::file_format::{
     Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
 };
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::pattern_rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_parts::names::file_format::LfoSetting;
+use llamatron_parts::constants::file_format::LfoSetting;
 use llamatron_strings::reprs;
 
 pub use self::drawing::GridView;
@@ -30,9 +30,9 @@ pub use self::edits::{RowEdit, RowQuestion};
 pub use self::keys::RowKey;
 use self::sections::RowSection;
 pub use self::statements::{StatementChange, StatementQuestion};
+use crate::constants::pages;
 use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
 use crate::music::patterns::{self, value};
-use crate::names::page_names;
 use crate::widgets::panels::tree_view::OpenHeadings;
 
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
@@ -152,14 +152,14 @@ impl<'a> Rows<'a> {
     }
 
     pub fn section_rows(&self, section: &str) -> Vec<&'static str> {
-        if section == page_names::KEYSWITCH_SECTION {
+        if section == pages::KEYSWITCH_SECTION {
             if self.is_drum() && !described(Row::KEYSWITCH).in_drum_patterns {
                 return Vec::new();
             }
             return self.keyswitch_slots.iter().map(|slot| SLOT_ROWS[*slot]).collect();
         }
         let mut names = section_rows_of(section);
-        if section == page_names::DRAW_APPLY {
+        if section == pages::DRAW_APPLY {
             let filled: Vec<&str> = DRAW_NAMES
                 .iter()
                 .filter(|draw| {

@@ -5,10 +5,10 @@
 
 use std::f64::consts::{FRAC_PI_4, SQRT_2};
 
+use llamatron_parts::constants::file_format::KitVoiceSetting;
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::LEVEL;
 use llamatron_parts::dsp::PERCENT;
-use llamatron_parts::names::file_format::KitVoiceSetting;
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::LEVEL;
 use llamatron_parts::synth::oscillators::kit::{DEFAULT_LEVEL, MOST_PAN};
 use llamatron_parts::values::{list, number};
 use rmpv::Value;

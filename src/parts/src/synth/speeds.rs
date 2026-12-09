@@ -85,12 +85,12 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
 }
 
 /// A ratio's multiple of the note's frequency, such as 1.5 for 3:2, or 1 for text that is not one.
-use llamatron_math::names::characters;
+use llamatron_math::constants::characters;
 
+use crate::constants::characters::RATIO_SEPARATOR;
+use crate::constants::spec;
 use crate::dsp::QUARTERS_A_WHOLE_NOTE;
-use crate::names::characters::RATIO_SEPARATOR;
-use crate::names::spec;
-use crate::synth::names::part_values;
+use crate::synth::constants::part_values;
 
 /// The d after a dotted length, such as 1/8d.
 const DOTTED_MARK: char = 'd';

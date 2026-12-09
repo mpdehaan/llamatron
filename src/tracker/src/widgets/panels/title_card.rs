@@ -5,10 +5,10 @@
 
 use std::f64::consts::{PI, TAU};
 
-use llamatron_strings::texts::about;
+use llamatron_strings::text::about;
 
 use crate::prelude::*;
-use crate::screen::names::style_names;
+use crate::screen::constants::styles;
 use crate::screen::style::Style;
 use crate::screen::text::{cell_width, centered_start};
 use crate::visualizers::picture::CHANNELS;
@@ -136,7 +136,7 @@ fn shaded_style(color: Rgb, level: f64) -> String {
 type Cell = Option<(char, String)>;
 
 fn line_from_cells(cells: &[Cell]) -> Text {
-    let black = Style::words_of(&[style_names::DEFAULT, ON_BLACK]);
+    let black = Style::words_of(&[styles::DEFAULT, ON_BLACK]);
     let mut line = Text::default();
     let mut run = String::new();
     let mut style: Option<String> = None;

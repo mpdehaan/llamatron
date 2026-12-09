@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Chip steps: the handheld chip's volume envelope, sixteen levels stepped at its pace, up or down.
 
-use crate::names::{file_format, spec};
+use crate::constants::{file_format, spec};
 use crate::synth::envelopes::{
     number, word, EnvelopePart, EnvelopeState, NoteTime, Value, CHIP_FADE, CHIP_LEVELS, CHIP_TICKS,
     SHORTEST_ATTACK,

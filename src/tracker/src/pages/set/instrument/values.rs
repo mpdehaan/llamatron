@@ -4,8 +4,8 @@
 //! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
 
 use llamatron_model::file::data::Data;
-use llamatron_parts::names::spec;
-use llamatron_parts::synth::texts::MSG_PART_NAMES;
+use llamatron_parts::constants::spec;
+use llamatron_parts::synth::text::MSG_PART_NAMES;
 use llamatron_parts::{Layout, LayoutItem};
 use llamatron_strings::{shown, synths};
 

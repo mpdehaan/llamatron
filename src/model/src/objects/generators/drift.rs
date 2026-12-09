@@ -8,9 +8,11 @@
 use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
 
+use crate::file::constants::file_format::{
+    ClipSlotSetting, Direction, DriftDirection, DriftVersion,
+};
 use crate::file::data::Data;
-use crate::file::names::file_format::{ClipSlotSetting, Direction, DriftDirection, DriftVersion};
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::tables::settings::{self as tables, Described};
 use crate::schema::validation::{time_length, TimeLength};
@@ -127,19 +129,19 @@ pub trait DriftSettings {
 
 impl DriftSettings for GeneratorSettings {
     fn own_every(&self) -> Option<String> {
-        self.written_text(generator_names::EVERY)
+        self.written_text(generators::EVERY)
     }
 
     fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal> {
-        self.put(generator_names::EVERY, Data::optional_text(length))
+        self.put(generators::EVERY, Data::optional_text(length))
     }
 
     fn own_steps_to_b(&self) -> Option<i64> {
-        self.stored_value(generator_names::STEPS_TO_B).and_then(Data::as_i64)
+        self.stored_value(generators::STEPS_TO_B).and_then(Data::as_i64)
     }
 
     fn set_steps_to_b(&mut self, steps: Option<i64>) -> Result<(), Refusal> {
-        self.put(generator_names::STEPS_TO_B, Data::optional_whole(steps))
+        self.put(generators::STEPS_TO_B, Data::optional_whole(steps))
     }
 
     fn own_path(&self) -> Option<DriftPath> {
@@ -153,7 +155,7 @@ impl DriftSettings for GeneratorSettings {
     }
 
     fn every(&self) -> Option<TimeLength> {
-        let written = self.stored_value(generator_names::EVERY)?;
+        let written = self.stored_value(generators::EVERY)?;
         if written.is_null() {
             return None;
         }
@@ -161,7 +163,7 @@ impl DriftSettings for GeneratorSettings {
     }
 
     fn steps_to_b(&self) -> i128 {
-        let steps = self.stored_value(generator_names::STEPS_TO_B).and_then(Data::as_whole);
+        let steps = self.stored_value(generators::STEPS_TO_B).and_then(Data::as_whole);
         steps.filter(|steps| *steps != 0).unwrap_or(DEFAULT_STEPS_TO_B)
     }
 

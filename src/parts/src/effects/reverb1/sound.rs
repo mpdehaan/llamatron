@@ -12,7 +12,7 @@ use super::filters::{Elliptic, EMPHASIS};
 use super::programs::{Program, HALVES, PROGRAMS};
 use super::settings::Settings;
 use super::tank::Tank;
-use super::{names, INNER_RATE};
+use super::{constants, INNER_RATE};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::resample::{Resampler, Sides};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
@@ -66,7 +66,7 @@ impl SideFilters {
 
 /// The program a name stands for; the Chorus program is none of them.
 fn program_of(name: &str) -> Option<&'static Program> {
-    if name == names::CHORUS {
+    if name == constants::CHORUS {
         return None;
     }
     PROGRAMS.iter().find(|program| program.name == name).or(PROGRAMS.first())
@@ -75,7 +75,7 @@ fn program_of(name: &str) -> Option<&'static Program> {
 impl Reverb1 {
     pub fn compiled(spec: &Value, rate: f64) -> Reverb1 {
         let settings = Settings::compiled(spec);
-        let program = program_of(word(spec, names::PROGRAM, names::SMALL_HALL));
+        let program = program_of(word(spec, constants::PROGRAM, constants::SMALL_HALL));
         let heard = program.map_or(CHORUS_HEARD, |program| {
             DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE)
         });
@@ -153,13 +153,13 @@ mod tests {
     fn reverb(program: &str, seconds: f64) -> Reverb1 {
         let (crossover, treble, depth, diffusion) = (500.0, 8_000.0, 35.0, 40.0);
         let spec = vec![
-            (Value::from(names::PROGRAM), Value::from(program)),
-            (names::BASS.into(), (seconds * TENTHS).into()),
-            (names::MID.into(), (seconds * TENTHS).into()),
-            (names::CROSSOVER.into(), crossover.into()),
-            (names::TREBLE_DECAY.into(), treble.into()),
-            (names::DEPTH.into(), depth.into()),
-            (names::DIFFUSION.into(), diffusion.into()),
+            (Value::from(constants::PROGRAM), Value::from(program)),
+            (constants::BASS.into(), (seconds * TENTHS).into()),
+            (constants::MID.into(), (seconds * TENTHS).into()),
+            (constants::CROSSOVER.into(), crossover.into()),
+            (constants::TREBLE_DECAY.into(), treble.into()),
+            (constants::DEPTH.into(), depth.into()),
+            (constants::DIFFUSION.into(), diffusion.into()),
         ];
         Reverb1::compiled(&Value::Map(spec), RATE)
     }
@@ -210,7 +210,7 @@ mod tests {
     #[test]
     fn every_program_plays_plucked_notes_at_the_reverbs_one_level() {
         for program in &PROGRAMS {
-            let spec = new_effect_spec(&REVERB1, names::PROGRAM, program.name);
+            let spec = new_effect_spec(&REVERB1, constants::PROGRAM, program.name);
             let mut reverb = Reverb1::compiled(&spec, RATE);
             let level = plucked_level(|sides| reverb.process(sides));
             let name = program.name;
@@ -223,7 +223,7 @@ mod tests {
 
     #[test]
     fn the_chorus_program_dies_at_once() {
-        let (left, _) = struck(names::CHORUS, 1.0, 1);
+        let (left, _) = struck(constants::CHORUS, 1.0, 1);
         let silent = 0.000_1;
         assert!(rms(&left[..TENTH_SECOND]) > silent);
         assert!(rms(&left[SECOND / HALVES..]) < silent);

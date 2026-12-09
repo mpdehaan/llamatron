@@ -6,12 +6,12 @@
 //! by a layout of its own, a row a tap; its echoes start mixed in under the sound.
 
 pub mod bucket_brigade;
-pub mod names;
+pub mod constants;
 mod sound;
-pub mod texts;
+pub mod text;
 
 pub use self::sound::*;
-use crate::names::spec;
+use crate::constants::spec;
 use crate::{
     Cell, Change, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Row, Setting,
     Unit,
@@ -50,7 +50,7 @@ pub const DELAY_DIVISIONS: [(&str, f64); 13] = [
 /// MultiTap's modes, a clean digital delay or a bucket-brigade device's darker echoes on one clock; how a changed time
 /// is reached; the taps it may feed back from, the last by default; and the shortest tap time in milliseconds.
 const MODES: [&str; 2] = [spec::ANALOG, spec::DIGITAL];
-const TIME_CHANGES: [&str; 2] = [names::FADE, spec::GLIDE];
+const TIME_CHANGES: [&str; 2] = [constants::FADE, spec::GLIDE];
 const LAST_TAP: &str = "4";
 const FEEDBACK_FROM_TAPS: [&str; 4] = ["1", "2", "3", LAST_TAP];
 const SHORTEST_TAP_MS: i64 = 1;
@@ -69,82 +69,82 @@ const ANALOG_LOW_CUT_HERTZ: i64 = 120;
 const ANALOG_FEEDBACK_FROM: &str = "3";
 
 pub static MODE: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_MODE_SHOWN),
+    shown: Some(text::MSG_EFFECT_MODE_SHOWN),
     ..Setting::new(
         spec::MODE,
-        texts::MSG_EFFECT_MODE_LABEL,
-        Control::named(&MODES, texts::MSG_DELAY_MODE_NAMES),
+        text::MSG_EFFECT_MODE_LABEL,
+        Control::named(&MODES, text::MSG_DELAY_MODE_NAMES),
         Preset::Text(spec::DIGITAL),
     )
 };
 
 pub static SYNC: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_SYNC_SHOWN),
-    ..Setting::on(spec::SYNC, texts::MSG_EFFECT_SYNC_LABEL)
+    shown: Some(text::MSG_EFFECT_SYNC_SHOWN),
+    ..Setting::on(spec::SYNC, text::MSG_EFFECT_SYNC_LABEL)
 };
 
 pub static TIME_CHANGE: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_TIME_CHANGE_SHOWN),
+    shown: Some(text::MSG_EFFECT_TIME_CHANGE_SHOWN),
     ..Setting::new(
-        names::TIME_CHANGE,
-        texts::MSG_EFFECT_TIME_CHANGE_LABEL,
-        Control::named(&TIME_CHANGES, texts::MSG_TIME_CHANGE_NAMES),
-        Preset::Text(names::FADE),
+        constants::TIME_CHANGE,
+        text::MSG_EFFECT_TIME_CHANGE_LABEL,
+        Control::named(&TIME_CHANGES, text::MSG_TIME_CHANGE_NAMES),
+        Preset::Text(constants::FADE),
     )
 };
 
 pub static TAP1_DIVISION: Setting = Setting::new(
-    names::TAP1_DIVISION,
-    texts::MSG_EFFECT_TAP_TIME_LABEL,
-    Control::division(&DELAY_DIVISIONS, texts::MSG_DELAY_DIVISION_NAMES),
+    constants::TAP1_DIVISION,
+    text::MSG_EFFECT_TAP_TIME_LABEL,
+    Control::division(&DELAY_DIVISIONS, text::MSG_DELAY_DIVISION_NAMES),
     Preset::Text("1/8"),
 );
 
 pub static TAP2_DIVISION: Setting = Setting::new(
-    names::TAP2_DIVISION,
-    texts::MSG_EFFECT_TAP_TIME_LABEL,
-    Control::division(&DELAY_DIVISIONS, texts::MSG_DELAY_DIVISION_NAMES),
+    constants::TAP2_DIVISION,
+    text::MSG_EFFECT_TAP_TIME_LABEL,
+    Control::division(&DELAY_DIVISIONS, text::MSG_DELAY_DIVISION_NAMES),
     Preset::Text("1/4"),
 );
 
 pub static TAP3_DIVISION: Setting = Setting::new(
-    names::TAP3_DIVISION,
-    texts::MSG_EFFECT_TAP_TIME_LABEL,
-    Control::division(&DELAY_DIVISIONS, texts::MSG_DELAY_DIVISION_NAMES),
+    constants::TAP3_DIVISION,
+    text::MSG_EFFECT_TAP_TIME_LABEL,
+    Control::division(&DELAY_DIVISIONS, text::MSG_DELAY_DIVISION_NAMES),
     Preset::Text("1/4d"),
 );
 
 pub static TAP4_DIVISION: Setting = Setting::new(
-    names::TAP4_DIVISION,
-    texts::MSG_EFFECT_TAP_TIME_LABEL,
-    Control::division(&DELAY_DIVISIONS, texts::MSG_DELAY_DIVISION_NAMES),
+    constants::TAP4_DIVISION,
+    text::MSG_EFFECT_TAP_TIME_LABEL,
+    Control::division(&DELAY_DIVISIONS, text::MSG_DELAY_DIVISION_NAMES),
     Preset::Text("1/2"),
 );
 
 pub static TAP1_MS: Setting = Setting::new(
-    names::TAP1_MS,
-    texts::MSG_EFFECT_TAP_TIME_LABEL,
+    constants::TAP1_MS,
+    text::MSG_EFFECT_TAP_TIME_LABEL,
     Control::milliseconds(SHORTEST_TAP_MS, MAX_TAP_MS),
     Preset::Whole(250),
 );
 
 pub static TAP2_MS: Setting = Setting::new(
-    names::TAP2_MS,
-    texts::MSG_EFFECT_TAP_TIME_LABEL,
+    constants::TAP2_MS,
+    text::MSG_EFFECT_TAP_TIME_LABEL,
     Control::milliseconds(SHORTEST_TAP_MS, MAX_TAP_MS),
     Preset::Whole(500),
 );
 
 pub static TAP3_MS: Setting = Setting::new(
-    names::TAP3_MS,
-    texts::MSG_EFFECT_TAP_TIME_LABEL,
+    constants::TAP3_MS,
+    text::MSG_EFFECT_TAP_TIME_LABEL,
     Control::milliseconds(SHORTEST_TAP_MS, MAX_TAP_MS),
     Preset::Whole(750),
 );
 
 pub static TAP4_MS: Setting = Setting::new(
-    names::TAP4_MS,
-    texts::MSG_EFFECT_TAP_TIME_LABEL,
+    constants::TAP4_MS,
+    text::MSG_EFFECT_TAP_TIME_LABEL,
     Control::milliseconds(SHORTEST_TAP_MS, MAX_TAP_MS),
     Preset::Whole(1000),
 );
@@ -152,8 +152,8 @@ pub static TAP4_MS: Setting = Setting::new(
 pub static TAP1_LEVEL: Setting = Setting {
     read: Read::Fraction,
     ..Setting::new(
-        names::TAP1_LEVEL,
-        texts::MSG_EFFECT_TAP_LEVEL_LABEL,
+        constants::TAP1_LEVEL,
+        text::MSG_EFFECT_TAP_LEVEL_LABEL,
         Control::NarrowPercent { cells: TAP_LEVEL_CELLS },
         Preset::Whole(70),
     )
@@ -162,8 +162,8 @@ pub static TAP1_LEVEL: Setting = Setting {
 pub static TAP2_LEVEL: Setting = Setting {
     read: Read::Fraction,
     ..Setting::new(
-        names::TAP2_LEVEL,
-        texts::MSG_EFFECT_TAP_LEVEL_LABEL,
+        constants::TAP2_LEVEL,
+        text::MSG_EFFECT_TAP_LEVEL_LABEL,
         Control::NarrowPercent { cells: TAP_LEVEL_CELLS },
         Preset::Whole(50),
     )
@@ -172,8 +172,8 @@ pub static TAP2_LEVEL: Setting = Setting {
 pub static TAP3_LEVEL: Setting = Setting {
     read: Read::Fraction,
     ..Setting::new(
-        names::TAP3_LEVEL,
-        texts::MSG_EFFECT_TAP_LEVEL_LABEL,
+        constants::TAP3_LEVEL,
+        text::MSG_EFFECT_TAP_LEVEL_LABEL,
         Control::NarrowPercent { cells: TAP_LEVEL_CELLS },
         Preset::Whole(35),
     )
@@ -182,90 +182,90 @@ pub static TAP3_LEVEL: Setting = Setting {
 pub static TAP4_LEVEL: Setting = Setting {
     read: Read::Fraction,
     ..Setting::new(
-        names::TAP4_LEVEL,
-        texts::MSG_EFFECT_TAP_LEVEL_LABEL,
+        constants::TAP4_LEVEL,
+        text::MSG_EFFECT_TAP_LEVEL_LABEL,
         Control::NarrowPercent { cells: TAP_LEVEL_CELLS },
         Preset::Whole(25),
     )
 };
 
-pub static TAP1_ON: Setting = Setting::on(names::TAP1_ON, texts::MSG_EFFECT_TAP_ON_LABEL);
+pub static TAP1_ON: Setting = Setting::on(constants::TAP1_ON, text::MSG_EFFECT_TAP_ON_LABEL);
 
-pub static TAP2_ON: Setting = Setting::on(names::TAP2_ON, texts::MSG_EFFECT_TAP_ON_LABEL);
+pub static TAP2_ON: Setting = Setting::on(constants::TAP2_ON, text::MSG_EFFECT_TAP_ON_LABEL);
 
-pub static TAP3_ON: Setting = Setting::on(names::TAP3_ON, texts::MSG_EFFECT_TAP_ON_LABEL);
+pub static TAP3_ON: Setting = Setting::on(constants::TAP3_ON, text::MSG_EFFECT_TAP_ON_LABEL);
 
-pub static TAP4_ON: Setting = Setting::on(names::TAP4_ON, texts::MSG_EFFECT_TAP_ON_LABEL);
+pub static TAP4_ON: Setting = Setting::on(constants::TAP4_ON, text::MSG_EFFECT_TAP_ON_LABEL);
 
 pub static FEEDBACK_FROM: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_FEEDBACK_FROM_SHOWN),
+    shown: Some(text::MSG_EFFECT_FEEDBACK_FROM_SHOWN),
     ..Setting::new(
-        names::FEEDBACK_FROM,
-        texts::MSG_EFFECT_FEEDBACK_FROM_LABEL,
-        Control::named(&FEEDBACK_FROM_TAPS, texts::MSG_FEEDBACK_FROM_NAMES),
+        constants::FEEDBACK_FROM,
+        text::MSG_EFFECT_FEEDBACK_FROM_LABEL,
+        Control::named(&FEEDBACK_FROM_TAPS, text::MSG_FEEDBACK_FROM_NAMES),
         Preset::Text(LAST_TAP),
     )
 };
 
 pub static FEEDBACK: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_FEEDBACK_SHOWN),
+    shown: Some(text::MSG_EFFECT_FEEDBACK_SHOWN),
     read: Read::Fraction,
     ..Setting::new(
         spec::FEEDBACK,
-        texts::MSG_EFFECT_FEEDBACK_LABEL,
+        text::MSG_EFFECT_FEEDBACK_LABEL,
         Control::gauge(0, MAX_TAP_FEEDBACK, Unit::Percent),
         Preset::Whole(25),
     )
 };
 
 pub static TONE: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_TONE_SHOWN),
+    shown: Some(text::MSG_EFFECT_TONE_SHOWN),
     ..Setting::new(
-        names::TONE,
-        texts::MSG_EFFECT_TONE_LABEL,
+        constants::TONE,
+        text::MSG_EFFECT_TONE_LABEL,
         Control::gauge(MIN_TAP_TONE, MAX_TAP_TONE, Unit::Hertz),
         Preset::Whole(6000),
     )
 };
 
 pub static LOW_CUT: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_LOW_CUT_SHOWN),
+    shown: Some(text::MSG_EFFECT_LOW_CUT_SHOWN),
     ..Setting::new(
-        names::LOW_CUT,
-        texts::MSG_EFFECT_LOW_CUT_LABEL,
+        constants::LOW_CUT,
+        text::MSG_EFFECT_LOW_CUT_LABEL,
         Control::gauge(MIN_TAP_LOW_CUT, MAX_TAP_LOW_CUT, Unit::Hertz),
         Preset::Whole(80),
     )
 };
 
 pub static DARKNESS: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_DARKNESS_SHOWN),
-    ..Setting::percent(names::DARKNESS, texts::MSG_EFFECT_DARKNESS_LABEL, 35)
+    shown: Some(text::MSG_EFFECT_DARKNESS_SHOWN),
+    ..Setting::percent(constants::DARKNESS, text::MSG_EFFECT_DARKNESS_LABEL, 35)
 };
 
 pub static NOISE: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_NOISE_SHOWN),
-    ..Setting::percent(spec::NOISE, texts::MSG_EFFECT_NOISE_LABEL, 15)
+    shown: Some(text::MSG_EFFECT_NOISE_SHOWN),
+    ..Setting::percent(spec::NOISE, text::MSG_EFFECT_NOISE_LABEL, 15)
 };
 
 pub static DRIVE: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_DRIVE_SHOWN),
-    ..Setting::percent(spec::DRIVE, texts::MSG_EFFECT_DRIVE_LABEL, 30)
+    shown: Some(text::MSG_EFFECT_DRIVE_SHOWN),
+    ..Setting::percent(spec::DRIVE, text::MSG_EFFECT_DRIVE_LABEL, 30)
 };
 
 pub static WOW: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_WOW_SHOWN),
-    ..Setting::percent(names::WOW, texts::MSG_EFFECT_WOW_LABEL, 10)
+    shown: Some(text::MSG_EFFECT_WOW_SHOWN),
+    ..Setting::percent(constants::WOW, text::MSG_EFFECT_WOW_LABEL, 10)
 };
 
 pub static FLUTTER: Setting = Setting {
-    shown: Some(texts::MSG_EFFECT_FLUTTER_SHOWN),
-    ..Setting::percent(names::FLUTTER, texts::MSG_EFFECT_FLUTTER_LABEL, 5)
+    shown: Some(text::MSG_EFFECT_FLUTTER_SHOWN),
+    ..Setting::percent(constants::FLUTTER, text::MSG_EFFECT_FLUTTER_LABEL, 5)
 };
 
 pub static MULTITAP: Part = Part {
-    name: names::NAME,
-    shown_name: texts::MSG_NAME_SHOWN,
+    name: constants::NAME,
+    shown_name: text::MSG_NAME_SHOWN,
     settings: &[
         &SYNC,
         &TAP1_DIVISION,
@@ -302,8 +302,8 @@ pub static MULTITAP: Part = Part {
         // The analog device's one clock always glides, so it has no choice of how a time changes.
         LayoutItem::When(Condition::IsNot(spec::MODE, spec::ANALOG), &TIME_CHANGE),
         LayoutItem::Row(Row {
-            label: texts::MSG_EFFECT_TAP_LABEL,
-            shown_label: texts::MSG_TAP_SHOWN_LABEL,
+            label: text::MSG_EFFECT_TAP_LABEL,
+            shown_label: text::MSG_TAP_SHOWN_LABEL,
             place: 1,
             cells: &[
                 Cell::Setting(&TAP1_ON),
@@ -318,8 +318,8 @@ pub static MULTITAP: Part = Part {
             ],
         }),
         LayoutItem::Row(Row {
-            label: texts::MSG_EFFECT_TAP_LABEL,
-            shown_label: texts::MSG_TAP_SHOWN_LABEL,
+            label: text::MSG_EFFECT_TAP_LABEL,
+            shown_label: text::MSG_TAP_SHOWN_LABEL,
             place: 2,
             cells: &[
                 Cell::Setting(&TAP2_ON),
@@ -334,8 +334,8 @@ pub static MULTITAP: Part = Part {
             ],
         }),
         LayoutItem::Row(Row {
-            label: texts::MSG_EFFECT_TAP_LABEL,
-            shown_label: texts::MSG_TAP_SHOWN_LABEL,
+            label: text::MSG_EFFECT_TAP_LABEL,
+            shown_label: text::MSG_TAP_SHOWN_LABEL,
             place: 3,
             cells: &[
                 Cell::Setting(&TAP3_ON),
@@ -350,8 +350,8 @@ pub static MULTITAP: Part = Part {
             ],
         }),
         LayoutItem::Row(Row {
-            label: texts::MSG_EFFECT_TAP_LABEL,
-            shown_label: texts::MSG_TAP_SHOWN_LABEL,
+            label: text::MSG_EFFECT_TAP_LABEL,
+            shown_label: text::MSG_TAP_SHOWN_LABEL,
             place: 4,
             cells: &[
                 Cell::Setting(&TAP4_ON),
@@ -383,19 +383,19 @@ pub static MULTITAP: Part = Part {
         value: spec::ANALOG,
         sets: &[
             (spec::MODE, Preset::Text(spec::ANALOG)),
-            (names::TAP1_DIVISION, Preset::Text("1/8d")),
-            (names::TAP1_LEVEL, Preset::Whole(ANALOG_TAP1_LEVEL)),
-            (names::TAP2_DIVISION, Preset::Text("1/4")),
-            (names::TAP2_LEVEL, Preset::Whole(0)),
-            (names::TAP2_ON, Preset::Flag(false)),
-            (names::TAP3_DIVISION, Preset::Text("1/4d")),
-            (names::TAP3_LEVEL, Preset::Whole(ANALOG_TAP3_LEVEL)),
-            (names::TAP4_DIVISION, Preset::Text("1/2")),
-            (names::TAP4_LEVEL, Preset::Whole(ANALOG_TAP4_LEVEL)),
-            (names::FEEDBACK_FROM, Preset::Text(ANALOG_FEEDBACK_FROM)),
+            (constants::TAP1_DIVISION, Preset::Text("1/8d")),
+            (constants::TAP1_LEVEL, Preset::Whole(ANALOG_TAP1_LEVEL)),
+            (constants::TAP2_DIVISION, Preset::Text("1/4")),
+            (constants::TAP2_LEVEL, Preset::Whole(0)),
+            (constants::TAP2_ON, Preset::Flag(false)),
+            (constants::TAP3_DIVISION, Preset::Text("1/4d")),
+            (constants::TAP3_LEVEL, Preset::Whole(ANALOG_TAP3_LEVEL)),
+            (constants::TAP4_DIVISION, Preset::Text("1/2")),
+            (constants::TAP4_LEVEL, Preset::Whole(ANALOG_TAP4_LEVEL)),
+            (constants::FEEDBACK_FROM, Preset::Text(ANALOG_FEEDBACK_FROM)),
             (spec::FEEDBACK, Preset::Whole(ANALOG_FEEDBACK_PERCENT)),
-            (names::TONE, Preset::Whole(ANALOG_TONE_HERTZ)),
-            (names::LOW_CUT, Preset::Whole(ANALOG_LOW_CUT_HERTZ)),
+            (constants::TONE, Preset::Whole(ANALOG_TONE_HERTZ)),
+            (constants::LOW_CUT, Preset::Whole(ANALOG_LOW_CUT_HERTZ)),
         ],
     }],
     offers: Offers::NOTHING,

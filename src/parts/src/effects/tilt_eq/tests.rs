@@ -49,7 +49,7 @@ fn the_tilt_tips_both_ends_around_the_pivot() {
     for hertz in [bottom, pivot, top] {
         assert!(level_through(&[], hertz).abs() < near, "{hertz} Hz at rest");
     }
-    let tipped = [(names::TILT, Value::from(MOST_LIFT))];
+    let tipped = [(constants::TILT, Value::from(MOST_LIFT))];
     let (most, nearly) = (6.0, 1.0);
     assert!(level_through(&tipped, pivot).abs() < near);
     assert!(level_through(&tipped, top) > most - nearly);
@@ -63,7 +63,7 @@ fn the_pivot_moves_by_its_step_and_by_the_mod_matrix() {
     let (low, middle) = (250.0, 1_000.0);
     let near = 0.05;
     let low_pivot =
-        [(names::TILT, Value::from(MOST_LIFT)), (names::PIVOT, Value::from(low as i64))];
+        [(constants::TILT, Value::from(MOST_LIFT)), (constants::PIVOT, Value::from(low as i64))];
     assert!(level_through(&low_pivot, low).abs() < near);
     assert!(level_through(&low_pivot, middle) > near);
     let mut moved = [0.0; KNOB_COUNT];

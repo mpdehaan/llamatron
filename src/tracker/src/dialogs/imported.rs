@@ -4,7 +4,7 @@
 //! Says what an import made, and its warnings.
 
 use llamatron_importers::import::Imported;
-use llamatron_strings::texts::importing;
+use llamatron_strings::text::importing;
 
 use crate::keybindings::{ImportedDialog as DoneKeys, KeyClass};
 use crate::keys::shown::KeyItem;

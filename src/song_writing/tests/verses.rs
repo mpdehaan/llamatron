@@ -5,7 +5,7 @@
 //! 1.3 times the chorus's notes a bar, no line of it ends home, and where no pre-chorus comes between, its last note is
 //! a step from the chorus's first strong note or degree 5 beneath it, handing off.
 
-use llamatron_model::schema::tables::names::genre_names::{ARENA_ROCK, PUNK, ROCK};
+use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, PUNK, ROCK};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::{Chart, Choices, Part};
 use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS, STRONG_BEAT_TICKS};

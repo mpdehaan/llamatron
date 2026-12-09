@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The key tour: the frozen screens' stops replayed, the keys pressed between them, and each stop's screen.
 
+use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::json::json_written;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_strings::characters;
 
 use super::UNIT_SEPARATOR;
@@ -157,15 +157,15 @@ pub(super) const EDITED_SECTIONS: [&str; 14] = [
     file_format::Section::PATTERNS,
     file_format::Section::GROOVES,
     file_format::Section::CHAINS,
-    generator_names::ARPS,
-    generator_names::CHORDS,
-    generator_names::DRIFTS,
-    generator_names::ACCOMPANIMENTS,
-    generator_names::HOCKETS,
-    generator_names::MUSICIANS,
-    generator_names::PHRASINGS,
-    generator_names::SHAPES,
-    generator_names::TIMINGS,
+    generators::ARPS,
+    generators::CHORDS,
+    generators::DRIFTS,
+    generators::ACCOMPANIMENTS,
+    generators::HOCKETS,
+    generators::MUSICIANS,
+    generators::PHRASINGS,
+    generators::SHAPES,
+    generators::TIMINGS,
     file_format::Section::SONGS,
 ];
 pub(super) const RENAMED: &str = "-renamed";

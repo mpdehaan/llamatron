@@ -10,7 +10,7 @@ mod views;
 mod writing;
 
 use llamatron_model::objects::generators::arp::ArpSettings;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
 
@@ -53,14 +53,14 @@ pub fn caption_word(kind: &str) -> &'static str {
         accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     };
     match kind {
-        generator_names::ARP => arp::MSG_CAPTION_WORD,
-        generator_names::CHORDS => chords::MSG_CAPTION_WORD,
-        generator_names::DRIFT => drift::MSG_CAPTION_WORD,
-        generator_names::ACCOMPANIMENT => accompaniment::MSG_CAPTION_WORD,
-        generator_names::HOCKET => hocket::MSG_CAPTION_WORD,
-        generator_names::MUSICIAN => musician::MSG_CAPTION_WORD,
-        generator_names::PHRASING => phrasing::MSG_CAPTION_WORD,
-        generator_names::SHAPES => shapes::MSG_CAPTION_WORD,
+        generators::ARP => arp::MSG_CAPTION_WORD,
+        generators::CHORDS => chords::MSG_CAPTION_WORD,
+        generators::DRIFT => drift::MSG_CAPTION_WORD,
+        generators::ACCOMPANIMENT => accompaniment::MSG_CAPTION_WORD,
+        generators::HOCKET => hocket::MSG_CAPTION_WORD,
+        generators::MUSICIAN => musician::MSG_CAPTION_WORD,
+        generators::PHRASING => phrasing::MSG_CAPTION_WORD,
+        generators::SHAPES => shapes::MSG_CAPTION_WORD,
         _ => timing::MSG_CAPTION_WORD,
     }
 }

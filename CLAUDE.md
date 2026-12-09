@@ -51,7 +51,7 @@ The rules broken most. Each is given in full at its id.
 | 3 | Claude MUST explain before it asks. | `A2` |
 | 4 | A reply that asks MUST have its header from `date`, numbered questions, and the open list last. | `A1`, `A4`, `A8` |
 | 5 | Claude MUST commit code, examples or tools only after the check exits 0, in a step of its own, through `development/scripts/commit.sh`, with each file named. | `T1`, `B3` |
-| 6 | Claude MUST run `sh build.sh` after every change that reaches the program, and MUST NOT read anything from an older build. | `B8`, `B9` |
+| 6 | Claude MUST run `sh build.sh` before the user tests, before reading anything from the program, and before a push, and MUST NOT read anything from an older build. | `B8`, `B9` |
 | 7 | Claude MUST push only when asked, and only through `make -f Makefile.dev push`. | `B5` |
 | 8 | Claude MUST NOT put a status or a plan of work in a tracked file. | `M4` |
 | 9 | Every shown text MUST be a template constant, and every value with a meaning MUST be named. | `S15`, `S13` |
@@ -91,7 +91,7 @@ needs it:
 | A script, a tool, the version | `.claude/reference/COMMANDS.md` |
 | A word the user uses | `.claude/reference/GLOSSARY.md` |
 | How the checks work, where a test goes | `development/developer_docs/TESTING.md` |
-| Text the program shows or raises | `src/strings/src/texts/` |
+| Text the program shows or raises | `src/strings/src/text/` |
 | The documents for people | `README.md`, `docs/`; the user edits them too (`.claude/rules/DOCS.md`) |
 
 `development/python/tests/test_doc_paths.py` checks that every path these documents name from a top folder of the repository

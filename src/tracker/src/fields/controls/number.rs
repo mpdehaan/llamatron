@@ -5,12 +5,12 @@
 
 use llamatron_strings::legends;
 
+use crate::constants::pages;
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Enter, Field, KeyContext};
 use crate::fields::question::{DividedRange, KeyOutcome, Question};
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
-use crate::names::page_names;
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
@@ -151,7 +151,7 @@ impl Control for Number {
         if self.typed_with != TypedWith::SpaceOrEnter {
             return enter;
         }
-        let space_too = enter.with_keys(vec![crate::keys::names::keys::SPACE, page_names::ENTER]);
+        let space_too = enter.with_keys(vec![crate::keys::constants::keys::SPACE, pages::ENTER]);
         space_too.named(legends::KeyName::SPACE_ENTER)
     }
 }

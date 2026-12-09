@@ -4,7 +4,7 @@
 //! Adds, copies, groups, replaces and splits patterns.
 
 use llamatron_description::refusal::Refusal;
-use llamatron_model::file::names::file_format::Section;
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::Pattern;

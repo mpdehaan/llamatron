@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Inserts, copies and deletes tracks on Arrange.
 
-use llamatron_model::file::names::file_format::Section;
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{errors, messages, names};

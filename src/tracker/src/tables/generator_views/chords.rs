@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of a chords generator: its columns and what each of its settings shows.
 
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::generator_texts::chords;
 
@@ -25,13 +25,13 @@ pub static CHORDS: GeneratorView = GeneratorView {
                 }),
                 SettingView::Progression(ProgressionView { label: chords::MSG_LABEL }),
             ],
-            modes: &[Plain::Text(generator_names::PROGRESSION)],
+            modes: &[Plain::Text(generators::PROGRESSION)],
             under: false,
         },
         ColumnView {
             heading: Some(chords::MSG_FOLLOW_HEADING),
             settings: &[SettingView::Track(TrackView { setting: GeneratorField::ChordsFrom })],
-            modes: &[Plain::Text(generator_names::FOLLOW_PROGRESSION)],
+            modes: &[Plain::Text(generators::FOLLOW_PROGRESSION)],
             under: false,
         },
         ColumnView {
@@ -39,7 +39,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
             settings: &[
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::AutoChord,
-                    default: Plain::Text(generator_names::FROM_SCALE),
+                    default: Plain::Text(generators::FROM_SCALE),
                 }),
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::NoteOnTop,
@@ -47,7 +47,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
                     by_mode: None,
                 }),
             ],
-            modes: &[Plain::Text(generator_names::AUTO_CHORD)],
+            modes: &[Plain::Text(generators::AUTO_CHORD)],
             under: false,
         },
         ColumnView {
@@ -56,7 +56,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::VoiceLeading,
                     default: false,
-                    by_mode: Some(&[(Plain::Text(generator_names::VOICING), true)]),
+                    by_mode: Some(&[(Plain::Text(generators::VOICING), true)]),
                 }),
                 SettingView::Octave(OctaveView {
                     setting: GeneratorField::VoicingLowestOctave,
@@ -79,6 +79,6 @@ pub static CHORDS: GeneratorView = GeneratorView {
     ],
     mode: Some(&SettingView::Choice(ChoiceView {
         setting: GeneratorField::ChordsMode,
-        default: Plain::Text(generator_names::VOICING),
+        default: Plain::Text(generators::VOICING),
     })),
 };

@@ -12,15 +12,15 @@ use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::{RenderError, Rendered};
 use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
-use llamatron_math::names::characters;
+use llamatron_math::constants::characters;
 use llamatron_math::Rational;
-use llamatron_model::file::names::yaml_words;
+use llamatron_model::file::constants::yaml_words;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
+use crate::constants::live_xml;
 use crate::midi::file_row_starts;
-use crate::names::live_xml;
 use crate::xml::{parse, Element};
 
 /// The point between a Live automation tag's name and its number.
@@ -465,7 +465,7 @@ fn first_free_id(tracks: &[Element]) -> i64 {
 fn name_track(track: &mut Element, column: &GridColumn, number: usize) -> Rendered<()> {
     let shown = if column.name.is_empty() {
         named(
-            crate::names::name_templates::LIVE_UNNAMED_TRACK,
+            crate::constants::name_templates::LIVE_UNNAMED_TRACK,
             &[(fill::NUMBER, (number + 1).to_string().into())],
         )
     } else {
@@ -565,7 +565,7 @@ fn set_loop(element: &mut Element, clip: &FinishedClip, clip_beats: &str) -> Ren
     ];
     for (setting, value) in loop_settings {
         let path = named(
-            crate::names::name_templates::LIVE_LOOP_SETTING,
+            crate::constants::name_templates::LIVE_LOOP_SETTING,
             &[(fill::SETTING, setting.to_string().into())],
         );
         set_value(element, &path, value)?;

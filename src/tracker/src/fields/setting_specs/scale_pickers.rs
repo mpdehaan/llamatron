@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Pickers for a scale's root and kind.
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
-use llamatron_music_theory::names::scales;
+use llamatron_music_theory::constants::scales;
 use llamatron_strings::messages;
 
 use crate::dialogs::grouped_grid;

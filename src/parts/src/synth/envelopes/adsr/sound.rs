@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The snappy ADSR, and the AR and ASR it reads as: attack, hold, decay, sustain and release, with its curves.
 
+use crate::constants::spec;
 use crate::dsp::PERCENT;
-use crate::names::spec;
 use crate::synth::envelopes::{
     number, EnvelopePart, EnvelopeState, NoteTime, Value, CURVE_POWER, SHORTEST_ATTACK,
     SHORTEST_TIME, SILENT, SNAP_SPEED, STRAIGHT, SWELL_BEND, T60, TIMER_CURVE,

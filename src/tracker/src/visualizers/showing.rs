@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use super::{made, Mode};
 use crate::prelude::*;
-use crate::screen::names::style_names;
+use crate::screen::constants::styles;
 use crate::widgets::geometry::Size;
 
 /// How long a mode's name shows when it changes.
@@ -62,9 +62,6 @@ impl Showing {
         if self.name_since.elapsed().as_secs_f64() >= NAME_SECONDS {
             return None;
         }
-        Some(Text::styled(
-            &format!("{NAME_PADDING}{}{NAME_PADDING}", self.name),
-            style_names::REVERSE,
-        ))
+        Some(Text::styled(&format!("{NAME_PADDING}{}{NAME_PADDING}", self.name), styles::REVERSE))
     }
 }

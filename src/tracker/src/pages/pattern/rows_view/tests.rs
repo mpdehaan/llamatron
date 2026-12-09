@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the rows view.
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 
 use super::*;
+use crate::constants::spec;
 use crate::keybindings::StatementRow;
 use crate::keys::shown::KeyItem;
-use crate::names::spec;
 use crate::prelude::*;
 use crate::testing::sets::read_set;
 use crate::testing::test_names;
@@ -69,7 +69,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
         keyswitch_hint: String::new(),
     };
     let item = KeyItem::of(&StatementRow::CLASS, &StatementRow::CHOOSE);
-    let pressed = RowKey { item: &item, key: crate::keys::names::keys::ENTER, typed: "" };
+    let pressed = RowKey { item: &item, key: crate::keys::constants::keys::ENTER, typed: "" };
     let first_step = 0;
     let edit = rows.edit(row, first_step, &pressed);
     let Some(RowQuestion::Statement(question)) = edit.question else {

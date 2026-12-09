@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the pattern editor.
 
+use llamatron_model::file::constants::file_format::{Row, SectionKind};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{Row, SectionKind};
 use llamatron_model::schema::tables::pattern_rows::row_label;
-use llamatron_parts::names::file_format::DrumMachine;
+use llamatron_parts::constants::file_format::DrumMachine;
 
 use super::*;
 use crate::keybindings::{ChoiceDialog, DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to_line, press, Screen};

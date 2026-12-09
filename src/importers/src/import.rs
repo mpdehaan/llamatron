@@ -9,7 +9,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 
 use crate::cutting::{
     auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, Cut, Cutter,
@@ -232,7 +232,7 @@ impl MidiImport {
         moved: i64,
         controls: bool,
     ) -> Vec<String> {
-        use llamatron_strings::texts::{importing, messages};
+        use llamatron_strings::text::{importing, messages};
         let contents = &self.contents;
         let mut left_out = Vec::new();
         for (part, first) in parts.iter().zip(firsts) {

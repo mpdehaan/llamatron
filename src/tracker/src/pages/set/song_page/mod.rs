@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the current song's settings.
 
-use llamatron_model::file::names::file_format::Section;
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::song::SongField;

@@ -18,10 +18,10 @@
 
 use std::f64::consts::{PI, TAU};
 
+use crate::constants::spec;
 use crate::dsp::oversample::{LinearHalfband, SteepDecimator};
 use crate::dsp::saturation::{log_cosh, CLOSEST_INPUTS};
 use crate::dsp::SQUARED;
-use crate::names::spec;
 
 const MOST_GAIN: f64 = 20.0;
 /// Halving and twice, the curves' own constants: a fold's quarter turn and a wrap's span of -1 to 1; and half, where a

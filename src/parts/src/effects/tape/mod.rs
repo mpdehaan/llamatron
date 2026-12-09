@@ -4,12 +4,12 @@
 //! Tape: a reel-to-reel's saturation, its head bump and its top, at three speeds.
 
 mod bump;
+pub mod constants;
 mod hiss;
 mod magnetic;
-pub mod names;
 mod side;
 mod sound;
-pub mod texts;
+pub mod text;
 mod wear;
 
 pub use self::side::TapeSample;
@@ -17,26 +17,29 @@ pub use self::sound::*;
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
 
 pub static DRIVE: Setting = Setting {
-    shown: Some(texts::MSG_DRIVE_SHOWN),
-    ..Setting::percent(names::DRIVE, texts::MSG_DRIVE_LABEL, 50)
+    shown: Some(text::MSG_DRIVE_SHOWN),
+    ..Setting::percent(constants::DRIVE, text::MSG_DRIVE_LABEL, 50)
 };
 pub static SPEED: Setting = Setting {
-    shown: Some(texts::MSG_SPEED_SHOWN),
+    shown: Some(text::MSG_SPEED_SHOWN),
     ..Setting::new(
-        names::SPEED,
-        texts::MSG_SPEED_LABEL,
-        Control::named(&[names::IPS_7, names::IPS_15, names::IPS_30], texts::MSG_SPEED_NAMES),
-        Preset::Text(names::IPS_15),
+        constants::SPEED,
+        text::MSG_SPEED_LABEL,
+        Control::named(
+            &[constants::IPS_7, constants::IPS_15, constants::IPS_30],
+            text::MSG_SPEED_NAMES,
+        ),
+        Preset::Text(constants::IPS_15),
     )
 };
 pub static BUMP: Setting = Setting {
-    shown: Some(texts::MSG_BUMP_SHOWN),
-    ..Setting::percent(names::BUMP, texts::MSG_BUMP_LABEL, 50)
+    shown: Some(text::MSG_BUMP_SHOWN),
+    ..Setting::percent(constants::BUMP, text::MSG_BUMP_LABEL, 50)
 };
 /// Whether a mono sound reaching the tape becomes stereo, its two tracks each with parts and noises of its own.
 pub static STEREO: Setting = Setting {
-    shown: Some(texts::MSG_STEREO_SHOWN),
-    ..Setting::off(names::STEREO, texts::MSG_STEREO_LABEL)
+    shown: Some(text::MSG_STEREO_SHOWN),
+    ..Setting::off(constants::STEREO, text::MSG_STEREO_LABEL)
 };
 
 const fn amount(key: &'static str, label: &'static str, shown: &'static str) -> Setting {
@@ -47,21 +50,21 @@ const fn movement(key: &'static str, label: &'static str, shown: &'static str) -
     Setting { shown: Some(shown), ..Setting::percent(key, label, 0) }
 }
 
-pub static WOW: Setting = movement(names::WOW, texts::MSG_WOW_LABEL, texts::MSG_WOW_SHOWN);
+pub static WOW: Setting = movement(constants::WOW, text::MSG_WOW_LABEL, text::MSG_WOW_SHOWN);
 pub static FLUTTER: Setting =
-    movement(names::FLUTTER, texts::MSG_FLUTTER_LABEL, texts::MSG_FLUTTER_SHOWN);
+    movement(constants::FLUTTER, text::MSG_FLUTTER_LABEL, text::MSG_FLUTTER_SHOWN);
 pub static ASPERITY: Setting = Setting {
-    shown: Some(texts::MSG_ASPERITY_SHOWN),
-    ..Setting::percent(names::ASPERITY, texts::MSG_ASPERITY_LABEL, 25)
+    shown: Some(text::MSG_ASPERITY_SHOWN),
+    ..Setting::percent(constants::ASPERITY, text::MSG_ASPERITY_LABEL, 25)
 };
-pub static HISS: Setting = amount(names::HISS, texts::MSG_HISS_LABEL, texts::MSG_HISS_SHOWN);
-pub static WEAR: Setting = amount(names::WEAR, texts::MSG_WEAR_LABEL, texts::MSG_WEAR_SHOWN);
+pub static HISS: Setting = amount(constants::HISS, text::MSG_HISS_LABEL, text::MSG_HISS_SHOWN);
+pub static WEAR: Setting = amount(constants::WEAR, text::MSG_WEAR_LABEL, text::MSG_WEAR_SHOWN);
 pub static DROPOUTS: Setting =
-    amount(names::DROPOUTS, texts::MSG_DROPOUTS_LABEL, texts::MSG_DROPOUTS_SHOWN);
+    amount(constants::DROPOUTS, text::MSG_DROPOUTS_LABEL, text::MSG_DROPOUTS_SHOWN);
 
 pub static TAPE: Part = Part {
-    name: names::NAME,
-    shown_name: texts::MSG_NAME_SHOWN,
+    name: constants::NAME,
+    shown_name: text::MSG_NAME_SHOWN,
     settings: &[&DRIVE, &SPEED, &BUMP, &STEREO, &WOW, &FLUTTER, &ASPERITY, &HISS, &WEAR, &DROPOUTS],
     layout: Layout::Columns(&[
         Column {
@@ -74,7 +77,7 @@ pub static TAPE: Part = Part {
             ],
         },
         Column {
-            heading: Some(texts::MSG_SERVICE_HEADING),
+            heading: Some(text::MSG_SERVICE_HEADING),
             items: &[
                 LayoutItem::Setting(&WOW),
                 LayoutItem::Setting(&FLUTTER),

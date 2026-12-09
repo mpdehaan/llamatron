@@ -5,7 +5,9 @@
 
 use llamatron_strings::labels;
 
-use crate::file::names::file_format::{DriftValue, Row, ScaleSetting, SongSetting, TrackSetting};
+use crate::file::constants::file_format::{
+    DriftValue, Row, ScaleSetting, SongSetting, TrackSetting,
+};
 use crate::objects::named_choice::NamedChoice;
 
 /// A value a Drift moves, one row of its table: a note's velocity, probability or degree, or the scale or root.

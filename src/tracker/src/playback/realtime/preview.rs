@@ -12,12 +12,12 @@
 
 use llamatron_engine::order::walk_order;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
-use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::{
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentSetting, LiveResponsiveness, PatternSetting, Section, SongSetting,
     FLUIDSYNTH_DEVICE,
 };
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_model::objects::instrument_previews::{preview_scale, starting_preview, PreviewKind};
@@ -29,8 +29,8 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_parts::names::file_format::KitVoiceSetting;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_parts::constants::file_format::KitVoiceSetting;
 use llamatron_strings::{errors, names};
 
 use crate::document::listened_instrument::ListenedInstrument;

@@ -11,7 +11,7 @@ use llamatron_importers::writing::default_scale_name;
 use llamatron_math::Rational;
 use llamatron_model::objects::naming::copy_name;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_strings::texts::importing;
+use llamatron_strings::text::importing;
 
 use crate::dialogs::imported::ImportedDialog;
 use crate::dialogs::{Answer, PromptDialog};

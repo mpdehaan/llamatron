@@ -13,7 +13,7 @@
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
-use llamatron_model::objects::choices::names::visualizer_names;
+use llamatron_model::objects::choices::constants::visualizers;
 
 use super::color::{note_color, Brightness, Energy, Limiter, TRACK_COLORS};
 use super::picture::{Color, Painter, Picture, CHANNELS};
@@ -29,7 +29,7 @@ const BLUE_FALLING_GREEN: i64 = 3;
 const BLUE_RISING_RED: i64 = 4;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizer_names::PLASMA;
+pub const OPTION: &str = visualizers::PLASMA;
 
 const SUPERSAMPLE: usize = 2;
 const COLOR_STEP_SHIFT: u32 = 3;

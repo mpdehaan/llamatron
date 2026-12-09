@@ -5,7 +5,7 @@
 
 use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format::{Section, DIRECTIONS};
+use llamatron_model::file::constants::file_format::{Section, DIRECTIONS};
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
@@ -14,10 +14,10 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, legends, messages};
 
 use super::{ask_text, change_pattern, confirm, PatternTarget};
+use crate::constants::pages;
 use crate::dialogs::{typed_length, ChoiceDialog, Pick};
 use crate::document::settings::sorted_names;
 use crate::music::patterns::{scales_of_pattern, shown_pattern_name};
-use crate::names::page_names;
 use crate::prelude::*;
 use crate::screen::text::{cell_width, padded};
 
@@ -127,7 +127,7 @@ fn load_pattern_over(app: &mut App, name: &str, other: &str) {
     if let Err(problem) = loaded {
         app.refuse(&problem);
     }
-    app.cursor_to(page_names::TOP);
+    app.cursor_to(pages::TOP);
 }
 
 #[derive(Clone, Copy)]

@@ -17,12 +17,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
+use llamatron_model::constants::problem_keys;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{ClipSlotSetting, GeneratorKind};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::{ClipSlotSetting, GeneratorKind};
-use llamatron_model::names::problem_keys;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::hocket::HocketSettings;
-use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::instrument::Instrument;
@@ -32,7 +32,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, names};
 
 use crate::chord_source::ChordSource;
@@ -153,7 +153,7 @@ pub struct ClipAt<'s, 'a> {
 /// Every drift of a set, by its name, with its settings.
 fn drift_settings(setlist: &Setlist) -> HashMap<String, GeneratorSettings> {
     setlist
-        .items(generator_names::DRIFTS)
+        .items(generators::DRIFTS)
         .iter()
         .filter_map(|(name, item)| match item {
             Item::Generator(settings) => Some((name.clone(), settings.clone())),

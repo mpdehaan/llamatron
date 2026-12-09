@@ -4,14 +4,14 @@
 //! The real-time player's step: what it hands its sender for every song, on made-up routes, and the live edits it hears.
 
 use llamatron_math::rational::Rational;
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 use llamatron_strings::characters;
 
 use super::{
     CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS, PROGRAM_EVERY, RENDER_SEED,
     SYNTH_EVERY,
 };
-use crate::names::command_names;
+use crate::constants::commands;
 
 /// Every song of a set rendered from one seed, as the harness's rendered_text writes it: each scene, then each clip's length
 /// and its notes, each start, end, MIDI number and velocity.
@@ -33,7 +33,7 @@ pub(super) fn made_up_routes(
                 program: (place % PROGRAM_EVERY == 1).then_some(place as i64),
                 pan: None,
                 keyswitches: true,
-                sound: (place % SYNTH_EVERY == 0).then(|| command_names::SYNTH.to_string()),
+                sound: (place % SYNTH_EVERY == 0).then(|| commands::SYNTH.to_string()),
                 early: if place % LATENCY_EVERY == 0 {
                     MADE_UP_LATENCY
                 } else {
@@ -284,7 +284,7 @@ pub(super) fn live_edit_lines(
 
 pub(super) const LIVE_EDIT_TEMPO: i128 = 150;
 /// The scene the live edit step plays and edits.
-pub(super) const LIVE_EDIT_SCENE: &str = command_names::LIVE_EDIT;
+pub(super) const LIVE_EDIT_SCENE: &str = commands::LIVE_EDIT;
 pub(super) const LIVE_EDIT_FIRST_SECONDS: f64 = 2.0;
 pub(super) const LIVE_EDIT_GAP_SECONDS: f64 = 1.0;
 pub(super) const LIVE_EDIT_LAST_SECONDS: f64 = 2.0;

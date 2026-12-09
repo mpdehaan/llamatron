@@ -6,19 +6,19 @@
 //! make-up stage after the network that colors gently.
 
 mod adaptors;
-pub mod names;
+pub mod constants;
 mod network;
 mod sound;
 mod steps;
 #[cfg(test)]
 mod tests;
-pub mod texts;
+pub mod text;
 
 use llamatron_strings::synths;
 
 pub use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
-use crate::names::spec;
+use crate::constants::spec;
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};
 
 /// A knob's steps, in percent, and the place the bandwidth starts on, its middle.
@@ -46,50 +46,50 @@ const fn knob(key: &'static str, label: &'static str, shown: &'static str, start
 }
 
 pub static LOW_FREQ: Setting = Setting {
-    shown: Some(texts::MSG_FREQ_SHOWN),
+    shown: Some(text::MSG_FREQ_SHOWN),
     ..Setting::new(
-        names::LOW_FREQ,
-        texts::MSG_LOW_FREQ_LABEL,
+        constants::LOW_FREQ,
+        text::MSG_LOW_FREQ_LABEL,
         LOW_STEPS.control(),
         Preset::Whole(LOW_STEPS.start),
     )
 };
 pub static LOW_BOOST: Setting =
-    knob(names::LOW_BOOST, texts::MSG_LOW_BOOST_LABEL, texts::MSG_BOOST_SHOWN, 0);
+    knob(constants::LOW_BOOST, text::MSG_LOW_BOOST_LABEL, text::MSG_BOOST_SHOWN, 0);
 pub static LOW_ATTEN: Setting =
-    knob(names::LOW_ATTEN, texts::MSG_LOW_ATTEN_LABEL, texts::MSG_ATTEN_SHOWN, 0);
+    knob(constants::LOW_ATTEN, text::MSG_LOW_ATTEN_LABEL, text::MSG_ATTEN_SHOWN, 0);
 pub static HIGH_FREQ: Setting = Setting {
-    shown: Some(texts::MSG_FREQ_SHOWN),
+    shown: Some(text::MSG_FREQ_SHOWN),
     ..Setting::new(
-        names::HIGH_FREQ,
-        texts::MSG_HIGH_FREQ_LABEL,
+        constants::HIGH_FREQ,
+        text::MSG_HIGH_FREQ_LABEL,
         HIGH_STEPS.control(),
         Preset::Whole(HIGH_STEPS.start),
     )
 };
 pub static HIGH_BOOST: Setting =
-    knob(names::HIGH_BOOST, texts::MSG_HIGH_BOOST_LABEL, texts::MSG_BOOST_SHOWN, 0);
+    knob(constants::HIGH_BOOST, text::MSG_HIGH_BOOST_LABEL, text::MSG_BOOST_SHOWN, 0);
 pub static BANDWIDTH: Setting = knob(
-    names::BANDWIDTH,
-    texts::MSG_BANDWIDTH_LABEL,
-    texts::MSG_BANDWIDTH_SHOWN,
+    constants::BANDWIDTH,
+    text::MSG_BANDWIDTH_LABEL,
+    text::MSG_BANDWIDTH_SHOWN,
     BANDWIDTH_MIDDLE,
 );
 pub static HIGH_ATTEN: Setting =
-    knob(names::HIGH_ATTEN, texts::MSG_HIGH_ATTEN_LABEL, texts::MSG_ATTEN_SHOWN, 0);
+    knob(constants::HIGH_ATTEN, text::MSG_HIGH_ATTEN_LABEL, text::MSG_ATTEN_SHOWN, 0);
 pub static SHELF: Setting = Setting {
-    shown: Some(texts::MSG_SHELF_SHOWN),
+    shown: Some(text::MSG_SHELF_SHOWN),
     ..Setting::new(
-        names::SHELF,
-        texts::MSG_SHELF_LABEL,
+        constants::SHELF,
+        text::MSG_SHELF_LABEL,
         SHELF_STEPS.control(),
         Preset::Whole(SHELF_STEPS.start),
     )
 };
 
 pub static PROGRAM_EQ: Part = Part {
-    name: names::NAME,
-    shown_name: texts::MSG_NAME_SHOWN,
+    name: constants::NAME,
+    shown_name: text::MSG_NAME_SHOWN,
     settings: &[
         &LOW_FREQ,
         &LOW_BOOST,
@@ -102,7 +102,7 @@ pub static PROGRAM_EQ: Part = Part {
     ],
     layout: Layout::Columns(&[
         Column {
-            heading: Some(texts::MSG_LOW_HEADING),
+            heading: Some(text::MSG_LOW_HEADING),
             items: &[
                 LayoutItem::Setting(&LOW_FREQ),
                 LayoutItem::Setting(&LOW_BOOST),
@@ -110,7 +110,7 @@ pub static PROGRAM_EQ: Part = Part {
             ],
         },
         Column {
-            heading: Some(texts::MSG_HIGH_HEADING),
+            heading: Some(text::MSG_HIGH_HEADING),
             items: &[
                 LayoutItem::Setting(&HIGH_FREQ),
                 LayoutItem::Setting(&HIGH_BOOST),

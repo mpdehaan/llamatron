@@ -5,7 +5,7 @@
 
 use llamatron_strings::labels;
 
-use crate::file::names::file_format;
+use crate::file::constants::file_format;
 use crate::objects::named_choice::NamedChoice;
 
 /// What a clip does when it ends: follow its scene, play the next scene, or stop.

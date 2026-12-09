@@ -4,13 +4,13 @@
 //! The Transistor amp: the classic monosynths' discrete VCA, warming its loudest notes. Its settings are its own
 //! circuit's, set only in the file.
 
-use super::{texts, DRIVE, RESPONSE};
-use crate::names::spec;
+use super::{text, DRIVE, RESPONSE};
+use crate::constants::spec;
 use crate::{Layout, Offers, Part, Preset};
 
 pub static TRANSISTOR: Part = Part {
     name: spec::TRANSISTOR,
-    shown_name: texts::MSG_TRANSISTOR_NAME,
+    shown_name: text::MSG_TRANSISTOR_NAME,
     settings: &[&RESPONSE, &DRIVE],
     layout: Layout::Items(&[]),
     starts_on: &[(spec::RESPONSE, Preset::Whole(30))],

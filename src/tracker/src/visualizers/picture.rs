@@ -10,8 +10,8 @@
 
 use super::{FrameClock, FrameInput, Mode};
 use crate::prelude::*;
+use crate::screen::constants::styles;
 use crate::screen::drawing::SPACE;
-use crate::screen::names::style_names;
 use crate::screen::style::Style;
 use crate::widgets::geometry::Size;
 
@@ -97,7 +97,7 @@ pub fn color_style(color: Color) -> String {
 /// The style that fills a cell with a color, as its background.
 pub fn filled_style(color: Color) -> String {
     let [red, green, blue] = color.map(|channel| channel.clamp(0, CHANNEL_TOP));
-    Style::words_of(&[style_names::ON, &Style::rgb_parts(red.into(), green.into(), blue.into())])
+    Style::words_of(&[styles::ON, &Style::rgb_parts(red.into(), green.into(), blue.into())])
 }
 
 /// Draw a run of pixels of one color at the end of a line, nothing where the line has no run yet.

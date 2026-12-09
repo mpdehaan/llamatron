@@ -5,13 +5,13 @@
 //! and what is said of a wrong one.
 
 use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
-use llamatron_music_theory::names::scales;
+use llamatron_music_theory::constants::scales;
 use llamatron_strings::errors;
 
-use crate::file::names::file_format;
-use crate::file::names::file_format::AccompanimentStyle;
-use crate::objects::clip::names::morph_styles;
-use crate::objects::generators::names::generator_names;
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::AccompanimentStyle;
+use crate::objects::clip::constants::morph_styles;
+use crate::objects::generators::constants::generators;
 use crate::schema::tables::{defaults, limits};
 
 /// A choice's value, or a setting's captured argument: text, a whole number, or a list of them.
@@ -803,31 +803,26 @@ pub static TRACK: &[Setting] = &[
 
 pub static ARP_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::checked(generator_names::STEP, Check::TimeLength),
+    Setting::checked(generators::STEP, Check::TimeLength),
     Setting::choice(
-        generator_names::ORDER,
+        generators::ORDER,
         &[
-            Plain::Text(generator_names::DOWN),
+            Plain::Text(generators::DOWN),
             Plain::Text(file_format::StrumDirection::DOWN_UP),
             Plain::Text(file_format::Direction::RANDOM),
-            Plain::Text(generator_names::UP),
-            Plain::Text(generator_names::UP_DOWN),
+            Plain::Text(generators::UP),
+            Plain::Text(generators::UP_DOWN),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::whole(
-        generator_names::OCTAVE_RANGE,
-        1,
-        limits::MAX_OCTAVE_RANGE,
-        errors::ERR_BAD_VALUE,
-    ),
+    Setting::whole(generators::OCTAVE_RANGE, 1, limits::MAX_OCTAVE_RANGE, errors::ERR_BAD_VALUE),
     Setting::choice(
-        generator_names::OCTAVE_JUMP,
-        &[Plain::Text(generator_names::AFTER_CHORD), Plain::Text(generator_names::AFTER_EACH_NOTE)],
+        generators::OCTAVE_JUMP,
+        &[Plain::Text(generators::AFTER_CHORD), Plain::Text(generators::AFTER_EACH_NOTE)],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting {
-        name: generator_names::OFFSETS,
+        name: generators::OFFSETS,
         described: Described::Checked {
             check: Check::ArpOffsets,
             arguments: &[],
@@ -849,19 +844,19 @@ pub static ARP_SETTINGS: &[Setting] = &[
 pub static CHORDS_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::choice(
-        generator_names::MODE,
+        generators::MODE,
         &[
-            Plain::Text(generator_names::VOICING),
-            Plain::Text(generator_names::PROGRESSION),
-            Plain::Text(generator_names::FOLLOW_PROGRESSION),
-            Plain::Text(generator_names::AUTO_CHORD),
+            Plain::Text(generators::VOICING),
+            Plain::Text(generators::PROGRESSION),
+            Plain::Text(generators::FOLLOW_PROGRESSION),
+            Plain::Text(generators::AUTO_CHORD),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::checked(generator_names::EVERY, Check::TimeLength),
-    Setting::checked(generator_names::CHORDS, Check::ProgressionChords),
+    Setting::checked(generators::EVERY, Check::TimeLength),
+    Setting::checked(generators::CHORDS, Check::ProgressionChords),
     Setting {
-        name: generator_names::ACCIDENTALS,
+        name: generators::ACCIDENTALS,
         described: Described::Checked {
             check: Check::ProgressionRow,
             arguments: &[
@@ -869,19 +864,19 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
                     Plain::Text(file_format::Accidental::SHARP),
                     Plain::Text(file_format::Accidental::FLAT),
                 ]),
-                Plain::Text(generator_names::ACCIDENTALS),
+                Plain::Text(generators::ACCIDENTALS),
             ],
             needs_song: false,
             nearest: None,
         },
     },
     Setting {
-        name: generator_names::INVERSIONS,
+        name: generators::INVERSIONS,
         described: Described::Checked {
             check: Check::ProgressionRow,
             arguments: &[
                 Plain::List(&[Plain::Whole(1), Plain::Whole(2)]),
-                Plain::Text(generator_names::INVERSIONS),
+                Plain::Text(generators::INVERSIONS),
             ],
             needs_song: false,
             nearest: None,
@@ -951,7 +946,7 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        name: generator_names::QUALITIES,
+        name: generators::QUALITIES,
         described: Described::Checked {
             check: Check::ProgressionRow,
             arguments: &[
@@ -986,28 +981,28 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
                     Plain::Text(file_format::ChordSymbol::MAJOR13),
                     Plain::Text(file_format::ChordSymbol::MINOR13),
                 ]),
-                Plain::Text(generator_names::QUALITIES),
+                Plain::Text(generators::QUALITIES),
             ],
             needs_song: false,
             nearest: None,
         },
     },
-    Setting::checked(generator_names::TENSIONS, Check::TensionsRow),
-    Setting::text(generator_names::CHORDS_FROM, errors::ERR_NOT_TEXT),
+    Setting::checked(generators::TENSIONS, Check::TensionsRow),
+    Setting::text(generators::CHORDS_FROM, errors::ERR_NOT_TEXT),
     Setting::choice(
         file_format::Row::CHORD,
         &[
-            Plain::Text(generator_names::FROM_SCALE),
+            Plain::Text(generators::FROM_SCALE),
             Plain::Text(file_format::Quality::MAJOR),
             Plain::Text(file_format::NamedProgression::MINOR),
             Plain::Text(file_format::Quality::AUGMENTED),
             Plain::Text(file_format::Quality::DIMINISHED),
-            Plain::Text(generator_names::POWER),
+            Plain::Text(generators::POWER),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::flag(generator_names::NOTE_ON_TOP, errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE),
-    Setting::flag(generator_names::VOICE_LEADING, errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE),
+    Setting::flag(generators::NOTE_ON_TOP, errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE),
+    Setting::flag(generators::VOICE_LEADING, errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE),
     Setting::whole(
         file_format::TrackSetting::LOWEST_OCTAVE,
         limits::MIN_OCTAVE,
@@ -1020,7 +1015,7 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
         limits::MAX_OCTAVE,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::flag(generator_names::ROOT_IN_BASS, errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE),
+    Setting::flag(generators::ROOT_IN_BASS, errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE),
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
@@ -1034,8 +1029,8 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
 
 pub static DRIFT_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::checked(generator_names::EVERY, Check::TimeLength),
-    Setting::whole(generator_names::STEPS_TO_B, 1, limits::MAX_DRIFT_STEPS, errors::ERR_BAD_VALUE),
+    Setting::checked(generators::EVERY, Check::TimeLength),
+    Setting::whole(generators::STEPS_TO_B, 1, limits::MAX_DRIFT_STEPS, errors::ERR_BAD_VALUE),
     Setting::choice(
         file_format::ClipSlotSetting::DIRECTION,
         &[
@@ -1046,68 +1041,58 @@ pub static DRIFT_SETTINGS: &[Setting] = &[
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::whole(generator_names::A_VELOCITY, -MAX_VELOCITY, MAX_VELOCITY, errors::ERR_BAD_VALUE),
+    Setting::whole(generators::A_VELOCITY, -MAX_VELOCITY, MAX_VELOCITY, errors::ERR_BAD_VALUE),
     Setting::whole(
-        generator_names::A_PROBABILITY,
+        generators::A_PROBABILITY,
         -limits::MAX_PERCENT,
         limits::MAX_PERCENT,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        generator_names::A_DEGREE,
+        generators::A_DEGREE,
         -limits::MAX_DRIFT_DEGREE,
         limits::MAX_DRIFT_DEGREE,
         errors::ERR_BAD_VALUE,
     ),
+    Setting::whole(generators::A_DEGREE_RANDOM, 0, limits::MAX_DRIFT_DEGREE, errors::ERR_BAD_VALUE),
+    Setting::checked(generators::A_SCALE, Check::DriftScaleName),
     Setting::whole(
-        generator_names::A_DEGREE_RANDOM,
-        0,
-        limits::MAX_DRIFT_DEGREE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(generator_names::A_SCALE, Check::DriftScaleName),
-    Setting::whole(
-        generator_names::A_SCALE_PROBABILITY,
+        generators::A_SCALE_PROBABILITY,
         limits::MIN_PROBABILITY,
         limits::MAX_PROBABILITY,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked(generator_names::A_ROOT, Check::DriftRoot),
+    Setting::checked(generators::A_ROOT, Check::DriftRoot),
     Setting::whole(
-        generator_names::A_ROOT_PROBABILITY,
+        generators::A_ROOT_PROBABILITY,
         limits::MIN_PROBABILITY,
         limits::MAX_PROBABILITY,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::whole(generator_names::B_VELOCITY, -MAX_VELOCITY, MAX_VELOCITY, errors::ERR_BAD_VALUE),
+    Setting::whole(generators::B_VELOCITY, -MAX_VELOCITY, MAX_VELOCITY, errors::ERR_BAD_VALUE),
     Setting::whole(
-        generator_names::B_PROBABILITY,
+        generators::B_PROBABILITY,
         -limits::MAX_PERCENT,
         limits::MAX_PERCENT,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        generator_names::B_DEGREE,
+        generators::B_DEGREE,
         -limits::MAX_DRIFT_DEGREE,
         limits::MAX_DRIFT_DEGREE,
         errors::ERR_BAD_VALUE,
     ),
+    Setting::whole(generators::B_DEGREE_RANDOM, 0, limits::MAX_DRIFT_DEGREE, errors::ERR_BAD_VALUE),
+    Setting::checked(generators::B_SCALE, Check::DriftScaleName),
     Setting::whole(
-        generator_names::B_DEGREE_RANDOM,
-        0,
-        limits::MAX_DRIFT_DEGREE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(generator_names::B_SCALE, Check::DriftScaleName),
-    Setting::whole(
-        generator_names::B_SCALE_PROBABILITY,
+        generators::B_SCALE_PROBABILITY,
         limits::MIN_PROBABILITY,
         limits::MAX_PROBABILITY,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked(generator_names::B_ROOT, Check::DriftRoot),
+    Setting::checked(generators::B_ROOT, Check::DriftRoot),
     Setting::whole(
-        generator_names::B_ROOT_PROBABILITY,
+        generators::B_ROOT_PROBABILITY,
         limits::MIN_PROBABILITY,
         limits::MAX_PROBABILITY,
         errors::ERR_BAD_VALUE,
@@ -1149,9 +1134,9 @@ pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
     Setting::choice(
         file_format::AccompanimentSetting::MODE,
         &[
-            Plain::Text(generator_names::GUITAR),
-            Plain::Text(generator_names::STRUM),
-            Plain::Text(generator_names::KEYS_BAND),
+            Plain::Text(generators::GUITAR),
+            Plain::Text(generators::STRUM),
+            Plain::Text(generators::KEYS_BAND),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1160,7 +1145,7 @@ pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
         &ACCOMPANIMENT_STYLES,
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::text(generator_names::CHORDS_FROM, errors::ERR_NOT_TEXT),
+    Setting::text(generators::CHORDS_FROM, errors::ERR_NOT_TEXT),
     Setting::choice(
         file_format::AccompanimentSetting::DIRECTION,
         &[
@@ -1281,7 +1266,7 @@ pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
 
 pub static HOCKET_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::text(generator_names::SOURCE, errors::ERR_NOT_TEXT),
+    Setting::text(generators::SOURCE, errors::ERR_NOT_TEXT),
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
@@ -1298,116 +1283,116 @@ pub static MUSICIAN_SETTINGS: &[Setting] = &[
     Setting::choice(
         file_format::TrackSetting::INSTRUMENT,
         &[
-            Plain::Text(generator_names::RHYTHM_GUITARIST),
-            Plain::Text(generator_names::BASSIST),
-            Plain::Text(generator_names::DRUMMER),
-            Plain::Text(generator_names::BACKING_PIANO),
-            Plain::Text(generator_names::BACKING_ORGAN),
-            Plain::Text(generator_names::BACKING_SYNTH),
-            Plain::Text(generator_names::LEAD_GUITARIST),
-            Plain::Text(generator_names::LEAD_ORGAN),
-            Plain::Text(generator_names::LEAD_PIANO),
-            Plain::Text(generator_names::LEAD_SYNTH),
-            Plain::Text(generator_names::ANSWERING_PLAYER),
-            Plain::Text(generator_names::BACKUP_SINGERS),
-            Plain::Text(generator_names::HORN_SECTION),
-            Plain::Text(generator_names::STRING_SECTION),
-            Plain::Text(generator_names::PERCUSSIONIST),
+            Plain::Text(generators::RHYTHM_GUITARIST),
+            Plain::Text(generators::BASSIST),
+            Plain::Text(generators::DRUMMER),
+            Plain::Text(generators::BACKING_PIANO),
+            Plain::Text(generators::BACKING_ORGAN),
+            Plain::Text(generators::BACKING_SYNTH),
+            Plain::Text(generators::LEAD_GUITARIST),
+            Plain::Text(generators::LEAD_ORGAN),
+            Plain::Text(generators::LEAD_PIANO),
+            Plain::Text(generators::LEAD_SYNTH),
+            Plain::Text(generators::ANSWERING_PLAYER),
+            Plain::Text(generators::BACKUP_SINGERS),
+            Plain::Text(generators::HORN_SECTION),
+            Plain::Text(generators::STRING_SECTION),
+            Plain::Text(generators::PERCUSSIONIST),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::text(generator_names::CHORDS_FROM, errors::ERR_NOT_TEXT),
-    Setting::text(generator_names::TUNE_FROM, errors::ERR_NOT_TEXT),
+    Setting::text(generators::CHORDS_FROM, errors::ERR_NOT_TEXT),
+    Setting::text(generators::TUNE_FROM, errors::ERR_NOT_TEXT),
     Setting::choice(
-        generator_names::ACTIVITY,
+        generators::ACTIVITY,
         &[
-            Plain::Text(generator_names::SPARSE),
-            Plain::Text(generator_names::LIGHT),
-            Plain::Text(generator_names::AS_WRITTEN),
-            Plain::Text(generator_names::BUSY),
-            Plain::Text(generator_names::VERY_BUSY),
+            Plain::Text(generators::SPARSE),
+            Plain::Text(generators::LIGHT),
+            Plain::Text(generators::AS_WRITTEN),
+            Plain::Text(generators::BUSY),
+            Plain::Text(generators::VERY_BUSY),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::whole(
-        generator_names::LOUDNESS,
+        generators::LOUDNESS,
         -limits::MAX_LOUDNESS,
         limits::MAX_LOUDNESS,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::whole(generator_names::LOOSENESS, 0, limits::MAX_LOOSENESS, errors::ERR_BAD_VALUE),
+    Setting::whole(generators::LOOSENESS, 0, limits::MAX_LOOSENESS, errors::ERR_BAD_VALUE),
     Setting::choice(
-        generator_names::GIVES_WAY,
+        generators::GIVES_WAY,
         &[
-            Plain::Text(generator_names::NONE),
-            Plain::Text(generator_names::SOME),
-            Plain::Text(generator_names::OFTEN),
-            Plain::Text(generator_names::PLAYS_IN_THE_GAPS),
+            Plain::Text(generators::NONE),
+            Plain::Text(generators::SOME),
+            Plain::Text(generators::OFTEN),
+            Plain::Text(generators::PLAYS_IN_THE_GAPS),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
         file_format::AccompanimentSetting::ACCENTS,
         &[
-            Plain::Text(generator_names::NONE),
-            Plain::Text(generator_names::DOWNBEAT),
+            Plain::Text(generators::NONE),
+            Plain::Text(generators::DOWNBEAT),
             Plain::Text(file_format::ReadyBar::BACKBEAT),
-            Plain::Text(generator_names::OFFBEATS),
+            Plain::Text(generators::OFFBEATS),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
         file_format::SetlistSetting::NOTES,
         &[
-            Plain::Text(generator_names::AS_WRITTEN),
-            Plain::Text(generator_names::HELD),
-            Plain::Text(generator_names::SHORT),
+            Plain::Text(generators::AS_WRITTEN),
+            Plain::Text(generators::HELD),
+            Plain::Text(generators::SHORT),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        generator_names::RANGE,
+        generators::RANGE,
         &[
-            Plain::Text(generator_names::LOW),
-            Plain::Text(generator_names::AS_WRITTEN),
-            Plain::Text(generator_names::HIGH),
+            Plain::Text(generators::LOW),
+            Plain::Text(generators::AS_WRITTEN),
+            Plain::Text(generators::HIGH),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::checked(generator_names::BY_SECTION, Check::MusicianBySection),
+    Setting::checked(generators::BY_SECTION, Check::MusicianBySection),
 ];
 
 pub static PHRASING_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::choice(
-        generator_names::LINE_BARS,
+        generators::LINE_BARS,
         &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(4)],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        generator_names::BREATH,
+        generators::BREATH,
         &[
-            Plain::Text(generator_names::NONE),
-            Plain::Text(generator_names::QUICK),
-            Plain::Text(generator_names::DEEP),
+            Plain::Text(generators::NONE),
+            Plain::Text(generators::QUICK),
+            Plain::Text(generators::DEEP),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        generator_names::RISE_AND_FALL,
+        generators::RISE_AND_FALL,
         &[
-            Plain::Text(generator_names::NONE),
-            Plain::Text(generator_names::A_LITTLE),
-            Plain::Text(generator_names::A_LOT),
+            Plain::Text(generators::NONE),
+            Plain::Text(generators::A_LITTLE),
+            Plain::Text(generators::A_LOT),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
         file_format::SetlistSetting::NOTES,
         &[
-            Plain::Text(generator_names::CHOPPY),
-            Plain::Text(generator_names::AS_WRITTEN),
-            Plain::Text(generator_names::FLOWING),
+            Plain::Text(generators::CHOPPY),
+            Plain::Text(generators::AS_WRITTEN),
+            Plain::Text(generators::FLOWING),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1438,20 +1423,20 @@ pub static SHAPES_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::whole(
-        generator_names::SWELL_START,
+        generators::SWELL_START,
         limits::MIN_VELOCITY_PERCENT,
         limits::MAX_VELOCITY_PERCENT,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        generator_names::SWELL_END,
+        generators::SWELL_END,
         limits::MIN_VELOCITY_PERCENT,
         limits::MAX_VELOCITY_PERCENT,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked(generator_names::SWELL_OVER, Check::TimeLength),
+    Setting::checked(generators::SWELL_OVER, Check::TimeLength),
     Setting::choice(
-        generator_names::SWELL_THEN,
+        generators::SWELL_THEN,
         &[
             Plain::Text(file_format::ShapeThen::HOLD),
             Plain::Text(file_format::ShapeThen::REPEAT),
@@ -1481,12 +1466,7 @@ pub static SHAPES_SETTINGS: &[Setting] = &[
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::whole(
-        generator_names::SWELL_ACCENT,
-        0,
-        limits::MAX_SWELL_ACCENT,
-        errors::ERR_BAD_VALUE,
-    ),
+    Setting::whole(generators::SWELL_ACCENT, 0, limits::MAX_SWELL_ACCENT, errors::ERR_BAD_VALUE),
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
@@ -1500,33 +1480,23 @@ pub static SHAPES_SETTINGS: &[Setting] = &[
 
 pub static TIMING_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::checked(generator_names::RUSH_STEPS, Check::StepRow),
-    Setting::checked(generator_names::RUSH_STEP, Check::TimeLength),
+    Setting::checked(generators::RUSH_STEPS, Check::StepRow),
+    Setting::checked(generators::RUSH_STEP, Check::TimeLength),
+    Setting::whole(generators::RUSH_AMOUNT, 0, limits::MAX_TIMING_AMOUNT, errors::ERR_BAD_VALUE),
+    Setting::checked(generators::DRAG_STEPS, Check::StepRow),
+    Setting::checked(generators::DRAG_STEP, Check::TimeLength),
+    Setting::whole(generators::DRAG_AMOUNT, 0, limits::MAX_TIMING_AMOUNT, errors::ERR_BAD_VALUE),
+    Setting::checked(generators::SHORTEN_STEPS, Check::StepRow),
+    Setting::checked(generators::SHORTEN_STEP, Check::TimeLength),
     Setting::whole(
-        generator_names::RUSH_AMOUNT,
-        0,
-        limits::MAX_TIMING_AMOUNT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(generator_names::DRAG_STEPS, Check::StepRow),
-    Setting::checked(generator_names::DRAG_STEP, Check::TimeLength),
-    Setting::whole(
-        generator_names::DRAG_AMOUNT,
-        0,
-        limits::MAX_TIMING_AMOUNT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(generator_names::SHORTEN_STEPS, Check::StepRow),
-    Setting::checked(generator_names::SHORTEN_STEP, Check::TimeLength),
-    Setting::whole(
-        generator_names::SHORTEN_AMOUNT,
+        generators::SHORTEN_AMOUNT,
         limits::MIN_SHORTEN,
         limits::MAX_SHORTEN,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked(generator_names::GLIDE_STEPS, Check::StepRow),
-    Setting::checked(generator_names::GLIDE_STEP, Check::TimeLength),
-    Setting::checked(generator_names::GLIDE_AMOUNT, Check::Glide),
+    Setting::checked(generators::GLIDE_STEPS, Check::StepRow),
+    Setting::checked(generators::GLIDE_STEP, Check::TimeLength),
+    Setting::checked(generators::GLIDE_AMOUNT, Check::Glide),
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[

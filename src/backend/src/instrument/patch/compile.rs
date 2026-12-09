@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The step that compiles a patch from the sound the tracker sends, on the reader thread.
 
+use llamatron_parts::constants::spec::{
+    AMP, DETUNE, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FINE, GLIDES, MATRIX, OSCILLATORS,
+    RESONANCE, VOICES,
+};
 use llamatron_parts::dsp::stereo_chorus::StereoChorus;
 use llamatron_parts::dsp::{Random, MIDDLE_C, MOST_FRAMES, TENTHS_A_CENT};
 use llamatron_parts::effects::chain::{ChainInput, EffectChain};
 use llamatron_parts::effects::knobs::UNMOVED;
-use llamatron_parts::names::spec::{
-    AMP, DETUNE, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FINE, GLIDES, MATRIX, OSCILLATORS,
-    RESONANCE, VOICES,
-};
 use llamatron_parts::synth::amp::AmpState;
 use llamatron_parts::synth::envelopes::{
     self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
@@ -25,6 +25,7 @@ use llamatron_parts::synth::{amp, oscillators};
 use llamatron_parts::values::{as_number, field, is_not_off, is_on, list, number};
 use rmpv::Value;
 
+use crate::constants::spec;
 use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::Drums;
@@ -34,7 +35,6 @@ use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT};
 use crate::mixers::{submixer_of, Placing, CENTER};
-use crate::names::spec;
 
 /// The level an instrument plays at where its spec names none.
 const DEFAULT_VOLUME: f64 = 0.9;

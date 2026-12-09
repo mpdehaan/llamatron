@@ -7,13 +7,13 @@
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
-use llamatron_model::objects::generators::names::generator_names::ACCOMPANIMENT;
+use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, AccompanimentStep, Written, CHORDS_TRACK, PLAYER_TRACK,
 };
-use llamatron_tracker::names::spec;
+use llamatron_tracker::constants::spec;
 
 const SEED: i64 = 7;
 /// The octave the held note is written in.

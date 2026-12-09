@@ -4,7 +4,7 @@
 //! The Engine tab, which chooses what plays the instrument.
 
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
-use llamatron_model::file::names::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
+use llamatron_model::file::constants::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
@@ -20,10 +20,10 @@ use super::plays::ENGINES;
 use super::values::{chosen, named_choice};
 use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
+use crate::constants::spec;
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, gauge, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::names::spec;
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge};
 
@@ -89,7 +89,7 @@ impl InstrumentEditor {
         let engine = Self::engine_of(instrument);
         let percussion = self.role(app, instrument) == spec::PERCUSSION;
         let fields = match engine {
-            llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH => {
+            llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH => {
                 let mut fields = vec![
                     Self::mixer_field(instrument, wiring),
                     Self::pan_field(instrument, wiring),
@@ -101,7 +101,7 @@ impl InstrumentEditor {
                 .other_track()
                 .map(|other| vec![self.other_track_field(app, other, wiring)])
                 .unwrap_or_default(),
-            llamatron_model::objects::choices::names::page_names::FLUIDSYNTH => {
+            llamatron_model::objects::choices::constants::pages::FLUIDSYNTH => {
                 let sending = self.sending_fields(instrument, percussion, wiring);
                 let mut fields = vec![Self::mixer_field(instrument, wiring)];
                 fields.extend(fields_labeled(&sending, &FLUIDSYNTH_PLACING_LABELS));

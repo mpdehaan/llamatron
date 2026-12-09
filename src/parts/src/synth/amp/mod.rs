@@ -10,12 +10,12 @@
 
 pub mod clean;
 pub mod ota_vca;
-pub mod texts;
+pub mod text;
 pub mod transistor;
 
+use crate::constants::spec;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::{Averaged, Curve, SOFT_LIMIT};
-use crate::names::spec;
 use crate::registry::{self, Registered};
 use crate::synth::low_pass_gate;
 use crate::values::{number, word};
@@ -108,8 +108,8 @@ impl Default for AmpPart {
     }
 }
 
-pub static RESPONSE: Setting = Setting::percent(spec::RESPONSE, texts::MSG_RESPONSE, 0);
-pub static DRIVE: Setting = Setting::percent(spec::DRIVE, texts::MSG_DRIVE, 25);
+pub static RESPONSE: Setting = Setting::percent(spec::RESPONSE, text::MSG_RESPONSE, 0);
+pub static DRIVE: Setting = Setting::percent(spec::DRIVE, text::MSG_DRIVE, 25);
 
 /// One Amp type as the program knows it: its name, its description, and the circuit it is.
 pub struct Entry {

@@ -4,10 +4,10 @@
 //! A set file's generators of kinds there is no generator for, such as a later version's: left out as the file opens,
 //! with every use of them, each said among the corrections. Nothing here changes a file.
 
+use crate::file::constants::file_format::FileLayout;
 use crate::file::corrections::Correction;
 use crate::file::data::Data;
 use crate::file::layout::is_known_kind;
-use crate::file::names::file_format::FileLayout;
 
 /// A file's data without its generators of unknown kinds and their uses, and a correction for each of them.
 pub(crate) fn without_unknown_kinds(data: &Data) -> (Data, Vec<Correction>) {

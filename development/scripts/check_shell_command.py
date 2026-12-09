@@ -4,9 +4,8 @@
 """Refuse a shell command that breaks .claude/rules/COMMUNICATION.md's B4 or B8, before Claude Code runs it.
 
 Claude Code runs this before every shell command Claude issues (`.claude/settings.json`, a PreToolUse hook), handing it
-the command as JSON on standard input. For B8 it refuses `cargo test` and `cargo clippy` while the built program is
-older than the code. Run with `--stop`, as the Stop hook does, it refuses to let Claude's turn end while the program is
-older than the code, and lets it end if Claude has already been refused once.
+the command as JSON on standard input. Run with `--stop`, as the Stop hook does, it holds B8: it refuses to let
+Claude's turn end while the program is older than the code, and lets it end if Claude has already been refused once.
 
 For B4 it refuses:
 
@@ -31,8 +30,6 @@ TOP = pathlib.Path(__file__).resolve().parent.parent.parent
 RULE = "B4 (.claude/rules/COMMUNICATION.md)"
 BUILD_RULE = "B8 (.claude/rules/COMMUNICATION.md)"
 OLDER = "the built program is older than the code: run sh build.sh first"
-# What checks the code, and so runs only once the program is built from it.
-VERIFIES = re.compile(r"\bcargo (test|clippy)\b")
 CODE_FOLDERS = (TOP / "src", TOP / "development" / "checks", TOP / "development" / "compare")
 CODE_FILES = (".rs", ".toml")
 BUILD_OUTPUT = "target"
@@ -170,11 +167,6 @@ def is_older(built_at, folders):
     return any(path.stat().st_mtime > built for path in code_files(folders))
 
 
-def verifies_an_old_build(command):
-    """Whether the command checks code that the program has not been built from."""
-    return bool(VERIFIES.search(unquoted(first_line(command)))) and is_older(BUILT_AT, CODE_FOLDERS)
-
-
 def refuse_to_stop(asked):
     """Refuse to let the turn end while the program is older than the code, once."""
     if asked.get(REFUSED_ALREADY) or not is_older(BUILT_AT, CODE_FOLDERS):
@@ -190,17 +182,13 @@ def main():
     command = asked.get(TOOL_INPUT, {}).get(COMMAND, "")
     folder = asked.get(FOLDER) or os.getcwd()
     why = refusal(command, folder)
-    rule = RULE
-    if why is None and verifies_an_old_build(command):
-        why = OLDER
-        rule = BUILD_RULE
     if why is None:
         return
     answer = {
         OUTPUT: {
             EVENT: EVENT_NAME,
             DECISION: DENY,
-            REASON: f"refused by {rule}: {why}",
+            REASON: f"refused by {RULE}: {why}",
         }
     }
     print(json.dumps(answer))

@@ -6,7 +6,7 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_tests::{read_set, test_names};
-use llamatron_tracker::names::spec;
+use llamatron_tracker::constants::spec;
 
 /// The scenario: a chord held for a bar, played plain in the first scene and through an Arp in eighth notes in the
 /// second and the third.

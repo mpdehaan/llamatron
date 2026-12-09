@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The notes each kind of doubling adds to a chord.
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 
 /// What a value of a step's Double row plays again an octave away: the notes from a place to a place (None for the
 /// end), lowest first, moved by so many octaves.

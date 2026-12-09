@@ -8,11 +8,11 @@
 //! play on triplets, the template's eighths placed long and short; the riding cymbal plays three to a beat. Every
 //! state and share is judgment.
 
-use llamatron_model::file::names::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::names::generator_names::{
+use llamatron_model::file::constants::file_format::AccompanimentStyle;
+use llamatron_model::objects::generators::constants::generators::{
     BACKING_PIANO, BASSIST, LEAD_GUITARIST,
 };
-use llamatron_model::schema::tables::names::genre_names::{BLUES, SLOW_BLUES};
+use llamatron_model::schema::tables::constants::genres::{BLUES, SLOW_BLUES};
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_PIANO_TRACK,

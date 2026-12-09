@@ -4,12 +4,12 @@
 //! The instrument of a new track: Basic for a melodic track, MechaDrum's Kick for a drum track, and MechaDrum's kit for a
 //! kit track.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{
+use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentRole, InstrumentSetting,
 };
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_parts::names::file_format::{DrumMachine, PartSetting, SoundSetting};
+use llamatron_parts::constants::file_format::{DrumMachine, PartSetting, SoundSetting};
 
 use crate::tables::sounds::{first_engine, KIT_ENGINE};
 

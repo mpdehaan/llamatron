@@ -4,8 +4,8 @@
 //! The Effects tab.
 
 use llamatron_model::file::data::Data;
+use llamatron_parts::constants::spec;
 use llamatron_parts::effects::EFFECT_BLOCKS;
-use llamatron_parts::names::spec;
 use llamatron_parts::{effects, Column, Layout};
 use llamatron_strings::synths;
 
@@ -13,9 +13,9 @@ use super::slots::Slot;
 use super::values::{flag, sorted_by_name, text, type_choice};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
+use crate::constants::spec::BYPASS;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::names::spec::BYPASS;
 use crate::playback::instrument_sound::{PresetData, Sound};
 use crate::prelude::*;
 
@@ -36,7 +36,7 @@ impl InstrumentEditor {
         for number in 1..=blocks {
             let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
             let chosen_effect = text(&effect(number, spec::EFFECT));
-            let label = numbered(effects::texts::MSG_EFFECT_BLOCK_LABEL);
+            let label = numbered(effects::text::MSG_EFFECT_BLOCK_LABEL);
             let effect_types = sorted_by_name(effects::offered());
             let mut fields = vec![wiring.connected(
                 Write::Item(spec::EFFECTS, number, spec::EFFECT),

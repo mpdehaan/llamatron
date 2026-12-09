@@ -14,7 +14,7 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_tests::read_set;
-use llamatron_tracker::names::spec;
+use llamatron_tracker::constants::spec;
 
 const A_KIT_PATTERN: &str = "playing/a_kit_pattern.yml";
 const SEED: i64 = 7;

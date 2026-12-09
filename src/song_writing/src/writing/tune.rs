@@ -7,8 +7,8 @@
 //! a sixteenth or finer only where the tune needs it.
 
 use llamatron_math::Rational;
+use llamatron_model::file::constants::file_format::Row;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::Row;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;

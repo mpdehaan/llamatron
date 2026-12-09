@@ -6,7 +6,7 @@
 //! first chords, the key chosen for the main idea's peak, each section's Energy from the arc, then each section with
 //! its chords, a chord to a bar, and its tune, and last the band and the tempo.
 
-use llamatron_model::file::names::file_format::SectionKind;
+use llamatron_model::file::constants::file_format::SectionKind;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;

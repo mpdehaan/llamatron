@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts the rows view shows that are keyed by the set file's words: each row's marks for its cells' values.
 
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 
 pub(crate) static MSG_CELL_MARKS: &[(&str, &[(&str, &str)])] = &[(
     file_format::Row::DOUBLE,

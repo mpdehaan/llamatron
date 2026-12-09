@@ -6,7 +6,7 @@
 //! another kind, and the tests walk the registries, so that a component exists for the program only once registered.
 
 #[cfg(test)]
-use crate::names::spec;
+use crate::constants::spec;
 use crate::Part;
 
 /// One registered component: the name a spec gives it, the file in its kind's folder that holds it, and how it is built.

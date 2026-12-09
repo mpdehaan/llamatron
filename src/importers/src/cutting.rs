@@ -10,7 +10,7 @@
 use std::collections::{HashMap, HashSet};
 
 use llamatron_engine::units::PERCENT;
-use llamatron_math::names::units::PAIR;
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 
 use crate::keys::MusicalKey;

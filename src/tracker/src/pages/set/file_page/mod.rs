@@ -6,12 +6,12 @@
 use llamatron_model::objects::setlist::SetField;
 use llamatron_strings::{legends, messages};
 
+use crate::constants::pages;
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::settings_target::TheSet;
 use crate::fields::{layout, ButtonLayout, ColumnLayout, PageLayout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
-use crate::names::page_names;
 use crate::page_core::everywhere::{save, save_as, shown_path};
 use crate::page_core::page::{Identity, Named};
 use crate::prelude::*;
@@ -28,7 +28,7 @@ fn exports_note(document: &Document) -> String {
         .parent()
         .map(|parent| shown_path(&parent.to_string_lossy()))
         .filter(|parent| !parent.is_empty())
-        .unwrap_or_else(|| page_names::THIS_FOLDER.to_string());
+        .unwrap_or_else(|| pages::THIS_FOLDER.to_string());
     let stem = path.file_stem().map(|stem| stem.to_string_lossy().to_string()).unwrap_or_default();
     let prefix = format!("{directory}/{stem}_{}", document.current_song_name());
     named(marks::MSG_EXPORTS_BESIDE, &[(fill::PREFIX, prefix.as_str().into())])

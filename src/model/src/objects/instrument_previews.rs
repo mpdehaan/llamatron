@@ -14,12 +14,12 @@
 use std::sync::OnceLock;
 
 use llamatron_midi::drums::GmDrum;
-use llamatron_music_theory::names::scales;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_parts::names::file_format::KitVoiceSetting;
+use llamatron_music_theory::constants::scales;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_parts::constants::file_format::KitVoiceSetting;
 
+use crate::file::constants::file_format::{ChordSymbol, PatternSetting, Row, ScaleSetting};
 use crate::file::data::Data;
-use crate::file::names::file_format::{ChordSymbol, PatternSetting, Row, ScaleSetting};
 use crate::objects::named::NamedScale;
 
 /// What a preview's key starts with: a character no name typed or read from a file holds, so that no pattern of the set

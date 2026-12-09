@@ -3,20 +3,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the mixers page as a person uses it, read from the drawn screen.
 
-use llamatron_backend::names::spec::{MIXERS, VOLUME};
+use llamatron_backend::constants::spec::{MIXERS, VOLUME};
+use llamatron_model::file::constants::file_format::MixerSetting;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::MixerSetting;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_parts::effects::program_eq::texts as program_eq;
-use llamatron_parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
-use llamatron_parts::effects::tilt_eq::texts as tilt_eq;
-use llamatron_parts::names::spec;
-use llamatron_parts::synth::amp::texts::MSG_DRIVE;
+use llamatron_parts::constants::spec;
+use llamatron_parts::effects::program_eq::text as program_eq;
+use llamatron_parts::effects::text::MSG_EFFECT_BLOCK_LABEL;
+use llamatron_parts::effects::tilt_eq::text as tilt_eq;
+use llamatron_parts::synth::amp::text::MSG_DRIVE;
 use llamatron_strings::synths;
 
 use crate::document::Document;
 use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::playback::sound_spec::{mixers_spec, FluidChannels};
 use crate::prelude::*;

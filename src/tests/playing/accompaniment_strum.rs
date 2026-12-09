@@ -7,12 +7,12 @@
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::{timed_events, NoteEvent};
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format::AccompanimentStyle;
+use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, keys_band, strum, AccompanimentStep, Written, PLAYER_TRACK,
 };
-use llamatron_tracker::names::spec;
+use llamatron_tracker::constants::spec;
 
 const SEED: i64 = 7;
 const MIDDLE_OCTAVE: i64 = 4;

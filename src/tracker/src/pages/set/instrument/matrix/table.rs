@@ -5,11 +5,9 @@
 
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::file::data::Data;
-use llamatron_parts::names::file_format::MATRIX_POLARITIES;
-use llamatron_parts::names::spec;
-use llamatron_parts::synth::matrix::texts::{
-    MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
-};
+use llamatron_parts::constants::file_format::MATRIX_POLARITIES;
+use llamatron_parts::constants::spec;
+use llamatron_parts::synth::matrix::text::{MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES};
 use llamatron_parts::synth::matrix::{self, slot};
 use llamatron_strings::synths;
 
@@ -52,7 +50,7 @@ pub(super) fn matrix_columns() -> Vec<MatrixColumn> {
             cell: |lane, wiring| lane.destination_cell(wiring),
         },
         MatrixColumn {
-            heading: matrix::texts::MSG_POLARITY_HEADING,
+            heading: matrix::text::MSG_POLARITY_HEADING,
             values: every_polarity_label,
             picker: true,
             cell: |lane, wiring| lane.polarity_cell(wiring),
@@ -105,7 +103,7 @@ fn every_destination_label() -> Vec<String> {
 }
 
 fn every_polarity_label() -> Vec<String> {
-    matrix::texts::MSG_POLARITY_MARKS.map(str::to_string).to_vec()
+    matrix::text::MSG_POLARITY_MARKS.map(str::to_string).to_vec()
 }
 
 fn every_amount_label() -> Vec<String> {
@@ -165,8 +163,8 @@ impl Lane<'_> {
     fn polarity_cell(&self, wiring: &mut Wiring) -> Field {
         let polarity = text(&self.value(spec::POLARITY));
         let place = MATRIX_POLARITIES.iter().position(|each| *each == polarity).unwrap_or(0);
-        let mark = matrix::texts::MSG_POLARITY_MARKS[place].to_string();
-        let names = matrix::texts::MSG_POLARITY_NAMES.map(str::to_string).to_vec();
+        let mark = matrix::text::MSG_POLARITY_MARKS[place].to_string();
+        let names = matrix::text::MSG_POLARITY_NAMES.map(str::to_string).to_vec();
         wiring.connected(
             self.write(spec::POLARITY),
             Field::choice(ChoiceField {

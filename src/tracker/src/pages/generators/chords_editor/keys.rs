@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The keys of the page that edits a progression.
 
-use llamatron_model::file::names::file_format::{PROGRESSION_CHORDS, TENSIONS};
+use llamatron_model::file::constants::file_format::{PROGRESSION_CHORDS, TENSIONS};
 use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_DEGREE, MAX_PROGRESSION_INVERSION, MIN_PROGRESSION_DEGREE,
 };

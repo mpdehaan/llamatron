@@ -21,10 +21,10 @@ pub mod showing;
 pub mod spectrum;
 pub mod warp;
 
-use llamatron_math::names::units;
-use llamatron_model::file::names::file_format;
+use llamatron_math::constants::units;
+use llamatron_model::file::constants::file_format;
 #[cfg(test)]
-use llamatron_parts::names::spec;
+use llamatron_parts::constants::spec;
 
 use crate::document::settings::mode_name;
 use crate::prelude::*;

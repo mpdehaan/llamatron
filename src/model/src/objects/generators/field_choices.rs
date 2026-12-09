@@ -11,7 +11,7 @@ use super::arp::OctaveJump;
 use super::chords::{AutoChordKind, ChordsMode};
 use super::field::GeneratorField;
 use super::phrasing::LineLength;
-use crate::file::names::file_format::AccompanimentStyle;
+use crate::file::constants::file_format::AccompanimentStyle;
 use crate::objects::named_choice::{shown_name_of, NamedChoice};
 use crate::schema::tables::generator_choices::{
     ACTIVITY_CHOICES, ARP_ORDER_CHOICES, BREATH_CHOICES, DRIFT_PATH_CHOICES, GIVES_WAY_CHOICES,

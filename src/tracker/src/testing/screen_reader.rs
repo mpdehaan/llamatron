@@ -6,7 +6,7 @@
 use llamatron_strings::legends;
 
 use crate::keys::bindings::Binding;
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;

@@ -5,8 +5,8 @@
 //! hook is a riff or a groove; its main tune, set into the riff's gaps; its verse tune, written against the main tune;
 //! and its pre-chorus tune, written from the measures of both.
 
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::numeral::KeyScale;
 
 use crate::chart::{Choices, OwnSection, Part};

@@ -6,16 +6,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_math::Rational;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::Row;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::Row;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::tables::note::ROOT_NAMES;
-use llamatron_music_theory::names::characters;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::characters;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use super::DIATONIC_NOTES;
 use crate::document::settings::shown_octave;

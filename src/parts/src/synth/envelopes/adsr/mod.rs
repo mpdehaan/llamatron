@@ -6,28 +6,28 @@
 mod sound;
 
 pub use self::sound::*;
-use super::{texts, ATTACK_CURVE};
-use crate::names::spec;
+use super::{text, ATTACK_CURVE};
+use crate::constants::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
-pub static ATTACK: Setting = Setting::time(spec::ATTACK, texts::MSG_ATTACK, 5);
+pub static ATTACK: Setting = Setting::time(spec::ATTACK, text::MSG_ATTACK, 5);
 pub static HOLD: Setting = Setting {
     read: Read::Seconds,
     ..Setting::new(
         spec::HOLD,
-        texts::MSG_HOLD,
+        text::MSG_HOLD,
         Control::gauge(0, 2000, Unit::Milliseconds),
         Preset::Whole(0),
     )
 };
-pub static DECAY: Setting = Setting::time(spec::DECAY, texts::MSG_DECAY, 300);
-pub static SNAP: Setting = Setting::percent(spec::SNAP, texts::MSG_SNAP, 0);
-pub static SUSTAIN: Setting = Setting::percent(spec::SUSTAIN, texts::MSG_SUSTAIN, 60);
-pub static RELEASE: Setting = Setting::time(spec::RELEASE, texts::MSG_RELEASE, 200);
+pub static DECAY: Setting = Setting::time(spec::DECAY, text::MSG_DECAY, 300);
+pub static SNAP: Setting = Setting::percent(spec::SNAP, text::MSG_SNAP, 0);
+pub static SUSTAIN: Setting = Setting::percent(spec::SUSTAIN, text::MSG_SUSTAIN, 60);
+pub static RELEASE: Setting = Setting::time(spec::RELEASE, text::MSG_RELEASE, 200);
 
 pub static ADSR: Part = Part {
     name: spec::ADSR,
-    shown_name: texts::MSG_ADSR_NAME,
+    shown_name: text::MSG_ADSR_NAME,
     settings: &[&ATTACK, &ATTACK_CURVE, &HOLD, &DECAY, &SNAP, &SUSTAIN, &RELEASE],
     layout: Layout::InOrder,
     starts_on: &[],

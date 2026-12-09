@@ -5,7 +5,7 @@
 
 use llamatron_strings::labels;
 
-use crate::objects::choices::names::visualizer_names;
+use crate::objects::choices::constants::visualizers;
 use crate::objects::named_choice::NamedChoice;
 
 /// A picture the player can draw while a song plays.
@@ -47,19 +47,19 @@ impl NamedChoice for Visualizer {
 
     fn word(self) -> &'static str {
         match self {
-            Visualizer::LavaLamp => visualizer_names::LAVA_LAMP,
-            Visualizer::PianoRoll => visualizer_names::PIANO_ROLL,
-            Visualizer::Spectrum => visualizer_names::SPECTRUM,
-            Visualizer::Llamas => visualizer_names::LLAMAS,
-            Visualizer::Hypercube => visualizer_names::HYPERCUBE,
-            Visualizer::Pipes => visualizer_names::PIPES,
-            Visualizer::Plasma => visualizer_names::PLASMA,
-            Visualizer::Maze => visualizer_names::MAZE,
-            Visualizer::Mystify => visualizer_names::MYSTIFY,
-            Visualizer::LaserLlama => visualizer_names::LASER_LLAMA,
-            Visualizer::Mandelbrot => visualizer_names::MANDELBROT,
-            Visualizer::DigitalRain => visualizer_names::DIGITAL_RAIN,
-            Visualizer::Cycle => visualizer_names::CYCLE,
+            Visualizer::LavaLamp => visualizers::LAVA_LAMP,
+            Visualizer::PianoRoll => visualizers::PIANO_ROLL,
+            Visualizer::Spectrum => visualizers::SPECTRUM,
+            Visualizer::Llamas => visualizers::LLAMAS,
+            Visualizer::Hypercube => visualizers::HYPERCUBE,
+            Visualizer::Pipes => visualizers::PIPES,
+            Visualizer::Plasma => visualizers::PLASMA,
+            Visualizer::Maze => visualizers::MAZE,
+            Visualizer::Mystify => visualizers::MYSTIFY,
+            Visualizer::LaserLlama => visualizers::LASER_LLAMA,
+            Visualizer::Mandelbrot => visualizers::MANDELBROT,
+            Visualizer::DigitalRain => visualizers::DIGITAL_RAIN,
+            Visualizer::Cycle => visualizers::CYCLE,
         }
     }
 

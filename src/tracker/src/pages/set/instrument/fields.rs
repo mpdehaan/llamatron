@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Builds the fields of a sound's parts, such as its oscillators, filter and envelopes.
 
-use llamatron_backend::names::spec::GLIDE_SHAPE;
+use llamatron_backend::constants::spec::GLIDE_SHAPE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
-use llamatron_parts::names::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
-use llamatron_parts::names::spec;
-use llamatron_parts::names::spec::{GLIDE, VOICES};
-use llamatron_parts::synth::texts::{
+use llamatron_parts::constants::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
+use llamatron_parts::constants::spec;
+use llamatron_parts::constants::spec::{GLIDE, VOICES};
+use llamatron_parts::synth::text::{
     MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES, MSG_PART_HEADINGS,
 };
 use llamatron_parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
@@ -23,11 +23,11 @@ use super::values::{
 };
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
+use crate::constants::spec::FILTER_SHARING;
 use crate::document::settings::named_in;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{gauge, hertz_text, strided_gauge};
 use crate::fields::tab_box::TabColumn;
-use crate::names::spec::FILTER_SHARING;
 use crate::playback::instrument_sound::{ListItem, Sound};
 use crate::prelude::*;
 use crate::tables::sounds::Control;

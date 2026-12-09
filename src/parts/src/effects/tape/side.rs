@@ -9,17 +9,17 @@ use std::f64::consts::TAU;
 use rmpv::Value;
 
 use super::bump::Bump;
+use super::constants;
 use super::hiss::Hiss;
 use super::magnetic::Magnetic;
-use super::names;
 use super::wear::Wear;
+use crate::constants::spec;
 use crate::dsp::ear::LoudnessMatch;
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{flushed, signed_draw, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::effects::sides::Side;
-use crate::names::spec;
 use crate::values::{number, word};
 
 const LEAST_DRIVE_DECIBELS: f64 = -4.0;
@@ -126,13 +126,13 @@ struct Asperity {
 
 impl TapeSide {
     pub(super) fn compiled(spec: &Value, rate: f64) -> TapeSide {
-        let machine = match word(spec, names::SPEED, names::IPS_15) {
-            names::IPS_7 => &SLOW,
-            names::IPS_30 => &FAST,
+        let machine = match word(spec, constants::SPEED, constants::IPS_15) {
+            constants::IPS_7 => &SLOW,
+            constants::IPS_30 => &FAST,
             _ => &MIDDLE,
         };
-        let drive = number(spec, names::DRIVE, 0.0).clamp(0.0, 1.0);
-        let bump = number(spec, names::BUMP, 0.0).clamp(0.0, 1.0);
+        let drive = number(spec, constants::DRIVE, 0.0).clamp(0.0, 1.0);
+        let bump = number(spec, constants::BUMP, 0.0).clamp(0.0, 1.0);
         let decibels = LEAST_DRIVE_DECIBELS + (MOST_DRIVE_DECIBELS - LEAST_DRIVE_DECIBELS) * drive;
         TapeSide {
             drive: DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
@@ -149,16 +149,16 @@ impl TapeSide {
             top_share: 1.0 - (-TAU * machine.top_hertz / rate).exp(),
             top: 0.0,
             asperity: Asperity {
-                amount: machine.asperity * ASPERITY_REACH * number(spec, names::ASPERITY, 0.0),
+                amount: machine.asperity * ASPERITY_REACH * number(spec, constants::ASPERITY, 0.0),
                 band: Biquad::band_pass(ASPERITY_HERTZ, ASPERITY_QUALITY, rate),
                 state: ASPERITY_SEED,
             },
             wear: Wear::new(
-                number(spec, names::WEAR, 0.0).clamp(0.0, 1.0),
-                number(spec, names::DROPOUTS, 0.0).clamp(0.0, 1.0),
+                number(spec, constants::WEAR, 0.0).clamp(0.0, 1.0),
+                number(spec, constants::DROPOUTS, 0.0).clamp(0.0, 1.0),
                 rate,
             ),
-            hiss: Hiss::new(number(spec, names::HISS, 0.0).clamp(0.0, 1.0), rate),
+            hiss: Hiss::new(number(spec, constants::HISS, 0.0).clamp(0.0, 1.0), rate),
             plain: (number(spec, spec::MIX, 1.0) < 1.0).then(Plain::default),
             set_drive: DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
             top_hertz: machine.top_hertz,

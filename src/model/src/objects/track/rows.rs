@@ -13,7 +13,7 @@ use llamatron_description::format::Format;
 use llamatron_description::plain::Plain;
 use llamatron_description::row::Row;
 use llamatron_description::shown::{Locked, Shown};
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
 use super::{Track, TrackField};

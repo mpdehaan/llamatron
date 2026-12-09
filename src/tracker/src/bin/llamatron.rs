@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{cli, errors, messages, named};
 use llamatron_tracker::document::settings::mode_name;
 use llamatron_tracker::document::Document;

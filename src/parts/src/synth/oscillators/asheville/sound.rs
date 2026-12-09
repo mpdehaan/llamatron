@@ -22,14 +22,14 @@ use std::f64::consts::TAU;
 use rmpv::Value;
 
 use super::LOW_RANGE;
+use crate::constants::spec;
+use crate::constants::spec::DRIFT;
 use crate::dsp::blep::{pulse, saw, triangle};
 use crate::dsp::{
     signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, TENTHS_A_CENT, TWICE,
     UNIFORM_VARIANCE_DIVISOR,
 };
-use crate::names::spec;
-use crate::names::spec::DRIFT;
-use crate::synth::names::part_values;
+use crate::synth::constants::part_values;
 use crate::synth::oscillators::{frequency_of, OscillatorState, SampledNote};
 use crate::synth::speeds as lfo_speed;
 use crate::values::{is_not_off, is_on, number, word};

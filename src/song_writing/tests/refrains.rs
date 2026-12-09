@@ -5,7 +5,7 @@
 //! last; and in a song of a style whose songs are all verses with a refrain, every verse states the refrain, the
 //! song's main idea, wherever its plan puts it, and ends home.
 
-use llamatron_model::schema::tables::names::genre_names::{BAROQUE, POP};
+use llamatron_model::schema::tables::constants::genres::{BAROQUE, POP};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::{Chart, Choices, Part};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;

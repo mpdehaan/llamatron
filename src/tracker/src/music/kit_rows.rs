@@ -4,10 +4,10 @@
 //! The rows of a kit pattern's grid: the voices of the kit that plays it, and any other sound that it hits.
 
 use llamatron_midi::drums::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
-use llamatron_model::file::names::file_format::InstrumentKind;
+use llamatron_model::file::constants::file_format::InstrumentKind;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_parts::names::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
-use llamatron_parts::names::spec;
+use llamatron_parts::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
+use llamatron_parts::constants::spec;
 use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
 

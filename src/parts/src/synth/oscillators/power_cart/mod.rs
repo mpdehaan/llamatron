@@ -4,21 +4,21 @@
 //! PowerCart: one voice of the 1983 home console's sound chip, its pulse, its triangle or its noise.
 
 mod sound;
-pub mod texts;
+pub mod text;
 
 use llamatron_strings::{marks, synths};
 
 pub use self::sound::*;
-use super::{texts as shared, DETUNE, FINE};
-use crate::names::{file_format, spec};
+use super::{text as shared, DETUNE, FINE};
+use crate::constants::{file_format, spec};
 use crate::{
     Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unhook,
 };
 
 pub static VOICE: Setting = Setting::new(
     spec::CHIP_VOICE,
-    texts::MSG_VOICE,
-    Control::choice(&[spec::PULSE, spec::TRIANGLE, spec::NOISE], &texts::MSG_VOICE_NAMES),
+    text::MSG_VOICE,
+    Control::choice(&[spec::PULSE, spec::TRIANGLE, spec::NOISE], &text::MSG_VOICE_NAMES),
     Preset::Text(spec::PULSE),
 );
 pub static DUTY: Setting = Setting::new(
@@ -43,13 +43,13 @@ pub static NOISE: Setting = Setting::new(
 );
 pub static PACE: Setting = Setting::new(
     spec::SWEEP_PACE,
-    texts::MSG_PACE,
+    text::MSG_PACE,
     Control::Bounded { lowest: 0, highest: 8, unit: marks::MSG_PACE_SHOWN, zero: Some(spec::HELD) },
     Preset::Whole(0),
 );
 pub static DIRECTION: Setting = Setting::new(
     spec::SWEEP_DIRECTION,
-    texts::MSG_DIRECTION,
+    text::MSG_DIRECTION,
     Control::choice(
         &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP],
         &shared::MSG_POCKET_SWEEP_DIRECTION_NAMES,
@@ -58,18 +58,18 @@ pub static DIRECTION: Setting = Setting::new(
 );
 pub static STEP: Setting = Setting::new(
     spec::SWEEP_STEP,
-    texts::MSG_STEP,
+    text::MSG_STEP,
     Control::bounded(1, 7, synths::MSG_NUMBER_SHOWN),
     Preset::Whole(3),
 );
 pub static CHANNEL: Setting = Setting::new(
     spec::CHANNEL,
-    texts::MSG_CHANNEL,
-    Control::choice(&[spec::FIRST, spec::SECOND], &texts::MSG_CHANNEL_NAMES),
+    text::MSG_CHANNEL,
+    Control::choice(&[spec::FIRST, spec::SECOND], &text::MSG_CHANNEL_NAMES),
     Preset::Text(spec::FIRST),
 );
-pub static CHIP_TUNING: Setting = Setting::on(spec::CHIP_TUNING, texts::MSG_CHIP_TUNING);
-pub static CONSOLE_TONE: Setting = Setting::on(spec::CONSOLE_TONE, texts::MSG_CONSOLE_TONE);
+pub static CHIP_TUNING: Setting = Setting::on(spec::CHIP_TUNING, text::MSG_CHIP_TUNING);
+pub static CONSOLE_TONE: Setting = Setting::on(spec::CONSOLE_TONE, text::MSG_CONSOLE_TONE);
 
 const ON_PULSE: Condition = Condition::Is(spec::CHIP_VOICE, spec::PULSE);
 const ON_TRIANGLE: Condition = Condition::Is(spec::CHIP_VOICE, spec::TRIANGLE);
@@ -77,7 +77,7 @@ const ON_NOISE: Condition = Condition::Is(spec::CHIP_VOICE, spec::NOISE);
 
 pub static POWER_CART: Part = Part {
     name: spec::POWER_CART,
-    shown_name: texts::MSG_POWER_CART_NAME,
+    shown_name: text::MSG_POWER_CART_NAME,
     settings: &[
         &VOICE,
         &DUTY,
@@ -93,7 +93,7 @@ pub static POWER_CART: Part = Part {
     ],
     layout: Layout::Columns(&[
         Column {
-            heading: Some(texts::MSG_CHIP_HEADING),
+            heading: Some(text::MSG_CHIP_HEADING),
             items: &[
                 LayoutItem::Setting(&VOICE),
                 LayoutItem::When(ON_PULSE, &DUTY),
@@ -105,7 +105,7 @@ pub static POWER_CART: Part = Part {
             ],
         },
         Column {
-            heading: Some(texts::MSG_SWEEP_HEADING),
+            heading: Some(text::MSG_SWEEP_HEADING),
             items: &[
                 LayoutItem::When(ON_PULSE, &PACE),
                 LayoutItem::When(ON_PULSE, &DIRECTION),

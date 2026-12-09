@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Builds a field for a length of time, and a generator's Enabled field.
 
+use llamatron_model::file::constants::file_format::{TimeLength, TIME_CHOICES};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{TimeLength, TIME_CHOICES};
 
 use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::data_text;

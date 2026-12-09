@@ -9,13 +9,13 @@ use std::collections::BTreeMap;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use super::{blank, is_held_by_rest, Pattern};
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::{PATTERN_ROWS, PITCH_ROWS};
 use crate::file::data::Data;
-use crate::file::names::file_format;
-use crate::file::names::file_format::{PATTERN_ROWS, PITCH_ROWS};
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE, MIN_STEPS};
 use crate::schema::validation::InvalidValue;
 

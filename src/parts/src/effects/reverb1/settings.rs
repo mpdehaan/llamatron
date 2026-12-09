@@ -8,7 +8,7 @@ use std::f64::consts::TAU;
 use rmpv::Value;
 
 use super::arithmetic::{thirty_seconds, ONE};
-use super::{names, INNER_RATE, LONGEST_PRE_DELAY};
+use super::{constants, INNER_RATE, LONGEST_PRE_DELAY};
 use crate::dsp::MILLISECONDS_A_SECOND;
 use crate::values::{is_on, number};
 
@@ -37,17 +37,17 @@ impl Settings {
     pub(super) fn compiled(spec: &Value) -> Settings {
         let of = |key: &str| number(spec, key, 0.0);
         let seconds = |key: &str| (of(key) / TENTHS).max(SHORTEST_SECONDS);
-        let pre_delay = of(names::PRE_DELAY) / MILLISECONDS_A_SECOND * INNER_RATE;
+        let pre_delay = of(constants::PRE_DELAY) / MILLISECONDS_A_SECOND * INNER_RATE;
         Settings {
-            bass_seconds: seconds(names::BASS),
-            mid_seconds: seconds(names::MID),
-            crossover: share_at(of(names::CROSSOVER)),
-            treble: share_at(of(names::TREBLE_DECAY)),
-            depth: (of(names::DEPTH) / MOST_DEPTH).clamp(0.0, 1.0),
+            bass_seconds: seconds(constants::BASS),
+            mid_seconds: seconds(constants::MID),
+            crossover: share_at(of(constants::CROSSOVER)),
+            treble: share_at(of(constants::TREBLE_DECAY)),
+            depth: (of(constants::DEPTH) / MOST_DEPTH).clamp(0.0, 1.0),
             pre_delay: (pre_delay as usize).min(LONGEST_PRE_DELAY),
-            diffusion: thirty_seconds(of(names::DIFFUSION) / MOST_DIFFUSION * DIFFUSION_TOP),
-            enhances_modes: is_on(spec, names::MODE_ENHANCE),
-            follows_level: is_on(spec, names::DECAY_OPTIMUM),
+            diffusion: thirty_seconds(of(constants::DIFFUSION) / MOST_DIFFUSION * DIFFUSION_TOP),
+            enhances_modes: is_on(spec, constants::MODE_ENHANCE),
+            follows_level: is_on(spec, constants::DECAY_OPTIMUM),
         }
     }
 

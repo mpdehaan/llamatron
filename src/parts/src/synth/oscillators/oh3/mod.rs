@@ -8,26 +8,26 @@ mod sound;
 use llamatron_strings::marks;
 
 pub use self::sound::*;
-use super::{texts, DETUNE, FINE};
-use crate::names::spec;
+use super::{text, DETUNE, FINE};
+use crate::constants::spec;
 use crate::{Control, Layout, Part, Preset, Setting};
 
 pub static ACID_WAVE: Setting = Setting::new(
     spec::ACID_WAVE,
-    texts::MSG_ACID_WAVE,
-    Control::choice(&[spec::SAW, spec::SQUARE], &texts::MSG_ACID_ACID_WAVE_NAMES),
+    text::MSG_ACID_WAVE,
+    Control::choice(&[spec::SAW, spec::SQUARE], &text::MSG_ACID_ACID_WAVE_NAMES),
     Preset::Text(spec::SAW),
 );
 pub static TUNING: Setting = Setting::new(
     spec::TUNING,
-    texts::MSG_TUNING,
+    text::MSG_TUNING,
     Control::bounded(-12, 12, marks::MSG_SEMITONES_SHOWN),
     Preset::Whole(0),
 );
 
 pub static ACID: Part = Part {
     name: spec::OH3,
-    shown_name: texts::MSG_ACID_NAME,
+    shown_name: text::MSG_ACID_NAME,
     settings: &[&ACID_WAVE, &TUNING, &DETUNE, &FINE],
     layout: Layout::InOrder,
     starts_on: &[],

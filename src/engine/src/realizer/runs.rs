@@ -5,7 +5,7 @@
 //! long it lasts.
 
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format::Restart;
+use llamatron_model::file::constants::file_format::Restart;
 
 use crate::error::Rendered;
 use crate::realizer::{SongRealizer, WrittenScene};

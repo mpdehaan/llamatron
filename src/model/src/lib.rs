@@ -4,9 +4,9 @@
 //! llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders
 //! and the tracker edits.
 
+pub mod constants;
 pub mod file;
 pub mod fundamentals;
-pub mod names;
 pub mod objects;
 pub mod schema;
 pub mod values;

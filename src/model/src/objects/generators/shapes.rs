@@ -7,9 +7,9 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
 
+use crate::file::constants::file_format::{RampPart, ShapePart};
 use crate::file::data::Data;
-use crate::file::names::file_format::{RampPart, ShapePart};
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::validation::{time_length, TimeLength};
 
@@ -78,11 +78,11 @@ impl ShapesSettings for GeneratorSettings {
     }
 
     fn own_swell_accent(&self) -> Option<i64> {
-        self.stored_value(generator_names::SWELL_ACCENT).and_then(Data::as_i64)
+        self.stored_value(generators::SWELL_ACCENT).and_then(Data::as_i64)
     }
 
     fn set_swell_accent(&mut self, accent: Option<i64>) -> Result<(), Refusal> {
-        self.put(generator_names::SWELL_ACCENT, Data::optional_whole(accent))
+        self.put(generators::SWELL_ACCENT, Data::optional_whole(accent))
     }
 
     fn shape_start(&self, shape: &str) -> Option<Rational> {
@@ -106,7 +106,7 @@ impl ShapesSettings for GeneratorSettings {
     }
 
     fn swell_accent(&self) -> i64 {
-        self.stored_value(generator_names::SWELL_ACCENT).and_then(Data::as_i64).unwrap_or(0)
+        self.stored_value(generators::SWELL_ACCENT).and_then(Data::as_i64).unwrap_or(0)
     }
 
     fn set_shape_start(&mut self, shape: &str, percent: Option<i64>) -> Result<(), Refusal> {

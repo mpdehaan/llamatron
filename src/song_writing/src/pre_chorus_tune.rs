@@ -9,8 +9,8 @@
 //! holding its last note or cutting it short, so that the hook's start is heard alone. Five plans lay out its units,
 //! and the verse's busyness picks among them: a busy verse gets long rising notes that pull back.
 
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_math::names::units::PAIR;
 use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE, I};
 use llamatron_music_theory::tune::{degree_of, eighths, TuneNote, TICKS_IN_AN_EIGHTH};
 

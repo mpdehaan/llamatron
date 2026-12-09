@@ -10,8 +10,8 @@
 
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::Shape;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::Shape;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;

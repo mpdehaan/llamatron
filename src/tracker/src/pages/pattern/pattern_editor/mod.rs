@@ -14,8 +14,8 @@ mod roll_edits;
 mod row_edits;
 
 use llamatron_engine::units::seconds_at;
+use llamatron_model::file::constants::file_format::{Row, Section};
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format::{Row, Section};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::named_choice::NamedChoice;
@@ -25,6 +25,7 @@ use llamatron_strings::messages;
 
 use self::cursor::{RollCursor, RowsCursor};
 use self::kit::KitCursor;
+use crate::constants::pages;
 use crate::document::history::Renames;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::keys::shown::KeyItem;
@@ -35,7 +36,6 @@ use crate::music::keyswitches::{
 use crate::music::patterns::{
     self, pattern_scale, scale_half_steps, scale_root, scales_of_pattern, value,
 };
-use crate::names::page_names;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
     body_room, clock_from_rational, follow_name, item_crumb, named_exists, Drawn, Duration,
@@ -306,7 +306,7 @@ impl Page for PatternEditor {
     }
 
     fn go_to_row(&mut self, _app: &App, row: &str) {
-        if row == page_names::TOP {
+        if row == pages::TOP {
             self.rows.row = 0;
             self.rows.first_row = 0;
         } else if let Ok(step) = row.parse() {

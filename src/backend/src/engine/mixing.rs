@@ -7,9 +7,9 @@ use llamatron_parts::dsp::MOST_FRAMES;
 
 use super::voices::is_busy;
 use super::{Engine, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
+use crate::constants::wire::event::NOTE_ON;
 use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::Worked;
-use crate::names::wire::event::NOTE_ON;
 
 impl Engine {
     /// The mix of the chunk starting at a sample into its two channels, every event due in it begun on its sample, each

@@ -124,10 +124,10 @@ impl EffectChain {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::constants::spec;
+    use crate::constants::spec::EFFECT;
     use crate::dsp::testing::{sine, HALF_SECOND, RATE};
     use crate::effects::{bitcrush, multitap, new_effect_spec, program_eq, shelf_eq, tape};
-    use crate::names::spec;
-    use crate::names::spec::EFFECT;
 
     const SEED: u64 = 3;
     const TONE_HERTZ: f64 = 3_000.0;
@@ -145,23 +145,23 @@ mod tests {
         let boost_turned = 0.6;
         vec![
             spec_of(&[
-                (EFFECT, tape::names::NAME.into()),
-                (tape::names::HISS, 1.0.into()),
-                (tape::names::WEAR, 1.0.into()),
+                (EFFECT, tape::constants::NAME.into()),
+                (tape::constants::HISS, 1.0.into()),
+                (tape::constants::WEAR, 1.0.into()),
             ]),
             analog_multitap(),
             spec_of(&[
-                (EFFECT, bitcrush::names::NAME.into()),
-                (bitcrush::names::BITS, crushed_bits.into()),
-                (bitcrush::names::DITHER, true.into()),
+                (EFFECT, bitcrush::constants::NAME.into()),
+                (bitcrush::constants::BITS, crushed_bits.into()),
+                (bitcrush::constants::DITHER, true.into()),
             ]),
             spec_of(&[
-                (EFFECT, shelf_eq::names::NAME.into()),
-                (shelf_eq::names::HIGH_GAIN, lift.into()),
+                (EFFECT, shelf_eq::constants::NAME.into()),
+                (shelf_eq::constants::HIGH_GAIN, lift.into()),
             ]),
             spec_of(&[
-                (EFFECT, program_eq::names::NAME.into()),
-                (program_eq::names::LOW_BOOST, boost_turned.into()),
+                (EFFECT, program_eq::constants::NAME.into()),
+                (program_eq::constants::LOW_BOOST, boost_turned.into()),
             ]),
         ]
     }
@@ -170,7 +170,7 @@ mod tests {
     fn analog_multitap() -> Value {
         let new = new_effect_spec(&multitap::MULTITAP, spec::MODE, spec::ANALOG);
         let mut pairs = new.as_map().cloned().unwrap_or_default();
-        pairs.push((EFFECT.into(), multitap::names::NAME.into()));
+        pairs.push((EFFECT.into(), multitap::constants::NAME.into()));
         pairs.push((spec::NOISE.into(), 1.0.into()));
         Value::Map(pairs)
     }
@@ -247,8 +247,8 @@ mod tests {
     fn a_shelf_eqs_two_sides_differ_by_a_matched_units_tolerance() {
         let lift = 24;
         let effect = spec_of(&[
-            (EFFECT, shelf_eq::names::NAME.into()),
-            (shelf_eq::names::HIGH_GAIN, lift.into()),
+            (EFFECT, shelf_eq::constants::NAME.into()),
+            (shelf_eq::constants::HIGH_GAIN, lift.into()),
         ]);
         let sides = sides_apart(&effect);
         let (least, most) = (0.001, 0.5);
@@ -264,8 +264,8 @@ mod tests {
     fn a_program_eqs_two_sides_differ_by_a_matched_units_tolerance() {
         let boost_turned = 0.6;
         let effect = spec_of(&[
-            (EFFECT, program_eq::names::NAME.into()),
-            (program_eq::names::HIGH_BOOST, boost_turned.into()),
+            (EFFECT, program_eq::constants::NAME.into()),
+            (program_eq::constants::HIGH_BOOST, boost_turned.into()),
         ]);
         let sides = sides_apart(&effect);
         let (least, most) = (0.001, 0.5);

@@ -9,7 +9,7 @@ use llamatron_model::objects::choices::visualizer::Visualizer;
 use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::template::shortest_float;
 use llamatron_strings::utils::pairs::lookup;
 

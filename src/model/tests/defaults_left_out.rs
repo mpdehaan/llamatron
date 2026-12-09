@@ -5,8 +5,8 @@
 //! out, a setting whose value comes from above when it is left out stays written at any value, and an empty list is left
 //! out.
 
+use llamatron_model::file::constants::file_format::{ClipSlotSetting, Section, TrackSetting};
 use llamatron_model::file::layout::OBJECT_SCENE_TRACKS;
-use llamatron_model::file::names::file_format::{ClipSlotSetting, Section, TrackSetting};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::setlist::Setlist;
 

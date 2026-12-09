@@ -8,9 +8,9 @@
 use llamatron_strings::characters;
 use llamatron_strings::characters::FIRST_PRINTABLE;
 
+use crate::file::constants::yaml_words;
 use crate::file::data::written::json_text;
 use crate::file::data::Data;
-use crate::file::names::yaml_words;
 
 /// Data as Python's json.dumps writes it, with its default separators, keys in their order, every key made text.
 pub fn json(data: &Data) -> String {

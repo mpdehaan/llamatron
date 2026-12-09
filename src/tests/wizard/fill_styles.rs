@@ -7,7 +7,7 @@
 //! chorus turns around into the next on its last beat, the snare and then the floor tom on the last triplet; and a
 //! ballad leads into some choruses with a beat of silence, the kick and the snare resting on the last beat.
 
-use llamatron_model::schema::tables::names::genre_names::{
+use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, BLUES, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, ROCK, ROCK_BALLAD, SHUFFLE,
 };
 use llamatron_song_writing::chart::Part;

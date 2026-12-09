@@ -5,8 +5,8 @@
 //! in order for a file saved before each, so that the reader only ever sees the layout written now. One is kept, Live's
 //! octave numbers (before 1.0.30), as the mechanism a later breaking change adds its own migration to.
 
+use crate::file::constants::file_format::{Row, Section, SetlistSetting};
 use crate::file::data::Data;
-use crate::file::names::file_format::{Row, Section, SetlistSetting};
 
 /// What reading a file moved: whether any migration ran.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -30,7 +30,7 @@ pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
 }
 
 /// The version a file was saved by, if it says.
-use crate::names::characters;
+use crate::constants::characters;
 
 fn saved_version(data: &Data) -> Option<(u64, u64, u64)> {
     data.get(SetlistSetting::VERSION).and_then(Data::as_str).and_then(version_numbers)

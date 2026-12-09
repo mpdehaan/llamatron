@@ -7,7 +7,7 @@
 //! changes: it keeps every device, so that it plays again where the device is, and the track's Instrument side can choose
 //! another.
 
-use llamatron_model::file::names::file_format::FLUIDSYNTH_DEVICE;
+use llamatron_model::file::constants::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::errors;
 

@@ -10,7 +10,7 @@ use llamatron_midi::{
     midi_file, CHANNEL_MASK, CHANNEL_PRESSURE, CONTROL_CHANGE, DATA_TOP, DRUM_CHANNEL, KIND_MASK,
     NOTE_OFF, NOTE_ON, PITCH_BEND, POLY_PRESSURE, PROGRAM_CHANGE, STATUS_BIT,
 };
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, push_onto, put_first};
 use llamatron_strings::{errors, importing, named};
 

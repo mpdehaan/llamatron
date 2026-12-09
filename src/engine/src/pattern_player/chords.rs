@@ -4,14 +4,14 @@
 //! Chords and scales at a step: the scale a step plays in, and its note or chord as its chord rows voice it, with
 //! its tensions, its omitted notes, its doubling and its Bass.
 
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::TENSIONS;
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::schema::tables::limits::MIN_OCTAVE;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::Scale;
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 
 use crate::drift::StepEffects;

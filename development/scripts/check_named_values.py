@@ -41,7 +41,7 @@ LIST_FILES, UNTRACKED, STANDARD_IGNORES = "ls-files", "--others", "--exclude-sta
 DEFINING_PLACES = (
     "src/midi/",
     "development/python/tests/data/",
-    "src/strings/src/texts/",
+    "src/strings/src/text/",
     "src/model/src/schema/tables/",
     "src/tracker/src/tables/",
 )

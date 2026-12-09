@@ -9,9 +9,9 @@
 #     sh development/scripts/install_check_tools.sh --yes    # the yes given at once, for a batch run: installs every missing tool
 #
 # The commit check (development/scripts/check_before_commit.sh) checks every dependency's license with cargo-deny and finds
-# unused dependencies with cargo-machete. Each goes in your home folder through cargo, and this script asks before
-# installing each. It also points
-# git blame at .git-blame-ignore-revs, so that a commit that only changed the layout is passed over.
+# unused dependencies with cargo-machete, and commit.sh removes builds unused for a day with cargo-sweep. Each goes in
+# your home folder through cargo, and this script asks before installing each. It also points git blame at
+# .git-blame-ignore-revs, so that a commit that only changed the layout is passed over.
 
 set -eu
 cd "$(dirname "$0")/../.."
@@ -19,6 +19,7 @@ cd "$(dirname "$0")/../.."
 # The tools, by crate.
 DENY='cargo-deny'
 MACHETE='cargo-machete'
+SWEEP='cargo-sweep'
 
 if [ -x "$HOME/.cargo/bin/cargo" ]; then
     PATH="$HOME/.cargo/bin:$PATH"
@@ -56,12 +57,12 @@ if ! command -v cargo >/dev/null 2>&1; then
     exit 1
 fi
 
-for tool in "$DENY" "$MACHETE"; do
+for tool in "$DENY" "$MACHETE" "$SWEEP"; do
     if command -v "$tool" >/dev/null 2>&1; then
         echo "$tool is installed."
     elif asked_yes "Install $tool with cargo?"; then
         cargo install --locked "$tool"
     else
-        echo "$tool was not installed; the commit check needs it."
+        echo "$tool was not installed; the commit check and commit.sh need it."
     fi
 done

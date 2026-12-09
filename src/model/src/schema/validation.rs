@@ -10,20 +10,20 @@
 //! shape alone for now, as far as the comparisons need.
 
 use llamatron_description::refusal::Refusal;
-use llamatron_math::names::characters;
+use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
+use crate::constants::characters::VERSION_SEPARATOR;
+use crate::constants::problem_keys;
+use crate::file::constants::file_format;
 use crate::file::data::Data;
-use crate::file::names::file_format;
-use crate::names::characters::VERSION_SEPARATOR;
-use crate::names::problem_keys;
-use crate::objects::generators::names::generator_names;
+use crate::objects::generators::constants::generators;
 use crate::objects::track_kind::TrackKind;
+use crate::schema::tables::constants::genres;
 use crate::schema::tables::limits;
-use crate::schema::tables::names::genre_names;
 use crate::schema::tables::settings::{Check, Described, Nearest, Plain, Setting};
 use crate::values::tables::note::ROOT_NAMES;
 use crate::values::time_signature::TimeSignature;
@@ -687,7 +687,7 @@ fn cc_numbers(value: &Data) -> Result<(), InvalidValue> {
         .is_some_and(|numbers| numbers.len() == lanes && numbers.iter().all(is_cc_number));
     refused_unless(fits, errors::ERR_BAD_CC_NUMBERS, || {
         vec![
-            (generator_names::LANES, lanes.into()),
+            (generators::LANES, lanes.into()),
             (fill::LOWEST, MIN_CC_NUMBER.into()),
             (fill::HIGHEST, MAX_CC_NUMBER.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
@@ -814,7 +814,7 @@ fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
         .is_some_and(|cells| cells.iter().all(|amount| amounts.contains(amount)));
     refused_unless(fits, errors::ERR_BAD_GROOVE_CELLS, || {
         vec![
-            (generator_names::FEWEST, limits::MIN_GROOVE_CELLS.into()),
+            (generators::FEWEST, limits::MIN_GROOVE_CELLS.into()),
             (fill::MOST, limits::MAX_GROOVE_CELLS.into()),
             (fill::LOWEST, limits::MIN_GROOVE_AMOUNT.into()),
             (fill::HIGHEST, limits::MAX_GROOVE_AMOUNT.into()),
@@ -858,7 +858,7 @@ fn drift_root(value: &Data) -> Result<(), InvalidValue> {
         errors::ERR_DRIFT_BAD_ROOT,
         || {
             vec![
-                (genre_names::ROOTS, listed(ROOT_NAMES).into()),
+                (genres::ROOTS, listed(ROOT_NAMES).into()),
                 (file_format::StatementPart::VALUE, Value::from(value)),
             ]
         },

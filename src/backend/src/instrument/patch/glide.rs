@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a voice slides from one pitch to the next: the glide's shape and its time.
 
+use llamatron_parts::constants::file_format::GlideShape;
+use llamatron_parts::constants::spec::GLIDE;
 use llamatron_parts::dsp::SEMITONES_AN_OCTAVE;
-use llamatron_parts::names::file_format::GlideShape;
-use llamatron_parts::names::spec::GLIDE;
 use llamatron_parts::values::{number, word};
 use rmpv::Value;
 
-use crate::names::spec;
+use crate::constants::spec;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Shape {

@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of a musician: its columns and what each of its settings shows.
 
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_parts::names::file_format;
+use llamatron_parts::constants::file_format;
 use llamatron_strings::generator_texts::musician;
 
 use crate::tables::generator_views::{
@@ -26,7 +26,7 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 }),
                 SettingView::When(WhenView {
                     view: &SettingView::Track(TrackView { setting: GeneratorField::ChordsFrom }),
-                    when: generator_names::PLAYS_PITCHES,
+                    when: generators::PLAYS_PITCHES,
                 }),
                 SettingView::Track(TrackView { setting: GeneratorField::TuneFrom }),
                 SettingView::Choice(ChoiceView {
@@ -59,7 +59,7 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                         inherited_shown: musician::MSG_VALUE_FROM_INSTRUMENT_SHOWN,
                         inherited_what: musician::MSG_FROM_INSTRUMENT_WHAT,
                     }),
-                    when: generator_names::NAMES_A_TUNE,
+                    when: generators::NAMES_A_TUNE,
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::MusicianAccents,
@@ -76,7 +76,7 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                         setting: GeneratorField::Range,
                         default: Plain::Text("as written"),
                     }),
-                    when: generator_names::PLAYS_PITCHES,
+                    when: generators::PLAYS_PITCHES,
                 }),
             ],
             modes: &[],
@@ -89,15 +89,15 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 plays_label: musician::MSG_PLAYS_LABEL,
                 played_label: musician::MSG_PLAYED_LABEL,
                 played_choices: &[
-                    Plain::Text(generator_names::WHOLE),
-                    Plain::Text(generator_names::SOFTER),
-                    Plain::Text(generator_names::THINNED),
+                    Plain::Text(generators::WHOLE),
+                    Plain::Text(generators::SOFTER),
+                    Plain::Text(generators::THINNED),
                     Plain::Text("head only"),
-                    Plain::Text(generator_names::MUTED),
-                    Plain::Text(generator_names::HITS),
+                    Plain::Text(generators::MUTED),
+                    Plain::Text(generators::HITS),
                 ],
                 plays_default: true,
-                played_default: generator_names::WHOLE,
+                played_default: generators::WHOLE,
             })],
             modes: &[],
             under: false,

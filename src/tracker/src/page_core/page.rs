@@ -360,9 +360,9 @@ pub fn header_lines(page: &dyn Page, height: usize) -> usize {
 }
 
 pub use drawing::cursor_mark;
-use llamatron_math::names::units::SECONDS_A_MINUTE;
+use llamatron_math::constants::units::SECONDS_A_MINUTE;
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 
 pub fn editing_caption(what: &str, name: &str) -> String {
     let words = [(fill::WHAT, what.into()), (fill::NAME, name.into())];

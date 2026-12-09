@@ -4,7 +4,7 @@
 //! The file format's tables whose values the generated constants cannot hold, written by hand.
 
 use llamatron_math::Rational;
-use llamatron_model::file::names::file_format;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::fundamentals::tables::chord_shapes;
 use llamatron_strings::utils::pairs::lookup;
 

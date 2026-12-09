@@ -4,7 +4,7 @@
 //! Finds the instrument that Listen plays a pattern through: the one of a track that plays the pattern, else the one of
 //! the song's Default Preview Instrument, else a new track's.
 
-use llamatron_model::file::names::file_format::Section;
+use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::instrument_keys::HoldingTrack;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::pattern::Pattern;
@@ -80,7 +80,7 @@ mod tests {
     use llamatron_model::objects::instrument_keys::instrument_label;
 
     use super::*;
-    use crate::names::spec;
+    use crate::constants::spec;
     use crate::testing::sets::read_set;
     use crate::testing::test_names::LEAD;
 

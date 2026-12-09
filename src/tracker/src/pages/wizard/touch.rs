@@ -7,8 +7,8 @@
 //! table) are the wizard's own and are left out.
 
 use llamatron_description::plain;
+use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::names::generator_names::MUSICIAN;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_model::schema::validation::plain_data;
 use llamatron_song_writing::band_choices::{PlayerChoice, TouchSetting};

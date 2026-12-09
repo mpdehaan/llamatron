@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum's machines, the drums that a voice chooses, and the models of each, which are the recipes it plays.
 
-use crate::names::spec;
+use crate::constants::spec;
 
 /// One version of a drum, and the recipe that renders it.
 pub struct Model {

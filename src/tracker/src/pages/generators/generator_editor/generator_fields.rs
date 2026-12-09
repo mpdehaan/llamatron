@@ -4,9 +4,9 @@
 //! Builds the fields of a generator's settings.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::generators::names::generator_names;
 use llamatron_model::objects::generators::{generator_setting_table, GeneratorSettings};
 use llamatron_model::schema::tables::settings::{Described, Setting};
 
@@ -170,7 +170,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
     }
 
     pub(super) fn holds(&self, condition: &str) -> bool {
-        if condition == generator_names::PLAYS_PITCHES {
+        if condition == generators::PLAYS_PITCHES {
             return self.musician_kind().plays_pitches;
         }
         self.settings.tune_from().is_some()

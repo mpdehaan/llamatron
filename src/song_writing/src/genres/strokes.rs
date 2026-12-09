@@ -6,7 +6,7 @@
 //! guitar. Every bar is a recipe, judgment until it is measured, except where its comment names the retired
 //! template it is read from.
 
-use llamatron_model::file::names::file_format::Stroke;
+use llamatron_model::file::constants::file_format::Stroke;
 
 use crate::band::StrokeBar;
 use crate::subgenre::EIGHTHS_IN_A_BAR;

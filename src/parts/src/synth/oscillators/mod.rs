@@ -26,7 +26,7 @@ pub mod pocket;
 pub mod power_cart;
 pub mod sid;
 pub mod tables;
-pub mod texts;
+pub mod text;
 pub mod ultrasawrus;
 
 use std::sync::Arc;
@@ -34,13 +34,13 @@ use std::sync::Arc;
 use rmpv::Value;
 
 use self::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
+use crate::constants::spec;
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::dsp::{
     blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
-use crate::names::spec;
 use crate::registry::{self, Registered};
 use crate::values::{is_on, list, number, numbers, word};
 use crate::{Control, Offers, Part, Preset, Setting, Unit};
@@ -214,13 +214,13 @@ pub type Build = fn(&Value, f64) -> OscillatorPart;
 
 pub static DETUNE: Setting = Setting::new(
     spec::DETUNE,
-    texts::MSG_DETUNE,
-    Control::bounded(-100, 100, texts::MSG_DETUNE_UNIT),
+    text::MSG_DETUNE,
+    Control::bounded(-100, 100, text::MSG_DETUNE_UNIT),
     Preset::Whole(0),
 );
 pub static FINE: Setting = Setting::new(
     spec::FINE,
-    texts::MSG_FINE,
+    text::MSG_FINE,
     Control::gauge(-100, 100, Unit::TenthCents),
     Preset::Whole(0),
 );

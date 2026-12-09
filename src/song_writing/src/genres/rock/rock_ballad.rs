@@ -7,11 +7,11 @@
 //! (genres/ROCK.md) gives keys or a clean guitar alone first and the band entering at a chorus; every state and share
 //! is judgment.
 
-use llamatron_model::file::names::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::names::generator_names::{
+use llamatron_model::file::constants::file_format::AccompanimentStyle;
+use llamatron_model::objects::generators::constants::generators::{
     BACKING_ORGAN, BACKUP_SINGERS, BASSIST, LEAD_GUITARIST, RHYTHM_GUITARIST,
 };
-use llamatron_model::schema::tables::names::genre_names::{ROCK, ROCK_BALLAD};
+use llamatron_model::schema::tables::constants::genres::{ROCK, ROCK_BALLAD};
 use llamatron_music_theory::numeral::{KeyScale, I, III, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,

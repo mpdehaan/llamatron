@@ -6,13 +6,13 @@
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::synths;
 
-use super::texts;
-use crate::names::spec;
+use super::text;
+use crate::constants::spec;
 use crate::{Control, Preset, Setting};
 
 pub static MACHINE: Setting = Setting::new(
     spec::MACHINE,
-    texts::MSG_MACHINE,
+    text::MSG_MACHINE,
     Control::choice(
         &[
             spec::CLAP,
@@ -24,23 +24,23 @@ pub static MACHINE: Setting = Setting::new(
             spec::SNARE,
             spec::TOM,
         ],
-        &texts::MSG_DRUM_MACHINE_NAMES,
+        &text::MSG_DRUM_MACHINE_NAMES,
     ),
     Preset::Text(spec::KICK),
 );
 pub static KICK_MODEL: Setting = model(
     spec::KICK_MODEL,
     &[spec::SINE, spec::HARD, spec::HELD, spec::MORPH],
-    &texts::MSG_KICK_MODEL_NAMES,
+    &text::MSG_KICK_MODEL_NAMES,
 );
 pub static SNARE_MODEL: Setting =
-    model(spec::SNARE_MODEL, &[spec::CLASSIC, spec::GATED], &texts::MSG_SNARE_MODEL_NAMES);
+    model(spec::SNARE_MODEL, &[spec::CLASSIC, spec::GATED], &text::MSG_SNARE_MODEL_NAMES);
 pub static CLAP_MODEL: Setting =
-    model(spec::CLAP_MODEL, &[spec::LOOSE, spec::EVEN], &texts::MSG_CLAP_MODEL_NAMES);
+    model(spec::CLAP_MODEL, &[spec::LOOSE, spec::EVEN], &text::MSG_CLAP_MODEL_NAMES);
 pub static RIM_MODEL: Setting =
-    model(spec::RIM_MODEL, &[spec::PLAIN, spec::CLIPPED], &texts::MSG_RIM_MODEL_NAMES);
+    model(spec::RIM_MODEL, &[spec::PLAIN, spec::CLIPPED], &text::MSG_RIM_MODEL_NAMES);
 pub static TOM_MODEL: Setting =
-    model(spec::TOM_MODEL, &[spec::SKIN, spec::TRIANGLE], &texts::MSG_TOM_MODEL_NAMES);
+    model(spec::TOM_MODEL, &[spec::SKIN, spec::TRIANGLE], &text::MSG_TOM_MODEL_NAMES);
 
 /// The Model of a machine, starting on its first.
 const fn model(
@@ -48,12 +48,12 @@ const fn model(
     models: &'static [&'static str],
     names: &'static [&'static str],
 ) -> Setting {
-    Setting::new(key, texts::MSG_MODEL, Control::choice(models, names), Preset::Text(models[0]))
+    Setting::new(key, text::MSG_MODEL, Control::choice(models, names), Preset::Text(models[0]))
 }
 
 pub static CHOKE: Setting = Setting::new(
     spec::CHOKE,
-    texts::MSG_CHOKE,
+    text::MSG_CHOKE,
     Control::Bounded {
         lowest: 0,
         highest: 16,
@@ -62,13 +62,13 @@ pub static CHOKE: Setting = Setting::new(
     },
     Preset::Whole(0),
 );
-pub static OVERLAP: Setting = Setting::off(spec::OVERLAP, texts::MSG_OVERLAP);
+pub static OVERLAP: Setting = Setting::off(spec::OVERLAP, text::MSG_OVERLAP);
 
 /// The machine's five knobs, each a gauge.
 pub static KNOBS: Setting = Setting::new(
     spec::KNOBS,
-    texts::MSG_KNOBS,
-    Control::Gauges { highest: MAX_CC_VALUE, labels: &texts::MSG_KNOB_LABELS },
+    text::MSG_KNOBS,
+    Control::Gauges { highest: MAX_CC_VALUE, labels: &text::MSG_KNOB_LABELS },
     Preset::List(&[
         Preset::Whole(64),
         Preset::Whole(64),

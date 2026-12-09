@@ -23,8 +23,8 @@ use llamatron_midi::{
 
 use crate::audio::clock;
 use crate::audio::player::{self, Command, Commands};
+use crate::constants::wire::{event, INSTRUMENTS_PER_PORT};
 use crate::daemon::{HitStore, Struck};
-use crate::names::wire::{event, INSTRUMENTS_PER_PORT};
 
 const MIDI_BYTES: usize = 3;
 

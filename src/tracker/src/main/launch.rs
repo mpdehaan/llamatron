@@ -7,7 +7,7 @@
 use std::time::{Duration, Instant};
 
 #[cfg(test)]
-use llamatron_model::objects::choices::names::visualizer_names;
+use llamatron_model::objects::choices::constants::visualizers;
 
 pub const SPLASH_SECONDS: f64 = 6.0;
 const LEAD_IN: Duration = Duration::from_secs(1);
@@ -155,10 +155,8 @@ mod tests {
             Tick::Title { .. }
         ));
         let interactive = Launch { for_recording: true, interactive: true, ..Launch::default() };
-        let visual = Launch {
-            visualizer: Some(visualizer_names::LAVA_LAMP.to_string()),
-            ..Launch::default()
-        };
+        let visual =
+            Launch { visualizer: Some(visualizers::LAVA_LAMP.to_string()), ..Launch::default() };
         let details = Launch { details: true, ..Launch::default() };
         for (launch, plays, opens_arrange) in [
             (recording, true, true),

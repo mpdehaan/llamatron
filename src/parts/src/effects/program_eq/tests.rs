@@ -46,10 +46,10 @@ fn level_moved(pairs: &[(&str, Value)], moved: &[f64; KNOB_COUNT], hertz: f64) -
 #[test]
 fn each_knob_spreads_its_decibels_over_its_turn() {
     let heard = [
-        (names::LOW_BOOST, 20.0),
-        (names::LOW_ATTEN, 20.0),
-        (names::HIGH_BOOST, 8_000.0),
-        (names::HIGH_ATTEN, 20_000.0),
+        (constants::LOW_BOOST, 20.0),
+        (constants::LOW_ATTEN, 20.0),
+        (constants::HIGH_BOOST, 8_000.0),
+        (constants::HIGH_ATTEN, 20_000.0),
     ];
     let (half, least, most) = (0.5, 0.25, 0.75);
     for (key, hertz) in heard {
@@ -80,12 +80,12 @@ fn the_low_boost_and_cut_at_one_step_make_a_bump_and_a_dip() {
     let deep = 30.0;
     let above = 300.0;
     let middle = 4_000.0;
-    let boosted = [(names::LOW_FREQ, step.into()), (names::LOW_BOOST, FULL.into())];
-    let cut = [(names::LOW_FREQ, step.into()), (names::LOW_ATTEN, FULL.into())];
+    let boosted = [(constants::LOW_FREQ, step.into()), (constants::LOW_BOOST, FULL.into())];
+    let cut = [(constants::LOW_FREQ, step.into()), (constants::LOW_ATTEN, FULL.into())];
     let both = [
-        (names::LOW_FREQ, step.into()),
-        (names::LOW_BOOST, FULL.into()),
-        (names::LOW_ATTEN, FULL.into()),
+        (constants::LOW_FREQ, step.into()),
+        (constants::LOW_BOOST, FULL.into()),
+        (constants::LOW_ATTEN, FULL.into()),
     ];
     let (least_boost, least_cut, unmoved) = (10.0, -10.0, 0.5);
     assert!(level_through(&boosted, deep) > least_boost);
@@ -105,9 +105,9 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
     let off_peak = [0.7, 1.4];
     for (step, hertz) in steps {
         let pairs = [
-            (names::HIGH_FREQ, step.into()),
-            (names::HIGH_BOOST, FULL.into()),
-            (names::BANDWIDTH, 0.0.into()),
+            (constants::HIGH_FREQ, step.into()),
+            (constants::HIGH_BOOST, FULL.into()),
+            (constants::BANDWIDTH, 0.0.into()),
         ];
         let peak = level_through(&pairs, hertz);
         for share in off_peak {
@@ -118,9 +118,9 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
     let (step, hertz, octave_under) = (8000, 8_000.0, 4_000.0);
     let fall = |bandwidth: f64| {
         let pairs = [
-            (names::HIGH_FREQ, step.into()),
-            (names::HIGH_BOOST, FULL.into()),
-            (names::BANDWIDTH, bandwidth.into()),
+            (constants::HIGH_FREQ, step.into()),
+            (constants::HIGH_BOOST, FULL.into()),
+            (constants::BANDWIDTH, bandwidth.into()),
         ];
         level_through(&pairs, hertz) - level_through(&pairs, octave_under)
     };
@@ -134,9 +134,9 @@ fn the_mod_matrix_sweeps_a_frequency_between_its_steps() {
     let (step, between) = (8_000.0, 9_000.0);
     let (below, above) = (step, 10_000.0);
     let pairs = [
-        (names::HIGH_FREQ, (step as i64).into()),
-        (names::HIGH_BOOST, FULL.into()),
-        (names::BANDWIDTH, 0.0.into()),
+        (constants::HIGH_FREQ, (step as i64).into()),
+        (constants::HIGH_BOOST, FULL.into()),
+        (constants::BANDWIDTH, 0.0.into()),
     ];
     let steps = HIGH_STEPS;
     let mut moved = [0.0; KNOB_COUNT];
@@ -152,7 +152,7 @@ fn the_mod_matrix_sweeps_a_frequency_between_its_steps() {
 #[test]
 fn the_high_cut_takes_away_the_top_over_its_shelf() {
     let shelf = 5_000;
-    let pairs = [(names::SHELF, shelf.into()), (names::HIGH_ATTEN, FULL.into())];
+    let pairs = [(constants::SHELF, shelf.into()), (constants::HIGH_ATTEN, FULL.into())];
     let (least_cut, unmoved) = (-6.0, 0.5);
     let (top, low) = (15_000.0, 200.0);
     assert!(level_through(&pairs, top) < least_cut);
@@ -186,7 +186,7 @@ fn a_knob_moved_at_once_glides_without_a_click() {
     let level = 0.25;
     let tone = |place: usize| sine(hertz, level, place);
     let settle = HALF_SECOND;
-    let boosted = [(names::LOW_BOOST, Value::from(FULL))];
+    let boosted = [(constants::LOW_BOOST, Value::from(FULL))];
     let steady = steady_bend(&[], &tone).max(steady_bend(&boosted, &tone));
     let allowed = 1.2;
     let mut moved = program_eq(&[]);
@@ -222,7 +222,7 @@ fn the_program_eq_swept_stays_bounded_and_silence_stays_silent() {
         assert!(out.is_finite() && out.abs() < loudest, "{out} at {place}");
     }
     let mut quiet =
-        program_eq(&[(names::LOW_BOOST, FULL.into()), (names::HIGH_BOOST, FULL.into())]);
+        program_eq(&[(constants::LOW_BOOST, FULL.into()), (constants::HIGH_BOOST, FULL.into())]);
     for _ in 0..TENTH_SECOND {
         assert_eq!(quiet.process(0.0), 0.0);
     }

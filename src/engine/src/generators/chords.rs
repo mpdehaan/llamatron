@@ -11,16 +11,16 @@
 
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::{Restart, ACCIDENTALS, TENSIONS};
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{Restart, ACCIDENTALS, TENSIONS};
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::TimeLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
-use llamatron_music_theory::names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 
 use crate::chord_source::{ChordSource, HeardChord};
 use crate::clip::Clip;

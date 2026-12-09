@@ -20,18 +20,18 @@ use std::path::{Path, PathBuf};
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
+use llamatron_model::file::constants::file_format;
 use llamatron_model::file::corrections::Correction;
 use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::migrations::Conversion;
-use llamatron_model::file::names::file_format;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_strings::{errors, messages};
 
+use crate::constants::pages;
 use crate::document::history::{describe_change, renamed_items, History, Renames, Snapshot};
-use crate::names::page_names;
 use crate::prelude::*;
 use crate::version::PROGRAM_VERSION;
 
@@ -331,7 +331,7 @@ impl Document {
         self.path
             .as_ref()
             .and_then(|path| path.file_stem())
-            .map_or(page_names::UNTITLED.to_string(), |stem| stem.to_string_lossy().to_string())
+            .map_or(pages::UNTITLED.to_string(), |stem| stem.to_string_lossy().to_string())
     }
 
     pub fn export_directory(&self) -> Option<PathBuf> {

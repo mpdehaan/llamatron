@@ -8,7 +8,7 @@ use std::f64::consts::TAU;
 
 use rmpv::Value;
 
-use super::names;
+use super::constants;
 use super::programs::{
     Program, Tap, DENSE_PLATE, DIFFUSERS, EARLY_TAPS, LINES, PLATE, ROOM, STEREO_ROOM,
 };
@@ -46,7 +46,8 @@ const PLATE_HIGH_HERTZ: f64 = 6_500.0;
 /// How much of the early reflections and of the tail are heard at the front and the back.
 const EARLY_FADE: f64 = 0.85;
 const LATE_FRONT: f64 = 0.2;
-const DIFFUSIONS: [(&str, f64); 3] = [(names::LOW, 0.3), (names::MEDIUM, 0.5), (names::HIGH, 0.68)];
+const DIFFUSIONS: [(&str, f64); 3] =
+    [(constants::LOW, 0.3), (constants::MEDIUM, 0.5), (constants::HIGH, 0.68)];
 /// The signs the lines are heard with on the left and the right.
 const LEFT_SIGNS: [f64; LINES] = [1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0];
 const RIGHT_SIGNS: [f64; LINES] = [1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0];
@@ -124,13 +125,13 @@ impl Tuning {
         let position = |key: &str, most: f64| ((of(key) - 1.0) / most).clamp(0.0, 1.0);
         let placed = |back: f64| (1.0 - EARLY_FADE * back, LATE_FRONT + (1.0 - LATE_FRONT) * back);
         let in_room = |key: &str| of(key) / MILLISECONDS_A_SECOND;
-        match word(spec, names::PROGRAM, names::STEREO_ROOM) {
-            names::ROOM => {
-                let (early, late) = placed(position(names::POSITION, MOST_POSITION_ROOM));
+        match word(spec, constants::PROGRAM, constants::STEREO_ROOM) {
+            constants::ROOM => {
+                let (early, late) = placed(position(constants::POSITION, MOST_POSITION_ROOM));
                 Tuning {
                     program: &ROOM,
-                    decay: of(names::DECAY) / TENTHS,
-                    pre_delay: in_room(names::PRE_DELAY),
+                    decay: of(constants::DECAY) / TENTHS,
+                    pre_delay: in_room(constants::PRE_DELAY),
                     diffusion: ROOM_DIFFUSION,
                     early,
                     late,
@@ -139,21 +140,27 @@ impl Tuning {
                     input: TankInput::Mono,
                 }
             }
-            names::PLATE => plate(&PLATE, of(names::DECAY), in_room(names::PRE_DELAY)),
-            names::DENSE_PLATE => {
-                plate(&DENSE_PLATE, of(names::DENSE_DECAY), in_room(names::PRE_DELAY))
+            constants::PLATE => plate(&PLATE, of(constants::DECAY), in_room(constants::PRE_DELAY)),
+            constants::DENSE_PLATE => {
+                plate(&DENSE_PLATE, of(constants::DENSE_DECAY), in_room(constants::PRE_DELAY))
             }
             _ => {
-                let (early, late) = placed(position(names::HALL_POSITION, MOST_POSITION_HALL));
+                let (early, late) = placed(position(constants::HALL_POSITION, MOST_POSITION_HALL));
                 Tuning {
                     program: &STEREO_ROOM,
-                    decay: of(names::HALL_DECAY) / TENTHS,
-                    pre_delay: in_room(names::HALL_PRE_DELAY),
-                    diffusion: diffusion_of(word(spec, names::DIFFUSION, names::HIGH)),
+                    decay: of(constants::HALL_DECAY) / TENTHS,
+                    pre_delay: in_room(constants::HALL_PRE_DELAY),
+                    diffusion: diffusion_of(word(spec, constants::DIFFUSION, constants::HIGH)),
                     early,
                     late,
-                    low: Band { hertz: of(names::LOW_ROLLOFF), factor: of(names::LOW_FACTOR) },
-                    high: Band { hertz: of(names::HIGH_ROLLOFF), factor: of(names::HIGH_FACTOR) },
+                    low: Band {
+                        hertz: of(constants::LOW_ROLLOFF),
+                        factor: of(constants::LOW_FACTOR),
+                    },
+                    high: Band {
+                        hertz: of(constants::HIGH_ROLLOFF),
+                        factor: of(constants::HIGH_FACTOR),
+                    },
                     input: TankInput::Stereo,
                 }
             }
@@ -429,20 +436,21 @@ mod tests {
 
     /// A tone in the band whose decay is the one set.
     const MIDDLE_HERTZ: f64 = 1_000.0;
-    const PROGRAMS: [&str; 4] = [names::STEREO_ROOM, names::ROOM, names::PLATE, names::DENSE_PLATE];
+    const PROGRAMS: [&str; 4] =
+        [constants::STEREO_ROOM, constants::ROOM, constants::PLATE, constants::DENSE_PLATE];
 
     fn reverb(program: &str, decay: f64) -> Reverb2 {
-        let mut spec = vec![(Value::from(names::PROGRAM), Value::from(program))];
-        for key in [names::HALL_DECAY, names::DECAY, names::DENSE_DECAY] {
+        let mut spec = vec![(Value::from(constants::PROGRAM), Value::from(program))];
+        for key in [constants::HALL_DECAY, constants::DECAY, constants::DENSE_DECAY] {
             spec.push((key.into(), (decay * TENTHS).into()));
         }
         let (middle, low_hertz, high_hertz) = (7.0, 250.0, 5_000.0);
         for (key, value) in [
-            (names::HALL_POSITION, middle),
-            (names::POSITION, middle),
-            (names::LOW_ROLLOFF, low_hertz),
-            (names::HIGH_ROLLOFF, high_hertz),
-            (names::HALL_PRE_DELAY, 1.0),
+            (constants::HALL_POSITION, middle),
+            (constants::POSITION, middle),
+            (constants::LOW_ROLLOFF, low_hertz),
+            (constants::HIGH_ROLLOFF, high_hertz),
+            (constants::HALL_PRE_DELAY, 1.0),
         ] {
             spec.push((key.into(), value.into()));
         }
@@ -482,7 +490,7 @@ mod tests {
     #[test]
     fn every_program_plays_plucked_notes_at_the_reverbs_one_level() {
         for program in PROGRAMS {
-            let spec = new_effect_spec(&REVERB2, names::PROGRAM, program);
+            let spec = new_effect_spec(&REVERB2, constants::PROGRAM, program);
             let mut reverb = Reverb2::compiled(&spec, RATE);
             let level = plucked_level(|sides| reverb.process(sides));
             assert!(

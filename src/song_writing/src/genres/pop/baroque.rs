@@ -9,11 +9,11 @@
 //! music. The template's verse ends on the hook: until the wizard writes refrain forms, each such verse is written as
 //! a verse and a four-bar chorus that holds the refrain. Every state and share is judgment.
 
-use llamatron_model::file::names::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::names::generator_names::{
+use llamatron_model::file::constants::file_format::AccompanimentStyle;
+use llamatron_model::objects::generators::constants::generators::{
     ANSWERING_PLAYER, BACKING_PIANO, BACKUP_SINGERS, BASSIST, STRING_SECTION,
 };
-use llamatron_model::schema::tables::names::genre_names::{BAROQUE, POP};
+use llamatron_model::schema::tables::constants::genres::{BAROQUE, POP};
 use llamatron_music_theory::numeral::{KeyScale, I, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_HARPSICHORD_TRACK, MSG_WIZARD_LEAD_TRACK,

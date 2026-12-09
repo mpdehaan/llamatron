@@ -5,17 +5,17 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
-use llamatron_strings::texts::fill;
+use llamatron_strings::text::fill;
 use llamatron_strings::{cli, named};
+use llamatron_tracker::constants::environment;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::keybindings::ListCursor as SearchKeys;
-use llamatron_tracker::keys::names::keys;
+use llamatron_tracker::keys::constants::keys;
 use llamatron_tracker::keys::shown::{pressed_key, KeyItem};
 use llamatron_tracker::main::tracker::Tracker;
-use llamatron_tracker::names::environment;
 use llamatron_tracker::page_core::page::{body_room, header_lines, page_lines};
 use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
-use llamatron_tracker::screen::names::style_names;
+use llamatron_tracker::screen::constants::styles;
 use llamatron_tracker::screen::style::Style;
 use llamatron_tracker::screen::text::Text;
 use llamatron_tracker::widgets::geometry::{Area, Size};
@@ -36,11 +36,11 @@ pub(super) fn composed(tracker: &Tracker) -> Vec<Vec<(String, String)>> {
 /// Lines drawn, composed as `composed` composes the tracker's screen.
 fn composed_from(screen: Vec<Text>, width: usize, height: usize) -> DrawnScreen {
     let base = Style::parse(&Style::words_of(&[
-        style_names::DEFAULT,
-        style_names::ON,
-        style_names::DEFAULT,
+        styles::DEFAULT,
+        styles::ON,
+        styles::DEFAULT,
     ]));
-    let room = Style::parse(&Style::words_of(&[style_names::ON, style_names::DEFAULT]));
+    let room = Style::parse(&Style::words_of(&[styles::ON, styles::DEFAULT]));
     let mut lines = Vec::new();
     for line in screen.into_iter().take(height) {
         let mut pieces = Vec::new();
@@ -190,7 +190,7 @@ pub(super) fn inert_bindings(explored: &[Explored]) -> Vec<String> {
             if does_nothing(&screens, &place.keys, keys) {
                 let path = place.keys.join(' '.to_string().as_str());
                 found.push(named(
-                    crate::names::name_templates::TOUR_INERT_BINDING,
+                    crate::constants::name_templates::TOUR_INERT_BINDING,
                     &[
                         (fill::PAGE, place.page.as_str().into()),
                         (fill::KEYS, path.as_str().into()),
@@ -318,7 +318,7 @@ impl Walker<'_> {
     /// The places one worker reaches, by the keys of each, in a copy of the set of its own.
     fn reach_all(&self, worker: usize, paths: &[Vec<String>]) -> Vec<(Vec<String>, Reached)> {
         let folder = named(
-            crate::names::name_templates::TOUR_WALKER_FOLDER,
+            crate::constants::name_templates::TOUR_WALKER_FOLDER,
             &[(fill::NUMBER, worker.to_string().into())],
         );
         let copy = self.folder.join(folder).join(self.name);
@@ -527,7 +527,7 @@ fn page_bindings(tracker: &Tracker) -> Vec<(String, Vec<String>)> {
             continue;
         }
         let shown = named(
-            crate::names::name_templates::TOUR_BINDING,
+            crate::constants::name_templates::TOUR_BINDING,
             &[
                 (fill::KEY, item.label.as_str().into()),
                 (fill::WHAT, item.what.as_str().into()),

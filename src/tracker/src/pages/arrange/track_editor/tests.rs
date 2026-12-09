@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the track page.
 
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::SongSetting;
 use llamatron_model::file::data::Data;
-use llamatron_model::file::names::file_format;
-use llamatron_model::file::names::file_format::SongSetting;
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::generators::arp::ArpSettings;
-use llamatron_model::objects::generators::names::generator_names;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
@@ -26,7 +26,7 @@ use crate::keybindings::{
     FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,
     PromptDialog as PromptKeys, ValueField as ValueKeys,
 };
-use crate::keys::names::keys;
+use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::pages::arrange::track_sides::track_page;
 use crate::screen::drawing::{BoxCharacters, SPACE};
@@ -211,15 +211,14 @@ fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
     for melodic in [chords::MSG_TAB_LABEL, accompaniment::MSG_TAB_LABEL, phrasing::MSG_TAB_LABEL] {
         assert!(!shown.contains(melodic), "a kit's page shows {melodic}");
     }
-    let melodic =
-        [generator_names::CHORDS, generator_names::ACCOMPANIMENT, generator_names::PHRASING];
+    let melodic = [generators::CHORDS, generators::ACCOMPANIMENT, generators::PHRASING];
     for generator in melodic {
         assert!(suits(generator, TrackKind::Normal), "{generator}");
         assert!(!suits(generator, TrackKind::Drum), "{generator}");
         assert!(!suits(generator, TrackKind::Kit), "{generator}");
     }
-    assert!(suits(generator_names::ARP, TrackKind::Drum));
-    assert!(!suits(generator_names::ARP, TrackKind::Kit));
+    assert!(suits(generators::ARP, TrackKind::Drum));
+    assert!(!suits(generators::ARP, TrackKind::Kit));
 }
 
 #[test]
@@ -260,7 +259,7 @@ fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
 fn bass_arp_offsets(tracker: &Tracker) -> Option<Vec<Option<i64>>> {
     let song = tracker.app.document.song();
     let track = song.track(file_format::Row::BASS)?;
-    track.built_in(generator_names::ARP)?.offsets()
+    track.built_in(generators::ARP)?.offsets()
 }
 
 #[test]
