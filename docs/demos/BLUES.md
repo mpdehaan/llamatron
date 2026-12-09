@@ -14,9 +14,9 @@ Described in [Tutorial Demos](TUTORIAL.md#blues_chords).
 
 [`examples/learning/07_blues_chords.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/07_blues_chords.yml) · G major · 96 BPM · 3:00 · 6 scenes · 7 tracks
 
-| chords | grooves | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | grooves | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="groove"></a>
 ## Grooves: `09_groove.yml`
@@ -25,9 +25,9 @@ Described in [Tutorial Demos](TUTORIAL.md#groove).
 
 [`examples/learning/09_groove.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/09_groove.yml) · G minor · 130 BPM · 1:51 · 5 scenes · 5 tracks
 
-| chords | arps | grooves |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../GROOVES.md) |
+| FluidSynth | chords | arps | grooves |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../GROOVES.md) |
 
 <a id="intersection_pact"></a>
 ## Delta Blues: `intersection_pact.yml`
@@ -38,6 +38,6 @@ beat. Some verses are in stop time, and the guitar has two choruses.
 
 [`examples/by_genre/blues/intersection_pact.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/blues/intersection_pact.yml) · A major · 126 BPM · 2:55 · 9 scenes · 4 tracks
 
-| ties | grooves | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | ties | grooves | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |

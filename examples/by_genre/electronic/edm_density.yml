@@ -113,14 +113,15 @@ songs:
     tempo: 128
     scale: F Minor
     genre: Electronic
+    mixers: [{ volume: 100, effects: [{ effect: shelf_eq, shelf_low_gain: -2, shelf_high_gain: 2 }] }, { volume: 100, effects: [{ effect: tilt_eq, tilt: -2 }] }]
 
     tracks:
-      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth", mixer: 2 } }
       - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
       - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 82 } }
-      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
+      - { name: pad, instrument: { kind: built_in, sound: { engine: basic, volume: 26, oscillators: { type: ultrasawrus, saws: sixteen, spread: 50, stereo_width: half }, envelopes: [{ type: adsr, attack: 300, decay: 400, sustain: 80, release: 600 }], amp: { type: ota_vca, response: 20, drive: 5 } } } }
       - { name: arp, instrument: { device: "*FluidSynth", gm_sound: 81 } }
 
     scenes:

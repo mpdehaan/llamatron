@@ -14,6 +14,6 @@ fourth lower. The bass, guitar, horns, solos and drums are new.
 
 [`examples/mashups/world/lagos_fugue.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/world/lagos_fugue.yml) · G minor · 116 BPM · 3:02 · 14 scenes · 14 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |

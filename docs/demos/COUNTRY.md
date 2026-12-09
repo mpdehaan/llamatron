@@ -15,6 +15,6 @@ claps and a kick.
 
 [`examples/by_genre/country/when_to_hold_em.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/country/when_to_hold_em.yml) · A major · 172 BPM · 2:59 · 9 scenes · 8 tracks
 
-| chords | accompaniment | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | accompaniment | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |

@@ -19,9 +19,9 @@ an octave lower. The riff, saxophone, solos and tom-tom breaks are new.
 
 [`examples/mashups/rock/beach_flick.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/rock/beach_flick.yml) · G minor · 160 BPM · 3:00 · 17 scenes · 12 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="magic_colored_smoke"></a>
 ## The Caprice No. 24 as Psychedelic Rock: `magic_colored_smoke.yml`
@@ -32,9 +32,9 @@ riff, bass, organ, jam, solos and drums are new.
 
 [`examples/mashups/rock/magic_colored_smoke.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/rock/magic_colored_smoke.yml) · A minor · 132 BPM · 3:00 · 14 scenes · 13 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="moonlight_feedback"></a>
 ## Clair de Lune as Shoegaze: `moonlight_feedback.yml`
@@ -46,9 +46,9 @@ drums are new.
 
 [`examples/mashups/rock/moonlight_feedback.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/rock/moonlight_feedback.yml) · C# major · 90 BPM · 3:00 · 9 scenes · 9 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="night_on_synth_mountain"></a>
 ## Night on Bald Mountain as Horror-Film Progressive Rock: `night_on_synth_mountain.yml`
@@ -60,9 +60,9 @@ edition. The synthesizer bass, bells, choir, licks, solos and drums are new.
 
 [`examples/mashups/rock/night_on_synth_mountain.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/rock/night_on_synth_mountain.yml) · D minor · 132 BPM · 2:58 · 16 scenes · 11 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="three_chord_joy"></a>
 ## The Ode to Joy as Punk Rock: `three_chord_joy.yml`
@@ -73,9 +73,9 @@ drums are new.
 
 [`examples/mashups/rock/three_chord_joy.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/rock/three_chord_joy.yml) · D major · 190 BPM · 3:01 · 16 scenes · 9 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
 
 <a id="turkish_surf"></a>
 ## The Rondo alla Turca as Surf Rock: `turkish_surf.yml`
@@ -86,6 +86,6 @@ middle themes an octave lower. The runs, saxophone, solos and drums are new.
 
 [`examples/mashups/rock/turkish_surf.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/rock/turkish_surf.yml) · A minor · 150 BPM · 2:59 · 16 scenes · 12 tracks
 
-| chords | ties |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | ties |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |

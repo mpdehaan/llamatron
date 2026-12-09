@@ -24,9 +24,9 @@ solo, a breakdown and a double last chorus.
 
 [`examples/by_genre/rock/aliens_counting.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/aliens_counting.yml) · E minor · 118 BPM · 2:59 · 11 scenes · 10 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="annandale"></a>
 ## Jazz-Rock: `annandale.yml`
@@ -38,9 +38,9 @@ the verse.
 
 [`examples/by_genre/rock/annandale.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/annandale.yml) · A major · 118 BPM · 2:59 · 9 scenes · 11 tracks
 
-| chords | chains | ties | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="gain_distance_pedestrian"></a>
 ## Funky Hard Rock: `gain_distance_pedestrian.yml`
@@ -52,9 +52,9 @@ and I.
 
 [`examples/by_genre/rock/gain_distance_pedestrian.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/gain_distance_pedestrian.yml) · A major · 100 BPM · 3:02 · 10 scenes · 14 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="green_men"></a>
 ## Pop-Punk Strumming: `green_men.yml`
@@ -65,9 +65,9 @@ on IV I V I.
 
 [`examples/by_genre/rock/green_men.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/green_men.yml) · E major · 180 BPM · 2:59 · 10 scenes · 7 tracks
 
-| accompaniment | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | accompaniment | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="know_your_slang"></a>
 ## Indie Rock: `know_your_slang.yml`
@@ -78,9 +78,9 @@ is faster, with a jangling electric guitar.
 
 [`examples/by_genre/rock/know_your_slang.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/know_your_slang.yml) · G major · 132 BPM · 3:04 · 10 scenes · 8 tracks
 
-| chords | accompaniment | ties | tempo changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | accompaniment | ties | tempo changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="musician"></a>
 ## Musician: `24_musician.yml`
@@ -89,9 +89,9 @@ Described in [Tutorial Demos](TUTORIAL.md#musician).
 
 [`examples/learning/24_musician.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/24_musician.yml) · G major · 104 BPM · 2:09 · 7 scenes · 9 tracks
 
-| chords | chains | follow chords | musician | ties |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | chains | follow chords | musician | ties |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
 
 <a id="not_werewolves"></a>
 ## Outlaw Piano Rock: `not_werewolves.yml`
@@ -103,9 +103,9 @@ on vi.
 
 [`examples/by_genre/rock/not_werewolves.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/not_werewolves.yml) · G major · 106 BPM · 2:52 · 13 scenes · 9 tracks
 
-| chords | chains | ties | tempo changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | tempo changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="spot_over_there"></a>
 ## Power-Pop: `spot_over_there.yml`
@@ -116,9 +116,9 @@ and the last chorus are a minor third higher.
 
 [`examples/by_genre/rock/spot_over_there.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/spot_over_there.yml) · A major · 120 BPM · 2:56 · 10 scenes · 9 tracks
 
-| chords | accompaniment | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | accompaniment | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="training_montage"></a>
 ## Arena-Rock: `training_montage.yml`
@@ -130,9 +130,9 @@ last chorus.
 
 [`examples/by_genre/rock/training_montage.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/training_montage.yml) · D minor · 108 BPM · 3:02 · 13 scenes · 11 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="volcano"></a>
 ## Guitar Showpiece: `volcano.yml`
@@ -144,9 +144,9 @@ arpeggios. The opening run returns at the end.
 
 [`examples/by_genre/rock/volcano.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/volcano.yml) · E minor · 100 BPM · 1:36 · 11 scenes · 5 tracks
 
-| chords | arps | ratchets | chains | ties | tempo changes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | arps | ratchets | chains | ties | tempo changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="why_say_it_again"></a>
 ## New Wave: `why_say_it_again.yml`
@@ -158,6 +158,6 @@ scratching guitar ends it.
 
 [`examples/by_genre/rock/why_say_it_again.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/why_say_it_again.yml) · D major · 122 BPM · 3:01 · 12 scenes · 9 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |

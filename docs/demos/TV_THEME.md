@@ -27,9 +27,9 @@ flute play choruses.
 
 [`examples/by_genre/tv_theme/aunt_clara.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/aunt_clara.yml) · Bb major · 138 BPM · 1:03 · 4 scenes · 7 tracks
 
-| chords | ties | grooves | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | grooves | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="come_on_down"></a>
 ## Game-Show Theme: `come_on_down.yml`
@@ -40,9 +40,9 @@ flute chorus and a drum break.
 
 [`examples/by_genre/tv_theme/come_on_down.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/come_on_down.yml) · G major · 126 BPM · 1:09 · 4 scenes · 10 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="eats_cats"></a>
 ## Slap-Bass Sitcom Theme: `eats_cats.yml`
@@ -53,9 +53,9 @@ vi and the flat seventh, followed by a second strain and a sax chorus.
 
 [`examples/by_genre/tv_theme/eats_cats.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/eats_cats.yml) · D major · 128 BPM · 1:08 · 4 scenes · 8 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="forgot_your_name"></a>
 ## Sitcom Theme: `forgot_your_name.yml`
@@ -66,9 +66,9 @@ piano ends alone.
 
 [`examples/by_genre/tv_theme/forgot_your_name.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/forgot_your_name.yml) · Eb major · 92 BPM · 1:03 · 4 scenes · 11 tracks
 
-| chords | chains | ties | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="meeting_the_eye"></a>
 ## Hard-Rock Cartoon Theme: `meeting_the_eye.yml`
@@ -80,9 +80,9 @@ the slogan return.
 
 [`examples/by_genre/tv_theme/meeting_the_eye.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/meeting_the_eye.yml) · D minor · 138 BPM · 1:06 · 7 scenes · 11 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="mysterious_spooky"></a>
 ## Creepy Harpsichord Theme: `mysterious_spooky.yml`
@@ -93,9 +93,9 @@ organ plays it in the middle.
 
 [`examples/by_genre/tv_theme/mysterious_spooky.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/mysterious_spooky.yml) · G major · 132 BPM · 1:05 · 4 scenes · 7 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="not_painless"></a>
 ## Wistful Guitar Theme: `not_painless.yml`
@@ -106,9 +106,9 @@ i, iv VII i. Each line of the tune is answered.
 
 [`examples/by_genre/tv_theme/not_painless.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/not_painless.yml) · G minor · 90 BPM · 1:04 · 4 scenes · 8 tracks
 
-| chords | accompaniment | ties | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | accompaniment | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="phoenix_foundation"></a>
 ## Action-Show Theme: `phoenix_foundation.yml`
@@ -119,9 +119,9 @@ climbing middle leads to half of the tune.
 
 [`examples/by_genre/tv_theme/phoenix_foundation.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/phoenix_foundation.yml) · A major · 130 BPM · 0:59 · 5 scenes · 10 tracks
 
-| chords | ties | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="sax_reindeer"></a>
 ## Novelty Saxophone Romp: `sax_reindeer.yml`
@@ -132,9 +132,9 @@ IV, I and a dominant II. The last time is a step higher.
 
 [`examples/by_genre/tv_theme/sax_reindeer.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/sax_reindeer.yml) · Bb major · 144 BPM · 1:00 · 4 scenes · 6 tracks
 
-| chords | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="spy_hunting"></a>
 ## Spy Theme: `spy_hunting.yml`
@@ -145,9 +145,9 @@ long blue notes and a tenor sax solo.
 
 [`examples/by_genre/tv_theme/spy_hunting.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/spy_hunting.yml) · G minor · 120 BPM · 0:56 · 3 scenes · 8 tracks
 
-| chords | chains | ties | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="three_hour_tour"></a>
 ## Sea-Shanty Sitcom Theme: `three_hour_tour.yml`
@@ -159,9 +159,9 @@ higher, from D minor to E minor.
 
 [`examples/by_genre/tv_theme/three_hour_tour.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/three_hour_tour.yml) · D minor · 132 BPM · 1:05 · 6 scenes · 9 tracks
 
-| chords | accompaniment | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | accompaniment | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="tropical_51"></a>
 ## Big-Band Police Theme: `tropical_51.yml`
@@ -172,9 +172,9 @@ major V. Trombones answer, and the key rises a step twice.
 
 [`examples/by_genre/tv_theme/tropical_51.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/tropical_51.yml) · A minor · 150 BPM · 1:04 · 5 scenes · 12 tracks
 
-| chords | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="uk_butler"></a>
 ## Ragtime Sitcom Theme: `uk_butler.yml`
@@ -185,6 +185,6 @@ octaves, and a muted trumpet ends it.
 
 [`examples/by_genre/tv_theme/uk_butler.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/uk_butler.yml) · D major · 120 BPM · 1:12 · 4 scenes · 8 tracks
 
-| chords | ties | grooves | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | ties | grooves | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |

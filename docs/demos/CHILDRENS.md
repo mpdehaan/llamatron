@@ -12,6 +12,6 @@ Described in [Tutorial Demos](TUTORIAL.md#mary_keychange).
 
 [`examples/learning/03_mary_keychange.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/03_mary_keychange.yml) · C major · 112 BPM · 1:09 · 4 scenes · 2 tracks
 
-| key changes |
-| :---: |
-| [✓](../SCENES.md#scene-settings) |
+| FluidSynth | key changes |
+| :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../SCENES.md#scene-settings) |

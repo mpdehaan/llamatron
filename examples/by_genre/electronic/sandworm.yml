@@ -161,9 +161,9 @@ songs:
       - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: roll, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 82 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 82, sound: { effects: [{ effect: reverb2, reverb2_program: plate, mix: 15 }] } } }
       - { name: lead high, instrument: { kind: other_track, track: lead } }
-      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 96 } }
+      - { name: pad, instrument: { kind: built_in, sound: { engine: basic, volume: 26, oscillators: { type: ultrasawrus, saws: sixteen, spread: 50, stereo_width: half }, envelopes: [{ type: adsr, attack: 300, decay: 400, sustain: 80, release: 600 }], amp: { type: ota_vca, response: 20, drive: 5 }, lfos: [{ type: snail, "on": true }], matrix: [{ source: lfo1, via: none, destination: cutoff, amount: 15 }] } } }
 
     scenes:
       - name: beat

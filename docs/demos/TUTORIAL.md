@@ -40,9 +40,9 @@ Setup](../MIDI_SETUP.md) and [Recording](../RECORDING.md).
 [`examples/learning/01_hello_world.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/01_hello_world.yml)
 · C major · 120 BPM · 0:03 · 3 scenes · 2 tracks
 
-| chords |
-| :---: |
-| [✓](../PATTERNS.md#chords) |
+| FluidSynth | chords |
+| :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) |
 
 **New Features Introduced**
 
@@ -60,9 +60,9 @@ scene later than the last.
 [`examples/learning/02_pachelbel.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/02_pachelbel.yml)
 · D major · 44 BPM · 1:19 · 7 scenes · 4 tracks
 
-| tempo changes |
-| :---: |
-| [✓](../SCENES.md#scene-settings) |
+| FluidSynth | tempo changes |
+| :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../SCENES.md#scene-settings) |
 
 **New Features Introduced**
 
@@ -80,9 +80,9 @@ each Scene page changes.
 [`examples/learning/03_mary_keychange.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/03_mary_keychange.yml)
 · C major · 112 BPM · 1:09 · 4 scenes · 2 tracks
 
-| key changes |
-| :---: |
-| [✓](../SCENES.md#scene-settings) |
+| FluidSynth | key changes |
+| :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../SCENES.md#scene-settings) |
 
 **New Features Introduced**
 
@@ -99,9 +99,9 @@ sounds like. There is one scene for each, in the scale picker's order.
 [`examples/learning/04_scale.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/04_scale.yml)
 · D major · 120 BPM · 3:01 · 47 scenes · 1 tracks
 
-| key changes |
-| :---: |
-| [✓](../SCENES.md#scene-settings) |
+| FluidSynth | key changes |
+| :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../SCENES.md#scene-settings) |
 
 <a id="voice_leading"></a>
 ## Voice Leading: `05_voice_leading.yml`
@@ -114,9 +114,9 @@ close as possible to the last. The last scene leaves the root in the bass.
 [`examples/learning/05_voice_leading.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/05_voice_leading.yml)
 · D major · 96 BPM · 3:00 · 9 scenes · 2 tracks
 
-| chords | chains | ties | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 **New Features Introduced**
 
@@ -136,9 +136,9 @@ with Voice leading.
 [`examples/learning/06_chord_progression_generator.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/06_chord_progression_generator.yml)
 · C major · 96 BPM · 3:00 · 6 scenes · 6 tracks
 
-| chords | chains | ties | key changes | progressions |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | chains | ties | key changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="blues_chords"></a>
 ## Twelve-Bar Blues: `07_blues_chords.yml`
@@ -150,9 +150,9 @@ and the riff's blue note moves with the chords.
 [`examples/learning/07_blues_chords.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/07_blues_chords.yml)
 · G major · 96 BPM · 3:00 · 6 scenes · 7 tracks
 
-| chords | grooves | progressions |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | grooves | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GROOVES.md) | [✓](../generators/CHORDS.md) |
 
 **New Features Introduced**
 
@@ -171,9 +171,9 @@ from another track, and a CC moves a filter.
 [`examples/learning/08_tie.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/08_tie.yml)
 · D mixolydian · 84 BPM · 2:58 · 9 scenes · 8 tracks
 
-| chords | arps | ratchets | grabs | morphs | directions | ties | probability | key changes | tempo changes | CCs | draws |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#play-directions) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#ccs) | [✓](../DRAWS.md) |
+| FluidSynth | chords | arps | ratchets | grabs | morphs | directions | ties | probability | key changes | tempo changes | CCs | draws |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#play-directions) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#ccs) | [✓](../DRAWS.md) |
 
 **New Features Introduced**
 
@@ -193,9 +193,9 @@ the scene's, and a scene's overrides the song's.
 [`examples/learning/09_groove.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/09_groove.yml)
 · G minor · 130 BPM · 1:51 · 5 scenes · 5 tracks
 
-| chords | arps | grooves |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../GROOVES.md) |
+| FluidSynth | chords | arps | grooves |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../GROOVES.md) |
 
 <a id="mtn_king_direction"></a>
 ## Directions: `10_mtn_king_direction.yml`
@@ -206,9 +206,9 @@ pendulum, random and brownian. A clip's direction overrides its pattern's.
 [`examples/learning/10_mtn_king_direction.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/10_mtn_king_direction.yml)
 · B minor · 138 BPM · 2:33 · 11 scenes · 2 tracks
 
-| directions |
-| :---: |
-| [✓](../PATTERNS.md#play-directions) |
+| FluidSynth | directions |
+| :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#play-directions) |
 
 <a id="sailor_arpeggiator"></a>
 ## Arpeggiator: `11_sailor_arpeggiator.yml`
@@ -220,9 +220,9 @@ jumps and offsets. Mute the tune to hear the arpeggio alone.
 [`examples/learning/11_sailor_arpeggiator.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/11_sailor_arpeggiator.yml)
 · D dorian · 112 BPM · 3:26 · 24 scenes · 2 tracks
 
-| chords | arps |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) |
+| FluidSynth | chords | arps |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) |
 
 <a id="acid_glide"></a>
 ## Glide and Shorten: `12_acid_glide.yml`
@@ -233,9 +233,9 @@ Shorten rows of 5, 7 and 3 steps move the slides and short notes each bar.
 [`examples/learning/12_acid_glide.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/12_acid_glide.yml)
 · A minor · 128 BPM · 3:00 · 8 scenes · 4 tracks
 
-| feel |
-| :---: |
-| [✓](../generators/TIMING.md) |
+| Synth | FluidSynth | feel |
+| :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../generators/TIMING.md) |
 
 **New Features Introduced**
 
@@ -254,9 +254,9 @@ that goes back and forth every bar. In the build, the drop and the peak, a CC
 [`examples/learning/13_acid_articulate.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/13_acid_articulate.yml)
 · A minor · 120 BPM · 3:00 · 9 scenes · 6 tracks
 
-| chords | chains | ties | CCs | shapes |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#ccs) | [✓](../SCENES.md#section-shapes) |
+| Synth | FluidSynth | chords | chains | ties | CCs | shapes |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#ccs) | [✓](../SCENES.md#section-shapes) |
 
 **New Features Introduced**
 
@@ -276,9 +276,9 @@ instruments.
 [`examples/learning/14_bolero_swell.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/14_bolero_swell.yml)
 · C major · 72 BPM · 3:00 · 9 scenes · 7 tracks
 
-| chords | chains | ties | velocity | shapes |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) |
+| FluidSynth | chords | chains | ties | velocity | shapes |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) |
 
 **New Features Introduced**
 
@@ -295,9 +295,9 @@ happy metal. Each scene uses a chain, which runs several generators in order.
 [`examples/learning/15_complex_gifts_chain.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/15_complex_gifts_chain.yml)
 · A major · 120 BPM · 2:24 · 9 scenes · 1 tracks
 
-| chords | arps | ratchets | chains |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../generators/CHAIN.md) |
+| FluidSynth | chords | arps | ratchets | chains |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../generators/CHAIN.md) |
 
 <a id="techno_morph"></a>
 ## Morphing: `16_techno_morph.yml`
@@ -308,9 +308,9 @@ A minimal techno groove. The bass and lead turn into other patterns over 8 or
 [`examples/learning/16_techno_morph.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/16_techno_morph.yml)
 · A minor · 126 BPM · 2:17 · 8 scenes · 4 tracks
 
-| morphs | CCs |
-| :---: | :---: |
-| [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#ccs) |
+| FluidSynth | morphs | CCs |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#ccs) |
 
 <a id="hocket_shanty"></a>
 ## Hocketing: `17_hocket_shanty.yml`
@@ -322,9 +322,9 @@ two, then a flute, clarinet, oboe and violin.
 [`examples/learning/17_hocket_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/17_hocket_shanty.yml)
 · A minor · 100 BPM · 2:14 · 7 scenes · 5 tracks
 
-| chains | hocket |
-| :---: | :---: |
-| [✓](../generators/CHAIN.md) | [✓](../generators/HOCKET.md) |
+| FluidSynth | chains | hocket |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../generators/CHAIN.md) | [✓](../generators/HOCKET.md) |
 
 **New Features Introduced**
 
@@ -343,9 +343,9 @@ every part that follows it.
 [`examples/learning/18_arrangement_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/18_arrangement_shanty.yml)
 · A minor · 100 BPM · 2:34 · 8 scenes · 8 tracks
 
-| chords | arps | grabs |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../CLIPS.md#grabbing-notes) |
+| FluidSynth | chords | arps | grabs |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../CLIPS.md#grabbing-notes) |
 
 <a id="look_ma_no_notes"></a>
 ## Grabbed Parts: `19_look_ma_no_notes.yml`
@@ -359,9 +359,9 @@ chorus goes up a half step, and every part follows.
 [`examples/learning/19_look_ma_no_notes.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/19_look_ma_no_notes.yml)
 · Ab major · 76 BPM · 2:57 · 6 scenes · 7 tracks
 
-| chords | arps | ratchets | grabs | ties | grooves | key changes | draws | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) | [✓](../DRAWS.md) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | arps | ratchets | grabs | ties | grooves | key changes | draws | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) | [✓](../DRAWS.md) | [✓](../generators/CHORDS.md) |
 
 <a id="guitarify"></a>
 ## Guitarify: `21_guitarify.yml`
@@ -375,9 +375,9 @@ mode and in guitar mode with the Fingering and Strokes settings.
 [`examples/learning/21_guitarify.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/21_guitarify.yml)
 · G major · 104 BPM · 3:19 · 21 scenes · 7 tracks
 
-| chords | accompaniment | key changes | tempo changes | progressions | strum |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) |
+| FluidSynth | chords | accompaniment | key changes | tempo changes | progressions | strum |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) |
 
 **New Features Introduced**
 
@@ -398,9 +398,9 @@ progression made by a generator.
 [`examples/learning/22_follow_chords.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/22_follow_chords.yml)
 · A minor · 96 BPM · 2:40 · 8 scenes · 8 tracks
 
-| chords | follow chords | ties | progressions |
-| :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | follow chords | ties | progressions |
+| :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 **New Features Introduced**
 
@@ -419,9 +419,9 @@ together.
 [`examples/learning/23_phrasing.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/23_phrasing.yml)
 · A minor · 68 BPM · 3:46 · 8 scenes · 6 tracks
 
-| chords | phrasing | ties |
-| :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | phrasing | ties |
+| :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#ties) |
 
 **New Features Introduced**
 
@@ -441,9 +441,9 @@ a bar and the rhythm guitar is muted.
 [`examples/learning/24_musician.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/24_musician.yml)
 · G major · 104 BPM · 2:09 · 7 scenes · 9 tracks
 
-| chords | chains | follow chords | musician | ties |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
+| FluidSynth | chords | chains | follow chords | musician | ties |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
 
 **New Features Introduced**
 
@@ -463,9 +463,9 @@ scene repeats the first.
 [`examples/learning/26_accents.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/26_accents.yml)
 · E minor · 100 BPM · 2:19 · 7 scenes · 5 tracks
 
-| chords | accents |
-| :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../TRACKS.md) |
+| FluidSynth | chords | accents |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../TRACKS.md) |
 
 **New Features Introduced**
 
@@ -485,9 +485,9 @@ direction to play each pattern backward.
 [`examples/learning/27_pattern_lists.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/27_pattern_lists.yml)
 · E minor · 120 BPM · 2:24 · 8 scenes · 5 tracks
 
-| accompaniment | directions |
-| :---: | :---: |
-| [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#play-directions) |
+| FluidSynth | accompaniment | directions |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#play-directions) |
 
 <a id="draws"></a>
 ## Draws: `28_draws.yml`
@@ -501,9 +501,9 @@ draws to decide which notes play.
 [`examples/learning/28_draws.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/28_draws.yml)
 · C chromatic · 108 BPM · 2:58 · 11 scenes · 6 tracks
 
-| draws | conditional execution |
-| :---: | :---: |
-| [✓](../DRAWS.md) | [✓](../PATTERNS.md#stop-when-restart-when-and-mute-when) |
+| FluidSynth | draws | conditional execution |
+| :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../DRAWS.md) | [✓](../PATTERNS.md#stop-when-restart-when-and-mute-when) |
 
 **New Features Introduced**
 

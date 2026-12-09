@@ -557,10 +557,10 @@ songs:
       - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
       - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: clarinet, instrument: { device: "*FluidSynth", gm_sound: 72 } }
-      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 60 } }
-      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: clarinet, instrument: { kind: built_in, sound: { engine: basic, volume: 30, oscillators: { type: basic, oscillators: [{ waveform: square }] }, filter: { type: none }, amp: { type: low_pass_gate_amp } } } }
+      - { name: trumpet, instrument: { kind: built_in, sound: { engine: basic, volume: 30, oscillators: { type: basic, oscillators: [{ waveform: saw }] }, filter: { type: none }, amp: { type: low_pass_gate_amp } } } }
+      - { name: piano, instrument: { kind: built_in, sound: { engine: basic, volume: 28, oscillators: { type: basic, oscillators: [{ waveform: triangle }] }, filter: { type: none }, amp: { type: low_pass_gate_amp } } } }
+      - { name: bass, instrument: { kind: built_in, sound: { engine: basic, volume: 36, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: sine }] }, filter: { type: none }, amp: { type: low_pass_gate_amp } } } }
 
     scenes:
       - name: an old record
