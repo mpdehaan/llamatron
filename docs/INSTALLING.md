@@ -7,7 +7,6 @@ and the built-in synths need nothing else.
 ## Requirements
 
 - git
-- Python 3, which macOS and most Linux systems include
 - Rust, which the setup offers to install
 - A terminal at least 80 columns wide and 24 rows tall
 

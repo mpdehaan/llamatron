@@ -17,9 +17,8 @@ are in `development/scripts/`.
 
 ### `setup.sh`
 
-Installs what llamatron needs, a small Python environment for the development
-tools in `.venv`, then builds llamatron with `build.sh`. Run it once, before
-anything else.
+Installs what llamatron needs, then builds llamatron with `build.sh`. Run it
+once, before anything else.
 
 ```
 sh setup.sh
