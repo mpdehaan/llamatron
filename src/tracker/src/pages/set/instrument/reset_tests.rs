@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests putting the part of a sound under the cursor back as it starts.
 
+use llamatron_backend::names::spec::{FILTER, VOLUME};
 use llamatron_model::file::data::Data;
-use llamatron_names::spec;
+use llamatron_names::sound_shape::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::effects::{self, EFFECT_BLOCKS};
+use llamatron_parts::names::spec;
+use llamatron_parts::synth::texts::MSG_PART_HEADINGS;
 use llamatron_strings::synths;
 
 use crate::document::settings::named_in;
@@ -16,13 +19,12 @@ use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::playback::instrument_sound::{PresetData, Sound};
-use crate::prelude::*;
 use crate::tables::sounds::{described, offered_types, SOUND_DEFAULTS};
 use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 
-const VOLUME: &str = synths::MSG_VOLUME_LABEL;
+const VOLUME_LABEL: &str = synths::MSG_VOLUME_LABEL;
 
 /// The Instrument side of a track that plays a built-in synth.
 fn on_a_synth() -> Tracker {
@@ -54,8 +56,8 @@ fn changed(tracker: &Tracker, sound: Data) -> Sound {
 /// The Amp tab with the cursor on its Volume, moved from where it was.
 fn on_a_changed_volume() -> Tracker {
     let mut tracker = on_a_synth();
-    press_until_visible(&mut tracker, keys::PAGEDOWN, VOLUME);
-    go_to(&mut tracker, &[VOLUME]);
+    press_until_visible(&mut tracker, keys::PAGEDOWN, VOLUME_LABEL);
+    go_to(&mut tracker, &[VOLUME_LABEL]);
     press(&mut tracker, &FieldPage::LESS);
     tracker
 }
@@ -63,20 +65,20 @@ fn on_a_changed_volume() -> Tracker {
 #[test]
 fn reset_asks_and_puts_the_amp_back_in_one_undo_step() {
     let mut tracker = on_a_changed_volume();
-    let changed = sound(&tracker).value(spec::VOLUME);
+    let changed = sound(&tracker).value(VOLUME);
     press(&mut tracker, &Keys::RESET);
-    let amp = named_in(labels::MSG_PART_HEADINGS, spec::AMP);
+    let amp = named_in(MSG_PART_HEADINGS, spec::AMP);
     let title = Screen::of(&tracker).dialog_title();
     assert!(title.is_some_and(|title| title.contains(&amp)));
     press(&mut tracker, &ConfirmDialog::NO);
-    assert_eq!(sound(&tracker).value(spec::VOLUME), changed);
+    assert_eq!(sound(&tracker).value(VOLUME), changed);
     press(&mut tracker, &Keys::RESET);
     press(&mut tracker, &ConfirmDialog::ANSWER);
-    let starting = SOUND_DEFAULTS.get(spec::VOLUME);
+    let starting = SOUND_DEFAULTS.get(VOLUME);
     let starting = starting.map(|volume| volume.to_data());
-    assert_eq!(Some(sound(&tracker).value(spec::VOLUME)), starting);
+    assert_eq!(Some(sound(&tracker).value(VOLUME)), starting);
     press(&mut tracker, &Page::UNDO);
-    assert_eq!(sound(&tracker).value(spec::VOLUME), changed);
+    assert_eq!(sound(&tracker).value(VOLUME), changed);
 }
 
 #[test]
@@ -104,19 +106,19 @@ fn reset_is_offered_on_the_parts_of_a_synth_alone() {
 fn a_part_reset_keeps_its_type_and_leaves_the_other_parts() {
     let cutoff = 333;
     let tracker = on_a_synth();
-    for (kind, _) in offered_types(spec::FILTER) {
+    for (kind, _) in offered_types(FILTER) {
         if !described(kind).is_some_and(|part| part.setting(spec::CUTOFF).is_some()) {
             continue;
         }
-        let chosen = sound(&tracker).with_part_type(spec::FILTER, kind);
+        let chosen = sound(&tracker).with_part_type(FILTER, kind);
         let chosen = changed(&tracker, chosen);
-        let moved = chosen.with_part_value(spec::FILTER, spec::CUTOFF, Data::Whole(cutoff));
+        let moved = chosen.with_part_value(FILTER, spec::CUTOFF, Data::Whole(cutoff));
         let moved = changed(&tracker, moved);
-        let reset = changed(&tracker, moved.with_part_reset(spec::FILTER));
-        assert_ne!(moved.part(spec::FILTER), chosen.part(spec::FILTER));
-        assert_eq!(reset.part(spec::FILTER), chosen.part(spec::FILTER));
-        let oscillators = moved.part(spec::OSCILLATORS);
-        assert_eq!(reset.part(spec::OSCILLATORS), oscillators);
+        let reset = changed(&tracker, moved.with_part_reset(FILTER));
+        assert_ne!(moved.part(FILTER), chosen.part(FILTER));
+        assert_eq!(reset.part(FILTER), chosen.part(FILTER));
+        let oscillators = moved.part(OSCILLATORS);
+        assert_eq!(reset.part(OSCILLATORS), oscillators);
     }
 }
 
@@ -127,16 +129,16 @@ fn an_effect_reset_keeps_its_effect_and_leaves_the_others() {
     offered.retain(|(name, _)| *name != spec::NONE);
     let (effect, _) = offered[0];
     let quiet = Data::Whole(1);
-    let values = [(spec::EFFECT, Data::text(effect)), (spec::MIX, quiet.clone())];
+    let values = [(EFFECT, Data::text(effect)), (spec::MIX, quiet.clone())];
     let mut made = sound(&tracker);
     for number in 1..=EFFECT_BLOCKS as usize {
-        let with_effect = made.with_item_values(spec::EFFECTS, number, &values);
+        let with_effect = made.with_item_values(EFFECTS, number, &values);
         made = changed(&tracker, with_effect);
     }
     let (first, second) = (1, 2);
-    let reset = made.with_item_reset(spec::EFFECTS, second, spec::EFFECT);
+    let reset = made.with_item_reset(EFFECTS, second, EFFECT);
     let reset = changed(&tracker, reset);
-    let kept = reset.effect_setting(second, spec::EFFECT);
+    let kept = reset.effect_setting(second, EFFECT);
     assert_eq!(kept, Data::text(effect));
     assert_ne!(reset.effect_setting(second, spec::MIX), quiet);
     assert_eq!(reset.effect_setting(first, spec::MIX), quiet);

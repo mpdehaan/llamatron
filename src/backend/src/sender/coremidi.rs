@@ -9,9 +9,9 @@
 use std::sync::Arc;
 
 use coremidi::{Client, Destination, Destinations, OutputPort, PacketBuffer};
-use llamatron_names::wire;
 
 use crate::audio::clock;
+use crate::names::wire;
 
 const NOW: u64 = 0;
 

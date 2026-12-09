@@ -5,7 +5,6 @@
 
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_2};
 
-use llamatron_names::spec;
 use rmpv::Value;
 
 use super::waves::{Source, SourceWaves, Span};
@@ -16,6 +15,7 @@ use super::{
 };
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{signed_draw, GOLDEN_GAMMA, MILLISECONDS_A_SECOND};
+use crate::names::spec;
 use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
 use crate::synth::oscillators::{
     frequency_of, type_move, Moves, OscillatorPart, OscillatorState, MOST_STEP,

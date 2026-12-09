@@ -5,7 +5,7 @@
 //! and what is said of a wrong one.
 
 use llamatron_names::file_format::AccompanimentStyle;
-use llamatron_names::{file_format, generator_names, midi, morph_styles, spec};
+use llamatron_names::{file_format, generator_names, midi, morph_styles};
 use llamatron_strings::errors;
 
 use crate::schema::tables::{defaults, limits};
@@ -813,10 +813,10 @@ pub static ARP_SETTINGS: &[Setting] = &[
     Setting::choice(
         generator_names::ORDER,
         &[
-            Plain::Text(file_format::ChipDirection::DOWN),
+            Plain::Text(generator_names::DOWN),
             Plain::Text(file_format::StrumDirection::DOWN_UP),
             Plain::Text(file_format::Direction::RANDOM),
-            Plain::Text(file_format::ChipDirection::UP),
+            Plain::Text(generator_names::UP),
             Plain::Text(generator_names::UP_DOWN),
         ],
         errors::ERR_NOT_A_CHOICE,
@@ -855,7 +855,7 @@ pub static ARP_SETTINGS: &[Setting] = &[
 pub static CHORDS_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::choice(
-        file_format::PartSetting::MODE,
+        generator_names::MODE,
         &[
             Plain::Text(generator_names::VOICING),
             Plain::Text(generator_names::PROGRESSION),
@@ -1297,7 +1297,7 @@ pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
 
 pub static HOCKET_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::text(file_format::MatrixSetting::SOURCE, errors::ERR_NOT_TEXT),
+    Setting::text(generator_names::SOURCE, errors::ERR_NOT_TEXT),
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
@@ -1365,7 +1365,7 @@ pub static MUSICIAN_SETTINGS: &[Setting] = &[
     Setting::choice(
         file_format::AccompanimentSetting::ACCENTS,
         &[
-            Plain::Text(file_format::MatrixSource::NONE),
+            Plain::Text(generator_names::NONE),
             Plain::Text(generator_names::DOWNBEAT),
             Plain::Text(file_format::ReadyBar::BACKBEAT),
             Plain::Text(generator_names::OFFBEATS),
@@ -1382,7 +1382,7 @@ pub static MUSICIAN_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        spec::RANGE,
+        generator_names::RANGE,
         &[
             Plain::Text(generator_names::LOW),
             Plain::Text(generator_names::AS_WRITTEN),

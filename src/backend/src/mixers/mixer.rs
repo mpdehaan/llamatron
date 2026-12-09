@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One mixer: the stereo sum of what plays into it, through its Character, its effects and its Volume.
 
-use llamatron_names::spec;
+use llamatron_names::sound_shape;
 use llamatron_parts::dsp::MOST_FRAMES;
 use llamatron_parts::effects::chain::{ChainInput, EffectChain};
+use llamatron_parts::names::spec::CHARACTER;
 use llamatron_parts::synth::amp::{self, AmpPart, AmpState, Opening};
 use llamatron_parts::values::{field, list, number};
 use rmpv::Value;
 
+use crate::names::spec::VOLUME;
 use crate::names::wav::STEREO;
 
 /// An Amp held fully open, which is what a mixer's Character is: the Amp's curve with no note to follow.
@@ -30,12 +32,16 @@ impl Mixer {
     pub fn compiled(spec: Option<&Value>, rate: f64) -> Mixer {
         let empty = Value::Nil;
         let spec = spec.unwrap_or(&empty);
-        let character = field(spec, spec::CHARACTER).unwrap_or(&empty);
+        let character = field(spec, CHARACTER).unwrap_or(&empty);
         Mixer {
             character: amp::compiled(character),
             sides: [AmpState::default(); STEREO],
-            effects: EffectChain::compiled(list(spec, spec::EFFECTS), ChainInput::Stereo, rate),
-            volume: number(spec, spec::VOLUME, 1.0).clamp(0.0, 1.0),
+            effects: EffectChain::compiled(
+                list(spec, sound_shape::EFFECTS),
+                ChainInput::Stereo,
+                rate,
+            ),
+            volume: number(spec, VOLUME, 1.0).clamp(0.0, 1.0),
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
         }

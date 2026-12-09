@@ -6,13 +6,13 @@
 
 pub mod mixer;
 
-use llamatron_names::spec;
 use llamatron_parts::effects::chain::{ChainInput, EffectChain};
 use llamatron_parts::values::{as_number, field, list};
 use rmpv::Value;
 
 use self::mixer::Mixer;
 use crate::fluid::FLUID_CHANNELS;
+use crate::names::spec::{FLUID_EFFECTS, FLUID_SUBMIXERS, MASTER, MIXERS};
 
 /// How many submixers a song has, and how many effect blocks each mixer has.
 pub const SUBMIXERS: usize = 4;
@@ -46,12 +46,12 @@ pub struct Placing {
 impl Mixers {
     /// The mixers from their spec, a map of the submixers' list and the master's spec; a missing one changes nothing.
     pub fn compiled(spec: &Value, rate: f64) -> Mixers {
-        let submixers = list(spec, spec::MIXERS);
-        let fluid = list(spec, spec::FLUID_SUBMIXERS);
-        let fluid_effects = list(spec, spec::FLUID_EFFECTS);
+        let submixers = list(spec, MIXERS);
+        let fluid = list(spec, FLUID_SUBMIXERS);
+        let fluid_effects = list(spec, FLUID_EFFECTS);
         Mixers {
             submixers: std::array::from_fn(|place| Mixer::compiled(submixers.get(place), rate)),
-            master: Mixer::compiled(field(spec, spec::MASTER), rate),
+            master: Mixer::compiled(field(spec, MASTER), rate),
             fluid_submixers: std::array::from_fn(|channel| submixer_of(fluid.get(channel))),
             fluid_effects: (0..FLUID_CHANNELS)
                 .map(|channel| fluid_chain(fluid_effects.get(channel), rate))
@@ -172,9 +172,12 @@ fn add_into(from: &[f32], into: &mut [f32]) {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_names::sound_shape;
     use llamatron_parts::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
+    use llamatron_parts::names::spec;
 
     use super::*;
+    use crate::names::spec::VOLUME;
 
     const NOTE: f64 = 220.0;
     const LEVEL: f64 = 0.5;
@@ -228,10 +231,10 @@ mod tests {
         let submixers = (0..SUBMIXERS)
             .map(|place| {
                 let volume = if place == 1 { quiet } else { 1.0 };
-                map(vec![(spec::VOLUME, volume.into())])
+                map(vec![(VOLUME, volume.into())])
             })
             .collect();
-        let spec = map(vec![(spec::MIXERS, Value::Array(submixers))]);
+        let spec = map(vec![(MIXERS, Value::Array(submixers))]);
         let second = Placing { submixer: 1, ..MIDDLE };
         let (left, _) = mixed(&spec, &[second]);
         let expected = rms(&tone()) * quiet;
@@ -245,18 +248,18 @@ mod tests {
     #[test]
     fn a_mixers_character_and_effects_change_its_sound_and_the_master_runs_last() {
         let curve =
-            map(vec![(spec::EFFECT, spec::DRIVE_EFFECT.into()), (spec::AMOUNT, 1.0.into())]);
-        let with_effect = map(vec![(spec::EFFECTS, Value::Array(vec![curve]))]);
-        let on_master = map(vec![(spec::MASTER, with_effect)]);
+            map(vec![(sound_shape::EFFECT, spec::DRIVE_EFFECT.into()), (spec::AMOUNT, 1.0.into())]);
+        let with_effect = map(vec![(sound_shape::EFFECTS, Value::Array(vec![curve]))]);
+        let on_master = map(vec![(MASTER, with_effect)]);
         let (left, _) = mixed(&on_master, &[MIDDLE]);
         assert_ne!(left, tone());
         let transistor =
             map(vec![(spec::CHARACTER, map(vec![(spec::TYPE, spec::TRANSISTOR.into())]))]);
-        let on_first = map(vec![(spec::MIXERS, Value::Array(vec![transistor]))]);
+        let on_first = map(vec![(MIXERS, Value::Array(vec![transistor]))]);
         let (left, _) = mixed(&on_first, &[MIDDLE]);
         assert_ne!(left, tone());
-        let silent = map(vec![(spec::VOLUME, 0.0.into())]);
-        let master_shut = map(vec![(spec::MASTER, silent)]);
+        let silent = map(vec![(VOLUME, 0.0.into())]);
+        let master_shut = map(vec![(MASTER, silent)]);
         let (left, _) = mixed(&master_shut, &[MIDDLE]);
         assert_eq!(rms(&left), 0.0);
     }
@@ -268,7 +271,7 @@ mod tests {
         let (sent_channel, sent_submixer) = (4, 3);
         let mut by_channel = vec![Value::from(1); FLUID_CHANNELS];
         by_channel[sent_channel] = Value::from(sent_submixer);
-        let spec = map(vec![(spec::FLUID_SUBMIXERS, Value::Array(by_channel))]);
+        let spec = map(vec![(FLUID_SUBMIXERS, Value::Array(by_channel))]);
         let mixers = Mixers::compiled(&spec, RATE);
         let placing = mixers.fluid_placing(sent_channel);
         assert_eq!(placing.submixer, sent_submixer as usize - 1);
@@ -284,12 +287,12 @@ mod tests {
         let (shaped_channel, plain_channel) = (2, 5);
         let darkest = -12;
         let tilt = map(vec![
-            (spec::EFFECT, Value::from(llamatron_parts::effects::tilt_eq::names::NAME)),
+            (sound_shape::EFFECT, Value::from(llamatron_parts::effects::tilt_eq::names::NAME)),
             (llamatron_parts::effects::tilt_eq::names::TILT, Value::from(darkest)),
         ]);
         let mut by_channel = vec![Value::Array(Vec::new()); FLUID_CHANNELS];
         by_channel[shaped_channel] = Value::Array(vec![tilt]);
-        let spec = map(vec![(spec::FLUID_EFFECTS, Value::Array(by_channel))]);
+        let spec = map(vec![(FLUID_EFFECTS, Value::Array(by_channel))]);
         let mut mixers = Mixers::compiled(&spec, RATE);
         let shaped_by = |mixers: &mut Mixers, channel: usize| {
             let (mut left, mut right) = (tone(), tone());

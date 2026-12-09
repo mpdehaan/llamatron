@@ -17,8 +17,9 @@ use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_names::file_format::{InstrumentKind, InstrumentSetting, Section, FLUIDSYNTH_DEVICE};
 use llamatron_names::pairs::{lookup, put, put_first};
-use llamatron_names::{characters, file_format, fill, midi};
+use llamatron_names::{characters, file_format, midi};
 use llamatron_strings::spoken::{as_title, as_words};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{importing, named};
 
 use crate::cutting::{Cut, CutPattern, CutScene, SceneClip};

@@ -10,11 +10,10 @@ use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
 use llamatron_model::schema::tables::limits::{CC_LANES, MAX_GATE};
-use llamatron_names::fill;
 use llamatron_names::midi::MIDDLE_C;
 use llamatron_names::pairs::push_onto;
 use llamatron_strings::named;
-use llamatron_strings::texts::importing;
+use llamatron_strings::texts::{fill, importing};
 
 use crate::chord_naming::{chord_named, Hearing};
 use crate::reading::{HeardControl, MidiPart, PartNote};

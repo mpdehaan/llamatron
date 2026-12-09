@@ -4,8 +4,10 @@
 //! Finds which sources and destinations the Mod Matrix offers, and their names in its pickers.
 
 use llamatron_model::schema::tables::limits::LFO_COUNT;
-use llamatron_names::spec;
+use llamatron_names::sound_shape;
 use llamatron_parts::effects::{self, EFFECT_BLOCKS};
+use llamatron_parts::names::spec::TYPE;
+use llamatron_parts::synth::matrix::texts::MSG_MATRIX_SOURCE_NAMES;
 use llamatron_parts::synth::{envelopes, modulators, oscillators};
 use llamatron_strings::synths;
 
@@ -43,7 +45,7 @@ impl MatrixChoices {
             slot_types: slot_types(sound),
             envelope_types: envelope_types(sound),
         };
-        let held_oscillators = sound.part_type(spec::OSCILLATORS);
+        let held_oscillators = sound.part_type(sound_shape::OSCILLATORS);
         for entry in oscillators::REGISTRY {
             let names = every_name(entry.part.offers);
             if entry.name == held_oscillators {
@@ -52,7 +54,7 @@ impl MatrixChoices {
             given.oscillators.of_all_types.extend(names);
         }
         for number in 1..=LFO_COUNT as usize {
-            let held = text(&sound.lfo_setting(number, spec::TYPE));
+            let held = text(&sound.lfo_setting(number, TYPE));
             for part in modulators::REGISTRY {
                 let names = modulators::in_slot(&every_static(part.offers), number);
                 if part.name == held {
@@ -62,7 +64,7 @@ impl MatrixChoices {
             }
         }
         for number in 1..=EFFECT_BLOCKS as usize {
-            let held = text(&sound.effect_setting(number, spec::EFFECT));
+            let held = text(&sound.effect_setting(number, sound_shape::EFFECT));
             for entry in effects::REGISTRY {
                 let names = effects::in_block(&every_static(entry.part.offers), number);
                 if entry.part.name == held {
@@ -81,7 +83,7 @@ impl MatrixChoices {
             return Some(SlotType { slot, kind: held.as_str() });
         }
         let (part, held) = self.envelope_types.iter().find(|(part, _)| *part == name)?;
-        Some(SlotType { slot: named_in(labels::MSG_MATRIX_SOURCE_NAMES, part), kind: (*held)? })
+        Some(SlotType { slot: named_in(MSG_MATRIX_SOURCE_NAMES, part), kind: (*held)? })
     }
 
     pub(super) fn picker_names(&self, choices: &[&str], shown: &[String]) -> Vec<String> {
@@ -114,7 +116,7 @@ fn slot_types(sound: &Sound) -> Vec<String> {
 }
 
 fn slot_type(sound: &Sound, number: usize) -> String {
-    let held = text(&sound.lfo_setting(number, spec::TYPE));
+    let held = text(&sound.lfo_setting(number, TYPE));
     let part = modulators::REGISTRY.iter().find(|part| part.name == held);
     part.map_or(held.clone(), |part| part.shown_name.to_string())
 }

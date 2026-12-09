@@ -7,10 +7,9 @@ mod sound;
 pub mod texts;
 pub mod tones;
 
-use llamatron_names::spec;
-
 pub use self::sound::*;
 use super::grain::GRAIN;
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub static TONE: Setting = Setting::new(

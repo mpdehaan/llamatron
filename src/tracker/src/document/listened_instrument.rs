@@ -80,6 +80,7 @@ mod tests {
     use llamatron_model::objects::instrument_keys::instrument_label;
 
     use super::*;
+    use crate::names::spec;
     use crate::testing::sets::read_set;
     use crate::testing::test_names::LEAD;
 
@@ -131,7 +132,7 @@ mod tests {
     fn a_pattern_no_track_plays_is_heard_through_a_new_tracks_sound_without_a_default() {
         let mut document = listening();
         document.change_set(|setlist| {
-            if let Some(song) = setlist.song_mut(llamatron_names::spec::SONG) {
+            if let Some(song) = setlist.song_mut(spec::SONG) {
                 song.set_preview_instrument(None).expect("no preview instrument");
             }
         });

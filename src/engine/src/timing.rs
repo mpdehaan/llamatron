@@ -10,8 +10,9 @@ use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::midi::MAX_VELOCITY;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, fill, generator_names};
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
+use llamatron_strings::texts::fill;
 
 use crate::clip::{FinishedClip, Glides};
 use crate::error::{refused, RenderError, Rendered};

@@ -7,10 +7,10 @@ pub mod names;
 mod sound;
 pub mod texts;
 
-use llamatron_names::spec;
 use llamatron_strings::synths;
 
 pub use self::sound::*;
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Zone, FULL_PERCENT};
 
 pub static SPEED: Setting = Setting {

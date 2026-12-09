@@ -12,7 +12,7 @@ use llamatron_description::shown::Shown;
 use llamatron_names::file_format::{
     Section, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
 };
-use llamatron_names::fill;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{labels, marks};
 
 use super::{Song, SongField};

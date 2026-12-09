@@ -14,8 +14,9 @@ use llamatron_model::schema::tables::settings::{
 };
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
-use llamatron_names::{file_format, generator_names, spec};
+use llamatron_names::{file_format, generator_names};
 use llamatron_tests::test_names;
+use llamatron_tracker::names::spec;
 
 /// What the small set names its things, and the seed it renders with.
 const SCALE: &str = "C Major";

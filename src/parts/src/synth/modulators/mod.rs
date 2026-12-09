@@ -17,12 +17,13 @@ pub mod texts;
 
 use std::f64::consts::PI;
 
-use llamatron_names::{characters, spec};
+use llamatron_names::characters;
 use rmpv::Value;
 
 use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
+use crate::names::spec;
 use crate::registry::{self, Named};
 use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
 use crate::synth::speeds as speed;

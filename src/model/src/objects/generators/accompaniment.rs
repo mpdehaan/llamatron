@@ -82,8 +82,8 @@ impl NamedChoice for StrumOrder {
     fn word(self) -> &'static str {
         match self {
             StrumOrder::ByTheBeat => StrumDirection::BY_THE_BEAT,
-            StrumOrder::Down => file_format::ChipDirection::DOWN,
-            StrumOrder::Up => file_format::ChipDirection::UP,
+            StrumOrder::Down => StrumDirection::DOWN,
+            StrumOrder::Up => StrumDirection::UP,
             StrumOrder::DownUp => StrumDirection::DOWN_UP,
         }
     }
@@ -91,8 +91,8 @@ impl NamedChoice for StrumOrder {
     fn shown_name(self) -> &'static str {
         match self {
             StrumOrder::ByTheBeat => accompaniment::MSG_BY_THE_BEAT_NAME,
-            StrumOrder::Down => file_format::ChipDirection::DOWN,
-            StrumOrder::Up => file_format::ChipDirection::UP,
+            StrumOrder::Down => StrumDirection::DOWN,
+            StrumOrder::Up => StrumDirection::UP,
             StrumOrder::DownUp => accompaniment::MSG_DOWN_UP_NAME,
         }
     }

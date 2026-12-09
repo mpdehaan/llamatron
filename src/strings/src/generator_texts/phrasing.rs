@@ -4,10 +4,9 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
-use llamatron_names::generator_names;
 
 pub const MSG_LABEL: &str = "Phrasing";
-pub const MSG_CAPTION_WORD: &str = generator_names::PHRASING;
+pub const MSG_CAPTION_WORD: &str = "phrasing";
 pub const MSG_CHANGED_WORD: &str = "Phrasing";
 pub const MSG_NOTES_LABEL: &str = "Notes";
 pub const MSG_TAB_LABEL: &str = "Phrasing";

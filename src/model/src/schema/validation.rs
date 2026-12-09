@@ -12,7 +12,8 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_names::{characters, file_format, fill, generator_names, spec};
+use llamatron_names::{characters, file_format, generator_names};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::file::data::Data;
@@ -147,9 +148,9 @@ fn whole_number(
         &[
             (file_format::FileLayout::NAME, name.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
-            (spec::LOWEST, bound(lowest)),
-            (spec::HIGHEST, bound(highest)),
-            (spec::MOST, bound(highest)),
+            (fill::LOWEST, bound(lowest)),
+            (fill::HIGHEST, bound(highest)),
+            (fill::MOST, bound(highest)),
         ],
     );
     result.map_err(|refusal| InvalidValue {
@@ -358,7 +359,7 @@ pub fn written_length(value: &Data, most: Rational) -> Result<Rational, InvalidV
         return Err(InvalidValue::new(named(
             errors::ERR_LENGTH_TOO_LONG,
             &[
-                (spec::MOST, most.to_string().into()),
+                (fill::MOST, most.to_string().into()),
                 (file_format::StatementPart::VALUE, value.into()),
             ],
         )));
@@ -622,8 +623,8 @@ fn tempo_percent(value: &Data) -> Result<(), InvalidValue> {
         && percent <= Rational::whole(limits::MAX_TEMPO_PERCENT as i128);
     refused_unless(fits, errors::ERR_BAD_TEMPO_PERCENT, || {
         vec![
-            (spec::LOWEST, limits::MIN_TEMPO_PERCENT.into()),
-            (spec::HIGHEST, limits::MAX_TEMPO_PERCENT.into()),
+            (fill::LOWEST, limits::MIN_TEMPO_PERCENT.into()),
+            (fill::HIGHEST, limits::MAX_TEMPO_PERCENT.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
         ]
     })
@@ -684,8 +685,8 @@ fn cc_numbers(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(fits, errors::ERR_BAD_CC_NUMBERS, || {
         vec![
             (generator_names::LANES, lanes.into()),
-            (spec::LOWEST, MIN_CC_NUMBER.into()),
-            (spec::HIGHEST, MAX_CC_NUMBER.into()),
+            (fill::LOWEST, MIN_CC_NUMBER.into()),
+            (fill::HIGHEST, MAX_CC_NUMBER.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
         ]
     })
@@ -709,8 +710,8 @@ fn draw_slots(value: &Data) -> Result<(), InvalidValue> {
     let fits = value.as_list().is_some_and(|slots| slot_counts.contains(&slots.len()));
     refused_unless(fits, errors::ERR_BAD_DRAW_SLOTS, || {
         vec![
-            (spec::LOWEST, limits::MIN_DRAW_SLOTS.into()),
-            (spec::HIGHEST, limits::MAX_DRAW_SLOTS.into()),
+            (fill::LOWEST, limits::MIN_DRAW_SLOTS.into()),
+            (fill::HIGHEST, limits::MAX_DRAW_SLOTS.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
         ]
     })
@@ -726,9 +727,9 @@ fn progression_chords(value: &Data) -> Result<(), InvalidValue> {
         .is_some_and(|chords| counts.contains(&chords.len()) && chords.iter().all(is_degree));
     refused_unless(fits, errors::ERR_BAD_PROGRESSION_CHORDS, || {
         vec![
-            (spec::MOST, limits::MAX_PROGRESSION_CHORDS.into()),
-            (spec::LOWEST, limits::MIN_PROGRESSION_DEGREE.into()),
-            (spec::HIGHEST, limits::MAX_PROGRESSION_DEGREE.into()),
+            (fill::MOST, limits::MAX_PROGRESSION_CHORDS.into()),
+            (fill::LOWEST, limits::MIN_PROGRESSION_DEGREE.into()),
+            (fill::HIGHEST, limits::MAX_PROGRESSION_DEGREE.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
         ]
     })
@@ -811,9 +812,9 @@ fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(fits, errors::ERR_BAD_GROOVE_CELLS, || {
         vec![
             (generator_names::FEWEST, limits::MIN_GROOVE_CELLS.into()),
-            (spec::MOST, limits::MAX_GROOVE_CELLS.into()),
-            (spec::LOWEST, limits::MIN_GROOVE_AMOUNT.into()),
-            (spec::HIGHEST, limits::MAX_GROOVE_AMOUNT.into()),
+            (fill::MOST, limits::MAX_GROOVE_CELLS.into()),
+            (fill::LOWEST, limits::MIN_GROOVE_AMOUNT.into()),
+            (fill::HIGHEST, limits::MAX_GROOVE_AMOUNT.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
         ]
     })
@@ -841,7 +842,7 @@ fn statement_count(value: &Data) -> Result<(), InvalidValue> {
         .is_some_and(|statements| statements.len() <= limits::MAX_STATEMENTS as usize);
     refused_unless(fits, errors::ERR_TOO_MANY_STATEMENTS, || {
         vec![
-            (spec::MOST, limits::MAX_STATEMENTS.into()),
+            (fill::MOST, limits::MAX_STATEMENTS.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
         ]
     })

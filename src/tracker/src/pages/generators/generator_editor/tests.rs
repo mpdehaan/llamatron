@@ -15,7 +15,7 @@ use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_names::file_format::{AccompanimentStyle, SECTION_KINDS};
-use llamatron_names::{file_format, generator_names};
+use llamatron_names::{file_format, generator_names, sound_shape};
 use llamatron_strings::generator_texts::{accompaniment, chords};
 use llamatron_strings::shown;
 
@@ -114,7 +114,7 @@ fn a_drifts_cells_step_and_empty() {
     let value = file_format::TrackSetting::VELOCITY;
     go_to(&mut tracker, &[velocity]);
     press(&mut tracker, &Keys::MORE);
-    let drift = spec::DRIFT;
+    let drift = sound_shape::DRIFT;
     let written = |tracker: &Tracker| {
         let settings = settings_of(tracker, test_names::CLIMB, drift);
         settings.own_version_number(first_version, value)

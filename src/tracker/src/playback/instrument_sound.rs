@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
 
+use llamatron_backend::names::spec::{ENVELOPES, LFOS, VOLUME};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::PreviewKind;
@@ -11,10 +12,12 @@ use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
 use llamatron_names::file_format::MixerSetting;
 use llamatron_names::pairs::lookup;
-use llamatron_names::spec;
+use llamatron_names::sound_shape::{EFFECTS, OSCILLATORS};
+use llamatron_parts::names::spec;
 use llamatron_parts::synth::oscillators;
 use llamatron_parts::{Condition, Setting};
 
+use crate::names::spec::{ENGINE, MUTE, PERCUSSION};
 use crate::playback::effect_blocks::block_setting;
 use crate::playback::realtime::transport::is_built_in;
 use crate::tables::sounds::{
@@ -77,7 +80,7 @@ pub struct Sound {
 
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
-        let is_percussion = instrument.role().as_deref() == Some(spec::PERCUSSION);
+        let is_percussion = instrument.role().as_deref() == Some(PERCUSSION);
         Sound {
             kind: if is_percussion { TrackKind::Drum } else { TrackKind::Normal },
             written: instrument.sound().filter(|sound| !sound.is_null()).cloned(),
@@ -91,10 +94,10 @@ impl Sound {
     pub fn of_mixer(mixer: Option<&Data>) -> Sound {
         let stored = |key: &str| mixer.and_then(|mixer| mixer.get(key)).cloned();
         let volume = stored(MixerSetting::VOLUME).unwrap_or(Data::whole(MAX_PERCENT));
-        let mut parts = vec![(spec::VOLUME, volume)];
-        parts.extend(stored(MixerSetting::MUTE).map(|muted| (spec::MUTE, muted)));
+        let mut parts = vec![(VOLUME, volume)];
+        parts.extend(stored(MixerSetting::MUTE).map(|muted| (MUTE, muted)));
         parts.extend(stored(MixerSetting::CHARACTER).map(|character| (spec::AMP, character)));
-        parts.extend(stored(MixerSetting::EFFECTS).map(|effects| (spec::EFFECTS, effects)));
+        parts.extend(stored(MixerSetting::EFFECTS).map(|effects| (EFFECTS, effects)));
         Sound {
             written: Some(Data::map_of(parts)),
             kind: TrackKind::Normal,
@@ -118,7 +121,7 @@ impl Sound {
         if !is_built_in(instrument) {
             return PreviewKind::Melody;
         }
-        let kind = self.part_type(spec::OSCILLATORS);
+        let kind = self.part_type(OSCILLATORS);
         match oscillators::range(&kind) {
             oscillators::Range::Drum => PreviewKind::Drum,
             oscillators::Range::Kit => PreviewKind::Kit,
@@ -153,12 +156,12 @@ impl Sound {
     /// The preset of the engine whose oscillators are of the sound's oscillators' Type, such as Oh3's for the acid
     /// oscillators, found by the Type its preset gives them, since a Type's name and its engine's need not agree.
     fn oscillators_preset(&self) -> Option<Preset> {
-        let kind = self.part_type(spec::OSCILLATORS);
+        let kind = self.part_type(OSCILLATORS);
         ENGINE_PRESETS
             .iter()
             .find(|(_, preset)| {
                 preset
-                    .get(spec::OSCILLATORS)
+                    .get(OSCILLATORS)
                     .and_then(|oscillators| oscillators.get(spec::TYPE))
                     .is_some_and(|found| found.to_data().as_str() == Some(kind.as_str()))
             })
@@ -166,7 +169,7 @@ impl Sound {
     }
 
     fn engine_preset(&self) -> Option<Preset> {
-        let engine = self.value(spec::ENGINE);
+        let engine = self.value(ENGINE);
         found(ENGINE_PRESETS, engine.as_str().unwrap_or(""))
     }
 
@@ -189,7 +192,7 @@ impl Sound {
     }
 
     fn oscillators_voices(&self) -> Option<Preset> {
-        let of_type = type_default(&self.part_type(spec::OSCILLATORS), spec::VOICES);
+        let of_type = type_default(&self.part_type(OSCILLATORS), spec::VOICES);
         of_type.or_else(|| self.oscillators_preset()?.get(spec::VOICES))
     }
 
@@ -203,7 +206,7 @@ impl Sound {
     pub fn part(&self, part: &str) -> Data {
         if let Some(place) = ENVELOPE_PARTS.iter().position(|each| *each == part) {
             if let Some(envelope) = self
-                .own(spec::ENVELOPES)
+                .own(ENVELOPES)
                 .as_ref()
                 .and_then(Data::as_list)
                 .and_then(|envelopes| envelopes.get(place))
@@ -239,7 +242,7 @@ impl Sound {
     /// One setting of an effect, by its number from 1: its own, else what its effect starts on where that differs from
     /// every effect's, else every effect's default.
     pub fn effect_setting(&self, number: usize, name: &str) -> Data {
-        block_setting(self.value(spec::EFFECTS).as_list(), number, name)
+        block_setting(self.value(EFFECTS).as_list(), number, name)
     }
 
     /// One setting of a Mod Matrix slot, by its number from 1: its own, else the slot's default.
@@ -259,7 +262,7 @@ impl Sound {
     pub fn lfo_setting(&self, number: usize, name: &str) -> Data {
         use llamatron_parts::synth::modulators;
         let slot = self
-            .value(spec::LFOS)
+            .value(LFOS)
             .as_list()
             .and_then(|items| items.get(number - 1))
             .cloned()
@@ -339,7 +342,7 @@ impl Sound {
                 .iter()
                 .map(|each| if *each == part { value.clone() } else { self.part(each) })
                 .collect();
-            put(&mut sound, spec::ENVELOPES, Data::List(envelopes));
+            put(&mut sound, ENVELOPES, Data::List(envelopes));
         } else {
             put(&mut sound, part, value);
         }
@@ -394,13 +397,13 @@ impl Sound {
     pub fn with_part_type(&self, part: &str, kind: &str) -> Data {
         let mut sound = self.with_part(part, self.starting_part(part, kind));
         // A new Type of oscillators plays as that Type does, its Voices back at the Type's own.
-        if part == spec::OSCILLATORS {
+        if part == OSCILLATORS {
             if let Data::Map(pairs) = &mut sound {
                 pairs.retain(|(key, _)| key.as_str() != Some(spec::VOICES));
             }
         }
         for starting in STARTING_ENVELOPES {
-            if part == spec::OSCILLATORS && starting.oscillators == kind {
+            if part == OSCILLATORS && starting.oscillators == kind {
                 let changed = Sound { written: Some(sound), ..*self };
                 sound = changed.with_part_type(starting.slot, starting.envelope);
             }

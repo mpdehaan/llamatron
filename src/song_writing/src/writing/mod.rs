@@ -40,8 +40,7 @@ use llamatron_names::file_format::Section as SetSection;
 use llamatron_names::generator_names::{
     ACCOMPANIMENT, BACKING_ORGAN, DRUMMER, LEAD_ORGAN, MUSICIAN, PHRASING, TIMING,
 };
-use llamatron_names::spec::{DRIVE_EFFECT, ROTARY};
-use llamatron_names::{fill, spec};
+use llamatron_parts::names::spec::{self, DRIVE_EFFECT, ROTARY};
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN,
@@ -49,6 +48,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN,
     MSG_WIZARD_STRONG_STATE, MSG_WIZARD_TUNE_TRACK,
 };
+use llamatron_strings::texts::fill;
 
 use crate::band::{Accompaniment, Job, PlayerStyle, State};
 use crate::band_choices::BandMember;

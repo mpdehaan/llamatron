@@ -9,7 +9,7 @@
 use llamatron_description::refusal::Refusal;
 use llamatron_names::file_format::{AccompanimentSetting, SetlistSetting, TrackSetting};
 use llamatron_names::pairs::{lookup, put};
-use llamatron_names::{generator_names, spec};
+use llamatron_names::{generator_names, sound_shape};
 
 use crate::file::data::Data;
 use crate::objects::generators::GeneratorSettings;
@@ -133,11 +133,11 @@ impl MusicianSettings for GeneratorSettings {
     }
 
     fn own_range(&self) -> Option<String> {
-        self.written_text(spec::RANGE)
+        self.written_text(generator_names::RANGE)
     }
 
     fn set_range(&mut self, range: Option<String>) -> Result<(), Refusal> {
-        self.put(spec::RANGE, Data::optional_text(range))
+        self.put(generator_names::RANGE, Data::optional_text(range))
     }
 
     fn player_name(&self) -> String {
@@ -146,7 +146,7 @@ impl MusicianSettings for GeneratorSettings {
     }
 
     fn set_player_name(&mut self, player: Option<String>) -> Result<(), Refusal> {
-        self.put(spec::INSTRUMENT, Data::optional_text(player))
+        self.put(sound_shape::INSTRUMENT, Data::optional_text(player))
     }
 
     fn tune_from(&self) -> Option<String> {
@@ -192,7 +192,8 @@ impl MusicianSettings for GeneratorSettings {
     }
 
     fn range(&self) -> String {
-        self.written_text(spec::RANGE).unwrap_or_else(|| generator_names::AS_WRITTEN.to_string())
+        self.written_text(generator_names::RANGE)
+            .unwrap_or_else(|| generator_names::AS_WRITTEN.to_string())
     }
 
     fn plays_in_section(&self, section: &str) -> bool {

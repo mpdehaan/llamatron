@@ -10,8 +10,8 @@ pub mod rows;
 use llamatron_description::refusal::Refusal;
 use llamatron_description::value::Value;
 use llamatron_names::file_format::{Section, TrackSetting};
-use llamatron_names::spec;
 use llamatron_names::units::UNCHANGED_PERCENT;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -41,7 +41,7 @@ impl Track {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(
                 errors::ERR_TRACK_EXPECTED_SETTINGS,
-                &[(spec::DATA, (&data).into())],
+                &[(fill::DATA, (&data).into())],
             )));
         }
         let instrument = match data.get(TrackSetting::INSTRUMENT) {

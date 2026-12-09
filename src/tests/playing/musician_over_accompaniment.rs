@@ -9,8 +9,8 @@ use llamatron_math::Rational;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_names::generator_names::{ACCOMPANIMENT, MUSICIAN, RHYTHM_GUITARIST, VERY_BUSY};
-use llamatron_names::spec;
 use llamatron_tests::accompaniments::{played_by_musician_c_then_f, PLAYER_TRACK};
+use llamatron_tracker::names::spec;
 
 const SEED: i64 = 7;
 /// The octave the clip's chords are written in.

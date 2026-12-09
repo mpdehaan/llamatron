@@ -5,8 +5,9 @@
 //! element's attributes in their order, its text before its children and each child's tail after it, an element with no
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
+use llamatron_names::characters;
 use llamatron_names::pairs::lookup;
-use llamatron_names::{characters, fill};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::names::xml_entities;

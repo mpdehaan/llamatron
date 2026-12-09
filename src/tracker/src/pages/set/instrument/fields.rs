@@ -3,10 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Builds the fields of a sound's parts, such as its oscillators, filter and envelopes.
 
+use llamatron_backend::names::spec::GLIDE_SHAPE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
-use llamatron_names::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
-use llamatron_names::spec;
+use llamatron_names::sound_shape;
+use llamatron_parts::names::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
+use llamatron_parts::names::spec::{GLIDE, VOICES};
+use llamatron_parts::synth::texts::{
+    MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES, MSG_PART_HEADINGS,
+};
 use llamatron_parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
 use llamatron_parts::{Layout, LayoutItem, Part, Setting};
 use llamatron_strings::synths;
@@ -22,6 +27,7 @@ use crate::document::settings::named_in;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{gauge, hertz_text, strided_gauge};
 use crate::fields::tab_box::TabColumn;
+use crate::names::spec::FILTER_SHARING;
 use crate::playback::instrument_sound::{ListItem, Sound};
 use crate::prelude::*;
 use crate::tables::sounds::Control;
@@ -29,8 +35,8 @@ use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, Horizontal
 
 /// Whether the synth plays one note at a time: a one-voice type, or a type of voices set to one.
 fn plays_one_note(sound: &Sound) -> bool {
-    let voices = sound.value(spec::VOICES).as_i64().unwrap_or(0);
-    match oscillator_types::plays(&sound.part_type(spec::OSCILLATORS)) {
+    let voices = sound.value(VOICES).as_i64().unwrap_or(0);
+    match oscillator_types::plays(&sound.part_type(sound_shape::OSCILLATORS)) {
         oscillator_types::Plays::OneVoice => true,
         oscillator_types::Plays::Voices => voices <= 1,
         oscillator_types::Plays::Hits | oscillator_types::Plays::Kit => false,
@@ -39,7 +45,7 @@ fn plays_one_note(sound: &Sound) -> bool {
 
 /// Whether the synth plays voices, more than one at a time.
 fn plays_chords(sound: &Sound) -> bool {
-    let kind = sound.part_type(spec::OSCILLATORS);
+    let kind = sound.part_type(sound_shape::OSCILLATORS);
     oscillator_types::plays(&kind).has_voices() && !plays_one_note(sound)
 }
 
@@ -141,7 +147,7 @@ impl InstrumentEditor {
         let Layout::Columns(columns) = described.layout else {
             return None;
         };
-        let part_heading = named_in(labels::MSG_PART_HEADINGS, part);
+        let part_heading = named_in(MSG_PART_HEADINGS, part);
         let laid_out = columns
             .iter()
             .map(|column| {
@@ -257,8 +263,8 @@ impl InstrumentEditor {
         chosen(
             synths::MSG_GLIDE_SHAPE_LABEL,
             GLIDE_SHAPES,
-            &names_in(labels::MSG_GLIDE_SHAPE_NAMES, GLIDE_SHAPES),
-            &text(&sound.value(spec::GLIDE_SHAPE)),
+            &names_in(MSG_GLIDE_SHAPE_NAMES, GLIDE_SHAPES),
+            &text(&sound.value(GLIDE_SHAPE)),
         )
     }
 
@@ -267,13 +273,13 @@ impl InstrumentEditor {
         if !plays_chords(sound) {
             return None;
         }
-        let sharing = text(&sound.value(spec::FILTER_SHARING));
+        let sharing = text(&sound.value(FILTER_SHARING));
         Some(wiring.connected(
-            Write::Sound(spec::FILTER_SHARING),
+            Write::Sound(FILTER_SHARING),
             chosen(
                 synths::MSG_FILTER_SHARING_LABEL,
                 FILTER_SHARINGS,
-                &names_in(labels::MSG_FILTER_SHARING_NAMES, FILTER_SHARINGS),
+                &names_in(MSG_FILTER_SHARING_NAMES, FILTER_SHARINGS),
                 &sharing,
             ),
         ))
@@ -282,12 +288,12 @@ impl InstrumentEditor {
     /// Glide, Glide time and Glide shape, when the synth's type offers Glide and it plays one note at a time, the only
     /// time a note slides.
     pub(super) fn glide_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
-        let offered = oscillator_types::offers_glide(&sound.part_type(spec::OSCILLATORS));
+        let offered = oscillator_types::offers_glide(&sound.part_type(sound_shape::OSCILLATORS));
         if !offered || !plays_one_note(sound) {
             return Vec::new();
         }
         let glide_time = HorizontalGauge {
-            number: sound.value(spec::GLIDE).as_i64().unwrap_or(0),
+            number: sound.value(GLIDE).as_i64().unwrap_or(0),
             lowest: 0,
             highest: MAX_GLIDE_MS,
             unit: synths::MSG_MILLISECONDS_SHOWN,
@@ -296,27 +302,27 @@ impl InstrumentEditor {
         };
         vec![
             wiring.connected(
-                Write::Sound(spec::GLIDES),
+                Write::Sound(sound_shape::GLIDES),
                 Field::toggle(synths::MSG_GLIDE_LABEL, glides_on(sound)),
             ),
             wiring.connected(
-                Write::Sound(spec::GLIDE),
+                Write::Sound(GLIDE),
                 strided_gauge(synths::MSG_GLIDE_TIME_LABEL, &glide_time, TIME_STRIDES),
             ),
-            wiring.connected(Write::Sound(spec::GLIDE_SHAPE), Self::glide_shape_field(sound)),
+            wiring.connected(Write::Sound(GLIDE_SHAPE), Self::glide_shape_field(sound)),
         ]
     }
 
     pub(super) fn voices_field(sound: &Sound, wiring: &mut Wiring) -> Option<Field> {
-        let kind = sound.part_type(spec::OSCILLATORS);
+        let kind = sound.part_type(sound_shape::OSCILLATORS);
         if oscillator_types::plays(&kind) != oscillator_types::Plays::Voices {
             return None;
         }
         Some(wiring.connected(
-            Write::Sound(spec::VOICES),
+            Write::Sound(VOICES),
             Field::number(NumberField {
                 label: synths::MSG_VOICES_LABEL,
-                number: Some(sound.value(spec::VOICES).as_i64().unwrap_or(0)),
+                number: Some(sound.value(VOICES).as_i64().unwrap_or(0)),
                 lowest: Some(1),
                 highest: Some(MAX_VOICES),
                 start: 1,

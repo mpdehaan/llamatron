@@ -5,7 +5,8 @@
 //! counts as a beat.
 
 use llamatron_math::Rational;
-use llamatron_names::{characters, file_format, spec};
+use llamatron_names::{characters, file_format};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::names::problem_keys;
@@ -50,8 +51,8 @@ impl TimeSignature {
             return Err(ValueError(named(
                 errors::ERR_BAD_TIME_SIGNATURE,
                 &[
-                    (spec::LOWEST, MIN_BEATS.into()),
-                    (spec::HIGHEST, MAX_BEATS.into()),
+                    (fill::LOWEST, MIN_BEATS.into()),
+                    (fill::HIGHEST, MAX_BEATS.into()),
                     (problem_keys::UNITS, UNITS_LISTED.into()),
                     (file_format::StatementPart::VALUE, text.into()),
                 ],

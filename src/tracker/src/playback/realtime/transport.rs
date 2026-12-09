@@ -7,6 +7,7 @@
 //! and answers the lights' questions.
 
 use llamatron_backend::fluid::FLUID_CHANNELS;
+use llamatron_backend::names::wire::{self, INSTRUMENTS_PER_PORT};
 use llamatron_engine::order::walk_order;
 use llamatron_engine::realizer::tempo::tempo_in;
 use llamatron_engine::registers::DrawPlaces;
@@ -22,7 +23,6 @@ use llamatron_names::file_format::{TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{
     BUILT_IN_PORT_PREFIX, DRUM_CHANNEL, FLUIDSYNTH_PORT_PREFIX, MELODIC_CHANNELS, MIN_CHANNEL,
 };
-use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
 use llamatron_parts::dsp::{
     MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,
 };

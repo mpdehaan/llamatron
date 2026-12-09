@@ -4,9 +4,8 @@
 //! The OTA amp: the chip VCA of the polysynths and modulars, opening exponentially and saturating rounder. Its
 //! settings are its own circuit's, set only in the file.
 
-use llamatron_names::spec;
-
 use super::{texts, DRIVE, RESPONSE};
+use crate::names::spec;
 use crate::{Layout, Offers, Part, Preset};
 
 pub static OTA: Part = Part {

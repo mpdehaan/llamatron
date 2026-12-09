@@ -193,7 +193,7 @@ pub(super) fn live_edit_lines(
     setlist: &llamatron_model::objects::setlist::Setlist,
     name: &str,
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
-    use llamatron_names::file_format::Section;
+    use file_format::Section;
     use llamatron_tracker::playback::realtime::player::{Player, ScoreUpdate};
     use llamatron_tracker::playback::realtime::score::Score;
     let mut document = llamatron_tracker::document::Document::new(setlist.clone(), None);

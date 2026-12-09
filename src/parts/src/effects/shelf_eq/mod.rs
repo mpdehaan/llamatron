@@ -12,10 +12,9 @@ mod sound;
 mod tests;
 pub mod texts;
 
-use llamatron_names::spec;
-
 pub use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
+use crate::names::spec;
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, StepFormat};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.

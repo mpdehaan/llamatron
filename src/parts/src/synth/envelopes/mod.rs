@@ -26,10 +26,10 @@ pub const ENV1_PLACE: usize = 0;
 pub const ENV2_PLACE: usize = 1;
 pub const ENV3_PLACE: usize = 2;
 
-use llamatron_names::spec;
 use llamatron_strings::marks;
 use rmpv::Value;
 
+use crate::names::spec;
 use crate::registry::{self, Registered};
 use crate::synth::photocell::Cell;
 use crate::values::{number, word};

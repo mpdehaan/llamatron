@@ -8,7 +8,9 @@
 //! The arithmetic follows Rich's operation for operation, since a float printed differently would change every file.
 
 use llamatron_math::number::shortest_float_text;
-use llamatron_names::{characters, file_format};
+use llamatron_names::characters;
+use llamatron_names::file_format::ChordSymbol;
+use llamatron_parts::names::file_format;
 
 use crate::names::svg;
 use crate::prelude::*;
@@ -108,7 +110,7 @@ impl PieceStyle {
             match word {
                 file_format::LfoSetting::ON => after_on = true,
                 style_names::BOLD => style.bold = true,
-                file_format::ChordSymbol::DIMINISHED => style.dim = true,
+                ChordSymbol::DIMINISHED => style.dim = true,
                 style_names::ITALIC => style.italic = true,
                 style_names::UNDERLINE => style.underline = true,
                 file_format::VactrolLight::STRIKE => style.strike = true,

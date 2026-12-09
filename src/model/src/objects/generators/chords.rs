@@ -6,7 +6,7 @@
 //! setting's default where the generator leaves it out; a progression's row gives one value for each of its chords.
 
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::{PartSetting, Row, Section, TrackSetting, ONE_BAR_WRITTEN};
+use llamatron_names::file_format::{Row, Section, TrackSetting, ONE_BAR_WRITTEN};
 use llamatron_names::{file_format, generator_names};
 use llamatron_strings::generator_texts::chords;
 
@@ -229,11 +229,11 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_mode_word(&self) -> Option<String> {
-        self.written_text(PartSetting::MODE)
+        self.written_text(generator_names::MODE)
     }
 
     fn set_mode_word(&mut self, mode: Option<String>) -> Result<(), Refusal> {
-        self.put(PartSetting::MODE, Data::optional_text(mode))
+        self.put(generator_names::MODE, Data::optional_text(mode))
     }
 
     fn own_every(&self) -> Option<String> {
@@ -289,7 +289,8 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn mode_word(&self) -> String {
-        self.written_text(PartSetting::MODE).unwrap_or_else(|| generator_names::VOICING.to_string())
+        self.written_text(generator_names::MODE)
+            .unwrap_or_else(|| generator_names::VOICING.to_string())
     }
 
     fn mode(&self) -> Option<ChordsMode> {

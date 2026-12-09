@@ -6,10 +6,10 @@
 mod sound;
 pub mod texts;
 
-use llamatron_names::spec;
 use llamatron_strings::synths;
 
 pub use self::sound::*;
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub static PACE: Setting = Setting::new(

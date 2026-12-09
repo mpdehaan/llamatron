@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tones of Glitch Computer, in order from a square to noise. Most last many cycles before they repeat.
 
-use llamatron_names::spec;
+use crate::names::spec;
 
 pub const TONE_COUNT: usize = 10;
 

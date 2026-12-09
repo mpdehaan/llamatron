@@ -6,10 +6,10 @@
 
 use llamatron_description::value::Value;
 use llamatron_names::file_format::{
-    AccompanimentSetting, ClipSlotSetting, MatrixSetting, PartSetting, RampPart, Row,
-    SetlistSetting, Shape, ShapePart, TrackSetting, GENERATOR_ENABLED, GENERATOR_RESTART,
+    AccompanimentSetting, ClipSlotSetting, RampPart, Row, SetlistSetting, Shape, ShapePart,
+    TrackSetting, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
-use llamatron_names::{generator_names, spec};
+use llamatron_names::generator_names;
 use llamatron_strings::generator_texts::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
 };
@@ -586,7 +586,7 @@ impl GeneratorField {
             GeneratorField::ArpOrder => generator_names::ORDER,
             GeneratorField::OctaveRange => generator_names::OCTAVE_RANGE,
             GeneratorField::OctaveJump => generator_names::OCTAVE_JUMP,
-            GeneratorField::ChordsMode => PartSetting::MODE,
+            GeneratorField::ChordsMode => generator_names::MODE,
             GeneratorField::ChordsEvery | GeneratorField::DriftEvery => generator_names::EVERY,
             GeneratorField::AutoChord => Row::CHORD,
             GeneratorField::NoteOnTop => generator_names::NOTE_ON_TOP,
@@ -596,7 +596,7 @@ impl GeneratorField {
             GeneratorField::RootInBass => generator_names::ROOT_IN_BASS,
             GeneratorField::StepsToB => generator_names::STEPS_TO_B,
             GeneratorField::DriftPath => ClipSlotSetting::DIRECTION,
-            GeneratorField::HocketSource => MatrixSetting::SOURCE,
+            GeneratorField::HocketSource => generator_names::SOURCE,
             GeneratorField::Player => TrackSetting::INSTRUMENT,
             GeneratorField::TuneFrom => generator_names::TUNE_FROM,
             GeneratorField::Activity => generator_names::ACTIVITY,
@@ -605,7 +605,7 @@ impl GeneratorField {
             GeneratorField::GivesWay => generator_names::GIVES_WAY,
             GeneratorField::MusicianAccents => AccompanimentSetting::ACCENTS,
             GeneratorField::MusicianNotes | GeneratorField::NoteJoin => SetlistSetting::NOTES,
-            GeneratorField::Range => spec::RANGE,
+            GeneratorField::Range => generator_names::RANGE,
             GeneratorField::LineBars => generator_names::LINE_BARS,
             GeneratorField::Breath => generator_names::BREATH,
             GeneratorField::RiseAndFall => generator_names::RISE_AND_FALL,

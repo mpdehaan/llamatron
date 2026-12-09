@@ -4,7 +4,8 @@
 //! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::spec;
+use llamatron_names::sound_shape;
+use llamatron_parts::synth::texts::MSG_PART_NAMES;
 use llamatron_parts::{Layout, LayoutItem};
 use llamatron_strings::{shown, synths};
 
@@ -16,7 +17,7 @@ use crate::prelude::*;
 use crate::tables::sounds::offered_types;
 
 pub(super) fn glides_on(sound: &Sound) -> bool {
-    sound.value(spec::GLIDES).is_true()
+    sound.value(sound_shape::GLIDES).is_true()
 }
 
 pub(super) fn text(value: &Data) -> String {
@@ -37,7 +38,7 @@ pub(super) fn listed_types(part: &str) -> Vec<(&'static str, String)> {
 /// and the type that it has.
 pub(super) fn sound_types(sound: &Sound, part: &str) -> Vec<(&'static str, String)> {
     let mut types = listed_types(part);
-    if part == spec::OSCILLATORS {
+    if part == sound_shape::OSCILLATORS {
         let current = sound.part_type(part);
         types.retain(|(kind, _)| *kind == current || sound.offers(kind));
     }
@@ -104,7 +105,7 @@ pub(super) fn part_label(part: &str, setting: &str) -> String {
     named(
         synths::MSG_PART_SETTING_LABEL,
         &[
-            (fill::PART, named_in(labels::MSG_PART_NAMES, part).as_str().into()),
+            (fill::PART, named_in(MSG_PART_NAMES, part).as_str().into()),
             (fill::SETTING, setting.into()),
         ],
     )

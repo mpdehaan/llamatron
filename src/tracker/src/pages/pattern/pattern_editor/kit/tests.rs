@@ -4,8 +4,8 @@
 //! Tests the pattern editor's view of a kit pattern.
 
 use llamatron_names::file_format::{GmDrum, SectionKind};
-use llamatron_names::spec::DRUMS;
 use llamatron_names::units::PAIR;
+use llamatron_parts::names::spec::DRUMS;
 use llamatron_strings::legends;
 
 use super::*;

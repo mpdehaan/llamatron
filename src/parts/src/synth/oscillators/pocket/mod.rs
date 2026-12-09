@@ -5,11 +5,12 @@
 
 mod sound;
 
-use llamatron_names::{file_format, spec};
+use llamatron_names::file_format::ReadyBar;
 use llamatron_strings::{marks, synths};
 
 pub use self::sound::*;
 use super::{texts, DETUNE, FINE};
+use crate::names::{file_format, spec};
 use crate::{Control, Layout, Part, Preset, Setting};
 
 pub static CHIP_VOICE: Setting = Setting::new(
@@ -54,7 +55,7 @@ pub static SWEEP_PACE: Setting = Setting::new(
         lowest: 0,
         highest: 7,
         unit: marks::MSG_PACE_SHOWN,
-        zero: Some(file_format::ReadyBar::HELD),
+        zero: Some(ReadyBar::HELD),
     },
     Preset::Whole(0),
 );

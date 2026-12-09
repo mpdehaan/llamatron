@@ -7,9 +7,8 @@ pub mod names;
 mod sound;
 pub mod texts;
 
-use llamatron_names::spec;
-
 pub use self::sound::*;
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 /// The fewest and the most bits Bitcrush keeps.

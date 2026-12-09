@@ -5,7 +5,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::pattern_rows::row_label;
-use llamatron_names::file_format::{DrumMachine, Row, SectionKind};
+use llamatron_names::file_format::{Row, SectionKind};
+use llamatron_parts::names::file_format::DrumMachine;
 
 use super::*;
 use crate::keybindings::{ChoiceDialog, DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};

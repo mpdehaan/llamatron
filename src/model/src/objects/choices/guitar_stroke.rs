@@ -48,8 +48,8 @@ impl NamedChoice for GuitarStroke {
     fn word(self) -> &'static str {
         match self {
             GuitarStroke::Nothing => file_format::Stroke::NOTHING,
-            GuitarStroke::Down => file_format::ChipDirection::DOWN,
-            GuitarStroke::Up => file_format::ChipDirection::UP,
+            GuitarStroke::Down => file_format::Stroke::DOWN,
+            GuitarStroke::Up => file_format::Stroke::UP,
             GuitarStroke::Mute => file_format::TrackSetting::MUTE,
             GuitarStroke::Stab => file_format::Stroke::STAB,
             GuitarStroke::Bass => file_format::Row::BASS,

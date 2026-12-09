@@ -11,9 +11,9 @@ use llamatron_importers::writing::add_imported;
 use llamatron_model::objects::track::Track;
 use llamatron_names::file_format::{InstrumentKind, Section};
 use llamatron_names::midi::MELODIC_CHANNELS;
-use llamatron_names::spec;
 use llamatron_tests::read_set;
 use llamatron_tracker::document::Document;
+use llamatron_tracker::names::spec;
 use llamatron_tracker::playback::realtime::transport::routes;
 
 const SEED: i64 = 7;

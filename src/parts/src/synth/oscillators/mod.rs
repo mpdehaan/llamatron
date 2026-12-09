@@ -31,7 +31,6 @@ pub mod ultrasawrus;
 
 use std::sync::Arc;
 
-use llamatron_names::spec;
 use rmpv::Value;
 
 use self::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
@@ -41,6 +40,7 @@ use crate::dsp::{
     blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
+use crate::names::spec;
 use crate::registry::{self, Registered};
 use crate::values::{is_on, list, number, numbers, word};
 use crate::{Control, Offers, Part, Preset, Setting, Unit};
@@ -701,6 +701,8 @@ impl OscillatorSample {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_names::sound_shape;
+
     use super::*;
     use crate::dsp::testing::{RATE, SECOND, TENTH_SECOND};
 
@@ -787,7 +789,7 @@ mod tests {
             let samples = played(
                 vec![
                     (spec::TYPE, spec::BASIC.into()),
-                    (spec::OSCILLATORS, Value::Array(vec![oscillator])),
+                    (sound_shape::OSCILLATORS, Value::Array(vec![oscillator])),
                 ],
                 pitch,
             );

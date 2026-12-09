@@ -12,17 +12,19 @@ use std::time::Instant;
 
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
+use llamatron_backend::names::spec::LFOS;
+use llamatron_backend::names::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_engine::units;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
-use llamatron_names::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, LfoSetting, SoundSetting,
-};
-use llamatron_names::wire::event::{NOTE_OFF, NOTE_ON};
-use llamatron_names::{generator_names, spec};
+use llamatron_names::file_format::{FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting};
+use llamatron_names::generator_names;
+use llamatron_names::sound_shape::{EFFECT, OSCILLATORS};
 use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_parts::effects::EFFECT_BLOCKS;
+use llamatron_parts::names::file_format::{LfoSetting, SoundSetting};
+use llamatron_parts::names::spec;
 use llamatron_parts::synth::oscillators;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
@@ -158,7 +160,7 @@ fn every_lfo(shape: &str) -> Data {
 
 /// An effect in every block.
 fn every_effect(effect: &str) -> Data {
-    let block = settings(&[(spec::EFFECT, Data::text(effect))]);
+    let block = settings(&[(EFFECT, Data::text(effect))]);
     Data::List((0..EFFECT_BLOCKS).map(|_| block.clone()).collect())
 }
 
@@ -199,10 +201,10 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
         .map(|shape| shape.name);
     for shape in shapes.chain([spec::SNAIL]) {
         let mut pairs = plain(spec::BASIC);
-        pairs.push((spec::LFOS, every_lfo(shape)));
+        pairs.push((LFOS, every_lfo(shape)));
         pairs.push((spec::MATRIX, every_route()));
         trials.push((
-            spec::LFOS,
+            LFOS,
             Trial {
                 name: shape.to_string(),
                 sound: settings(&pairs),
@@ -263,7 +265,7 @@ fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
 /// plays only one.
 fn voices_of(sound: &Data) -> Result<usize, String> {
     let played = sound_of(sound)?;
-    let kind = played.part_type(spec::OSCILLATORS);
+    let kind = played.part_type(OSCILLATORS);
     if oscillators::plays(&kind) == oscillators::Plays::OneVoice {
         return Ok(1);
     }
@@ -533,7 +535,7 @@ fn report_effect_costs(rate: f64) {
     let mut costs = Vec::new();
     for entry in llamatron_parts::effects::REGISTRY {
         let mut pairs = plain_voice.clone();
-        let block = settings(&[(spec::EFFECT, Data::text(entry.part.name))]);
+        let block = settings(&[(EFFECT, Data::text(entry.part.name))]);
         pairs.push((SoundSetting::EFFECTS, Data::List(vec![block])));
         match steady_difference(&base_sound, &settings(&pairs), rate) {
             Ok(cost) => costs.push((entry.part.name, cost)),
@@ -650,11 +652,11 @@ fn report_worst(costs: &[(&'static str, String, f64)], rate: f64) {
     };
     let engine = worst_of(SoundSetting::ENGINE, spec::BASIC);
     let filter_kind = worst_of(SoundSetting::FILTER, spec::NONE);
-    let shape = worst_of(spec::LFOS, spec::SNAIL);
+    let shape = worst_of(LFOS, spec::SNAIL);
     let effect = worst_of(SoundSetting::EFFECTS, spec::NONE);
     let mut pairs = plain(&engine);
     pairs.push((SoundSetting::FILTER, filter(&filter_kind)));
-    pairs.push((spec::LFOS, every_lfo(&shape)));
+    pairs.push((LFOS, every_lfo(&shape)));
     pairs.push((spec::MATRIX, every_route()));
     pairs.push((SoundSetting::EFFECTS, every_effect(&effect)));
     let name = format!("worst: {engine}+{filter_kind}+{shape}+{effect}");

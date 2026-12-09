@@ -6,7 +6,6 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_names::spec;
 use rmpv::Value;
 
 use super::bump::Bump;
@@ -20,6 +19,7 @@ use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{flushed, signed_draw, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::effects::sides::Side;
+use crate::names::spec;
 use crate::values::{number, word};
 
 const LEAST_DRIVE_DECIBELS: f64 = -4.0;

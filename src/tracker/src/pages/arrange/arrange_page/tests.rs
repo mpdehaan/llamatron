@@ -5,7 +5,9 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::track::Track;
-use llamatron_names::{spec, units};
+use llamatron_names::{file_format, units};
+use llamatron_parts::names::file_format::{DrumMachine, SoundSetting};
+use llamatron_parts::names::spec;
 
 use super::*;
 use crate::document::Document;
@@ -97,21 +99,17 @@ fn left_to_right(columns: &[usize]) -> bool {
 #[test]
 fn main_tracks_show_first_and_drums_after_the_double_line() {
     let tracker = widened(drums_first());
-    let melodic_then_drums =
-        [test_names::LEAD, file_format::Row::BASS, PLUS, file_format::DrumMachine::KICK];
+    let melodic_then_drums = [test_names::LEAD, file_format::Row::BASS, PLUS, DrumMachine::KICK];
     assert!(left_to_right(&columns(&tracker, &melodic_then_drums)));
     let one_for_each_group = 2;
     assert_eq!(pluses_shown(&tracker), one_for_each_group);
-    assert_eq!(
-        file_order(&tracker),
-        [file_format::DrumMachine::KICK, test_names::LEAD, file_format::Row::BASS]
-    );
+    assert_eq!(file_order(&tracker), [DrumMachine::KICK, test_names::LEAD, file_format::Row::BASS]);
     let tracker = arranged();
     let pluses_last = [test_names::LEAD, file_format::Row::BASS, PLUS];
     assert!(left_to_right(&columns(&tracker, &pluses_last)));
     assert_eq!(pluses_shown(&tracker), one_for_each_group);
     let tracker = drums_only();
-    let melodic_plus_first = [PLUS, file_format::DrumMachine::KICK, test_names::HAT];
+    let melodic_plus_first = [PLUS, DrumMachine::KICK, test_names::HAT];
     assert!(left_to_right(&columns(&tracker, &melodic_plus_first)));
 }
 
@@ -173,7 +171,7 @@ fn a_new_tracks_instrument_starts_with_an_empty_mod_matrix() {
 
 #[test]
 fn a_new_track_holds_an_instrument_of_its_own() {
-    use llamatron_names::file_format::InstrumentSetting;
+    use file_format::InstrumentSetting;
     let mut tracker = arranged();
     let bass = file_format::Row::BASS;
     at(&mut tracker, bass, bass);
@@ -185,9 +183,7 @@ fn a_new_track_holds_an_instrument_of_its_own() {
         Some(&Data::text(file_format::InstrumentRole::NORMAL))
     );
     assert_eq!(
-        instrument
-            .get(InstrumentSetting::SOUND)
-            .and_then(|sound| sound.get(file_format::SoundSetting::ENGINE)),
+        instrument.get(InstrumentSetting::SOUND).and_then(|sound| sound.get(SoundSetting::ENGINE)),
         Some(&Data::text(spec::BASIC))
     );
     assert!(ArrangePage::real_time_on(&tracker.app));
@@ -204,7 +200,7 @@ fn a_new_track_holds_an_instrument_of_its_own() {
 
 #[test]
 fn a_clip_cut_from_one_kind_of_track_is_not_pasted_on_another() {
-    let (verse, kick) = (file_format::SectionKind::VERSE, file_format::DrumMachine::KICK);
+    let (verse, kick) = (file_format::SectionKind::VERSE, DrumMachine::KICK);
     let mut tracker = drums_first();
     at(&mut tracker, kick, kick);
     press(&mut tracker, &Keys::INSERT_TRACK);
@@ -268,7 +264,7 @@ fn a_new_set_and_a_new_song_have_one_main_track_and_no_drums() {
 
 #[test]
 fn a_track_pastes_only_among_its_kind_after_the_cursor() {
-    let (kick, hat) = (file_format::DrumMachine::KICK, test_names::HAT);
+    let (kick, hat) = (DrumMachine::KICK, test_names::HAT);
     let mut tracker = drums_only();
     at(&mut tracker, kick, kick);
     press(&mut tracker, &Keys::CUT_TRACK);
@@ -288,7 +284,7 @@ fn a_track_pastes_only_among_its_kind_after_the_cursor() {
 #[test]
 fn left_and_right_cross_the_plus_cells_and_enter_there_adds_a_track() {
     let (verse, kick, bass) =
-        (file_format::SectionKind::VERSE, file_format::DrumMachine::KICK, file_format::Row::BASS);
+        (file_format::SectionKind::VERSE, DrumMachine::KICK, file_format::Row::BASS);
     let mut tracker = widened(drums_first());
     at(&mut tracker, verse, bass);
     tracker.press(crate::keys::names::keys::RIGHT);
@@ -311,7 +307,7 @@ fn left_and_right_cross_the_plus_cells_and_enter_there_adds_a_track() {
 #[test]
 fn a_clip_pastes_only_onto_its_patterns_kind() {
     let (verse, chorus) = (file_format::SectionKind::VERSE, file_format::SectionKind::CHORUS);
-    let (kick, bass) = (file_format::DrumMachine::KICK, file_format::Row::BASS);
+    let (kick, bass) = (DrumMachine::KICK, file_format::Row::BASS);
     let mut tracker = drums_first();
     at(&mut tracker, verse, kick);
     press(&mut tracker, &Keys::COPY_CLIP);
@@ -351,8 +347,7 @@ fn jumping_to_a_clips_pattern_asks_which_if_it_has_several() {
 #[test]
 fn only_patterns_of_the_tracks_kind_are_offered_for_an_empty_cell() {
     let (tune, beat) = (test_names::TUNE, test_names::BEAT);
-    let offered =
-        [(file_format::Row::BASS, tune, beat), (file_format::DrumMachine::KICK, beat, tune)];
+    let offered = [(file_format::Row::BASS, tune, beat), (DrumMachine::KICK, beat, tune)];
     for (track, of_its_kind, of_another) in offered {
         let mut tracker = widened(drums_first());
         at(&mut tracker, file_format::SectionKind::CHORUS, track);

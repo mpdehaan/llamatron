@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Modulators tab.
 
+use llamatron_backend::names::spec::LFOS;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
-use llamatron_names::spec;
+use llamatron_parts::names::spec;
 use llamatron_parts::synth::modulators;
 use llamatron_parts::Layout;
 use llamatron_strings::synths;
@@ -24,7 +25,7 @@ impl InstrumentEditor {
         let current = text(&sound.lfo_setting(number, spec::TYPE));
         let field = type_choice(&label, modulator_types(), &current);
         wiring.connected(
-            Write::Item(spec::LFOS, number, spec::TYPE),
+            Write::Item(LFOS, number, spec::TYPE),
             field.with_label_override(labels::MSG_LFO_TYPE_SHOWN_LABEL),
         )
     }
@@ -32,7 +33,7 @@ impl InstrumentEditor {
     pub(super) fn lfos_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
         let mut columns = Vec::new();
         for number in 1..=LFO_COUNT as usize {
-            let slot = Slot { list: spec::LFOS, number, value: Sound::lfo_setting };
+            let slot = Slot { list: LFOS, number, value: Sound::lfo_setting };
             let mut fields = vec![Self::slot_type_field(sound, wiring, number)];
             let kind = text(&sound.lfo_setting(number, spec::TYPE));
             if let Some(part) = modulators::modulator(&kind) {

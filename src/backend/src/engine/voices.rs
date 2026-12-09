@@ -5,10 +5,6 @@
 
 use std::collections::BinaryHeap;
 
-use llamatron_names::wire::event::{
-    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
-    TEMPO_FINE,
-};
 use llamatron_parts::dsp::MAX_VELOCITY;
 
 use super::{
@@ -17,6 +13,10 @@ use super::{
 use crate::instrument::patch::voice::{Struck, Voice};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound};
+use crate::names::wire::event::{
+    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
+    TEMPO_FINE,
+};
 
 impl Engine {
     pub(super) fn begin(&mut self, mut event: Event) {

@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::spec;
+use llamatron_names::sound_shape;
 use llamatron_parts::{Column, Condition, Control, Layout, LayoutItem, OneOfList, Setting};
 use llamatron_strings::{messages, shown};
 
@@ -35,7 +35,7 @@ struct ChosenVoice<'a> {
 
 /// The layout of a sound's oscillators if it shows one item of a list at a time.
 fn one_of_list(sound: &Sound) -> Option<OneOfList> {
-    let described = crate::tables::sounds::described(&sound.part_type(spec::OSCILLATORS))?;
+    let described = crate::tables::sounds::described(&sound.part_type(sound_shape::OSCILLATORS))?;
     match described.layout {
         Layout::OneOfList(list) => Some(list),
         Layout::InOrder | Layout::Items(_) | Layout::Columns(_) | Layout::List(_) => None,
@@ -51,7 +51,7 @@ pub(super) fn voice_name(sound: &Sound, number: usize) -> String {
     let Some(layout) = one_of_list(sound) else {
         return String::new();
     };
-    let list = part_list(sound, spec::OSCILLATORS);
+    let list = part_list(sound, sound_shape::OSCILLATORS);
     let given = list
         .and_then(|list| sound.list_item_name(ListItem { list: &list, number }, layout.name_key));
     let starting = layout.names.get(number - 1).copied();
@@ -97,7 +97,7 @@ impl ChosenVoice<'_> {
         let field = Field::list_item(&name, &title, chosen)
             .with_clear(starting.unwrap_or_default())
             .on_focus(move |app| app.session.kit_voice = number - 1);
-        let write = Write::ListItem(spec::OSCILLATORS, number, self.layout.name_key);
+        let write = Write::ListItem(sound_shape::OSCILLATORS, number, self.layout.name_key);
         wiring.connected(write, field)
     }
 
@@ -122,8 +122,12 @@ impl ChosenVoice<'_> {
             Control::Gauges { highest, labels } => {
                 let mut fields = Vec::new();
                 for (index, label) in labels.iter().enumerate() {
-                    let entry =
-                        ItemEntry { part: spec::OSCILLATORS, number: self.number, setting, index };
+                    let entry = ItemEntry {
+                        part: sound_shape::OSCILLATORS,
+                        number: self.number,
+                        setting,
+                        index,
+                    };
                     let knob = self.knob_field(label, entry, highest);
                     fields.push(wiring.connected(Write::ListItemEntry(entry), knob));
                 }
@@ -194,7 +198,7 @@ impl ChosenVoice<'_> {
     }
 
     fn write(&self, setting: &'static Setting) -> Write {
-        Write::ListItem(spec::OSCILLATORS, self.number, setting.key)
+        Write::ListItem(sound_shape::OSCILLATORS, self.number, setting.key)
     }
 }
 
@@ -212,7 +216,7 @@ impl InstrumentEditor {
         let Some(layout) = one_of_list(sound) else {
             return Vec::new();
         };
-        let Some(list) = part_list(sound, spec::OSCILLATORS) else {
+        let Some(list) = part_list(sound, sound_shape::OSCILLATORS) else {
             return Vec::new();
         };
         let last = layout.names.len();

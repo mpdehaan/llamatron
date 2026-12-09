@@ -76,16 +76,6 @@ pub mod event {
     pub const PLAY_STOPPED: i64 = 9;
 }
 
-/// The controllers no MIDI device is sent, by which the timeline tells a built-in instrument its clip starting, the
-/// song's tempo in two parts, and playback starting from silence and stopping.
-pub mod control {
-    pub const SCENE_STARTED: u8 = 102;
-    pub const TEMPO_COARSE: u8 = 103;
-    pub const TEMPO_FINE: u8 = 104;
-    pub const PLAY_STARTED: u8 = 105;
-    pub const PLAY_STOPPED: u8 = 106;
-}
-
 /// What a tempo's two parts are counted in: fine steps to a coarse one, and tenths of a quarter note a minute.
 pub const TEMPO_PART: i64 = 128;
 pub const TEMPO_TENTHS: i64 = 10;

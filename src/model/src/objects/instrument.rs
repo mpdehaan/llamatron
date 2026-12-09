@@ -11,7 +11,8 @@ use llamatron_names::file_format::{
     FLUIDSYNTH_DEVICE, MECHADRUM_SOUNDS,
 };
 use llamatron_names::midi::MAX_CC_VALUE;
-use llamatron_names::spec;
+use llamatron_names::sound_shape;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -42,7 +43,7 @@ impl Instrument {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(
                 errors::ERR_INSTRUMENT_EXPECTED_SETTINGS,
-                &[(spec::DATA, data.into())],
+                &[(fill::DATA, data.into())],
             )));
         }
         let data = passed_over(data, &|name| in_table(INSTRUMENT, name));
@@ -78,10 +79,10 @@ impl Instrument {
     /// effect named and its settings given, the rest at their defaults, as an organ plays through a rotating speaker.
     pub fn general_midi_through(sound: i64, effect: &str, settings: &[(&str, Data)]) -> Instrument {
         let mut instrument = Instrument::general_midi(Some(sound));
-        let mut entries = vec![(Data::text(spec::EFFECT), Data::text(effect))];
+        let mut entries = vec![(Data::text(sound_shape::EFFECT), Data::text(effect))];
         entries.extend(settings.iter().map(|(name, value)| (Data::text(name), value.clone())));
         let block = Data::Map(entries);
-        let effects = Data::Map(vec![(Data::text(spec::EFFECTS), Data::List(vec![block]))]);
+        let effects = Data::Map(vec![(Data::text(sound_shape::EFFECTS), Data::List(vec![block]))]);
         instrument.settings.put(InstrumentSetting::SOUND, Some(effects));
         instrument
     }
@@ -326,7 +327,7 @@ impl Instrument {
             return self.settings.is_true(InstrumentSetting::GLIDES);
         }
         let sound = self.stored_value(InstrumentSetting::SOUND);
-        sound.and_then(|sound| sound.get(spec::GLIDES)).is_some_and(Data::is_true)
+        sound.and_then(|sound| sound.get(sound_shape::GLIDES)).is_some_and(Data::is_true)
     }
 
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
@@ -352,8 +353,8 @@ impl Instrument {
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.
     pub fn kit_notes(&self) -> Vec<(i64, i64)> {
         let sound = self.stored_value(InstrumentSetting::SOUND);
-        let oscillators = sound.and_then(|sound| sound.get(spec::OSCILLATORS));
-        let voices = oscillators.and_then(|oscillators| oscillators.get(spec::KIT_VOICES));
+        let oscillators = sound.and_then(|sound| sound.get(sound_shape::OSCILLATORS));
+        let voices = oscillators.and_then(|oscillators| oscillators.get(sound_shape::KIT_VOICES));
         if self.kind() != InstrumentKind::BUILT_IN {
             return Vec::new();
         }

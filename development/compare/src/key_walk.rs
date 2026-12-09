@@ -5,7 +5,8 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
-use llamatron_names::{characters, fill};
+use llamatron_names::characters;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{cli, named};
 use llamatron_tracker::document::Document;
 use llamatron_tracker::keybindings::ListCursor as SearchKeys;

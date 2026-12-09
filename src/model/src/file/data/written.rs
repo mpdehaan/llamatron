@@ -100,7 +100,7 @@ impl Data {
                 if *float > 0.0 { llamatron_math::names::yaml_words::INF } else { "-inf" }.into()
             }
             Data::Float(float) => shortest_float_text(*float),
-            Data::Text(text) => llamatron_strings::fill::single_quoted(text),
+            Data::Text(text) => llamatron_strings::template::single_quoted(text),
             Data::List(items) => format!(
                 "[{}]",
                 items

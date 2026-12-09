@@ -4,10 +4,9 @@
 //! A Mod Matrix slot: what it reads, what scales it, what it moves, which way and how far. Its source, via, destination
 //! and amount are drawn by the Mod Matrix tab, which offers what the instrument's parts give the matrix, and a MIDI CC.
 
-use llamatron_names::file_format::MATRIX_POLARITIES;
-use llamatron_names::spec;
-
 use super::texts;
+use crate::names::file_format::MATRIX_POLARITIES;
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 /// How far a slot's Amount reaches either way, in percent.

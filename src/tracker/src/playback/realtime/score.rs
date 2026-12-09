@@ -19,9 +19,9 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_names::file_format::FollowAction;
-#[cfg(test)]
-use llamatron_names::spec;
 
+#[cfg(test)]
+use crate::names::spec;
 use crate::playback::realtime::row_clock::RowClock;
 use crate::playback::realtime::timeline::{
     clip_timeline, clock_of, ClipTag, Playing, Route, ScenePlace, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,

@@ -164,6 +164,7 @@ pub const CHAR_HEIGHT: &str = "char_height";
 pub const CLIP_HEIGHT: &str = "clip_height";
 pub const CLIP_WIDTH: &str = "clip_width";
 pub const COLOR: &str = "color";
+pub const DATA: &str = "data";
 pub const DOWN: &str = "down";
 pub const FOREGROUND: &str = "foreground";
 pub const HEIGHT: &str = "height";

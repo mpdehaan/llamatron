@@ -9,8 +9,8 @@ use llamatron_model::names::problem_keys;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_names::file_format::ClipSlotSetting;
-use llamatron_names::fill;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::error::{refused, RenderError, Rendered};

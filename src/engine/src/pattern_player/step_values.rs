@@ -10,12 +10,13 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_model::values::scale::ScaleType;
+use llamatron_names::characters;
 use llamatron_names::file_format::{
     Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
     OMITTED_ROLES, STATEMENT_ROWS,
 };
-use llamatron_names::{characters, fill};
 use llamatron_strings::errors;
+use llamatron_strings::texts::fill;
 
 use crate::error::{refused, Rendered};
 use crate::statements::Statement;

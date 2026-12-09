@@ -5,6 +5,8 @@
 //! built from, by the name a spec gives it. A name no registry holds builds nothing rather than falling through to
 //! another kind, and the tests walk the registries, so that a component exists for the program only once registered.
 
+#[cfg(test)]
+use crate::names::spec;
 use crate::Part;
 
 /// One registered component: the name a spec gives it, the file in its kind's folder that holds it, and how it is built.
@@ -68,8 +70,6 @@ pub fn offered<Kind: Registered>(entries: &'static [Kind]) -> Vec<(&'static str,
 /// Every registry with its kind's folder, for the tests that hold each folder's files to its registry.
 #[cfg(test)]
 use llamatron_names::pairs::lookup;
-#[cfg(test)]
-use llamatron_names::spec;
 #[cfg(test)]
 pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
     vec![(

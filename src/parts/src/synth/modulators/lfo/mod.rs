@@ -5,10 +5,9 @@
 //! audio rate following the key at a ratio to the note; its depth fading in after a note, its cycle restarting as its
 //! Restart says.
 
-use llamatron_names::file_format::{LFO_RESTARTS, LFO_SHAPES};
-use llamatron_names::spec;
-
 use super::{names, texts, ON};
+use crate::names::file_format::{LFO_RESTARTS, LFO_SHAPES};
+use crate::names::spec;
 use crate::synth::names::part_values;
 use crate::synth::speeds as speed;
 use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};

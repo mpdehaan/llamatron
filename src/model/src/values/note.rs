@@ -8,10 +8,11 @@
 //! glide, by their MIDI number and length alone.
 
 use llamatron_math::Number;
+use llamatron_names::file_format;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY};
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, fill, spec};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named, reprs, Value};
 
 use crate::names::problem_keys;
@@ -88,8 +89,8 @@ fn checked_velocity(velocity: Option<i64>) -> Result<Option<i64>, ValueError> {
             errors::ERR_BAD_VELOCITY,
             &[
                 (file_format::StatementPart::VALUE, value.into()),
-                (spec::LOWEST, MIN_VELOCITY.into()),
-                (spec::HIGHEST, MAX_VELOCITY.into()),
+                (fill::LOWEST, MIN_VELOCITY.into()),
+                (fill::HIGHEST, MAX_VELOCITY.into()),
             ],
         ))),
         _ => Ok(velocity),
@@ -130,8 +131,8 @@ impl Note {
                 errors::ERR_NOTE_BAD_OCTAVE,
                 &[
                     (file_format::StatementPart::VALUE, octave_number.into()),
-                    (spec::LOWEST, MIN_OCTAVE.into()),
-                    (spec::HIGHEST, MAX_OCTAVE.into()),
+                    (fill::LOWEST, MIN_OCTAVE.into()),
+                    (fill::HIGHEST, MAX_OCTAVE.into()),
                 ],
             )));
         }

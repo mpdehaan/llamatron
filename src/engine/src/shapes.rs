@@ -143,7 +143,7 @@ pub fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Option<Sha
         start: parts.start.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         end: parts.end.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         over,
-        then: parts.then.unwrap_or(file_format::PartSetting::HOLD.to_string()),
+        then: parts.then.unwrap_or(file_format::ShapeThen::HOLD.to_string()),
         accent,
     })
 }

@@ -5,11 +5,11 @@
 
 mod sound;
 
-use llamatron_names::spec;
 use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::texts;
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub static ATTACK: Setting = Setting::new(

@@ -14,7 +14,7 @@ use llamatron_math::rational::Rational;
 use llamatron_names::file_format::{
     RampPart, RampWay, SceneSetting, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
 };
-use llamatron_names::fill;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;

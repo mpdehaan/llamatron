@@ -10,8 +10,9 @@ use llamatron_description::refusal::Refusal;
 use llamatron_description::row::Row;
 use llamatron_description::shown::Shown;
 use llamatron_description::value::Value;
+use llamatron_names::characters;
 use llamatron_names::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
-use llamatron_names::{characters, fill, spec};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, labels, named};
 
 use crate::file::data::Data;
@@ -44,7 +45,7 @@ impl NamedScale {
         if !exact {
             return Err(InvalidValue::new(named(
                 errors::ERR_EXPECTED_ROOT_AND_TYPE,
-                &[(spec::DATA, data.into())],
+                &[(fill::DATA, data.into())],
             )));
         }
         for setting in tables::NAMED_SCALE {
@@ -213,7 +214,7 @@ impl Groove {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(
                 errors::ERR_GROOVE_EXPECTED_SETTINGS,
-                &[(spec::DATA, data.into())],
+                &[(fill::DATA, data.into())],
             )));
         }
         let data = passed_over(data, &|name| in_table(tables::GROOVE, name));

@@ -17,7 +17,6 @@ use std::process::ExitCode;
 
 use llamatron_checks::chains::{block_chains, working_steps};
 use llamatron_checks::{rust_names, touched_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
-use llamatron_names::generator_names;
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
@@ -32,7 +31,7 @@ const STORING_METHODS: [&str; 4] = [
     rust_names::STORE,
     rust_names::SWAP,
     rust_names::SET,
-    generator_names::PUSH,
+    rust_names::PUSH,
 ];
 const VALUE_HOLDERS: [&str; 3] = ["Atomic", "Cell", "RefCell"];
 /// What the check prints for each breakage.

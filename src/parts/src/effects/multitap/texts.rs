@@ -4,7 +4,9 @@
 //! The texts the multitap shows: its labels, the short labels its tab shows beside them, and the names of its
 //! choices.
 
-use llamatron_names::{file_format, spec};
+use llamatron_names::file_format;
+
+use crate::names::spec;
 
 pub const MSG_EFFECT_MODE_LABEL: &str = "FX {number} mode";
 pub const MSG_EFFECT_SYNC_LABEL: &str = "FX {number} sync";

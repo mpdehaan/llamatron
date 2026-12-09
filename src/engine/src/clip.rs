@@ -11,8 +11,8 @@ use std::rc::Rc;
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::fill;
 use llamatron_strings::errors;
+use llamatron_strings::texts::fill;
 
 use crate::error::{refused, RenderError, Rendered};
 use crate::generators::timing::NudgePlan;

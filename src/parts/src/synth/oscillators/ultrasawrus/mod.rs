@@ -7,9 +7,8 @@ mod sound;
 mod stack;
 pub mod texts;
 
-use llamatron_names::spec;
-
 pub use self::sound::*;
+use crate::names::spec;
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
 
 pub static SAWS: Setting = Setting::new(

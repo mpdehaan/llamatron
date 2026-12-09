@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Filter tab.
 
-use llamatron_names::spec;
+use llamatron_backend::names::spec;
 use llamatron_strings::synths;
 
 use super::wiring::Wiring;

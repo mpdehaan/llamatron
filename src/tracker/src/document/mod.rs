@@ -27,6 +27,7 @@ use llamatron_model::file::migrations::Conversion;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
+use llamatron_names::file_format;
 use llamatron_strings::{errors, messages};
 
 use crate::document::history::{describe_change, renamed_items, History, Renames, Snapshot};
@@ -81,7 +82,7 @@ impl Document {
     }
 
     pub fn file_text(&self) -> String {
-        use llamatron_names::file_format::SetlistSetting;
+        use file_format::SetlistSetting;
         let mut data = self.setlist.to_data();
         if let Data::Map(pairs) = &mut data {
             let version = Data::text(SetlistSetting::VERSION);
@@ -312,7 +313,7 @@ impl Document {
 
 /// Saving always updates the version, so it is left out when sets are compared.
 fn without_version(data: &Data) -> Data {
-    use llamatron_names::file_format::SetlistSetting;
+    use file_format::SetlistSetting;
     match data {
         Data::Map(pairs) => Data::Map(
             pairs

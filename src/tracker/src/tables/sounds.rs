@@ -3,9 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-use llamatron_names::{file_format, spec};
+use llamatron_backend::names::spec::{FILTER, GLIDE_SHAPE, LFOS, VOLUME};
+use llamatron_names::file_format::InstrumentRole;
+use llamatron_names::sound_shape::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_parts::names::{file_format, spec};
 use llamatron_parts::Part;
 pub use llamatron_parts::{Control, Preset, Unit};
+
+use crate::names::spec::{ENGINE, FILTER_SHARING, PERCUSSION, PER_NOTE};
 
 /// Each engine's preset sound, by the engine's name.
 pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
@@ -14,8 +19,8 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
         Preset::Map(&[
             (spec::VOICES, Preset::Whole(1)),
             (spec::GLIDE, Preset::Whole(0)),
-            (spec::FILTER_SHARING, Preset::Text(spec::PER_NOTE)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::ASHEVILLE))])),
+            (FILTER_SHARING, Preset::Text(PER_NOTE)),
+            (OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::ASHEVILLE))])),
             (
                 spec::ENV1,
                 Preset::Map(&[
@@ -42,7 +47,7 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             ),
             (spec::ENV3, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
             (
-                spec::FILTER,
+                FILTER,
                 Preset::Map(&[
                     (spec::TYPE, Preset::Text(spec::LADDER)),
                     (spec::CUTOFF, Preset::Whole(900)),
@@ -54,7 +59,7 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                 ]),
             ),
             (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::TRANSISTOR))])),
-            (spec::EFFECTS, Preset::List(&[])),
+            (EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
     ),
@@ -64,8 +69,8 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::VOICES, Preset::Whole(4)),
             (file_format::SoundSetting::LEGATO, Preset::Flag(false)),
             (spec::GLIDE, Preset::Whole(0)),
-            (spec::FILTER_SHARING, Preset::Text(spec::PER_NOTE)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::BASIC))])),
+            (FILTER_SHARING, Preset::Text(PER_NOTE)),
+            (OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::BASIC))])),
             (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::ADSR))])),
             (
                 spec::ENV2,
@@ -88,9 +93,9 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                     (spec::RELEASE, Preset::Whole(10)),
                 ]),
             ),
-            (spec::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::LADDER))])),
+            (FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::LADDER))])),
             (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
-            (spec::EFFECTS, Preset::List(&[])),
+            (EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
     ),
@@ -100,8 +105,8 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::VOICES, Preset::Whole(1)),
             (file_format::SoundSetting::LEGATO, Preset::Flag(false)),
             (spec::GLIDE, Preset::Whole(0)),
-            (spec::FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::SID))])),
+            (FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
+            (OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::SID))])),
             (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::SID_ADSR))])),
             (
                 spec::ENV2,
@@ -127,9 +132,9 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                     (spec::RELEASE, Preset::Whole(10)),
                 ]),
             ),
-            (spec::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
+            (FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
             (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
-            (spec::EFFECTS, Preset::List(&[])),
+            (EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
     ),
@@ -139,8 +144,8 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::VOICES, Preset::Whole(1)),
             (file_format::SoundSetting::LEGATO, Preset::Flag(false)),
             (spec::GLIDE, Preset::Whole(0)),
-            (spec::FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::POCKET))])),
+            (FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
+            (OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::POCKET))])),
             (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CHIP_STEPS))])),
             (
                 spec::ENV2,
@@ -166,9 +171,9 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                     (spec::RELEASE, Preset::Whole(10)),
                 ]),
             ),
-            (spec::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
+            (FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
             (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
-            (spec::EFFECTS, Preset::List(&[])),
+            (EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
     ),
@@ -178,9 +183,9 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::VOICES, Preset::Whole(1)),
             (file_format::SoundSetting::LEGATO, Preset::Flag(true)),
             (spec::GLIDE, Preset::Whole(60)),
-            (spec::FILTER_SHARING, Preset::Text(spec::PER_NOTE)),
+            (FILTER_SHARING, Preset::Text(PER_NOTE)),
             (
-                spec::OSCILLATORS,
+                OSCILLATORS,
                 Preset::Map(&[
                     (spec::TYPE, Preset::Text(spec::OH3)),
                     (spec::ACID_WAVE, Preset::Text(spec::SAW)),
@@ -212,7 +217,7 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                 ]),
             ),
             (
-                spec::FILTER,
+                FILTER,
                 Preset::Map(&[
                     (spec::TYPE, Preset::Text(spec::DIODE)),
                     (spec::CUTOFF, Preset::Whole(400)),
@@ -223,9 +228,9 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                 ]),
             ),
             (
-                spec::EFFECTS,
+                EFFECTS,
                 Preset::List(&[Preset::Map(&[
-                    (spec::EFFECT, Preset::Text(spec::DRIVE_EFFECT)),
+                    (EFFECT, Preset::Text(spec::DRIVE_EFFECT)),
                     (spec::CURVE, Preset::Text(spec::SOFT)),
                     (spec::AMOUNT, Preset::Whole(8)),
                 ])]),
@@ -239,14 +244,14 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::VOICES, Preset::Whole(1)),
             (file_format::SoundSetting::LEGATO, Preset::Flag(false)),
             (spec::GLIDE, Preset::Whole(0)),
-            (spec::FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::DRUM))])),
+            (FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
+            (OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::DRUM))])),
             (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
             (spec::ENV2, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
             (spec::ENV3, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
-            (spec::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
+            (FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
             (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
-            (spec::EFFECTS, Preset::List(&[])),
+            (EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
     ),
@@ -254,14 +259,14 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
         KIT_ENGINE,
         Preset::Map(&[
             (spec::VOICES, Preset::Whole(1)),
-            (spec::FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::KIT))])),
+            (FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
+            (OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::KIT))])),
             (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
             (spec::ENV2, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
             (spec::ENV3, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
-            (spec::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
+            (FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
             (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
-            (spec::EFFECTS, Preset::List(&[])),
+            (EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
     ),
@@ -271,10 +276,10 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
 pub const KIT_ENGINE: &str = spec::KIT;
 
 pub static SOUND_DEFAULTS: Preset = Preset::Map(&[
-    (spec::ENGINE, Preset::Text(spec::BASIC)),
-    (spec::VOLUME, Preset::Whole(90)),
-    (spec::GLIDE_SHAPE, Preset::Text(file_format::GlideShape::FIXED_LOG)),
-    (spec::LFOS, Preset::List(&[])),
+    (ENGINE, Preset::Text(spec::BASIC)),
+    (VOLUME, Preset::Whole(90)),
+    (GLIDE_SHAPE, Preset::Text(file_format::GlideShape::FIXED_LOG)),
+    (LFOS, Preset::List(&[])),
 ]);
 /// The engines an instrument of each role may play, the first the role's own.
 /// The first engine a role offers, which a new instrument of that role plays: Basic for a main track's, MechaDrum for a
@@ -288,11 +293,8 @@ pub fn first_engine(role: &str) -> &'static str {
 }
 
 pub static ENGINES_OF_ROLE: &[(&str, &[&str])] = &[
-    (
-        file_format::InstrumentRole::NORMAL,
-        &[spec::BASIC, spec::ASHEVILLE, spec::SID, spec::POCKET, spec::OH3],
-    ),
-    (spec::PERCUSSION, &[spec::DRUM]),
+    (InstrumentRole::NORMAL, &[spec::BASIC, spec::ASHEVILLE, spec::SID, spec::POCKET, spec::OH3]),
+    (PERCUSSION, &[spec::DRUM]),
 ];
 
 /// An envelope that choosing a type of oscillators sets.
@@ -310,16 +312,16 @@ pub static STARTING_ENVELOPES: &[StartingEnvelope] = &[StartingEnvelope {
 
 /// The parts of a voice whose types a person chooses, in the Instrument page's order.
 pub const VOICE_PARTS: [&str; 6] =
-    [spec::OSCILLATORS, spec::AMP, spec::FILTER, spec::ENV1, spec::ENV2, spec::ENV3];
+    [OSCILLATORS, spec::AMP, FILTER, spec::ENV1, spec::ENV2, spec::ENV3];
 
 /// The types a part of a voice offers, each its name and its name on the picker, from its kind's registry: Env 1,
 /// which opens the Amp, is never off.
 pub fn offered_types(part: &str) -> Vec<(&'static str, &'static str)> {
     use llamatron_parts::synth::{amp, envelopes, filters, oscillators};
     match part {
-        spec::OSCILLATORS => oscillators::offered(),
+        OSCILLATORS => oscillators::offered(),
         spec::AMP => amp::offered(),
-        spec::FILTER => filters::offered(),
+        FILTER => filters::offered(),
         spec::ENV1 => {
             envelopes::offered().into_iter().filter(|(name, _)| *name != envelopes::OFF).collect()
         }

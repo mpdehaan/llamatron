@@ -37,6 +37,7 @@ pub const NEW: &str = "new";
 pub const PANIC: &str = "panic";
 pub const PRINT: &str = "print";
 pub const PRINTLN: &str = "println";
+pub const PUSH: &str = "push";
 pub const SELF: &str = "self";
 pub const SET: &str = "set";
 pub const SET_WRITTEN: &str = "set_written";

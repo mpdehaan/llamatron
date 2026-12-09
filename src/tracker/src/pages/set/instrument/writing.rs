@@ -10,7 +10,8 @@ use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
 use llamatron_names::file_format::{InstrumentKind, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::spec;
+use llamatron_names::sound_shape::EFFECTS;
+use llamatron_parts::names::spec::{ARPEGGIO, MATRIX, OFF, RATE, SOURCE, VIA};
 use llamatron_strings::errors;
 
 use super::effects::starting_point;
@@ -21,7 +22,7 @@ use super::InstrumentEditor;
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
-use crate::names::page_names;
+use crate::names::{page_names, spec};
 use crate::playback::instrument_sound::{ListItem, ListItemEntry, PartEntry, Sound};
 use crate::prelude::*;
 use crate::tables::sounds::{described, KIT_ENGINE};
@@ -44,25 +45,20 @@ struct CcChange {
 
 fn find_cc_change(write: Write, edit: &Edit, sound: &Sound) -> Option<CcChange> {
     let (number, name, control) = match (write, edit) {
-        (
-            Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)),
-            Edit::Choice(chosen),
-        ) if chosen == page_names::MIDI_CC => {
+        (Write::Item(MATRIX, number, name @ (SOURCE | VIA)), Edit::Choice(chosen))
+            if chosen == page_names::MIDI_CC =>
+        {
             let read = text(&sound.matrix_setting(number, name));
             (number, name, control_number(&read).unwrap_or(DEFAULT_CC))
         }
-        (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Number(control)) => {
-            (number, spec::SOURCE, *control)
+        (Write::Item(MATRIX, number, spec::SOURCE_CC), Edit::Number(control)) => {
+            (number, SOURCE, *control)
         }
-        (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Number(control)) => {
-            (number, spec::VIA, *control)
+        (Write::Item(MATRIX, number, spec::VIA_CC), Edit::Number(control)) => {
+            (number, VIA, *control)
         }
-        (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Clear) => {
-            (number, spec::SOURCE, DEFAULT_CC)
-        }
-        (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Clear) => {
-            (number, spec::VIA, DEFAULT_CC)
-        }
+        (Write::Item(MATRIX, number, spec::SOURCE_CC), Edit::Clear) => (number, SOURCE, DEFAULT_CC),
+        (Write::Item(MATRIX, number, spec::VIA_CC), Edit::Clear) => (number, VIA, DEFAULT_CC),
         _ => return None,
     };
     Some(CcChange { number, name, control })
@@ -122,15 +118,15 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
         Write::ListEntry(part, key, place) => {
             Some(sound.with_list_entry(PartEntry { part, key, place }, sound_value(value)))
         }
-        Write::Item(spec::EFFECTS, number, name)
+        Write::Item(EFFECTS, number, name)
             if starting_point(sound, number, name, value.as_ref()).is_some() =>
         {
             let sets = starting_point(sound, number, name, value.as_ref()).unwrap_or_default();
-            Some(sound.with_item_values(spec::EFFECTS, number, &sets))
+            Some(sound.with_item_values(EFFECTS, number, &sets))
         }
         Write::Item(list, number, name) => {
             let value = match (name, value) {
-                (spec::RATE, Some(Data::Text(text))) if list == spec::EFFECTS => {
+                (RATE, Some(Data::Text(text))) if list == EFFECTS => {
                     text.parse::<i128>().ok().map(Data::Whole)
                 }
                 (_, value) => value,
@@ -159,7 +155,7 @@ impl InstrumentEditor {
             self.choose_device(app, edit.clone());
             return;
         }
-        if let Write::Part(part, spec::ARPEGGIO) = write {
+        if let Write::Part(part, ARPEGGIO) = write {
             let part_edit = PartEdit { part, edit: edit.clone() };
             self.edit_arpeggio(app, &sound, part_edit);
             return;
@@ -167,7 +163,7 @@ impl InstrumentEditor {
         if let Some(read) = find_cc_change(write, edit, &sound) {
             let control = read.control.clamp(0, MAX_CC_NUMBER);
             let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
-            let changed = sound.with_item_values(spec::MATRIX, read.number, &[(read.name, value)]);
+            let changed = sound.with_item_values(MATRIX, read.number, &[(read.name, value)]);
             self.target().write_sound(app, Some(changed));
             return;
         }
@@ -228,7 +224,7 @@ impl InstrumentEditor {
             _ => return,
         };
         let value = Data::List(steps.into_iter().map(Data::whole).collect());
-        let changed = sound.with_part_value(part, spec::ARPEGGIO, value);
+        let changed = sound.with_part_value(part, ARPEGGIO, value);
         self.target().write_sound(app, Some(changed));
     }
 
@@ -260,7 +256,7 @@ impl InstrumentEditor {
             return;
         }
         let kind = match engine {
-            spec::OFF => Some(spec::OFF.to_string()),
+            OFF => Some(OFF.to_string()),
             llamatron_model::objects::choices::names::page_names::BUILT_IN_SYNTH => {
                 Some(TrackSetting::BUILT_IN.to_string())
             }
@@ -329,8 +325,8 @@ fn parse_arpeggio(text: &str) -> Option<Vec<i64>> {
 
 fn bad_arpeggio_text(text: &str) -> String {
     let words = [
-        (spec::MOST, MAX_ARPEGGIO_STEPS.into()),
-        (spec::HIGHEST, MAX_INTERVAL.into()),
+        (fill::MOST, MAX_ARPEGGIO_STEPS.into()),
+        (fill::HIGHEST, MAX_INTERVAL.into()),
         (spec::VALUE, text.into()),
     ];
     named(errors::ERR_BAD_ARPEGGIO, &words)

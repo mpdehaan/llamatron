@@ -82,3 +82,13 @@ pub const DEFAULT_TEMPO: i64 = 500_000;
 /// The names of the MIDI ports llamatron opens: FluidSynth's, and the built-in synths', each followed by its number.
 pub const FLUIDSYNTH_PORT_PREFIX: &str = "llamatron FluidSynth";
 pub const BUILT_IN_PORT_PREFIX: &str = "llamatron built-in";
+
+/// The controllers no MIDI device is sent, by which the timeline tells a built-in instrument its clip starting, the
+/// song's tempo in two parts, and playback starting from silence and stopping.
+pub mod control {
+    pub const SCENE_STARTED: u8 = 102;
+    pub const TEMPO_COARSE: u8 = 103;
+    pub const TEMPO_FINE: u8 = 104;
+    pub const PLAY_STARTED: u8 = 105;
+    pub const PLAY_STOPPED: u8 = 106;
+}

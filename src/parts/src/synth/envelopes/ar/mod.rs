@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The AR: an attack and a release alone, the note falling at once, played by the ADSR's sound.
 
-use llamatron_names::spec;
-
 use super::{texts, ATTACK_CURVE};
+use crate::names::spec;
 use crate::{Layout, Offers, Part, Setting};
 
 pub static ATTACK: Setting = Setting::time(spec::ATTACK, texts::MSG_ATTACK, 5);

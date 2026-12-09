@@ -4,9 +4,8 @@
 //! The Clean amp: a perfect VCA, its Character gently rounding off its loudest moments. Its settings are its own
 //! circuit's, set only in the file.
 
-use llamatron_names::spec;
-
 use super::{texts, RESPONSE};
+use crate::names::spec;
 use crate::{Layout, Offers, Part, Setting};
 
 pub static AMP_CHARACTER: Setting =

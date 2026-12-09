@@ -16,6 +16,7 @@ llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }
 llamatron-description = { path = "../description" }
 llamatron-music-theory = { path = "../music_theory" }
+llamatron-parts = { path = "../parts" }
 
 [lints]
 workspace = true

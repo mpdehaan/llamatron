@@ -12,9 +12,9 @@ use llamatron_model::values::note::{semitones_above_c, Expression, Note, Spellin
 use llamatron_model::values::tables::note::{
     NoteName, FLAT_NAMES, FLAT_SIGN, NOTE_NAMES, SHARP_NAMES,
 };
-use llamatron_names::fill;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 /// A note that would leave the MIDI range or the octaves, an error a caller may catch.

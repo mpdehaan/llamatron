@@ -11,6 +11,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_names::file_format;
 use llamatron_names::file_format::{PATTERN_ROWS, PITCH_ROWS};
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_strings::texts::fill;
 use llamatron_strings::{errors, named};
 
 use super::{blank, is_held_by_rest, Pattern};
@@ -173,10 +174,7 @@ impl Pattern {
         if !(MIN_STEPS..=self.steps as i64).contains(&every) {
             return Err(InvalidValue::new(named(
                 errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE,
-                &[
-                    (file_format::FilterMode::LOW, MIN_STEPS.into()),
-                    (file_format::FilterMode::HIGH, (self.steps as i64).into()),
-                ],
+                &[(fill::LOW, MIN_STEPS.into()), (fill::HIGH, (self.steps as i64).into())],
             )));
         }
         for step in (every as usize - 1..self.steps as usize).step_by(every as usize) {

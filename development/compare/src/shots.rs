@@ -8,9 +8,13 @@ use std::process::ExitCode;
 use llamatron_exporters::names::export_kinds;
 use llamatron_model::names::problem_keys;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::{characters, file_format, fill, generator_names, spec};
+use llamatron_names::{characters, file_format, generator_names};
+use llamatron_parts::names::file_format::SoundEngine;
+use llamatron_parts::names::spec;
 use llamatron_strings::named;
+use llamatron_strings::texts::fill;
 use llamatron_tracker::keys::names::keys;
+use llamatron_tracker::names::spec::SONG;
 use llamatron_tracker::names::svg::SCREENSHOT_TITLE;
 
 use super::edits::{HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS, VERSION_PLACEHOLDER};
@@ -243,7 +247,7 @@ const SHOTS: &[ShotEntry] = &[
         &[Leg::Keys(&[export_kinds::S])],
     ),
     shot(
-        spec::SONG,
+        SONG,
         SHOT_SET,
         &[Leg::Keys(&[export_kinds::S, keys::ENTER])],
     ),
@@ -436,11 +440,7 @@ const SHOTS: &[ShotEntry] = &[
     synth(screen_names::SYNTH_BASIC, spec::BASIC, OSCILLATORS_FIELD),
     synth(screen_names::SYNTH_SID, spec::SID, OSCILLATORS_FIELD),
     synth(screen_names::SYNTH_POCKET, spec::POCKET, OSCILLATORS_FIELD),
-    synth(
-        screen_names::SYNTH_OH3,
-        file_format::SoundEngine::OH3,
-        OSCILLATORS_FIELD,
-    ),
+    synth(screen_names::SYNTH_OH3, SoundEngine::OH3, OSCILLATORS_FIELD),
     synth(
         screen_names::SYNTH_ASHEVILLE,
         spec::ASHEVILLE,

@@ -4,13 +4,15 @@
 //! The engine's tests.
 use std::sync::Arc;
 
-use llamatron_names::spec;
-use llamatron_names::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
+use llamatron_names::sound_shape::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_parts::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
+use llamatron_parts::names::spec;
 use rmpv::Value;
 
 use super::*;
+use crate::names::spec::{ENVELOPES, FILTER, LFOS, MASTER, VOLUME};
+use crate::names::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 
 /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;
 /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine
@@ -29,7 +31,7 @@ fn one_saw() -> Value {
     Value::Map(vec![
         (spec::TYPE.into(), spec::BASIC.into()),
         (
-            spec::OSCILLATORS.into(),
+            OSCILLATORS.into(),
             Value::Array(vec![Value::Map(vec![(spec::WAVEFORM.into(), spec::SAW.into())])]),
         ),
     ])
@@ -47,8 +49,8 @@ fn basic_with_voices(voices: i64) -> Box<Patch> {
         (spec::RELEASE.into(), SHORT_RELEASE.into()),
     ]);
     let spec = Value::Map(vec![
-        (spec::OSCILLATORS.into(), oscillators),
-        (spec::ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
+        (OSCILLATORS.into(), oscillators),
+        (ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
         (spec::VOICES.into(), voices.into()),
         (spec::GLIDE.into(), GLIDE_SECONDS.into()),
     ]);
@@ -86,9 +88,9 @@ fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Value>) -> Vec<f3
         (spec::ENV_AMOUNT.into(), env_amount.into()),
     ]);
     let spec = Value::Map(vec![
-        (spec::OSCILLATORS.into(), oscillators),
-        (spec::ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
-        (spec::FILTER.into(), filter),
+        (OSCILLATORS.into(), oscillators),
+        (ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
+        (FILTER.into(), filter),
         (spec::DISCONNECT_FILTER.into(), disconnected.into()),
         (spec::MATRIX.into(), Value::Array(routes)),
     ]);
@@ -141,7 +143,7 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     ]);
     let milliseconds = 1000.0;
     let delay = Value::Map(vec![
-        (spec::EFFECT.into(), llamatron_parts::effects::multitap::names::NAME.into()),
+        (EFFECT.into(), llamatron_parts::effects::multitap::names::NAME.into()),
         (spec::SYNC.into(), false.into()),
         (
             llamatron_parts::effects::multitap::names::TAP1_MS.into(),
@@ -156,12 +158,12 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
         (spec::MIX.into(), 1.0.into()),
     ]);
     if let Value::Map(pairs) = &mut spec {
-        pairs.push((spec::OSCILLATORS.into(), oscillators));
+        pairs.push((OSCILLATORS.into(), oscillators));
         pairs.push((
-            spec::ENVELOPES.into(),
+            ENVELOPES.into(),
             Value::Array(vec![envelope.clone(), envelope.clone(), envelope]),
         ));
-        pairs.push((spec::EFFECTS.into(), Value::Array(vec![delay])));
+        pairs.push((EFFECTS.into(), Value::Array(vec![delay])));
     }
     let rate = 48000.0;
     let mut engine = Engine::new(rate, None);
@@ -200,10 +202,7 @@ fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
         engine.render(0, &mut left, &mut right);
         left
     };
-    let shut = Value::Map(vec![(
-        spec::MASTER.into(),
-        Value::Map(vec![(spec::VOLUME.into(), 0.0.into())]),
-    )]);
+    let shut = Value::Map(vec![(MASTER.into(), Value::Map(vec![(VOLUME.into(), 0.0.into())]))]);
     assert!(played(Some(shut)).iter().all(|sample| *sample == 0.0));
     assert_eq!(played(Some(Value::Nil)), played(None));
     assert!(played(None).iter().any(|sample| *sample != 0.0));
@@ -383,8 +382,8 @@ fn tremolo(second_note: Option<f64>) -> Vec<f32> {
     ]);
     let voices = 2;
     let spec = Value::Map(vec![
-        (spec::OSCILLATORS.into(), one_saw()),
-        (spec::LFOS.into(), Value::Array(vec![lfo])),
+        (OSCILLATORS.into(), one_saw()),
+        (LFOS.into(), Value::Array(vec![lfo])),
         (spec::MATRIX.into(), Value::Array(vec![route])),
         (spec::VOICES.into(), voices.into()),
     ]);
@@ -436,7 +435,7 @@ fn stopped_hits(levels: &[f32]) -> Vec<f32> {
         (spec::TYPE.into(), spec::DRUM.into()),
         (spec::OVERLAP.into(), true.into()),
     ]);
-    let spec = Value::Map(vec![(spec::OSCILLATORS.into(), oscillators)]);
+    let spec = Value::Map(vec![(OSCILLATORS.into(), oscillators)]);
     let mut engine = Engine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
     for level in levels {
@@ -539,8 +538,8 @@ fn preset_value(preset: llamatron_parts::Preset, divisor: Option<f64>) -> Option
 fn one_voice_of(oscillators: &Value, glides: bool) -> Box<Patch> {
     let adsr = spec_of_defaults(&llamatron_parts::synth::envelopes::adsr::ADSR);
     let spec = Value::Map(vec![
-        (spec::OSCILLATORS.into(), oscillators.clone()),
-        (spec::ENVELOPES.into(), Value::Array(vec![adsr.clone(), adsr.clone(), adsr])),
+        (OSCILLATORS.into(), oscillators.clone()),
+        (ENVELOPES.into(), Value::Array(vec![adsr.clone(), adsr.clone(), adsr])),
         (spec::VOICES.into(), 1.into()),
     ]);
     let mut patch = Box::new(Patch::compiled(&spec, RATE));
@@ -690,7 +689,7 @@ fn a_route_to_an_oscillators_level_moves_it_unrounded() {
                 (spec::POLARITY.into(), spec::UNIPOLAR.into()),
             ]);
             let spec = Value::Map(vec![
-                (spec::OSCILLATORS.into(), oscillators.clone()),
+                (OSCILLATORS.into(), oscillators.clone()),
                 (spec::MATRIX.into(), Value::Array(vec![route])),
             ]);
             let mut engine = Engine::new(RATE, None);

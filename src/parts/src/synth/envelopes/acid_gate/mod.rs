@@ -6,10 +6,9 @@
 
 mod sound;
 
-use llamatron_names::spec;
-
 pub use self::sound::*;
 use super::texts;
+use crate::names::spec;
 use crate::synth::names::part_values;
 use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit};
 

@@ -16,11 +16,11 @@ use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_e
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::midi::{
-    ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
+    control, ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
 };
-use llamatron_names::wire::control;
-use llamatron_names::{characters, file_format, fill, midi};
+use llamatron_names::{characters, file_format, midi};
 use llamatron_strings::named;
+use llamatron_strings::texts::fill;
 
 use crate::names::export_kinds;
 

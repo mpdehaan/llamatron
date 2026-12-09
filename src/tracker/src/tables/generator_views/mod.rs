@@ -18,7 +18,7 @@ use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::pairs::lookup;
-use llamatron_names::{generator_names, spec};
+use llamatron_names::{generator_names, sound_shape};
 
 use self::accompaniment::ACCOMPANIMENT;
 use self::arp::ARP;
@@ -248,7 +248,7 @@ pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
 pub static VIEWS: &[(&str, &GeneratorView)] = &[
     (generator_names::ARP, &ARP),
     (generator_names::CHORDS, &CHORDS),
-    (spec::DRIFT, &DRIFT),
+    (sound_shape::DRIFT, &DRIFT),
     (generator_names::ACCOMPANIMENT, &ACCOMPANIMENT),
     (generator_names::HOCKET, &HOCKET),
     (generator_names::MUSICIAN, &MUSICIAN),

@@ -6,7 +6,7 @@
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::{Section, CHAIN_KIND};
-use llamatron_names::{characters, generator_names, spec};
+use llamatron_names::{characters, generator_names, sound_shape};
 use llamatron_strings::{errors, legends, messages, names};
 
 use crate::dialogs::rename::ask_rename;
@@ -54,7 +54,7 @@ pub fn label_of(kind: &str) -> &'static str {
     match kind {
         generator_names::ARP => arp::MSG_LABEL,
         generator_names::CHORDS => chords::MSG_LABEL,
-        spec::DRIFT => drift::MSG_LABEL,
+        sound_shape::DRIFT => drift::MSG_LABEL,
         generator_names::ACCOMPANIMENT => accompaniment::MSG_LABEL,
         generator_names::HOCKET => hocket::MSG_LABEL,
         generator_names::MUSICIAN => musician::MSG_LABEL,

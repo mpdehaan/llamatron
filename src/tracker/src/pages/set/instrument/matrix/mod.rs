@@ -8,10 +8,13 @@ pub(super) mod sources;
 mod table;
 
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
-use llamatron_names::file_format::{BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::spec;
+use llamatron_parts::names::file_format::{BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
+use llamatron_parts::names::spec;
 use llamatron_parts::synth::matrix;
+use llamatron_parts::synth::matrix::texts::{
+    MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
+};
 use llamatron_strings::{messages, synths};
 
 pub(super) use self::choices::MatrixChoices;
@@ -22,6 +25,7 @@ use crate::fields::controls::table_row::TableRowControl;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::names::page_names;
+use crate::names::spec::{SOURCE_CC, VIA_CC};
 use crate::pages::set::instrument::values::{named_choice, names_in, text};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
@@ -45,7 +49,7 @@ impl InstrumentEditor {
             .filter(|source| !via || !SOURCES_ONLY.contains(source))
             .collect();
         let mut choices: Vec<&str> = sources.clone();
-        let mut names = names_in(labels::MSG_MATRIX_SOURCE_NAMES, &sources);
+        let mut names = names_in(MSG_MATRIX_SOURCE_NAMES, &sources);
         let cc_choice =
             if control_number(current).is_some() { current } else { page_names::MIDI_CC };
         choices.push(cc_choice);
@@ -71,7 +75,7 @@ impl InstrumentEditor {
                 *destination == current || matrix_choices.oscillators.allows(destination)
             })
             .collect();
-        let names = names_in(labels::MSG_MATRIX_DESTINATION_NAMES, &destinations);
+        let names = names_in(MSG_MATRIX_DESTINATION_NAMES, &destinations);
         let listed = matrix_choices.picker_names(&destinations, &names);
         let mut destination = named_choice(label, &destinations, &names, current);
         destination.names = Some(listed);
@@ -138,10 +142,9 @@ impl InstrumentEditor {
         let source = slot_text(spec::SOURCE);
         let source_shown = match control_number(&source) {
             Some(control) => Self::cc_text(control),
-            None => named_in(labels::MSG_MATRIX_SOURCE_NAMES, &source),
+            None => named_in(MSG_MATRIX_SOURCE_NAMES, &source),
         };
-        let destination =
-            named_in(labels::MSG_MATRIX_DESTINATION_NAMES, &slot_text(spec::DESTINATION));
+        let destination = named_in(MSG_MATRIX_DESTINATION_NAMES, &slot_text(spec::DESTINATION));
         let range = Self::amount_range(
             sound.matrix_setting(number, spec::AMOUNT).as_i64().unwrap_or(0),
             &source,
@@ -167,7 +170,7 @@ impl InstrumentEditor {
         let source_label = numbered(synths::MSG_SLOT_SOURCE_CC_LABEL);
         let source_cell = match source {
             Some(control) => wiring.connected(
-                Write::Item(spec::MATRIX, number, spec::SOURCE_CC),
+                Write::Item(spec::MATRIX, number, SOURCE_CC),
                 Self::cc_cell(&source_label, control),
             ),
             None => Field::fixed(&source_label, ""),
@@ -175,7 +178,7 @@ impl InstrumentEditor {
         let mut cells = vec![source_cell];
         if let Some(control) = via {
             cells.push(wiring.connected(
-                Write::Item(spec::MATRIX, number, spec::VIA_CC),
+                Write::Item(spec::MATRIX, number, VIA_CC),
                 Self::cc_cell(&numbered(synths::MSG_SLOT_VIA_CC_LABEL), control),
             ));
         }

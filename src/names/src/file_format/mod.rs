@@ -15,7 +15,6 @@ mod pattern;
 mod scene;
 mod set;
 mod song;
-mod sound;
 mod track;
 
 pub use chords::{
@@ -61,17 +60,5 @@ pub use set::{
 pub use song::{
     LiveResponsiveness, MixerSetting, SongSetting, TimeLength, BARS_WRITTEN, LIVE_RESPONSIVENESSES,
     ONE_BAR_WRITTEN, STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
-};
-pub use sound::{
-    AcidWave, ChipDirection, ChipVoice, Curve, DrumMachine, Duty, EffectSetting, EnvelopeType,
-    FilterMode, FilterSharing, FilterType, GateInput, GateMode, GlideShape, LfoSetting, LfoShape,
-    MatrixDestination, MatrixSetting, MatrixSource, Modulation, Noise, OscillatorSetting,
-    OscillatorType, PartSetting, SidWave, SoundEngine, SoundPart, SoundSetting, VactrolCell,
-    VactrolLight, WaveShape, Waveform, ACID_WAVES, AMP_TYPES, BIPOLAR_SOURCES, CHIP_DIRECTIONS,
-    CHIP_VOICES, CURVES, DUTIES, ENGINES_OF_ROLE, ENVELOPE_PARTS, ENVELOPE_TYPES, FILTER_MODES,
-    FILTER_SHARINGS, FILTER_TYPES, GATE_INPUTS, GATE_MODES, GLIDE_SHAPES, LADDER_SLOPES,
-    LFO_RESTARTS, LFO_SHAPES, LFO_TYPES, MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES,
-    MODULATIONS, NOISES, OSCILLATOR_TYPES, OSCILLATOR_WAVEFORMS, PARTS, SID_WAVES, SOUND_ENGINES,
-    VACTROL_TRIGGERS, WAVEFORMS, WAVE_SHAPES,
 };
 pub use track::TrackSetting;

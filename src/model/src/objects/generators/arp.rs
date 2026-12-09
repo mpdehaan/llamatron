@@ -7,7 +7,7 @@
 
 use llamatron_description::plain::{AsPlain, Plain};
 use llamatron_description::refusal::Refusal;
-use llamatron_names::file_format::{ChipDirection, Direction, StrumDirection};
+use llamatron_names::file_format::{Direction, StrumDirection};
 use llamatron_names::generator_names;
 use llamatron_strings::generator_texts::arp;
 
@@ -38,8 +38,8 @@ impl ArpOrder {
     /// The order a word of the file names; random for any word no other order has.
     fn of_word(word: &str) -> ArpOrder {
         match word {
-            ChipDirection::UP => ArpOrder::Up,
-            ChipDirection::DOWN => ArpOrder::Down,
+            generator_names::UP => ArpOrder::Up,
+            generator_names::DOWN => ArpOrder::Down,
             generator_names::UP_DOWN => ArpOrder::UpDown,
             StrumDirection::DOWN_UP => ArpOrder::DownUp,
             _ => ArpOrder::Random,
@@ -48,8 +48,8 @@ impl ArpOrder {
 
     fn word(self) -> &'static str {
         match self {
-            ArpOrder::Up => ChipDirection::UP,
-            ArpOrder::Down => ChipDirection::DOWN,
+            ArpOrder::Up => generator_names::UP,
+            ArpOrder::Down => generator_names::DOWN,
             ArpOrder::UpDown => generator_names::UP_DOWN,
             ArpOrder::DownUp => StrumDirection::DOWN_UP,
             ArpOrder::Random => Direction::RANDOM,

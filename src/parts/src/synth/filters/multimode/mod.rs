@@ -5,13 +5,12 @@
 
 mod sound;
 
-use llamatron_names::spec;
-
 pub use self::sound::*;
 use super::{
     no_own_settings, texts, FilterMode, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
     RESONANCE,
 };
+use crate::names::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub(crate) static RULES: FilterRules = FilterRules {

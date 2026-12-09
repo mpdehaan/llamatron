@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the rows view.
 
-use llamatron_names::{file_format, spec};
+use llamatron_names::file_format;
 
 use super::*;
 use crate::keybindings::StatementRow;
 use crate::keys::shown::KeyItem;
+use crate::names::spec;
 use crate::prelude::*;
 use crate::testing::sets::read_set;
 use crate::testing::test_names;
