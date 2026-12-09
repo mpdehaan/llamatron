@@ -16,10 +16,9 @@ use crate::main::page_stack::PageStack;
 use crate::main::replacing_set::{new_set, open_set};
 use crate::page_core::app::Request;
 use crate::page_core::everywhere::save;
-use crate::page_core::page::{page_drawn, Dialog, Drawn, Keyed, Layer, ListenOwner, Page};
+use crate::page_core::page::{page_drawn, Dialog, Drawn, Keyed, ListenOwner, Page};
 use crate::pages::listening::{is_previewing, stop_every_preview};
 use crate::pages::main_page::MainPage;
-use crate::pages::not_ported::NotPorted;
 use crate::playback::exporting::export;
 use crate::prelude::*;
 use crate::screen::drawing::Style;
@@ -143,10 +142,6 @@ impl Tracker {
 
     pub fn top_page(&self) -> Option<&dyn Page> {
         self.pages.page_at(self.pages.count() - 1)
-    }
-
-    pub fn top_is_ported(&self) -> bool {
-        !self.pages.top_is_not_ported()
     }
 
     pub fn top_dialog(&self) -> Option<&dyn Dialog> {
@@ -345,21 +340,6 @@ impl Tracker {
         );
         self.pages.close_from(missing);
         self.app.say(&back_from);
-    }
-
-    pub fn follow(&mut self, names: &[String]) {
-        let stack_names = self.pages.stack_names();
-        let matching_count =
-            stack_names.iter().zip(names).take_while(|(mine, theirs)| mine == theirs).count();
-        if matching_count == stack_names.len() && matching_count == names.len() {
-            return;
-        }
-        self.pages.close_from(matching_count);
-        for name in &names[self.pages.count()..] {
-            let page = NotPorted { name: name.clone() };
-            self.pages.open(Layer::NotPorted(page));
-        }
-        self.lay_out();
     }
 
     pub fn screen(&self) -> Vec<Text> {

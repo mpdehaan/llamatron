@@ -83,11 +83,6 @@ src/target/release/llamatron-helper check-object-privacy [FILE ...]             
 .venv/bin/python development/scripts/check_shell_command.py   # B4 and B8 before every shell command Claude runs, from .claude/settings.json's hook (with --stop, B8 as Claude stops): refuses a test or clippy run while the built program is older than the code, and a build, check, format, fix or commit chained with another command, a write into the repository from the shell, and an inline script that writes files
                                                  #   the change can affect and the Python tests;
                                                  #   read its real exit code
-.venv/bin/python development/scripts/compare_llamatron.py screens [--only TEXT] [--differences N] [--baseline]  # LLAMATRON_COMPARER names the llamatron-helper to run, the release's unless set
-                                                 # the retired Python's key tour pressed into llamatron, every screen at 80x24 and 160x50;
-                                                 #   fails only on a stop outside those agreed to differ, kept in
-                                                 #   development/comparisons/screens/ and committed, which --baseline retakes after a change the
-                                                 #   user agreed and each run shrinks as stops come to match; --differences N shows N differing stops
 make -f Makefile.dev keymap                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself (llamatron-helper generate-keymap), after make -f Makefile.dev helper
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
@@ -147,9 +142,7 @@ llamatron-helper show-headroom effects [RATE]    # each effect's own cost alone 
 llamatron-helper show-headroom oscillators [RATE]   # each type of oscillators' cost at one voice with no filter and no effect, costliest
                                                  #   first, each also as a multiple of Basic's; both words may be given together
 llamatron-helper show-screenshot-changes BEFORE AFTER   # each screenshot in AFTER that differs from BEFORE, its lines printed before and after
-llamatron-helper show-screen SET KEYS WIDTH HEIGHT      # the screen a set shows after the keys in the file KEYS, which compare-screens runs
 llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it
-llamatron-helper serve                           # comparison steps answered on one process, which the screens' comparison starts
 ```
 
 `LLAMATRON_AUDIO_DEVICE` names the audio output the built-in synths and FluidSynth play to, the computer's default otherwise;

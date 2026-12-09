@@ -18,7 +18,6 @@ use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
 use crate::explore::{explore, keymap};
 use crate::shots::{screenshots, shot_changes};
-use crate::steps::screens_of_set;
 use crate::text::{
     MSG_CHECK_IMPORT_GROUPS, MSG_CHECK_LINT_LIMITS, MSG_CHECK_LINT_LIMITS_ARGUMENTS,
     MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS, MSG_CHECK_OBJECT_PRIVACY,
@@ -27,13 +26,12 @@ use crate::text::{
     MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL,
     MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS,
     MSG_GENERATE_KEYMAP, MSG_GENERATE_KEYMAP_ARGUMENTS, MSG_GENERATE_SCREENSHOTS,
-    MSG_GENERATE_SCREENSHOTS_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_SERVE, MSG_SHOW_HEADROOM,
-    MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_SCREEN, MSG_SHOW_SCREENSHOT_CHANGES,
-    MSG_SHOW_SCREENSHOT_CHANGES_ARGUMENTS, MSG_SHOW_SCREEN_ARGUMENTS, MSG_SHOW_STEP,
+    MSG_GENERATE_SCREENSHOTS_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS,
+    MSG_SHOW_SCREENSHOT_CHANGES, MSG_SHOW_SCREENSHOT_CHANGES_ARGUMENTS, MSG_SHOW_STEP,
     MSG_SHOW_STEP_ARGUMENTS,
 };
 use crate::workspace::EXAMPLES;
-use crate::{headroom, serve, show_step};
+use crate::{headroom, show_step};
 
 /// A code reader's run: the arguments given, and the report it adds a line to for each finding.
 type Reader = fn(&[String], &mut Vec<String>) -> ExitCode;
@@ -238,12 +236,6 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         show_headroom,
     ),
     Subcommand::program(
-        subcommands::SHOW_SCREEN,
-        MSG_SHOW_SCREEN_ARGUMENTS,
-        MSG_SHOW_SCREEN,
-        show_screen,
-    ),
-    Subcommand::program(
         subcommands::SHOW_SCREENSHOT_CHANGES,
         MSG_SHOW_SCREENSHOT_CHANGES_ARGUMENTS,
         MSG_SHOW_SCREENSHOT_CHANGES,
@@ -255,7 +247,6 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_SHOW_STEP,
         show_step,
     ),
-    Subcommand::program(subcommands::SERVE, MSG_NO_ARGUMENTS, MSG_SERVE, serve),
 ];
 
 /// The sets the screens' test and the key map walk, which together hold every kind of page.
@@ -312,13 +303,6 @@ fn every_set_under(folder: &Path, sets: &mut Vec<String>) {
     }
 }
 
-/// The arguments as the step functions read them: the step's word first, then the subcommand's own.
-fn as_step(word: &str, arguments: &[String]) -> Vec<String> {
-    std::iter::once(word.to_string())
-        .chain(arguments.iter().cloned())
-        .collect()
-}
-
 fn check_screens(arguments: &[String]) -> ExitCode {
     explore(Some(&chosen_sets(arguments)))
 }
@@ -345,11 +329,6 @@ fn show_screenshot_changes(arguments: &[String]) -> ExitCode {
         arguments.first().map(String::as_str),
         arguments.get(1).map(String::as_str),
     )
-}
-
-fn show_screen(arguments: &[String]) -> ExitCode {
-    let path = arguments.first().map_or("", String::as_str);
-    screens_of_set(path, &as_step(commands::SCREENS, arguments))
 }
 
 /// Every comparison step, in the order compare-all and the push run them.

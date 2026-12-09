@@ -21,21 +21,18 @@ mod shots;
 mod steps;
 mod subcommands;
 mod text;
-mod tour;
 mod workspace;
 
 use std::process::ExitCode;
 
 use llamatron_strings::text::fill;
-use llamatron_strings::{characters, errors, named};
+use llamatron_strings::{errors, named};
 
 use self::steps::run_step;
 use self::subcommands::{Build, Subcommand, SUBCOMMANDS};
 use self::text::{MSG_NO_SUCH_SUBCOMMAND, MSG_SUBCOMMAND_HELP, MSG_SUBCOMMAND_LINE, MSG_USAGE};
 use crate::constants::subcommands::SHOW_STEP;
 
-/// The separator between the parts of a tour key, which no key or name holds.
-const UNIT_SEPARATOR: char = '\x1f';
 /// The blank a screenshot draws for a space, which the screens compare as a space.
 const NO_BREAK_SPACE: char = '\u{a0}';
 
@@ -56,10 +53,6 @@ const MADE_UP_LATENCY: f64 = 0.01;
 const MISUSED: u8 = 2;
 /// What a step exits with for a set it does not apply to, such as the WAV step for a song that plays on FluidSynth.
 const DOES_NOT_APPLY: u8 = 4;
-/// Where the screens' keys, width and height stand after the command and the set.
-const KEYS_PLACE: usize = 2;
-const WIDTH_PLACE: usize = 3;
-const HEIGHT_PLACE: usize = 4;
 /// The import's choices tried besides its first: the shortest and the longest a longest pattern may be, and step sizes
 /// of a sixteenth and a quarter.
 const SHORTEST_LONGEST_PATTERN: i64 = 8;
@@ -70,26 +63,6 @@ const QUARTER: i128 = 4;
 const EDITED_DEGREE: i128 = 3;
 const FIVE_TIMES: usize = 5;
 const SIX_TIMES: usize = 6;
-
-/// Answer step after step on one process, so that no set starts a program of its own: each line read is a step and a
-/// set's path, separated by a tab, and each answer is its code, the lengths in bytes of what it printed and of what went
-/// wrong, separated by tabs, on a line, then the two texts.
-fn serve(_arguments: &[String]) -> ExitCode {
-    use std::io::{BufRead, Write as _};
-    let stdin = std::io::stdin();
-    let mut stdout = std::io::stdout().lock();
-    for line in stdin.lock().lines() {
-        let Ok(line) = line else { break };
-        let Some((command, path)) = line.split_once(characters::TAB) else {
-            continue;
-        };
-        let (mut out, mut err) = (String::new(), String::new());
-        let code = run_step(command, path, &mut out, &mut err);
-        let _ = write!(stdout, "{code}\t{}\t{}\n{out}{err}", out.len(), err.len());
-        let _ = stdout.flush();
-    }
-    ExitCode::SUCCESS
-}
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();

@@ -10,7 +10,6 @@ pub(crate) const MSG_SUBCOMMAND_HELP: &str =
     "usage: llamatron-helper {name} {arguments}\n\n{description}";
 pub(crate) const MSG_NO_SUCH_SUBCOMMAND: &str = "llamatron-helper: no subcommand called ({name})";
 
-pub(crate) const MSG_NO_ARGUMENTS: &str = "";
 pub(crate) const MSG_FILES_ARGUMENTS: &str = "[FILE ...]";
 
 pub(crate) const MSG_CHECK_IMPORT_GROUPS: &str =
@@ -60,9 +59,6 @@ picture, written to docs/screenshots/ or the folder named.";
 pub(crate) const MSG_SHOW_HEADROOM_ARGUMENTS: &str = "[effects | oscillators] [all] [RATE]";
 pub(crate) const MSG_SHOW_HEADROOM: &str = "The built-in synths timed against the audio thread's block: the costliest \
 of each kind, every one with all, or only the effects' or the oscillators' table, at 44.1 and 48 kHz or the rate given.";
-pub(crate) const MSG_SHOW_SCREEN_ARGUMENTS: &str = "SET KEYS WIDTH HEIGHT";
-pub(crate) const MSG_SHOW_SCREEN: &str =
-    "The screen a set shows after the keys in the file KEYS, at the size given.";
 pub(crate) const MSG_SHOW_SCREENSHOT_CHANGES_ARGUMENTS: &str = "BEFORE AFTER";
 pub(crate) const MSG_SHOW_SCREENSHOT_CHANGES: &str =
     "Each screenshot in AFTER that differs from BEFORE, its lines a \
@@ -71,10 +67,6 @@ pub(crate) const MSG_SHOW_STEP_ARGUMENTS: &str = "STEP SET";
 pub(crate) const MSG_SHOW_STEP: &str =
     "What one comparison step makes of a set, printed as the comparisons hold it to \
 its answer.";
-
-pub(crate) const MSG_SERVE: &str =
-    "Comparison steps answered one after another on one process, a step and a set read \
-on each line: what the comparisons start, not typed by a person.";
 
 pub(crate) const MSG_COMPARE_ARGUMENTS: &str =
     "[--only TEXT] [--record-approved-export-change] [--print FILE]";

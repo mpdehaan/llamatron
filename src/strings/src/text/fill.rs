@@ -149,7 +149,6 @@ pub const YEAR: &str = "year";
 pub const ABOVE: &str = "above";
 pub const CONTROL: &str = "control";
 pub const DENOMINATOR: &str = "denominator";
-pub const DIRTY: &str = "dirty";
 pub const ELEMENT: &str = "element";
 pub const FORMAT: &str = "format";
 pub const LINE: &str = "line";

@@ -56,11 +56,11 @@ pub const PERIOD: &str = ".";
 pub const PLUS: &str = "+";
 pub const Q: &str = "q";
 pub const R: &str = "r";
-/// The minus key as the key tour records it, by its word.
+/// The minus key as a screenshot's keys name it, by its word.
 pub const RECORDED_MINUS: &str = "minus";
-/// The plus key as the key tour records it, by its word.
+/// The plus key as a screenshot's keys name it, by its word.
 pub const RECORDED_PLUS: &str = "plus";
-/// The slash key as the key tour records it, by its word.
+/// The slash key as a screenshot's keys name it, by its word.
 pub const RECORDED_SLASH: &str = "slash";
 pub const RIGHT: &str = "right";
 pub const RIGHT_BRACKET: &str = "]";

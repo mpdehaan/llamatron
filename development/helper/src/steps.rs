@@ -4,21 +4,18 @@
 //! The comparison steps a set is put through, from loading it to its WAV and its screens, and their answers.
 
 use std::fmt::Write;
-use std::process::ExitCode;
 
 use llamatron_exporters::constants::export_kinds;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_tracker::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
 use super::edits::{edits_of, pattern_edits_of};
 use super::import::imported;
 use super::players::players;
 use super::renders::{exported_live, exported_midi, rendered_songs, timelines};
-use super::tour::toured;
-use super::{DOES_NOT_APPLY, HEIGHT_PLACE, KEYS_PLACE, MISUSED, RENDER_SEED, WIDTH_PLACE};
+use super::{DOES_NOT_APPLY, MISUSED, RENDER_SEED};
 use crate::constants::commands;
 use crate::digests::sha512_hex;
 
@@ -166,31 +163,4 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepProblem> {
 pub(super) fn wav_count() -> usize {
     static WRITTEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     WRITTEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-}
-
-/// Print the screen a set shows after a run of keys, at a size, as the screens comparison reads it.
-pub(super) fn screens_of_set(path: &str, arguments: &[String]) -> ExitCode {
-    let (Some(keys), Some(width), Some(height)) = (
-        arguments.get(KEYS_PLACE),
-        arguments.get(WIDTH_PLACE),
-        arguments.get(HEIGHT_PLACE),
-    ) else {
-        eprintln!("usage: llamatron-helper show-screen SET KEYS WIDTH HEIGHT");
-        return ExitCode::from(MISUSED);
-    };
-    match toured(
-        path,
-        keys,
-        width.parse().unwrap_or(SMALL_WIDTH),
-        height.parse().unwrap_or(SMALL_HEIGHT),
-    ) {
-        Ok(text) => {
-            println!("{text}");
-            ExitCode::SUCCESS
-        }
-        Err(problem) => {
-            eprintln!("{path}: {problem}");
-            ExitCode::from(1)
-        }
-    }
 }

@@ -1,17 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The screen tour (development/scripts/compare_screens.py's ScreenTour) played again: the keys the Python tour pressed between
-//! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
-//! text with the style each is drawn in, so that the two programs' screens compare.
+//! The walk of the program: every key every page offers pressed at each kind of place, and each screen it reaches
+//! composed as every line's pieces of text with the style each is drawn in, which the screenshots also draw from.
 
+use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::{cli, named};
-use llamatron_tracker::constants::environment;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::keybindings::ListCursor as SearchKeys;
 use llamatron_tracker::keys::constants::keys;
-use llamatron_tracker::keys::shown::{pressed_key, KeyItem};
+use llamatron_tracker::keys::shown::KeyItem;
 use llamatron_tracker::main::tracker::Tracker;
 use llamatron_tracker::page_core::page::{body_room, header_lines, page_lines};
 use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
@@ -19,12 +17,6 @@ use llamatron_tracker::screen::constants::styles;
 use llamatron_tracker::screen::style::Style;
 use llamatron_tracker::screen::text::Text;
 use llamatron_tracker::widgets::geometry::{Area, Size};
-
-/// One stop: the page on top, and every line of the screen as pieces of text, each with its style as Rich writes it.
-pub(super) struct Stop {
-    pub(super) page: String,
-    pub(super) screen: Vec<Vec<(String, String)>>,
-}
 
 /// The screen as Textual composes a page's lines, at the size the tracker was given: each piece over the screen's own
 /// style, the room after a line's text in the background alone.
@@ -57,101 +49,6 @@ fn composed_from(screen: Vec<Text>, width: usize, height: usize) -> DrawnScreen 
         lines.push(vec![(" ".repeat(width), room.written())]);
     }
     lines
-}
-
-/// One stop of the Python's tour: the pages open there, from the main screen up, and the keys pressed since the stop before.
-pub(super) struct TourStop {
-    pub(super) stack: Vec<String>,
-    /// The file the Python wrote its set to where the set changed by this stop, whether it then held unsaved changes, and
-    /// its current song.
-    pub(super) set: Option<std::path::PathBuf>,
-    pub(super) dirty: bool,
-    pub(super) song: String,
-    /// Each key pressed, with the pages open as the Python pressed it.
-    pub(super) keys: Vec<TourKey>,
-}
-
-/// A key the Python pressed: its name, the pages and dialogs open as it pressed it, and, where the key before changed the
-/// set, the file it wrote the set to then, whether the set held unsaved changes and its current song.
-pub(super) struct TourKey {
-    pub(super) key: String,
-    pub(super) stack: Vec<String>,
-    pub(super) set: Option<(std::path::PathBuf, bool, String)>,
-}
-
-/// Press each stop's keys and record the screen after them, then follow the Python's stack of pages where pages not ported
-/// yet made the two part, so that the pages after them compare.
-pub(super) fn tour(
-    tracker: &mut Tracker,
-    width: usize,
-    height: usize,
-    stops: &[TourStop],
-) -> Result<Vec<Stop>, String> {
-    // The tests that made the tour count FluidSynth as installed.
-    tracker.app.fluidsynth_installed = true;
-    tracker.resize(width, height);
-    // A tour never makes a sound or opens a MIDI port, whatever its keys launch.
-    SENDING_ALLOWED.store(false, std::sync::atomic::Ordering::SeqCst);
-    let mut recorded = Vec::new();
-    for stop in stops {
-        let mut unported = false;
-        let mut last_unported = false;
-        for key in &stop.keys {
-            // A key pressed on a page or dialog not ported yet that changed the set leaves the Rust's behind, so it takes
-            // up the Python's.
-            if let (true, Some((file, dirty, song))) = (last_unported, &key.set) {
-                tracker.app.document.take_up(file, *dirty, song)?;
-            }
-            // A page not ported yet takes no keys: where the Python's pages went from it, or where the Python opened a page
-            // or dialog the Rust has not ported, the Rust follows them.
-            if !tracker.top_is_ported() || key.stack.len() > tracker.depth() {
-                tracker.follow(&key.stack);
-            }
-            last_unported = !tracker.top_is_ported();
-            unported |= last_unported;
-            tracker.press(&pressed_key(&key.key));
-        }
-        // Where the Python opened a page or a dialog the Rust did not, the Rust follows it before drawing, so that the stop
-        // counts as waiting on what is not ported yet rather than differing.
-        if stop.stack.len() > tracker.depth() {
-            tracker.follow(&stop.stack);
-        }
-        let screen = composed(tracker);
-        if std::env::var(environment::TOUR_STOP)
-            .ok()
-            .and_then(|stop| stop.parse::<usize>().ok())
-            == Some(recorded.len())
-        {
-            eprintln!(
-                "{}",
-                named(
-                    cli::MSG_TOUR_STOP_DIFFERS,
-                    &[
-                        (fill::STOP, (recorded.len()).to_string().into()),
-                        (
-                            fill::DIRTY,
-                            (tracker.app.document.is_dirty()).to_string().into()
-                        ),
-                        (
-                            fill::PLACES,
-                            (format!("{:?}", tracker.app.document.differences_from_clean())).into()
-                        )
-                    ]
-                )
-            );
-        }
-        recorded.push(Stop {
-            page: tracker.top().name().to_string(),
-            screen,
-        });
-        tracker.follow(&stop.stack);
-        // A page not ported yet that changed the set leaves the Rust's behind, so it takes up the Python's, and the pages after
-        // it compare.
-        if let (true, Some(file)) = (unported, &stop.set) {
-            tracker.app.document.take_up(file, stop.dirty, &stop.song)?;
-        }
-    }
-    Ok(recorded)
 }
 
 /// One place a walk of the program reached: the keys that reach it from the main screen, the page on top, its screen, and,

@@ -8,7 +8,6 @@ use crate::document::history::Renames;
 use crate::document::named::is_factory_groove;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::{arrows_joined, in_order, KeyItem};
-use crate::pages::not_ported::NotPorted;
 use crate::prelude::*;
 use crate::screen::drawing::{self, Style};
 use crate::screen::themes::Color;
@@ -103,7 +102,6 @@ pub trait Dialog: Keyed {
 pub enum Layer {
     Page(Box<dyn Page>),
     Dialog(Box<dyn Dialog>),
-    NotPorted(NotPorted),
 }
 
 impl Layer {
@@ -111,7 +109,6 @@ impl Layer {
         match self {
             Layer::Page(page) => page.as_ref(),
             Layer::Dialog(dialog) => dialog.as_ref(),
-            Layer::NotPorted(page) => page,
         }
     }
 
@@ -119,7 +116,6 @@ impl Layer {
         match self {
             Layer::Page(page) => page.as_mut(),
             Layer::Dialog(dialog) => dialog.as_mut(),
-            Layer::NotPorted(page) => page,
         }
     }
 
@@ -127,37 +123,25 @@ impl Layer {
         match self {
             Layer::Page(page) => Some(page.as_ref()),
             Layer::Dialog(_) => None,
-            Layer::NotPorted(page) => Some(page),
         }
     }
 
     pub fn page_mut(&mut self) -> Option<&mut Box<dyn Page>> {
         match self {
             Layer::Page(page) => Some(page),
-            Layer::Dialog(_) | Layer::NotPorted(_) => None,
+            Layer::Dialog(_) => None,
         }
     }
 
     pub fn dialog(&self) -> Option<&dyn Dialog> {
         match self {
             Layer::Dialog(dialog) => Some(dialog.as_ref()),
-            Layer::Page(_) | Layer::NotPorted(_) => None,
+            Layer::Page(_) => None,
         }
     }
 
     pub fn is_dialog(&self) -> bool {
         matches!(self, Layer::Dialog(_))
-    }
-
-    pub fn is_not_ported(&self) -> bool {
-        matches!(self, Layer::NotPorted(_))
-    }
-
-    pub fn stack_name(&self) -> &str {
-        match self {
-            Layer::NotPorted(page) => &page.name,
-            Layer::Page(_) | Layer::Dialog(_) => self.keyed().name(),
-        }
     }
 }
 
