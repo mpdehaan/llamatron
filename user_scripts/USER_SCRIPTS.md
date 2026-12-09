@@ -112,9 +112,9 @@ These need the setup `docs/INSTALLING_RECORDING.md` describes;
 
 ### `record.sh`
 
-Records a video of the tracker playing a set on Arrange. `--sound daw`, the
-default, takes the sound from your DAW over MIDI; `--sound fluidsynth` uses
-the set's own instruments and needs no DAW. With `--interactive` nothing plays
+Records a video of the tracker playing a set on Arrange. `--sound` is needed:
+`--sound own` plays the set's own instruments and needs no DAW; `--sound daw`
+takes the sound from your DAW over MIDI. With `--interactive` nothing plays
 until you press Space on Arrange's corner, and stopping there, or ESC, ends
 the take.
 
@@ -124,7 +124,7 @@ sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynt
 sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --interactive
 sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --announce   # each scene named as it starts
 sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --detail     # the clips with Arrange's details view open
-sh user_scripts/record.sh my_set.yml --use-driver "My Synth" --track-assign 1,1,2
+sh user_scripts/record.sh my_set.yml --sound daw --use-driver "My Synth" --track-assign 1,1,2
 ```
 
 ### `record_all.sh`
