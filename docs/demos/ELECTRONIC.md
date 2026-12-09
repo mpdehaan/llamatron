@@ -158,9 +158,9 @@ drop again.
 
 [`examples/by_genre/electronic/percussion_fish.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/percussion_fish.yml) · A minor · 174 BPM · 4:58 · 11 scenes · 18 tracks
 
-| FluidSynth | chords | chains | ties | shapes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| Synth | FluidSynth | chords | chains | ties | shapes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="roll_d20"></a>
 ## Dungeon Synth: `roll_d20.yml`
