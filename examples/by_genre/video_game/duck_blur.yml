@@ -33,7 +33,7 @@ notes: |
   the contrast is the patter of the verse against the shout of the chorus; the sounds are a square lead, pulse and saw
   chords and a triangle bass.
 
-  Run it with: llamatron examples/synth/duck_blur.yml
+  Run it with: llamatron examples/by_genre/video_game/duck_blur.yml
 
   When changing this demo:
   - Keep every part on the built-in synths, the drums on one track of MechaDrum as a kit.
