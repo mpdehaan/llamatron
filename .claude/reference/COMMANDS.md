@@ -52,7 +52,7 @@ sh user_scripts/fetch_corpus.sh [COLLECTION ...] [--all]   # the public domain c
 sh user_scripts/install_fluidsynth.sh            # FluidSynth and the GeneralUser GS SoundFont on a Mac, offering Homebrew first
 sh user_scripts/install_blackhole.sh             # BlackHole 2ch, the loopback device the recorder records from, offering Homebrew first
 sh user_scripts/launch_docs.sh [--port N] [--no-browser]   # the website served at http://localhost:4173/llamatron/ by
-                                                 #   development/scripts/serve_docs.py, built first where missing or older than a document
+                                                 #   VitePress's own preview, built first where missing or older than a document
 sh user_scripts/record.sh SET [options]          # a video of llamatron playing a set, through development/python/record.py (docs/RECORDING.md):
                                                  #   --sound daw|own|fluidsynth, --use-driver TEXT, --audio-device TEXT, --sound-output NAME,
                                                  #   --track-assign 1,1,2, --visualizer MODE, --clips, --detail, --interactive, --go,
@@ -97,7 +97,7 @@ make -f Makefile.dev shots                       # development/scripts/retake_sc
                                                  #   changed one's lines printed before and after, the changed ones committed; the shots and their
                                                  #   keys are shots() in development/helper/src/shots.rs, the synths' set development/comparisons/sets/synths.yml
 development/scripts/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
-                                                 #   staged by development/scripts/stage_docs_site.py, Node.js offered and VitePress kept in .cache/docs_site/
+                                                 #   the sidebar built from the guide's tables by its VitePress config, Node.js offered and VitePress kept in .cache/docs_site/
 make docs                                        # make -f Makefile.dev shots, then make site
 make record SET=examples/learning/08_tie.yml     # user_scripts/record.sh: a video of llamatron playing a set, OPTIONS= as docs/RECORDING.md says
 development/scripts/publish_docs.sh                   # make -f Makefile.dev publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead

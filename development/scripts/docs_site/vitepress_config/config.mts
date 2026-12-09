@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The documentation website's VitePress config. development/scripts/build_docs.sh copies it into .cache/docs_site/site,
-// the staging folder, beside the pages development/scripts/stage_docs_site.py stages, with the sidebar it writes from docs/GUIDE.md.
+// the staging folder, beside the pages it stages; the sidebar is built from the front page, the guide, by sidebar.mjs.
 
 import { readFileSync } from 'node:fs'
 import { withMermaid } from 'vitepress-plugin-mermaid'
+import { sidebar as sidebarOf } from './sidebar.mjs'
 
-const sidebar = JSON.parse(readFileSync(new URL('../sidebar.json', import.meta.url), 'utf-8'))
+const sidebar = sidebarOf(readFileSync(new URL('../index.md', import.meta.url), 'utf-8'))
 
 export default withMermaid({
   title: 'llamatron',
