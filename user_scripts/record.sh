@@ -7,8 +7,8 @@
 #
 # Run in the terminal window the video should show, sized as the video should look. It works on a Mac alone, with the
 # system's own screencapture, avconvert, osascript and swift. llamatron itself plays the take
-# (llamatron --launch-for-recording), through the MIDI port and channels the options name (--sound daw, the default)
-# or through the set's own instruments (--sound own), and changes nothing in the set's file. This script finds the
+# (llamatron --launch-for-recording), on the set's instruments (--sound own) or through the MIDI port and channels the
+# options name, into a DAW (--sound daw), and changes nothing in the set's file. This script finds the
 # terminal window and the audio input, records the window with screencapture while llamatron plays, and trims the
 # video so that it opens on black and ends on the title.
 
@@ -25,7 +25,7 @@ cut_from_start=2
 cut_from_end=0.5
 stop_timeout_seconds=60
 
-sound=daw
+sound=
 driver=IAC
 audio_device=BlackHole
 sound_output=
@@ -44,7 +44,7 @@ fail() {
 }
 
 usage() {
-    echo "usage: sh user_scripts/record.sh SET [--sound daw|own] [--use-driver TEXT] [--track-assign 1,1,2 | --track-assign-auto] [--audio-device TEXT] [--sound-output NAME] [--max-seconds N] [--window-id N] [--go] [--interactive] [--visualizer MODE | --clips | --detail]" >&2
+    echo "usage: sh user_scripts/record.sh SET --sound own|daw [--use-driver TEXT] [--track-assign 1,1,2 | --track-assign-auto] [--audio-device TEXT] [--sound-output NAME] [--max-seconds N] [--window-id N] [--go] [--interactive] [--visualizer MODE | --clips | --detail]" >&2
     exit 2
 }
 
@@ -77,7 +77,8 @@ done
 case "$sound" in
     daw) ;;
     own|fluidsynth) sound=own ;;
-    *) fail "--sound must be daw or own, got $sound" ;;
+    '') fail "--sound is needed: own, for the set's instruments played by llamatron, or daw, for a DAW playing the notes llamatron sends it over MIDI" ;;
+    *) fail "--sound must be own or daw, got $sound" ;;
 esac
 [ -x "$llamatron" ] || fail "llamatron is not built: run sh build.sh first"
 

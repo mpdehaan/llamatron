@@ -136,12 +136,12 @@ Records a video of a set playing.
 make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own"
 make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own --visualizer plasma --go"
 make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own --interactive"
-make record SET=my_set.yml OPTIONS='--use-driver "My Synth" --track-assign 1,1,2 --max-seconds 60'
+make record SET=my_set.yml OPTIONS='--sound daw --use-driver "My Synth" --track-assign 1,1,2 --max-seconds 60'
 ```
 
 | Option | What it does |
 | --- | --- |
-| `--sound SOUND` | `daw` plays through a DAW over MIDI, and is the default. `own` plays the set's own instruments. |
+| `--sound SOUND` | Needed. `own` plays each track's own instrument. `daw` sends the notes to a DAW over MIDI. |
 | `--interactive` | Performs the take by hand |
 | `--visualizer MODE` | Records a visualizer: `lava_lamp`, `piano_roll`, `spectrum`, `plasma` or `cycle` |
 | `--clips` | Records the clips without asking |

@@ -16,53 +16,55 @@ See [Recording](INSTALLING_RECORDING.md), under Installing.
 ## Takes
 
 Make the terminal window the shape the video should be, which is 16 by 9 for
-video sites. From the project folder:
+video sites. Every take chooses where its sound comes from with `--sound`.
+`--sound own` plays each track's own instrument, as the tracker does.
+`--sound daw` sends the notes to a DAW over MIDI, and the DAW plays them.
+
+From the project folder:
 
 ```
-make record SET=examples/learning/01_hello_world.yml
+make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own"
 ```
 
 Choose the clips or a visualizer when asked. `01_hello_world.yml` lasts three
 seconds, so try it first. Leave the window alone until llamatron quits.
 
 The video is `output/recordings/<set>.mov`, which YouTube accepts. Recording
-the same set again replaces it.
+the same set again replaces it. Recording does not change the set's file.
 
-Before the take, the recorder shows what it will do:
+### Hearing a Take
 
-```
-MIDI goes out of (IAC Driver Bus 1)
-sound is recorded from (BlackHole 2ch)
-  track (lead) plays through (RECORDER 1) on channel 1
-  track (bass) plays through (RECORDER 2) on channel 2
-recording window 72 for up to 52 s: 6 s of splash, 1 s on Arrange, the song (42 s), 2 s to ring out
-wrote output/recordings/sailor_arpeggiator.mov (18.3 MB)
-```
-
-Recording does not change the set's file.
-
-### FluidSynth Takes
-
-To record the set's own instruments, the built-in synths and FluidSynth, with
-no DAW:
-
-```
-make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own"
-```
-
-The sound goes to BlackHole and is not heard. To hear it as it records, name
-the Multi-Output Device:
+With `--sound own`, the sound goes to BlackHole and is not heard. To hear it
+as it records, name the Multi-Output Device:
 
 ```
 make record SET=examples/learning/01_hello_world.yml OPTIONS='--sound own --sound-output "Multi-Output Device"'
 ```
+
+### Takes Through a DAW
+
+```
+make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound daw"
+```
+
+Before the take, the recorder shows which MIDI channel each track plays on:
+
+```
+sound is recorded from (BlackHole 2ch)
+MIDI goes out of (IAC Driver Bus 1)
+  track (lead) plays through (RECORDER 1) on channel 1
+  track (bass) plays through (RECORDER 2) on channel 2
+recording window 72 for up to 900 s
+```
+
+Give each channel a MIDI track in the DAW, armed to record from that port and
+channel.
 
 ### Performed Takes
 
 To launch scenes and edit during the video, add `--interactive`:
 
 ```
-make record SET=examples/learning/01_hello_world.yml OPTIONS=--interactive
 make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own --interactive"
 ```
 
