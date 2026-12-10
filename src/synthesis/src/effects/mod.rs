@@ -389,87 +389,20 @@ pub(crate) fn compiled_effect(pairs: &[(&str, Data)]) -> Effect {
     compiled(&[spec], crate::dsp::testing::RATE).remove(0)
 }
 
-/// How many moves a test's nudge takes to cross a setting's whole range.
-#[cfg(test)]
-const NUDGES_ACROSS: i64 = 20;
-
-/// A setting of an effect, nudged as a test moves it: the row of its object that stores it, its word in the file, and
-/// the value it is nudged to.
-#[cfg(test)]
-pub(crate) struct Nudged {
-    pub key: llamatron_core::editing::edited::RowKey,
-    pub name: &'static str,
-    pub value: llamatron_core::editing::plain::Plain,
-}
-
-/// Each setting an effect's data shows, nudged from what it plays: the next choice, a twentieth of its range along
-/// (back, where that passes its end), or the other side of a switch.
-#[cfg(test)]
-pub(crate) fn settings_nudged(editor: &Editor, data: &Data) -> Vec<Nudged> {
-    use llamatron_core::editing::plain::Plain;
-    let rows = (editor.columns)(data).into_iter().flat_map(|column| column.rows);
-    let nudged = rows.filter_map(|row| {
-        let facts = row.facts;
-        let value = match (&facts.choices, facts.range, &facts.played) {
-            (Some(choices), _, played) => {
-                let place = choices.iter().position(|choice| choice.value == *played).unwrap_or(0);
-                choices[(place + 1) % choices.len()].value.clone()
-            }
-            (None, Some((lowest, highest)), Plain::Whole(at)) => {
-                let nudge = ((highest - lowest) / NUDGES_ACROSS).max(1);
-                Plain::Whole(if at + nudge <= highest { at + nudge } else { at - nudge })
-            }
-            (None, None, Plain::Flag(on)) => Plain::Flag(!on),
-            _ => return None,
-        };
-        Some(Nudged { key: row.key, name: facts.setting?, value })
-    });
-    nudged.collect()
-}
-
 #[cfg(test)]
 mod tests {
-    use llamatron_core::editing::plain::Plain;
-
     use super::*;
+    use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
     /// Every setting of every effect: a value it is nudged to through its row comes back from the effect's data, a value
     /// at its start is left out of the data, and a number past its limits is refused.
     #[test]
     fn every_effect_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
-        let new = Data::map_of(Vec::new());
         for entry in REGISTRY {
-            let editor = entry.editor;
-            let nudged = settings_nudged(&editor, &new);
-            assert!(!nudged.is_empty(), "{} has settings", entry.name);
-            for Nudged { key, name, value } in nudged {
-                let stored = (editor.store)(&new, key, &value).expect("a nudged value is taken");
-                assert_eq!(
-                    stored.get(name),
-                    value.clone().into_data().as_ref(),
-                    "{} {name}",
-                    entry.name
-                );
-                let rows = (editor.columns)(&stored).into_iter().flat_map(|column| column.rows);
-                let read = rows.into_iter().find(|row| row.key == key).map(|row| row.facts.played);
-                assert_eq!(read, Some(value), "{} {name} comes back", entry.name);
-            }
-            let rows = (editor.columns)(&new).into_iter().flat_map(|column| column.rows);
-            for row in rows {
-                let name = row.facts.setting.unwrap_or_default();
-                let at_start =
-                    (editor.store)(&new, row.key, &row.facts.played).expect("its start is taken");
-                assert_eq!(
-                    at_start.get(name),
-                    None,
-                    "{} {name} at its start is left out",
-                    entry.name
-                );
-                if let Some((_, highest)) = row.facts.range {
-                    let past = (editor.store)(&new, row.key, &Plain::Whole(highest + 1));
-                    assert!(past.is_err(), "{} {name} past its limits", entry.name);
-                }
-            }
+            settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
+                entry.name,
+                &entry.editor,
+            );
         }
     }
 }

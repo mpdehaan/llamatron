@@ -6,31 +6,35 @@
 mod settings;
 mod sound;
 
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::step::Step;
+use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_strings::shown;
+
 pub use self::settings::LadderFilter;
 pub use self::sound::*;
-use super::{text, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
+use super::text;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Setting, StepFormat};
+use crate::{keys, Layout, Offers, Part};
 
-/// The Slope sets how many of its poles it runs, 6 dB a pole.
-pub static SLOPE: Setting = Setting::new(
-    spec::SLOPE,
-    text::MSG_SLOPE,
-    Control::Steps { values: &SLOPES, format: StepFormat::Slope },
-    Preset::Whole(24),
-);
+/// The slopes a Ladder may take, in decibels an octave, and the one it starts on.
+const SLOPES: [i64; 4] = [6, 12, 18, 24];
+const STARTING_SLOPE: i64 = 24;
 /// Only the Ladder gives back the bass its Resonance thins: by default most of it, so that a resonant bass keeps its
 /// weight, a little of the circuit's own thinning still heard.
-pub static BASS_COMPENSATION: Setting =
-    Setting::percent(spec::BASS_COMPENSATION, text::MSG_BASS_COMPENSATION, 80);
-/// The slopes a Ladder may take, in decibels an octave.
-const SLOPES: [i64; 4] = [6, 12, 18, 24];
+const STARTING_BASS_COMPENSATION: i64 = 80;
+
+/// The Slope sets how many of its poles it runs, 6 dB a pole.
+pub static SLOPE: Key<Step> =
+    keys::steps(spec::SLOPE, text::MSG_SLOPE, &SLOPES, shown::slope).starting(STARTING_SLOPE);
+pub static BASS_COMPENSATION: Key<Whole> =
+    keys::percent(spec::BASS_COMPENSATION, text::MSG_BASS_COMPENSATION, STARTING_BASS_COMPENSATION);
 
 pub static LADDER: Part = Part {
     name: spec::LADDER,
     shown_name: text::MSG_LADDER_NAME,
-    settings: &[&CUTOFF, &RESONANCE, &SLOPE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE, &BASS_COMPENSATION],
-    layout: Layout::InOrder,
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     unhooks: &[],

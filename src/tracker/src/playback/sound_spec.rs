@@ -18,9 +18,9 @@ use llamatron_synthesis::constants::spec::{
     GLIDE_SHAPE, LFOS, MATRIX, ON, OSCILLATORS, TYPE, VOICES, VOLUME,
 };
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
-use llamatron_synthesis::synth::sound::described;
+use llamatron_synthesis::effects;
+use llamatron_synthesis::synth::sound::{described, setting_names};
 use llamatron_synthesis::synth::{self, amp, matrix, modulators};
-use llamatron_synthesis::{effects, Part};
 
 use crate::constants::spec::KIND;
 use crate::playback::effect_blocks::blocks_spec;
@@ -78,7 +78,8 @@ fn part(sound: &Sound, part: &str) -> Data {
         return Data::map_of(vec![(TYPE, Data::text(&kind))]);
     };
     // Every part's type converts its own settings as its object reads them.
-    written_settings(described, &|key: &str| sound.part_value(part, key))
+    let names = setting_names(part, &kind);
+    written_settings(described.name, &names, &|key: &str| sound.part_value(part, key))
 }
 
 /// The modulators in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads,
@@ -97,7 +98,8 @@ fn lfos(sound: &Sound) -> Data {
             lfos.push(Data::Null);
             continue;
         };
-        lfos.push(written_settings(described, &setting));
+        let names: Vec<&str> = described.settings.iter().map(|setting| setting.key).collect();
+        lfos.push(written_settings(described.name, &names, &setting));
     }
     Data::List(lfos)
 }
@@ -188,7 +190,9 @@ fn matrix(sound: &Sound) -> Data {
 
 /// One Mod Matrix slot as the backend reads it, by its number from 1.
 fn matrix_slot(sound: &Sound, number: usize) -> Data {
-    written_settings(&matrix::slot::SLOT, &|key| sound.matrix_setting(number, key))
+    let slot = &matrix::slot::SLOT;
+    let names: Vec<&str> = slot.settings.iter().map(|setting| setting.key).collect();
+    written_settings(slot.name, &names, &|key| sound.matrix_setting(number, key))
 }
 
 /// A number as a fraction of a whole, such as a percentage of 100, always a float as the backend reads one.
@@ -215,8 +219,13 @@ fn is_falsy(value: &Data) -> bool {
 }
 
 /// A described part with each of its settings as the set holds it: its type, then each setting.
-fn written_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
-    let mut pairs = vec![(TYPE, Data::text(described.name))];
-    pairs.extend(described.settings.iter().map(|setting| (setting.key, value_of(setting.key))));
+fn written_settings(
+    kind: &'static str,
+    names: &[&'static str],
+    value_of: &dyn Fn(&str) -> Data,
+) -> Data {
+    let mut pairs = vec![(TYPE, Data::text(kind))];
+    let valued = names.iter().map(|name| (*name, value_of(name)));
+    pairs.extend(valued.filter(|(_, value)| !value.is_null()));
     Data::map_of(pairs)
 }

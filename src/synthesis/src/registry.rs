@@ -106,6 +106,23 @@ fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
     ]
 }
 
+/// Every registered type's editor, by its name, for a type whose object draws its page.
+#[cfg(test)]
+fn every_editor() -> Vec<(&'static str, llamatron_core::editing::edited::Editor)> {
+    use crate::constants::file_format::SoundSetting;
+    use crate::constants::spec::{EFFECTS, ENV1, LFOS, OSCILLATORS};
+    use crate::synth::{amp, envelopes, filters, modulators, oscillators, sound};
+    let mut slots: Vec<(&str, &'static str)> = Vec::new();
+    slots.extend(oscillators::REGISTRY.iter().map(|entry| (OSCILLATORS, entry.name())));
+    slots.extend(filters::REGISTRY.iter().map(|entry| (SoundSetting::FILTER, entry.name())));
+    slots.extend(envelopes::REGISTRY.iter().map(|entry| (ENV1, entry.name())));
+    slots.extend(amp::REGISTRY.iter().map(|entry| (spec::AMP, entry.name())));
+    slots.extend(modulators::REGISTRY.iter().map(|entry| (LFOS, entry.name())));
+    slots.extend(crate::effects::REGISTRY.iter().map(|entry| (EFFECTS, entry.name())));
+    let editor = |(slot, name): (&str, &'static str)| Some((name, sound::editor(slot, name)?));
+    slots.into_iter().filter_map(editor).collect()
+}
+
 /// Every registered part of every kind, the shared ones once for each kind that offers them.
 #[cfg(test)]
 fn every_part() -> Vec<&'static Part> {
@@ -159,8 +176,8 @@ mod tests {
                 assert_eq!(names, by_name, "{} {}", part.name, setting.key);
             }
         }
-        for entry in crate::effects::REGISTRY {
-            let rows = (entry.editor.columns)(&Data::map_of(Vec::new()));
+        for (name, editor) in every_editor() {
+            let rows = (editor.columns)(&Data::map_of(Vec::new()));
             let modes = rows.into_iter().flat_map(|column| column.rows);
             for facts in
                 modes.map(|row| row.facts).filter(|facts| facts.setting == Some(spec::MODE))
@@ -173,7 +190,7 @@ mod tests {
                     .collect();
                 let mut by_name = names.clone();
                 by_name.sort_by_key(|name| name.to_lowercase());
-                assert_eq!(names, by_name, "{}", entry.name);
+                assert_eq!(names, by_name, "{name}");
             }
         }
     }

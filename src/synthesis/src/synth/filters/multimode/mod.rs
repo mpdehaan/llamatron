@@ -6,24 +6,24 @@
 mod settings;
 mod sound;
 
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::choice::Choice;
+
 pub use self::settings::MultimodeFilter;
 pub use self::sound::*;
-use super::{text, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
+use super::{text, FilterMode};
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::{Layout, Offers, Part};
 
-pub static MODE: Setting = Setting::new(
-    spec::MODE,
-    text::MSG_MODE,
-    Control::choice(&[spec::BAND, spec::HIGH, spec::LOW, spec::NOTCH], &text::MSG_MULTIMODE_MODES),
-    Preset::Text(spec::LOW),
-);
+pub static MODE: Key<Choice<FilterMode>> =
+    Key::new(spec::MODE, text::MSG_MODE, Choice::named(text::MSG_MULTIMODE_MODES))
+        .starting(FilterMode::Low);
 
 pub static MULTIMODE: Part = Part {
     name: spec::MULTIMODE,
     shown_name: text::MSG_MULTIMODE_NAME,
-    settings: &[&CUTOFF, &RESONANCE, &MODE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE],
-    layout: Layout::InOrder,
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     unhooks: &[],

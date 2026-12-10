@@ -6,12 +6,17 @@
 mod settings;
 mod sound;
 
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::kinds::whole::Whole;
+
 pub use self::settings::DiodeFilter;
 pub use self::sound::*;
-use super::{text, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
+use super::text;
 use crate::constants::spec;
+use crate::synth::circuit::Circuit;
 use crate::synth::constants::part_values;
-use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
+use crate::{keys, Layout, Offers, Part};
 
 /// How much harder Drive pushes the Diode than the other filters.
 const DIODE_PUSH: f64 = 1.5;
@@ -20,28 +25,16 @@ const ENV_MOD_DIP: f64 = 0.5;
 /// How many octaves Filter FM moves the cutoff at full, by the oscillator at full level.
 const FM_OCTAVES: f64 = 2.0;
 
-pub static CIRCUIT: Setting = Setting::new(
-    part_values::CIRCUIT,
-    text::MSG_CIRCUIT,
-    Control::choice(&[spec::STOCK, part_values::MODDED], &text::MSG_CIRCUITS),
-    Preset::Text(spec::STOCK),
-);
-pub static FILTER_FM: Setting = Setting::percent(spec::FILTER_FM, text::MSG_FILTER_FM, 0);
+pub static CIRCUIT: Key<Choice<Circuit>> =
+    Key::new(part_values::CIRCUIT, text::MSG_CIRCUIT, Choice::named(text::MSG_CIRCUITS))
+        .starting(Circuit::Stock);
+pub static FILTER_FM: Key<Whole> = keys::percent(spec::FILTER_FM, text::MSG_FILTER_FM, 0);
 
 pub static DIODE: Part = Part {
     name: spec::DIODE,
     shown_name: text::MSG_DIODE_NAME,
-    settings: &[&CIRCUIT, &CUTOFF, &RESONANCE, &ENV_AMOUNT, &FILTER_FM, &KEY_TRACK, &DRIVE],
-    layout: Layout::Items(&[
-        LayoutItem::Setting(&CIRCUIT),
-        LayoutItem::Setting(&CUTOFF),
-        LayoutItem::Setting(&RESONANCE),
-        LayoutItem::Setting(&ENV_AMOUNT),
-        // The Filter FM is a modification: it shows only with the Circuit set to Modded.
-        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &FILTER_FM),
-        LayoutItem::Setting(&KEY_TRACK),
-        LayoutItem::Setting(&DRIVE),
-    ]),
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     unhooks: &[],

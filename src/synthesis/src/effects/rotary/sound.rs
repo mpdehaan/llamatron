@@ -1152,7 +1152,7 @@ mod tests {
     use crate::dsp::spectrum::{harmonic_decibels, stray_decibels};
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
     use crate::effects::rotary::ENTRY;
-    use crate::effects::{settings_nudged, Nudged};
+    use crate::synth::testing::{settings_nudged, Nudged};
 
     const TONE_HERTZ: f64 = 2_000.0;
     const TONES: [f64; 6] = [300.0, 440.0, 600.0, 1_200.0, 2_000.0, 3_000.0];

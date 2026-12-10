@@ -32,6 +32,18 @@ pub fn described(kind: &str) -> Option<&'static Part> {
 }
 
 /// The default of one of a type's settings.
+/// The words of the settings a type of a part holds, in its file's order: its object's, where its type is an object on
+/// keys, else its description's.
+pub fn setting_names(part: &str, kind: &str) -> Vec<&'static str> {
+    let listed = match part {
+        SoundSetting::FILTER => filters::names(kind),
+        _ => None,
+    };
+    let described =
+        || described(kind).map(|part| part.settings.iter().map(|setting| setting.key).collect());
+    listed.or_else(described).unwrap_or_default()
+}
+
 pub fn type_default(kind: &str, name: &str) -> Option<Preset> {
     described(kind)?.default_of(name)
 }

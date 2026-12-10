@@ -23,9 +23,10 @@ pub(crate) mod testing;
 pub mod text;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::{self, Described, Layout};
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_strings::{marks, synths};
 
 use self::common::CompiledCommon;
@@ -37,9 +38,9 @@ use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
-use crate::synth::{low_pass_gate, one_column_tab};
+use crate::synth::low_pass_gate;
 use crate::values::word;
-use crate::{Control, Part, Preset, Read, Setting, Unit};
+use crate::{keys, Part, Unit};
 
 pub const ENVELOPE_OCTAVES: f64 = 4.0;
 const MOST_DRIVE: f64 = 10.0;
@@ -55,28 +56,23 @@ pub enum Slot {
     Empty,
 }
 
-pub static CUTOFF: Setting = Setting::new(
-    spec::CUTOFF,
-    text::MSG_CUTOFF,
-    Control::gauge(20, 18000, Unit::Hertz),
-    Preset::Whole(1200),
-);
+/// Every filter's Cutoff, in hertz, and what it starts at.
+const CUTOFF_HERTZ: (i64, i64) = (20, 18_000);
+const STARTING_CUTOFF: i64 = 1_200;
+const STARTING_RESONANCE: i64 = 25;
+const STARTING_ENV_AMOUNT: i64 = 50;
+const STARTING_KEY_TRACK: i64 = 50;
 
-pub static RESONANCE: Setting = Setting::percent(spec::RESONANCE, text::MSG_RESONANCE, 25);
-
-pub static ENV_AMOUNT: Setting = Setting {
-    read: Read::Fraction,
-    ..Setting::new(
-        spec::ENV_AMOUNT,
-        text::MSG_ENV_AMOUNT,
-        Control::bounded(-100, 100, synths::MSG_SIGNED_PERCENT_SHOWN),
-        Preset::Whole(50),
-    )
-};
-
-pub static KEY_TRACK: Setting = Setting::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, 50);
-
-pub static DRIVE: Setting = Setting::percent(spec::DRIVE, text::MSG_DRIVE, 0);
+pub static CUTOFF: Key<Whole> =
+    keys::gauge(spec::CUTOFF, text::MSG_CUTOFF, CUTOFF_HERTZ, Unit::Hertz)
+        .starting(STARTING_CUTOFF);
+pub static RESONANCE: Key<Whole> =
+    keys::percent(spec::RESONANCE, text::MSG_RESONANCE, STARTING_RESONANCE);
+pub static ENV_AMOUNT: Key<Whole> =
+    keys::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT).starting(STARTING_ENV_AMOUNT);
+pub static KEY_TRACK: Key<Whole> =
+    keys::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, STARTING_KEY_TRACK);
+pub static DRIVE: Key<Whole> = keys::percent(spec::DRIVE, text::MSG_DRIVE, 0);
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
@@ -160,6 +156,15 @@ impl FilterKind {
             FilterKind::Multimode => Editor::of::<MultimodeFilter>(),
         }
     }
+
+    /// The words of the settings this type's object holds, in its file's order.
+    fn names(self) -> Vec<&'static str> {
+        match self {
+            FilterKind::Ladder => LadderFilter::names(),
+            FilterKind::Diode => DiodeFilter::names(),
+            FilterKind::Multimode => MultimodeFilter::names(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -208,8 +213,17 @@ pub(crate) struct FilterBuild {
 }
 
 /// A filter type's page: one tab, its settings in one column, headed by nothing.
-pub(crate) fn filter_tab<O>(rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
-    one_column_tab(synths::MSG_FILTER_TAB, rows)
+pub(crate) fn filter_layout<O: Described>(entries: Vec<described::Entry<O>>) -> Layout<O> {
+    Layout::column(synths::MSG_FILTER_TAB, entries)
+}
+
+/// The words of the settings the filter type of a name holds, where its object lists them; None for the empty slot,
+/// the low-pass gate, which its description still lists, or a name no registry holds.
+pub fn names(name: &str) -> Option<Vec<&'static str>> {
+    match registry::entry(REGISTRY, name)?.build {
+        Slot::Filter(kind) => Some(kind.names()),
+        Slot::Gate | Slot::Empty => None,
+    }
 }
 
 /// The editor of the filter type of a name, for its page, the low-pass gate's in the Filter's place among them; None
@@ -382,6 +396,7 @@ mod tests {
         largest_difference, moved, part, part_at, swept_saw, MEASURED_NOTE, TONE_LEVEL,
         TRIED_CUTOFF,
     };
+    use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
     /// No filter self-oscillates at any setting: at full Resonance and full Drive an impulse's ringing dies away, and
     /// silence stays silent (`.claude/rules/SYNTHS.md`).
@@ -531,6 +546,18 @@ mod tests {
             let largest =
                 largest_difference(kind, |filter, level| exactly(|| swept_saw(filter, level)));
             assert!(largest < unheard, "{kind}: {largest:.1} dB");
+        }
+    }
+
+    #[test]
+    fn every_filter_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
+        for entry in REGISTRY {
+            if let Slot::Filter(kind) = entry.build {
+                settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
+                    entry.name,
+                    &kind.editor(),
+                );
+            }
         }
     }
 }
