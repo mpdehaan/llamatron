@@ -4,6 +4,8 @@
 //! Tests the instrument page.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::facts::Facts;
+use llamatron_core::editing::plain::Plain;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, Section,
     SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
@@ -574,6 +576,61 @@ fn each_multitap_tap_stores_its_own_level() {
     assert_eq!(sound.effect_setting(1, TAP1_LEVEL), first_tap, "tap 1 stays as it was");
     assert_eq!(sound.effect_setting(1, EFFECT), Data::text(NAME), "the block keeps its effect");
     assert_eq!(sound.effect_setting(1, BYPASS), Data::Bool(true), "the block keeps its Bypass");
+}
+
+/// A value the Effects tab could write to a row other than the one it plays, as the edit that writes it and the plain
+/// value it then plays; None for a row offering nothing else.
+fn other_value(facts: &Facts) -> Option<(Edit, Plain)> {
+    if let Some(choices) = &facts.choices {
+        let other = choices.iter().find(|choice| choice.value != facts.played)?;
+        let edit = match &other.value {
+            Plain::Text(word) => Edit::Choice(word.clone()),
+            Plain::Whole(number) => Edit::Number(*number),
+            _ => return None,
+        };
+        return Some((edit, other.value.clone()));
+    }
+    if let Some((lowest, highest)) = facts.range {
+        let number = if facts.played == Plain::Whole(lowest) { highest } else { lowest };
+        return Some((Edit::Number(number), Plain::Whole(number)));
+    }
+    match facts.played {
+        Plain::Flag(on) => Some((Edit::Toggle(!on), Plain::Flag(!on))),
+        _ => None,
+    }
+}
+
+/// Every setting of every effect, written on the Effects tab, plays what was written, and the block keeps its effect
+/// and its Bypass, which are the block's own.
+#[test]
+fn every_effect_setting_written_on_the_effects_tab_lands_and_keeps_its_block() {
+    let editor = InstrumentEditor { name: fish_key() };
+    for entry in REGISTRY {
+        let name = entry.part.name;
+        let block = map(&[(EFFECT, Data::text(name)), (BYPASS, Data::Bool(true))]);
+        let effect_editor = effects::editor(name).expect("every effect has an object");
+        let rows: Vec<_> =
+            (effect_editor.columns)(&block).into_iter().flat_map(|column| column.rows).collect();
+        assert!(rows.iter().any(|row| other_value(&row.facts).is_some()), "{name} writes nothing");
+        for row in rows {
+            let Some(setting) = row.facts.setting else { continue };
+            let Some((edit, written)) = other_value(&row.facts) else { continue };
+            let mut app = engine_app(built_in_fish(sound_of(
+                spec::ASHEVILLE,
+                &[(EFFECTS, Data::List(vec![block.clone()]))],
+            )));
+            edit_field(&editor, &mut app, Write::Item(EFFECTS, 1, setting), edit);
+            let instrument = editor.instrument(&app).expect(test_names::FISH).clone();
+            let sound = Sound::of(&instrument);
+            assert_eq!(sound.effect_setting(1, EFFECT), Data::text(name), "{name} {setting}");
+            assert_eq!(sound.effect_setting(1, BYPASS), Data::Bool(true), "{name} {setting}");
+            let stored = sound.item(EFFECTS, 1);
+            let after = (effect_editor.columns)(&stored).into_iter().flat_map(|column| column.rows);
+            let played = after.into_iter().find(|row| row.facts.setting == Some(setting));
+            let played = played.map(|row| row.facts.played);
+            assert_eq!(played, Some(written), "{name} {setting}");
+        }
+    }
 }
 
 #[test]
