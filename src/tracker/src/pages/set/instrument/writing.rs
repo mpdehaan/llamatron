@@ -12,8 +12,8 @@ use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
-use llamatron_parts::constants::spec::{ARPEGGIO, EFFECTS, MATRIX, OFF, RATE, SOURCE, VIA};
 use llamatron_strings::errors;
+use llamatron_synthesis::constants::spec::{ARPEGGIO, EFFECTS, MATRIX, OFF, RATE, SOURCE, VIA};
 
 use super::effects::starting_point;
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};

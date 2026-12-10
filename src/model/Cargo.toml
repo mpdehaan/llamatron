@@ -23,7 +23,7 @@ llamatron-math = { path = "../math" }
 llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }
 llamatron-music-theory = { path = "../music_theory" }
-llamatron-parts = { path = "../parts" }
+llamatron-synthesis = { path = "../synthesis" }
 yaml-rust2 = "0.10"
 
 [lints]

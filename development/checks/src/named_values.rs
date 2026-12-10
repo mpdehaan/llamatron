@@ -504,7 +504,7 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
 
 /// The subtree of the synth and effect parts, and the files of a part's folder that define its own constants and
 /// messages, as the constants folders and the strings crate do for the rest (CLAUDE.md).
-const PARTS_FOLDER: &str = "src/parts/src/";
+const PARTS_FOLDER: &str = "src/synthesis/src/";
 const PART_DEFINING_FILES: [&str; 2] = ["/constants.rs", "/text.rs"];
 
 /// Whether a file gives constants beside what owns them: a `constants/` folder, a crate's or an owner's, or an

@@ -6,10 +6,10 @@
 use llamatron_midi::drums::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
 use llamatron_model::file::constants::file_format::InstrumentKind;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_parts::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
-use llamatron_parts::constants::spec;
 use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
+use llamatron_synthesis::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
+use llamatron_synthesis::constants::spec;
 
 use crate::document::listened_instrument::ListenedInstrument;
 use crate::document::Document;

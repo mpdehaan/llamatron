@@ -5,13 +5,13 @@
 
 use llamatron_backend::constants::spec::{FILTER, VOLUME};
 use llamatron_core::data::Data;
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
-use llamatron_parts::effects::{self, EFFECT_BLOCKS};
-use llamatron_parts::synth::text::MSG_PART_HEADINGS;
-use llamatron_parts::Preset;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
+use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
+use llamatron_synthesis::Preset;
 
 use crate::document::settings::named_in;
 use crate::document::Document;

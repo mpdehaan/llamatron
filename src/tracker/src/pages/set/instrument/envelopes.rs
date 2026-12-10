@@ -4,9 +4,9 @@
 //! The Envelopes tab.
 
 use llamatron_backend::constants::spec::FILTER;
-use llamatron_parts::constants::spec;
-use llamatron_parts::synth::text::MSG_PART_HEADINGS;
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;

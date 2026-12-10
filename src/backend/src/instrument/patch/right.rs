@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The right channel of a stereo instrument, whose left channel is the patch's own buffer. A mono instrument has none.
 
-use llamatron_parts::dsp::stereo_chorus::StereoChorus;
-use llamatron_parts::dsp::MOST_FRAMES;
-use llamatron_parts::effects::chain::ChainInput;
-use llamatron_parts::synth::filters::FilterState;
+use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
+use llamatron_synthesis::dsp::MOST_FRAMES;
+use llamatron_synthesis::effects::chain::ChainInput;
+use llamatron_synthesis::synth::filters::FilterState;
 
 use crate::instrument::patch::modular::Modular;
 

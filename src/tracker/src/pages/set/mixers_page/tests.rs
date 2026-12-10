@@ -7,13 +7,13 @@ use llamatron_backend::constants::spec::{MIXERS, VOLUME};
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::MixerSetting;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_parts::constants::spec;
-use llamatron_parts::effects::program_eq::text as program_eq;
-use llamatron_parts::effects::text::MSG_EFFECT_BLOCK_LABEL;
-use llamatron_parts::effects::tilt_eq::text as tilt_eq;
-use llamatron_parts::synth::amp::text::MSG_DRIVE;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::effects::program_eq::text as program_eq;
+use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
+use llamatron_synthesis::effects::tilt_eq::text as tilt_eq;
+use llamatron_synthesis::synth::amp::text::MSG_DRIVE;
 
 use crate::document::Document;
 use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};

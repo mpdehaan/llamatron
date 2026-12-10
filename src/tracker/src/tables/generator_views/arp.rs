@@ -6,8 +6,8 @@
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_parts::constants::file_format;
 use llamatron_strings::generator_texts::arp;
+use llamatron_synthesis::constants::file_format;
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, NumberView, OffsetsView, PageLayout, RestartView,

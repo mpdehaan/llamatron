@@ -14,9 +14,9 @@
 //! line to show before anything opens. Nothing here changes a file.
 
 use llamatron_core::data::Data;
-use llamatron_parts::constants::spec;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named, names};
+use llamatron_synthesis::constants::spec;
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{

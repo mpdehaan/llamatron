@@ -4,10 +4,10 @@
 //! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
 
 use llamatron_core::data::Data;
-use llamatron_parts::constants::spec;
-use llamatron_parts::synth::text::MSG_PART_NAMES;
-use llamatron_parts::{Layout, LayoutItem};
 use llamatron_strings::{shown, synths};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::text::MSG_PART_NAMES;
+use llamatron_synthesis::{Layout, LayoutItem};
 
 use crate::document::settings::named_in;
 use crate::fields::controls::number::Strides;

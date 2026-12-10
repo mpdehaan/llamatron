@@ -12,12 +12,12 @@ use llamatron_model::objects::clip::MIN_MORPH_REPEAT;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits;
-use llamatron_parts::constants::file_format::MECHADRUM_SOUNDS;
-use llamatron_parts::constants::spec::{KIT_VOICES, OSCILLATORS};
-use llamatron_parts::synth::oscillators::kit;
-use llamatron_parts::Preset;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
+use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
+use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
+use llamatron_synthesis::synth::oscillators::kit;
+use llamatron_synthesis::Preset;
 use llamatron_tests::{set_text, test_names};
 use llamatron_tracker::constants::spec;
 

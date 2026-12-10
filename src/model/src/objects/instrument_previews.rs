@@ -17,7 +17,7 @@ use llamatron_core::data::Data;
 use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::constants::scales;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_parts::constants::file_format::KitVoiceSetting;
+use llamatron_synthesis::constants::file_format::KitVoiceSetting;
 
 use crate::file::constants::file_format::{ChordSymbol, PatternSetting, Row, ScaleSetting};
 use crate::objects::named::NamedScale;

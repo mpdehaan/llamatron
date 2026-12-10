@@ -4,10 +4,10 @@
 //! The Effects tab.
 
 use llamatron_core::data::Data;
-use llamatron_parts::constants::spec;
-use llamatron_parts::effects::EFFECT_BLOCKS;
-use llamatron_parts::{effects, Column, Layout, Preset};
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::effects::EFFECT_BLOCKS;
+use llamatron_synthesis::{effects, Column, Layout, Preset};
 
 use super::slots::Slot;
 use super::values::{flag, sorted_by_name, text, type_choice};

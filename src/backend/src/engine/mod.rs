@@ -99,7 +99,7 @@ impl Engine {
             events: BinaryHeap::with_capacity(MOST_EVENTS),
             fluid: None,
             midi: BinaryHeap::with_capacity(MOST_EVENTS),
-            fluid_block: FluidBlock::new(llamatron_parts::dsp::MOST_FRAMES),
+            fluid_block: FluidBlock::new(llamatron_synthesis::dsp::MOST_FRAMES),
             right_guard: OutputGuard::new(rate),
             order: 0,
             next_voice: 0,

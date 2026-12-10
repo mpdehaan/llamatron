@@ -22,12 +22,12 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
-use llamatron_parts::constants::file_format::{LfoSetting, SoundSetting};
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::{EFFECT, OSCILLATORS};
-use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
-use llamatron_parts::effects::EFFECT_BLOCKS;
-use llamatron_parts::synth::oscillators;
+use llamatron_synthesis::constants::file_format::{LfoSetting, SoundSetting};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::{EFFECT, OSCILLATORS};
+use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
+use llamatron_synthesis::effects::EFFECT_BLOCKS;
+use llamatron_synthesis::synth::oscillators;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
@@ -184,7 +184,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
             },
         ));
     }
-    let filters = llamatron_parts::synth::filters::REGISTRY
+    let filters = llamatron_synthesis::synth::filters::REGISTRY
         .iter()
         .map(|entry| entry.name);
     for kind in filters {
@@ -198,7 +198,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
             },
         ));
     }
-    let shapes = llamatron_parts::synth::modulators::SHAPES
+    let shapes = llamatron_synthesis::synth::modulators::SHAPES
         .iter()
         .map(|shape| shape.name);
     for shape in shapes.chain([spec::SNAIL]) {
@@ -222,7 +222,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
             sound: settings(&routed),
         },
     ));
-    let effects = llamatron_parts::effects::REGISTRY
+    let effects = llamatron_synthesis::effects::REGISTRY
         .iter()
         .map(|entry| entry.part.name);
     for effect in effects {
@@ -529,7 +529,7 @@ fn report_effect_costs(rate: f64) {
         }
     }
     let mut costs = Vec::new();
-    for entry in llamatron_parts::effects::REGISTRY {
+    for entry in llamatron_synthesis::effects::REGISTRY {
         let mut pairs = plain_voice.clone();
         let block = settings(&[(EFFECT, Data::text(entry.part.name))]);
         pairs.push((spec::EFFECTS, Data::List(vec![block])));
@@ -540,7 +540,7 @@ fn report_effect_costs(rate: f64) {
     }
     print_costs(
         costs,
-        llamatron_parts::effects::reverb1::constants::NAME,
+        llamatron_synthesis::effects::reverb1::constants::NAME,
         rate,
     );
 }

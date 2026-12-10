@@ -10,12 +10,13 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use llamatron_parts::synth::{amp, envelopes, filters, modulators, oscillators, SHARED};
-use llamatron_parts::{effects, Layout, LayoutItem, Part};
+use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators, SHARED};
+use llamatron_synthesis::{effects, Layout, LayoutItem, Part};
 
 /// The workspace's folder, the parts' files of words, the parts' folder, and the tracker's.
-const WORD_FILES: [&str; 2] = ["parts/src/constants/spec.rs", "parts/src/constants/file_format.rs"];
-const PARTS_FOLDER: &str = "parts/src";
+const WORD_FILES: [&str; 2] =
+    ["synthesis/src/constants/spec.rs", "synthesis/src/constants/file_format.rs"];
+const PARTS_FOLDER: &str = "synthesis/src";
 const TRACKER_FOLDER: &str = "tracker/src";
 /// The tracker's tables of ready-made sounds, which name the types each combines.
 const READY_MADE: &str = "tracker/src/tables";

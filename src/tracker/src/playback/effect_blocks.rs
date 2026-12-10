@@ -5,10 +5,10 @@
 //! default, and the whole list as the backend compiles it.
 
 use llamatron_core::data::Data;
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::EFFECT;
-use llamatron_parts::dsp::PERCENT;
-use llamatron_parts::{effects, Preset, Read};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::EFFECT;
+use llamatron_synthesis::dsp::PERCENT;
+use llamatron_synthesis::{effects, Preset, Read};
 
 use crate::constants::spec::BYPASS;
 

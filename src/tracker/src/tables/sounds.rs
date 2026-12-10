@@ -5,10 +5,10 @@
 
 use llamatron_backend::constants::spec::{FILTER, GLIDE_SHAPE, LFOS, VOLUME};
 use llamatron_model::file::constants::file_format::InstrumentRole;
-use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
-use llamatron_parts::constants::{file_format, spec};
-use llamatron_parts::Part;
-pub use llamatron_parts::{Control, Preset, Unit};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_synthesis::constants::{file_format, spec};
+use llamatron_synthesis::Part;
+pub use llamatron_synthesis::{Control, Preset, Unit};
 
 use crate::constants::spec::{ENGINE, FILTER_SHARING, PERCUSSION, PER_NOTE};
 
@@ -304,7 +304,7 @@ pub const VOICE_PARTS: [&str; 6] =
 /// The types a part of a voice offers, each its name and its name on the picker, from its kind's registry: Env 1,
 /// which opens the Amp, is never off.
 pub fn offered_types(part: &str) -> Vec<(&'static str, &'static str)> {
-    use llamatron_parts::synth::{amp, envelopes, filters, oscillators};
+    use llamatron_synthesis::synth::{amp, envelopes, filters, oscillators};
     match part {
         OSCILLATORS => oscillators::offered(),
         spec::AMP => amp::offered(),
@@ -321,7 +321,7 @@ pub static SID_ATTACK_MS: &[i64] =
 
 /// The description of a type of a voice's part, where its kind has moved into the parts' subtree.
 pub fn described(kind: &str) -> Option<&'static Part> {
-    use llamatron_parts::synth::{amp, envelopes, filters, oscillators};
+    use llamatron_synthesis::synth::{amp, envelopes, filters, oscillators};
     oscillators::oscillator(kind)
         .or_else(|| filters::filter(kind))
         .or_else(|| amp::amp_type(kind))

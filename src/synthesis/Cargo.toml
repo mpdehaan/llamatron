@@ -2,7 +2,7 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 [package]
-name = "llamatron-parts"
+name = "llamatron-synthesis"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
@@ -11,7 +11,7 @@ publish = false
 
 [lib]
 doctest = false
-name = "llamatron_parts"
+name = "llamatron_synthesis"
 path = "src/lib.rs"
 
 [dependencies]

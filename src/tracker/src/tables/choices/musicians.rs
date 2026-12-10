@@ -5,7 +5,7 @@
 
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_parts::constants::file_format::MatrixSource;
+use llamatron_synthesis::constants::file_format::MatrixSource;
 
 /// A kind of musician, by the instrument it plays: whether it plays pitches, and how it gives way and holds its notes
 /// unless told.

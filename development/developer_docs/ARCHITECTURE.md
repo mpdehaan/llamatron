@@ -87,13 +87,13 @@ flowchart TD
     music_theory["music-theory"]
     strings["strings"]
     core["core"]
-    parts["parts"]
+    screen_reader["screen-reader"]
+    synthesis["synthesis"]
     backend["backend"]
     model["model"]
     engine["engine"]
     exporters["exporters"]
     importers["importers"]
-    screen_reader["screen-reader"]
     song_writing["song-writing"]
     tracker["tracker"]
     helper["helper"]
@@ -105,8 +105,8 @@ flowchart TD
     helper --> importers
     helper --> math
     helper --> model
-    helper --> parts
     helper --> strings
+    helper --> synthesis
     helper --> tracker
     tracker --> backend
     tracker --> core
@@ -116,14 +116,13 @@ flowchart TD
     tracker --> math
     tracker --> midi
     tracker --> model
-    tracker --> parts
     tracker --> strings
+    tracker --> synthesis
     song_writing --> core
     song_writing --> math
     song_writing --> model
-    song_writing --> parts
     song_writing --> strings
-    screen_reader --> strings
+    song_writing --> synthesis
     importers --> core
     importers --> engine
     importers --> math
@@ -143,16 +142,18 @@ flowchart TD
     model --> core
     model --> math
     model --> midi
-    model --> parts
     model --> strings
+    model --> synthesis
+    backend --> core
     backend --> math
     backend --> midi
-    backend --> parts
     backend --> strings
-    parts --> core
-    parts --> math
-    parts --> midi
-    parts --> strings
+    backend --> synthesis
+    synthesis --> core
+    synthesis --> math
+    synthesis --> midi
+    synthesis --> strings
+    screen_reader --> strings
     core --> math
     core --> strings
     strings --> math
@@ -167,13 +168,13 @@ flowchart TD
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next. | `constants`, `hook_measures`, `numeral`, `tune` |
 | strings | `src/strings/` | Every message llamatron shows or raises, in `text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `generator_texts`, `shown`, `spoken`, `template`, `text`, `utils` |
 | core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from. | `data` |
-| parts | `src/parts/` | Every built-in synth and effect part in one subtree a part: its description, its settings, each with its kind on the instrument page, its default, its label and how its sound reads it, its layout, its own keys, limits and texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `registry`, `synth`, `values` |
+| screen-reader | `src/screen_reader/` | Reads a drawn screen and moves its cursor by what is drawn, as a person does. | `interface`, `reader` |
+| synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its settings, each with its kind on the instrument page, its default, its label and how its sound reads it, its layout, its own keys, limits and texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `registry`, `synth`, `values` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `mixers`, `protocol`, `sender` |
 | model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `constants`, `editing`, `file`, `fundamentals`, `objects`, `schema`, `values` |
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `constants`, `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
-| screen-reader | `src/screen_reader/` | Reads a drawn screen and moves its cursor by what is drawn, as a person does. | `interface`, `reader` |
 | song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `chorus_methods`, `chorus_tune`, `composition`, `contrast`, `draws`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `key_choice`, `last_chorus`, `main_idea`, `melody`, `own_chords`, `pre_chorus_styles`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `song_tunes`, `subgenre`, `swing`, `touch`, `verse_tune`, `writing` |
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `constants`, `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `comparing`, `constants`, `digests`, `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shell_command`, `shots`, `stale_build`, `steps`, `subcommands`, `text`, `workspace` |
@@ -406,7 +407,7 @@ heard together.
 | `audio/` | The sound card's stream and callback, the clock, and WAV files |
 | `engine/` | Notes and MIDI at exact samples, the mix, and the safety guard |
 | `instrument/` | The patch that plays an instrument's parts together |
-| `parts/` | Each part in a folder, with its settings, texts and sound. Effects are in `parts/effects/`, and the parts of a voice are in `parts/synth/`. |
+| `synthesis/` | Each part in a folder, with its settings, texts and sound. Effects are in `synthesis/effects/`, and the parts of a voice are in `synthesis/synth/`. |
 | `registry.rs` | The registries, the one place each part is built from by its name |
 | `drums/` | MechaDrum's drums |
 | `fluid/` | FluidSynth, loaded at run time |
@@ -416,13 +417,13 @@ heard together.
 
 | Part | Files |
 | --- | --- |
-| Oscillators | `parts/synth/oscillators/`, a folder each, and `tables.rs` |
-| Env 1 to Env 3 | `parts/synth/envelopes/`, a folder each |
-| Mod 1 to Mod 4 | `parts/synth/modulators/`, a folder each |
-| Filter | `parts/synth/filters/`, a folder each |
-| Low-pass gate | `parts/synth/low_pass_gate/`, used by the Filter and the Amp |
-| Mod Matrix | `parts/synth/matrix/`, with a slot's description in `slot.rs` |
-| FX 1 to FX 4 | `parts/effects/`, a folder each |
+| Oscillators | `synthesis/synth/oscillators/`, a folder each, and `tables.rs` |
+| Env 1 to Env 3 | `synthesis/synth/envelopes/`, a folder each |
+| Mod 1 to Mod 4 | `synthesis/synth/modulators/`, a folder each |
+| Filter | `synthesis/synth/filters/`, a folder each |
+| Low-pass gate | `synthesis/synth/low_pass_gate/`, used by the Filter and the Amp |
+| Mod Matrix | `synthesis/synth/matrix/`, with a slot's description in `slot.rs` |
+| FX 1 to FX 4 | `synthesis/effects/`, a folder each |
 
 `instrument/patch/` joins the parts into an instrument and plays its notes one
 sample at a time. The filters solve their feedback loop exactly for each

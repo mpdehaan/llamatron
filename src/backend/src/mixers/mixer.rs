@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One mixer: the stereo sum of what plays into it, through its Character, its effects and its Volume.
 use llamatron_core::data::Data;
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::CHARACTER;
-use llamatron_parts::dsp::MOST_FRAMES;
-use llamatron_parts::effects::chain::{ChainInput, EffectChain};
-use llamatron_parts::synth::amp::{self, AmpPart, AmpState, Opening};
-use llamatron_parts::values::{field, list, number};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::CHARACTER;
+use llamatron_synthesis::dsp::MOST_FRAMES;
+use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
+use llamatron_synthesis::synth::amp::{self, AmpPart, AmpState, Opening};
+use llamatron_synthesis::values::{field, list, number};
 
 use crate::constants::spec::VOLUME;
 use crate::constants::wav::STEREO;

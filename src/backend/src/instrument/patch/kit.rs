@@ -6,12 +6,12 @@
 use std::f64::consts::{FRAC_PI_4, SQRT_2};
 
 use llamatron_core::data::Data;
-use llamatron_parts::constants::file_format::KitVoiceSetting;
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::LEVEL;
-use llamatron_parts::dsp::PERCENT;
-use llamatron_parts::synth::oscillators::kit::{DEFAULT_LEVEL, MOST_PAN};
-use llamatron_parts::values::{list, number};
+use llamatron_synthesis::constants::file_format::KitVoiceSetting;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::LEVEL;
+use llamatron_synthesis::dsp::PERCENT;
+use llamatron_synthesis::synth::oscillators::kit::{DEFAULT_LEVEL, MOST_PAN};
+use llamatron_synthesis::values::{list, number};
 
 use crate::instrument::patch::drum::Drum;
 

@@ -4,7 +4,7 @@
 //! Builds the fields of an effect block or a Modulators slot.
 
 use llamatron_core::data::Data;
-use llamatron_parts::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
+use llamatron_synthesis::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
 
 use super::controls::ControlContext;
 use super::fields::RateDisplay;

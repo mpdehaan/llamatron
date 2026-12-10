@@ -6,9 +6,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_parts::constants::file_format::KitVoiceSetting;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
+use llamatron_synthesis::constants::file_format::KitVoiceSetting;
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::Row;

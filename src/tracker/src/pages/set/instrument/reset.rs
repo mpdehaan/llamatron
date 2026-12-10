@@ -5,11 +5,11 @@
 
 use llamatron_backend::constants::spec::{LFOS, VOLUME};
 use llamatron_core::data::Data;
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
-use llamatron_parts::effects::text::MSG_EFFECT_BLOCK_LABEL;
-use llamatron_parts::synth::text::MSG_PART_HEADINGS;
 use llamatron_strings::{messages, synths};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
+use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use super::kit::voice_name;
 use super::values::part_list;

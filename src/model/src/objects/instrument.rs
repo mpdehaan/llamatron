@@ -6,12 +6,12 @@
 
 use llamatron_core::data::Data;
 use llamatron_midi::MAX_CC_VALUE;
-use llamatron_parts::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
-use llamatron_parts::constants::spec;
-use llamatron_parts::synth::oscillators::kit;
-use llamatron_parts::Preset;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
+use llamatron_synthesis::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::oscillators::kit;
+use llamatron_synthesis::Preset;
 
 use crate::editing::refusal::Refusal;
 use crate::editing::value::Value;

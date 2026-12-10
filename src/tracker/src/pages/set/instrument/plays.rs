@@ -9,7 +9,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_parts::constants::spec;
+use llamatron_synthesis::constants::spec;
 
 use super::InstrumentEditor;
 use crate::constants::spec::PERCUSSION;

@@ -6,15 +6,15 @@
 use llamatron_backend::constants::spec::GLIDE_SHAPE;
 use llamatron_core::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
-use llamatron_parts::constants::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::{GLIDE, VOICES};
-use llamatron_parts::synth::text::{
+use llamatron_strings::synths;
+use llamatron_synthesis::constants::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::{GLIDE, VOICES};
+use llamatron_synthesis::synth::text::{
     MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES, MSG_PART_HEADINGS,
 };
-use llamatron_parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
-use llamatron_parts::{Layout, LayoutItem, Part, Setting};
-use llamatron_strings::synths;
+use llamatron_synthesis::synth::{oscillators as oscillator_types, speeds as lfo_speed};
+use llamatron_synthesis::{Layout, LayoutItem, Part, Setting};
 
 use super::controls::ControlContext;
 use super::values::{

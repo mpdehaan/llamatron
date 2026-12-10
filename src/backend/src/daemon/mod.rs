@@ -21,8 +21,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use llamatron_core::data::Data;
-use llamatron_parts::drums::{self, DrumNote, Hit};
-use llamatron_parts::dsp::{
+use llamatron_synthesis::drums::{self, DrumNote, Hit};
+use llamatron_synthesis::dsp::{
     MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND,
 };
 

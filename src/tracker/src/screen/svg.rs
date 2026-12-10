@@ -10,7 +10,7 @@
 use llamatron_math::constants::characters;
 use llamatron_math::number::shortest_float_text;
 use llamatron_model::file::constants::file_format::ChordSymbol;
-use llamatron_parts::constants::file_format;
+use llamatron_synthesis::constants::file_format;
 
 use crate::constants::characters::HEX_COLOR_MARK;
 use crate::constants::svg;

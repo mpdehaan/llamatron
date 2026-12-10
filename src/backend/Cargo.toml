@@ -17,7 +17,7 @@ path = "src/lib.rs"
 
 [dependencies]
 llamatron-core = { path = "../core" }
-llamatron-parts = { path = "../parts" }
+llamatron-synthesis = { path = "../synthesis" }
 llamatron-midi = { path = "../midi" }
 llamatron-strings = { path = "../strings" }
 cpal = "0.18"
@@ -35,7 +35,7 @@ coremidi = "0.9"
 midir = "0.11"
 
 [dev-dependencies]
-llamatron-parts = { path = "../parts", features = ["testing"] }
+llamatron-synthesis = { path = "../synthesis", features = ["testing"] }
 # The test that the audio callback's work allocates nothing (BSD-1-Clause), counting rather than aborting in both
 # the quick and the optimized builds.
 assert_no_alloc = { version = "1", default-features = false, features = ["warn_debug", "warn_release"] }

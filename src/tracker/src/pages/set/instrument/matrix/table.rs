@@ -5,11 +5,13 @@
 
 use llamatron_core::data::Data;
 use llamatron_midi::MAX_CC_NUMBER;
-use llamatron_parts::constants::file_format::MATRIX_POLARITIES;
-use llamatron_parts::constants::spec;
-use llamatron_parts::synth::matrix::text::{MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES};
-use llamatron_parts::synth::matrix::{self, slot};
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::file_format::MATRIX_POLARITIES;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::matrix::text::{
+    MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
+};
+use llamatron_synthesis::synth::matrix::{self, slot};
 
 use super::choices::MatrixChoices;
 use super::SourceCell;
@@ -83,7 +85,7 @@ impl MatrixColumn {
     }
 }
 
-pub(super) fn shown_name(setting: &llamatron_parts::Setting) -> &'static str {
+pub(super) fn shown_name(setting: &llamatron_synthesis::Setting) -> &'static str {
     setting.shown.unwrap_or(setting.label)
 }
 

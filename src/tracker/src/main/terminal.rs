@@ -16,8 +16,8 @@ use crossterm::terminal::{
 };
 use crossterm::{cursor, queue};
 use llamatron_model::file::constants::file_format;
-use llamatron_parts::constants::file_format::VactrolLight;
 use llamatron_strings::errors;
+use llamatron_synthesis::constants::file_format::VactrolLight;
 
 use crate::constants::characters;
 use crate::dialogs::MessageDialog;

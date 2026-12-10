@@ -10,9 +10,9 @@ mod tests;
 use llamatron_backend::constants::spec;
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_parts::constants::spec::AMP;
-use llamatron_parts::synth::amp;
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::spec::AMP;
+use llamatron_synthesis::synth::amp;
 
 use crate::constants::spec::MUTE;
 use crate::fields::field::Field;

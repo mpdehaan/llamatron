@@ -7,8 +7,8 @@
 pub mod mixer;
 
 use llamatron_core::data::Data;
-use llamatron_parts::effects::chain::{ChainInput, EffectChain};
-use llamatron_parts::values::{as_number, field, list};
+use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
+use llamatron_synthesis::values::{as_number, field, list};
 
 use self::mixer::Mixer;
 use crate::constants::spec::{FLUID_EFFECTS, FLUID_SUBMIXERS, MASTER, MIXERS};
@@ -172,8 +172,8 @@ fn add_into(from: &[f32], into: &mut [f32]) {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_parts::constants::spec;
-    use llamatron_parts::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
+    use llamatron_synthesis::constants::spec;
+    use llamatron_synthesis::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
 
     use super::*;
     use crate::constants::spec::VOLUME;
@@ -286,8 +286,8 @@ mod tests {
         let (shaped_channel, plain_channel) = (2, 5);
         let darkest = -12;
         let tilt = map(vec![
-            (spec::EFFECT, Data::from(llamatron_parts::effects::tilt_eq::constants::NAME)),
-            (llamatron_parts::effects::tilt_eq::constants::TILT, Data::from(darkest)),
+            (spec::EFFECT, Data::from(llamatron_synthesis::effects::tilt_eq::constants::NAME)),
+            (llamatron_synthesis::effects::tilt_eq::constants::TILT, Data::from(darkest)),
         ]);
         let mut by_channel = vec![Data::List(Vec::new()); FLUID_CHANNELS];
         by_channel[shaped_channel] = Data::List(vec![tilt]);

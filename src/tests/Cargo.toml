@@ -32,7 +32,7 @@ name = "tests"
 path = "main.rs"
 
 [dependencies]
-llamatron-parts = { path = "../parts" }
+llamatron-synthesis = { path = "../synthesis" }
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }
 llamatron-core = { path = "../core" }

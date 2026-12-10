@@ -5,8 +5,8 @@
 
 use llamatron_backend::constants::spec;
 use llamatron_model::schema::tables::limits::MAX_VOLUME_PERCENT;
-use llamatron_parts::constants::spec::AMP;
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::spec::AMP;
 
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;

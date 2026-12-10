@@ -6,9 +6,9 @@
 use llamatron_core::data::Data;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::schema::tables::limits::MAX_SID_RATE;
-use llamatron_parts::synth::speeds as lfo_speed;
-use llamatron_parts::{Control, Preset, Setting, StepFormat, Unit, Zone};
 use llamatron_strings::{shown, synths};
+use llamatron_synthesis::synth::speeds as lfo_speed;
+use llamatron_synthesis::{Control, Preset, Setting, StepFormat, Unit, Zone};
 
 use super::values::{
     arpeggio_field, chosen, flag, names_in, rate_text, text, HERTZ_STRIDES, PERCENT_STRIDES,

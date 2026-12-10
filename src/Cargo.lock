@@ -551,8 +551,8 @@ dependencies = [
  "llamatron-core",
  "llamatron-math",
  "llamatron-midi",
- "llamatron-parts",
  "llamatron-strings",
+ "llamatron-synthesis",
  "log",
  "midir",
  "rtrb",
@@ -615,9 +615,9 @@ dependencies = [
  "llamatron-math",
  "llamatron-model",
  "llamatron-music-theory",
- "llamatron-parts",
  "llamatron-screen-reader",
  "llamatron-strings",
+ "llamatron-synthesis",
  "llamatron-tracker",
  "sha2",
 ]
@@ -654,8 +654,8 @@ dependencies = [
  "llamatron-math",
  "llamatron-midi",
  "llamatron-music-theory",
- "llamatron-parts",
  "llamatron-strings",
+ "llamatron-synthesis",
  "yaml-rust2",
 ]
 
@@ -664,19 +664,6 @@ name = "llamatron-music-theory"
 version = "0.1.0"
 dependencies = [
  "llamatron-math",
-]
-
-[[package]]
-name = "llamatron-parts"
-version = "0.1.0"
-dependencies = [
- "assert_no_alloc",
- "llamatron-core",
- "llamatron-math",
- "llamatron-midi",
- "llamatron-music-theory",
- "llamatron-strings",
- "rustfft",
 ]
 
 [[package]]
@@ -694,8 +681,8 @@ dependencies = [
  "llamatron-math",
  "llamatron-model",
  "llamatron-music-theory",
- "llamatron-parts",
  "llamatron-strings",
+ "llamatron-synthesis",
 ]
 
 [[package]]
@@ -703,6 +690,19 @@ name = "llamatron-strings"
 version = "0.1.0"
 dependencies = [
  "llamatron-math",
+]
+
+[[package]]
+name = "llamatron-synthesis"
+version = "0.1.0"
+dependencies = [
+ "assert_no_alloc",
+ "llamatron-core",
+ "llamatron-math",
+ "llamatron-midi",
+ "llamatron-music-theory",
+ "llamatron-strings",
+ "rustfft",
 ]
 
 [[package]]
@@ -718,9 +718,9 @@ dependencies = [
  "llamatron-midi",
  "llamatron-model",
  "llamatron-music-theory",
- "llamatron-parts",
  "llamatron-song-writing",
  "llamatron-strings",
+ "llamatron-synthesis",
  "llamatron-tracker",
 ]
 
@@ -738,10 +738,10 @@ dependencies = [
  "llamatron-midi",
  "llamatron-model",
  "llamatron-music-theory",
- "llamatron-parts",
  "llamatron-screen-reader",
  "llamatron-song-writing",
  "llamatron-strings",
+ "llamatron-synthesis",
  "unicode-width",
 ]
 

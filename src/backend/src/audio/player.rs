@@ -18,10 +18,10 @@ use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use llamatron_math::constants::units;
-use llamatron_parts::drums::Hit;
-use llamatron_parts::dsp::MOST_FRAMES;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
+use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::dsp::MOST_FRAMES;
 
 use crate::audio::clock;
 use crate::engine::{Engine, Event, MidiEvent, Trash};
@@ -191,7 +191,7 @@ impl Statistics {
             seen += count;
             if total > 0 && seen * PERCENT >= total * PERCENTILE {
                 return ((bin as u64 + 1) * HISTOGRAM_STEP_NS) as f64
-                    / llamatron_parts::dsp::NANOSECONDS_A_MILLISECOND;
+                    / llamatron_synthesis::dsp::NANOSECONDS_A_MILLISECOND;
             }
         }
         0.0
@@ -461,7 +461,7 @@ impl Callback {
         }
         self.played += frames as i64;
         self.publish();
-        let took = ((clock::now() - began) * llamatron_parts::dsp::NANOSECONDS_A_SECOND) as u64;
+        let took = ((clock::now() - began) * llamatron_synthesis::dsp::NANOSECONDS_A_SECOND) as u64;
         self.statistics.took(took);
     }
 

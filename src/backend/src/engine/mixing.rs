@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How the engine renders a block: the sampler's part and the built-in instruments, worked out on one thread or shared among the helpers, then mixed in their order.
 
-use llamatron_parts::dsp::MOST_FRAMES;
+use llamatron_synthesis::dsp::MOST_FRAMES;
 
 use super::voices::is_busy;
 use super::{Engine, Sharing, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};

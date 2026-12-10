@@ -25,20 +25,20 @@ pub(crate) mod right;
 pub mod voice;
 pub mod voice_list;
 
-use llamatron_parts::drums::Hit;
-use llamatron_parts::dsp::{MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE};
-use llamatron_parts::effects::chain::EffectChain;
-use llamatron_parts::effects::knobs::UNMOVED;
-use llamatron_parts::synth::amp::{AmpState, Opening};
-use llamatron_parts::synth::envelopes::{
+use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::dsp::{MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::effects::chain::EffectChain;
+use llamatron_synthesis::effects::knobs::UNMOVED;
+use llamatron_synthesis::synth::amp::{AmpState, Opening};
+use llamatron_synthesis::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use llamatron_parts::synth::filters::{FilterMoves, ENVELOPE_OCTAVES};
-use llamatron_parts::synth::low_pass_gate::GateStart;
-use llamatron_parts::synth::matrix::{KnobRoute, Moved, Sources};
-use llamatron_parts::synth::modulators::snail::WEIGHTED_COUNT;
-use llamatron_parts::synth::modulators::{self, LfoBank, LFO_COUNT};
-use llamatron_parts::synth::oscillators::{self, Moves, SampledNote, OWN_OSCILLATORS};
+use llamatron_synthesis::synth::filters::{FilterMoves, ENVELOPE_OCTAVES};
+use llamatron_synthesis::synth::low_pass_gate::GateStart;
+use llamatron_synthesis::synth::matrix::{KnobRoute, Moved, Sources};
+use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
+use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
+use llamatron_synthesis::synth::oscillators::{self, Moves, SampledNote, OWN_OSCILLATORS};
 
 use crate::engine::safety::is_runaway;
 use crate::instrument::patch::glide::Glide;

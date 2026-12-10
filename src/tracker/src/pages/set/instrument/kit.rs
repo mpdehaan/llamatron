@@ -5,9 +5,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_parts::constants::spec;
-use llamatron_parts::{Column, Condition, Control, Layout, LayoutItem, OneOfList, Setting};
 use llamatron_strings::{messages, shown};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::{Column, Condition, Control, Layout, LayoutItem, OneOfList, Setting};
 
 use super::controls::{bounded_text, ControlContext};
 use super::values::part_list;

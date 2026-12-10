@@ -7,11 +7,11 @@ use llamatron_core::data::Data;
 use llamatron_math::constants::units;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::track::Track;
-use llamatron_parts::constants::file_format::{DrumMachine, SoundSetting};
-use llamatron_parts::constants::spec;
 use llamatron_screen_reader::reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
 };
+use llamatron_synthesis::constants::file_format::{DrumMachine, SoundSetting};
+use llamatron_synthesis::constants::spec;
 
 use super::*;
 use crate::document::Document;

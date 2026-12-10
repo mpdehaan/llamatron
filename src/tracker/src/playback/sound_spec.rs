@@ -12,14 +12,14 @@ use llamatron_model::file::constants::file_format::MixerSetting;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
-use llamatron_parts::constants::file_format::MatrixSetting;
-use llamatron_parts::constants::spec::{
+use llamatron_synthesis::constants::file_format::MatrixSetting;
+use llamatron_synthesis::constants::spec::{
     AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, GLIDE, GLIDES, MATRIX, ON,
     OSCILLATORS, TYPE, VOICES,
 };
-use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
-use llamatron_parts::synth::{self, amp, matrix, modulators};
-use llamatron_parts::{effects, Part, Preset};
+use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
+use llamatron_synthesis::synth::{self, amp, matrix, modulators};
+use llamatron_synthesis::{effects, Part, Preset};
 
 use crate::constants::spec::{ENGINE, FILTER_SHARING, KIND, PER_NOTE};
 use crate::playback::effect_blocks::blocks_spec;

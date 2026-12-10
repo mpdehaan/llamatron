@@ -7,9 +7,9 @@ use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{InstrumentSetting, SectionKind};
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_parts::constants::file_format::{DrumMachine, KitVoiceSetting};
-use llamatron_parts::constants::spec::{self, DRUMS};
 use llamatron_screen_reader::reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
+use llamatron_synthesis::constants::file_format::{DrumMachine, KitVoiceSetting};
+use llamatron_synthesis::constants::spec::{self, DRUMS};
 
 use crate::keybindings::{
     ChoiceDialog, ConfirmDialog, InstrumentEditor as Keys, KitGrid, PatternEditor, ValueField,

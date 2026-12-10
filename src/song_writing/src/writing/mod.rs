@@ -40,7 +40,6 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_parts::constants::spec::{self, DRIVE_EFFECT, ROTARY};
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN,
@@ -49,6 +48,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_STRONG_STATE, MSG_WIZARD_TUNE_TRACK,
 };
 use llamatron_strings::text::fill;
+use llamatron_synthesis::constants::spec::{self, DRIVE_EFFECT, ROTARY};
 
 use crate::band::{Accompaniment, Job, PlayerStyle, State};
 use crate::band_choices::BandMember;

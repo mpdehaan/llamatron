@@ -4,26 +4,26 @@
 //! The step that compiles a patch from the sound the tracker sends, on the reader thread.
 
 use llamatron_core::data::Data;
-use llamatron_parts::constants::spec::{
+use llamatron_synthesis::constants::spec::{
     AMP, DETUNE, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FINE, GLIDES, MATRIX, OSCILLATORS,
     RESONANCE, VOICES,
 };
-use llamatron_parts::dsp::stereo_chorus::StereoChorus;
-use llamatron_parts::dsp::{Random, MIDDLE_C, MOST_FRAMES, TENTHS_A_CENT};
-use llamatron_parts::effects::chain::{ChainInput, EffectChain};
-use llamatron_parts::effects::knobs::UNMOVED;
-use llamatron_parts::synth::amp::AmpState;
-use llamatron_parts::synth::envelopes::{
+use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
+use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES, TENTHS_A_CENT};
+use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
+use llamatron_synthesis::effects::knobs::UNMOVED;
+use llamatron_synthesis::synth::amp::AmpState;
+use llamatron_synthesis::synth::envelopes::{
     self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use llamatron_parts::synth::filters::{FilterPart, FilterState};
-use llamatron_parts::synth::low_pass_gate::GatePart;
-use llamatron_parts::synth::matrix::{self, ModMatrix, Source};
-use llamatron_parts::synth::modulators::snail::WEIGHTED_COUNT;
-use llamatron_parts::synth::modulators::{LfoBank, LFO_COUNT};
-use llamatron_parts::synth::oscillators::OscillatorPart;
-use llamatron_parts::synth::{amp, oscillators};
-use llamatron_parts::values::{as_number, field, is_not_off, is_on, list, number};
+use llamatron_synthesis::synth::filters::{FilterPart, FilterState};
+use llamatron_synthesis::synth::low_pass_gate::GatePart;
+use llamatron_synthesis::synth::matrix::{self, ModMatrix, Source};
+use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
+use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
+use llamatron_synthesis::synth::oscillators::OscillatorPart;
+use llamatron_synthesis::synth::{amp, oscillators};
+use llamatron_synthesis::values::{as_number, field, is_not_off, is_on, list, number};
 
 use crate::constants::spec;
 use crate::instrument::patch::drum::Drum;

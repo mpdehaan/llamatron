@@ -17,7 +17,7 @@
 //! - and a latch: three faults within a second, or the limiter pulling down 20 dB for half a second, fade the output to
 //!   silence until the tracker's silence (Ctrl+T) clears it.
 
-use llamatron_parts::dsp::{
+use llamatron_synthesis::dsp::{
     Biquad, BUTTERWORTH_FOUR_Q, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, HIGHEST_SHARE,
     MOST_FRAMES,
 };
@@ -256,7 +256,7 @@ impl OutputGuard {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_parts::dsp::testing::RATE;
+    use llamatron_synthesis::dsp::testing::RATE;
 
     use super::*;
 

@@ -9,13 +9,15 @@ mod table;
 
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
-use llamatron_parts::constants::file_format::{
+use llamatron_strings::{messages, synths};
+use llamatron_synthesis::constants::file_format::{
     BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
-use llamatron_parts::constants::spec;
-use llamatron_parts::synth::matrix;
-use llamatron_parts::synth::matrix::text::{MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES};
-use llamatron_strings::{messages, synths};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::matrix;
+use llamatron_synthesis::synth::matrix::text::{
+    MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
+};
 
 pub(super) use self::choices::MatrixChoices;
 use self::sources::{control_number, DEFAULT_CC, SOURCES_ONLY};

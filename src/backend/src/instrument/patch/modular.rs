@@ -4,16 +4,16 @@
 //! A voice of parts: the oscillator, the envelopes, the filter, the low-pass gates, the amp, the modulators and
 //! the Mod Matrix an instrument's notes play through.
 
-use llamatron_parts::dsp::Random;
-use llamatron_parts::effects::knobs::KnobMoves;
-use llamatron_parts::synth::amp::{AmpPart, AmpState, Opening};
-use llamatron_parts::synth::envelopes::{EnvelopeMemory, EnvelopePart, ENVELOPE_COUNT};
-use llamatron_parts::synth::filters::{FilterMoves, FilterPart, FilterState};
-use llamatron_parts::synth::low_pass_gate::GatePart;
-use llamatron_parts::synth::matrix::ModMatrix;
-use llamatron_parts::synth::modulators::snail::WEIGHTED_COUNT;
-use llamatron_parts::synth::modulators::LFO_COUNT;
-use llamatron_parts::synth::oscillators::OscillatorPart;
+use llamatron_synthesis::dsp::Random;
+use llamatron_synthesis::effects::knobs::KnobMoves;
+use llamatron_synthesis::synth::amp::{AmpPart, AmpState, Opening};
+use llamatron_synthesis::synth::envelopes::{EnvelopeMemory, EnvelopePart, ENVELOPE_COUNT};
+use llamatron_synthesis::synth::filters::{FilterMoves, FilterPart, FilterState};
+use llamatron_synthesis::synth::low_pass_gate::GatePart;
+use llamatron_synthesis::synth::matrix::ModMatrix;
+use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
+use llamatron_synthesis::synth::modulators::LFO_COUNT;
+use llamatron_synthesis::synth::oscillators::OscillatorPart;
 
 use crate::instrument::patch::voice::GATE_COUNT;
 

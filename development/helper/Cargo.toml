@@ -16,7 +16,7 @@ name = "llamatron-helper"
 path = "src/main.rs"
 
 [dependencies]
-llamatron-parts = { path = "../../src/parts" }
+llamatron-synthesis = { path = "../../src/synthesis" }
 llamatron-strings = { path = "../../src/strings" }
 llamatron-math = { path = "../../src/math" }
 llamatron-core = { path = "../../src/core" }

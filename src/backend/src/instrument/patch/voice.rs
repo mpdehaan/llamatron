@@ -4,13 +4,13 @@
 //! A sounding note: the note struck that a voice is made for, and the voice's own memory of its oscillator, its
 //! envelopes, its filter and its low-pass gates.
 
-use llamatron_parts::drums::Hit;
-use llamatron_parts::synth::amp::AmpState;
-use llamatron_parts::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
-use llamatron_parts::synth::filters::FilterState;
-use llamatron_parts::synth::low_pass_gate::{GateNote, GateState};
-use llamatron_parts::synth::modulators::LFO_COUNT;
-use llamatron_parts::synth::oscillators::OscillatorState;
+use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::synth::amp::AmpState;
+use llamatron_synthesis::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
+use llamatron_synthesis::synth::filters::FilterState;
+use llamatron_synthesis::synth::low_pass_gate::{GateNote, GateState};
+use llamatron_synthesis::synth::modulators::LFO_COUNT;
+use llamatron_synthesis::synth::oscillators::OscillatorState;
 
 /// The two places a low-pass gate can stand in a voice: the Filter's, which the Amp follows, and the Amp's own.
 pub(super) const FILTER_GATE: usize = 0;

@@ -9,7 +9,7 @@ use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentRole, InstrumentSetting,
 };
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_parts::constants::file_format::{DrumMachine, PartSetting, SoundSetting};
+use llamatron_synthesis::constants::file_format::{DrumMachine, PartSetting, SoundSetting};
 
 use crate::tables::sounds::{first_engine, KIT_ENGINE};
 

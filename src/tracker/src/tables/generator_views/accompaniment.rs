@@ -8,8 +8,8 @@ use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_parts::constants::file_format::PartSetting;
 use llamatron_strings::generator_texts::accompaniment;
+use llamatron_synthesis::constants::file_format::PartSetting;
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, GuitarBarView, NumberView, PageLayout, RestartView,

@@ -6,8 +6,8 @@
 use llamatron_model::file::constants::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::schema::tables::limits::MAX_ARPEGGIO_STEPS;
-use llamatron_parts::constants::spec;
 use llamatron_strings::{messages, synths};
+use llamatron_synthesis::constants::spec;
 
 use super::gm_sounds::sound_families;
 use super::wiring::Write;

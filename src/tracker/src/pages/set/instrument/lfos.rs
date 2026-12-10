@@ -5,10 +5,10 @@
 
 use llamatron_backend::constants::spec::LFOS;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
-use llamatron_parts::constants::spec;
-use llamatron_parts::synth::modulators;
-use llamatron_parts::Layout;
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::modulators;
+use llamatron_synthesis::Layout;
 
 use super::slots::Slot;
 use super::values::{sorted_by_name, text, type_choice};

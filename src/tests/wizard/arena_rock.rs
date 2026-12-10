@@ -23,8 +23,6 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::ROTARY;
 use llamatron_song_writing::chart::{Chart, Choices, Part};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::make_song;
@@ -32,6 +30,8 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,
     MSG_WIZARD_VOICES_TRACK,
 };
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::ROTARY;
 use llamatron_tests::{built_ins_of, ClipPlace};
 
 const SONG: &str = "arena rock song";

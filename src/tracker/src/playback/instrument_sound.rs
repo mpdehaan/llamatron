@@ -11,11 +11,11 @@ use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::{EFFECTS, OSCILLATORS};
-use llamatron_parts::synth::oscillators;
-use llamatron_parts::{Condition, Setting};
 use llamatron_strings::utils::pairs::lookup;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
+use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::{Condition, Setting};
 
 use crate::constants::spec::{ENGINE, MUTE, PERCUSSION};
 use crate::playback::effect_blocks::block_setting;
@@ -226,7 +226,7 @@ impl Sound {
 
     /// One setting of a Mod Matrix slot, by its number from 1: its own, else the slot's default.
     pub fn matrix_setting(&self, number: usize, name: &str) -> Data {
-        use llamatron_parts::synth::matrix::slot::SLOT;
+        use llamatron_synthesis::synth::matrix::slot::SLOT;
         let stored = self
             .value(spec::MATRIX)
             .as_list()
@@ -239,7 +239,7 @@ impl Sound {
     /// One setting of a Modulators slot, by its number from 1: its own, else its type's default, the slot holding an
     /// LFO unless set.
     pub fn lfo_setting(&self, number: usize, name: &str) -> Data {
-        use llamatron_parts::synth::modulators;
+        use llamatron_synthesis::synth::modulators;
         let slot = self
             .value(LFOS)
             .as_list()

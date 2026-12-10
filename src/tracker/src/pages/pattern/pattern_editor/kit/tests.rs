@@ -6,9 +6,9 @@
 use llamatron_math::constants::units::PAIR;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::constants::file_format::SectionKind;
-use llamatron_parts::constants::spec::DRUMS;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
 use llamatron_strings::legends;
+use llamatron_synthesis::constants::spec::DRUMS;
 
 use super::*;
 use crate::keybindings::{KitGrid as Keys, Page as PageKeys};

@@ -5,7 +5,7 @@
 
 use std::collections::BinaryHeap;
 
-use llamatron_parts::dsp::MAX_VELOCITY;
+use llamatron_synthesis::dsp::MAX_VELOCITY;
 
 use super::{
     Engine, Event, Trash, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART, TEMPO_TENTHS,

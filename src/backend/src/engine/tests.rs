@@ -5,10 +5,10 @@
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
-use llamatron_parts::dsp::testing::{RATE, TENTH_SECOND};
-use llamatron_parts::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
+use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
 
 use super::*;
 use crate::constants::spec::{ENVELOPES, FILTER, LFOS, MASTER, VOLUME};
@@ -143,17 +143,17 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     ]);
     let milliseconds = 1000.0;
     let delay = Data::Map(vec![
-        (EFFECT.into(), llamatron_parts::effects::multitap::constants::NAME.into()),
+        (EFFECT.into(), llamatron_synthesis::effects::multitap::constants::NAME.into()),
         (spec::SYNC.into(), false.into()),
         (
-            llamatron_parts::effects::multitap::constants::TAP1_MS.into(),
+            llamatron_synthesis::effects::multitap::constants::TAP1_MS.into(),
             (echo_seconds * milliseconds).into(),
         ),
-        (llamatron_parts::effects::multitap::constants::TAP1_LEVEL.into(), 1.0.into()),
-        (llamatron_parts::effects::multitap::constants::TAP1_ON.into(), true.into()),
-        (llamatron_parts::effects::multitap::constants::TAP2_ON.into(), false.into()),
-        (llamatron_parts::effects::multitap::constants::TAP3_ON.into(), false.into()),
-        (llamatron_parts::effects::multitap::constants::TAP4_ON.into(), false.into()),
+        (llamatron_synthesis::effects::multitap::constants::TAP1_LEVEL.into(), 1.0.into()),
+        (llamatron_synthesis::effects::multitap::constants::TAP1_ON.into(), true.into()),
+        (llamatron_synthesis::effects::multitap::constants::TAP2_ON.into(), false.into()),
+        (llamatron_synthesis::effects::multitap::constants::TAP3_ON.into(), false.into()),
+        (llamatron_synthesis::effects::multitap::constants::TAP4_ON.into(), false.into()),
         (spec::FEEDBACK.into(), feedback.into()),
         (spec::MIX.into(), 1.0.into()),
     ]);
@@ -502,7 +502,7 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
 
 /// A spec of a type of part, each of its description's settings at its default as the backend reads it, a list's items
 /// as their own defaults.
-fn spec_of_defaults(part: &llamatron_parts::Part) -> Data {
+fn spec_of_defaults(part: &llamatron_synthesis::Part) -> Data {
     let mut pairs: Vec<(Data, Data)> = vec![(spec::TYPE.into(), part.name.into())];
     for setting in part.settings {
         if let Some(value) = preset_value(setting.default, setting.read.divisor()) {
@@ -513,8 +513,8 @@ fn spec_of_defaults(part: &llamatron_parts::Part) -> Data {
 }
 
 /// A default as the backend reads it, a number divided by its reading's divisor where it has one.
-fn preset_value(preset: llamatron_parts::Preset, divisor: Option<f64>) -> Option<Data> {
-    use llamatron_parts::Preset;
+fn preset_value(preset: llamatron_synthesis::Preset, divisor: Option<f64>) -> Option<Data> {
+    use llamatron_synthesis::Preset;
     Some(match (preset, divisor) {
         (Preset::Whole(whole), Some(divisor)) => (whole as f64 / divisor).into(),
         (Preset::Whole(whole), None) => whole.into(),
@@ -536,7 +536,7 @@ fn preset_value(preset: llamatron_parts::Preset, divisor: Option<f64>) -> Option
 /// A one-voice patch of an oscillator type's defaults, through an ADSR and no filter, sliding into overlapping notes
 /// or striking each afresh.
 fn one_voice_of(oscillators: &Data, glides: bool) -> Box<Patch> {
-    let adsr = spec_of_defaults(&llamatron_parts::synth::envelopes::adsr::ADSR);
+    let adsr = spec_of_defaults(&llamatron_synthesis::synth::envelopes::adsr::ADSR);
     let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators.clone()),
         (ENVELOPES.into(), Data::List(vec![adsr.clone(), adsr.clone(), adsr])),
@@ -566,7 +566,7 @@ fn loudest_and_rises(engine: &mut Engine, first_chunk: usize, chunks: usize) -> 
 
 /// Every oscillator type playing voices, by its defaults, or at settings whose every cycle is alike.
 fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
-    use llamatron_parts::synth::oscillators;
+    use llamatron_synthesis::synth::oscillators;
     oscillators::REGISTRY
         .iter()
         .filter(|entry| entry.plays.has_voices())
@@ -574,7 +574,7 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
         .collect()
 }
 
-fn steady_spec(part: &llamatron_parts::Part) -> Data {
+fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     let mut spec = spec_of_defaults(part);
     if let Data::Map(pairs) = &mut spec {
         for (key, value) in pairs.iter_mut() {
@@ -675,7 +675,7 @@ fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
 /// still.
 #[test]
 fn a_route_to_an_oscillators_level_moves_it_unrounded() {
-    use llamatron_parts::synth::oscillators::{asheville, basic};
+    use llamatron_synthesis::synth::oscillators::{asheville, basic};
     let oscillator_levels = [
         (spec_of_defaults(&asheville::ASHEVILLE), spec::OSC1_MIX),
         (spec_of_defaults(&basic::BASIC), spec::LEVEL),

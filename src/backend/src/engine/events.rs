@@ -5,7 +5,7 @@
 
 use std::cmp::Ordering;
 
-use llamatron_parts::drums::Hit;
+use llamatron_synthesis::drums::Hit;
 
 use crate::constants::wire::event::NOTE_OFF;
 use crate::fluid::Fluid;

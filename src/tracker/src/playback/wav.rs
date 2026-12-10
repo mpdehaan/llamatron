@@ -27,8 +27,8 @@ use llamatron_midi::{
 };
 use llamatron_model::file::constants::file_format::TrackSetting;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_parts::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use llamatron_strings::errors;
+use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
 use crate::constants::environment;
 use crate::document::Document;

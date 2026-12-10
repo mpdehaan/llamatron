@@ -30,8 +30,8 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_parts::constants::file_format::KitVoiceSetting;
 use llamatron_strings::{errors, names};
+use llamatron_synthesis::constants::file_format::KitVoiceSetting;
 
 use crate::document::listened_instrument::ListenedInstrument;
 use crate::document::new_instrument::new_instrument;

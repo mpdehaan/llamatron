@@ -22,8 +22,8 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::pattern_rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_parts::constants::file_format::LfoSetting;
 use llamatron_strings::reprs;
+use llamatron_synthesis::constants::file_format::LfoSetting;
 
 pub use self::drawing::GridView;
 pub use self::edits::{RowEdit, RowQuestion};

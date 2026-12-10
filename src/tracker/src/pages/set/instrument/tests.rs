@@ -16,22 +16,22 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_model::schema::tables::limits::{MATRIX_SLOTS, MAX_VOICES};
 use llamatron_music_theory::constants::scales::ScaleKind;
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::{EFFECT, EFFECTS, GLIDES, OSCILLATORS};
-use llamatron_parts::effects::multitap::constants::{NAME, TAP2_ON};
-use llamatron_parts::effects::multitap::text::{
+use llamatron_screen_reader::reader::{go_to, press, Screen};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, GLIDES, OSCILLATORS};
+use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
+use llamatron_synthesis::effects::multitap::text::{
     MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
 };
-use llamatron_parts::effects::multitap::MULTITAP;
-use llamatron_parts::effects::text::MSG_EFFECT_MIX_LABEL;
-use llamatron_parts::effects::{self, tilt_eq, REGISTRY};
-use llamatron_parts::synth::filters::text::MSG_CUTOFF;
-use llamatron_parts::synth::matrix::text::{
+use llamatron_synthesis::effects::multitap::MULTITAP;
+use llamatron_synthesis::effects::text::MSG_EFFECT_MIX_LABEL;
+use llamatron_synthesis::effects::{self, tilt_eq, REGISTRY};
+use llamatron_synthesis::synth::filters::text::MSG_CUTOFF;
+use llamatron_synthesis::synth::matrix::text::{
     MSG_DESTINATION, MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES, MSG_SOURCE,
 };
-use llamatron_parts::synth::{modulators, oscillators, speeds as lfo_speed};
-use llamatron_parts::{Condition, Layout, LayoutItem, Preset};
-use llamatron_screen_reader::reader::{go_to, press, Screen};
+use llamatron_synthesis::synth::{modulators, oscillators, speeds as lfo_speed};
+use llamatron_synthesis::{Condition, Layout, LayoutItem, Preset};
 
 use super::lfos::modulator_types;
 use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
@@ -765,8 +765,8 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
 
 #[test]
 fn the_matrix_pickers_name_each_slots_type() {
-    use llamatron_parts::synth::envelopes::adsr::ADSR;
-    use llamatron_parts::synth::modulators::snail::SNAIL;
+    use llamatron_synthesis::synth::envelopes::adsr::ADSR;
+    use llamatron_synthesis::synth::modulators::snail::SNAIL;
 
     let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
     let adsr = map(&[(spec::TYPE, Data::text(spec::ADSR))]);
@@ -828,7 +828,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
 
 #[test]
 fn the_mod_matrix_draws_its_lanes_as_a_table() {
-    use llamatron_parts::synth::matrix::{slot, text};
+    use llamatron_synthesis::synth::matrix::{slot, text};
     let amount = 30;
     let lane = map(&[
         (spec::SOURCE, Data::text(spec::LFO1)),
@@ -897,7 +897,7 @@ fn is_connection_visible(app: &App, key: &'static str) -> bool {
 
 #[test]
 fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
-    use llamatron_parts::synth::{amp, low_pass_gate};
+    use llamatron_synthesis::synth::{amp, low_pass_gate};
     let on = true;
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     let editor = InstrumentEditor { name: fish_key() };
@@ -947,7 +947,7 @@ fn connection_drawn(app: &App, key: &'static str) -> bool {
 
 #[test]
 fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
-    use llamatron_parts::synth::{filters, low_pass_gate};
+    use llamatron_synthesis::synth::{filters, low_pass_gate};
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     let editor = InstrumentEditor { name: fish_key() };
     let to_filter = spec::DISCONNECT_FILTER;
@@ -987,7 +987,7 @@ fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
 
 #[test]
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
-    use llamatron_parts::synth::envelopes::ar;
+    use llamatron_synthesis::synth::envelopes::ar;
     let ar_envelope = map(&[(spec::TYPE, Data::text(ar::AR.name))]);
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[(spec::ENV1, ar_envelope)])));
     let editor = InstrumentEditor { name: fish_key() };

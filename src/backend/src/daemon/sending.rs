@@ -16,7 +16,7 @@ use std::sync::{mpsc, Arc, Mutex};
 
 use llamatron_core::data::Data;
 use llamatron_midi::NOTE_ON;
-use llamatron_parts::dsp::MILLISECONDS_A_SECOND;
+use llamatron_synthesis::dsp::MILLISECONDS_A_SECOND;
 
 use crate::audio::player::{Command, Player};
 use crate::constants::wire::INSTRUMENTS_PER_PORT;

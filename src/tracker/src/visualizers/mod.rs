@@ -24,7 +24,7 @@ pub mod warp;
 use llamatron_math::constants::units;
 use llamatron_model::file::constants::file_format;
 #[cfg(test)]
-use llamatron_parts::constants::spec;
+use llamatron_synthesis::constants::spec;
 
 use crate::document::settings::mode_name;
 use crate::prelude::*;

@@ -10,13 +10,17 @@ use std::collections::BTreeSet;
 
 use llamatron_backend::constants::spec::{ENVELOPES, FILTER};
 use llamatron_core::data::Data;
-use llamatron_parts::constants::file_format::{LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
-use llamatron_parts::constants::spec;
-use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
-use llamatron_parts::drums::machines::MACHINES;
-use llamatron_parts::effects;
-use llamatron_parts::effects::knobs::KNOB_DESTINATIONS;
-use llamatron_parts::synth::{amp, envelopes, filters, matrix, modulators as lfos, oscillators};
+use llamatron_synthesis::constants::file_format::{
+    LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
+};
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_synthesis::drums::machines::MACHINES;
+use llamatron_synthesis::effects;
+use llamatron_synthesis::effects::knobs::KNOB_DESTINATIONS;
+use llamatron_synthesis::synth::{
+    amp, envelopes, filters, matrix, modulators as lfos, oscillators,
+};
 use llamatron_tests::sounds::{built_in, list, setting_control, settings, DRUMS_FROM};
 use llamatron_tests::test_names;
 use llamatron_tracker::constants::spec::ENGINE;

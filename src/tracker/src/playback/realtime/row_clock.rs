@@ -6,7 +6,7 @@
 //! its tempo holds a tempo for each beat of the ramp, and a moment is found among them.
 
 use llamatron_math::Rational;
-use llamatron_parts::dsp::{QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE};
+use llamatron_synthesis::dsp::{QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE};
 
 /// How long a whole note lasts in seconds at a tempo in quarter notes a minute.
 pub fn seconds_per_whole(tempo: f64) -> f64 {
