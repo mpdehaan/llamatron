@@ -25,24 +25,32 @@ pub mod text;
 pub mod tilt_eq;
 pub mod wow_flutter;
 use llamatron_core::data::Data;
+use llamatron_core::editing::band::Band;
+use llamatron_core::editing::column::Column;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::row::Row;
+use llamatron_core::editing::tab::Tab;
+use llamatron_strings::synths;
 
-use self::bitcrush::Bitcrush;
-use self::cut_filter::CutFilter;
-use self::drive::{Curve, Drive};
+use self::bitcrush::{Bitcrush, BitcrushEffect};
+use self::cut_filter::{CutFilter, CutFilterEffect};
+use self::drive::{Drive, DriveEffect};
 use self::knobs::{Knob, KnobMoves};
-use self::multitap::MultiTap;
-use self::program_eq::ProgramEq;
-use self::reverb1::Reverb1;
-use self::reverb2::Reverb2;
-use self::rotary::Rotary;
-use self::shelf_eq::ShelfEq;
+use self::multitap::{MultiTap, MultiTapEffect};
+use self::program_eq::{ProgramEq, ProgramEqEffect};
+use self::reverb1::{Reverb1, Reverb1Effect};
+use self::reverb2::{Reverb2, Reverb2Effect};
+use self::rotary::{Rotary, RotaryEffect};
+use self::shelf_eq::{ShelfEq, ShelfEqEffect};
 use self::sides::Side;
-use self::tape::{Tape, TapeSample};
-use self::tilt_eq::TiltEq;
-use self::wow_flutter::WowFlutter;
+use self::tape::{Tape, TapeEffect, TapeSample};
+use self::tilt_eq::{TiltEq, TiltEqEffect};
+use self::wow_flutter::{WowFlutter, WowFlutterEffect};
 use crate::constants::spec;
 use crate::dsp::resample::Sides;
 use crate::registry::{self, Registered};
+use crate::settings::Whole;
+use crate::synth::one_column_tab;
 use crate::values::{number, word};
 use crate::{Control, Part, Preset, Setting};
 
@@ -78,11 +86,11 @@ pub fn compiled(specs: &[Data], rate: f64) -> Vec<Effect> {
             continue;
         };
         let mix = match entry.mixed {
-            Mixed::ByMix => number(spec, spec::MIX, 1.0),
+            Mixed::ByMix => Whole::read(&MIX, spec).as_read(),
             Mixed::Whole => 1.0,
         };
         effects.push(Effect {
-            kind: (entry.build)(spec, rate),
+            kind: entry.effect.compiled(spec, rate),
             mix,
             block: number(spec, spec::BLOCK, 0.0) as usize,
         });
@@ -90,17 +98,14 @@ pub fn compiled(specs: &[Data], rate: f64) -> Vec<Effect> {
     effects
 }
 
-/// How an effect is built: from its spec, at a sample rate.
-pub type Build = fn(&Data, f64) -> Kind;
-
 /// An effect block's name when it holds none.
 pub const EMPTY: &str = spec::NONE;
 
-/// One effect as the program knows it: its description, which names the folder of its own that holds it, how its
-/// sound is built, and whether a Mix blends it with the sound it takes.
+/// One effect as the program knows it: its description, which names the folder of its own that holds it, which
+/// effect it is, and whether a Mix blends it with the sound it takes.
 pub struct Entry {
     pub part: &'static Part,
-    pub build: Build,
+    pub effect: EffectType,
     pub mixed: Mixed,
 }
 
@@ -133,70 +138,104 @@ impl Registered for Entry {
 
 /// Every effect, the one list of them, in the order its settings stand in an effect's spec.
 pub static REGISTRY: &[Entry] = &[
-    Entry {
-        part: &bitcrush::BITCRUSH,
-        build: |spec, rate| Kind::Bitcrush(Box::new(Bitcrush::compiled(spec, rate))),
-        mixed: Mixed::ByMix,
-    },
-    Entry {
-        part: &cut_filter::CUT_FILTER,
-        build: |spec, rate| Kind::CutFilter(Box::new(CutFilter::compiled(spec, rate))),
-        mixed: Mixed::Whole,
-    },
-    Entry {
-        part: &drive::DRIVE,
-        build: |spec, _rate| {
-            let curve = Curve::named(word(spec, spec::CURVE, spec::SOFT));
-            Kind::Drive(Box::new(Drive::new(curve, number(spec, spec::AMOUNT, 0.0))))
-        },
-        mixed: Mixed::ByMix,
-    },
-    Entry {
-        part: &multitap::MULTITAP,
-        build: |spec, rate| Kind::MultiTap(Box::new(MultiTap::compiled(spec, rate))),
-        mixed: Mixed::ByMix,
-    },
-    Entry {
-        part: &program_eq::PROGRAM_EQ,
-        build: |spec, rate| Kind::ProgramEq(Box::new(ProgramEq::compiled(spec, rate))),
-        mixed: Mixed::ByMix,
-    },
-    Entry {
-        part: &reverb1::REVERB1,
-        build: |spec, rate| Kind::Reverb1(Box::new(Reverb1::compiled(spec, rate))),
-        mixed: Mixed::ByMix,
-    },
-    Entry {
-        part: &reverb2::REVERB2,
-        build: |spec, rate| Kind::Reverb2(Box::new(Reverb2::compiled(spec, rate))),
-        mixed: Mixed::ByMix,
-    },
-    Entry {
-        part: &rotary::ROTARY,
-        build: |spec, rate| Kind::Rotary(Box::new(Rotary::compiled(spec, rate))),
-        mixed: Mixed::ByMix,
-    },
-    Entry {
-        part: &shelf_eq::SHELF_EQ,
-        build: |spec, rate| Kind::ShelfEq(Box::new(ShelfEq::compiled(spec, rate))),
-        mixed: Mixed::Whole,
-    },
-    Entry {
-        part: &tape::TAPE,
-        build: |spec, rate| Kind::Tape(Box::new(Tape::compiled(spec, rate))),
-        mixed: Mixed::ByMix,
-    },
-    Entry {
-        part: &tilt_eq::TILT_EQ,
-        build: |spec, rate| Kind::TiltEq(Box::new(TiltEq::compiled(spec, rate))),
-        mixed: Mixed::Whole,
-    },
-    Entry {
-        part: &wow_flutter::WOW_FLUTTER,
-        build: |spec, rate| Kind::WowFlutter(Box::new(WowFlutter::compiled(spec, rate))),
-        mixed: Mixed::ByMix,
-    },
+    Entry { part: &bitcrush::BITCRUSH, effect: EffectType::Bitcrush, mixed: Mixed::ByMix },
+    Entry { part: &cut_filter::CUT_FILTER, effect: EffectType::CutFilter, mixed: Mixed::Whole },
+    Entry { part: &drive::DRIVE, effect: EffectType::Drive, mixed: Mixed::ByMix },
+    Entry { part: &multitap::MULTITAP, effect: EffectType::MultiTap, mixed: Mixed::ByMix },
+    Entry { part: &program_eq::PROGRAM_EQ, effect: EffectType::ProgramEq, mixed: Mixed::ByMix },
+    Entry { part: &reverb1::REVERB1, effect: EffectType::Reverb1, mixed: Mixed::ByMix },
+    Entry { part: &reverb2::REVERB2, effect: EffectType::Reverb2, mixed: Mixed::ByMix },
+    Entry { part: &rotary::ROTARY, effect: EffectType::Rotary, mixed: Mixed::ByMix },
+    Entry { part: &shelf_eq::SHELF_EQ, effect: EffectType::ShelfEq, mixed: Mixed::Whole },
+    Entry { part: &tape::TAPE, effect: EffectType::Tape, mixed: Mixed::ByMix },
+    Entry { part: &tilt_eq::TILT_EQ, effect: EffectType::TiltEq, mixed: Mixed::Whole },
+    Entry { part: &wow_flutter::WOW_FLUTTER, effect: EffectType::WowFlutter, mixed: Mixed::ByMix },
 ];
+
+/// Which effect an entry is, each building its effect's object.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EffectType {
+    Bitcrush,
+    CutFilter,
+    Drive,
+    MultiTap,
+    ProgramEq,
+    Reverb1,
+    Reverb2,
+    Rotary,
+    ShelfEq,
+    Tape,
+    TiltEq,
+    WowFlutter,
+}
+
+impl EffectType {
+    /// The effect of this type that a block's data holds, as the block plays it, at a sample rate.
+    fn compiled(self, data: &Data, rate: f64) -> Kind {
+        match self {
+            EffectType::Bitcrush => {
+                Kind::Bitcrush(Box::new(Bitcrush::compiled(&BitcrushEffect::from_data(data), rate)))
+            }
+            EffectType::CutFilter => Kind::CutFilter(Box::new(CutFilter::compiled(
+                &CutFilterEffect::from_data(data),
+                rate,
+            ))),
+            EffectType::Drive => Kind::Drive(Box::new(DriveEffect::from_data(data).compiled())),
+            EffectType::MultiTap => {
+                Kind::MultiTap(Box::new(MultiTap::compiled(&MultiTapEffect::from_data(data), rate)))
+            }
+            EffectType::ProgramEq => Kind::ProgramEq(Box::new(ProgramEq::compiled(
+                &ProgramEqEffect::from_data(data),
+                rate,
+            ))),
+            EffectType::Reverb1 => {
+                Kind::Reverb1(Box::new(Reverb1::compiled(&Reverb1Effect::from_data(data), rate)))
+            }
+            EffectType::Reverb2 => {
+                Kind::Reverb2(Box::new(Reverb2::compiled(&Reverb2Effect::from_data(data), rate)))
+            }
+            EffectType::Rotary => {
+                Kind::Rotary(Box::new(Rotary::compiled(&RotaryEffect::from_data(data), rate)))
+            }
+            EffectType::ShelfEq => {
+                Kind::ShelfEq(Box::new(ShelfEq::compiled(&ShelfEqEffect::from_data(data), rate)))
+            }
+            EffectType::Tape => {
+                Kind::Tape(Box::new(Tape::compiled(&TapeEffect::from_data(data), rate)))
+            }
+            EffectType::TiltEq => {
+                Kind::TiltEq(Box::new(TiltEq::compiled(&TiltEqEffect::from_data(data), rate)))
+            }
+            EffectType::WowFlutter => Kind::WowFlutter(Box::new(WowFlutter::compiled(
+                &WowFlutterEffect::from_data(data),
+                rate,
+            ))),
+        }
+    }
+
+    /// The editor of this type's object, for its page.
+    fn editor(self) -> Editor {
+        match self {
+            EffectType::Bitcrush => Editor::of::<BitcrushEffect>(),
+            EffectType::CutFilter => Editor::of::<CutFilterEffect>(),
+            EffectType::Drive => Editor::of::<DriveEffect>(),
+            EffectType::MultiTap => Editor::of::<MultiTapEffect>(),
+            EffectType::ProgramEq => Editor::of::<ProgramEqEffect>(),
+            EffectType::Reverb1 => Editor::of::<Reverb1Effect>(),
+            EffectType::Reverb2 => Editor::of::<Reverb2Effect>(),
+            EffectType::Rotary => Editor::of::<RotaryEffect>(),
+            EffectType::ShelfEq => Editor::of::<ShelfEqEffect>(),
+            EffectType::Tape => Editor::of::<TapeEffect>(),
+            EffectType::TiltEq => Editor::of::<TiltEqEffect>(),
+            EffectType::WowFlutter => Editor::of::<WowFlutterEffect>(),
+        }
+    }
+}
+
+/// The editor of the effect of a name, for its page; None for the empty block or a name no registry holds.
+pub fn editor(name: &str) -> Option<Editor> {
+    Some(entry(name)?.effect.editor())
+}
 
 /// The effect a spec names, where one is registered.
 pub fn entry(name: &str) -> Option<&'static Entry> {
@@ -239,6 +278,25 @@ pub static MIX: Setting = Setting {
     shown: Some(text::MSG_EFFECT_MIX_SHOWN),
     ..Setting::percent(spec::MIX, text::MSG_EFFECT_MIX_LABEL, 100)
 };
+
+/// An effect's settings: one tab, its settings in one column, which the page shows under the effect in its block's
+/// column.
+pub(crate) fn effect_tab<O>(rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
+    one_column_tab(synths::MSG_FX_TAB, rows)
+}
+
+/// One column of an effect's settings: its heading, if it has one, and its rows.
+pub(crate) type EffectColumn<O> = (Option<&'static str>, Vec<Row<O, ()>>);
+
+/// An effect's settings in columns side by side, each headed or not, as an equalizer's bands or a tape's sections
+/// stand.
+pub(crate) fn effect_columns_tab<O>(columns: Vec<EffectColumn<O>>) -> Vec<Tab<O, ()>> {
+    let columns = columns
+        .into_iter()
+        .map(|(heading, rows)| Column { heading: heading.map(str::to_string), groups: vec![rows] })
+        .collect();
+    vec![Tab { label: synths::MSG_FX_TAB, bands: vec![Band { columns }] }]
+}
 
 /// Every setting an effect's block may hold, once each: its effect, every effect's own settings in their order, then
 /// its mix.
@@ -476,7 +534,7 @@ pub(crate) fn new_effect_spec(part: &Part, chosen_key: &str, chosen: &str) -> Da
             Preset::Text(_) if setting.key == chosen_key => Data::from(chosen),
             Preset::Text(text) => Data::from(text),
             Preset::Flag(on) => Data::from(on),
-            Preset::Whole(_) => Data::from(setting.default_read().unwrap_or(0.0)),
+            Preset::Whole(whole) => Data::whole(whole),
             _ => continue,
         };
         pairs.push((Data::from(setting.key), value));
@@ -490,7 +548,7 @@ mod tests {
 
     use super::*;
     use crate::dsp::testing::{self, SECOND, TENTH_SECOND};
-    use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE, FIRST_TEMPO, SECONDS_A_MINUTE};
+    use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE, FIRST_TEMPO, PERCENT, SECONDS_A_MINUTE};
 
     /// The tone the tests crush, in hertz; a click's echo's length in quarter notes; and how near a level counts as
     /// exact.
@@ -513,17 +571,17 @@ mod tests {
     /// at the tap's level times the Mix.
     #[test]
     fn multitap_adds_its_echoes_under_the_whole_sound() {
-        let mix = 0.35;
-        let level = 0.7;
+        let (mix_percent, level_percent) = (35, 70);
+        let (mix, level) = (mix_percent as f64 / PERCENT, level_percent as f64 / PERCENT);
         let eighth = "1/8";
         let mut delay = effect(&[
             (spec::EFFECT, multitap::constants::NAME.into()),
             (multitap::constants::TAP1_DIVISION, eighth.into()),
-            (multitap::constants::TAP1_LEVEL, level.into()),
+            (multitap::constants::TAP1_LEVEL, Data::whole(level_percent)),
             (multitap::constants::TAP2_ON, false.into()),
             (multitap::constants::TAP3_ON, false.into()),
             (multitap::constants::TAP4_ON, false.into()),
-            (spec::MIX, mix.into()),
+            (spec::MIX, Data::whole(mix_percent)),
         ]);
         let mut buffer = vec![0.0f32; testing::RATE as usize];
         buffer[0] = 1.0;
@@ -537,11 +595,11 @@ mod tests {
     /// Bitcrush's Bits gives a converter's codes, two to the bits: one bit gives two levels, three bits eight.
     #[test]
     fn bitcrush_bits_give_two_to_the_bits_levels() {
-        let one_bit_and_three = [(1.0, 2), (3.0, 8)];
+        let one_bit_and_three = [(1, 2), (3, 8)];
         for (bits, codes) in one_bit_and_three {
             let mut crush = effect(&[
                 (spec::EFFECT, bitcrush::constants::NAME.into()),
-                (bitcrush::constants::BITS, bits.into()),
+                (bitcrush::constants::BITS, Data::whole(bits)),
             ]);
             let mut buffer = sine(1.0);
             crush.apply(&mut buffer);
@@ -607,13 +665,14 @@ mod tests {
     /// changes very nearly 7000 times a second, its holds evenly spread, not jumping between whole samples.
     #[test]
     fn bitcrush_rate_holds_at_its_own_rate() {
-        let hold_rate = 7_000.0;
-        let uncrushed_bits = 16.0;
+        let hold_rate = 7_000;
+        let uncrushed_bits = 16;
         let mut crush = effect(&[
             (spec::EFFECT, bitcrush::constants::NAME.into()),
-            (bitcrush::constants::BITS, uncrushed_bits.into()),
-            (spec::RATE, hold_rate.into()),
+            (bitcrush::constants::BITS, Data::whole(uncrushed_bits)),
+            (spec::RATE, Data::whole(hold_rate)),
         ]);
+        let hold_rate = hold_rate as f64;
         let mut buffer: Vec<f32> = (0..SECOND).map(|place| place as f32 / SECOND as f32).collect();
         crush.apply(&mut buffer);
         // Each hold is a step up, smoothed over two samples: count each run of rising samples once.

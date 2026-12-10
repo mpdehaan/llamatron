@@ -13,7 +13,6 @@ pub const DARKNESS: &str = "darkness";
 pub const WOW: &str = "wow";
 pub const FLUTTER: &str = "flutter";
 pub const TONE: &str = "tone";
-pub const MS: &str = "ms";
 pub const FADE: &str = "fade";
 pub const TAP1_DIVISION: &str = "tap1_division";
 pub const TAP1_MS: &str = "tap1_ms";

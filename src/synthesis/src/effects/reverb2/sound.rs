@@ -6,16 +6,14 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::data::Data;
-
 use super::constants;
 use super::programs::{
     Program, Tap, DENSE_PLATE, DIFFUSERS, EARLY_TAPS, LINES, PLATE, ROOM, STEREO_ROOM,
 };
+use super::settings::{Reverb2Effect, Reverb2Program};
 use crate::dsp::delay_line::DelayLine;
 use crate::dsp::resample::{Resampler, Sides};
 use crate::dsp::{flushed, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, MILLISECONDS_A_SECOND};
-use crate::values::{number, word};
 
 const INNER_RATE: f64 = 40_000.0;
 const BAND_HERTZ: f64 = 16_000.0;
@@ -120,18 +118,18 @@ struct Line {
 }
 
 impl Tuning {
-    fn compiled(spec: &Data) -> Tuning {
-        let of = |key: &str| number(spec, key, 0.0);
-        let position = |key: &str, most: f64| ((of(key) - 1.0) / most).clamp(0.0, 1.0);
+    fn compiled(effect: &Reverb2Effect) -> Tuning {
+        let of = |number: i64| number as f64;
+        let position = |held: i64, most: f64| ((of(held) - 1.0) / most).clamp(0.0, 1.0);
         let placed = |back: f64| (1.0 - EARLY_FADE * back, LATE_FRONT + (1.0 - LATE_FRONT) * back);
-        let in_room = |key: &str| of(key) / MILLISECONDS_A_SECOND;
-        match word(spec, constants::PROGRAM, constants::STEREO_ROOM) {
-            constants::ROOM => {
-                let (early, late) = placed(position(constants::POSITION, MOST_POSITION_ROOM));
+        let in_room = |milliseconds: i64| of(milliseconds) / MILLISECONDS_A_SECOND;
+        match effect.program() {
+            Reverb2Program::Room => {
+                let (early, late) = placed(position(effect.position(), MOST_POSITION_ROOM));
                 Tuning {
                     program: &ROOM,
-                    decay: of(constants::DECAY) / TENTHS,
-                    pre_delay: in_room(constants::PRE_DELAY),
+                    decay: of(effect.decay()) / TENTHS,
+                    pre_delay: in_room(effect.pre_delay()),
                     diffusion: ROOM_DIFFUSION,
                     early,
                     late,
@@ -140,26 +138,23 @@ impl Tuning {
                     input: TankInput::Mono,
                 }
             }
-            constants::PLATE => plate(&PLATE, of(constants::DECAY), in_room(constants::PRE_DELAY)),
-            constants::DENSE_PLATE => {
-                plate(&DENSE_PLATE, of(constants::DENSE_DECAY), in_room(constants::PRE_DELAY))
+            Reverb2Program::Plate => plate(&PLATE, of(effect.decay()), in_room(effect.pre_delay())),
+            Reverb2Program::DensePlate => {
+                plate(&DENSE_PLATE, of(effect.dense_decay()), in_room(effect.pre_delay()))
             }
-            _ => {
-                let (early, late) = placed(position(constants::HALL_POSITION, MOST_POSITION_HALL));
+            Reverb2Program::StereoRoom => {
+                let (early, late) = placed(position(effect.hall_position(), MOST_POSITION_HALL));
                 Tuning {
                     program: &STEREO_ROOM,
-                    decay: of(constants::HALL_DECAY) / TENTHS,
-                    pre_delay: in_room(constants::HALL_PRE_DELAY),
-                    diffusion: diffusion_of(word(spec, constants::DIFFUSION, constants::HIGH)),
+                    decay: of(effect.hall_decay()) / TENTHS,
+                    pre_delay: in_room(effect.hall_pre_delay()),
+                    diffusion: diffusion_of(effect.diffusion()),
                     early,
                     late,
-                    low: Band {
-                        hertz: of(constants::LOW_ROLLOFF),
-                        factor: of(constants::LOW_FACTOR),
-                    },
+                    low: Band { hertz: of(effect.low_rolloff()), factor: of(effect.low_factor()) },
                     high: Band {
-                        hertz: of(constants::HIGH_ROLLOFF),
-                        factor: of(constants::HIGH_FACTOR),
+                        hertz: of(effect.high_rolloff()),
+                        factor: of(effect.high_factor()),
                     },
                     input: TankInput::Stereo,
                 }
@@ -190,8 +185,9 @@ fn diffusion_of(name: &str) -> f64 {
 }
 
 impl Reverb2 {
-    pub fn compiled(spec: &Data, rate: f64) -> Reverb2 {
-        let tuning = Tuning::compiled(spec);
+    /// Reverb 2 from its object, at a sample rate.
+    pub fn compiled(effect: &Reverb2Effect, rate: f64) -> Reverb2 {
+        let tuning = Tuning::compiled(effect);
         let decay_seconds = longest_decay(&tuning) + tuning.pre_delay;
         Reverb2 {
             resampler: Resampler::new(INNER_RATE, rate),
@@ -429,6 +425,9 @@ impl Line {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::edited::Edited;
+
     use super::*;
     use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
     use crate::effects::reverb2::REVERB2;
@@ -439,22 +438,27 @@ mod tests {
     const PROGRAMS: [&str; 4] =
         [constants::STEREO_ROOM, constants::ROOM, constants::PLATE, constants::DENSE_PLATE];
 
+    /// Reverb 2 as a set holds it: every program's decay the seconds given, the listener in the middle, the roll-offs
+    /// at their usual corners with no factor, and the stereo room's pre-delay a millisecond.
     fn reverb(program: &str, decay: f64) -> Reverb2 {
         let mut spec = vec![(Data::from(constants::PROGRAM), Data::from(program))];
+        let tenths = (decay * TENTHS).round() as i64;
         for key in [constants::HALL_DECAY, constants::DECAY, constants::DENSE_DECAY] {
-            spec.push((key.into(), (decay * TENTHS).into()));
+            spec.push((key.into(), Data::whole(tenths)));
         }
-        let (middle, low_hertz, high_hertz) = (7.0, 250.0, 5_000.0);
+        let (middle, low_hertz, high_hertz, no_factor, a_millisecond) = (7, 250, 5_000, 0, 1);
         for (key, value) in [
             (constants::HALL_POSITION, middle),
             (constants::POSITION, middle),
             (constants::LOW_ROLLOFF, low_hertz),
+            (constants::LOW_FACTOR, no_factor),
             (constants::HIGH_ROLLOFF, high_hertz),
-            (constants::HALL_PRE_DELAY, 1.0),
+            (constants::HIGH_FACTOR, no_factor),
+            (constants::HALL_PRE_DELAY, a_millisecond),
         ] {
-            spec.push((key.into(), value.into()));
+            spec.push((key.into(), Data::whole(value)));
         }
-        Reverb2::compiled(&Data::Map(spec), RATE)
+        Reverb2::compiled(&Reverb2Effect::from_data(&Data::Map(spec)), RATE)
     }
 
     /// What it plays after a click, on each side.
@@ -491,7 +495,7 @@ mod tests {
     fn every_program_plays_plucked_notes_at_the_reverbs_one_level() {
         for program in PROGRAMS {
             let spec = new_effect_spec(&REVERB2, constants::PROGRAM, program);
-            let mut reverb = Reverb2::compiled(&spec, RATE);
+            let mut reverb = Reverb2::compiled(&Reverb2Effect::from_data(&spec), RATE);
             let level = plucked_level(|sides| reverb.process(sides));
             assert!(
                 (level - REVERB_NOTES_DECIBELS).abs() < REVERB_NOTES_NEAR,

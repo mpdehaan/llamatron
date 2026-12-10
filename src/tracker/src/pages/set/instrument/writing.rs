@@ -124,15 +124,21 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
             Some(sound.with_item_values(EFFECTS, number, &sets))
         }
         Write::Item(list, number, name) => {
-            let value = match (name, value) {
-                (RATE, Some(Data::Text(text))) if list == EFFECTS => {
-                    text.parse::<i128>().ok().map(Data::Whole)
-                }
-                (_, value) => value,
-            };
+            let value = item_value(list, name, value);
             Some(sound.with_item_values(list, number, &[(name, sound_value(value))]))
         }
         Write::Setting(_) | Write::Engine | Write::GmSound => None,
+    }
+}
+
+/// A value written to an item's setting as the item holds it: an effect's Rate picked from its list comes as text, and
+/// is held as its number.
+fn item_value(list: &str, name: &str, value: Option<Data>) -> Option<Data> {
+    match (name, value) {
+        (RATE, Some(Data::Text(text))) if list == EFFECTS => {
+            text.parse::<i128>().ok().map(Data::Whole)
+        }
+        (_, value) => value,
     }
 }
 
@@ -190,13 +196,19 @@ impl InstrumentEditor {
                 let device = self.instrument(app).and_then(Instrument::device);
                 self.choose_engine(app, device, &engine);
             }
+            // A choice that moves an effect to a starting point of its own sets several settings at once.
+            Write::Item(EFFECTS, number, name)
+                if starting_point(sound, number, name, value.as_ref()).is_some() =>
+            {
+                self.write_changed(app, change_sound(sound, write, value));
+            }
             Write::Item(list, number, name) => {
                 // An item whose type's object shows the setting stores it through the object's setter, which refuses
                 // what it does not take.
                 let place = VoicePlace::Item { list, number };
                 let target = VoicePartRef { instrument: self.name.clone(), place };
                 match target.row_key(&app.document, name) {
-                    Some(key) => target.write(app, key, value),
+                    Some(key) => target.write(app, key, item_value(list, name, value)),
                     None => self.write_changed(app, change_sound(sound, write, value)),
                 }
             }

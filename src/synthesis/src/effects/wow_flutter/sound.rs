@@ -3,14 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Wow & Flutter: a tape transport moved by the settings.
 
-use llamatron_core::data::Data;
-
-use super::constants;
+use super::settings::WowFlutterEffect;
 use crate::dsp::resample::Sides;
-use crate::dsp::tape_transport::{
-    Movement, Sway, Transports, CASSETTE, HOME_REEL, PORTABLE, STUDIO_REEL,
-};
-use crate::values::{is_on, number, word};
+use crate::dsp::tape_transport::{Sway, Transports};
 
 pub struct WowFlutter {
     transports: Transports,
@@ -18,25 +13,12 @@ pub struct WowFlutter {
 }
 
 impl WowFlutter {
-    pub fn compiled(spec: &Data, rate: f64) -> WowFlutter {
-        let share = |key: &str| number(spec, key, 0.0).clamp(0.0, 1.0);
-        let machine = match word(spec, constants::MACHINE, constants::CASSETTE) {
-            constants::STUDIO_REEL => &STUDIO_REEL,
-            constants::HOME_REEL => &HOME_REEL,
-            constants::PORTABLE => &PORTABLE,
-            _ => &CASSETTE,
-        };
-        let movement = Movement {
-            wow: share(constants::WOW),
-            flutter: share(constants::FLUTTER),
-            uneven: share(constants::UNEVEN),
-            drift: share(constants::DRIFT),
-            scrape: share(constants::SCRAPE),
-            catches: share(constants::CATCHES),
-        };
+    /// Wow & Flutter from its object, at a sample rate.
+    pub fn compiled(effect: &WowFlutterEffect, rate: f64) -> WowFlutter {
+        let machine = effect.machine().transport();
         WowFlutter {
-            transports: Transports::new(machine, &movement, rate),
-            sway: if is_on(spec, constants::STEREO) { Sway::Apart } else { Sway::Alike },
+            transports: Transports::new(machine, &effect.movement(), rate),
+            sway: if effect.stereo() { Sway::Apart } else { Sway::Alike },
         }
     }
 
@@ -65,21 +47,42 @@ impl WowFlutter {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::edited::Edited;
     use llamatron_math::constants::units;
 
     use super::*;
     use crate::dsp::testing::{sine, RATE, SECOND};
+    use crate::effects::wow_flutter::constants;
 
     const TONE_HERTZ: f64 = 1_000.0;
     const HEARD_SECONDS: usize = 6;
+    /// Every movement, each still unless a test moves it.
+    const MOVEMENTS: [&str; 6] = [
+        constants::WOW,
+        constants::FLUTTER,
+        constants::UNEVEN,
+        constants::DRIFT,
+        constants::SCRAPE,
+        constants::CATCHES,
+    ];
+
+    /// Wow & Flutter as a set holds it: every movement still but those given, in percent.
+    fn effect_of(pairs: &[(&str, Data)]) -> WowFlutter {
+        let mut spec: Vec<(Data, Data)> =
+            MOVEMENTS.iter().map(|key| (Data::from(*key), Data::whole(0))).collect();
+        for (key, value) in pairs {
+            spec.retain(|(held, _)| held.as_str() != Some(*key));
+            spec.push(((*key).into(), value.clone()));
+        }
+        WowFlutter::compiled(&WowFlutterEffect::from_data(&Data::Map(spec)), RATE)
+    }
 
     /// The most the pitch is bent, as a share of it.
-    fn bend(pairs: &[(&str, f64)], machine: &str) -> f64 {
-        let mut spec = vec![(Data::from(constants::MACHINE), Data::from(machine))];
-        for (key, value) in pairs {
-            spec.push(((*key).into(), (*value).into()));
-        }
-        let mut effect = WowFlutter::compiled(&Data::Map(spec), RATE);
+    fn bend(pairs: &[(&str, i64)], machine: &str) -> f64 {
+        let mut given = vec![(constants::MACHINE, Data::text(machine))];
+        given.extend(pairs.iter().map(|(key, percent)| (*key, Data::whole(*percent))));
+        let mut effect = effect_of(&given);
         effect.seed(0);
         let samples: Vec<f64> = (0..HEARD_SECONDS * SECOND)
             .map(|place| effect.process(sine(TONE_HERTZ, 1.0, place)))
@@ -102,7 +105,7 @@ mod tests {
 
     #[test]
     fn wow_is_as_deep_on_every_machine() {
-        let full = [(constants::WOW, 1.0)];
+        let full = [(constants::WOW, 100)];
         for machine in
             [constants::STUDIO_REEL, constants::HOME_REEL, constants::CASSETTE, constants::PORTABLE]
         {
@@ -114,15 +117,15 @@ mod tests {
 
     #[test]
     fn the_two_sides_of_a_stereo_tape_move_mostly_together() {
-        let half = 0.5;
-        let spec = vec![
-            (Data::from(constants::WOW), half.into()),
-            (constants::FLUTTER.into(), half.into()),
-            (constants::UNEVEN.into(), half.into()),
-            (constants::CATCHES.into(), half.into()),
-            (constants::STEREO.into(), true.into()),
-        ];
-        let mut effect = WowFlutter::compiled(&Data::Map(spec), RATE);
+        let half_percent = 50;
+        let half = Data::whole(half_percent);
+        let mut effect = effect_of(&[
+            (constants::WOW, half.clone()),
+            (constants::FLUTTER, half.clone()),
+            (constants::UNEVEN, half.clone()),
+            (constants::CATCHES, half),
+            (constants::STEREO, Data::Bool(true)),
+        ]);
         effect.seed(0);
         let mut apart: f64 = 0.0;
         let mut delays: Vec<f64> = Vec::new();
@@ -146,7 +149,7 @@ mod tests {
     fn nothing_moves_at_zero_and_every_amount_moves_the_pitch() {
         let still = 0.0005;
         assert!(bend(&[], constants::CASSETTE) < still);
-        let half = 5.0;
+        let half = 50;
         let keys = [
             constants::WOW,
             constants::FLUTTER,

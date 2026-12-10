@@ -7,8 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::EFFECT;
-use llamatron_synthesis::dsp::PERCENT;
-use llamatron_synthesis::{effects, Preset, Read};
+use llamatron_synthesis::{effects, Preset};
 
 use crate::constants::spec::BYPASS;
 
@@ -23,8 +22,9 @@ pub fn block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data
     effects::default_of(effect, name).map_or(Data::Null, Preset::to_data)
 }
 
-/// The first blocks of a list, up to a count, as the backend compiles them: each block's every setting, its shares as
-/// fractions, and its place; an empty block, and a bypassed one, whose sound flows on untouched, left out.
+/// The first blocks of a list, up to a count, as the backend compiles them: each block's every setting as the set holds
+/// it or its effect starts on, its effect's object converting them, and its place; an empty block, and a bypassed one,
+/// whose sound flows on untouched, left out.
 pub fn blocks_spec(blocks: Option<&[Data]>, most: usize) -> Data {
     let count = blocks.map_or(0, <[Data]>::len).min(most);
     let settings = effects::every_setting();
@@ -38,17 +38,9 @@ pub fn blocks_spec(blocks: Option<&[Data]>, most: usize) -> Data {
             .map(|setting| (setting.key, block_setting(blocks, number, setting.key)))
             .collect();
         pairs.push((spec::BLOCK, Data::whole(number as i64 - 1)));
-        let mut effect = Data::map_of(pairs);
+        let effect = Data::map_of(pairs);
         if effect.get(EFFECT).and_then(Data::as_str) == Some(spec::NONE) {
             continue;
-        }
-        let fractions = settings
-            .iter()
-            .filter(|setting| setting.read == Read::Fraction)
-            .map(|setting| setting.key);
-        for name in fractions {
-            let share = effect.get(name).and_then(Data::as_f64).unwrap_or(0.0) / PERCENT;
-            effect.set(name, Data::Float(share));
         }
         specs.push(effect);
     }

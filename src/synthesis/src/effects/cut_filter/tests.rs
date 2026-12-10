@@ -5,6 +5,7 @@
 //! step and falls at its slope, Off passes everything, and an edit glides.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::Edited;
 
 use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
@@ -14,7 +15,7 @@ use crate::effects::frequency_steps::OFF_HERTZ;
 fn cut_filter(pairs: &[(&str, Data)]) -> CutFilter {
     let spec =
         Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
-    CutFilter::compiled(&spec, RATE)
+    CutFilter::compiled(&CutFilterEffect::from_data(&spec), RATE)
 }
 
 /// The level in decibels of a steady sine through a Cut Filter, once it has settled.

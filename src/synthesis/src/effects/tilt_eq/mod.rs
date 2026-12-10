@@ -5,11 +5,13 @@
 //! much, or the other way round, with no character of its own.
 
 pub mod constants;
+mod settings;
 mod sound;
 #[cfg(test)]
 mod tests;
 pub mod text;
 
+pub use self::settings::TiltEqEffect;
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;

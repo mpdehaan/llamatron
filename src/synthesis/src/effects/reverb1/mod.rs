@@ -8,6 +8,7 @@ mod chorus;
 pub mod constants;
 mod converter;
 mod filters;
+mod machine_settings;
 mod programs;
 mod settings;
 mod sound;
@@ -16,6 +17,7 @@ pub mod text;
 
 use llamatron_strings::synths;
 
+pub use self::settings::Reverb1Effect;
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unit};

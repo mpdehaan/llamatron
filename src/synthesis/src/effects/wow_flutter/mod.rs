@@ -4,9 +4,11 @@
 //! Wow & Flutter: the pitch of an unsteady tape machine.
 
 pub mod constants;
+mod settings;
 mod sound;
 pub mod text;
 
+pub use self::settings::{TapeMachine, WowFlutterEffect};
 pub use self::sound::*;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 

@@ -5,11 +5,13 @@
 
 pub mod constants;
 mod programs;
+mod settings;
 mod sound;
 pub mod text;
 
 use llamatron_strings::{marks, synths};
 
+pub use self::settings::{Reverb2Effect, Reverb2Program};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unit};

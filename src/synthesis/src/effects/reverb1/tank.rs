@@ -6,8 +6,8 @@
 use super::arithmetic::{
     thirty_seconds, word_of, Allotment, LowPass, Memory, Region, Triangle, ONE,
 };
+use super::machine_settings::MachineSettings;
 use super::programs::{HalfLengths, Input, Program, DIFFUSERS, HALVES, TAPS};
-use super::settings::Settings;
 use super::INNER_RATE;
 
 /// How far a first all-pass's end moves, in samples and in thirty-seconds of one.
@@ -70,7 +70,7 @@ struct Half {
 }
 
 impl Half {
-    fn new(lengths: &HalfLengths, allotment: &mut Allotment, settings: &Settings) -> Half {
+    fn new(lengths: &HalfLengths, allotment: &mut Allotment, settings: &MachineSettings) -> Half {
         Half {
             first_all_pass: AllPass { region: allotment.region(lengths.first_all_pass, REACH) },
             first_delay: allotment.region(lengths.first_delay, 0),
@@ -131,7 +131,7 @@ pub(super) struct Tank {
 }
 
 impl Tank {
-    pub(super) fn new(program: &'static Program, settings: &Settings) -> Tank {
+    pub(super) fn new(program: &'static Program, settings: &MachineSettings) -> Tank {
         let mut allotment = Allotment::default();
         let first_pre_delay = allotment.region(super::LONGEST_PRE_DELAY, 0);
         let second_pre_delay = match program.input {
@@ -247,7 +247,7 @@ impl Tank {
 }
 
 /// Give the halves the gains whose product, once round, is nearest each band's decay.
-fn set_gains(halves: &mut [Half; HALVES], program: &Program, settings: &Settings) {
+fn set_gains(halves: &mut [Half; HALVES], program: &Program, settings: &MachineSettings) {
     let round = program.halves.iter().map(HalfLengths::total).sum::<usize>() as f64;
     let once = |seconds: f64| BASE.powf(DECAY_EXPONENT * round / (INNER_RATE * seconds));
     let bass = nearest_pair(once(settings.bass_seconds));
@@ -290,7 +290,7 @@ mod tests {
     #[test]
     fn every_program_fits_the_memory() {
         for program in &PROGRAMS {
-            let tank = Tank::new(program, &Settings::for_a_test());
+            let tank = Tank::new(program, &MachineSettings::for_a_test());
             let used = tank.halves[1].second_delay.end();
             assert!(used <= WORDS, "{}: {used}", program.name);
         }

@@ -18,7 +18,6 @@
 
 use std::f64::consts::{PI, TAU};
 
-use crate::constants::spec;
 use crate::dsp::oversample::{LinearHalfband, SteepDecimator};
 use crate::dsp::saturation::{log_cosh, CLOSEST_INPUTS};
 use crate::dsp::SQUARED;
@@ -44,26 +43,13 @@ const SATURATING_STAGES: usize = 1;
 /// The DC blocker's pole after Warm, its corner near 5 Hz at 48 kHz.
 const DC_POLE: f64 = 0.9993;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Curve {
     Soft,
     Warm,
     Hard,
     Fold,
     Wrap,
-}
-
-impl Curve {
-    /// The curve named, Soft for any other name.
-    pub fn named(name: &str) -> Curve {
-        match name {
-            spec::WARM => Curve::Warm,
-            spec::HARD => Curve::Hard,
-            spec::FOLD => Curve::Fold,
-            spec::WRAP => Curve::Wrap,
-            _ => Curve::Soft,
-        }
-    }
 }
 
 /// Drive: its curve, how hard it pushes, the scale and offset that keep the curve at full scale and silence silent, the

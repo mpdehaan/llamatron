@@ -5,6 +5,7 @@
 //! firm slope is steeper, its frequencies step and sweep, and a changed slope glides.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::Edited;
 
 use super::gentle::{circuit_power, End};
 use super::*;
@@ -23,7 +24,7 @@ const LOW_HEARD_HERTZ: [f64; 4] = [30.0, 100.0, 400.0, 2_000.0];
 fn shelf_eq(pairs: &[(&str, Data)]) -> ShelfEq {
     let spec =
         Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
-    ShelfEq::compiled(&spec, RATE)
+    ShelfEq::compiled(&ShelfEqEffect::from_data(&spec), RATE)
 }
 
 /// A gain as the set file writes it, in steps of half a decibel.

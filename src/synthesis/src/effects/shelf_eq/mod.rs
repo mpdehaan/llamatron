@@ -7,11 +7,13 @@
 
 pub mod constants;
 mod gentle;
+mod settings;
 mod sound;
 #[cfg(test)]
 mod tests;
 pub mod text;
 
+pub use self::settings::{ShelfBand, ShelfEqEffect};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;

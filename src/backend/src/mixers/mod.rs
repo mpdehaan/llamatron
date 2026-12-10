@@ -246,8 +246,10 @@ mod tests {
 
     #[test]
     fn a_mixers_character_and_effects_change_its_sound_and_the_master_runs_last() {
+        let full_percent = 100;
+        let full_drive = Data::whole(full_percent);
         let curve =
-            map(vec![(spec::EFFECT, spec::DRIVE_EFFECT.into()), (spec::AMOUNT, 1.0.into())]);
+            map(vec![(spec::EFFECT, spec::DRIVE_EFFECT.into()), (spec::AMOUNT, full_drive)]);
         let with_effect = map(vec![(spec::EFFECTS, Data::List(vec![curve]))]);
         let on_master = map(vec![(MASTER, with_effect)]);
         let (left, _) = mixed(&on_master, &[MIDDLE]);

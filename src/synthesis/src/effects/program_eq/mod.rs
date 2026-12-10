@@ -8,6 +8,7 @@
 mod adaptors;
 pub mod constants;
 mod network;
+mod settings;
 mod sound;
 mod steps;
 #[cfg(test)]
@@ -16,6 +17,7 @@ pub mod text;
 
 use llamatron_strings::synths;
 
+pub use self::settings::ProgramEqEffect;
 pub use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use crate::constants::spec;
@@ -24,7 +26,6 @@ use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Set
 /// A knob's steps, in percent, and the place the bandwidth starts on, its middle.
 const KNOB_STEPS: i64 = 100;
 const BANDWIDTH_MIDDLE: i64 = KNOB_STEPS / 2;
-const BANDWIDTH_START: f64 = BANDWIDTH_MIDDLE as f64 / KNOB_STEPS as f64;
 
 /// A knob from 0 to 100 percent, which the sound reads as a place from 0 to 1.
 const fn knob(key: &'static str, label: &'static str, shown: &'static str, start: i64) -> Setting {

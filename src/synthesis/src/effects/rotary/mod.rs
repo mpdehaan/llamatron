@@ -4,12 +4,14 @@
 //! Rotary: a speaker cabinet with a turning horn and a turning drum, heard by two microphones.
 
 pub mod constants;
+mod settings;
 mod sound;
 pub mod text;
 
 use llamatron_core::editing::format::Zone;
 use llamatron_strings::synths;
 
+pub use self::settings::RotaryEffect;
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, FULL_PERCENT};

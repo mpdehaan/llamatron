@@ -5,6 +5,7 @@
 //! by its steps and by the Mod Matrix, and a Tilt that glides.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::Edited;
 
 use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
@@ -17,7 +18,7 @@ const MOST_LIFT: i64 = 12;
 fn tilt_eq(pairs: &[(&str, Data)]) -> TiltEq {
     let spec =
         Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
-    TiltEq::compiled(&spec, RATE)
+    TiltEq::compiled(&TiltEqEffect::from_data(&spec), RATE)
 }
 
 /// The level in decibels of a steady sine through a Tilt EQ with its knobs moved, once it has settled.

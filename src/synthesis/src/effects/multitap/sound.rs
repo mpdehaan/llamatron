@@ -12,26 +12,13 @@
 
 use std::f64::consts::PI;
 
-use llamatron_core::data::Data;
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
-
 use super::bucket_brigade::{BucketBrigade, Design};
+use super::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 use super::DELAY_DIVISIONS;
-use crate::constants::spec;
-use crate::dsp::{flushed, FIRST_TEMPO, HIGHEST_SHARE, MILLISECONDS_A_SECOND, SECONDS_A_MINUTE};
+use crate::dsp::{
+    flushed, FIRST_TEMPO, HIGHEST_SHARE, MILLISECONDS_A_SECOND, PERCENT, SECONDS_A_MINUTE,
+};
 use crate::effects::sides::Side;
-use crate::values::{is_not_off, number, word};
-
-/// What a MultiTap takes where its spec names none: its loop's tone and low cut in hertz, and the Analog mode's
-/// darkness, noise, drive, wow and flutter, each a share.
-const DEFAULT_TONE_HERTZ: f64 = 6000.0;
-const DEFAULT_LOW_CUT_HERTZ: f64 = 80.0;
-const DEFAULT_DARKNESS: f64 = 0.35;
-const DEFAULT_NOISE: f64 = 0.15;
-const DEFAULT_DRIVE: f64 = 0.3;
-const DEFAULT_WOW: f64 = 0.1;
-const DEFAULT_FLUTTER: f64 = 0.05;
 
 /// The taps, and the longest time a tap reaches, in seconds: a bar of 4/4 at 60 quarter notes a minute.
 pub const TAP_COUNT: usize = 4;
@@ -134,47 +121,33 @@ pub struct MultiTap {
     looped: f64,
 }
 
-/// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number, else the
-/// last.
-fn feedback_tap(spec: &Data) -> usize {
-    let named_tap =
-        word(spec, crate::effects::multitap::constants::FEEDBACK_FROM, "").parse::<usize>().ok();
-    let tap = named_tap.unwrap_or_else(|| {
-        number(spec, crate::effects::multitap::constants::FEEDBACK_FROM, TAP_COUNT as f64) as usize
-    });
+/// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number.
+fn feedback_tap(effect: &MultiTapEffect) -> usize {
+    let tap = effect.feedback_from().parse::<usize>().unwrap_or(TAP_COUNT);
     tap.clamp(1, TAP_COUNT) - 1
 }
 
-/// A tap's time, level and whether it is on, from the spec's settings of the tap at a place; a synced tap's time is a
-/// division of the beat, any other's in milliseconds.
-fn read_tap(tap: &mut Tap, spec: &Data, place: usize, synced: bool) {
-    let key = |name: &str| {
-        named(
-            crate::constants::name_templates::TAP_SETTING,
-            &[(fill::NUMBER, (place + 1).into()), (fill::NAME, name.into())],
-        )
-    };
+/// A tap's time, level and whether it is on, from its settings; a synced tap's time is a division of the beat, any
+/// other's in milliseconds.
+fn read_tap(tap: &mut Tap, settings: &TapSettings, synced: bool) {
     tap.time = if synced {
-        let division = word(spec, &key(spec::DIVISION), "").to_string();
+        let division = settings.division();
         let quarters = DELAY_DIVISIONS
             .iter()
             .find(|(name, _)| *name == division)
             .map_or(1.0, |(_, quarters)| *quarters);
         TapTime::Quarters(quarters)
     } else {
-        TapTime::Seconds(
-            number(spec, &key(crate::effects::multitap::constants::MS), 0.0)
-                / MILLISECONDS_A_SECOND,
-        )
+        TapTime::Seconds(settings.ms() as f64 / MILLISECONDS_A_SECOND)
     };
-    tap.level = number(spec, &key(spec::LEVEL), 0.0);
-    tap.on = is_not_off(spec, &key(spec::ON));
+    tap.level = settings.level() as f64 / PERCENT;
+    tap.on = settings.on();
 }
 
 impl MultiTap {
-    /// MultiTap from its spec: its taps, its feedback and where from, its tone and low cut in hertz, and how a time
+    /// MultiTap from its object: its taps, its feedback and where from, its tone and low cut in hertz, and how a time
     /// changes, at the song's tempo until told another.
-    pub fn compiled(spec: &Data, rate: f64) -> MultiTap {
+    pub fn compiled(effect: &MultiTapEffect, rate: f64) -> MultiTap {
         let mut taps = [Tap {
             time: TapTime::Seconds(0.0),
             on: true,
@@ -186,36 +159,24 @@ impl MultiTap {
             fade_step: 0.0,
             waiting: None,
         }; TAP_COUNT];
-        let synced = is_not_off(spec, spec::SYNC);
-        for (place, tap) in taps.iter_mut().enumerate() {
-            read_tap(tap, spec, place, synced);
+        let synced = effect.sync();
+        for (tap, settings) in taps.iter_mut().zip(effect.taps()) {
+            read_tap(tap, settings, synced);
         }
         let length = ((LONGEST_DELAY_SECONDS * rate) as usize + HERMITE_POINTS).next_power_of_two();
-        let change = if word(
-            spec,
-            crate::effects::multitap::constants::TIME_CHANGE,
-            crate::effects::multitap::constants::FADE,
-        ) == spec::GLIDE
-        {
-            Change::Glide
-        } else {
-            Change::Fade
+        let change = match effect.time_change() {
+            TimeChange::Glide => Change::Glide,
+            TimeChange::Fade => Change::Fade,
         };
         let mut delay = MultiTap {
             line: vec![0.0; length],
             mask: length - 1,
             write: 0,
             taps,
-            feedback_from: feedback_tap(spec),
-            feedback: number(spec, spec::FEEDBACK, 0.0).clamp(0.0, MOST_FEEDBACK),
-            tone: OnePole::new(
-                number(spec, crate::effects::multitap::constants::TONE, DEFAULT_TONE_HERTZ),
-                rate,
-            ),
-            low_cut: OnePole::new(
-                number(spec, crate::effects::multitap::constants::LOW_CUT, DEFAULT_LOW_CUT_HERTZ),
-                rate,
-            ),
+            feedback_from: feedback_tap(effect),
+            feedback: (effect.feedback() as f64 / PERCENT).clamp(0.0, MOST_FEEDBACK),
+            tone: OnePole::new(effect.tone() as f64, rate),
+            low_cut: OnePole::new(effect.low_cut() as f64, rate),
             change,
             glide_share: 1.0 - (-1.0 / (GLIDE_SECONDS * rate)).exp(),
             rate,
@@ -229,25 +190,26 @@ impl MultiTap {
             tap.target = target;
             tap.from = target;
         }
-        if word(spec, spec::MODE, spec::DIGITAL) == spec::ANALOG {
-            delay.analog = Some(Box::new(delay.bucket_brigade(spec)));
+        if effect.mode() == DelayMode::Analog {
+            delay.analog = Some(Box::new(delay.bucket_brigade(effect)));
         }
         delay
     }
 
     /// The Analog mode's device: every tap's time a share of the longest, as taps along one chain on one clock are, a
     /// tap switched off silent, and the device's own settings.
-    fn bucket_brigade(&self, spec: &Data) -> BucketBrigade {
+    fn bucket_brigade(&self, effect: &MultiTapEffect) -> BucketBrigade {
         let longest = self.taps.iter().map(|tap| tap.target).fold(SHORTEST_DELAY, f64::max);
+        let share = |percent: i64| percent as f64 / PERCENT;
         let design = Design {
             shares: self.taps.map(|tap| tap.target / longest),
             levels: self.taps.map(|tap| if tap.on { tap.level } else { 0.0 }),
             feedback_from: Some(self.feedback_from).filter(|tap| self.taps[*tap].on),
-            darkness: number(spec, crate::effects::multitap::constants::DARKNESS, DEFAULT_DARKNESS),
-            noise: number(spec, spec::NOISE, DEFAULT_NOISE),
-            drive: number(spec, spec::DRIVE, DEFAULT_DRIVE),
-            wow: number(spec, crate::effects::multitap::constants::WOW, DEFAULT_WOW),
-            flutter: number(spec, crate::effects::multitap::constants::FLUTTER, DEFAULT_FLUTTER),
+            darkness: share(effect.darkness()),
+            noise: share(effect.noise()),
+            drive: share(effect.drive()),
+            wow: share(effect.wow()),
+            flutter: share(effect.flutter()),
         };
         BucketBrigade::new(&design, longest / self.rate, self.rate)
     }
@@ -416,7 +378,11 @@ fn start_fade(tap: &mut Tap, target: f64, rate: f64) {
 mod tests {
     use std::f64::consts::TAU;
 
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::edited::Edited;
+
     use super::*;
+    use crate::constants::spec;
     use crate::dsp::testing::RATE;
 
     /// The four taps' levels and lengths in quarter notes, a falling figure on the eighth, quarter, dotted quarter and
@@ -426,8 +392,8 @@ mod tests {
     /// The taps' times, an eighth, a quarter, a dotted quarter and a half: 0.5, 1, 1.5 and 2 quarter notes.
     const TAP_DIVISIONS: [&str; TAP_COUNT] = ["1/8", "1/4", "1/4d", "1/2"];
     const TAP_QUARTERS: [f64; TAP_COUNT] = [0.5, 1.0, 1.5, 2.0];
-    const OPEN_TONE_HERTZ: f64 = 18_000.0;
-    const LOWEST_CUT_HERTZ: f64 = 20.0;
+    const OPEN_TONE_HERTZ: i64 = 18_000;
+    const LOWEST_CUT_HERTZ: i64 = 20;
     const HEARD: f64 = 0.01;
     const LISTENED_SECONDS: f64 = 1.2;
 
@@ -460,20 +426,25 @@ mod tests {
                 crate::effects::multitap::constants::TAP4_ON,
             ),
         ];
+        // A set holds each share as a whole percent, and the tap feedback comes from by its number as a word.
+        let percent = |share: f64| Data::whole((share * PERCENT).round() as i64);
         let mut pairs: Vec<(Data, Data)> = Vec::new();
         for (place, (division, level, switch)) in keys.into_iter().enumerate() {
             pairs.push((division.into(), TAP_DIVISIONS[place].into()));
-            pairs.push((level.into(), TAP_LEVELS[place].into()));
+            pairs.push((level.into(), percent(TAP_LEVELS[place])));
             pairs.push((switch.into(), on[place].into()));
         }
         pairs.extend(vec![
-            (spec::FEEDBACK.into(), feedback.into()),
-            (crate::effects::multitap::constants::FEEDBACK_FROM.into(), feedback_from.into()),
-            (crate::effects::multitap::constants::TONE.into(), OPEN_TONE_HERTZ.into()),
-            (crate::effects::multitap::constants::LOW_CUT.into(), LOWEST_CUT_HERTZ.into()),
+            (spec::FEEDBACK.into(), percent(feedback)),
+            (
+                crate::effects::multitap::constants::FEEDBACK_FROM.into(),
+                Data::text(&feedback_from.to_string()),
+            ),
+            (crate::effects::multitap::constants::TONE.into(), Data::whole(OPEN_TONE_HERTZ)),
+            (crate::effects::multitap::constants::LOW_CUT.into(), Data::whole(LOWEST_CUT_HERTZ)),
             (crate::effects::multitap::constants::TIME_CHANGE.into(), change.into()),
         ]);
-        MultiTap::compiled(&Data::Map(pairs), RATE)
+        MultiTap::compiled(&MultiTapEffect::from_data(&Data::Map(pairs)), RATE)
     }
 
     /// The echoes of a click, each loud sample after the click's own and where it falls.

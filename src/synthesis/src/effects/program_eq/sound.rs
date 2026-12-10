@@ -7,18 +7,15 @@
 
 use std::f64::consts::{PI, TAU};
 
-use llamatron_core::data::Data;
-
-use super::constants;
 use super::network::{Circuit, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
+use super::settings::ProgramEqEffect;
 use super::steps::{low_capacitor_at, HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
-use crate::dsp::{DECIBEL_BASE, HIGHEST_SHARE};
+use crate::dsp::{DECIBEL_BASE, HIGHEST_SHARE, PERCENT};
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
 use crate::effects::sides::Side;
-use crate::values::number;
 
 /// The pots' full resistances, in ohms: the high boost's divider, the high cut's divider, the low boost's and the low
 /// cut's variable resistors; and the bandwidth's fixed and variable parts.
@@ -50,20 +47,19 @@ const COLOR_DC_HERTZ: f64 = 3.0;
 const PART_SPREAD: f64 = 0.02;
 const MAKE_UP_SPREAD_DECIBELS: f64 = 0.3;
 
-/// One of the knobs the Program EQ turns: which of the Mod Matrix's knobs it is, its key in the spec, and the place
-/// from 0 to 1 it starts on.
+/// One of the knobs the Program EQ turns: which of the Mod Matrix's knobs it is, and its setting's percent in the
+/// object.
 struct EqKnob {
     knob: Knob,
-    key: &'static str,
-    start: f64,
+    percent: fn(&ProgramEqEffect) -> i64,
 }
 
 const EQ_KNOBS: [EqKnob; 5] = [
-    EqKnob { knob: Knob::LowBoost, key: constants::LOW_BOOST, start: 0.0 },
-    EqKnob { knob: Knob::LowAtten, key: constants::LOW_ATTEN, start: 0.0 },
-    EqKnob { knob: Knob::HighBoost, key: constants::HIGH_BOOST, start: 0.0 },
-    EqKnob { knob: Knob::Bandwidth, key: constants::BANDWIDTH, start: super::BANDWIDTH_START },
-    EqKnob { knob: Knob::HighAtten, key: constants::HIGH_ATTEN, start: 0.0 },
+    EqKnob { knob: Knob::LowBoost, percent: ProgramEqEffect::low_boost },
+    EqKnob { knob: Knob::LowAtten, percent: ProgramEqEffect::low_atten },
+    EqKnob { knob: Knob::HighBoost, percent: ProgramEqEffect::high_boost },
+    EqKnob { knob: Knob::Bandwidth, percent: ProgramEqEffect::bandwidth },
+    EqKnob { knob: Knob::HighAtten, percent: ProgramEqEffect::high_atten },
 ];
 
 /// The color's curve: a tanh offset so that it bends one side more, moved back to pass through nothing, and scaled so
@@ -105,17 +101,18 @@ fn make_up_gain() -> f64 {
     1.0 / passed
 }
 
-/// One of the Program EQ's frequencies: which of the Mod Matrix's knobs sweeps it, its key in the spec, and its steps.
+/// One of the Program EQ's frequencies: which of the Mod Matrix's knobs sweeps it, its setting's hertz in the object,
+/// and its steps.
 struct EqFrequency {
     knob: Knob,
-    key: &'static str,
+    hertz: fn(&ProgramEqEffect) -> i64,
     steps: FrequencySteps,
 }
 
 const EQ_FREQUENCIES: [EqFrequency; 3] = [
-    EqFrequency { knob: Knob::LowFreq, key: constants::LOW_FREQ, steps: LOW_STEPS },
-    EqFrequency { knob: Knob::HighFreq, key: constants::HIGH_FREQ, steps: HIGH_STEPS },
-    EqFrequency { knob: Knob::Shelf, key: constants::SHELF, steps: SHELF_STEPS },
+    EqFrequency { knob: Knob::LowFreq, hertz: ProgramEqEffect::low_freq, steps: LOW_STEPS },
+    EqFrequency { knob: Knob::HighFreq, hertz: ProgramEqEffect::high_freq, steps: HIGH_STEPS },
+    EqFrequency { knob: Knob::Shelf, hertz: ProgramEqEffect::shelf, steps: SHELF_STEPS },
 ];
 
 /// Every knob the Program EQ turns, which the Mod Matrix moves.
@@ -143,14 +140,14 @@ pub struct ProgramEq {
 }
 
 impl ProgramEq {
-    /// The Program EQ from its spec, at a sample rate: its knobs from 0 to 1 and its frequency steps.
-    pub fn compiled(spec: &Data, rate: f64) -> ProgramEq {
+    /// The Program EQ from its object, at a sample rate: its knobs from 0 to 1 and its frequency steps.
+    pub fn compiled(effect: &ProgramEqEffect, rate: f64) -> ProgramEq {
         let mut set = [0.0; KNOB_COUNT];
         for each in &EQ_KNOBS {
-            set[each.knob.index()] = number(spec, each.key, each.start).clamp(0.0, 1.0);
+            set[each.knob.index()] = ((each.percent)(effect) as f64 / PERCENT).clamp(0.0, 1.0);
         }
         for each in &EQ_FREQUENCIES {
-            let hertz = each.steps.hertz_of(number(spec, each.key, each.steps.start as f64) as i64);
+            let hertz = each.steps.hertz_of((each.hertz)(effect));
             set[each.knob.index()] = hertz.map_or(0.0, |hertz| each.steps.place_of(hertz));
         }
         let mut eq = ProgramEq {

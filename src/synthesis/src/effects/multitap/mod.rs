@@ -7,9 +7,11 @@
 
 pub mod bucket_brigade;
 pub mod constants;
+mod settings;
 mod sound;
 pub mod text;
 
+pub use self::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::{

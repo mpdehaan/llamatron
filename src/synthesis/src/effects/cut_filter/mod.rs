@@ -5,11 +5,13 @@
 //! a high cut that takes away treble past hearing, each at a common cut point and a slope of 12 or 24 dB an octave.
 
 pub mod constants;
+mod settings;
 mod sound;
 #[cfg(test)]
 mod tests;
 pub mod text;
 
+pub use self::settings::CutFilterEffect;
 pub use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, StepFormat};

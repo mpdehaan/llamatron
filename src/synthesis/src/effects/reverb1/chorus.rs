@@ -4,8 +4,8 @@
 //! The Chorus program: moving taps of the sound, with nothing fed back.
 
 use super::arithmetic::{word_of, Allotment, LowPass, Memory, Region, Triangle, ONE};
+use super::machine_settings::MachineSettings;
 use super::programs::HALVES;
-use super::settings::Settings;
 
 const VOICES: usize = 4;
 /// Where each voice stands, in samples after the pre-delay, and how long its swing takes.
@@ -33,7 +33,7 @@ pub(super) struct Chorus {
 }
 
 impl Chorus {
-    pub(super) fn new(settings: &Settings) -> Chorus {
+    pub(super) fn new(settings: &MachineSettings) -> Chorus {
         let mut allotment = Allotment::default();
         let reach = FARTHEST + SWING_SAMPLES;
         Chorus {

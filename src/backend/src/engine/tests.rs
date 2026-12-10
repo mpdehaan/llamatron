@@ -157,21 +157,23 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
         (spec::RELEASE.into(), quickest_release_milliseconds.into()),
     ]);
+    // The delay as a set holds it: its time in milliseconds, its level, feedback and mix in whole percent.
     let milliseconds = 1000.0;
+    let (full, percent) = (100, 100.0);
     let delay = Data::Map(vec![
         (EFFECT.into(), llamatron_synthesis::effects::multitap::constants::NAME.into()),
         (spec::SYNC.into(), false.into()),
         (
             llamatron_synthesis::effects::multitap::constants::TAP1_MS.into(),
-            (echo_seconds * milliseconds).into(),
+            Data::whole((echo_seconds * milliseconds) as i64),
         ),
-        (llamatron_synthesis::effects::multitap::constants::TAP1_LEVEL.into(), 1.0.into()),
+        (llamatron_synthesis::effects::multitap::constants::TAP1_LEVEL.into(), Data::whole(full)),
         (llamatron_synthesis::effects::multitap::constants::TAP1_ON.into(), true.into()),
         (llamatron_synthesis::effects::multitap::constants::TAP2_ON.into(), false.into()),
         (llamatron_synthesis::effects::multitap::constants::TAP3_ON.into(), false.into()),
         (llamatron_synthesis::effects::multitap::constants::TAP4_ON.into(), false.into()),
-        (spec::FEEDBACK.into(), feedback.into()),
-        (spec::MIX.into(), 1.0.into()),
+        (spec::FEEDBACK.into(), Data::whole((feedback * percent) as i64)),
+        (spec::MIX.into(), Data::whole(full)),
     ]);
     if let Data::Map(pairs) = &mut spec {
         pairs.push((OSCILLATORS.into(), oscillators));

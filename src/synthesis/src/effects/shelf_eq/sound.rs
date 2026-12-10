@@ -10,19 +10,15 @@
 //! the low, its corner moved up by as much.
 // After Andrew Simper, "Linear Trap Integrated SVF" (Cytomic technical paper, 2013); our own implementation.
 
-use llamatron_core::data::Data;
-
 use super::gentle::{End, GentleShelf, ShelfLevel};
-use super::{
-    constants, FIRM_SLOPE, HIGH_STEPS, LOW_STEPS, MOST_DECIBELS, SLOPE_START, STEPS_A_DECIBEL,
-};
+use super::settings::{ShelfBand, ShelfEqEffect};
+use super::{FIRM_SLOPE, HIGH_STEPS, LOW_STEPS, MOST_DECIBELS, STEPS_A_DECIBEL};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
 use crate::dsp::{BUTTERWORTH_Q, DECIBEL_BASE};
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
 use crate::effects::sides::Side;
-use crate::values::number;
 
 /// The decibels over which a gain's square root is ten times greater: forty, as a gain's own is twenty.
 const DECIBELS_A_ROOT_DECADE: f64 = 40.0;
@@ -32,15 +28,12 @@ const CORNER_SPREAD: f64 = 0.02;
 /// The knobs the Shelf EQ turns, which the Mod Matrix moves.
 const TURNED: [Knob; 4] = [Knob::LowFreq, Knob::LowGain, Knob::HighFreq, Knob::HighGain];
 
-/// One shelf as its settings choose it: its end, its steps, its knobs and its keys.
+/// One shelf as its place chooses it: its end, its steps and its knobs.
 struct ShelfSettings {
     end: End,
     steps: FrequencySteps,
     frequency: Knob,
     gain: Knob,
-    frequency_key: &'static str,
-    gain_key: &'static str,
-    slope_key: &'static str,
 }
 
 const LOW: ShelfSettings = ShelfSettings {
@@ -48,9 +41,6 @@ const LOW: ShelfSettings = ShelfSettings {
     steps: LOW_STEPS,
     frequency: Knob::LowFreq,
     gain: Knob::LowGain,
-    frequency_key: constants::LOW_FREQ,
-    gain_key: constants::LOW_GAIN,
-    slope_key: constants::LOW_SLOPE,
 };
 
 const HIGH: ShelfSettings = ShelfSettings {
@@ -58,9 +48,6 @@ const HIGH: ShelfSettings = ShelfSettings {
     steps: HIGH_STEPS,
     frequency: Knob::HighFreq,
     gain: Knob::HighGain,
-    frequency_key: constants::HIGH_FREQ,
-    gain_key: constants::HIGH_GAIN,
-    slope_key: constants::HIGH_SLOPE,
 };
 
 /// The decibels of a place across a gain's turn, from its most cut at 0 to its most lift at 1.
@@ -117,8 +104,8 @@ struct Shelf {
 }
 
 impl Shelf {
-    fn compiled(spec: &Data, settings: &ShelfSettings, rate: f64) -> Shelf {
-        let firm = number(spec, settings.slope_key, SLOPE_START as f64) as i64 == FIRM_SLOPE;
+    fn compiled(band: &ShelfBand, settings: &ShelfSettings, rate: f64) -> Shelf {
+        let firm = band.slope() == FIRM_SLOPE;
         Shelf {
             end: settings.end,
             gentle: GentleShelf::default(),
@@ -165,20 +152,19 @@ pub struct ShelfEq {
 }
 
 impl ShelfEq {
-    /// The Shelf EQ from its spec, at a sample rate: each shelf's frequency, its gain in its steps and its slope.
-    pub fn compiled(spec: &Data, rate: f64) -> ShelfEq {
+    /// The Shelf EQ from its object, at a sample rate: each shelf's frequency, its gain in its steps and its slope.
+    pub fn compiled(effect: &ShelfEqEffect, rate: f64) -> ShelfEq {
         let mut set = [0.0; KNOB_COUNT];
-        for settings in [&LOW, &HIGH] {
+        for (settings, band) in [(&LOW, effect.low()), (&HIGH, effect.high())] {
             let steps = settings.steps;
-            let hertz =
-                steps.hertz_of(number(spec, settings.frequency_key, steps.start as f64) as i64);
+            let hertz = steps.hertz_of(band.frequency());
             set[settings.frequency.index()] = hertz.map_or(0.0, |hertz| steps.place_of(hertz));
-            let decibels = number(spec, settings.gain_key, 0.0) / STEPS_A_DECIBEL as f64;
+            let decibels = band.gain() as f64 / STEPS_A_DECIBEL as f64;
             set[settings.gain.index()] = place_of_decibels(decibels);
         }
         let mut eq = ShelfEq {
-            low: Shelf::compiled(spec, &LOW, rate),
-            high: Shelf::compiled(spec, &HIGH, rate),
+            low: Shelf::compiled(effect.low(), &LOW, rate),
+            high: Shelf::compiled(effect.high(), &HIGH, rate),
             knobs: GlidingKnobs::standing(set, &TURNED, rate),
             rate,
             side: Side::Middle,

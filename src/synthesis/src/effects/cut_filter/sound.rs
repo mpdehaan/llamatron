@@ -5,14 +5,12 @@
 //! for 24 dB, its frequency, its slope and whether it is on each gliding when an edit changes them, so that nothing
 //! clicks.
 
-use llamatron_core::data::Data;
-
-use super::{constants, HIGH_SLOPE_START, HIGH_STEPS, LOW_SLOPE_START, LOW_STEPS};
+use super::settings::CutFilterEffect;
+use super::{HIGH_STEPS, LOW_STEPS};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients, SvfOutputs};
 use crate::dsp::{BUTTERWORTH_FOUR_Q, BUTTERWORTH_Q};
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::values::number;
 
 /// Which part of the sound a side keeps: what lies over its corner, as a low cut does, or under it, as a high cut does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,13 +30,13 @@ impl Keeps {
     }
 }
 
-/// One side of the Cut Filter, as its settings choose it: its steps, the part it keeps, and its keys and slope.
+/// One side of the Cut Filter, as its settings choose it: its steps, the part it keeps, its frequency in hertz and its
+/// slope in decibels an octave.
 struct SideSettings {
     steps: FrequencySteps,
     keeps: Keeps,
-    frequency_key: &'static str,
-    slope_key: &'static str,
-    slope_start: i64,
+    frequency: i64,
+    slope: i64,
 }
 
 /// One side of the Cut Filter: its frequency's place across its steps, how far it is on and how far it is at the
@@ -61,19 +59,13 @@ const STEEP_SLOPE: i64 = 24;
 const STEEP_SECTIONS: usize = BUTTERWORTH_FOUR_Q.len();
 
 impl CutSide {
-    fn compiled(spec: &Data, settings: &SideSettings, rate: f64) -> CutSide {
+    fn compiled(settings: &SideSettings, rate: f64) -> CutSide {
         let steps = settings.steps;
-        let hertz = steps.hertz_of(number(spec, settings.frequency_key, steps.start as f64) as i64);
+        let hertz = steps.hertz_of(settings.frequency);
         let start = steps.hertz_of(steps.start).unwrap_or(0.0);
         let place = steps.place_of(hertz.unwrap_or(start));
         let on = if hertz.is_some() { 1.0 } else { 0.0 };
-        let steep = if number(spec, settings.slope_key, settings.slope_start as f64) as i64
-            == STEEP_SLOPE
-        {
-            1.0
-        } else {
-            0.0
-        };
+        let steep = if settings.slope == STEEP_SLOPE { 1.0 } else { 0.0 };
         let mut side = CutSide {
             steps,
             keeps: settings.keeps,
@@ -140,27 +132,21 @@ pub struct CutFilter {
 }
 
 impl CutFilter {
-    /// The Cut Filter from its spec, at a sample rate.
-    pub fn compiled(spec: &Data, rate: f64) -> CutFilter {
+    /// The Cut Filter from its object, at a sample rate.
+    pub fn compiled(effect: &CutFilterEffect, rate: f64) -> CutFilter {
         let low = SideSettings {
             steps: LOW_STEPS,
             keeps: Keeps::Over,
-            frequency_key: constants::LOW_FREQ,
-            slope_key: constants::LOW_SLOPE,
-            slope_start: LOW_SLOPE_START,
+            frequency: effect.low_freq(),
+            slope: effect.low_slope(),
         };
         let high = SideSettings {
             steps: HIGH_STEPS,
             keeps: Keeps::Under,
-            frequency_key: constants::HIGH_FREQ,
-            slope_key: constants::HIGH_SLOPE,
-            slope_start: HIGH_SLOPE_START,
+            frequency: effect.high_freq(),
+            slope: effect.high_slope(),
         };
-        CutFilter {
-            low: CutSide::compiled(spec, &low, rate),
-            high: CutSide::compiled(spec, &high, rate),
-            rate,
-        }
+        CutFilter { low: CutSide::compiled(&low, rate), high: CutSide::compiled(&high, rate), rate }
     }
 
     /// One sample through the low cut and the high cut.

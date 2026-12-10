@@ -6,16 +6,14 @@
 
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};
 
-use llamatron_core::data::Data;
-
 use super::constants;
+use super::settings::RotaryEffect;
 use crate::dsp::delay_line::DelayLine;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::resample::Sides;
 use crate::dsp::saturation::{Averaged, SmoothTanh, SOFT_LIMIT};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
-use crate::dsp::{Biquad, Random, DECIBELS_A_DECADE, DECIBEL_BASE};
-use crate::values::{number, word};
+use crate::dsp::{Biquad, Random, DECIBELS_A_DECADE, DECIBEL_BASE, PERCENT};
 
 const SPEED_OF_SOUND: f64 = 340.0;
 /// The cabinet's passive crossover, 12 dB an octave, so that the octave round it comes from both rotors at once, each
@@ -237,21 +235,13 @@ enum DirectRead {
 
 /// What the drum's speed does: the horn's, slow whatever the horn does, or stopped.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum DrumSpeed {
+pub enum DrumSpeed {
     WithHorn,
     Slow,
     Stopped,
 }
 
 impl DrumSpeed {
-    fn named(word: &str) -> DrumSpeed {
-        match word {
-            constants::DRUM_SLOW => DrumSpeed::Slow,
-            constants::DRUM_STOPPED => DrumSpeed::Stopped,
-            _ => DrumSpeed::WithHorn,
-        }
-    }
-
     /// The drum's speed when the horn's is the one given.
     fn of(self, horn: Speed) -> Speed {
         match self {
@@ -553,25 +543,24 @@ impl Cabinet {
 }
 
 impl Rotary {
-    pub fn compiled(spec: &Data, rate: f64) -> Rotary {
-        let share = |key: &str| number(spec, key, 0.0);
-        let distance_share = share(constants::DISTANCE).clamp(0.0, 1.0);
+    /// The Rotary from its object, at a sample rate.
+    pub fn compiled(effect: &RotaryEffect, rate: f64) -> Rotary {
+        let share = |percent: i64| percent as f64 / PERCENT;
+        let distance_share = share(effect.distance()).clamp(0.0, 1.0);
         let distance = NEAREST_METERS * (FARTHEST_METERS / NEAREST_METERS).powf(distance_share);
         let microphones = Microphones {
             distance,
-            angle: share(constants::WIDTH).clamp(0.0, 1.0) * WIDEST,
+            angle: share(effect.width()).clamp(0.0, 1.0) * WIDEST,
             reflected_share: NEAR_REFLECTED + (FAR_REFLECTED - NEAR_REFLECTED) * distance_share,
         };
         let diffuse_share = NEAR_DIFFUSE + (FAR_DIFFUSE - NEAR_DIFFUSE) * distance_share;
-        let balance = share(constants::BALANCE) * BALANCE_DECIBELS / 2.0;
-        let drive = share(constants::DRIVE).clamp(0.0, 1.0);
-        let set_place =
-            number(spec, constants::SPEED, constants::SLOW as f64) / constants::FAST as f64;
+        let balance = share(effect.balance()) * BALANCE_DECIBELS / 2.0;
+        let drive = share(effect.drive()).clamp(0.0, 1.0);
+        let set_place = effect.speed() as f64 / constants::FAST as f64;
         let speed = Speed::at(set_place);
-        let drum_speed = DrumSpeed::named(word(spec, constants::DRUM_SPEED, constants::WITH_HORN));
+        let drum_speed = effect.drum_speed();
         let acceleration_middle = 0.5;
-        let acceleration =
-            number(spec, constants::ACCELERATION, acceleration_middle).clamp(0.0, 1.0);
+        let acceleration = share(effect.acceleration()).clamp(0.0, 1.0);
         let time_scale =
             ACCELERATION_REACH.powf((acceleration_middle - acceleration) / acceleration_middle);
         let mut horn = Rotor::new(&HORN, &HORN_AIM, microphones, rate);
@@ -1154,6 +1143,9 @@ fn time_share(seconds: f64, rate: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::edited::Edited;
+
     use super::*;
     use crate::dsp::spectrum::{harmonic_decibels, stray_decibels};
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
@@ -1163,19 +1155,20 @@ mod tests {
     const TONE_HERTZ: f64 = 2_000.0;
     const TONES: [f64; 6] = [300.0, 440.0, 600.0, 1_200.0, 2_000.0, 3_000.0];
 
+    /// A Rotary as a set holds it, a light Drive unless the pairs set it, in whole percent.
     fn rotary(pairs: &[(&str, Data)]) -> Rotary {
-        let (distance, width) = (0.4, 0.7);
-        let drive = 0.1;
+        let (distance, width) = (40, 70);
+        let drive = 10;
         let mut spec = vec![
-            (Data::from(constants::DRIVE), Data::from(drive)),
-            (constants::DISTANCE.into(), Data::from(distance)),
-            (constants::WIDTH.into(), Data::from(width)),
+            (Data::from(constants::DRIVE), Data::whole(drive)),
+            (constants::DISTANCE.into(), Data::whole(distance)),
+            (constants::WIDTH.into(), Data::whole(width)),
         ];
         for (key, value) in pairs {
             spec.retain(|(name, _)| name.as_str() != Some(*key));
             spec.push(((*key).into(), value.clone()));
         }
-        Rotary::compiled(&Data::Map(spec), RATE)
+        Rotary::compiled(&RotaryEffect::from_data(&Data::Map(spec)), RATE)
     }
 
     fn played(rotary: &mut Rotary, seconds: usize) -> (Vec<f32>, Vec<f32>) {
@@ -1307,8 +1300,8 @@ mod tests {
 
     /// How far apart a held tone's two sides are at full Width, in decibels, on average over two seconds of turning.
     fn sides_apart_at_full_width(hertz: f64) -> f64 {
-        let full_width = 1.0;
-        let mut rotary = rotary(&[(constants::WIDTH, full_width.into())]);
+        let full_width = 100;
+        let mut rotary = rotary(&[(constants::WIDTH, Data::whole(full_width))]);
         let (half, piece) = (0.5, 1_200);
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for place in 0..2 * SECOND {
@@ -1494,8 +1487,8 @@ mod tests {
     }
 
     /// How loud the cabinet still sounds a little after a burst stops, in decibels against the burst.
-    fn tail_level(distance: f64, after_seconds: f64) -> f64 {
-        let mut rotary = rotary(&[(constants::DISTANCE, distance.into())]);
+    fn tail_level(distance: i64, after_seconds: f64) -> f64 {
+        let mut rotary = rotary(&[(constants::DISTANCE, Data::whole(distance))]);
         let (hertz, half) = (1_500.0, 0.5);
         let burst = TENTH_SECOND;
         let mut heard = Vec::new();
@@ -1512,7 +1505,7 @@ mod tests {
     /// The cabinet sounds on for a moment after a burst, then is gone; farther microphones hear more of it.
     #[test]
     fn the_cabinet_rings_briefly_and_more_from_farther() {
-        let (near, far) = (0.0, 1.0);
+        let (near, far) = (0, 100);
         let (soon, late) = (0.01, 0.5);
         let (heard, gone) = (-50.0, -100.0);
         assert!(tail_level(far, soon) > heard, "{:.1} dB", tail_level(far, soon));
@@ -1556,11 +1549,7 @@ mod tests {
                 let at = setting.default.whole().unwrap_or(0);
                 Data::from(if at < highest { at + 1 } else { at - 1 })
             }
-            _ => {
-                let at = setting.default.whole().unwrap_or(0);
-                let divisor = setting.read.divisor().unwrap_or(1.0);
-                Data::from((at + gauge_step) as f64 / divisor)
-            }
+            _ => Data::whole(setting.default.whole().unwrap_or(0) + gauge_step),
         }
     }
 
@@ -1679,17 +1668,17 @@ mod tests {
     /// second than at its middle, and at its bottom less far.
     #[test]
     fn acceleration_scales_how_quickly_the_rotors_change_speed() {
-        let reached = |acceleration: f64| {
+        let reached = |acceleration: i64| {
             let mut slow = rotary(&[]);
             let mut rotary = rotary(&[
                 (constants::SPEED, constants::FAST.into()),
-                (constants::ACCELERATION, acceleration.into()),
+                (constants::ACCELERATION, Data::whole(acceleration)),
             ]);
             rotary.carry(&mut slow);
             run(&mut rotary, 1.0);
             rotary.drum.turns_a_second
         };
-        let (bottom, middle, top) = (0.0, 0.5, 1.0);
+        let (bottom, middle, top) = (0, 50, 100);
         assert!(reached(top) > reached(middle));
         assert!(reached(middle) > reached(bottom));
     }

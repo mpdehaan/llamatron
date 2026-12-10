@@ -385,16 +385,6 @@ impl Setting {
     pub const fn off(key: &'static str, label: &'static str) -> Setting {
         Setting::new(key, label, Control::Toggle, Preset::Flag(false))
     }
-
-    /// The setting's default as the backend reads it, a number in the unit its Read gives; none where the default
-    /// is no number.
-    pub fn default_read(&self) -> Option<f64> {
-        let Preset::Whole(whole) = self.default else {
-            return None;
-        };
-        let divisor = self.read.divisor().unwrap_or(1.0);
-        Some(whole as f64 / divisor)
-    }
 }
 
 /// One setting of a part.

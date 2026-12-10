@@ -4,19 +4,17 @@
 //! The sound of Reverb 1 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.8): a small tank of sixteen-bit words at 20 kHz,
 //! behind steep filters and ranging converters.
 
-use llamatron_core::data::Data;
-
 use super::chorus::Chorus;
 use super::converter::{to_sample, to_word};
 use super::filters::{Elliptic, EMPHASIS};
+use super::machine_settings::MachineSettings;
 use super::programs::{Program, HALVES, PROGRAMS};
-use super::settings::Settings;
+use super::settings::Reverb1Effect;
 use super::tank::Tank;
 use super::{constants, INNER_RATE};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::resample::{Resampler, Sides};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
-use crate::values::word;
 
 /// The sample the converter's top stands for.
 const FULL_SCALE: f64 = 2.0;
@@ -73,9 +71,10 @@ fn program_of(name: &str) -> Option<&'static Program> {
 }
 
 impl Reverb1 {
-    pub fn compiled(spec: &Data, rate: f64) -> Reverb1 {
-        let settings = Settings::compiled(spec);
-        let program = program_of(word(spec, constants::PROGRAM, constants::SMALL_HALL));
+    /// Reverb 1 from its object, at a sample rate.
+    pub fn compiled(effect: &Reverb1Effect, rate: f64) -> Reverb1 {
+        let settings = MachineSettings::of(effect);
+        let program = program_of(effect.program());
         let heard = program.map_or(CHORUS_HEARD, |program| {
             DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE)
         });
@@ -142,6 +141,9 @@ impl Machine {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::edited::Edited;
+
     use super::*;
     use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
     use crate::effects::reverb1::REVERB1;
@@ -150,18 +152,23 @@ mod tests {
     const TONE_HERTZ: f64 = 1_000.0;
     const TENTHS: f64 = 10.0;
 
+    /// Reverb 1 as a set holds it, both decays the seconds given, no pre-delay and neither switch on.
     fn reverb(program: &str, seconds: f64) -> Reverb1 {
-        let (crossover, treble, depth, diffusion) = (500.0, 8_000.0, 35.0, 40.0);
+        let (crossover, treble, depth, diffusion) = (500, 8_000, 35, 40);
+        let tenths = Data::whole((seconds * TENTHS).round() as i64);
         let spec = vec![
             (Data::from(constants::PROGRAM), Data::from(program)),
-            (constants::BASS.into(), (seconds * TENTHS).into()),
-            (constants::MID.into(), (seconds * TENTHS).into()),
-            (constants::CROSSOVER.into(), crossover.into()),
-            (constants::TREBLE_DECAY.into(), treble.into()),
-            (constants::DEPTH.into(), depth.into()),
-            (constants::DIFFUSION.into(), diffusion.into()),
+            (constants::BASS.into(), tenths.clone()),
+            (constants::MID.into(), tenths),
+            (constants::CROSSOVER.into(), Data::whole(crossover)),
+            (constants::TREBLE_DECAY.into(), Data::whole(treble)),
+            (constants::DEPTH.into(), Data::whole(depth)),
+            (constants::PRE_DELAY.into(), Data::whole(0)),
+            (constants::DIFFUSION.into(), Data::whole(diffusion)),
+            (constants::MODE_ENHANCE.into(), Data::Bool(false)),
+            (constants::DECAY_OPTIMUM.into(), Data::Bool(false)),
         ];
-        Reverb1::compiled(&Data::Map(spec), RATE)
+        Reverb1::compiled(&Reverb1Effect::from_data(&Data::Map(spec)), RATE)
     }
 
     /// What it plays of a short tone, on each side.
@@ -211,7 +218,7 @@ mod tests {
     fn every_program_plays_plucked_notes_at_the_reverbs_one_level() {
         for program in &PROGRAMS {
             let spec = new_effect_spec(&REVERB1, constants::PROGRAM, program.name);
-            let mut reverb = Reverb1::compiled(&spec, RATE);
+            let mut reverb = Reverb1::compiled(&Reverb1Effect::from_data(&spec), RATE);
             let level = plucked_level(|sides| reverb.process(sides));
             let name = program.name;
             assert!(

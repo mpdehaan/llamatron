@@ -7,11 +7,13 @@ mod bump;
 pub mod constants;
 mod hiss;
 mod magnetic;
+mod settings;
 mod side;
 mod sound;
 pub mod text;
 mod wear;
 
+pub use self::settings::{TapeEffect, TapeSpeed};
 pub use self::side::TapeSample;
 pub use self::sound::*;
 use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};

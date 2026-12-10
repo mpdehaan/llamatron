@@ -11,9 +11,9 @@ use llamatron_core::editing::facts::Facts;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::settings::Described;
-use llamatron_synthesis::constants::spec::{self, LFOS, MATRIX};
+use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, LFOS, MATRIX};
 use llamatron_synthesis::synth::{matrix, modulators, sound};
-use llamatron_synthesis::Part;
+use llamatron_synthesis::{effects, Part};
 
 use super::values::{part_label, text};
 use super::wiring::{Wiring, Write};
@@ -38,11 +38,15 @@ pub(super) enum VoicePlace {
 }
 
 impl VoicePlace {
-    /// The type the sound holds in this place: a Modulators slot's, an LFO unless set; another list's item has one kind.
+    /// The type the sound holds in this place: a Modulators slot's, an LFO unless set; an effect block's, its Effect;
+    /// another list's item has one kind.
     fn kind(self, sound: &Sound) -> String {
         match self {
             VoicePlace::Part(part) => sound.part_type(part),
             VoicePlace::Item { list: LFOS, number } => text(&sound.lfo_setting(number, spec::TYPE)),
+            VoicePlace::Item { list: EFFECTS, number } => {
+                text(&sound.item(EFFECTS, number).get(EFFECT).cloned().unwrap_or(Data::Null))
+            }
             VoicePlace::Item { list, .. } => list.to_string(),
         }
     }
@@ -53,6 +57,7 @@ impl VoicePlace {
             VoicePlace::Part(_) => sound::described(&self.kind(sound)),
             VoicePlace::Item { list: LFOS, .. } => modulators::modulator(&self.kind(sound)),
             VoicePlace::Item { list: MATRIX, .. } => Some(&matrix::slot::SLOT),
+            VoicePlace::Item { list: EFFECTS, .. } => effects::effect(&self.kind(sound)),
             VoicePlace::Item { .. } => None,
         }
     }

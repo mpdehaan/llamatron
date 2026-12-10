@@ -119,18 +119,28 @@ impl Setting {
         Err(Refusal::new(named(errors::ERR_BAD_VALUE, &words)))
     }
 
-    /// A word the setting offers, or the refusal of one it does not.
-    /// The setting's own copy of a word it offers; None for a word it does not.
-    fn offered_word(&self, word: &str) -> Option<&'static str> {
-        self.words().iter().find(|offered| **offered == word).copied()
+    /// Every word the setting offers: its choices, or its divisions of the beat by name.
+    fn offered_words(&self) -> Vec<&'static str> {
+        match self.control {
+            Control::Division { divisions, .. } => {
+                divisions.iter().map(|(name, _)| *name).collect()
+            }
+            _ => self.words().to_vec(),
+        }
     }
 
+    /// The setting's own copy of a word it offers; None for a word it does not.
+    fn offered_word(&self, word: &str) -> Option<&'static str> {
+        self.offered_words().into_iter().find(|offered| *offered == word)
+    }
+
+    /// A word the setting offers, or the refusal of one it does not.
     fn checked_word(&self, word: &str) -> Result<(), Refusal> {
-        let offered = self.words();
+        let offered = self.offered_words();
         if offered.contains(&word) {
             return Ok(());
         }
-        Err(self.refusal(errors::ERR_NOT_A_CHOICE, &listed(offered), word.into()))
+        Err(self.refusal(errors::ERR_NOT_A_CHOICE, &listed(&offered), word.into()))
     }
 
     /// The value of a closed set a word names, where the setting offers it, or the refusal of a word it does not

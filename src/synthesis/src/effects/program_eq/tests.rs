@@ -5,6 +5,7 @@
 //! its width, the shelf, and knobs that glide when moved.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::Edited;
 
 use super::steps::HIGH_STEPS;
 use super::*;
@@ -12,15 +13,15 @@ use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::DECIBELS_A_POWER_DECADE;
 use crate::effects::knobs::{Knob, KNOB_COUNT};
 
-/// A quiet level, under where the color bends the sound, and a knob turned all the way.
+/// A quiet level, under where the color bends the sound, and a knob turned all the way, in percent as a set holds it.
 const QUIET: f64 = 0.01;
-const FULL: f64 = 1.0;
+const FULL: i64 = 100;
 
 /// A Program EQ from pairs of its spec's keys and values.
 fn program_eq(pairs: &[(&str, Data)]) -> ProgramEq {
     let spec =
         Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
-    ProgramEq::compiled(&spec, RATE)
+    ProgramEq::compiled(&ProgramEqEffect::from_data(&spec), RATE)
 }
 
 /// The level in decibels of a quiet steady sine at some hertz through a Program EQ, once it has settled, against the
@@ -51,7 +52,8 @@ fn each_knob_spreads_its_decibels_over_its_turn() {
         (constants::HIGH_BOOST, 8_000.0),
         (constants::HIGH_ATTEN, 20_000.0),
     ];
-    let (half, least, most) = (0.5, 0.25, 0.75);
+    let half = 50;
+    let (least, most) = (0.25, 0.75);
     for (key, hertz) in heard {
         let whole = level_through(&[(key, FULL.into())], hertz);
         let halfway = level_through(&[(key, half.into())], hertz);
@@ -107,7 +109,7 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
         let pairs = [
             (constants::HIGH_FREQ, step.into()),
             (constants::HIGH_BOOST, FULL.into()),
-            (constants::BANDWIDTH, 0.0.into()),
+            (constants::BANDWIDTH, 0.into()),
         ];
         let peak = level_through(&pairs, hertz);
         for share in off_peak {
@@ -116,7 +118,7 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
         }
     }
     let (step, hertz, octave_under) = (8000, 8_000.0, 4_000.0);
-    let fall = |bandwidth: f64| {
+    let fall = |bandwidth: i64| {
         let pairs = [
             (constants::HIGH_FREQ, step.into()),
             (constants::HIGH_BOOST, FULL.into()),
@@ -124,7 +126,7 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
         ];
         level_through(&pairs, hertz) - level_through(&pairs, octave_under)
     };
-    assert!(fall(FULL) < fall(0.0), "broad {} against sharp {}", fall(FULL), fall(0.0));
+    assert!(fall(FULL) < fall(0), "broad {} against sharp {}", fall(FULL), fall(0));
 }
 
 /// The Mod Matrix sweeps the high boost's frequency between its steps: moved from 8 kHz a share of its turn that lands
@@ -136,7 +138,7 @@ fn the_mod_matrix_sweeps_a_frequency_between_its_steps() {
     let pairs = [
         (constants::HIGH_FREQ, (step as i64).into()),
         (constants::HIGH_BOOST, FULL.into()),
-        (constants::BANDWIDTH, 0.0.into()),
+        (constants::BANDWIDTH, 0.into()),
     ];
     let steps = HIGH_STEPS;
     let mut moved = [0.0; KNOB_COUNT];
@@ -196,7 +198,8 @@ fn a_knob_moved_at_once_glides_without_a_click() {
         edited.process(tone(place));
     }
     let mut knobs = [0.0; KNOB_COUNT];
-    knobs[Knob::LowBoost.index()] = FULL;
+    let whole_turn = 1.0;
+    knobs[Knob::LowBoost.index()] = whole_turn;
     moved.move_knobs(&knobs);
     let mut replacing = program_eq(&boosted);
     replacing.carry(&edited);

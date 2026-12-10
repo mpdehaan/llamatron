@@ -5,5 +5,4 @@
 
 pub mod characters;
 pub mod file_format;
-pub(crate) mod name_templates;
 pub mod spec;
