@@ -3,5 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The built-in synths, played as the tracker writes their sounds.
 
+mod asheville;
 mod controls;
 mod kits;
+mod low_pass_gate;
+mod rotary;
+mod snail;
+mod testing;

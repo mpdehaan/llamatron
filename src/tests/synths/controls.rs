@@ -6,12 +6,12 @@
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
 
 use llamatron_backend::constants::spec::ENVELOPES;
-use llamatron_backend::instrument::patch::voice::{Struck, Voice};
+use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, TrackSetting,
+    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, TrackSetting,
 };
 use llamatron_model::file::constants::yaml_words;
 use llamatron_model::file::data::loading::load;
@@ -24,111 +24,76 @@ use llamatron_synthesis::constants::spec::{
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
-use llamatron_synthesis::effects::rotary;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide};
 use llamatron_synthesis::synth::sound::VOICE_PARTS;
 use llamatron_synthesis::Control;
 use llamatron_tests::sounds::{
-    built_in, list, modded_only, setting_control, settings, type_settings, DRUMS_FROM,
+    list, modded_only, setting_control, settings, type_settings, DRUMS_FROM,
 };
 use llamatron_tests::{set_text, test_names};
 use llamatron_tracker::constants::spec::BYPASS;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::offered_types;
 
+use crate::synths::testing::{
+    differs, energy_of, envelope_heard, first_note, instrument, played, played_notes, route,
+    routed, sound, switched_off, text, typed, whole, with_sound, CHUNK, HELD_SECONDS, PITCH, RATE,
+    VELOCITY,
+};
+
 /// The knobs a drum machine's voice has.
 const DRUM_KNOBS: usize = 5;
+
 /// How many notes the test plays.
 const NOTES_PLAYED: usize = 8;
 
-/// The sample rate the notes are played at, the note, its velocity, how long it is held and how long it rings after.
-const RATE: f64 = 48000.0;
-const PITCH: f64 = 45.0;
-const VELOCITY: f64 = 0.9;
-
-/// The scenario's first note: the test pitch struck at the very start, at the test velocity, on the first instrument.
-fn first_note() -> Struck {
-    Struck { id: 1, instrument: 0, pitch: PITCH, start: 0, level: VELOCITY, hit: None }
-}
-const HELD_SECONDS: f64 = 0.5;
-const RINGING_SECONDS: f64 = 0.5;
-const CHUNK: usize = 256;
 /// How far a first note runs on into a second, as a glided step's does.
 const OVERLAP_SECONDS: f64 = 0.02;
+
 const TAIL_AFTER_SECONDS: f64 = 0.05;
+
 const FIFTH: f64 = 7.0;
+
 const MIX_LOUDER: f64 = 2.0;
+
 const STARTS_APART: f64 = 1.5;
-const WINDOWS_A_SECOND: f64 = 50.0;
-const SETTLING_WINDOWS: usize = 5;
-const STEADY_SWING: f64 = 1.1;
-const BEATING_SWING: f64 = 1.3;
+
 /// The second note ends a held note after it starts, and the playing runs three held notes long; a glide plays the
 /// overlap twice over.
 const NOTES_HELD: i64 = 2;
+
 const PLAYED_HELD: i64 = 3;
+
 const OVERLAPS_PLAYED: i64 = 2;
+
 /// The data file of the trials of the controls tried apart, beside the tests, and its keys.
 const TRIALS_FILE: &str = "sounds/synth_trials.yml";
+
 /// The sound each part is tried in, where the part does not replace it: a saw through a Ladder at a cutoff Env2
 /// moves, each envelope an ADSR held long enough to hear, and Env3 bending the pitch a little.
 const TRIED_ATTACK_MS: i128 = 10;
+
 const TRIED_DECAY_MS: i128 = 200;
+
 const TRIED_SUSTAIN_PERCENT: i128 = 50;
+
 const TRIED_RELEASE_MS: i128 = 200;
+
 const TRIED_CUTOFF_HERTZ: i128 = 1500;
+
 const TRIED_RESONANCE_PERCENT: i128 = 30;
+
 const TRIED_ENV_AMOUNT_PERCENT: i128 = 50;
+
 const TRIED_PITCH_AMOUNT_PERCENT: i128 = 20;
+
 /// The basic oscillator's detune, in cents, so that its tried pulse beats.
 const TRIED_DETUNE_CENTS: i128 = 7;
-/// How different two playings must be, as a share of the louder's energy, to count as a different sound.
-const LEAST_CHANGE: f64 = 1e-6;
-
-/// An instrument playing a sound built as data.
-fn instrument(sound: Data) -> Instrument {
-    built_in(sound)
-}
-
-/// A sound's settings, each a name and a value.
-fn sound(pairs: &[(&str, Data)]) -> Data {
-    settings(pairs)
-}
-
-/// A setting's text value.
-fn text(value: &str) -> Data {
-    Data::text(value)
-}
-
-/// A setting's whole-number value.
-fn whole(value: i128) -> Data {
-    Data::Whole(value)
-}
 
 /// A setting switched on.
 fn switched_on() -> Data {
     Data::Bool(true)
-}
-
-/// A setting switched off.
-fn switched_off() -> Data {
-    Data::Bool(false)
-}
-
-/// A part of a sound by its type alone.
-fn typed(kind: &str) -> Data {
-    sound(&[(spec::TYPE, text(kind))])
-}
-
-/// A Mod Matrix slot from a source to a destination at an amount in percent, with no via.
-fn route(source: &str, destination: &str, amount: i128) -> Data {
-    sound(&[
-        (spec::SOURCE, text(source)),
-        (spec::VIA, text(spec::NONE)),
-        (spec::DESTINATION, text(destination)),
-        (spec::AMOUNT, whole(amount)),
-    ])
 }
 
 /// The trials of the controls tried apart, from their data file: each control's name, and a sound before and after.
@@ -148,53 +113,6 @@ fn trials() -> Vec<(String, Data, Data)> {
             (name, before, after)
         })
         .collect()
-}
-
-/// The instrument with its sound replaced.
-fn with_sound(instrument: &Instrument, sound: Data) -> Instrument {
-    let mut changed = instrument.clone();
-    changed.set_sound(Some(sound)).expect("a sound the synth plays");
-    changed
-}
-
-/// One note of an instrument, held and released, sample by sample.
-fn played(instrument: &Instrument) -> Vec<f32> {
-    played_notes(instrument, &[PITCH])
-}
-
-/// Notes of an instrument one after another, each held and released, the next starting as the last ends, sample by
-/// sample, so that what one note leaves the next can be heard.
-fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut patch = Patch::compiled(&spec, RATE);
-    let note_samples = ((HELD_SECONDS + RINGING_SECONDS) * RATE) as i64;
-    let held = (HELD_SECONDS * RATE) as i64;
-    let mut out = Vec::new();
-    for (number, pitch) in pitches.iter().enumerate() {
-        let begins = number as i64 * note_samples;
-        let mut voice = Voice::new(Struck {
-            id: number as u64 + 1,
-            pitch: *pitch,
-            start: begins,
-            ..first_note()
-        });
-        patch.begin(&mut voice);
-        let mut start = begins;
-        while start < begins + note_samples {
-            let frames = CHUNK.min((begins + note_samples - start) as usize);
-            if start + frames as i64 > begins + held && voice.release_at.is_none() {
-                voice.release_at = Some(begins + held);
-            }
-            patch.ready(frames);
-            patch.buffer[..frames].fill(0.0);
-            patch.play(&mut voice, start, frames);
-            patch.finish(frames);
-            out.extend_from_slice(&patch.buffer[..frames]);
-            start += frames as i64;
-        }
-    }
-    out
 }
 
 /// A note of an instrument overlapped by a second, as a glided step runs into the next, played through the engine so
@@ -236,24 +154,6 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         start += CHUNK as i64;
     }
     out
-}
-
-/// A value squared.
-fn squared(value: f64) -> f64 {
-    value * value
-}
-
-/// The energy of some samples: the sum of their squares.
-fn energy_of(samples: &[f32]) -> f64 {
-    samples.iter().map(|sample| squared(*sample as f64)).sum()
-}
-
-/// Whether two playings differ by more than LEAST_CHANGE of the louder's energy.
-fn differs(first: &[f32], second: &[f32]) -> bool {
-    let difference: f64 =
-        first.iter().zip(second).map(|(a, b)| squared(*a as f64 - *b as f64)).sum();
-    let louder = energy_of(first).max(energy_of(second));
-    louder > 0.0 && difference > LEAST_CHANGE * louder
 }
 
 /// How a setting is shown for a type of part: its type's own way where it has one, else the setting's.
@@ -305,6 +205,7 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
 
 /// The half steps an arpeggio the tests try steps through besides the note: an octave up, then a fifth.
 const OCTAVE_UP: i128 = 12;
+
 const FIFTH_UP: i128 = 7;
 
 /// The sound a type of part is tried in: a synth whose other parts let the part be heard, such as a held envelope's
@@ -817,63 +718,6 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
     );
 }
 
-/// A stopped Rotary in the second block, the first one empty, and one route to a block's speed.
-fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
-    let whole_amount = 100;
-    let empty = sound(&[(EFFECT, text(spec::NONE))]);
-    let rotary = sound(&[
-        (EFFECT, text(spec::ROTARY)),
-        (rotary::constants::SPEED, whole(i128::from(rotary::constants::STOP))),
-    ]);
-    let quick_lfo = sound(&[(spec::SHAPE, text(spec::SQUARE))]);
-    instrument(sound(&[
-        (SoundSetting::ENGINE, text(spec::BASIC)),
-        (EFFECTS, list(vec![empty, rotary])),
-        (LFOS, list(vec![quick_lfo])),
-        (spec::MATRIX, list(vec![route(source, destination, whole_amount)])),
-    ]))
-}
-
-/// What an instrument plays of a held note with a MIDI CC at its highest.
-fn held_under_a_cc(instrument: &Instrument, control: usize) -> Vec<f32> {
-    let highest = 127.0;
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut patch = Patch::compiled(&spec, RATE);
-    patch.set_control(control, highest);
-    let mut voice = Voice::new(first_note());
-    patch.begin(&mut voice);
-    let mut out = Vec::new();
-    for chunk in 0..(HELD_SECONDS * RATE) as usize / CHUNK {
-        patch.ready(CHUNK);
-        patch.buffer[..CHUNK].fill(0.0);
-        patch.play(&mut voice, (chunk * CHUNK) as i64, CHUNK);
-        patch.finish(CHUNK);
-        out.extend_from_slice(&patch.buffer[..CHUNK]);
-    }
-    out
-}
-
-/// A route from a note's source or the whole instrument's moves the speed of the Rotary in its own block, and a route
-/// to another block's speed moves nothing.
-#[test]
-fn every_kind_of_source_moves_a_rotarys_speed() {
-    let control = 1;
-    let still = held_under_a_cc(&rotary_moved_by(spec::NONE, spec::FX2_SPEED), control);
-    let sources = [
-        TrackSetting::VELOCITY.to_string(),
-        file_format::SoundPart::ENV1.to_string(),
-        spec::LFO1.to_string(),
-        format!("{}{control}", spec::CC),
-    ];
-    for source in sources {
-        let moved = held_under_a_cc(&rotary_moved_by(&source, spec::FX2_SPEED), control);
-        assert!(differs(&still, &moved), "{source} moves the speed");
-        let other = held_under_a_cc(&rotary_moved_by(&source, spec::FX1_SPEED), control);
-        assert!(!differs(&still, &other), "{source} moves no other block");
-    }
-}
-
 /// On every engine but the drums whose type offers Glide, a one-voice instrument with Glide on slides into an
 /// overlapping note on the voice it was playing, its pitch moved and nothing struck again: a glided step never restarts
 /// the amp envelope or the filter's. The first note's voice is the one still sounding, at the second note's pitch. A
@@ -984,65 +828,6 @@ fn oscillators_in_tune_mix_rather_than_lock() {
     assert!(spread > STARTS_APART, "each note starts the oscillators afresh: {spread}");
 }
 
-/// The loudness of each fiftieth of a second of the held part of a note, as the root of its mean square.
-fn window_levels(samples: &[f32]) -> Vec<f64> {
-    let window = (RATE / WINDOWS_A_SECOND) as usize;
-    let held = (HELD_SECONDS * RATE) as usize;
-    let settled = window * SETTLING_WINDOWS;
-    samples[settled..held]
-        .chunks(window)
-        .map(|chunk| (energy_of(chunk) / chunk.len() as f64).sqrt())
-        .collect()
-}
-
-/// Asheville's three oscillators set in tune beat against each other with Drift up, as three analog oscillators do,
-/// each wandering and jittering on its own, and hold one steady level with Drift at nothing.
-#[test]
-fn ashevilles_drift_makes_oscillators_in_tune_beat() {
-    let (full_sustain, short_release_ms) = (100, 50);
-    let eight_foot = 8;
-    let drifting = |drift: i128| {
-        let mut oscillators = vec![(spec::TYPE, text(spec::ASHEVILLE)), (DRIFT, whole(drift))];
-        for (range, wave, tune) in [
-            (spec::OSC1_RANGE, spec::OSC1_WAVE, spec::OSC1_TUNE),
-            (spec::OSC2_RANGE, spec::OSC2_WAVE, spec::OSC2_TUNE),
-            (spec::OSC3_RANGE, spec::OSC3_WAVE, spec::OSC3_TUNE),
-        ] {
-            oscillators.extend([
-                (range, whole(eight_foot)),
-                (wave, text(spec::SAW)),
-                (tune, whole(0)),
-            ]);
-        }
-        let held = sound(&[
-            (spec::TYPE, text(spec::ADSR)),
-            (spec::ATTACK, whole(1)),
-            (spec::DECAY, whole(0)),
-            (spec::SUSTAIN, whole(full_sustain)),
-            (spec::RELEASE, whole(short_release_ms)),
-        ]);
-        sound(&[
-            (SoundSetting::ENGINE, text(spec::ASHEVILLE)),
-            (OSCILLATORS, sound(&oscillators)),
-            (ENVELOPES, list(vec![held, typed(spec::NONE), typed(spec::NONE)])),
-            (SoundSetting::FILTER, typed(spec::NONE)),
-        ])
-    };
-    let swing = |drift: i128| {
-        let levels = window_levels(&played(&instrument(drifting(drift))));
-        let (most, least) = levels.iter().fold((f64::MIN, f64::MAX), |(most, least), level| {
-            (most.max(*level), least.min(*level))
-        });
-        most / least
-    };
-    let steady = swing(0);
-    let drifting_by = 100;
-    let beating = swing(drifting_by);
-    // A window not lining up with the wave's cycle leaves a few percent even when nothing beats.
-    assert!(steady < STEADY_SWING, "steady without Drift: {steady:.3}");
-    assert!(beating > BEATING_SWING, "beating with Drift: {beating:.3}");
-}
-
 /// Every engine of notes, walked from the engine list, plays the same note the same way every time, so that every
 /// render is the same, and keeps within its headroom: its voice, before the instrument's Volume and the engine's safety,
 /// peaks under half as much again as full scale. The drum machines are held by their own tests.
@@ -1062,201 +847,6 @@ fn every_engine_plays_the_same_twice_within_its_headroom() {
         let peak = first.iter().fold(0.0f32, |most, sample| most.max(sample.abs()));
         assert!(peak > 0.0 && peak < headroom, "{engine}: {peak}");
     }
-}
-
-/// An instrument of the basic engine whose first Modulators slot holds a Snail weighted as given, and whose Mod Matrix
-/// routes as the slots given say.
-fn snail_instrument(weighting: i64, routes: &[Data]) -> Instrument {
-    let default_seconds = 30;
-    snail_at_speed(weighting, default_seconds, routes)
-}
-
-/// The same instrument, its Snail's Slow lane's trips lasting about some seconds.
-fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
-    let (engine, snail) = ("basic", "snail");
-    let snail_slot = settings(&[
-        (ScaleSetting::TYPE, Data::text(snail)),
-        (spec::SLOW, Data::Whole(weighting.into())),
-        (spec::SLOW_SPEED, Data::Whole(seconds.into())),
-    ]);
-    let sound = settings(&[
-        (SoundSetting::ENGINE, Data::text(engine)),
-        (LFOS, Data::List(vec![snail_slot])),
-        (spec::MATRIX, Data::List(routes.to_vec())),
-    ]);
-    let instrument = settings(&[
-        (FileLayout::NAME, Data::text(test_names::TRIED)),
-        (FileLayout::KIND, Data::text(TrackSetting::BUILT_IN)),
-        (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-        (InstrumentSetting::SOUND, sound),
-    ]);
-    Instrument::from_data(&instrument).expect("the scenario's instrument is valid")
-}
-
-/// Slow's Y over a minute, as the instrument the tracker sends plays it: a weighting leans so slow a circuit over many
-/// seconds, longer than a note the other tests play.
-fn slow_path(instrument: &Instrument) -> Vec<f64> {
-    let heard_seconds = 60.0;
-    let (frames, slow_y) = (llamatron_synthesis::dsp::MOST_FRAMES, 1);
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut patch = Patch::compiled(&spec, RATE);
-    let mut path = Vec::new();
-    for _ in 0..(heard_seconds * RATE / frames as f64) as usize {
-        patch.ready(frames);
-        path.push(patch.lfos.snail_now[0][0][slow_y]);
-    }
-    path
-}
-
-/// Slow's Y over a few seconds while one note is held throughout, with a MIDI CC at its highest, so that the routes of
-/// a note's sources and of a CC move it.
-fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
-    let heard_seconds = 5.0;
-    let (frames, slow_y, highest) = (llamatron_synthesis::dsp::MOST_FRAMES, 1, 127.0);
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut patch = Patch::compiled(&spec, RATE);
-    patch.set_control(control, highest);
-    let mut voice = Voice::new(first_note());
-    patch.begin(&mut voice);
-    let mut path = Vec::new();
-    for chunk in 0..(heard_seconds * RATE / frames as f64) as usize {
-        patch.ready(frames);
-        patch.buffer[..frames].fill(0.0);
-        patch.play(&mut voice, (chunk * frames) as i64, frames);
-        patch.finish(frames);
-        path.push(patch.lfos.snail_now[0][0][slow_y]);
-    }
-    path
-}
-
-/// Slow and Slower take every Mod Matrix source: a note's, such as its Velocity, through the newest note, and the
-/// instrument's own, such as a MIDI CC, at once.
-#[test]
-fn every_source_moves_a_snails_weighting() {
-    let (control, full) = (74, 100);
-    let heard = route(spec::LFO1_SLOW_Y, file_format::PartSetting::CUTOFF, full);
-    let unmoved =
-        slow_path_under_a_note(&snail_instrument(0, std::slice::from_ref(&heard)), control);
-    for source in [
-        TrackSetting::VELOCITY.to_string(),
-        file_format::SoundPart::ENV1.to_string(),
-        format!("cc{control}"),
-    ] {
-        let routes = [heard.clone(), route(&source, spec::LFO1_SLOW, full)];
-        let moved = slow_path_under_a_note(&snail_instrument(0, &routes), control);
-        assert_ne!(unmoved, moved, "{source} moves Slow");
-    }
-}
-
-/// A Snail in a Modulators slot is heard as a person plays it: each of its outputs moves the cutoff through the Mod
-/// Matrix, and its A gauge and its Slow speed change the path Slow takes.
-#[test]
-fn a_snail_moves_its_destinations_and_its_settings_move_it() {
-    let (cutoff, full, center, leaning) = ("cutoff", 100, 0, 100);
-    let silent = played(&snail_instrument(center, &[route(spec::LFO1_SLOW_X, cutoff, 0)]));
-    for circuit in [spec::SLOW, spec::SLOWER, test_names::SLOWEST] {
-        for axis in [test_names::X, test_names::Y, test_names::Z] {
-            let output = format!("lfo1_{circuit}_{axis}");
-            let heard = played(&snail_instrument(center, &[route(&output, cutoff, full)]));
-            assert!(differs(&silent, &heard), "{output} moves the cutoff");
-        }
-    }
-    let quickest_seconds = 5;
-    let routed = [route(spec::LFO1_SLOW_Y, cutoff, full)];
-    assert_ne!(
-        slow_path(&snail_instrument(center, &routed)),
-        slow_path(&snail_instrument(leaning, &routed)),
-        "the A gauge moves Slow"
-    );
-    assert_ne!(
-        slow_path(&snail_instrument(center, &routed)),
-        slow_path(&snail_at_speed(center, quickest_seconds, &routed)),
-        "the Slow speed moves Slow"
-    );
-}
-
-/// On Asheville, a route to one oscillator's Pitch moves that oscillator alone: Osc 1 / Pitch and Osc 2 / Pitch are
-/// heard apart, and each is heard against no route at all.
-#[test]
-fn ashevilles_oscillators_are_moved_one_by_one() {
-    let (amount, lfo) = (30, "lfo1");
-    let asheville = |destination: &str, amount: i128| {
-        let oscillator = |on: bool| settings(&[(file_format::LfoSetting::ON, Data::Bool(on))]);
-        let sound = settings(&[
-            (SoundSetting::ENGINE, Data::text(spec::ASHEVILLE)),
-            (
-                OSCILLATORS,
-                settings(&[
-                    (ScaleSetting::TYPE, Data::text(spec::ASHEVILLE)),
-                    (OSCILLATORS, Data::List(vec![oscillator(true), oscillator(true)])),
-                ]),
-            ),
-            (LFOS, Data::List(vec![settings(&[(file_format::LfoSetting::ON, Data::Bool(true))])])),
-            (spec::MATRIX, Data::List(vec![route(lfo, destination, amount)])),
-        ]);
-        let instrument = settings(&[
-            (FileLayout::NAME, Data::text(test_names::TRIED)),
-            (FileLayout::KIND, Data::text(TrackSetting::BUILT_IN)),
-            (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-            (InstrumentSetting::SOUND, sound),
-        ]);
-        played(&Instrument::from_data(&instrument).expect("the scenario's instrument is valid"))
-    };
-    let unmoved = asheville(spec::OSC1_PITCH, 0);
-    let first = asheville(spec::OSC1_PITCH, amount);
-    let second = asheville(spec::OSC2_PITCH, amount);
-    assert!(
-        differs(&unmoved, &first) && differs(&unmoved, &second),
-        "each oscillator's Pitch is heard"
-    );
-    assert!(differs(&first, &second), "each moves its own oscillator");
-}
-
-/// Whether moving an envelope's Attack changes how a sound plays: whether the envelope reaches anything heard.
-fn envelope_heard(base: &Data, envelope: &str) -> bool {
-    let slow_attack = 400;
-    let adsr = llamatron_synthesis::synth::envelopes::adsr::ADSR.name;
-    let plain = instrument(base.clone());
-    let typed_envelope = Sound::of(&plain).with_part_value(envelope, spec::TYPE, text(adsr));
-    let typed = with_sound(&plain, typed_envelope);
-    let moved = Sound::of(&typed).with_part_value(envelope, spec::ATTACK, whole(slow_attack));
-    differs(&played(&typed), &played(&with_sound(&typed, moved)))
-}
-
-/// A sound of the basic engine with its Filter and Amp of the given types, and its connections as given.
-fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![
-        (SoundSetting::ENGINE, text(spec::BASIC)),
-        (SoundSetting::FILTER, typed(filter)),
-        (spec::AMP, typed(amp)),
-    ];
-    pairs.extend(connections.iter().cloned());
-    sound(&pairs)
-}
-
-/// The low-pass gate on the Amp tab is the note's envelope: Env 1 opens no Amp after it and Env 2 sweeps no filter
-/// before it, until To Amp and To Filter are switched back on; on the Filter tab it takes Env 2's sweep alone, and Env
-/// 1 still opens the Amp after it.
-#[test]
-fn a_low_pass_gate_unhooks_the_envelopes_it_stands_for() {
-    use llamatron_synthesis::synth::{amp, filters, low_pass_gate};
-    let ladder = filters::ladder::LADDER.name;
-    let clean = amp::clean::CLEAN.name;
-    let in_amp = low_pass_gate::IN_AMP.name;
-    let in_filter = low_pass_gate::IN_FILTER.name;
-    let unhooked = routed(ladder, in_amp, &[]);
-    assert!(!envelope_heard(&unhooked, spec::ENV1), "Env 1 opens no Amp after the LPG");
-    assert!(!envelope_heard(&unhooked, spec::ENV2), "Env 2 sweeps no Ladder before it");
-    let switched_back =
-        [(spec::DISCONNECT_AMP, switched_off()), (spec::DISCONNECT_FILTER, switched_off())];
-    let rewired = routed(ladder, in_amp, &switched_back);
-    assert!(envelope_heard(&rewired, spec::ENV1), "To Amp on: Env 1 rides the Amp after the LPG");
-    assert!(envelope_heard(&rewired, spec::ENV2), "To Filter on: Env 2 sweeps the Ladder");
-    let gate_filter = routed(in_filter, clean, &[]);
-    assert!(envelope_heard(&gate_filter, spec::ENV1), "Env 1 still opens the Amp");
-    assert!(!envelope_heard(&gate_filter, spec::ENV2), "Env 2 sweeps no LPG");
 }
 
 /// With To Amp off and no low-pass gate on the Amp tab, the note's gate opens the Amp, as a gate patched into an amp
