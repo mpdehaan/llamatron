@@ -14,28 +14,32 @@
 //! The cutoff is moved in octaves a sample by Env2 through the Env amount, key tracking and the mod matrix, and each
 //! filter's coefficients are worked out at every sample.
 
+pub mod common;
 pub mod diode;
 pub mod ladder;
 pub mod multimode;
 pub mod text;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::band::Band;
+use llamatron_core::editing::column::Column;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::row::Row;
+use llamatron_core::editing::tab::Tab;
 use llamatron_strings::{marks, synths};
 
-use self::diode::AcidFilterState;
-use self::ladder::{LadderSettings, LadderState};
-use self::multimode::{MultimodeSettings, MultimodeState};
+use self::common::CompiledCommon;
+use self::diode::{AcidFilterState, DiodeFilter};
+use self::ladder::{LadderFilter, LadderSettings, LadderState};
+use self::multimode::{MultimodeFilter, MultimodeSettings, MultimodeState};
 use crate::constants::spec;
 use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
 use crate::synth::low_pass_gate;
-use crate::values::{number, word};
+use crate::values::word;
 use crate::{Control, Part, Preset, Read, Setting, Unit};
-
-/// The cutoff a filter takes where its spec names none, in hertz.
-const DEFAULT_CUTOFF_HERTZ: f64 = 1200.0;
 
 pub const ENVELOPE_OCTAVES: f64 = 4.0;
 const MOST_DRIVE: f64 = 10.0;
@@ -139,12 +143,21 @@ pub enum FilterKind {
 }
 
 impl FilterKind {
-    /// What the type's own folder says of how it is built.
-    fn rules(self) -> &'static FilterRules {
+    /// The filter of this type a part's data holds, as the voice plays it at a sample rate.
+    fn compiled(self, data: &Data, rate: f64) -> FilterPart {
         match self {
-            FilterKind::Ladder => &ladder::RULES,
-            FilterKind::Diode => &diode::RULES,
-            FilterKind::Multimode => &multimode::RULES,
+            FilterKind::Ladder => LadderFilter::from_data(data).compiled(rate),
+            FilterKind::Diode => DiodeFilter::from_data(data).compiled(rate),
+            FilterKind::Multimode => MultimodeFilter::from_data(data).compiled(rate),
+        }
+    }
+
+    /// The editor of this type's object, for its page.
+    fn editor(self) -> Editor {
+        match self {
+            FilterKind::Ladder => Editor::of::<LadderFilter>(),
+            FilterKind::Diode => Editor::of::<DiodeFilter>(),
+            FilterKind::Multimode => Editor::of::<MultimodeFilter>(),
         }
     }
 }
@@ -157,20 +170,10 @@ pub enum FilterMode {
     Notch,
 }
 
-impl FilterMode {
-    /// The mode a spec names, or None for a name no mode has.
-    fn named(name: &str) -> Option<FilterMode> {
-        match name {
-            spec::LOW => Some(FilterMode::Low),
-            spec::BAND => Some(FilterMode::Band),
-            spec::HIGH => Some(FilterMode::High),
-            spec::NOTCH => Some(FilterMode::Notch),
-            _ => None,
-        }
-    }
-}
+/// How much harder Drive pushes a filter than the others: as hard, for every type but the Diode.
+pub const EVEN_PUSH: f64 = 1.0;
 
-/// The settings a type of filter may read for itself as it is built, each starting from what every filter has.
+/// The settings a type of filter works out for itself as it is built, each starting from what every filter has.
 pub(crate) struct OwnSettings {
     pub cutoff: f64,
     pub amount: f64,
@@ -179,23 +182,45 @@ pub(crate) struct OwnSettings {
     pub fm: f64,
 }
 
-/// How a type of filter is built from its spec, said in its own folder: the modes it offers, how much harder Drive
-/// pushes it than the others, and the settings only it reads.
-pub(crate) struct FilterRules {
-    pub modes: &'static [FilterMode],
-    pub push: f64,
-    pub own_settings: fn(&Data, &mut OwnSettings),
-}
-
-impl FilterRules {
-    /// The mode a spec names where the type offers it, and Low otherwise.
-    fn mode_of(&self, name: &str) -> FilterMode {
-        FilterMode::named(name).filter(|mode| self.modes.contains(mode)).unwrap_or(FilterMode::Low)
+impl OwnSettings {
+    /// What every filter has before its type works out its own: the shared cutoff and Env amount, all four poles, no
+    /// bass given back and no Filter FM.
+    pub(crate) fn of(common: &CompiledCommon) -> OwnSettings {
+        OwnSettings {
+            cutoff: common.cutoff,
+            amount: common.amount,
+            poles: STAGES,
+            bass_compensation: 0.0,
+            fm: 0.0,
+        }
     }
 }
 
-/// The settings of a type that reads none of its own.
-pub(crate) fn no_own_settings(_spec: &Data, _own: &mut OwnSettings) {}
+/// What a type of filter builds its part from: its kind, its mode, how much harder Drive pushes it, its shared and its
+/// own settings, and the sample rate.
+pub(crate) struct FilterBuild {
+    pub kind: FilterKind,
+    pub mode: FilterMode,
+    pub push: f64,
+    pub common: CompiledCommon,
+    pub own: OwnSettings,
+    pub rate: f64,
+}
+
+/// A filter type's page: one tab, its settings in one column, headed by nothing.
+pub(crate) fn filter_tab<O>(rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
+    let column = Column { heading: None, groups: vec![rows] };
+    vec![Tab { label: synths::MSG_FILTER_TAB, bands: vec![Band { columns: vec![column] }] }]
+}
+
+/// The editor of the filter type of a name, for its page; None for the empty slot, the low-pass gate, or a name no
+/// registry holds.
+pub fn editor(name: &str) -> Option<Editor> {
+    match registry::entry(REGISTRY, name)?.build {
+        Slot::Filter(kind) => Some(kind.editor()),
+        Slot::Gate | Slot::Empty => None,
+    }
+}
 
 /// A filter's settings, shared by every note that has its own.
 #[derive(Clone, Copy, Debug)]
@@ -291,38 +316,32 @@ impl FilterPart {
         self.ladder.unit = StageUnit::seeded(seed, &ladder::SPREAD);
     }
 
-    /// The filter a spec describes, or None for none or the low-pass gate.
-    pub fn compiled(spec: &Data, rate: f64) -> Option<FilterPart> {
+    /// The filter a part's data holds, or None for none or the low-pass gate.
+    pub fn compiled(data: &Data, rate: f64) -> Option<FilterPart> {
         // No filter, the low-pass gate (its own part), or a name no registry holds builds no filter here.
-        let named = word(spec, spec::TYPE, NO_FILTER);
-        let entry = registry::entry(REGISTRY, named)?;
-        let Slot::Filter(kind) = entry.build else {
-            return None;
-        };
-        let rules = kind.rules();
-        let mode = rules.mode_of(word(spec, spec::MODE, spec::LOW));
-        let mut own = OwnSettings {
-            cutoff: number(spec, spec::CUTOFF, DEFAULT_CUTOFF_HERTZ),
-            amount: number(spec, spec::ENV_AMOUNT, 0.0),
-            poles: STAGES,
-            bass_compensation: 0.0,
-            fm: 0.0,
-        };
-        (rules.own_settings)(spec, &mut own);
-        let drive = number(spec, spec::DRIVE, 0.0);
-        Some(FilterPart {
+        let named = word(data, spec::TYPE, NO_FILTER);
+        match registry::entry(REGISTRY, named)?.build {
+            Slot::Filter(kind) => Some(kind.compiled(data, rate)),
+            Slot::Gate | Slot::Empty => None,
+        }
+    }
+
+    /// The part a type of filter builds from its settings.
+    pub(crate) fn of(build: FilterBuild) -> FilterPart {
+        let FilterBuild { kind, mode, push, common, own, rate } = build;
+        FilterPart {
             kind,
             mode,
             cutoff: own.cutoff,
-            resonance: number(spec, spec::RESONANCE, 0.0).clamp(0.0, 1.0),
+            resonance: common.resonance.clamp(0.0, 1.0),
             amount: own.amount,
-            key_track: number(spec, spec::KEY_TRACK, 0.0),
-            push: (1.0 + drive * MOST_DRIVE) * rules.push,
-            ladder: LadderSettings::new(drive, own.bass_compensation, own.poles),
+            key_track: common.key_track,
+            push: (1.0 + common.drive * MOST_DRIVE) * push,
+            ladder: LadderSettings::new(common.drive, own.bass_compensation, own.poles),
             poles: own.poles,
             fm: own.fm,
             rate,
-        })
+        }
     }
 
     /// One sample through the filter, its coefficients worked out for it.
@@ -360,7 +379,7 @@ mod tests {
         decibels, difference_decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, RATE, SECOND,
         TWO_SECONDS,
     };
-    use crate::dsp::OCTAVE;
+    use crate::dsp::{OCTAVE, PERCENT};
 
     /// The cutoff the tests' filters stand at where a test names none, in hertz, and the level of the quiet sine a
     /// filter's loudness is read by.
@@ -376,25 +395,31 @@ mod tests {
         FilterMoves { octaves, ..FilterMoves::default() }
     }
 
+    /// A filter of a kind as a set holds it, at a cutoff in hertz with shares given as their percentages, its envelope
+    /// and key tracking turned off so that a test hears only what it sets.
+    fn filter_data(kind: &str, cutoff: f64, shares: &[(&str, f64)]) -> Data {
+        let mut settings = vec![
+            (spec::TYPE, Data::text(kind)),
+            (spec::CUTOFF, Data::whole(cutoff.round() as i64)),
+            (spec::ENV_AMOUNT, Data::whole(0)),
+            (spec::KEY_TRACK, Data::whole(0)),
+        ];
+        let percents =
+            shares.iter().map(|(key, share)| (*key, Data::whole((share * PERCENT).round() as i64)));
+        settings.extend(percents);
+        Data::map_of(settings)
+    }
+
     /// A filter of a kind at a Resonance, at the tried cutoff.
     fn part(kind: &str, resonance: f64) -> FilterPart {
-        let spec = Data::Map(vec![
-            (spec::TYPE.into(), kind.into()),
-            (spec::CUTOFF.into(), TRIED_CUTOFF.into()),
-            (spec::RESONANCE.into(), resonance.into()),
-        ]);
-        FilterPart::compiled(&spec, RATE).unwrap()
+        let data = filter_data(kind, TRIED_CUTOFF, &[(spec::RESONANCE, resonance)]);
+        FilterPart::compiled(&data, RATE).unwrap()
     }
 
     /// A filter of a kind at a Resonance, a Drive and a cutoff.
     fn part_at(kind: &str, resonance: f64, drive: f64, cutoff: f64) -> FilterPart {
-        let spec = Data::Map(vec![
-            (spec::TYPE.into(), kind.into()),
-            (spec::CUTOFF.into(), cutoff.into()),
-            (spec::RESONANCE.into(), resonance.into()),
-            (spec::DRIVE.into(), drive.into()),
-        ]);
-        FilterPart::compiled(&spec, RATE).unwrap()
+        let shares = [(spec::RESONANCE, resonance), (spec::DRIVE, drive)];
+        FilterPart::compiled(&filter_data(kind, cutoff, &shares), RATE).unwrap()
     }
 
     /// How loud a quiet sine at a frequency comes out of a filter once it has settled, as a share of how loud it went in.
@@ -606,13 +631,9 @@ mod tests {
 
     /// A Ladder's level in decibels for a quiet sine at a frequency, at a Resonance and a Bass compensation.
     fn ladder_level(frequency: f64, resonance: f64, compensation: f64) -> f64 {
-        let spec = Data::Map(vec![
-            (spec::TYPE.into(), spec::LADDER.into()),
-            (spec::CUTOFF.into(), TRIED_CUTOFF.into()),
-            (spec::RESONANCE.into(), resonance.into()),
-            (spec::BASS_COMPENSATION.into(), compensation.into()),
-        ]);
-        let filter = FilterPart::compiled(&spec, RATE).expect("a ladder");
+        let shares = [(spec::RESONANCE, resonance), (spec::BASS_COMPENSATION, compensation)];
+        let data = filter_data(spec::LADDER, TRIED_CUTOFF, &shares);
+        let filter = FilterPart::compiled(&data, RATE).expect("a ladder");
         decibels(loudness(&filter, frequency))
     }
 

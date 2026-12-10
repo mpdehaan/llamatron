@@ -14,9 +14,6 @@ pub const MSG_BASS_COMPENSATION: &str = "Bass comp";
 pub const MSG_MODE: &str = "Mode";
 pub const MSG_FILTER_FM: &str = "Filter FM";
 pub const MSG_CIRCUIT: &str = "Circuit";
-/// A signed share in percent, as Env amount shows it.
-/// The names of the choices.
-pub const MSG_SLOPES: [&str; 4] = ["6 dB", "12 dB", "18 dB", "24 dB"];
 pub const MSG_MULTIMODE_MODES: [&str; 4] = ["Band-pass", "High-pass", "Low-pass", "Notch"];
 pub const MSG_CIRCUITS: [&str; 2] = ["Stock", "Modded"];
 /// Each filter type's name on its picker, and the empty slot's.

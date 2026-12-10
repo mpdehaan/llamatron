@@ -28,8 +28,6 @@ pub mod pocket;
 pub mod power_cart;
 pub mod sid;
 pub mod tables;
-#[cfg(test)]
-mod testing;
 pub mod text;
 pub mod ultrasawrus;
 

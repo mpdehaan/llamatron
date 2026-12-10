@@ -148,7 +148,7 @@ impl OscillatorSettings for SidSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::synth::oscillators::testing::{a_round_trip_keeps_what_is_set, part_of};
+    use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
 
     #[test]
     fn the_sids_settings_come_back_from_their_data_with_defaults_left_out() {

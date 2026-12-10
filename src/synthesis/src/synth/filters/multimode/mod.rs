@@ -3,20 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Multimode: one filter as a low-pass, a band-pass, a high-pass or a notch.
 
+mod settings;
 mod sound;
 
+pub use self::settings::MultimodeFilter;
 pub use self::sound::*;
-use super::{
-    no_own_settings, text, FilterMode, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE,
-};
+use super::{text, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
 use crate::constants::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
-
-pub(crate) static RULES: FilterRules = FilterRules {
-    modes: &[FilterMode::Low, FilterMode::Band, FilterMode::High, FilterMode::Notch],
-    push: 1.0,
-    own_settings: no_own_settings,
-};
 
 pub static MODE: Setting = Setting::new(
     spec::MODE,

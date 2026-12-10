@@ -16,6 +16,8 @@ pub mod oscillators;
 pub mod photocell;
 pub mod sound;
 pub mod speeds;
+#[cfg(test)]
+pub(crate) mod testing;
 pub mod text;
 
 /// The parts several kinds offer, each in a folder of its own beside the kinds': the low-pass gate, in the Filter's

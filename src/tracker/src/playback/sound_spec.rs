@@ -18,7 +18,7 @@ use llamatron_synthesis::constants::spec::{
     GLIDE_SHAPE, LFOS, MATRIX, ON, OSCILLATORS, TYPE, VOICES, VOLUME,
 };
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
-use llamatron_synthesis::synth::sound::described;
+use llamatron_synthesis::synth::sound::{self, described};
 use llamatron_synthesis::synth::{self, amp, matrix, modulators};
 use llamatron_synthesis::{effects, Part, Preset};
 
@@ -70,18 +70,24 @@ fn glide(sound: &Sound) -> Data {
 }
 
 /// A part of the voice as the backend reads it: its type alone where its type is none or has no description, else
-/// each of its settings as its description says the backend reads it. The oscillators' settings are given as the set
-/// holds them, since each type's object converts its own.
+/// each of its settings, as the set holds them where the part converts its own, or as its description says the backend
+/// reads it.
 fn part(sound: &Sound, part: &str) -> Data {
     let kind = sound.part_type(part);
     let Some(described) = described(&kind) else {
         return Data::map_of(vec![(TYPE, Data::text(&kind))]);
     };
     let value_of = |key: &str| sound.part_value(part, key);
-    if part == OSCILLATORS {
+    if converts_own(part, &kind) {
         return written_settings(described, &value_of);
     }
     described_settings(described, &value_of)
+}
+
+/// Whether a part of the voice converts its own settings as it is built: one whose type is an object of its own, and
+/// every oscillator, the drum's and the kit's among them, whose compile in the backend converts theirs.
+fn converts_own(part: &str, kind: &str) -> bool {
+    part == OSCILLATORS || sound::editor(part, kind).is_some()
 }
 
 /// The modulators in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads,

@@ -1,8 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a whole sound shares: its defaults, the parts of its voice, and the lookups of a part type's description and
-//! default.
+//! What a whole sound shares: its defaults, the parts of its voice, and the lookups of a part type's description, its
+//! defaults and the editor of its object.
+
+use llamatron_core::editing::edited::Editor;
 
 use crate::constants::file_format::{GlideShape, SoundSetting};
 use crate::constants::spec::{self, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME};
@@ -32,4 +34,14 @@ pub fn described(kind: &str) -> Option<&'static Part> {
 /// The default of one of a type's settings.
 pub fn type_default(kind: &str, name: &str) -> Option<Preset> {
     described(kind)?.default_of(name)
+}
+
+/// The editor of the object a part of the voice is, by its slot and its type, for the page; None where that type is
+/// not yet an object of its own and is edited by its description.
+pub fn editor(part: &str, kind: &str) -> Option<Editor> {
+    match part {
+        OSCILLATORS => oscillators::editor(kind),
+        SoundSetting::FILTER => filters::editor(kind),
+        _ => None,
+    }
 }

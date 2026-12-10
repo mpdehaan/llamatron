@@ -3,50 +3,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Ladder: four poles of transistors, its slope from 6 to 24 dB, giving back the bass its Resonance thins.
 
+mod settings;
 mod sound;
 
-use llamatron_core::data::Data;
-
+pub use self::settings::LadderFilter;
 pub use self::sound::*;
-use super::{
-    text, FilterMode, FilterRules, OwnSettings, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE,
-};
+use super::{text, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
 use crate::constants::spec;
-use crate::dsp::four_stages::STAGES;
-use crate::values::{number, word};
-use crate::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::{Control, Layout, Offers, Part, Preset, Setting, StepFormat};
 
-/// How much of the bass Resonance thins the Ladder gives back unless set: most of it, so that a resonant bass keeps
-/// its weight, a little of the circuit's own thinning still heard.
-const DEFAULT_BASS_COMPENSATION: f64 = 0.8;
-/// How steep a pole of the Ladder is, in decibels an octave.
-const DB_A_POLE: f64 = 6.0;
-/// The slope of all four poles, in decibels an octave.
-const FULL_SLOPE_DB: f64 = 24.0;
-
-pub(crate) static RULES: FilterRules =
-    FilterRules { modes: &[FilterMode::Low], push: 1.0, own_settings };
-
-/// The Slope sets how many of its poles it runs, 6 dB a pole; and only the Ladder gives back the bass its Resonance
-/// thins.
-fn own_settings(spec: &Data, own: &mut OwnSettings) {
-    let slope = word(spec, spec::SLOPE, "")
-        .parse::<f64>()
-        .unwrap_or_else(|_| number(spec, spec::SLOPE, FULL_SLOPE_DB));
-    own.poles = ((slope / DB_A_POLE).floor() as usize).clamp(1, STAGES);
-    own.bass_compensation = number(spec, spec::BASS_COMPENSATION, DEFAULT_BASS_COMPENSATION);
-}
-
+/// The Slope sets how many of its poles it runs, 6 dB a pole.
 pub static SLOPE: Setting = Setting::new(
     spec::SLOPE,
     text::MSG_SLOPE,
-    Control::choice(&SLOPES, &text::MSG_SLOPES),
+    Control::Steps { values: &SLOPES, format: StepFormat::Slope },
     Preset::Whole(24),
 );
+/// Only the Ladder gives back the bass its Resonance thins: by default most of it, so that a resonant bass keeps its
+/// weight, a little of the circuit's own thinning still heard.
 pub static BASS_COMPENSATION: Setting =
     Setting::percent(spec::BASS_COMPENSATION, text::MSG_BASS_COMPENSATION, 80);
 /// The slopes a Ladder may take, in decibels an octave.
-const SLOPES: [&str; 4] = ["6", "12", "18", "24"];
+const SLOPES: [i64; 4] = [6, 12, 18, 24];
 
 pub static LADDER: Part = Part {
     name: spec::LADDER,

@@ -19,7 +19,6 @@ mod lfos;
 mod listening;
 mod matrix;
 pub(in crate::pages::set) mod mixer_ref;
-mod oscillator_settings;
 mod oscillators;
 mod pickers;
 mod plays;
@@ -31,6 +30,7 @@ mod slots;
 #[cfg(test)]
 mod tests;
 pub(in crate::pages::set) mod values;
+mod voice_part_settings;
 pub(in crate::pages::set) mod wiring;
 mod writing;
 
@@ -98,7 +98,7 @@ impl InstrumentEditor {
                 tabs.push(Self::envelopes_tab(&sound, &mut wiring));
             }
             tabs.extend([
-                Self::filter_tab(&sound, &mut wiring),
+                self.filter_tab(app, &sound, &mut wiring),
                 Self::amp_tab(&sound, &mut wiring),
                 Self::effects_tab(&sound, &mut wiring),
                 Self::lfos_tab(&sound, &mut wiring).after_gap(),

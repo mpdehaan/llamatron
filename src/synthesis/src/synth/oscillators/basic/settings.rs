@@ -83,7 +83,7 @@ impl OscillatorSettings for BasicSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::synth::oscillators::testing::{a_round_trip_keeps_what_is_set, part_of};
+    use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
 
     fn listed(items: Vec<Data>) -> Data {
         part_of(spec::BASIC, &[(spec::OSCILLATORS, Data::List(items))])

@@ -3,19 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Diode: a ladder of diodes, softer and squelchier, and in its Modded circuit the oscillator moving its cutoff.
 
+mod settings;
 mod sound;
 
-use llamatron_core::data::Data;
-
+pub use self::settings::{Circuit, DiodeFilter};
 pub use self::sound::*;
-use super::{
-    text, FilterMode, FilterRules, OwnSettings, CUTOFF, DRIVE, ENVELOPE_OCTAVES, ENV_AMOUNT,
-    KEY_TRACK, RESONANCE,
-};
+use super::{text, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
 use crate::constants::spec;
-use crate::dsp::OCTAVE;
 use crate::synth::constants::part_values;
-use crate::values::{number, word};
 use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
 
 /// How much harder Drive pushes the Diode than the other filters.
@@ -24,25 +19,6 @@ const DIODE_PUSH: f64 = 1.5;
 const ENV_MOD_DIP: f64 = 0.5;
 /// How many octaves Filter FM moves the cutoff at full, by the oscillator at full level.
 const FM_OCTAVES: f64 = 2.0;
-
-pub(crate) static RULES: FilterRules =
-    FilterRules { modes: &[FilterMode::Low], push: DIODE_PUSH, own_settings };
-
-/// The acid bass's measured mapping: the Env amount sets how far the envelope sweeps, and lowers where the sweep starts,
-/// by the cutoff's place in the circuit's range; an amount below zero closes the filter instead. The Filter FM, the
-/// oscillator moving the cutoff for growl, is a modification: none on Stock.
-fn own_settings(spec: &Data, own: &mut OwnSettings) {
-    if own.amount >= 0.0 {
-        let (scale, offset) = envelope_mapping(own.cutoff, own.amount);
-        own.cutoff *= OCTAVE.powf(-scale * offset);
-        own.amount = scale / ENVELOPE_OCTAVES;
-    } else {
-        own.cutoff *= OCTAVE.powf(-ENV_MOD_DIP * own.amount.abs());
-    }
-    if word(spec, part_values::CIRCUIT, spec::STOCK) == part_values::MODDED {
-        own.fm = number(spec, spec::FILTER_FM, 0.0) * FM_OCTAVES;
-    }
-}
 
 pub static CIRCUIT: Setting = Setting::new(
     part_values::CIRCUIT,

@@ -255,7 +255,7 @@ impl OscillatorSettings for GlitchDrumSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::synth::oscillators::testing::{a_round_trip_keeps_what_is_set, part_of};
+    use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
 
     #[test]
     fn glitch_drums_settings_come_back_from_their_data_with_defaults_left_out() {

@@ -83,11 +83,16 @@ fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Data>) -> Vec<f32
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
         (spec::RELEASE.into(), SHORT_RELEASE.into()),
     ]);
-    let low_cutoff = 200.0;
-    let filter = Data::Map(vec![
-        (spec::TYPE.into(), spec::LADDER.into()),
-        (spec::CUTOFF.into(), low_cutoff.into()),
-        (spec::ENV_AMOUNT.into(), env_amount.into()),
+    // The filter as a set holds it: its cutoff in hertz and its Env amount in percent, with no resonance or key
+    // tracking, so that only the envelope's sweep differs between the notes compared.
+    let low_cutoff: i64 = 200;
+    let percent = 100.0;
+    let filter = Data::map_of(vec![
+        (spec::TYPE, Data::text(spec::LADDER)),
+        (spec::CUTOFF, Data::whole(low_cutoff)),
+        (spec::RESONANCE, Data::whole(0)),
+        (spec::KEY_TRACK, Data::whole(0)),
+        (spec::ENV_AMOUNT, Data::whole((env_amount * percent).round() as i64)),
     ]);
     let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators),
