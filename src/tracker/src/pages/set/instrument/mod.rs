@@ -6,20 +6,32 @@
 mod amp;
 mod controls;
 mod effects;
+#[cfg(test)]
+mod effects_tests;
 mod engine;
+#[cfg(test)]
+mod engine_tests;
 mod envelopes;
 mod fields;
 mod filter;
+#[cfg(test)]
+mod filter_tests;
 pub(crate) mod gm_sounds;
 mod keyswitch_map;
 mod kit;
 #[cfg(test)]
 mod kit_tests;
 mod lfos;
+#[cfg(test)]
+mod lfos_tests;
 mod listening;
 mod matrix;
+#[cfg(test)]
+mod matrix_tests;
 pub(in crate::pages::set) mod mixer_ref;
 mod oscillators;
+#[cfg(test)]
+mod oscillators_tests;
 mod pickers;
 mod plays;
 mod reset;

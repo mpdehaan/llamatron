@@ -20,8 +20,8 @@ const PARTS_FOLDER: &str = "synthesis/src";
 const TRACKER_FOLDER: &str = "tracker/src";
 /// The tracker's tables of ready-made sounds, which name the types each combines.
 const READY_MADE: &str = "tracker/src/tables";
-/// Where a file's tests begin, after which nothing is read; a file of tests alone; a type's folder's file of its own
-/// names; and a Rust file's suffix.
+/// Where a file's tests begin, after which nothing is read; the end of the name of a file of tests alone, such as a
+/// page's tests or one tab's; a type's folder's file of its own names; and a Rust file's suffix.
 const TESTS_BEGIN: &str = "#[cfg(test)]";
 const TESTS_FILE: &str = "tests.rs";
 const OWN_NAMES_FILE: &str = "names.rs";
@@ -75,7 +75,7 @@ fn rust_files(folder: &Path, files: &mut Vec<PathBuf>) {
         if path.is_dir() {
             rust_files(&path, files);
         } else if path.to_string_lossy().ends_with(RUST_SUFFIX)
-            && path.file_name().is_some_and(|name| name != TESTS_FILE)
+            && path.file_name().is_some_and(|name| !name.to_string_lossy().ends_with(TESTS_FILE))
         {
             files.push(path);
         }
