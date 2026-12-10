@@ -6,8 +6,9 @@
 //! instrument, starts the sender on the ports the routes need, launches through the player, ticks it from the app's loop,
 //! and answers the lights' questions.
 
-use llamatron_backend::constants::wire::{self, INSTRUMENTS_PER_PORT};
+use llamatron_backend::constants::wire::INSTRUMENTS_PER_PORT;
 use llamatron_backend::fluid::FLUID_CHANNELS;
+use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 use llamatron_core::data::Data;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::realizer::tempo::tempo_in;
@@ -30,7 +31,7 @@ use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
 use crate::document::Document;
 use crate::playback::exporting::loop_error_lines;
 use crate::playback::instrument_sound::Sound;
-use crate::playback::realtime::backend::{output_port_names, BackendSender, OpenedPort};
+use crate::playback::realtime::backend::{output_port_names, BackendSender};
 use crate::playback::realtime::clip_notes::HeardClipNote;
 use crate::playback::realtime::player::{ClipLaunch, Player, ScoreUpdate, Sender};
 use crate::playback::realtime::score::Score;
@@ -625,16 +626,13 @@ fn sender_gone() -> String {
 /// A port as the daemon opens it, its kind told by its name.
 pub fn opened_port(name: &str) -> OpenedPort {
     if let Some(group) = name.strip_prefix(BUILT_IN_PORT_PREFIX) {
-        return OpenedPort {
-            name: name.to_string(),
-            kind: wire::BUILT_IN,
-            group: group.trim().parse().unwrap_or(0),
-        };
+        let group = group.trim().parse().unwrap_or(0);
+        return OpenedPort { name: name.to_string(), kind: PortKind::BuiltIn { group } };
     }
     if name.starts_with(FLUIDSYNTH_PORT_PREFIX) {
-        return OpenedPort { name: name.to_string(), kind: wire::FLUIDSYNTH, group: 0 };
+        return OpenedPort { name: name.to_string(), kind: PortKind::FluidSynth };
     }
-    OpenedPort { name: name.to_string(), kind: wire::MIDI, group: 0 }
+    OpenedPort { name: name.to_string(), kind: PortKind::Midi }
 }
 
 /// FluidSynth's port, named after this process.

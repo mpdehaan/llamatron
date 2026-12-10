@@ -9,6 +9,7 @@ use llamatron_backend::constants::wire::event;
 use llamatron_backend::daemon::{HitStore, Struck};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
+use llamatron_backend::protocol::spec_value::value_of;
 use llamatron_core::data::Data;
 use llamatron_midi::drums::GmDrum;
 use llamatron_parts::constants::file_format::KitVoiceSetting;
@@ -19,7 +20,6 @@ use llamatron_parts::{Condition, Control, Layout, LayoutItem, Setting};
 use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
 use llamatron_tracker::constants::spec::ENGINE;
 use llamatron_tracker::playback::instrument_sound::{ListItem, PartList, Sound};
-use llamatron_tracker::playback::msgpack::value_of;
 use llamatron_tracker::playback::sound_spec::synth_spec;
 
 use super::controls::values_of;

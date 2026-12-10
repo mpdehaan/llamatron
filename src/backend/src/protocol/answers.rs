@@ -1,0 +1,96 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What the backend's serving loops answer the tracker: ready or failed on opening, the load twice a second while it
+//! plays, what it sent and its timing as it closes, and, offline, FluidSynth ready and what a render wrote.
+
+/// One answer of the backend to the tracker.
+#[derive(Clone, Debug, PartialEq)]
+pub enum BackendAnswer {
+    /// The sender opened: the sound card's sample rate and how long every note is held back, in seconds.
+    Ready {
+        rate: f64,
+        delay: f64,
+    },
+    Failed(Failure),
+    Load(LoadReport),
+    Closed(ClosingReport),
+    SoundFontReady,
+    Rendered(RenderReport),
+}
+
+/// Why the backend could not do what it was asked: what failed and what it said.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Failure {
+    pub kind: FailureKind,
+    pub reason: String,
+}
+
+/// What failed: the sound output (no such device, its settings, its stream, too slow to start), a MIDI port,
+/// FluidSynth, or writing a rendered file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FailureKind {
+    NoDevice,
+    Settings,
+    Stream,
+    TooSlow,
+    Port,
+    FluidSynth,
+    Write,
+}
+
+/// The audio callback's load over the last half second: the share of the time it was busy, its longest chunk against
+/// its budget, the voices sounding, the sound card's dropouts, the notes that came late and whether the safety guard
+/// muted the output.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LoadReport {
+    pub load: f64,
+    pub peak: f64,
+    pub voices: u64,
+    pub dropouts: u64,
+    pub late_notes: u64,
+    pub muted: bool,
+}
+
+/// What the sender hands back as it closes: the moment its timeline started at, what each port was given while
+/// recording, and the audio callback's timing over the whole run where the sound card played.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ClosingReport {
+    pub started: Option<f64>,
+    pub recordings: Vec<PortRecording>,
+    pub statistics: Option<PlayStatistics>,
+}
+
+/// What a recording port was given: its name and each message's moment and bytes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PortRecording {
+    pub port: String,
+    pub sent: Vec<(f64, Vec<u8>)>,
+}
+
+/// The audio callback's timing over a whole run, times in milliseconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlayStatistics {
+    pub rate: f64,
+    pub block: usize,
+    pub delay_ms: f64,
+    pub chunks: u64,
+    pub underflows: u64,
+    pub late_notes: u64,
+    pub longest_callback_ms: f64,
+    pub p99_callback_ms: f64,
+    pub budget_ms: f64,
+    pub failures: u64,
+    pub runaways: u64,
+    pub faults: u64,
+    pub dropped_notes: u64,
+}
+
+/// What a render wrote: its frames, its loudest sample, and the voices and faults the safety guard stopped.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RenderReport {
+    pub frames: usize,
+    pub peak: f64,
+    pub runaways: u64,
+    pub faults: u64,
+}

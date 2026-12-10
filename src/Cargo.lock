@@ -548,6 +548,7 @@ dependencies = [
  "cpal",
  "libc",
  "libloading",
+ "llamatron-core",
  "llamatron-math",
  "llamatron-midi",
  "llamatron-parts",
@@ -743,7 +744,6 @@ dependencies = [
  "llamatron-screen-reader",
  "llamatron-song-writing",
  "llamatron-strings",
- "rmpv",
  "unicode-width",
 ]
 

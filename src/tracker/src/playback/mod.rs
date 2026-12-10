@@ -7,7 +7,6 @@ pub(crate) mod constants;
 pub mod effect_blocks;
 pub mod exporting;
 pub mod instrument_sound;
-pub mod msgpack;
 pub mod realtime;
 pub mod silent_instruments;
 pub mod sound_spec;

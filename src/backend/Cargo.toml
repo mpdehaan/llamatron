@@ -16,6 +16,7 @@ path = "src/lib.rs"
 
 
 [dependencies]
+llamatron-core = { path = "../core" }
 llamatron-parts = { path = "../parts" }
 llamatron-midi = { path = "../midi" }
 llamatron-strings = { path = "../strings" }

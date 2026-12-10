@@ -24,11 +24,11 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::audio::clock;
-use crate::constants::spec;
 use crate::engine::{Engine, Event, MidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
+use crate::protocol::answers::FailureKind;
 
 /// The percentile of callback times reported, the 99th, out of a hundred; and how long the player idles between looks
 /// while nothing plays, in milliseconds.
@@ -122,13 +122,13 @@ pub enum StartProblem {
 }
 
 impl StartProblem {
-    /// The word the tracker reads to choose its message.
-    pub fn code(&self) -> &'static str {
+    /// What failed, as the sender answers the tracker.
+    pub fn failure_kind(&self) -> FailureKind {
         match self {
-            StartProblem::NoDevice(_) => spec::NO_DEVICE,
-            StartProblem::Settings(_) => spec::SETTINGS,
-            StartProblem::Stream(_) => spec::STREAM,
-            StartProblem::TooSlow => spec::TOO_SLOW,
+            StartProblem::NoDevice(_) => FailureKind::NoDevice,
+            StartProblem::Settings(_) => FailureKind::Settings,
+            StartProblem::Stream(_) => FailureKind::Stream,
+            StartProblem::TooSlow => FailureKind::TooSlow,
         }
     }
 }

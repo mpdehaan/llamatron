@@ -1,64 +1,40 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The daemon as the real-time sender, `llamatron-backend send`: the tracker's player hands it every event of what plays,
-//! and it sends each on time through the MIDI ports, the built-in synths and FluidSynth, all in this one process.
+//! The live loop, the real-time sender: the tracker's player hands it every event of what plays, and it sends each on
+//! time through the MIDI ports, the built-in synths and FluidSynth, all in this one process.
 //!
-//! The first message opens it: `["open", {ports, recording, driver, block, device, fluid}]`, each port `[name, kind,
-//! group]` of the kinds `midi`, `built_in` (with its group of sixteen instruments) and `fluidsynth`. The sound card's stream
-//! opens only where a built-in or FluidSynth port asks for it, and never when recording, which keeps what would be sent for
-//! the tests. It answers `["ready", rate, delay]` or `["failed", problem, detail]`, then takes `start`, `add` (records, as
-//! the tracker packs them), `forget`, `stop_tag`, `stop_all`, `silence`, `sounds` and `close`, which it answers with
-//! `["closed", started, recordings, statistics]`.
+//! The first request opens it on its ports, each a MIDI output, a group of sixteen built-in instruments or FluidSynth.
+//! The sound card's stream opens only where a built-in or FluidSynth port asks for it, and never when recording, which
+//! keeps what would be sent for the tests. It answers ready or failed, then takes the events to send, taking them back,
+//! stopping, silencing, the instruments' sounds and the mixers, until told to close, which it answers with what it
+//! sent and its timing.
 
 use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::Receiver;
 use std::sync::{mpsc, Arc, Mutex};
 
+use llamatron_core::data::Data;
 use llamatron_midi::NOTE_ON;
-use llamatron_parts::values::{as_number, field, is_on, list, word};
-use rmpv::Value;
+use llamatron_parts::dsp::MILLISECONDS_A_SECOND;
 
 use crate::audio::player::{Command, Player};
-use crate::constants::wire::{self, INSTRUMENTS_PER_PORT};
+use crate::constants::wire::INSTRUMENTS_PER_PORT;
 use crate::daemon::{
-    item, kind_of, start_reporter, statistics_of, tell, HitStore, Output as Answer, Struck,
+    compiled_mixers, compiled_patch, fluid_failure, loaded_fluid, start_reporter, statistics_of,
+    tell, AnswerCallback, HitStore, Struck,
 };
-use crate::fluid::Fluid;
-use crate::instrument::patch::Patch;
-use crate::mixers::Mixers;
-use crate::protocol::{self, message};
-use crate::sender::engine::SenderEngine;
+use crate::protocol::answers::{
+    BackendAnswer, ClosingReport, Failure, FailureKind, PlayStatistics, PortRecording,
+};
+use crate::protocol::live::{Driver, LiveRequest, OpenedPort, PortKind, PortSound, SenderSetup};
+use crate::protocol::FluidSettings;
+use crate::sender::engine::{SenderEngine, Sent};
 use crate::sender::outputs::{Output, Shared};
 use crate::sender::{self, Closed, SenderCommand};
 
-/// Where each field stands in the tracker's lists: a port's group after its name and kind, FluidSynth's gain after its
-/// library and SoundFont, a forget's time after its tag, and an instrument's sound after its port and channel.
-const PORT_GROUP_PLACE: usize = 2;
-const FLUID_GAIN_PLACE: usize = 2;
-const FORGET_AFTER_PLACE: usize = 2;
-const SOUND_PLACE: usize = 2;
-
-const DEFAULT_BLOCK: f64 = 128.0;
-
-/// A port as the tracker names it: its name, its kind, and a built-in port's group.
-struct Port {
-    name: String,
-    kind: String,
-    group: usize,
-}
-
-fn ports_of(opened: &Value) -> Vec<Port> {
-    list(opened, wire::PORTS)
-        .iter()
-        .filter_map(|port| {
-            let items = port.as_array()?;
-            let name = items.first()?.as_str()?.to_string();
-            let kind = items.get(1).and_then(Value::as_str).unwrap_or(wire::MIDI).to_string();
-            let group = items.get(PORT_GROUP_PLACE).and_then(as_number).unwrap_or(0.0) as usize;
-            Some(Port { name, kind, group })
-        })
-        .collect()
-}
+/// The sound card's chunk, in frames, that the sender's stream asks for.
+const BLOCK: usize = 128;
 
 /// What opening made: the player, where a port needs sound, and the sender's engine.
 struct Opened {
@@ -69,31 +45,28 @@ struct Opened {
     delay: f64,
 }
 
-/// Why opening failed: the problem's word for the tracker and what it was.
-struct Failed(&'static str, String);
+/// The answer that a MIDI port could not be opened, and why.
+fn port_failure(problem: &impl ToString) -> Failure {
+    Failure { kind: FailureKind::Port, reason: problem.to_string() }
+}
 
-fn open(opened: &Value) -> Result<Opened, Failed> {
-    let ports = ports_of(opened);
-    let recording = is_on(opened, wire::RECORDING);
-    // The tracker chooses the driver, as before: timestamped where CoreMIDI is, immediate elsewhere.
-    let scheduled = word(opened, wire::DRIVER, wire::TIMESTAMPED) != wire::IMMEDIATE;
-    let wants_sound = !recording
-        && ports.iter().any(|port| port.kind == wire::BUILT_IN || port.kind == wire::FLUIDSYNTH);
+fn open(setup: &SenderSetup) -> Result<Opened, Failure> {
+    let wants_sound =
+        !setup.recording && setup.ports.iter().any(|port| port.kind != PortKind::Midi);
     let hits = Arc::new(Mutex::new(HitStore::default()));
-    let mut player = None;
-    let (mut rate, mut delay) = (0.0, 0.0);
-    if wants_sound {
-        let block = llamatron_parts::values::number(opened, wire::BLOCK, DEFAULT_BLOCK) as usize;
-        let device = field(opened, wire::DEVICE).and_then(Value::as_str);
-        let started = Player::start(block, device)
-            .map_err(|problem| Failed(problem.code(), problem.to_string()))?;
-        rate = started.rate;
-        delay = started.delay;
-        player = Some(started);
-    }
-    let plays_fluidsynth = ports.iter().any(|port| port.kind == wire::FLUIDSYNTH);
+    let mut player = if wants_sound {
+        let started = Player::start(BLOCK, setup.device.as_deref()).map_err(|problem| Failure {
+            kind: problem.failure_kind(),
+            reason: problem.to_string(),
+        })?;
+        Some(started)
+    } else {
+        None
+    };
+    let (rate, delay) = player.as_ref().map_or((0.0, 0.0), |player| (player.rate, player.delay));
+    let plays_fluidsynth = setup.ports.iter().any(|port| port.kind == PortKind::FluidSynth);
     if let Some(player) = player.as_mut().filter(|_| plays_fluidsynth) {
-        load_fluid(opened, player, rate)?;
+        load_fluid(setup.fluid.as_ref(), player, rate)?;
     }
     let shared = player.as_ref().map(|player| Shared {
         commands: player.commands.clone(),
@@ -101,44 +74,77 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
         delay,
         rate,
     });
-    let mut outputs = Vec::with_capacity(ports.len());
+    // The tracker chooses the driver: timestamped where CoreMIDI is, immediate elsewhere.
+    let scheduled = setup.driver != Driver::Immediate;
+    let mut maker = OutputMaker {
+        recording: setup.recording,
+        scheduled,
+        shared,
+        #[cfg(target_os = "macos")]
+        client: None,
+    };
+    let outputs: Result<Vec<Output>, Failure> =
+        setup.ports.iter().map(|port| maker.output(port)).collect();
+    Ok(Opened { player, hits, engine: SenderEngine::new(outputs?, scheduled), rate, delay })
+}
+
+/// What turns each opened port into the output the sender sends through: whether the sender only records, whether it
+/// stamps MIDI with its time, what the sound card's ports share, and on macOS the one CoreMIDI client every MIDI port
+/// opens through.
+struct OutputMaker {
+    recording: bool,
+    scheduled: bool,
+    shared: Option<Shared>,
     #[cfg(target_os = "macos")]
-    let mut client: Option<Arc<coremidi::Client>> = None;
-    for port in &ports {
-        let output = match (recording, port.kind.as_str(), &shared) {
-            (true, _, _) => Output::Recording { sent: Vec::new(), scheduled },
-            (false, wire::BUILT_IN, Some(shared)) => {
-                Output::BuiltIn { first: port.group * INSTRUMENTS_PER_PORT, shared: shared.clone() }
+    client: Option<Arc<coremidi::Client>>,
+}
+
+impl OutputMaker {
+    /// The output a port sends through, or why it could not be opened.
+    fn output(&mut self, port: &OpenedPort) -> Result<Output, Failure> {
+        if self.recording {
+            return Ok(Output::Recording { sent: Vec::new(), scheduled: self.scheduled });
+        }
+        match (port.kind, &self.shared) {
+            (PortKind::BuiltIn { group }, Some(shared)) => {
+                Ok(Output::BuiltIn { first: group * INSTRUMENTS_PER_PORT, shared: shared.clone() })
             }
-            (false, wire::FLUIDSYNTH, Some(shared)) => Output::Fluid { shared: shared.clone() },
-            #[cfg(target_os = "macos")]
-            _ => {
-                let made = match &client {
-                    Some(made) => made.clone(),
-                    None => {
-                        let made = sender::coremidi::client()
-                            .map_err(|problem| Failed(wire::PORT, problem.to_string()))?;
-                        client = Some(made.clone());
-                        made
-                    }
-                };
-                let opened = sender::coremidi::CoreMidiOutput::open(made, &port.name);
-                Output::CoreMidi(opened.map_err(|problem| Failed(wire::PORT, problem.to_string()))?)
-            }
-            #[cfg(not(target_os = "macos"))]
-            _ => Output::Midir(midir_port(&port.name)?),
-        };
-        outputs.push(output);
+            (PortKind::FluidSynth, Some(shared)) => Ok(Output::Fluid { shared: shared.clone() }),
+            _ => self.midi_output(&port.name),
+        }
     }
-    Ok(Opened { player, hits, engine: SenderEngine::new(outputs, scheduled), rate, delay })
+
+    /// A MIDI port through CoreMIDI, its client made once for every port.
+    #[cfg(target_os = "macos")]
+    fn midi_output(&mut self, name: &str) -> Result<Output, Failure> {
+        let client = match &self.client {
+            Some(client) => client.clone(),
+            None => {
+                let made = sender::coremidi::client().map_err(|problem| port_failure(&problem))?;
+                self.client = Some(made.clone());
+                made
+            }
+        };
+        let opened = sender::coremidi::CoreMidiOutput::open(client, name)
+            .map_err(|problem| port_failure(&problem))?;
+        Ok(Output::CoreMidi(opened))
+    }
+
+    /// A MIDI port through midir, a generic path for systems without CoreMIDI.
+    #[cfg(not(target_os = "macos"))]
+    fn midi_output(&mut self, name: &str) -> Result<Output, Failure> {
+        Ok(Output::Midir(midir_port(name)?))
+    }
 }
 
 #[cfg(not(target_os = "macos"))]
-fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failed> {
+fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failure> {
     use llamatron_strings::text::fill;
     use llamatron_strings::{errors, named};
-    let output = midir::MidiOutput::new(wire::LLAMATRON)
-        .map_err(|problem| Failed(wire::PORT, problem.to_string()))?;
+
+    use crate::constants::wire;
+    let output =
+        midir::MidiOutput::new(wire::LLAMATRON).map_err(|problem| port_failure(&problem))?;
     let found = output
         .ports()
         .into_iter()
@@ -146,80 +152,64 @@ fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failed> {
             output.port_name(port).is_ok_and(|found| found == name || found.starts_with(name))
         })
         .ok_or_else(|| {
-            Failed(
-                wire::PORT,
-                named(
-                    errors::ERR_NO_SUCH_MIDI_DESTINATION,
-                    &[(fill::NAME, (name).to_string().into())],
-                ),
-            )
+            port_failure(&named(
+                errors::ERR_NO_SUCH_MIDI_DESTINATION,
+                &[(fill::NAME, (name).to_string().into())],
+            ))
         })?;
-    output
-        .connect(&found, wire::LLAMATRON)
-        .map_err(|problem| Failed(wire::PORT, problem.to_string()))
+    output.connect(&found, wire::LLAMATRON).map_err(|problem| port_failure(&problem))
 }
 
-fn load_fluid(opened: &Value, player: &mut Player, rate: f64) -> Result<(), Failed> {
-    let Some(given) = field(opened, wire::FLUID).and_then(Value::as_array) else {
+/// FluidSynth loaded where the tracker gave its settings, and handed to the player.
+fn load_fluid(
+    settings: Option<&FluidSettings>,
+    player: &mut Player,
+    rate: f64,
+) -> Result<(), Failure> {
+    let Some(settings) = settings else {
         return Ok(());
     };
-    let text = |place: usize| given.get(place).and_then(Value::as_str).unwrap_or("");
-    let gain = given.get(FLUID_GAIN_PLACE).and_then(as_number).unwrap_or(super::FLUID_GAIN);
-    let fluid = Fluid::load(text(0), text(1), rate, gain)
-        .map_err(|problem| Failed(wire::FLUIDSYNTH, problem.to_string()))?;
-    log::info!("FluidSynth ready with {}", text(1));
-    player.send(Command::Fluid(Box::new(fluid)));
+    let fluid = loaded_fluid(settings, rate).map_err(|problem| fluid_failure(&problem))?;
+    player.send(Command::Fluid(fluid));
     Ok(())
 }
 
-/// Serve as the sender until told to close or the input ends.
-pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
-    let first = match input.next_message() {
-        Ok(Some(first)) if kind_of(&first) == wire::OPEN => first,
-        _ => {
-            log::error!("the sender was not opened");
-            return 1;
-        }
+/// Serve as the sender until told to close or the tracker's side of the channel goes.
+pub fn serve(answers: &AnswerCallback, requests: &Receiver<LiveRequest>) -> i32 {
+    let Ok(LiveRequest::Open(setup)) = requests.recv() else {
+        log::error!("the sender was not opened");
+        return 1;
     };
-    let ports: Vec<Port> = ports_of(item(&first, 1).unwrap_or(&Value::Nil));
-    let opened = match open(item(&first, 1).unwrap_or(&Value::Nil)) {
+    let opened = match open(&setup) {
         Ok(opened) => opened,
-        Err(Failed(problem, detail)) => {
-            log::error!("the sender could not open: {detail}");
-            tell(answer, &message(wire::FAILED, vec![problem.into(), detail.into()]));
+        Err(failure) => {
+            log::error!("the sender could not open: {}", failure.reason);
+            tell(answers, BackendAnswer::Failed(failure));
             return 1;
         }
     };
     log::info!(
         "sending to {} ports, notes held back {:.2} ms",
-        ports.len(),
-        opened.delay * llamatron_parts::dsp::MILLISECONDS_A_SECOND
+        setup.ports.len(),
+        opened.delay * MILLISECONDS_A_SECOND
     );
-    tell(answer, &message(wire::READY, vec![opened.rate.into(), opened.delay.into()]));
+    tell(answers, BackendAnswer::Ready { rate: opened.rate, delay: opened.delay });
     let Opened { mut player, hits, engine, rate, delay } = opened;
     let reporting = Arc::new(AtomicBool::new(true));
     let reporter =
-        player.as_ref().map(|player| start_reporter(player, answer.clone(), reporting.clone()));
+        player.as_ref().map(|player| start_reporter(player, answers.clone(), reporting.clone()));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
     let mut closed = None;
-    let mut sender = OpenSender { ports: &ports, player: &mut player, hits: &hits, rate };
-    loop {
-        let received = match input.next_message() {
-            Ok(Some(received)) => received,
-            Ok(None) => break,
-            Err(problem) => {
-                log::error!("could not read the tracker's message: {problem}");
-                break;
-            }
-        };
-        if kind_of(&received) == wire::CLOSE {
+    let mut sender = OpenSender { ports: &setup.ports, player: &mut player, hits: &hits, rate };
+    while let Ok(request) = requests.recv() {
+        if matches!(request, LiveRequest::Close) {
             let (answered, answer_inbox) = mpsc::channel();
             let _ = commands.send(SenderCommand::Close(answered));
             closed = answer_inbox.recv().ok();
             break;
         }
-        take(&received, &commands, &mut sender);
+        take(request, &commands, &mut sender);
     }
     drop(commands);
     let _ = thread.join();
@@ -227,13 +217,13 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
     if let Some(reporter) = reporter {
         let _ = reporter.join();
     }
-    let statistics = player.as_ref().map(statistics_of).unwrap_or(Value::Nil);
+    let statistics = player.as_ref().map(statistics_of);
     if let Some(player) = player.as_mut() {
         player.stop();
     }
     drop(player);
     if let Some(closed) = closed {
-        tell(answer, &closed_message(&closed, &ports, statistics));
+        tell(answers, BackendAnswer::Closed(closing_report(closed, &setup.ports, statistics)));
     }
     log::info!("the sender closed");
     0
@@ -241,40 +231,34 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
 
 /// What the daemon's reader keeps of an open sender: its ports, its player, the drums' hits and the sample rate.
 struct OpenSender<'a> {
-    ports: &'a [Port],
+    ports: &'a [OpenedPort],
     player: &'a mut Option<Player>,
     hits: &'a Arc<Mutex<HitStore>>,
     rate: f64,
 }
 
-/// Act on one message from the tracker to an open sender, handing its thread what it is to do.
-fn take(received: &Value, commands: &mpsc::Sender<SenderCommand>, sender: &mut OpenSender<'_>) {
-    let number = |place: usize| item(received, place).and_then(as_number);
-    let command = match kind_of(received) {
-        wire::START => SenderCommand::Start(number(1)),
-        wire::ADD => {
-            let events =
-                sender::events_of(item(received, 1).and_then(Value::as_slice).unwrap_or(&[]));
+/// Act on one request from the tracker to an open sender, handing its thread what it is to do.
+fn take(request: LiveRequest, commands: &mpsc::Sender<SenderCommand>, sender: &mut OpenSender<'_>) {
+    let command = match request {
+        LiveRequest::Start => SenderCommand::Start(None),
+        LiveRequest::Add(events) => {
             warm_hits(&events, sender.ports, sender.hits, sender.rate);
             SenderCommand::Add(events)
         }
-        wire::FORGET => SenderCommand::Forget {
-            tag: number(1).unwrap_or(0.0) as u32,
-            after: number(FORGET_AFTER_PLACE).unwrap_or(0.0),
-        },
-        wire::STOP_TAG => SenderCommand::StopTag(number(1).unwrap_or(0.0) as u32),
-        wire::STOP_ALL => SenderCommand::StopAll,
-        wire::SILENCE => SenderCommand::Silence(pairs_of(item(received, 1))),
-        wire::SOUNDS => {
-            set_sounds(item(received, 1), sender);
+        LiveRequest::Forget { tag, after } => SenderCommand::Forget { tag, after },
+        LiveRequest::StopTag(tag) => SenderCommand::StopTag(tag),
+        LiveRequest::StopAll => SenderCommand::StopAll,
+        LiveRequest::Silence(channels) => SenderCommand::Silence(channels),
+        LiveRequest::Sounds(sounds) => {
+            set_sounds(&sounds, sender);
             return;
         }
-        wire::MIXERS => {
-            set_mixers(item(received, 1), sender);
+        LiveRequest::Mixers(mixers) => {
+            set_mixers(&mixers, sender);
             return;
         }
-        other => {
-            log::warn!("a sender message of a kind the daemon does not know: {other}");
+        LiveRequest::Open(_) | LiveRequest::Close => {
+            log::warn!("a sender request out of its place: an open after opening, or a close");
             return;
         }
     };
@@ -283,19 +267,14 @@ fn take(received: &Value, commands: &mpsc::Sender<SenderCommand>, sender: &mut O
 
 /// Render now, on the reader, the drum hits a batch's notes on built-in ports will need, so that the sender's thread finds
 /// each kept and never waits for one.
-fn warm_hits(
-    events: &[sender::engine::Sent],
-    ports: &[Port],
-    hits: &Arc<Mutex<HitStore>>,
-    rate: f64,
-) {
+fn warm_hits(events: &[Sent], ports: &[OpenedPort], hits: &Arc<Mutex<HitStore>>, rate: f64) {
     let Ok(mut hits) = hits.lock() else { return };
     for event in events {
-        let Some(port) = ports.get(event.port) else {
+        let Some(first) = ports.get(event.port).and_then(OpenedPort::first_instrument) else {
             continue;
         };
-        if port.kind == wire::BUILT_IN && event.kind == NOTE_ON && event.value > 0 {
-            let instrument = port.group * INSTRUMENTS_PER_PORT + event.channel as usize;
+        if event.kind == NOTE_ON && event.value > 0 {
+            let instrument = first + event.channel as usize;
             let struck =
                 Struck { instrument, pitch: event.number as f64, velocity: event.value as f64 };
             hits.hit(&struck, rate);
@@ -304,33 +283,25 @@ fn warm_hits(
 }
 
 /// Give the song's mixers their settings, compiled here and handed to the player.
-fn set_mixers(given: Option<&Value>, sender: &mut OpenSender<'_>) {
+fn set_mixers(mixers: &Data, sender: &mut OpenSender<'_>) {
     let Some(player) = sender.player.as_mut() else {
         return;
     };
-    let mixers = Mixers::compiled(given.unwrap_or(&Value::Nil), sender.rate);
-    player.send(Command::Mixers(Box::new(mixers)));
+    player.send(Command::Mixers(compiled_mixers(mixers, sender.rate)));
 }
 
-/// Give built-in ports' channels their sounds, each (port's place, channel, spec), compiled here and handed to the player.
-fn set_sounds(given: Option<&Value>, sender: &mut OpenSender<'_>) {
+/// Give built-in ports' channels their sounds, compiled here and handed to the player.
+fn set_sounds(sounds: &[PortSound], sender: &mut OpenSender<'_>) {
     let OpenSender { ports, player, hits, rate } = sender;
     let Some(player) = player.as_mut() else {
         return;
     };
-    for sound in given.and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]) {
-        let Some(items) = sound.as_array() else {
+    for sound in sounds {
+        let Some(first) = ports.get(sound.port).and_then(OpenedPort::first_instrument) else {
             continue;
         };
-        let place = items.first().and_then(as_number).unwrap_or(-1.0);
-        let channel = items.get(1).and_then(as_number).unwrap_or(0.0) as usize;
-        let Some(port) =
-            ports.get(place as usize).filter(|port| port.kind == wire::BUILT_IN && place >= 0.0)
-        else {
-            continue;
-        };
-        let number = port.group * INSTRUMENTS_PER_PORT + channel;
-        let patch = Box::new(Patch::compiled(items.get(SOUND_PLACE).unwrap_or(&Value::Nil), *rate));
+        let number = first + sound.channel;
+        let patch = compiled_patch(&sound.sound, *rate);
         if let Ok(mut hits) = hits.lock() {
             hits.set_instrument(number, &patch);
         }
@@ -338,36 +309,16 @@ fn set_sounds(given: Option<&Value>, sender: &mut OpenSender<'_>) {
     }
 }
 
-fn pairs_of(value: Option<&Value>) -> Vec<(usize, u8)> {
-    value
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+/// What the sender hands back as it closes: when it started, what each recording port was given, and its timing.
+fn closing_report(
+    closed: Closed,
+    ports: &[OpenedPort],
+    statistics: Option<PlayStatistics>,
+) -> ClosingReport {
+    let recordings = ports
         .iter()
-        .filter_map(|pair| {
-            let items = pair.as_array()?;
-            Some((as_number(items.first()?)? as usize, as_number(items.get(1)?)? as u8))
-        })
-        .collect()
-}
-
-fn closed_message(closed: &Closed, ports: &[Port], statistics: Value) -> Value {
-    let started = closed.started.map(Value::from).unwrap_or(Value::Nil);
-    let recordings: Vec<(Value, Value)> = ports
-        .iter()
-        .zip(closed.recordings.iter())
-        .map(|(port, sent)| {
-            let items = sent
-                .iter()
-                .map(|(moment, data)| {
-                    Value::Array(vec![
-                        Value::from(*moment),
-                        Value::Array(data.iter().map(|byte| Value::from(*byte)).collect()),
-                    ])
-                })
-                .collect();
-            (Value::from(port.name.as_str()), Value::Array(items))
-        })
+        .zip(closed.recordings)
+        .map(|(port, sent)| PortRecording { port: port.name.clone(), sent })
         .collect();
-    message(wire::CLOSED, vec![started, Value::Map(recordings), statistics])
+    ClosingReport { started: closed.started, recordings, statistics }
 }

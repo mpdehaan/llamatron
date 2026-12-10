@@ -15,13 +15,9 @@ pub const MASTER: &str = "master";
 /// The submixer an instrument plays into, counted from 1, and the submixers in the mixers' spec.
 pub const MIXER: &str = "mixer";
 pub const MIXERS: &str = "mixers";
-pub const NO_DEVICE: &str = "no_device";
 
 /// Where an instrument stands between the speakers, 0 left, 0.5 the middle, 1 right.
 pub const PAN: &str = "pan";
-pub const SETTINGS: &str = "settings";
-pub const STREAM: &str = "stream";
-pub const TOO_SLOW: &str = "too_slow";
 pub const TUNED_FROM: &str = "tuned_from";
 pub const VOLUME: &str = "volume";
 

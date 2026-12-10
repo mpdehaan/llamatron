@@ -8,6 +8,7 @@
 use llamatron_backend::constants::spec::{ENVELOPES, FILTER, GLIDE_SHAPE, LFOS, VOLUME};
 use llamatron_backend::instrument::patch::voice::{Struck, Voice};
 use llamatron_backend::instrument::patch::Patch;
+use llamatron_backend::protocol::spec_value::value_of;
 use llamatron_core::data::Data;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format::{
@@ -162,7 +163,7 @@ fn played(instrument: &Instrument) -> Vec<f32> {
 fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let value = llamatron_tracker::playback::msgpack::value_of(&spec);
+    let value = value_of(&spec);
     let mut patch = Patch::compiled(&value, RATE);
     let note_samples = ((HELD_SECONDS + RINGING_SECONDS) * RATE) as i64;
     let held = (HELD_SECONDS * RATE) as i64;
@@ -198,7 +199,7 @@ fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
 fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let value = llamatron_tracker::playback::msgpack::value_of(&spec);
+    let value = value_of(&spec);
     let mut engine = llamatron_backend::engine::Engine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&value, RATE)));
     let held = (HELD_SECONDS * RATE) as i64;
@@ -609,9 +610,10 @@ fn unheard_voice_controls() -> Vec<String> {
     let volume = |percent: i128| {
         let played_sound =
             Sound::of(&instrument(sound(&[basic.clone(), (VOLUME, whole(percent))])));
-        let value = llamatron_tracker::playback::msgpack::value_of(
-            &llamatron_tracker::playback::sound_spec::synth_spec(&played_sound, DRUMS_FROM),
-        );
+        let value = value_of(&llamatron_tracker::playback::sound_spec::synth_spec(
+            &played_sound,
+            DRUMS_FROM,
+        ));
         Patch::compiled(&value, RATE).placing.volume
     };
     if volume(loud_percent) == volume(quiet_percent) {
@@ -679,7 +681,7 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
         let held = Instrument::from_data(&instrument).expect("the instrument is valid");
         let spec =
             llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(&held), DRUMS_FROM);
-        let value = llamatron_tracker::playback::msgpack::value_of(&spec);
+        let value = value_of(&spec);
         Patch::compiled(&value, RATE).placing
     };
     let plain = placed(&[]);
@@ -790,7 +792,7 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
     ]));
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(&instrument), DRUMS_FROM);
-    let value = llamatron_tracker::playback::msgpack::value_of(&spec);
+    let value = value_of(&spec);
     let at = |number: usize, control: f64| {
         let mut patch = Patch::compiled(&value, RATE);
         patch.set_control(number, control);
@@ -836,7 +838,7 @@ fn held_under_a_cc(instrument: &Instrument, control: usize) -> Vec<f32> {
     let highest = 127.0;
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut patch = Patch::compiled(&llamatron_tracker::playback::msgpack::value_of(&spec), RATE);
+    let mut patch = Patch::compiled(&value_of(&spec), RATE);
     patch.set_control(control, highest);
     let mut voice = Voice::new(first_note());
     patch.begin(&mut voice);
@@ -894,7 +896,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             &Sound::of(&instrument),
             DRUMS_FROM,
         );
-        let value = llamatron_tracker::playback::msgpack::value_of(&spec);
+        let value = value_of(&spec);
         let mut engine = llamatron_backend::engine::Engine::new(RATE, None);
         engine.set_instrument(0, Box::new(Patch::compiled(&value, RATE)));
         let note = |sample: i64, kind: i64, pitch: f64| llamatron_backend::engine::Event {
@@ -1098,7 +1100,7 @@ fn slow_path(instrument: &Instrument) -> Vec<f64> {
     let (frames, slow_y) = (llamatron_parts::dsp::MOST_FRAMES, 1);
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut patch = Patch::compiled(&llamatron_tracker::playback::msgpack::value_of(&spec), RATE);
+    let mut patch = Patch::compiled(&value_of(&spec), RATE);
     let mut path = Vec::new();
     for _ in 0..(heard_seconds * RATE / frames as f64) as usize {
         patch.ready(frames);
@@ -1114,7 +1116,7 @@ fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
     let (frames, slow_y, highest) = (llamatron_parts::dsp::MOST_FRAMES, 1, 127.0);
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut patch = Patch::compiled(&llamatron_tracker::playback::msgpack::value_of(&spec), RATE);
+    let mut patch = Patch::compiled(&value_of(&spec), RATE);
     patch.set_control(control, highest);
     let mut voice = Voice::new(first_note());
     patch.begin(&mut voice);

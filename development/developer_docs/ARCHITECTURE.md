@@ -320,8 +320,8 @@ own threads.
 
 ### How It Runs
 
-The tracker starts the backend in one of two ways, and sends it messages
-through a channel:
+The tracker starts the backend in one of two ways, on a thread of its own,
+and sends it requests through a channel:
 
 - **`send`** plays in real time, through MIDI ports, the built-in synths and
   FluidSynth (`sender/`, `daemon/sending.rs`).
@@ -330,17 +330,23 @@ through a channel:
 
 | Direction | Message | What it carries |
 | --- | --- | --- |
-| to the engine | `instrument` | An instrument's number and every setting of its sound |
-| to the engine | `notes` | Notes, each with a time, a kind, an instrument, a pitch and a velocity. The kinds are start, end, every note ending, a clip starting, and taking notes back. |
-| to the engine | `silence` | Stop every sound at once, as `Ctrl+T` does |
-| to the engine | `close` | End |
-| from the engine | `ready` | The sample rate, and how long every note is delayed |
-| from the engine | `failed` | Why the engine could not start |
-| from the engine | `load` | Twice a second, how busy the engine is, its voices and any dropouts |
-| from the engine | `statistics` | As it closes, its timing over the whole run |
+| to the sender | `Open` | The ports, the sound output and FluidSynth's settings |
+| to the sender | `Add` | Events, each with a time, a play's tag, a port, a channel and its MIDI bytes |
+| to the sender | `Forget`, `StopTag`, `StopAll` | Take back or stop a play's events, or everything |
+| to the sender | `Silence` | Stop every sound at once, as `Ctrl+T` does |
+| to the sender | `Sounds`, `Mixers` | Each built-in instrument's sound, and the song's mixers |
+| to the renderer | `Instrument` | An instrument's number and every setting of its sound |
+| to the renderer | `Notes` | Notes, each with a time, a kind, an instrument, a pitch and a velocity. The kinds are start, end, every note ending, a clip starting, and taking notes back. |
+| to the renderer | `Render` | Render what was sent into a WAV file |
+| to either | `Close` | End |
+| from the sender | `Ready` | The sample rate, and how long every note is delayed |
+| from either | `Failed` | What failed, and why |
+| from the sender | `Load` | Twice a second, how busy the engine is, its voices and any dropouts |
+| from the sender | `Closed` | As it closes, its timing over the whole run |
+| from the renderer | `Rendered` | The frames written and the loudest sample |
 
-Each message is a MessagePack array, which is a compact binary list. Its length
-is written before it in four bytes (`src/backend/src/protocol/`).
+Each message is a Rust value of the backend's own types
+(`src/backend/src/protocol/`). It never leaves llamatron's process.
 
 A note's time is read from the computer's steady clock, which the tracker and
 the engine share (`audio/clock.rs`).
@@ -394,7 +400,7 @@ heard together.
 
 | Folder | What it contains |
 | --- | --- |
-| `protocol/` | The messages, and reading the tracker's values with a default for anything left out |
+| `protocol/` | The requests and answers, as typed values, and turning a sound's settings into what the compiler reads |
 | `daemon/` | The two ways of running, and the drum hits rendered as notes arrive |
 | `sender/` | The real-time sender, and on macOS its use of CoreMIDI |
 | `audio/` | The sound card's stream and callback, the clock, and WAV files |

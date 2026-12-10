@@ -8,12 +8,15 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use llamatron_backend::constants::wav;
 use llamatron_backend::constants::wav::STEREO;
 use llamatron_backend::constants::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
-use llamatron_backend::constants::{wav, wire};
-use llamatron_backend::daemon::{render, Output};
+use llamatron_backend::daemon::{render, AnswerCallback};
+use llamatron_backend::protocol::answers::{BackendAnswer, Failure};
+use llamatron_backend::protocol::offline::{RenderRequest, ScheduledMidi, ScheduledNote};
+use llamatron_backend::protocol::FluidSettings;
 use llamatron_core::data::Data;
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::Grid;
@@ -22,7 +25,6 @@ use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
-use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::TrackSetting;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_parts::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
@@ -30,9 +32,7 @@ use llamatron_strings::errors;
 
 use crate::constants::environment;
 use crate::document::Document;
-use crate::playback::constants::playback;
 use crate::playback::instrument_sound::Sound;
-use crate::playback::msgpack::value_of;
 use crate::playback::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::playback::realtime::timeline::{tempo_parts, Route};
 use crate::playback::realtime::transport::{fluid_channels, fluidsynth_port, routes};
@@ -281,7 +281,7 @@ struct OfflineSong {
 /// FluidSynth's library, which the renderer loads, and the MIDI its tracks send it, in the order it plays.
 struct FluidPart {
     library: PathBuf,
-    midi: Vec<Data>,
+    midi: Vec<ScheduledMidi>,
 }
 
 /// Why a WAV export with FluidSynth tracks cannot play them.
@@ -289,39 +289,26 @@ fn needs_fluidsynth() -> String {
     errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string()
 }
 
-/// The messages that tell the backend's renderer the song and render it into a file: the mixers, each built-in track's
+/// The requests that tell the backend's renderer the song and render it into a file: the mixers, each built-in track's
 /// sound and notes, FluidSynth with its SoundFont and MIDI, then the render.
-fn offline_messages(song: &OfflineSong, path: &Path) -> Vec<rmpv::Value> {
-    let message = |items: Vec<Data>| value_of(&Data::List(items));
-    let mut messages = vec![message(vec![Data::text(wire::MIXERS), song.mixers.clone()])];
-    for (number, (spec, timed)) in song.built_in.iter().enumerate() {
-        let number = Data::Whole(number as i128);
-        messages.push(message(vec![
-            Data::text(TrackSetting::INSTRUMENT),
-            number.clone(),
-            spec.clone(),
-        ]));
-        messages.push(message(vec![
-            Data::text(file_format::SetlistSetting::NOTES),
-            Data::List(offline_notes(&number, timed)),
-        ]));
+fn offline_requests(song: &OfflineSong, path: &Path) -> Vec<RenderRequest> {
+    let mut requests = vec![RenderRequest::Mixers(song.mixers.clone())];
+    for (number, (sound, timed)) in song.built_in.iter().enumerate() {
+        requests.push(RenderRequest::Instrument { number, sound: sound.clone() });
+        requests.push(RenderRequest::Notes(offline_notes(number, timed)));
     }
     if let Some(fluid) = &song.fluid {
-        messages.push(message(vec![
-            Data::text(wire::SOUNDFONT),
-            Data::text(&fluid.library.display().to_string()),
-            Data::text(&soundfont_path().display().to_string()),
-            Data::Float(FLUIDSYNTH_GAIN),
-        ]));
-        messages.push(message(vec![Data::text(wire::MIDI), Data::List(fluid.midi.clone())]));
+        requests.push(RenderRequest::SoundFont(FluidSettings {
+            library: fluid.library.display().to_string(),
+            soundfont: soundfont_path().display().to_string(),
+            gain: FLUIDSYNTH_GAIN,
+        }));
+        requests.push(RenderRequest::Midi(fluid.midi.clone()));
     }
-    messages.push(message(vec![
-        Data::text(wire::RENDER),
-        Data::text(&path.display().to_string()),
-        Data::Float(song.seconds),
-    ]));
-    messages.push(message(vec![Data::text(playback::CLOSE)]));
-    messages
+    requests
+        .push(RenderRequest::Render { path: path.display().to_string(), seconds: song.seconds });
+    requests.push(RenderRequest::Close);
+    requests
 }
 
 /// Render the song through the backend's renderer, run here on this thread, into a WAV file of floats, as fast as it
@@ -330,34 +317,37 @@ fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
     let failed = |answer: &str| {
         named(errors::ERR_SYNTH_DAEMON_RENDER_FAILED, &[(fill::ANSWER, answer.into())])
     };
-    let (to_renderer, mut inbox) = std::sync::mpsc::channel::<rmpv::Value>();
-    for message in offline_messages(song, path) {
-        let _ = to_renderer.send(message);
+    let (to_renderer, inbox) = std::sync::mpsc::channel::<RenderRequest>();
+    for request in offline_requests(song, path) {
+        let _ = to_renderer.send(request);
     }
     drop(to_renderer);
     let answers = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let kept = answers.clone();
-    let output: Output = std::sync::Arc::new(move |answer: &rmpv::Value| {
+    let callback: AnswerCallback = std::sync::Arc::new(move |answer: BackendAnswer| {
         if let Ok(mut kept) = kept.lock() {
-            kept.push(answer.clone());
+            kept.push(answer);
         }
     });
-    render(SAMPLE_RATE as f64, &output, &mut inbox);
-    let answers = answers.lock().map(|held| held.clone()).unwrap_or_default();
-    if let Some(failure) = answers.iter().find(|answer| answer_kind(answer) == Some(wire::FAILED)) {
-        return Err(failed(&failure.to_string()));
+    render(SAMPLE_RATE as f64, &callback, &inbox);
+    let answers: Vec<BackendAnswer> =
+        answers.lock().map(|mut held| std::mem::take(&mut *held)).unwrap_or_default();
+    if let Some(failure) = answers.iter().find_map(failure_of) {
+        return Err(failed(&failure.reason));
     }
-    let rendered = answers.iter().any(|answer| answer_kind(answer) == Some(playback::RENDERED));
+    let rendered = answers.iter().any(|answer| matches!(answer, BackendAnswer::Rendered(_)));
     if !rendered {
-        let said = answers.last().map(ToString::to_string).unwrap_or_default();
-        return Err(failed(&said));
+        return Err(failed(""));
     }
     Ok(())
 }
 
-/// The kind an answer of the renderer names first.
-fn answer_kind(answer: &rmpv::Value) -> Option<&str> {
-    answer.as_array().and_then(|items| items.first()).and_then(rmpv::Value::as_str)
+/// The failure an answer of the renderer reports, or None for an answer that reports none.
+fn failure_of(answer: &BackendAnswer) -> Option<&Failure> {
+    match answer {
+        BackendAnswer::Failed(failure) => Some(failure),
+        _ => None,
+    }
 }
 
 /// The order messages of one moment are sent to FluidSynth in: a clip's end before the next clip's start, a note's end
@@ -391,14 +381,15 @@ impl TimedMidi {
         }
     }
 
-    /// The message as the renderer takes it: seconds, status and two data bytes.
-    fn to_data(&self) -> Data {
-        Data::List(vec![
-            Data::Float(self.seconds),
-            Data::whole(i64::from(self.status)),
-            Data::whole(self.first),
-            Data::whole(self.second),
-        ])
+    /// The message as the renderer takes it: seconds, status and two data bytes, each held to a byte's range.
+    fn to_scheduled(&self) -> ScheduledMidi {
+        let byte = |value: i64| value.clamp(0, i64::from(u8::MAX)) as u8;
+        ScheduledMidi {
+            seconds: self.seconds,
+            status: self.status,
+            first: byte(self.first),
+            second: byte(self.second),
+        }
     }
 }
 
@@ -407,7 +398,7 @@ fn fluid_midi(
     grid: &Grid,
     tracks: &[String],
     routes: &[(String, Route)],
-) -> Result<Vec<Data>, String> {
+) -> Result<Vec<ScheduledMidi>, String> {
     let port = fluidsynth_port();
     let mut midi = Vec::new();
     for (track, route) in routes {
@@ -421,7 +412,7 @@ fn fluid_midi(
     midi.sort_by(|one, other| {
         one.seconds.total_cmp(&other.seconds).then(one.order().cmp(&other.order()))
     });
-    Ok(midi.iter().map(TimedMidi::to_data).collect())
+    Ok(midi.iter().map(TimedMidi::to_scheduled).collect())
 }
 
 /// One FluidSynth track's MIDI, as playing the song sends it: its program and pan at each clip's start, its notes and
@@ -458,15 +449,13 @@ fn track_midi(route: &Route, timed: &TimedTrack) -> Vec<TimedMidi> {
 }
 
 /// A track's clip starts, notes and endings as the backend takes notes: seconds, kind, instrument, pitch and velocity.
-fn offline_notes(number: &Data, timed: &TimedTrack) -> Vec<Data> {
-    let note = |when: f64, kind: i64, pitch: i64, velocity: i64| {
-        Data::List(vec![
-            Data::Float(when),
-            Data::whole(kind),
-            number.clone(),
-            Data::whole(pitch),
-            Data::whole(velocity),
-        ])
+fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
+    let note = |seconds: f64, kind: i64, pitch: i64, velocity: i64| ScheduledNote {
+        seconds,
+        kind,
+        instrument,
+        pitch: pitch as f64,
+        velocity: velocity as f64,
     };
     let song_start = 0.0;
     let mut notes = vec![note(song_start, PLAY_STARTED, 0, 0)];

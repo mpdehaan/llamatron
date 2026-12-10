@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The real-time sender: the backend's sending loop, run on a thread of
 //! llamatron's own process, which sends the player's events on time through the MIDI ports, the built-in synths and
-//! FluidSynth. Its messages are handed across a channel as the backend's values; the events cross as slim records, each
-//! port named by its place and each play's tag by a number. Closing ends the loop and waits a little for its thread.
+//! FluidSynth. Its requests are handed across a channel as the backend's typed requests; each port is named by its
+//! place and each play's tag by a number. Closing ends the loop and waits a little for its thread.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -12,22 +12,22 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use llamatron_backend::constants::wire::{self, RECORDS_VERSION};
 use llamatron_backend::daemon::sending::serve;
-use llamatron_backend::daemon::Output;
+use llamatron_backend::daemon::AnswerCallback;
 use llamatron_backend::fluid::loadable_library;
+use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
+use llamatron_backend::protocol::live::{
+    Driver, LiveRequest, OpenedPort, PortKind, PortSound, SenderSetup,
+};
+use llamatron_backend::protocol::FluidSettings;
 use llamatron_backend::sender::coremidi::destination_names;
+use llamatron_backend::sender::engine::Sent;
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::RampPart;
-use llamatron_parts::constants::file_format::PartSetting;
 use llamatron_strings::errors;
-use rmpv::Value;
 
 use crate::constants::environment;
 use crate::constants::ports::FLUIDSYNTH_PORT_PREFIX;
 use crate::playback::constants::playback;
-use crate::playback::msgpack::value_of;
 use crate::playback::realtime::player::Sender;
 use crate::playback::realtime::timeline::{ClipTag, Playing};
 use crate::playback::wav::{fluidsynth_path, soundfont_path};
@@ -96,14 +96,6 @@ pub fn fluidsynth_library() -> Option<PathBuf> {
     in_folders.or_else(|| loadable_library(&LIBRARY_NAMES).map(PathBuf::from))
 }
 
-/// A port as the daemon opens it: its name, its kind and, for a built-in port, its group of sixteen instruments.
-#[derive(Clone, Debug, PartialEq)]
-pub struct OpenedPort {
-    pub name: String,
-    pub kind: &'static str,
-    pub group: i64,
-}
-
 /// Whether the sender may start: the screen tour switches it off, so that no tour ever opens a MIDI port or the sound
 /// card.
 pub static SENDING_ALLOWED: AtomicBool = AtomicBool::new(true);
@@ -111,9 +103,9 @@ pub static SENDING_ALLOWED: AtomicBool = AtomicBool::new(true);
 /// The tracker's side of the sender: the backend's sending loop on a thread of this process, handed its messages through
 /// a channel.
 pub struct BackendSender {
-    to_sender: Option<mpsc::Sender<Value>>,
+    to_sender: Option<mpsc::Sender<LiveRequest>>,
     closed: Arc<AtomicBool>,
-    places: HashMap<String, u8>,
+    places: HashMap<String, usize>,
     tags: HashMap<ClipTag, u32>,
     sounds: HashMap<(String, i64), Data>,
     /// The mixers last sent, so that only a change is sent again.
@@ -134,17 +126,9 @@ pub struct SynthLoad {
 
 impl SynthLoad {
     /// Keep a load report's figures.
-    fn take(&self, report: &Value) {
-        let Some(pairs) = report.as_map() else { return };
-        let field = |name: &str| {
-            pairs.iter().find(|(key, _)| key.as_str() == Some(name)).map(|(_, value)| value)
-        };
-        if let Some(busy) = field(wire::LOAD).and_then(Value::as_f64) {
-            self.busy_bits.store(busy.to_bits(), Ordering::Relaxed);
-        }
-        if let Some(dropouts) = field(playback::DROPOUTS).and_then(Value::as_u64) {
-            self.dropouts.store(dropouts, Ordering::Relaxed);
-        }
+    fn take(&self, report: &LoadReport) {
+        self.busy_bits.store(report.load.to_bits(), Ordering::Relaxed);
+        self.dropouts.store(report.dropouts, Ordering::Relaxed);
         self.reported.store(true, Ordering::Relaxed);
     }
 
@@ -165,12 +149,12 @@ impl BackendSender {
         if !SENDING_ALLOWED.load(Ordering::SeqCst) {
             return Err(errors::ERR_SENDER_DID_NOT_START.to_string());
         }
-        let (to_sender, inbox) = mpsc::channel::<Value>();
-        let (answers, answered) = mpsc::channel::<Value>();
+        let (to_sender, inbox) = mpsc::channel::<LiveRequest>();
+        let (answers, answered) = mpsc::channel::<BackendAnswer>();
         let answers = Mutex::new(answers);
-        let output: Output = Arc::new(move |message: &Value| {
+        let callback: AnswerCallback = Arc::new(move |answer: BackendAnswer| {
             if let Ok(answers) = answers.lock() {
-                let _ = answers.send(message.clone());
+                let _ = answers.send(answer);
             }
         });
         let closed = Arc::new(AtomicBool::new(false));
@@ -178,29 +162,23 @@ impl BackendSender {
         std::thread::Builder::new()
             .name("llamatron sender".to_string())
             .spawn(move || {
-                let mut inbox = inbox;
                 // A panic in the sender ends its thread here, never the tracker: the tracker learns it from the closed flag.
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    serve(&output, &mut inbox)
+                    serve(&callback, &inbox)
                 }));
                 ended.store(true, Ordering::SeqCst);
             })
             .map_err(|problem| problem.to_string())?;
-        let _ = to_sender.send(Value::Array(vec![PartSetting::OPEN.into(), Self::opening(ports)]));
+        let _ = to_sender.send(LiveRequest::Open(Self::setup(ports)));
         let answer = answered.recv_timeout(OPEN_TIMEOUT).ok();
-        let ready = answer
-            .as_ref()
-            .and_then(|answer| answer.as_array())
-            .and_then(|items| items.first())
-            .and_then(Value::as_str)
-            == Some(playback::READY);
+        let ready = matches!(answer, Some(BackendAnswer::Ready { .. }));
         let mut sender = BackendSender {
             to_sender: Some(to_sender),
             closed,
             places: ports
                 .iter()
                 .enumerate()
-                .map(|(place, port)| (port.name.clone(), place as u8))
+                .map(|(place, port)| (port.name.clone(), place))
                 .collect(),
             tags: HashMap::new(),
             sounds: HashMap::new(),
@@ -216,14 +194,14 @@ impl BackendSender {
         // them, passed over.
         let load = sender.load.clone();
         std::thread::spawn(move || {
-            while let Ok(message) = answered.recv() {
-                if let Some(report) = load_report(&message) {
-                    load.take(report);
+            while let Ok(answer) = answered.recv() {
+                if let BackendAnswer::Load(report) = answer {
+                    load.take(&report);
                 }
             }
         });
         sender.started = Instant::now();
-        sender.send(Value::Array(vec![RampPart::START.into(), Value::Nil]));
+        sender.send(LiveRequest::Start);
         Ok(sender)
     }
 
@@ -247,15 +225,15 @@ impl BackendSender {
             };
             if self.sounds.get(&(port.clone(), *channel)) != Some(spec) {
                 self.sounds.insert((port.clone(), *channel), spec.clone());
-                changed.push(Value::Array(vec![
-                    (*place as i64).into(),
-                    (*channel).into(),
-                    value_of(spec),
-                ]));
+                changed.push(PortSound {
+                    port: *place,
+                    channel: usize::try_from(*channel).unwrap_or(0),
+                    sound: spec.clone(),
+                });
             }
         }
         if !changed.is_empty() {
-            self.send(Value::Array(vec![playback::SOUNDS.into(), Value::Array(changed)]));
+            self.send(LiveRequest::Sounds(changed));
         }
     }
 
@@ -265,7 +243,7 @@ impl BackendSender {
             return;
         }
         self.mixers = Some(mixers.clone());
-        self.send(Value::Array(vec![wire::MIXERS.into(), value_of(mixers)]));
+        self.send(LiveRequest::Mixers(mixers.clone()));
     }
 
     /// Note offs, all notes off and all sound off on each port and channel given.
@@ -273,12 +251,10 @@ impl BackendSender {
         let places = channels
             .iter()
             .filter_map(|(port, channel)| {
-                self.places
-                    .get(port)
-                    .map(|place| Value::Array(vec![(*place as i64).into(), (*channel).into()]))
+                self.places.get(port).map(|place| (*place, midi_channel(*channel)))
             })
             .collect();
-        self.send(Value::Array(vec![wire::SILENCE.into(), Value::Array(places)]));
+        self.send(LiveRequest::Silence(places));
     }
 
     /// Whether the sender is still running.
@@ -288,7 +264,7 @@ impl BackendSender {
 
     /// Stop everything, close the ports and end the sender's thread, waiting a little for it.
     pub fn close(&mut self) {
-        self.send(Value::Array(vec![playback::CLOSE.into()]));
+        self.send(LiveRequest::Close);
         self.to_sender = None;
         let deadline = Instant::now() + CLOSE_TIMEOUT;
         while self.is_running() && Instant::now() < deadline {
@@ -298,30 +274,21 @@ impl BackendSender {
 
     /// What the sender is opened with: the ports with their kinds, the driver, and FluidSynth's library, SoundFont and gain
     /// where its port is among them.
-    fn opening(ports: &[OpenedPort]) -> Value {
-        let listed = ports
-            .iter()
-            .map(|port| {
-                Value::Array(vec![port.name.as_str().into(), port.kind.into(), port.group.into()])
-            })
-            .collect();
-        let fluid = match fluidsynth_library()
-            .filter(|_| ports.iter().any(|port| port.kind == wire::FLUIDSYNTH))
-        {
-            Some(library) => Value::Array(vec![
-                library.display().to_string().into(),
-                soundfont_path().display().to_string().into(),
-                FLUIDSYNTH_GAIN.into(),
-            ]),
-            None => Value::Nil,
-        };
-        Value::Map(vec![
-            (playback::PORTS.into(), Value::Array(listed)),
-            (playback::RECORDING.into(), false.into()),
-            (playback::DRIVER.into(), playback::TIMESTAMPED.into()),
-            (file_format::InstrumentSetting::DEVICE.into(), audio_device()),
-            (playback::FLUID.into(), fluid),
-        ])
+    fn setup(ports: &[OpenedPort]) -> SenderSetup {
+        let plays_fluidsynth = ports.iter().any(|port| port.kind == PortKind::FluidSynth);
+        let fluid =
+            fluidsynth_library().filter(|_| plays_fluidsynth).map(|library| FluidSettings {
+                library: library.display().to_string(),
+                soundfont: soundfont_path().display().to_string(),
+                gain: FLUIDSYNTH_GAIN,
+            });
+        SenderSetup {
+            ports: ports.to_vec(),
+            recording: false,
+            driver: Driver::Timestamped,
+            device: SOUND_OUTPUT.get().cloned(),
+            fluid,
+        }
     }
 
     /// The number a play's tag crosses to the sender as.
@@ -331,9 +298,9 @@ impl BackendSender {
     }
 
     /// Hand a message to the sender, unless it has gone.
-    fn send(&mut self, message: Value) {
+    fn send(&mut self, request: LiveRequest) {
         if let Some(to_sender) = &self.to_sender {
-            if to_sender.send(message).is_err() {
+            if to_sender.send(request).is_err() {
                 self.to_sender = None;
             }
         }
@@ -342,37 +309,36 @@ impl BackendSender {
 
 impl Sender for BackendSender {
     fn add(&mut self, events: Vec<Playing>) {
-        let mut records = vec![RECORDS_VERSION];
+        let mut sent = Vec::with_capacity(events.len());
         for event in &events {
-            let Some(place) = self.places.get(&event.port).copied() else {
+            let Some(port) = self.places.get(&event.port).copied() else {
                 continue;
             };
-            let tag = self.tag_number(&event.tag);
-            records.extend(event.seconds.to_le_bytes());
-            records.extend(tag.to_le_bytes());
-            records.extend([
-                place,
-                event.channel as u8,
-                event.kind as u8,
-                event.number as u8,
-                event.value as u8,
-            ]);
+            sent.push(Sent {
+                seconds: event.seconds,
+                tag: self.tag_number(&event.tag),
+                port,
+                channel: event.channel as u8,
+                kind: event.kind as u8,
+                number: event.number as u8,
+                value: event.value as u8,
+            });
         }
-        self.send(Value::Array(vec![playback::ADD.into(), Value::Binary(records)]));
+        self.send(LiveRequest::Add(sent));
     }
 
     fn forget(&mut self, tag: &ClipTag, after: f64) {
-        let number = self.tag_number(tag);
-        self.send(Value::Array(vec![playback::FORGET.into(), number.into(), after.into()]));
+        let tag = self.tag_number(tag);
+        self.send(LiveRequest::Forget { tag, after });
     }
 
     fn stop_tag(&mut self, tag: &ClipTag) {
-        let number = self.tag_number(tag);
-        self.send(Value::Array(vec![playback::STOP_TAG.into(), number.into()]));
+        let tag = self.tag_number(tag);
+        self.send(LiveRequest::StopTag(tag));
     }
 
     fn stop_all(&mut self) {
-        self.send(Value::Array(vec![playback::STOP_ALL.into()]));
+        self.send(LiveRequest::StopAll);
     }
 }
 
@@ -382,20 +348,20 @@ impl Drop for BackendSender {
     }
 }
 
-/// Where the backend's answer to a failed start holds its reason: after the word "failed" and the kind of failure.
-const REASON_PLACE: usize = 2;
+/// A channel as the sender takes it, a byte, a channel out of a byte's range held at its nearer end.
+fn midi_channel(channel: i64) -> u8 {
+    channel.clamp(0, i64::from(u8::MAX)) as u8
+}
 
 /// Why the sender did not start: the backend's own reason where its answer gave one, the general text where it gave
 /// none in time.
-fn start_refusal(answer: Option<&Value>) -> String {
-    let items = answer.and_then(Value::as_array);
-    let failed = items.filter(|items| items.first().and_then(Value::as_str) == Some(wire::FAILED));
-    let reason = failed.and_then(|items| items.get(REASON_PLACE)).and_then(Value::as_str);
-    match reason {
-        Some(reason) => {
-            named(errors::ERR_SENDER_COULD_NOT_START, &[(fill::PROBLEM, reason.into())])
-        }
-        None => errors::ERR_SENDER_DID_NOT_START.to_string(),
+fn start_refusal(answer: Option<&BackendAnswer>) -> String {
+    match answer {
+        Some(BackendAnswer::Failed(failure)) => named(
+            errors::ERR_SENDER_COULD_NOT_START,
+            &[(fill::PROBLEM, failure.reason.as_str().into())],
+        ),
+        _ => errors::ERR_SENDER_DID_NOT_START.to_string(),
     }
 }
 
@@ -408,26 +374,9 @@ pub fn send_sound_to(output: &str) {
     let _ = SOUND_OUTPUT.set(output.to_string());
 }
 
-/// The audio output the launch named, or none for the computer's default output.
-fn audio_device() -> Value {
-    match SOUND_OUTPUT.get() {
-        Some(output) => output.as_str().into(),
-        None => Value::Nil,
-    }
-}
-
-/// The load report a message of the sender's carries, or None for any other message.
-fn load_report(message: &Value) -> Option<&Value> {
-    let items = message.as_array()?;
-    let is_load = items.first().and_then(Value::as_str) == Some(wire::LOAD);
-    if !is_load {
-        return None;
-    }
-    items.get(1)
-}
-
 #[cfg(test)]
 mod tests {
+    use llamatron_backend::protocol::answers::{Failure, FailureKind};
     use llamatron_math::Rational;
 
     use super::*;
@@ -437,9 +386,8 @@ mod tests {
     #[test]
     fn a_failed_start_says_the_backends_reason() {
         let reason = "no sound output device called (made-up output)";
-        let kind = "no_device";
-        let answer = Value::Array(vec![wire::FAILED.into(), kind.into(), reason.into()]);
-        let said = start_refusal(Some(&answer));
+        let failure = Failure { kind: FailureKind::NoDevice, reason: reason.to_string() };
+        let said = start_refusal(Some(&BackendAnswer::Failed(failure)));
         assert!(said.contains(reason), "{said}");
         assert_eq!(start_refusal(None), errors::ERR_SENDER_DID_NOT_START);
     }
