@@ -27,7 +27,7 @@ use crate::fields::setting_specs::track::fluidsynth_full;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{
     FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,
-    PromptDialog as PromptKeys, ValueField as ValueKeys,
+    ValueField as ValueKeys,
 };
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
@@ -36,6 +36,7 @@ use crate::screen::drawing::{BoxCharacters, SPACE};
 use crate::testing::scenarios::Scenario;
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
+use crate::testing::type_name;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 const USING_TRACK: &str = "echo track";
@@ -244,16 +245,6 @@ fn groove_steps_through_from_above_off_and_the_grooves() {
     press(&mut tracker, &FieldKeys::LESS);
     press(&mut tracker, &FieldKeys::LESS);
     assert_eq!(groove(&tracker), None);
-}
-
-fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
-    for _ in old.chars() {
-        press(tracker, &PromptKeys::ERASE);
-    }
-    for character in new.chars() {
-        tracker.press(&character.to_string());
-    }
-    press(tracker, &PromptKeys::DONE);
 }
 
 fn bass_arp_offsets(tracker: &Tracker) -> Option<Vec<Option<i64>>> {

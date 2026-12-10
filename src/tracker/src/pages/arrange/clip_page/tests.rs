@@ -21,7 +21,7 @@ use crate::keybindings::{
 };
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::test_names;
+use crate::testing::{test_names, type_name};
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 fn clip_name(tracker: &Tracker) -> Option<String> {
@@ -37,13 +37,7 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     go_to(&mut tracker, &name);
     press(&mut tracker, &FieldKeys::ENTER);
     let shown = FromAbove { value: test_names::TUNE, above: Above::Pattern }.shown();
-    for _ in shown.chars() {
-        press(&mut tracker, &PromptKeys::ERASE);
-    }
-    for character in test_names::HOOK.chars() {
-        tracker.press(&character.to_string());
-    }
-    press(&mut tracker, &PromptKeys::DONE);
+    type_name(&mut tracker, &shown, test_names::HOOK);
     assert_eq!(clip_name(&tracker), Some(test_names::HOOK.to_string()));
     press(&mut tracker, &FieldKeys::CLEAR);
     assert_eq!(clip_name(&tracker), None);

@@ -12,7 +12,7 @@ use llamatron_synthesis::constants::file_format::KitVoiceSetting;
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::Row;
-use crate::objects::step_checks::taken_step;
+use crate::objects::step_checks::taken_step_at;
 use crate::schema::validation::InvalidValue;
 
 /// A sound's rows are checked as a drum pattern's are.
@@ -48,7 +48,7 @@ fn taken_row(
     let Some(values) = voice.get(row).filter(|values| !values.is_null()) else {
         return Ok(None);
     };
-    let Some(steps) = values.as_list().filter(|steps| steps.len() == step_count) else {
+    let Some(steps) = values.as_list() else {
         let words = [
             (problem_keys::ROW, row.into()),
             (fill::STEPS, (step_count as i64).into()),
@@ -56,7 +56,7 @@ fn taken_row(
         ];
         return Err(InvalidValue::new(named(errors::ERR_ROW_WRONG_LENGTH, &words)));
     };
-    Ok(Some(steps.iter().map(|value| taken_step(row, value, ON_DRUMS)).collect()))
+    Ok(Some((0..step_count).map(|step| taken_step_at(row, steps, step, ON_DRUMS)).collect()))
 }
 
 fn value_at(row: Option<&[Data]>, step: usize) -> Option<&Data> {

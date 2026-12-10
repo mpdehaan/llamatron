@@ -68,6 +68,10 @@ impl Scenario {
         self.opened_from_main(&MainKeys::PATTERNS)
     }
 
+    pub(crate) fn on_grooves(&self) -> Tracker {
+        self.opened_from_main(&MainKeys::GROOVES)
+    }
+
     pub(crate) fn on_draws(&self) -> Tracker {
         self.opened_from_main(&MainKeys::DRAWS)
     }

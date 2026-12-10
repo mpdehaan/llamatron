@@ -7,9 +7,13 @@ pub(crate) mod scenarios;
 pub(crate) mod sets;
 pub(crate) mod test_names;
 
+use llamatron_screen_reader::reader::press;
+
+use crate::keybindings::PromptDialog as PromptKeys;
 use crate::keys::bindings::{Binding, Keys};
 use crate::keys::shown::first_key;
 use crate::keys::stepping::Step;
+use crate::main::tracker::Tracker;
 use crate::widgets::geometry::Area;
 use crate::widgets::map::Map;
 
@@ -24,6 +28,17 @@ pub(crate) fn step_key(binding: &Binding, step: Step) -> &'static str {
         (Keys::Steps { forward, .. }, Step::Forward) => forward[0],
         _ => first_key(binding),
     }
+}
+
+/// Type a new name into the prompt that shows an old one: the old erased, the new typed, then DONE.
+pub(crate) fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
+    for _ in old.chars() {
+        press(tracker, &PromptKeys::ERASE);
+    }
+    for character in new.chars() {
+        tracker.press(&character.to_string());
+    }
+    press(tracker, &PromptKeys::DONE);
 }
 
 /// Where a widget reported drawing the thing of an id; None where it drew none.

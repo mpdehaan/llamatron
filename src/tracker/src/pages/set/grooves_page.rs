@@ -174,3 +174,31 @@ impl GroovesPage {
         None
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use llamatron_screen_reader::reader::{go_to, press, Screen};
+    use llamatron_strings::errors;
+
+    use super::*;
+    use crate::testing::scenarios::Scenario;
+    use crate::testing::type_name;
+
+    /// A built-in groove's name, which no groove of the set's own may take.
+    const BUILT_IN: &str = "swing 54";
+
+    #[test]
+    fn a_groove_cannot_be_renamed_to_a_built_in_grooves_name() {
+        let mut tracker = Scenario::ONE_CLIP.on_grooves();
+        press(&mut tracker, &Keys::ADD);
+        tracker.app.go_back();
+        let grooves = tracker.app.document.setlist().items(Section::GROOVES);
+        let own = grooves.first().map(|(name, _)| name.clone()).expect("the groove added");
+        go_to(&mut tracker, &[own.as_str()]);
+        press(&mut tracker, &Keys::RENAME);
+        type_name(&mut tracker, &own, BUILT_IN);
+        let refused = named(errors::ERR_NAME_IN_USE, &[(fill::NAME, BUILT_IN.into())]);
+        assert_eq!(Screen::of(&tracker).status(), refused);
+        assert!(tracker.app.document.setlist().item(Section::GROOVES, &own).is_some());
+    }
+}

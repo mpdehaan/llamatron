@@ -14,10 +14,6 @@ use crate::schema::validation::InvalidValue;
 
 /// A check's refusal as a key's, with the nearest value the check names.
 fn refused_by(invalid: InvalidValue) -> Refused {
-    use crate::schema::validation::NearestValue;
-    let nearest = match &invalid.nearest {
-        NearestValue::Value(nearest) => Some(nearest.clone()),
-        NearestValue::None | NearestValue::LeftOut => None,
-    };
+    let nearest = invalid.nearest.clone();
     Refused { refusal: Refusal::from(invalid), nearest }
 }

@@ -297,6 +297,12 @@ pub fn taken_step(row: &str, value: &Data, drum: bool) -> Data {
     })
 }
 
+/// A step of a row as a file writes it, taken as a pattern takes it; blank past the row's end, as where a file writes a
+/// row shorter than its pattern.
+pub fn taken_step_at(row: &str, values: &[Data], step: usize, drum: bool) -> Data {
+    taken_step(row, values.get(step).unwrap_or(&Data::Null), drum)
+}
+
 /// The allowed value nearest a step's value that cannot be used, or None where it has none: a number brought to the
 /// nearer end of its row's limits, a degree below the lowest raised to it, and a gate too long cut to the longest.
 pub fn nearest_step(row: &str, value: &Data, drum: bool) -> Option<Data> {

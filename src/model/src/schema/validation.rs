@@ -34,7 +34,7 @@ use crate::values::time_signature::TimeSignature;
 #[derive(Clone, Debug, PartialEq)]
 pub struct InvalidValue {
     pub message: String,
-    pub nearest: NearestValue,
+    pub nearest: Option<Data>,
     /// Where inside the thing being read the value was, such as a pattern's row, said after the thing's own place.
     pub within: Option<String>,
 }
@@ -48,21 +48,13 @@ impl From<InvalidValue> for Refusal {
 
 impl InvalidValue {
     pub fn new(message: String) -> InvalidValue {
-        InvalidValue { message, nearest: NearestValue::None, within: None }
+        InvalidValue { message, nearest: None, within: None }
     }
 
     /// The same refusal, found at a place inside the thing being read.
     pub fn within(self, place: &str) -> InvalidValue {
         InvalidValue { within: Some(place.to_string()), ..self }
     }
-}
-
-/// The allowed value nearest a wrong one: none, leaving the setting out (its default), or a value.
-#[derive(Clone, Debug, PartialEq)]
-pub enum NearestValue {
-    None,
-    LeftOut,
-    Value(Data),
 }
 
 /// What a check asks of the song or the set a value is read in.
@@ -170,9 +162,7 @@ fn choice(name: &str, value: &Data, offered: &Offered<'_>) -> Result<(), Invalid
     if choices.iter().any(|choice| is_choice(value, choice)) {
         return Ok(());
     }
-    let nearest = default
-        .map(|choice| NearestValue::Value(plain_data(&choice)))
-        .unwrap_or(NearestValue::LeftOut);
+    let nearest = default.map(|choice| Some(plain_data(&choice))).unwrap_or(None);
     let result = refused(
         error,
         &[
@@ -193,7 +183,7 @@ pub fn taken(
 ) -> Result<Data, InvalidValue> {
     match check(setting, value, context) {
         Ok(()) => Ok(value.clone()),
-        Err(InvalidValue { nearest: NearestValue::Value(nearest), .. }) => Ok(nearest),
+        Err(InvalidValue { nearest: Some(nearest), .. }) => Ok(nearest),
         Err(refusal) => Err(refusal),
     }
 }
@@ -238,11 +228,7 @@ pub fn check(
             // A length too long has the longest allowed nearest it; anything else that is not a length has none.
             written_length(value, longest).map(|_| ()).map_err(|refusal| {
                 let too_long = positive_length(value).is_ok_and(|length| length > longest);
-                let nearest = if too_long {
-                    NearestValue::Value(fraction_data(longest))
-                } else {
-                    NearestValue::None
-                };
+                let nearest = if too_long { Some(fraction_data(longest)) } else { None };
                 InvalidValue { nearest, ..refusal }
             })
         }
@@ -250,45 +236,39 @@ pub fn check(
             let context = if needs_song { context } else { None };
             let result = checked(function, arguments, value, context);
             result.map_err(|refusal| InvalidValue {
-                nearest: nearest.map(|kind| nearest_of(kind, value)).unwrap_or(NearestValue::None),
+                nearest: nearest.map(|kind| nearest_of(kind, value)).unwrap_or(None),
                 ..refusal
             })
         }
     }
 }
 
-fn nearest_whole(value: &Data, lowest: Option<i64>, highest: Option<i64>) -> NearestValue {
-    let Some(whole) = value.as_whole() else {
-        return NearestValue::None;
-    };
+fn nearest_whole(value: &Data, lowest: Option<i64>, highest: Option<i64>) -> Option<Data> {
+    let whole = value.as_whole()?;
     if let Some(low) = lowest.filter(|low| whole < *low as i128) {
-        return NearestValue::Value(Data::whole(low));
+        return Some(Data::whole(low));
     }
     if let Some(high) = highest.filter(|high| whole > *high as i128) {
-        return NearestValue::Value(Data::whole(high));
+        return Some(Data::whole(high));
     }
-    NearestValue::Value(value.clone())
+    Some(value.clone())
 }
 
-fn nearest_of(kind: Nearest, value: &Data) -> NearestValue {
+fn nearest_of(kind: Nearest, value: &Data) -> Option<Data> {
     match kind {
-        Nearest::ArpOffsets => NearestValue::None,
-        Nearest::KitVoices => kit_voices_filled(value)
-            .map_or(NearestValue::None, |filled| NearestValue::Value(filled.sound)),
-        Nearest::GrooveCells => match groove_amounts(value) {
-            Some(amounts) => NearestValue::Value(Data::List(
+        Nearest::ArpOffsets => None,
+        Nearest::KitVoices => kit_voices_filled(value).map(|filled| filled.sound),
+        Nearest::GrooveCells => {
+            let amounts = groove_amounts(value)?;
+            let (lowest, highest) =
+                (limits::MIN_GROOVE_AMOUNT as i128, limits::MAX_GROOVE_AMOUNT as i128);
+            Some(Data::List(
                 amounts
                     .into_iter()
-                    .map(|amount| {
-                        Data::Whole(amount.clamp(
-                            limits::MIN_GROOVE_AMOUNT as i128,
-                            limits::MAX_GROOVE_AMOUNT as i128,
-                        ))
-                    })
+                    .map(|amount| Data::Whole(amount.clamp(lowest, highest)))
                     .collect(),
-            )),
-            None => NearestValue::None,
-        },
+            ))
+        }
     }
 }
 

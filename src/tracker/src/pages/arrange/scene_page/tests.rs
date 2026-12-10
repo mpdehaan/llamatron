@@ -16,22 +16,11 @@ use super::*;
 use crate::fields::field_page::FieldPage;
 use crate::fields::pickers::AS_WRITTEN;
 use crate::keybindings::{
-    ArrangePage as ArrangeKeys, FieldPage as FieldKeys, Page as PageKeys,
-    PromptDialog as PromptKeys, ValueField as ValueKeys,
+    ArrangePage as ArrangeKeys, FieldPage as FieldKeys, Page as PageKeys, ValueField as ValueKeys,
 };
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::{test_names, LARGE_HEIGHT, LARGE_WIDTH};
-
-fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
-    for _ in old.chars() {
-        press(tracker, &PromptKeys::ERASE);
-    }
-    for character in new.chars() {
-        tracker.press(&character.to_string());
-    }
-    press(tracker, &PromptKeys::DONE);
-}
+use crate::testing::{test_names, type_name, LARGE_HEIGHT, LARGE_WIDTH};
 
 fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
     tracker.app.document.song().scenes().iter().map(|scene| scene.own(&scene::NAME)).collect()

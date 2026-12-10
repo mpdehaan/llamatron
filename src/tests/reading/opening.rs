@@ -18,6 +18,9 @@ use llamatron_tests::{set_text, test_names};
 
 /// The track of instrument_used_from_a_user.yml that plays the instrument of a track that plays another's.
 const BORROWER: &str = "answer track";
+/// The two velocities rows_of_the_wrong_length.yml writes for its four-step pattern, whose Degree row counts up from 1.
+const WRITTEN_VELOCITIES: [i64; 2] = [90, 80];
+const PATTERN_STEPS: i64 = 4;
 /// The Density the Shapes generator of shape_over_no_length.yml starts at.
 const DENSITY_START: i64 = 20;
 
@@ -164,4 +167,15 @@ fn a_track_borrowing_from_a_borrower_opens_playing_no_instrument() {
     let setlist = opened("instrument_used_from_a_user.yml");
     let answer = song_of(&setlist).track(BORROWER).expect("the track");
     assert_eq!(answer.own_instrument().kind(), InstrumentKind::OFF);
+}
+
+/// A row shorter than its pattern opens blank on the steps it lacks, and a longer one with its first steps.
+#[test]
+fn a_row_of_the_wrong_length_opens_with_as_many_steps_as_its_pattern() {
+    let setlist = opened("rows_of_the_wrong_length.yml");
+    let velocity = row_of(&setlist, test_names::TUNE, Row::VELOCITY).expect("the Velocity row");
+    let [first, second] = WRITTEN_VELOCITIES;
+    assert_eq!(velocity, [Data::whole(first), Data::whole(second), Data::Null, Data::Null]);
+    let degrees = row_of(&setlist, test_names::TUNE, Row::DEGREE).expect("the Degree row");
+    assert_eq!(degrees, (1..=PATTERN_STEPS).map(Data::whole).collect::<Vec<_>>());
 }

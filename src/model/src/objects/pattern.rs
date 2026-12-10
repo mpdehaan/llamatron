@@ -24,7 +24,7 @@ use crate::file::constants::file_format::{
 use crate::objects::generators::constants::generators;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
-use crate::objects::step_checks::taken_step;
+use crate::objects::step_checks::taken_step_at;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::limits::{MAX_STEPS, MAX_STEP_SIZE, MIN_STEPS};
 use crate::schema::tables::pattern_rows::{described, RowKind};
@@ -164,9 +164,10 @@ impl Pattern {
         for row in PATTERN_ROWS {
             let values = match data.get(row) {
                 None | Some(Data::Null) => None,
-                Some(Data::List(values)) if values.len() as i128 == steps => {
-                    let taken: Vec<Data> =
-                        values.iter().map(|value| taken_step(row, value, drum)).collect();
+                Some(Data::List(values)) => {
+                    let taken: Vec<Data> = (0..steps as usize)
+                        .map(|step| taken_step_at(row, values, step, drum))
+                        .collect();
                     Some(read_row(row, &taken))
                 }
                 Some(found) => {
