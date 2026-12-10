@@ -206,17 +206,38 @@ fn tee_target(bare: &str) -> Option<String> {
 
 /// Why the command edits a file of the repository in place with `sed -i` or `perl -i`; None where it does not.
 fn edited_in_place(line: &str, folder: &Path) -> Option<String> {
-    let words = words_of(line);
-    let editing = words
-        .iter()
-        .any(|word| IN_PLACE_EDITORS.contains(&word.as_str()));
-    let in_place = words.iter().any(|word| is_in_place_option(word));
-    if !(editing && in_place) {
-        return None;
-    }
-    let files = words.iter().filter(|word| names_a_file(word, folder));
+    let edits = commands_of(line)
+        .into_iter()
+        .find(|words| is_edit_in_place(words))?;
+    let files = edits.iter().filter(|word| names_a_file(word, folder));
     let mut inside = files.filter(|word| is_in_repository(word, folder));
     inside.next().map(|_| MSG_EDITS_IN_PLACE.to_string())
+}
+
+/// Whether one command's words are an editor run with its option to edit in place: `sed -i`, never `grep -i` beside
+/// a `sed` in another command of the line.
+fn is_edit_in_place(words: &[String]) -> bool {
+    let editing = words
+        .first()
+        .is_some_and(|first| IN_PLACE_EDITORS.contains(&first.as_str()));
+    editing && words.iter().any(|word| is_in_place_option(word))
+}
+
+/// A line's commands, each its words, split at each separator (`;`, `|`, `&`, `(`) outside quotes.
+fn commands_of(line: &str) -> Vec<Vec<String>> {
+    let bare = unquoted(line);
+    let mut commands = Vec::new();
+    let mut start = 0;
+    // The quote-blanked line has a character for each of the line's, so the two are read side by side.
+    for ((at, character), blanked) in line.char_indices().zip(bare.chars()) {
+        if COMMAND_BREAKS.contains(&blanked) {
+            commands.push(words_of(&line[start..at]));
+            start = at + character.len_utf8();
+        }
+    }
+    commands.push(words_of(&line[start..]));
+    commands.retain(|words| !words.is_empty());
+    commands
 }
 
 /// Whether a word is an editor's option that edits in place: `-i`, or a group of letters holding it, such as `-Ei`.
@@ -324,6 +345,8 @@ mod tests {
     const SAVED_SCRIPT: &str = "python3 /tmp/claude/llamatron/scripts/rename.py --apply";
     const CHECK_SCRIPT_READ: &str =
         "sed -n 1,9p development/scripts/check_before_commit.sh; git grep -n venv";
+    const READ_BESIDE_A_SEARCH: &str =
+        "git grep -n -i display -- src; sed -n 1,40p src/core/src/editing/format.rs";
     const FOLLOWED_CLIPPY_ON_A_PATH: &str =
         "PATH=\"$HOME/.cargo/bin:$PATH\" cargo clippy -q > /tmp/claude/llamatron/clippy.log; grep error x";
     const FOLLOWED_CHECK_SCRIPT: &str = "development/scripts/check_before_commit.sh; echo done";
@@ -356,6 +379,7 @@ mod tests {
             SED_ON_A_SCRATCH_FILE,
             SAVED_SCRIPT,
             CHECK_SCRIPT_READ,
+            READ_BESIDE_A_SEARCH,
         ] {
             assert_eq!(refusal(command, &top), None, "{command}");
         }
