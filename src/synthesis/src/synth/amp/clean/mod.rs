@@ -24,3 +24,37 @@ pub static CLEAN: Part = Part {
     offers: Offers::NOTHING,
     unhooks: &[],
 };
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use super::*;
+    use crate::synth::amp::testing::{amp, loudest, FULL, LINEAR};
+    use crate::synth::amp::{compiled, AmpState, Opening};
+
+    /// A Clean amp's Character rounds off a loud note and leaves a quiet one nearly as it was.
+    #[test]
+    fn a_clean_amps_character_rounds_off_loud_notes() {
+        let warm = compiled(&Data::Map(vec![
+            (spec::TYPE.into(), spec::CLEAN.into()),
+            (spec::AMP_CHARACTER.into(), Data::whole(FULL)),
+        ]));
+        let (quiet, loud, open) = (0.05, 1.0, 1.0);
+        let (near_unity, squashed) = (0.05, 0.9);
+        assert!((loudest(&warm, quiet, open) / quiet - 1.0).abs() < near_unity);
+        assert!(loudest(&warm, loud, open) < loud * squashed);
+    }
+
+    /// Clean at a linear Response is the signal times its opening; an exponential Response opens it later.
+    #[test]
+    fn a_clean_amp_is_the_signal_times_its_opening() {
+        let (signal, half) = (0.8, 0.5);
+        let opening = Opening { level: half, moved: 1.0 };
+        let mut state = AmpState::default();
+        let linear = amp(spec::CLEAN, LINEAR, 0);
+        assert_eq!(linear.process(&mut state, signal, opening), signal * half);
+        let exponential = amp(spec::CLEAN, FULL, 0);
+        assert!(exponential.process(&mut state, signal, opening) < signal * half);
+    }
+}

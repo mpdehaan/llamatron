@@ -11,6 +11,8 @@
 pub mod clean;
 pub mod ota_vca;
 pub mod saturating;
+#[cfg(test)]
+pub(crate) mod testing;
 pub mod text;
 pub mod transistor;
 
@@ -314,100 +316,6 @@ impl AmpPart {
             AmpKind::Ota => {
                 let shape = Shape { curve: &ROUNDED, push: OTA_PUSH + drive, wet: 1.0 };
                 state.shaped(&shape, gained)
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dsp::spectrum::stray_decibels_under;
-    use crate::dsp::testing::{sine, EIGHTH_SECOND, QUARTER_SECOND, SECOND, TWO_SECONDS};
-
-    /// An Amp of a type as a set holds it, its Response and Drive in whole percent.
-    fn amp(kind: &str, response: i64, drive: i64) -> AmpPart {
-        compiled(&Data::Map(vec![
-            (spec::TYPE.into(), kind.into()),
-            (spec::RESPONSE.into(), Data::whole(response)),
-            (spec::DRIVE.into(), Data::whole(drive)),
-        ]))
-    }
-
-    const LINEAR: i64 = 0;
-    const FULL: i64 = 100;
-
-    /// The loudest a low sine of a level comes out of an amp opened by a level, once it has settled.
-    fn loudest(amp: &AmpPart, level: f64, opened: f64) -> f64 {
-        let hertz = 200.0;
-        let mut state = AmpState::default();
-        let mut most: f64 = 0.0;
-        for place in 0..QUARTER_SECOND {
-            let opening = Opening { level: opened, moved: 1.0 };
-            let out = amp.process(&mut state, sine(hertz, level, place), opening);
-            if place > EIGHTH_SECOND {
-                most = most.max(out.abs());
-            }
-        }
-        most
-    }
-
-    /// A Clean amp's Character rounds off a loud note and leaves a quiet one nearly as it was.
-    #[test]
-    fn a_clean_amps_character_rounds_off_loud_notes() {
-        let warm = compiled(&Data::Map(vec![
-            (spec::TYPE.into(), spec::CLEAN.into()),
-            (spec::AMP_CHARACTER.into(), Data::whole(FULL)),
-        ]));
-        let (quiet, loud, open) = (0.05, 1.0, 1.0);
-        let (near_unity, squashed) = (0.05, 0.9);
-        assert!((loudest(&warm, quiet, open) / quiet - 1.0).abs() < near_unity);
-        assert!(loudest(&warm, loud, open) < loud * squashed);
-    }
-
-    /// Clean at a linear Response is the signal times its opening; an exponential Response opens it later.
-    #[test]
-    fn a_clean_amp_is_the_signal_times_its_opening() {
-        let (signal, half) = (0.8, 0.5);
-        let opening = Opening { level: half, moved: 1.0 };
-        let mut state = AmpState::default();
-        let linear = amp(spec::CLEAN, LINEAR, 0);
-        assert_eq!(linear.process(&mut state, signal, opening), signal * half);
-        let exponential = amp(spec::CLEAN, FULL, 0);
-        assert!(exponential.process(&mut state, signal, opening) < signal * half);
-    }
-
-    /// A Transistor amp squashes a loud note harder than a quiet one and is silent when shut; an OTA saturates too.
-    #[test]
-    fn a_transistor_amp_warms_loud_notes_and_is_silent_when_shut() {
-        let drive = 50;
-        let (quiet, loud, open, shut) = (0.05, 1.0, 1.0, 0.0);
-        let transistor = amp(spec::TRANSISTOR, LINEAR, drive);
-        let quiet_gain = loudest(&transistor, quiet, open) / quiet;
-        let loud_gain = loudest(&transistor, loud, open) / loud;
-        let squashed = 0.9;
-        assert!(loud_gain < quiet_gain * squashed, "{loud_gain} against {quiet_gain}");
-        assert_eq!(loudest(&transistor, loud, shut), 0.0, "nothing leaks when shut");
-        let ota = amp(spec::OTA_VCA, LINEAR, drive);
-        assert!(loudest(&ota, loud, open) / loud < loudest(&ota, quiet, open) / quiet);
-    }
-
-    #[test]
-    fn a_saturating_amp_folds_little_back_on_a_high_note() {
-        let (hertz, heard_under, middle) = (5_003, 20_000, 25);
-        let (clean, driven) = (-75.0, -65.0);
-        for kind in [spec::TRANSISTOR, spec::OTA_VCA] {
-            for (drive, most_stray) in [(middle, clean), (FULL, driven)] {
-                let amp = amp(kind, LINEAR, drive);
-                let mut state = AmpState::default();
-                let opening = Opening { level: 1.0, moved: 1.0 };
-                let out: Vec<f32> = (0..TWO_SECONDS)
-                    .map(|place| {
-                        amp.process(&mut state, sine(hertz as f64, 1.0, place), opening) as f32
-                    })
-                    .collect();
-                let stray = stray_decibels_under(&out, SECOND, hertz, heard_under);
-                assert!(stray < most_stray, "{kind} at {drive}: {stray:.1} dB");
             }
         }
     }

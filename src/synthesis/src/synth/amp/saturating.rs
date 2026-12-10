@@ -99,6 +99,10 @@ impl<C: SaturatingCircuit> Edited for SaturatingAmp<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dsp::spectrum::stray_decibels_under;
+    use crate::dsp::testing::{sine, SECOND, TWO_SECONDS};
+    use crate::synth::amp::testing::{amp, FULL, LINEAR};
+    use crate::synth::amp::{AmpState, Opening};
     use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
 
     #[test]
@@ -117,5 +121,25 @@ mod tests {
         assert!(amp.set_drive(Some(full)).is_ok());
         assert!(amp.set_drive(Some(past_it)).is_err());
         assert_eq!(amp.drive(), full);
+    }
+
+    #[test]
+    fn a_saturating_amp_folds_little_back_on_a_high_note() {
+        let (hertz, heard_under, middle) = (5_003, 20_000, 25);
+        let (clean, driven) = (-75.0, -65.0);
+        for kind in [spec::TRANSISTOR, spec::OTA_VCA] {
+            for (drive, most_stray) in [(middle, clean), (FULL, driven)] {
+                let amp = amp(kind, LINEAR, drive);
+                let mut state = AmpState::default();
+                let opening = Opening { level: 1.0, moved: 1.0 };
+                let out: Vec<f32> = (0..TWO_SECONDS)
+                    .map(|place| {
+                        amp.process(&mut state, sine(hertz as f64, 1.0, place), opening) as f32
+                    })
+                    .collect();
+                let stray = stray_decibels_under(&out, SECOND, hertz, heard_under);
+                assert!(stray < most_stray, "{kind} at {drive}: {stray:.1} dB");
+            }
+        }
     }
 }
