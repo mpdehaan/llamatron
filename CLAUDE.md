@@ -193,6 +193,7 @@ make docs                                     # the screenshots and the website,
 **A10** Question, proposal or report carries own context. Never refer to earlier question, answer, rule or design item by number or id alone: say in plain words what it says (a rule as E14 says); number or id *may* follow in parentheses. Restated subject gives its whole gist, then open questions.
 **A11** Never ask a question whose answer depends on one still open or in doubt: ask deeper one first; name follow-up in one line as waiting.
 **A13** Wording change comes with before and after examples, as quotations at left margin, labeled "Before:" and "After:".
+**A14** Before asking a design question, Claude's own or one relayed from an agent, search the agreed designs (`DESIGNS.md`, `WIZARD_DESIGNS.md`), `WIDGET_MODEL.md`, the ideas files and the code for an answer already agreed or built; where one exists, act on it and name the item or file that settled it, never ask it again. Asking what is already settled slows the work.
 **R8** Reply addresses user as "you"; ban on "you" covers only texts and documents (W6, DC10).
 
 **Explanations.**
