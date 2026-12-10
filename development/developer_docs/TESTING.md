@@ -23,16 +23,22 @@ comparison, the screens' test, the screenshots and the architecture diagram.
 
 ## The Rust's Own Tests
 
-A unit test sits inside the file it tests, in a `tests` module at the bottom,
-and a test of one crate alone in the crate's `tests/` folder. A test that
-reads a set or uses several crates sits in the `src/tests/` crate, in the
-folder of its subject:
+A unit test sits with the one thing it tests: in a `tests` module at the
+bottom of that component's file, or in a `tests.rs` beside it where the tests
+are long. A page's tests sit beside the page, one file for the whole page and
+one for each tab or part with tests of its own, such as `kit_tests.rs`. A file
+for a kind (every effect, every filter) holds only tests that walk the kind's
+registry; a test of one component sits in that component's folder. A test of
+one crate alone sits in the crate's `tests/` folder. A test that reads a set or
+uses several crates sits in the `src/tests/` crate, in the folder of its
+subject:
 
 | Folder | What it holds |
 | --- | --- |
 | `src/tests/reading/` | Set files as they are read: what is refused, and what opens corrected. |
 | `src/tests/playing/` | Sets played into clips: every set and demo, every setting, and songs made to hold one thing each. |
 | `src/tests/synths/` | The built-in synths, played as the tracker writes their sounds. |
+| `src/tests/wizard/` | Songs the song wizard makes, played through the engine or made from the wizard's page. |
 | `src/tests/registries/` | Every part of a sound and every kind of generator, known to each layer that uses it. |
 | `src/tests/command_line/` | llamatron run as a person runs it. |
 | `src/tests/support/` | What the tests share: finding and reading a set, and making a sound. |
@@ -112,6 +118,9 @@ documents are rebuilt, and the screenshots retaken, only before a push.
 
 - Test a behavior once, at the layer a person meets it, and nothing the
   compiler already guarantees.
+- A behavior every component of a kind must keep is tested once, by a walk
+  of the kind's registry; a bug found on one component that any other could
+  have is added to that walk.
 - A test of a page reaches its place by what is under the cursor, never by
   counting key presses, so that it still works when a field is added above.
 - A test of a page reads the screen through the one shared reader, the crate
@@ -135,7 +144,7 @@ These hold beside the testing rules of `CLAUDE.md`. Every statement is a must un
 - Check a rename, moved setting, new default or migration with a scratch test in the scratch folder, meeting every rule a committed test meets. It *may* be copied beside a crate's tests only while it runs; never committed. A general test holds what lasts of it.
 - A shortcut applying only under a condition has tests of both paths.
 - The render plays every setting a page can write; `src/tests/playing/every_setting.rs` holds this by writing each setting of every object's table and exporting the set.
-- A built-in synth's control, engine or effect is tested as a person plays it: the sound the tracker writes, through `sound_spec`, compiled and played by the backend, in `src/tests/synths/controls.rs`, showing every setting, when moved, changes the sound, and an effect is heard at full Mix. A backend test fed a hand-written spec never stands alone.
+- A built-in synth's control, engine or effect is tested as a person plays it: the sound the tracker writes, through `sound_spec`, compiled and played by the backend, in `src/tests/synths/`, the walks of every control in `controls.rs` and one component's tests in a file named for it, showing every setting, when moved, changes the sound, and an effect is heard at full Mix. A backend test fed a hand-written spec never stands alone.
 - A test asserts on a named part (the set's data, the status line, a field's shown value), never a whole screen.
 - At every place the key tour reaches, at 80x24 and 160x50, the layout tests show: no line overflows, every box joint meets its neighbors, the focused layer has one cursor, a column's values start in line, a table's widths hold as its values step, the legend and F1 fit 80x24. Each low-level widget has unit tests of its widths, joints, scrolling and search.
 - A test starts from a test scenario. Its shared helper builds the set through the model's own operations, as pages do, never by assembling the file's data, which only a test of reading or writing a file *may* start from.
