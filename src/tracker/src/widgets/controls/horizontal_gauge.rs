@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a value as a horizontal bar followed by its text.
 
+use llamatron_core::editing::control::Growth;
 use llamatron_strings::synths;
 
 use crate::prelude::*;
@@ -12,13 +13,6 @@ use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 pub(crate) const GAUGE_CELLS: usize = 12;
-
-/// Times and rates are heard on a logarithmic scale.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Growth {
-    Even,
-    Logarithmic,
-}
 
 /// Filled from the origin to the share, both of them shares of the bar. A gauge that goes both ways marks its middle
 /// with a thin line in the empty cells either side of it, so that a value at the middle, which fills nothing, still
@@ -116,7 +110,8 @@ pub struct HorizontalGauge<'a> {
 }
 
 impl HorizontalGauge<'_> {
-    fn share(&self) -> f64 {
+    /// How much of the bar the number fills, as a share of it, times and rates as they are heard.
+    pub(crate) fn share(&self) -> f64 {
         let distance = (self.number - self.lowest) as f64;
         let span = (self.highest - self.lowest) as f64;
         match self.growth {

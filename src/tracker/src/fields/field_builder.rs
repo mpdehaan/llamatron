@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::control::Control;
+use llamatron_core::editing::control::{Control, Gauge};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -24,7 +24,9 @@ use crate::fields::layout::{
     ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, TabLayout,
 };
 use crate::fields::name_list;
-use crate::fields::number_format::{held_number, numbered, shown_value, whole_part};
+use crate::fields::number_format::{
+    held_number, numbered, shown_measured, shown_value, whole_part, Measured,
+};
 use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
 };
@@ -32,15 +34,25 @@ use crate::fields::plain_data::data_of;
 use crate::fields::question::Question;
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
-use crate::fields::settings_target::SettingsTarget;
+use crate::fields::settings_target::{FieldLabels, SettingsTarget};
 use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::prelude::*;
 use crate::screen::text::cell_width;
 use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::controls::horizontal_gauge::{
+    gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
+};
 
 pub(crate) struct TargetContext<'a, T> {
     pub(crate) app: &'a App,
     pub(crate) target: &'a T,
+}
+
+/// The lowest and highest number a gauge reaches.
+#[derive(Clone, Copy)]
+struct Range {
+    lowest: i64,
+    highest: i64,
 }
 
 #[derive(Clone)]
@@ -49,6 +61,8 @@ struct SettingWriter<T: SettingsTarget> {
     spec: SettingSpec<T>,
     omitted_default: Option<Data>,
     format: Format,
+    /// Whether the setting is one of a list of numbers, so that a choice is stored as its number.
+    chooses_numbers: bool,
 }
 
 impl<T: SettingsTarget> SettingWriter<T> {
@@ -58,6 +72,12 @@ impl<T: SettingsTarget> SettingWriter<T> {
 
     fn unless_default(&self, value: Data) -> Option<Data> {
         (Some(&value) != self.omitted_default.as_ref()).then_some(value)
+    }
+
+    /// A choice as the setting stores it: a number where it is one of a list of numbers, else its word.
+    fn chosen_value(&self, chosen: &str) -> Data {
+        let number = chosen.parse::<i64>().ok().filter(|_| self.chooses_numbers);
+        number.map_or_else(|| Data::text(chosen), Data::whole)
     }
 
     fn text_to_store(&self, text: &str) -> Option<Data> {
@@ -75,7 +95,7 @@ impl<T: SettingsTarget> SettingWriter<T> {
                 self.write(app, self.unless_default(Data::whole(held)));
             }
             Edit::Choice(chosen) if chosen == FROM_ABOVE => self.write(app, None),
-            Edit::Choice(chosen) => self.write(app, self.unless_default(Data::text(chosen))),
+            Edit::Choice(chosen) => self.write(app, self.unless_default(self.chosen_value(chosen))),
             Edit::Text(text) => self.write(app, self.text_to_store(text)),
             _ => {}
         }
@@ -143,6 +163,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             spec,
             omitted_default: default,
             format,
+            chooses_numbers: facts.as_ref().is_some_and(RowFacts::chooses_numbers),
         };
         BoundSetting {
             context,
@@ -197,8 +218,17 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn current_text(&self) -> Option<String> {
-        let text = self.current.as_ref()?.as_str()?;
-        Some(text.to_string())
+        self.choice_word(self.current.as_ref()?)
+    }
+
+    /// A value as the field's choices name it: a word as it is, and a number in its digits where the setting is one
+    /// of a list of numbers.
+    fn choice_word(&self, value: &Data) -> Option<String> {
+        match value {
+            Data::Text(text) => Some(text.clone()),
+            Data::Whole(whole) if self.writer.chooses_numbers => Some(whole.to_string()),
+            _ => None,
+        }
     }
 
     fn inherited_value(&self) -> Option<String> {
@@ -284,6 +314,50 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             field.clear = Some(cleared);
             field.handlers.clear = Some(self.writer.on_event(None));
         }
+        field
+    }
+
+    /// A number its row draws as a gauge: the bar from where zero stands to the value in effect, and the value shown as
+    /// the row's format says, `[` and `]` stepping it by the gauge's strides.
+    fn gauge_field(&self, range: Range, gauge: Gauge) -> field::Field {
+        let Range { lowest, highest } = range;
+        let facts = self.facts.as_ref();
+        let number = facts.and_then(|facts| whole_part(&facts.played)).unwrap_or(lowest);
+        let measured = facts.and_then(|facts| facts.measured);
+        let setlist = self.context.app.document.setlist();
+        let value =
+            shown_measured(&self.writer.format, Measured { held: number, measured }, setlist);
+        let bar =
+            HorizontalGauge { number, lowest, highest, unit: "", growth: gauge.growth, divisor: 1 };
+        let drawn = TextGauge {
+            origin: gauge_origin(lowest, highest),
+            share: bar.share(),
+            value: &value,
+            layout: GaugeLayout::Field,
+        };
+        let mut field = field::Field::number(NumberField {
+            label: self.label(),
+            number: Some(number),
+            lowest: Some(lowest),
+            highest: Some(highest),
+            start: lowest,
+            shown: Some(drawn.shown()),
+            strides: Some(gauge.strides),
+            ..NumberField::default()
+        });
+        field.handlers.change = Some(self.writer.on_change());
+        field
+    }
+
+    /// Text typed in a prompt that ENTER opens, titled as its row says, `(none)` shown where it is empty.
+    fn prompted_field(&self, facts: &RowFacts) -> field::Field {
+        let typed = plain_text(&facts.played);
+        let shown = if typed.is_empty() { marks::MSG_NONE_SHOWN } else { typed.as_str() };
+        let mut field = field::Field::opener(self.label(), shown).with_clear(marks::MSG_NONE_SHOWN);
+        let title = facts.prompt.clone().unwrap_or_default();
+        Self::attach_question(&mut field, Question::Text { title, value: typed });
+        field.handlers.change = Some(self.writer.on_change());
+        field.handlers.clear = Some(self.writer.on_event(None));
         field
     }
 
@@ -373,8 +447,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn default_text(&self) -> String {
-        let default = self.writer.omitted_default.as_ref().and_then(Data::as_str);
-        default.unwrap_or_default().to_string()
+        let default =
+            self.writer.omitted_default.as_ref().and_then(|value| self.choice_word(value));
+        default.unwrap_or_default()
     }
 
     fn picker_field(&self, choices: &[String], reset: ResetOption) -> field::Field {
@@ -460,24 +535,46 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         field
     }
 
+    /// The setting's field, labeled as its target says.
     fn field(&self) -> field::Field {
+        let field = self.drawn_field();
+        let labels = self.facts.as_ref().and_then(|facts| self.context.target.field_labels(facts));
+        let Some(FieldLabels { full, shown }) = labels else {
+            return field;
+        };
+        let mut field = field.with_label_override(&shown);
+        field.label = full;
+        field
+    }
+
+    fn drawn_field(&self) -> field::Field {
         let spec = self.spec();
         if let Some(made) = spec.build_with {
             return self.with_default_store_handlers(made(self.context.app, self.context.target));
         }
-        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.locked) {
+        let facts = self.facts.as_ref();
+        if let Some(text) = facts.and_then(|facts| facts.locked) {
             return field::Field::fixed(self.label(), text);
+        }
+        if let Some(facts) = facts.filter(|facts| facts.control == Control::Prompted) {
+            return self.prompted_field(facts);
         }
         if let Some(names) = self.listed_names() {
             return self.named_field(&names);
         }
-        if let Some(choices) = self.facts.as_ref().and_then(RowFacts::choice_values) {
+        if let Some(choices) = facts.and_then(RowFacts::choice_values) {
             return match spec.reset {
                 Some(reset) => self.picker_field(&choices, reset),
                 None => self.choice_field(choices),
             };
         }
-        if let Some((lowest, highest)) = self.facts.as_ref().and_then(|facts| facts.range) {
+        if facts.is_some_and(|facts| facts.control == Control::Toggle) {
+            return self.toggle_field();
+        }
+        if let Some((lowest, highest)) = facts.and_then(|facts| facts.range) {
+            if let Some(Control::Gauge(gauge)) = facts.map(|facts| facts.control) {
+                return self.gauge_field(Range { lowest, highest }, gauge);
+            }
             return self.number_field(Some(lowest), Some(highest));
         }
         match self.schema {
@@ -565,6 +662,14 @@ impl<T: SettingsTarget> NamePrompt<T> {
         };
         ask_new_name(app, rename);
     }
+}
+
+/// The field of one of a target's settings, as its row and its spec say it is drawn.
+pub(crate) fn setting_field<T: SettingsTarget>(
+    setting: T::Key,
+    context: &TargetContext<'_, T>,
+) -> field::Field {
+    BoundSetting::of(&FieldLayout::new(setting), context).field()
 }
 
 fn build_column<T: SettingsTarget>(

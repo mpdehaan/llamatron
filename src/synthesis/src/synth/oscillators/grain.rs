@@ -3,12 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Grain: holds a sound for a number of steps in each cycle of the note, so that what it adds is in tune.
 
-use llamatron_core::data::Data;
-
 use super::text;
 use crate::constants::spec;
 use crate::dsp::blep::{next_sample, this_sample};
-use crate::values::number;
 use crate::{Control, Preset, Setting, StepFormat};
 
 pub const CHOICE_COUNT: usize = 7;
@@ -32,10 +29,9 @@ pub struct GrainState {
     correction: f64,
 }
 
-/// The index of the choice that a spec names.
-pub fn choice_in(spec: &Data) -> usize {
-    let chosen = number(spec, spec::GRAIN, 0.0) as i64;
-    let found = CHOICES.iter().position(|choice| *choice == chosen);
+/// The index of a Grain among the choices, the first where it is none of them.
+pub fn choice_of(grain: i64) -> usize {
+    let found = CHOICES.iter().position(|choice| *choice == grain);
     found.unwrap_or(0)
 }
 

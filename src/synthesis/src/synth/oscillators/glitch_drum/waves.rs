@@ -6,7 +6,6 @@
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::sync::OnceLock;
 
-use crate::constants::spec;
 use crate::dsp::blep::naive_triangle;
 
 const POINTS: usize = 2048;
@@ -28,7 +27,7 @@ const BIT_PATTERNS: [&[u8]; WAVE_COUNT] = [
     &[1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0],
 ];
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     Waves,
     Pulses,
@@ -37,15 +36,6 @@ pub enum Source {
 }
 
 impl Source {
-    pub fn named(name: &str) -> Source {
-        match name {
-            spec::PULSES => Source::Pulses,
-            spec::BITS => Source::Bits,
-            spec::FOLDS => Source::Folds,
-            _ => Source::Waves,
-        }
-    }
-
     fn value(self, wave: usize, phase: f64) -> f64 {
         match self {
             Source::Waves => plain_wave(wave, phase),

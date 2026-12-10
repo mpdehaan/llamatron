@@ -4,8 +4,6 @@
 //! A row's value: the object's own getter, which gives the setting's default where nothing is stored, and its own
 //! setter, which validates what it is given; held so that rows of every kind of value stand in one list.
 
-use llamatron_strings::errors;
-
 use crate::editing::plain::{AsPlain, Plain};
 use crate::editing::refusal::Refusal;
 
@@ -90,13 +88,8 @@ fn stored<O, V: AsPlain>(
     plain: &Plain,
     set: &impl Fn(&mut O, Option<V>) -> Result<(), Refusal>,
 ) -> Result<(), Refusal> {
-    let value = Option::<V>::from_plain(plain).ok_or_else(wrong_kind)?;
+    let value = Option::<V>::from_plain(plain).ok_or_else(Refusal::wrong_kind)?;
     set(object, value)
-}
-
-/// The refusal of a plain value of another kind than the setting holds, which a front end never sends.
-fn wrong_kind() -> Refusal {
-    Refusal::new(errors::ERR_WRONG_KIND_OF_VALUE.to_string())
 }
 
 #[cfg(test)]

@@ -3,17 +3,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Glitch1: six tones struck together, for kicks above all, with an envelope of their own.
 
+pub mod settings;
 mod sound;
 pub mod text;
 pub mod waves;
 
+use llamatron_core::editing::format::Zone;
+
+use self::settings::Mode;
 pub use self::sound::*;
+use self::waves::Source;
 use super::grain::GRAIN;
 use crate::constants::spec;
-use crate::{
-    Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unhook,
-    Unit, Zone, FULL_PERCENT,
-};
+use crate::settings::Word;
+use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Unhook, Unit, FULL_PERCENT};
 
 pub const MOST_BEND: i64 = 72;
 pub const LONGEST_HOLD_MS: i64 = 500;
@@ -25,13 +28,13 @@ pub const LONGEST_BEND_MS: i64 = 1000;
 pub static MODE: Setting = Setting::new(
     spec::MODE,
     text::MSG_MODE,
-    Control::choice(&[spec::BENT, spec::METAL, spec::NORMAL], &text::MSG_MODE_NAMES),
+    Control::choice(Mode::WORDS, &text::MSG_MODE_NAMES),
     Preset::Text(spec::BENT),
 );
 pub static SOURCE: Setting = Setting::new(
     spec::SOURCE,
     text::MSG_SOURCE,
-    Control::choice(&[spec::WAVES, spec::PULSES, spec::BITS, spec::FOLDS], &text::MSG_SOURCE_NAMES),
+    Control::choice(Source::WORDS, &text::MSG_SOURCE_NAMES),
     Preset::Text(spec::WAVES),
 );
 pub static HARMONICS: Setting = Setting::percent(spec::HARMONICS, text::MSG_HARMONICS, 10);
@@ -99,8 +102,6 @@ const fn milliseconds(
     }
 }
 
-const WHILE_BENT: Condition = Condition::Is(spec::MODE, spec::BENT);
-
 pub static GLITCH_DRUM: Part = Part {
     name: spec::GLITCH_DRUM,
     shown_name: text::MSG_GLITCH_DRUM_NAME,
@@ -108,31 +109,7 @@ pub static GLITCH_DRUM: Part = Part {
         &MODE, &SOURCE, &HARMONICS, &SPREAD, &MORPH, &FOLD, &GRAIN, &ATTACK, &HOLD, &DECAY, &CURVE,
         &BEND, &BEND_TIME,
     ],
-    layout: Layout::Columns(&[
-        Column {
-            heading: Some(text::MSG_TONE_HEADING),
-            items: &[
-                LayoutItem::Setting(&MODE),
-                LayoutItem::Setting(&SOURCE),
-                LayoutItem::Setting(&HARMONICS),
-                LayoutItem::Setting(&SPREAD),
-                LayoutItem::Setting(&MORPH),
-                LayoutItem::Setting(&FOLD),
-                LayoutItem::Setting(&GRAIN),
-            ],
-        },
-        Column {
-            heading: Some(text::MSG_HIT_HEADING),
-            items: &[
-                LayoutItem::Setting(&ATTACK),
-                LayoutItem::Setting(&HOLD),
-                LayoutItem::Setting(&DECAY),
-                LayoutItem::Setting(&CURVE),
-                LayoutItem::When(WHILE_BENT, &BEND),
-                LayoutItem::When(WHILE_BENT, &BEND_TIME),
-            ],
-        },
-    ]),
+    layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
     changes: &[],
     offers: Offers {

@@ -70,13 +70,18 @@ fn glide(sound: &Sound) -> Data {
 }
 
 /// A part of the voice as the backend reads it: its type alone where its type is none or has no description, else
-/// each of its settings as its description says the backend reads it.
+/// each of its settings as its description says the backend reads it. The oscillators' settings are given as the set
+/// holds them, since each type's object converts its own.
 fn part(sound: &Sound, part: &str) -> Data {
     let kind = sound.part_type(part);
-    match described(&kind) {
-        Some(described) => described_part(described, sound, part),
-        None => Data::map_of(vec![(TYPE, Data::text(&kind))]),
+    let Some(described) = described(&kind) else {
+        return Data::map_of(vec![(TYPE, Data::text(&kind))]);
+    };
+    let value_of = |key: &str| sound.part_value(part, key);
+    if part == OSCILLATORS {
+        return written_settings(described, &value_of);
     }
+    described_settings(described, &value_of)
 }
 
 /// The modulators in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads,
@@ -220,10 +225,11 @@ fn is_falsy(value: &Data) -> bool {
     }
 }
 
-/// A described part as the backend reads it: its type, then each of its settings, each as its description says the
-/// backend reads it.
-fn described_part(described: &Part, sound: &Sound, part: &str) -> Data {
-    described_settings(described, &|key| sound.part_value(part, key))
+/// A described part with each of its settings as the set holds it: its type, then each setting.
+fn written_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
+    let mut pairs = vec![(TYPE, Data::text(described.name))];
+    pairs.extend(described.settings.iter().map(|setting| (setting.key, value_of(setting.key))));
+    Data::map_of(pairs)
 }
 
 /// A described part or slot as the backend reads it, each setting read by its key: its type, then each setting as its

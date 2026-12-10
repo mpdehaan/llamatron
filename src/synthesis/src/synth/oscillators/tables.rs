@@ -65,20 +65,6 @@ pub enum Waveform {
     Triangle,
 }
 
-impl Waveform {
-    /// The waveform a set names, or None for one it does not know.
-    pub fn named(name: &str) -> Option<Waveform> {
-        match name {
-            spec::SINE => Some(Waveform::Sine),
-            spec::SAW => Some(Waveform::Saw),
-            spec::PULSE => Some(Waveform::Pulse),
-            spec::SQUARE => Some(Waveform::Square),
-            spec::TRIANGLE => Some(Waveform::Triangle),
-            _ => None,
-        }
-    }
-}
-
 /// One table from a half spectrum, by the inverse real transform, scaled to peak at 1.
 fn from_spectrum(planner: &mut FftPlanner<f64>, spectrum: &[Complex<f64>]) -> Vec<f32> {
     // The full Hermitian spectrum, so that a complex inverse transform gives the real signal numpy's irfft gives.

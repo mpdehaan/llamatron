@@ -1,0 +1,62 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The choices the handheld chip's voice and the console chip's voice share: a pulse's duty, the noise's length, and
+//! which way the sweep moves the pitch.
+
+use crate::constants::{file_format, spec};
+use crate::settings::Word;
+
+/// The share of each cycle a pulse is high.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Duty {
+    Eighth,
+    Quarter,
+    Half,
+    ThreeQuarters,
+}
+
+impl Word for Duty {
+    const ALL: &'static [Duty] = &[Duty::Eighth, Duty::Quarter, Duty::Half, Duty::ThreeQuarters];
+    const WORDS: &'static [&'static str] = &[
+        file_format::Duty::EIGHTH,
+        file_format::Duty::QUARTER,
+        file_format::Duty::HALF,
+        file_format::Duty::THREE_QUARTERS,
+    ];
+}
+
+/// The share of each cycle the pulse is high at each duty, in the duties' order.
+const DUTY_SHARES: [f64; 4] = [0.125, 0.25, 0.5, 0.75];
+
+impl Duty {
+    /// The share of each cycle the pulse is high.
+    pub fn share(self) -> f64 {
+        DUTY_SHARES[self.place()]
+    }
+}
+
+/// How long the noise's shift register runs before it repeats: long, a hiss, or short, a metallic buzz.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoiseLength {
+    Long,
+    Short,
+}
+
+impl Word for NoiseLength {
+    const ALL: &'static [NoiseLength] = &[NoiseLength::Long, NoiseLength::Short];
+    const WORDS: &'static [&'static str] = &[spec::LONG, spec::SHORT];
+}
+
+/// Which way a sweep moves the pitch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SweepDirection {
+    Down,
+    Up,
+}
+
+impl Word for SweepDirection {
+    const ALL: &'static [SweepDirection] = &[SweepDirection::Down, SweepDirection::Up];
+    const WORDS: &'static [&'static str] =
+        &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP];
+}

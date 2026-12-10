@@ -19,6 +19,7 @@ mod lfos;
 mod listening;
 mod matrix;
 pub(in crate::pages::set) mod mixer_ref;
+mod oscillator_settings;
 mod oscillators;
 mod pickers;
 mod plays;
@@ -91,7 +92,7 @@ impl InstrumentEditor {
             == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
         {
             // The voice's parts after a gap from the instrument's settings, and its modulation after a gap from them.
-            tabs.push(Self::oscillators_tab(app, &sound, &mut wiring).after_gap());
+            tabs.push(self.oscillators_tab(app, &sound, &mut wiring).after_gap());
             // A kit's hits play through one filter and Amp for the whole kit, with no envelopes.
             if !wiring.is_kit {
                 tabs.push(Self::envelopes_tab(&sound, &mut wiring));

@@ -24,6 +24,8 @@ pub enum Allowed<O, C> {
     /// The whole numbers from one bound to another, the same wherever the object stands.
     Between(i64, i64),
     OneOf(fn(&O, &C) -> Vec<Choice>),
+    /// One of a list of choices that is the same whatever the object holds, such as a part's waves.
+    Listed(Vec<Choice>),
 }
 
 impl<O, C> Allowed<O, C> {
@@ -38,13 +40,14 @@ impl<O, C> Allowed<O, C> {
 
     /// Whether the setting is one of a list of choices, which may be empty where it stands.
     pub fn is_one_of(&self) -> bool {
-        matches!(self, Allowed::OneOf(_))
+        matches!(self, Allowed::OneOf(_) | Allowed::Listed(_))
     }
 
     /// The choices offered, in their order, where the setting is one of a list.
     pub fn choices(&self, object: &O, context: &C) -> Vec<Choice> {
         match self {
             Allowed::OneOf(choices) => choices(object, context),
+            Allowed::Listed(choices) => choices.clone(),
             _ => Vec::new(),
         }
     }

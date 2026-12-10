@@ -1,8 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How a page shows a whole-number setting: as written or filled into a text, with or without its plus sign, and in the
-//! set's numbering of octaves. A front end draws every number from these alone, so that no page keeps a way of showing a number of its own.
+//! How a page shows a whole-number setting: as written or filled into a text, with or without its plus sign, in the
+//! set's numbering of octaves, in tenths, by a word at zero, by the text of the zone it is in, and with a measure the
+//! object works out beside it. A front end draws every number from these alone, so that no page keeps a way of showing
+//! a number of its own.
 
 /// How a page numbers a whole number it shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,23 +31,64 @@ pub struct Template {
     pub field: &'static str,
 }
 
+/// The part of a gauge that starts at a number, and the text a number in it is filled into.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Zone {
+    pub from: i64,
+    pub shown: &'static str,
+}
+
+impl Zone {
+    pub const fn from(from: i64, shown: &'static str) -> Zone {
+        Zone { from, shown }
+    }
+
+    /// The text of the zone that a number is in; empty where it is in none.
+    pub fn shown_of(zones: &[Zone], number: i64) -> &'static str {
+        let reached = zones.iter().rev().find(|zone| zone.from <= number);
+        reached.map_or("", |zone| zone.shown)
+    }
+}
+
 /// How a page shows a whole-number setting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Format {
     template: Option<Template>,
     sign: Sign,
     numbering: Numbering,
+    /// What the number is divided by where it is shown, such as ten for a number held in tenths.
+    divisor: i64,
+    /// The word shown in place of zero, such as "held".
+    zero: Option<&'static str>,
+    /// The zones whose texts the number is filled into in place of the template's, from the lowest up.
+    zones: &'static [Zone],
+    /// The name of the template's second field, which a measure the object works out fills, such as the hertz an LFO's
+    /// Rate gives at its Speed.
+    measure: Option<&'static str>,
 }
 
 impl Format {
     /// A number shown as it is held.
     pub const fn plain() -> Format {
-        Format { template: None, sign: Sign::AsWritten, numbering: Numbering::AsHeld }
+        Format {
+            template: None,
+            sign: Sign::AsWritten,
+            numbering: Numbering::AsHeld,
+            divisor: 1,
+            zero: None,
+            zones: &[],
+            measure: None,
+        }
     }
 
     /// A number filled into a text, such as a percent or a time in milliseconds.
     pub const fn filled(text: &'static str, field: &'static str) -> Format {
         Format { template: Some(Template { text, field }), ..Format::plain() }
+    }
+
+    /// A number filled into the text of the zone it is in, by the name of the texts' one field.
+    pub const fn zoned(zones: &'static [Zone], field: &'static str) -> Format {
+        Format { template: Some(Template { text: "", field }), zones, ..Format::plain() }
     }
 
     /// A number shown with its plus sign above zero, such as a transposition.
@@ -58,6 +101,30 @@ impl Format {
         Format { numbering: Numbering::Octave, ..Format::plain() }
     }
 
+    /// The same format, the number divided by a divisor where it is shown, such as ten for tenths.
+    pub const fn divided_by(self, divisor: i64) -> Format {
+        Format { divisor, ..self }
+    }
+
+    /// The same format, zero shown by a word of its own.
+    pub const fn with_zero(self, zero: Option<&'static str>) -> Format {
+        Format { zero, ..self }
+    }
+
+    /// The same format, a measure the object works out filling the template's field of this name.
+    pub const fn measured(self, field: &'static str) -> Format {
+        Format { measure: Some(field), ..self }
+    }
+
+    /// The text a number is filled into: its zone's where the format has zones, else its template's.
+    pub fn template_for(&self, number: i64) -> Option<Template> {
+        let template = self.template?;
+        if self.zones.is_empty() {
+            return Some(template);
+        }
+        Some(Template { text: Zone::shown_of(self.zones, number), field: template.field })
+    }
+
     pub fn template(&self) -> Option<Template> {
         self.template
     }
@@ -68,5 +135,17 @@ impl Format {
 
     pub fn numbering(&self) -> Numbering {
         self.numbering
+    }
+
+    pub fn divisor(&self) -> i64 {
+        self.divisor
+    }
+
+    pub fn zero(&self) -> Option<&'static str> {
+        self.zero
+    }
+
+    pub fn measure(&self) -> Option<&'static str> {
+        self.measure
     }
 }

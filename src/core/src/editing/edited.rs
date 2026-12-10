@@ -1,0 +1,86 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! An object a page edits as data it is kept in, such as a part of an instrument's sound: the columns its rows show in,
+//! each row's facts worked out from the data, and a value stored through a row's setter giving the data back. A front
+//! end reaches every kind of such object through one Editor, whatever the object's type.
+
+use crate::data::Data;
+use crate::editing::column::Column;
+use crate::editing::facts::Facts;
+use crate::editing::plain::Plain;
+use crate::editing::refusal::Refusal;
+use crate::editing::tab::Tab;
+
+/// An object kept as data: read from it, written back to it, and described as tabs of rows.
+pub trait Edited: Clone + 'static {
+    /// The object the data holds; a setting the data leaves out, or holds as something unreadable, plays its default.
+    fn from_data(data: &Data) -> Self;
+
+    /// The object as data, a setting held at what it plays when left out left out.
+    fn to_data(&self) -> Data;
+
+    fn tabs(&self) -> Vec<Tab<Self, ()>>;
+}
+
+/// A row's place among its object's rows, tab by tab, band by band, column by column, top to bottom.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RowKey(usize);
+
+/// A column of rows the object shows as it stands: its heading, and each row shown, by its key, with its facts.
+pub struct ShownColumn {
+    pub heading: Option<String>,
+    pub rows: Vec<ShownRow>,
+}
+
+pub struct ShownRow {
+    pub key: RowKey,
+    pub facts: Facts,
+}
+
+/// How a front end edits an object kept as data, whatever the object's type: the columns it shows, and a value stored
+/// through a row, giving the data back or why the object refused it.
+#[derive(Clone, Copy)]
+pub struct Editor {
+    pub columns: fn(&Data) -> Vec<ShownColumn>,
+    pub store: fn(&Data, RowKey, &Plain) -> Result<Data, Refusal>,
+}
+
+impl Editor {
+    /// The editor of the objects of a type.
+    pub const fn of<O: Edited>() -> Editor {
+        Editor { columns: shown_columns::<O>, store: stored::<O> }
+    }
+}
+
+/// The columns of the object some data holds, each with the rows it shows as the object stands.
+fn shown_columns<O: Edited>(data: &Data) -> Vec<ShownColumn> {
+    let object = O::from_data(data);
+    let mut first = 0;
+    let mut columns = Vec::new();
+    let every_column =
+        object.tabs().into_iter().flat_map(|tab| tab.bands).flat_map(|band| band.columns);
+    for column in every_column {
+        let rows = shown_rows(&column, &object, first);
+        first += column.rows().count();
+        columns.push(ShownColumn { heading: column.heading, rows });
+    }
+    columns
+}
+
+/// The rows of a column the object shows as it stands, keyed by their places, the column's first at a place.
+fn shown_rows<O: Edited>(column: &Column<O, ()>, object: &O, first: usize) -> Vec<ShownRow> {
+    let placed = column.rows().enumerate().map(|(offset, row)| (RowKey(first + offset), row));
+    let shown = placed.filter(|(_, row)| row.shown.is_shown(object));
+    shown.map(|(key, row)| ShownRow { key, facts: Facts::of(row, object, &(), object) }).collect()
+}
+
+/// The data of an object some data holds, with a value stored through the row of a key; refused where the object
+/// refuses it or holds no such row.
+fn stored<O: Edited>(data: &Data, key: RowKey, plain: &Plain) -> Result<Data, Refusal> {
+    let mut object = O::from_data(data);
+    let tabs = object.tabs();
+    let row = tabs.iter().flat_map(Tab::rows).nth(key.0).ok_or_else(Refusal::wrong_kind)?;
+    row.value.store(&mut object, plain)?;
+    Ok(object.to_data())
+}

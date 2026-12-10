@@ -1,34 +1,27 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The questions that ask for an instrument's General MIDI sound, device and arpeggio.
+//! The questions that ask for an instrument's General MIDI sound and device.
 
 use llamatron_model::file::constants::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
-use llamatron_model::schema::tables::limits::MAX_ARPEGGIO_STEPS;
-use llamatron_strings::{messages, synths};
-use llamatron_synthesis::constants::spec;
+use llamatron_strings::messages;
 
 use super::gm_sounds::sound_families;
 use super::wiring::Write;
 use crate::document::settings::sorted_names;
 use crate::fields::pickers::name_or_above_question;
 use crate::fields::question::Question;
-use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::device_port_names;
 use crate::prelude::*;
 
 pub(super) fn has_question(write: Write) -> bool {
-    matches!(
-        write,
-        Write::GmSound | Write::Setting(InstrumentField::Device) | Write::Part(_, spec::ARPEGGIO)
-    )
+    matches!(write, Write::GmSound | Write::Setting(InstrumentField::Device))
 }
 
 pub(super) fn question_for(instrument: Option<&Instrument>, write: Write) -> Question {
     match write {
         Write::GmSound => gm_sound_question(instrument),
-        Write::Part(part, _) => arpeggio_question(instrument, part),
         _ => device_question(instrument),
     }
 }
@@ -43,23 +36,6 @@ fn gm_sound_question(instrument: Option<&Instrument>) -> Question {
         groups: sound_families(),
         current,
     }
-}
-
-fn arpeggio_question(instrument: Option<&Instrument>, part: &'static str) -> Question {
-    let typed =
-        instrument.map_or(Vec::new(), |instrument| arpeggio_steps(&Sound::of(instrument), part));
-    Question::Text {
-        title: named(messages::MSG_ARPEGGIO_PROMPT, &[(fill::MOST, MAX_ARPEGGIO_STEPS.into())]),
-        value: typed.join(synths::MSG_ARPEGGIO_SEPARATOR),
-    }
-}
-
-fn arpeggio_steps(sound: &Sound, part: &'static str) -> Vec<String> {
-    let steps = sound.part_value(part, spec::ARPEGGIO);
-    let Some(steps) = steps.as_list() else {
-        return Vec::new();
-    };
-    steps.iter().map(|step| step.as_i64().unwrap_or(0).to_string()).collect()
 }
 
 fn device_question(instrument: Option<&Instrument>) -> Question {

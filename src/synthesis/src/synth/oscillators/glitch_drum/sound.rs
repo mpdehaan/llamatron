@@ -5,23 +5,18 @@
 
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_2};
 
-use llamatron_core::data::Data;
-
-use super::waves::{Source, SourceWaves, Span};
+use super::settings::{GlitchDrumSettings, Mode};
+use super::waves::{SourceWaves, Span};
 use super::{
-    ATTACK, BEND, BEND_TIME, CURVE, DECAY, FOLD, HARMONICS, HOLD, LONGEST_BEND_MS,
-    LONGEST_DECAY_MS, LONGEST_HOLD_MS, MORPH, MOST_BEND, SHORTEST_BEND_MS, SHORTEST_DECAY_MS,
-    SPREAD,
+    LONGEST_BEND_MS, LONGEST_DECAY_MS, LONGEST_HOLD_MS, MOST_BEND, SHORTEST_BEND_MS,
+    SHORTEST_DECAY_MS,
 };
-use crate::constants::spec;
 use crate::dsp::oversample::Halfband;
-use crate::dsp::{signed_draw, GOLDEN_GAMMA, MILLISECONDS_A_SECOND};
+use crate::dsp::{signed_draw, GOLDEN_GAMMA, MILLISECONDS_A_SECOND, PERCENT};
 use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
 use crate::synth::oscillators::{
     frequency_of, type_move, Moves, OscillatorPart, OscillatorState, MOST_STEP,
 };
-use crate::values::{number, word};
-use crate::Setting;
 
 /// A low G, about 49 Hz.
 pub const PERCUSSION_PITCH: f64 = 31.0;
@@ -59,13 +54,6 @@ const JOIN_SECONDS: f64 = 0.002;
 /// How many octaves a time moves at a Mod Matrix route's full amount.
 const TIME_OCTAVES: f64 = 4.0;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Mode {
-    Normal,
-    Bent,
-    Metal,
-}
-
 pub struct GlitchDrum {
     mode: Mode,
     waves: &'static SourceWaves,
@@ -98,27 +86,24 @@ pub struct GlitchDrumState {
     residue: f64,
 }
 
-pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
-    let mode = match word(spec, spec::MODE, spec::BENT) {
-        spec::NORMAL => Mode::Normal,
-        spec::METAL => Mode::Metal,
-        _ => Mode::Bent,
-    };
-    let of = |setting: &Setting| number(spec, setting.key, setting.default_read().unwrap_or(0.0));
+/// Glitch1 from its settings, its shares as fractions and its times in seconds.
+pub fn compiled(settings: &GlitchDrumSettings, rate: f64) -> OscillatorPart {
+    let share = |percent: i64| percent as f64 / PERCENT;
+    let seconds = |milliseconds: i64| milliseconds as f64 / MILLISECONDS_A_SECOND;
     OscillatorPart::GlitchDrum(Box::new(GlitchDrum {
-        mode,
-        waves: SourceWaves::of(Source::named(word(spec, spec::SOURCE, spec::WAVES))),
-        harmonics: of(&HARMONICS),
-        spread: of(&SPREAD),
-        morph: of(&MORPH),
-        fold: of(&FOLD),
-        attack: of(&ATTACK),
-        hold: of(&HOLD),
-        decay: of(&DECAY),
-        curve: of(&CURVE),
-        bend: of(&BEND),
-        bend_time: of(&BEND_TIME),
-        grain: grain::choice_in(spec),
+        mode: settings.mode(),
+        waves: SourceWaves::of(settings.source()),
+        harmonics: share(settings.harmonics()),
+        spread: share(settings.spread()),
+        morph: share(settings.morph()),
+        fold: share(settings.fold()),
+        attack: share(settings.attack()),
+        hold: seconds(settings.hold()),
+        decay: seconds(settings.decay()),
+        curve: share(settings.curve()),
+        bend: settings.bend() as f64,
+        bend_time: seconds(settings.bend_time()),
+        grain: grain::choice_of(settings.grain()),
         rate,
     }))
 }

@@ -199,9 +199,8 @@ fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
 /// What a type lays out for each item of its list, if it has one.
 fn list_items(part: &Part) -> Vec<&'static LayoutItem> {
     match part.layout {
-        Layout::List(list) => list.items.iter().collect(),
         Layout::OneOfList(list) => list.columns.iter().flat_map(|column| column.items).collect(),
-        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) => Vec::new(),
+        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) | Layout::Object => Vec::new(),
     }
 }
 

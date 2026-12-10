@@ -29,6 +29,12 @@ use crate::fields::setting_specs;
 use crate::page_core::page::follow_name;
 use crate::prelude::*;
 
+/// The labels of a setting's field: its full label, which titles its prompt or picker, and the label its column shows.
+pub struct FieldLabels {
+    pub full: String,
+    pub shown: String,
+}
+
 pub struct EditedSet<'a> {
     pub setlist: &'a mut Setlist,
     pub song: &'a str,
@@ -57,6 +63,12 @@ pub trait SettingsTarget: Clone + 'static {
     /// What the object's own row says of a setting where the object stands; None for an object that does not yet
     /// describe the setting, whose page keeps its facts in the setting's spec.
     fn row_facts(&self, _document: &Document, _setting: Self::Key) -> Option<RowFacts> {
+        None
+    }
+
+    /// The labels a setting's field shows, where its target names its fields its own way, such as a part of a sound's
+    /// by the part; None for a field that shows its row's label.
+    fn field_labels(&self, _facts: &RowFacts) -> Option<FieldLabels> {
         None
     }
 

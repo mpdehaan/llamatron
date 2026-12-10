@@ -5,24 +5,19 @@
 
 use std::f64::consts::{PI, SQRT_2};
 
-use llamatron_core::data::Data;
-
+use super::settings::{Chorus, Saws, UltrasawrusSettings, Width};
 use super::stack::{
     classic_cents, even_cents, lanes, strayed_cents, LaneState, Lanes, StereoWidth, LANES,
 };
-use super::{CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
-use crate::constants::spec;
 use crate::dsp::blep::sine;
-use crate::dsp::flushed;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::stereo_chorus::ChorusDepth;
+use crate::dsp::{flushed, PERCENT};
 use crate::synth::oscillators::{
     free_phase, frequency_of, type_move, Moves, OscillatorPart, OscillatorSample, OscillatorState,
     MOST_STEP,
 };
-use crate::values::{is_on, number, word};
-use crate::Setting;
 
 const NINE_SAWS: usize = 9;
 const SIXTEEN_SAWS: usize = 16;
@@ -135,20 +130,21 @@ impl Layers {
     }
 }
 
-pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
-    let of = |setting: &Setting| number(spec, setting.key, setting.default_read().unwrap_or(0.0));
-    let (width, stereo) = match word(spec, WIDTH.key, spec::WIDE) {
-        spec::MONO => (0.0, Stereo::Mono),
-        spec::HALF => (HALF_REACH, Stereo::Stereo),
-        _ => (1.0, Stereo::Stereo),
+/// Ultrasawrus from its settings, each layer's level a share of full.
+pub fn compiled(settings: &UltrasawrusSettings, rate: f64) -> OscillatorPart {
+    let share = |percent: i64| percent as f64 / PERCENT;
+    let (width, stereo) = match settings.width() {
+        Width::Mono => (0.0, Stereo::Mono),
+        Width::Half => (HALF_REACH, Stereo::Stereo),
+        Width::Wide => (1.0, Stereo::Stereo),
     };
-    let chorus = match word(spec, CHORUS.key, spec::OFF) {
-        spec::LIGHT => Some(ChorusDepth::Light),
-        spec::DEEP => Some(ChorusDepth::Deep),
-        _ => None,
+    let chorus = match settings.chorus() {
+        Chorus::Light => Some(ChorusDepth::Light),
+        Chorus::Deep => Some(ChorusDepth::Deep),
+        Chorus::Off => None,
     };
-    let low_cut = if is_on(spec, LOW_CUT.key) { LowCut::On } else { LowCut::Off };
-    let cents = main_cents(word(spec, SAWS.key, spec::SIXTY_FOUR));
+    let low_cut = if settings.is_low_cut_on() { LowCut::On } else { LowCut::Off };
+    let cents = main_cents(settings.saws());
     let set = if cents.len() < SIXTEEN_SAWS { cents.len() } else { LANES };
     let up = strayed_cents(SIXTEEN_SAWS, UP_CENTS);
     let down = strayed_cents(SIXTEEN_SAWS, DOWN_CENTS);
@@ -157,25 +153,25 @@ pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
         main: lanes(&cents, set, StereoWidth(width)),
         up: lanes(&up, LANES, StereoWidth(width)),
         down: lanes(&down, LANES, StereoWidth(width * OCTAVE_DOWN_REACH)),
-        spread: of(&SPREAD),
+        spread: share(settings.spread()),
         low_cut,
-        octave_up: of(&OCTAVE_UP),
-        octave_down: of(&OCTAVE_DOWN),
-        sub: of(&SUB),
-        drive: of(&DRIVE),
+        octave_up: share(settings.octave_up()),
+        octave_down: share(settings.octave_down()),
+        sub: share(settings.sub()),
+        drive: share(settings.drive()),
         stereo,
         chorus,
         fast_rate: rate * RATE_FACTOR,
     }))
 }
 
-fn main_cents(saws: &str) -> Vec<f64> {
+fn main_cents(saws: Saws) -> Vec<f64> {
     match saws {
-        spec::SEVEN => classic_cents(),
-        spec::NINE => even_cents(NINE_SAWS, NINE_CENTS),
-        spec::SIXTEEN => strayed_cents(SIXTEEN_SAWS, MANY_CENTS),
-        spec::THIRTY_TWO => strayed_cents(THIRTY_TWO_SAWS, MANY_CENTS),
-        _ => strayed_cents(SIXTY_FOUR_SAWS, MANY_CENTS),
+        Saws::Seven => classic_cents(),
+        Saws::Nine => even_cents(NINE_SAWS, NINE_CENTS),
+        Saws::Sixteen => strayed_cents(SIXTEEN_SAWS, MANY_CENTS),
+        Saws::ThirtyTwo => strayed_cents(THIRTY_TWO_SAWS, MANY_CENTS),
+        Saws::SixtyFour => strayed_cents(SIXTY_FOUR_SAWS, MANY_CENTS),
     }
 }
 
@@ -327,10 +323,14 @@ fn sub_wave(state: &mut UltrasawrusState, step: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
+
     use super::*;
+    use crate::constants::spec;
     use crate::dsp::spectrum::stray_decibels_under;
     use crate::dsp::testing::{decibels, rms, RATE, SECOND};
     use crate::synth::oscillators::{self, SampledNote};
+    use crate::FULL_PERCENT;
 
     const MIDDLE_PITCH: f64 = 57.0;
 
@@ -383,9 +383,9 @@ mod tests {
         let sound = played(
             &[
                 (spec::SAWS, spec::SEVEN.into()),
-                (spec::SPREAD, Data::from(0.0)),
+                (spec::SPREAD, Data::whole(0)),
                 (spec::STEREO_WIDTH, spec::MONO.into()),
-                (spec::DRIVE, Data::from(1.0)),
+                (spec::DRIVE, Data::whole(FULL_PERCENT)),
             ],
             pitch,
         );
@@ -402,7 +402,7 @@ mod tests {
             levels.push(decibels(rms(&sound.left)));
         }
         for layer in [spec::OCTAVE_UP, spec::OCTAVE_DOWN, spec::SUB] {
-            let sound = played(&[(layer, Data::from(1.0))], MIDDLE_PITCH);
+            let sound = played(&[(layer, Data::whole(FULL_PERCENT))], MIDDLE_PITCH);
             levels.push(decibels(rms(&sound.left)));
         }
         let quietest = levels.iter().copied().fold(f64::MAX, f64::min);

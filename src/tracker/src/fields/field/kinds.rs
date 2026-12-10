@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Creates each kind of field.
 
+use llamatron_core::editing::control::Strides;
+
 use super::Field;
 use crate::fields::controls::button::{ButtonControl, ButtonForm};
 use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::choice::Choice;
 use crate::fields::controls::list_item::ListItemControl;
 use crate::fields::controls::name::NameControl;
-use crate::fields::controls::number::{Number, Strides, TypedWith, STEPS_OF_ONE};
+use crate::fields::controls::number::{Number, TypedWith};
 use crate::fields::controls::plain::PlainControl;
 use crate::fields::controls::tab_row::TabRowControl;
 use crate::fields::controls::text::TypedText;
@@ -147,7 +149,7 @@ impl Field {
             lowest,
             highest,
             start,
-            strides: strides.unwrap_or(STEPS_OF_ONE),
+            strides: strides.unwrap_or(Strides::ONES),
             prompt,
             typed_with,
             divisor,

@@ -1,13 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! When a row shows: always, or while a yes-or-no method of the object says so (an oscillator's Rate only while it
-//! runs as an LFO).
+//! When a row shows: always, or while the object says so (an oscillator's Rate only while it runs as an LFO).
 
 /// When a row shows.
 pub enum Shown<O> {
     Always,
-    When(fn(&O) -> bool),
+    When(Box<dyn Fn(&O) -> bool>),
 }
 
 /// A row that stands fixed where its object says so, showing a text in place of its value, such as a setting that
@@ -25,8 +24,13 @@ impl<O> Locked<O> {
 }
 
 impl<O> Shown<O> {
-    #[cfg(test)]
-    pub(crate) fn is_shown(&self, object: &O) -> bool {
+    /// A row shown while the object says so.
+    pub fn when(shows: impl Fn(&O) -> bool + 'static) -> Shown<O> {
+        Shown::When(Box::new(shows))
+    }
+
+    /// Whether the row shows for the object as it is.
+    pub fn is_shown(&self, object: &O) -> bool {
         match self {
             Shown::Always => true,
             Shown::When(shows) => shows(object),

@@ -15,6 +15,8 @@
 
 pub mod asheville;
 pub mod basic;
+pub mod chip;
+pub mod detuning;
 pub mod drum;
 pub mod drum_voice;
 pub mod glitch_computer;
@@ -26,12 +28,21 @@ pub mod pocket;
 pub mod power_cart;
 pub mod sid;
 pub mod tables;
+#[cfg(test)]
+mod testing;
 pub mod text;
 pub mod ultrasawrus;
 
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::band::Band;
+use llamatron_core::editing::column::Column;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::row::Row;
+use llamatron_core::editing::tab::Tab;
+use llamatron_strings::synths;
+use llamatron_strings::utils::pairs::lookup;
 
 use self::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
 use crate::constants::spec;
@@ -42,7 +53,8 @@ use crate::dsp::{
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
 use crate::registry::{self, Registered};
-use crate::values::{is_on, list, number, numbers, word};
+use crate::synth::text::MSG_PART_HEADINGS;
+use crate::values::word;
 use crate::{Control, Offers, Part, Preset, Setting, Unit};
 
 const MIDDLE_A: f64 = 69.0;
@@ -185,7 +197,7 @@ pub enum OscillatorPart {
     PowerCart(Box<power_cart::PowerCart>),
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SidWave {
     Triangle,
     Saw,
@@ -193,7 +205,7 @@ pub enum SidWave {
     Noise,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChipVoice {
     Pulse,
     Wave,
@@ -209,8 +221,58 @@ pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
     }
 }
 
+/// How far the oscillators a spec describes move the voice's notes, in cents: an engine of one oscillator, such as the
+/// SID's, is tuned by its Detune and Fine; the engines of several tune each oscillator their own way and have neither.
+pub fn tuning_cents(spec: &Data) -> f64 {
+    let named = word(spec, spec::TYPE, spec::BASIC);
+    registry::entry(REGISTRY, named).map_or(0.0, |entry| (entry.tuning)(spec))
+}
+
+/// How the page edits the oscillators of a type, by the type's name; None for a type its page edits by its
+/// description, such as a drum's.
+pub fn editor(name: &str) -> Option<Editor> {
+    registry::entry(REGISTRY, name).and_then(|entry| entry.editor)
+}
+
 /// How an oscillator type is built: from its spec, at a sample rate.
 pub type Build = fn(&Data, f64) -> OscillatorPart;
+
+/// An oscillator type's settings as an object: read from the part's data and written back, its rows on the page, and
+/// what it compiles into, each setting in the units its file holds, converted here.
+pub trait OscillatorSettings: Edited {
+    fn compiled(&self, rate: f64) -> OscillatorPart;
+
+    /// How far the type moves the voice's notes, in cents; none for a type that tunes each oscillator its own way.
+    fn tuning_cents(&self) -> f64 {
+        0.0
+    }
+}
+
+/// The oscillators of a type built from a spec, read as the type's object.
+fn built<O: OscillatorSettings>(spec: &Data, rate: f64) -> OscillatorPart {
+    O::from_data(spec).compiled(rate)
+}
+
+/// How far the oscillators of a type that a spec holds move the voice's notes, in cents.
+fn tuned<O: OscillatorSettings>(spec: &Data) -> f64 {
+    O::from_data(spec).tuning_cents()
+}
+
+/// The tuning of a type that moves no note, such as a drum's.
+fn untuned(_spec: &Data) -> f64 {
+    0.0
+}
+
+/// The Oscillators tab of a type's page, its columns side by side.
+fn oscillators_tab<O>(columns: Vec<Column<O, ()>>) -> Vec<Tab<O, ()>> {
+    vec![Tab { label: synths::MSG_OSCILLATORS_TAB, bands: vec![Band { columns }] }]
+}
+
+/// A column of a type's page under a heading, the part's own where it has none.
+fn column<O>(heading: Option<&str>, rows: Vec<Row<O, ()>>) -> Column<O, ()> {
+    let part_heading = lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied().unwrap_or_default();
+    Column { heading: Some(heading.unwrap_or(part_heading).to_string()), groups: vec![rows] }
+}
 
 pub static DETUNE: Setting = Setting::new(
     spec::DETUNE,
@@ -260,12 +322,16 @@ pub enum Range {
     Kit,
 }
 
-/// One oscillator type: its name, its description, how it is built, what it plays, where it sounds best, whether it
-/// offers Glide, and the whole sound an instrument starts with when it plays the type, where it has one.
+/// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
+/// where it sounds best, whether it offers Glide, and the whole sound an instrument starts with when it plays the type,
+/// where it has one.
 pub struct Entry {
     pub name: &'static str,
     pub part: &'static Part,
     pub build: Build,
+    pub tuning: fn(&Data) -> f64,
+    /// None for a type its page edits by its description.
+    pub editor: Option<Editor>,
     pub plays: Plays,
     pub range: Range,
     pub glide: GlideSupport,
@@ -328,7 +394,9 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: basic::BASIC.name,
         part: &basic::BASIC,
-        build: |spec, _rate| basic::compiled(spec),
+        build: built::<basic::settings::BasicSettings>,
+        tuning: tuned::<basic::settings::BasicSettings>,
+        editor: Some(Editor::of::<basic::settings::BasicSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Offered,
@@ -337,7 +405,9 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: asheville::ASHEVILLE.name,
         part: &asheville::ASHEVILLE,
-        build: |spec, _rate| OscillatorPart::Asheville(Box::new(asheville::compiled(spec))),
+        build: built::<asheville::settings::AshevilleSettings>,
+        tuning: tuned::<asheville::settings::AshevilleSettings>,
+        editor: Some(Editor::of::<asheville::settings::AshevilleSettings>()),
         plays: Plays::OneVoice,
         range: Range::Any,
         glide: GlideSupport::Offered,
@@ -346,7 +416,9 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: sid::SID.name,
         part: &sid::SID,
-        build: sid::compiled,
+        build: built::<sid::settings::SidSettings>,
+        tuning: tuned::<sid::settings::SidSettings>,
+        editor: Some(Editor::of::<sid::settings::SidSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
@@ -355,7 +427,9 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: pocket::POCKET.name,
         part: &pocket::POCKET,
-        build: pocket::compiled,
+        build: built::<pocket::settings::PocketSettings>,
+        tuning: tuned::<pocket::settings::PocketSettings>,
+        editor: Some(Editor::of::<pocket::settings::PocketSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
@@ -364,7 +438,9 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: oh3::ACID.name,
         part: &oh3::ACID,
-        build: oh3::compiled,
+        build: built::<oh3::settings::Oh3Settings>,
+        tuning: tuned::<oh3::settings::Oh3Settings>,
+        editor: Some(Editor::of::<oh3::settings::Oh3Settings>()),
         plays: Plays::OneVoice,
         range: Range::Bass,
         glide: GlideSupport::Offered,
@@ -374,6 +450,8 @@ pub static REGISTRY: &[Entry] = &[
         name: drum::DRUM.name,
         part: &drum::DRUM,
         build: |_spec, _rate| OscillatorPart::Silent,
+        tuning: untuned,
+        editor: None,
         plays: Plays::Hits,
         range: Range::Drum,
         glide: GlideSupport::Never,
@@ -383,6 +461,8 @@ pub static REGISTRY: &[Entry] = &[
         name: kit::KIT.name,
         part: &kit::KIT,
         build: |_spec, _rate| OscillatorPart::Silent,
+        tuning: untuned,
+        editor: None,
         plays: Plays::Kit,
         range: Range::Kit,
         glide: GlideSupport::Never,
@@ -391,7 +471,9 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: glitch_computer::GLITCH_COMPUTER.name,
         part: &glitch_computer::GLITCH_COMPUTER,
-        build: glitch_computer::compiled,
+        build: built::<glitch_computer::settings::GlitchComputerSettings>,
+        tuning: tuned::<glitch_computer::settings::GlitchComputerSettings>,
+        editor: Some(Editor::of::<glitch_computer::settings::GlitchComputerSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
@@ -400,7 +482,9 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: glitch_drum::GLITCH_DRUM.name,
         part: &glitch_drum::GLITCH_DRUM,
-        build: glitch_drum::compiled,
+        build: built::<glitch_drum::settings::GlitchDrumSettings>,
+        tuning: tuned::<glitch_drum::settings::GlitchDrumSettings>,
+        editor: Some(Editor::of::<glitch_drum::settings::GlitchDrumSettings>()),
         plays: Plays::Voices,
         range: Range::Drum,
         glide: GlideSupport::Never,
@@ -409,7 +493,9 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: ultrasawrus::ULTRASAWRUS.name,
         part: &ultrasawrus::ULTRASAWRUS,
-        build: ultrasawrus::compiled,
+        build: built::<ultrasawrus::settings::UltrasawrusSettings>,
+        tuning: tuned::<ultrasawrus::settings::UltrasawrusSettings>,
+        editor: Some(Editor::of::<ultrasawrus::settings::UltrasawrusSettings>()),
         plays: Plays::Voices,
         range: Range::Chords,
         glide: GlideSupport::Offered,
@@ -418,7 +504,9 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: power_cart::POWER_CART.name,
         part: &power_cart::POWER_CART,
-        build: power_cart::compiled,
+        build: built::<power_cart::settings::PowerCartSettings>,
+        tuning: tuned::<power_cart::settings::PowerCartSettings>,
+        editor: Some(Editor::of::<power_cart::settings::PowerCartSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
@@ -867,13 +955,13 @@ mod tests {
     /// note's, whatever the Interval tunes the synced wave to.
     #[test]
     fn a_synced_sid_wave_sounds_at_its_note() {
-        let a_fifth = 7.0;
+        let a_fifth = 7;
         let (pitch, hertz) = (57.0, 220usize);
         let pairs = vec![
             (spec::TYPE, Data::from(spec::SID)),
             (spec::WAVE, Data::from(spec::SAW)),
             (spec::SYNC_ON, Data::from(true)),
-            (spec::INTERVAL, Data::from(a_fifth)),
+            (spec::INTERVAL, Data::whole(a_fifth)),
         ];
         let out: Vec<f64> = played(pairs, pitch);
         let mut bins: Vec<rustfft::num_complex::Complex<f64>> =

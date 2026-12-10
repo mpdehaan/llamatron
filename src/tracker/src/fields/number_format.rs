@@ -8,20 +8,48 @@ use llamatron_core::editing::format::{Format, Numbering, Sign};
 use llamatron_core::editing::plain::Plain;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_strings::shown;
+use llamatron_strings::{shown, Value};
 
 use crate::document::settings::{exact_text, shown_octave};
+use crate::fields::gauges::hertz_text;
 use crate::prelude::*;
 
 /// A number as the field shows it, from the number the object holds.
 pub(crate) fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {
-    let number = numbered(format, held, setlist);
-    if let Some(template) = format.template() {
-        return named(template.text, &[(template.field, number.into())]);
+    shown_measured(format, Measured { held, measured: None }, setlist)
+}
+
+/// A number the object holds, and the measure its row works out beside it, where it has one.
+#[derive(Clone, Copy)]
+pub(crate) struct Measured {
+    pub held: i64,
+    pub measured: Option<f64>,
+}
+
+/// A number as the field shows it: by its format's word at zero, filled into its zone's text or its template, divided
+/// as its format says, with its measure in hertz beside it, or with its sign.
+pub(crate) fn shown_measured(format: &Format, number: Measured, setlist: &Setlist) -> String {
+    let shown = numbered(format, number.held, setlist);
+    if let Some(zero) = format.zero().filter(|_| shown == 0) {
+        return zero.to_string();
+    }
+    if let Some(template) = format.template_for(shown) {
+        let mut fields = vec![(template.field, divided(format, shown))];
+        let measure = format.measure().zip(number.measured);
+        fields.extend(measure.map(|(field, hertz)| (field, hertz_text(hertz).into())));
+        return named(template.text, &fields);
     }
     match format.sign() {
-        Sign::Always if number != 0 => shown::signed(number),
-        _ => number.to_string(),
+        Sign::Always if shown != 0 => shown::signed(shown),
+        _ => shown.to_string(),
+    }
+}
+
+/// A number divided as its format says, such as tenths shown to a tenth.
+fn divided(format: &Format, number: i64) -> Value {
+    match format.divisor() {
+        1 => number.into(),
+        divisor => (number as f64 / divisor as f64).into(),
     }
 }
 

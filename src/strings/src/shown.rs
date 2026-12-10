@@ -16,6 +16,15 @@ pub fn percent(percent: i64) -> String {
     named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
 }
 
+/// Items as text for a message, separated by commas.
+pub fn listed<T: AsRef<str>>(items: &[T]) -> String {
+    items
+        .iter()
+        .map(|item| item.as_ref().to_string())
+        .collect::<Vec<_>>()
+        .join(messages::MSG_LIST_JOIN)
+}
+
 /// A whole number with its sign, a plus above zero: "+3".
 pub fn signed(number: i64) -> String {
     named(marks::MSG_SIGNED_NUMBER_SHOWN, &[(fill::NUMBER, number.into())])

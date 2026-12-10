@@ -4,19 +4,22 @@
 //! Oh3: the acid bass's one oscillator, a saw or its square, tuned in half steps.
 
 pub mod preset;
+pub mod settings;
 mod sound;
 
 use llamatron_strings::marks;
 
+use self::settings::AcidWave;
 pub use self::sound::*;
 use super::{text, DETUNE, FINE};
 use crate::constants::spec;
+use crate::settings::Word;
 use crate::{Control, Layout, Part, Preset, Setting};
 
 pub static ACID_WAVE: Setting = Setting::new(
     spec::ACID_WAVE,
     text::MSG_ACID_WAVE,
-    Control::choice(&[spec::SAW, spec::SQUARE], &text::MSG_ACID_ACID_WAVE_NAMES),
+    Control::choice(AcidWave::WORDS, &text::MSG_ACID_ACID_WAVE_NAMES),
     Preset::Text(spec::SAW),
 );
 pub static TUNING: Setting = Setting::new(
@@ -30,7 +33,7 @@ pub static ACID: Part = Part {
     name: spec::OH3,
     shown_name: text::MSG_ACID_NAME,
     settings: &[&ACID_WAVE, &TUNING, &DETUNE, &FINE],
-    layout: Layout::InOrder,
+    layout: Layout::Object,
     starts_on: &[],
     changes: &[],
     offers: super::ONE_OSCILLATOR,

@@ -70,11 +70,15 @@ mod tests {
         fn count_row() -> Row<Panel, ()> {
             Row {
                 label: COUNT_LABEL,
+                short_label: None,
+                number: None,
                 value: Value::of(Panel::own_count, Panel::set_count, Panel::count),
                 allowed: Allowed::Text,
                 control: Control::Stepped,
                 format: Format::plain(),
-                shown: Shown::When(Panel::is_on),
+                measured: None,
+                prompt: None,
+                shown: Shown::when(Panel::is_on),
                 locked: None,
                 above: None,
             }
@@ -83,10 +87,14 @@ mod tests {
         fn on_row() -> Row<Panel, ()> {
             Row {
                 label: ON_LABEL,
+                short_label: None,
+                number: None,
                 value: Value::of(Panel::own_on, Panel::set_on, Panel::is_on),
                 allowed: Allowed::YesOrNo,
                 control: Control::Toggle,
                 format: Format::plain(),
+                measured: None,
+                prompt: None,
                 shown: Shown::Always,
                 locked: None,
                 above: None,

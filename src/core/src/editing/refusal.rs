@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Why an object refused a value a setter was given: the text a person reads.
 
+use llamatron_strings::errors;
+
 /// Why an object refused a value, as the text a person reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refusal {
@@ -12,6 +14,12 @@ pub struct Refusal {
 impl Refusal {
     pub fn new(message: String) -> Refusal {
         Refusal { message }
+    }
+
+    /// The refusal of a value of another kind than the setting holds, or for a setting the object has not, which a
+    /// front end never sends.
+    pub fn wrong_kind() -> Refusal {
+        Refusal::new(errors::ERR_WRONG_KIND_OF_VALUE.to_string())
     }
 
     /// The refusal's text, taken out of it.

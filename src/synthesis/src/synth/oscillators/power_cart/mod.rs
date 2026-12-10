@@ -3,42 +3,36 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! PowerCart: one voice of the 1983 home console's sound chip, its pulse, its triangle or its noise.
 
+pub mod settings;
 mod sound;
 pub mod text;
 
 use llamatron_strings::{marks, synths};
 
+use self::settings::{CartVoice, Channel};
 pub use self::sound::*;
+use super::chip::{Duty, NoiseLength, SweepDirection};
 use super::{text as shared, DETUNE, FINE};
 use crate::constants::{file_format, spec};
-use crate::{
-    Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unhook,
-};
+use crate::settings::Word;
+use crate::{Condition, Control, Layout, Offers, Part, Preset, Setting, Unhook};
 
 pub static VOICE: Setting = Setting::new(
     spec::CHIP_VOICE,
     text::MSG_VOICE,
-    Control::choice(&[spec::PULSE, spec::TRIANGLE, spec::NOISE], &text::MSG_VOICE_NAMES),
+    Control::choice(CartVoice::WORDS, &text::MSG_VOICE_NAMES),
     Preset::Text(spec::PULSE),
 );
 pub static DUTY: Setting = Setting::new(
     spec::DUTY,
     shared::MSG_DUTY,
-    Control::choice(
-        &[
-            file_format::Duty::EIGHTH,
-            file_format::Duty::QUARTER,
-            file_format::Duty::HALF,
-            file_format::Duty::THREE_QUARTERS,
-        ],
-        &shared::MSG_POCKET_DUTY_NAMES,
-    ),
+    Control::choice(Duty::WORDS, &shared::MSG_POCKET_DUTY_NAMES),
     Preset::Text(file_format::Duty::QUARTER),
 );
 pub static NOISE: Setting = Setting::new(
     spec::NOISE,
     shared::MSG_NOISE,
-    Control::choice(&[spec::LONG, spec::SHORT], &shared::MSG_POCKET_NOISE_NAMES),
+    Control::choice(NoiseLength::WORDS, &shared::MSG_POCKET_NOISE_NAMES),
     Preset::Text(spec::LONG),
 );
 pub static PACE: Setting = Setting::new(
@@ -50,10 +44,7 @@ pub static PACE: Setting = Setting::new(
 pub static DIRECTION: Setting = Setting::new(
     spec::SWEEP_DIRECTION,
     text::MSG_DIRECTION,
-    Control::choice(
-        &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP],
-        &shared::MSG_POCKET_SWEEP_DIRECTION_NAMES,
-    ),
+    Control::choice(SweepDirection::WORDS, &shared::MSG_POCKET_SWEEP_DIRECTION_NAMES),
     Preset::Text(file_format::ChipDirection::DOWN),
 );
 pub static STEP: Setting = Setting::new(
@@ -65,15 +56,13 @@ pub static STEP: Setting = Setting::new(
 pub static CHANNEL: Setting = Setting::new(
     spec::CHANNEL,
     text::MSG_CHANNEL,
-    Control::choice(&[spec::FIRST, spec::SECOND], &text::MSG_CHANNEL_NAMES),
+    Control::choice(Channel::WORDS, &text::MSG_CHANNEL_NAMES),
     Preset::Text(spec::FIRST),
 );
 pub static CHIP_TUNING: Setting = Setting::on(spec::CHIP_TUNING, text::MSG_CHIP_TUNING);
 pub static CONSOLE_TONE: Setting = Setting::on(spec::CONSOLE_TONE, text::MSG_CONSOLE_TONE);
 
-const ON_PULSE: Condition = Condition::Is(spec::CHIP_VOICE, spec::PULSE);
 const ON_TRIANGLE: Condition = Condition::Is(spec::CHIP_VOICE, spec::TRIANGLE);
-const ON_NOISE: Condition = Condition::Is(spec::CHIP_VOICE, spec::NOISE);
 
 pub static POWER_CART: Part = Part {
     name: spec::POWER_CART,
@@ -91,35 +80,12 @@ pub static POWER_CART: Part = Part {
         &DETUNE,
         &FINE,
     ],
-    layout: Layout::Columns(&[
-        Column {
-            heading: Some(text::MSG_CHIP_HEADING),
-            items: &[
-                LayoutItem::Setting(&VOICE),
-                LayoutItem::When(ON_PULSE, &DUTY),
-                LayoutItem::When(ON_NOISE, &NOISE),
-                LayoutItem::Setting(&CHIP_TUNING),
-                LayoutItem::Setting(&CONSOLE_TONE),
-                LayoutItem::Setting(&DETUNE),
-                LayoutItem::Setting(&FINE),
-            ],
-        },
-        Column {
-            heading: Some(text::MSG_SWEEP_HEADING),
-            items: &[
-                LayoutItem::When(ON_PULSE, &PACE),
-                LayoutItem::When(ON_PULSE, &DIRECTION),
-                LayoutItem::When(ON_PULSE, &STEP),
-                LayoutItem::When(ON_PULSE, &CHANNEL),
-            ],
-        },
-    ]),
+    layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
     changes: &[],
     offers: Offers {
         sources: &[spec::OSC],
         destinations: &[spec::PITCH, spec::DETUNE, spec::FINE],
     },
-    // The chip's triangle has no volume, so the note's gate opens the Amp.
     unhooks: &[Unhook::when(spec::DISCONNECT_AMP, ON_TRIANGLE)],
 };

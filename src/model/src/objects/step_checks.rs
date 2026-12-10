@@ -10,6 +10,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
+use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -22,9 +23,7 @@ use crate::file::constants::file_format::{
 };
 use crate::schema::tables::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use crate::schema::tables::pattern_rows::described;
-use crate::schema::validation::{
-    listed, plain_data, positive_length, written_length, InvalidValue,
-};
+use crate::schema::validation::{plain_data, positive_length, written_length, InvalidValue};
 use crate::values::scale::ScaleType;
 
 /// The part of a statement a row holds that is a number or a draw's name, rather than a choice.

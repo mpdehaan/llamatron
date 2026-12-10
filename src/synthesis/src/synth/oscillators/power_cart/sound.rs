@@ -5,17 +5,15 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::data::Data;
-
-use crate::constants::{file_format, spec};
+use super::settings::{CartVoice, Channel, PowerCartSettings};
 use crate::dsp::blep::pulse;
 use crate::dsp::flushed;
+use crate::synth::oscillators::chip::{NoiseLength, SweepDirection};
 use crate::synth::oscillators::tables::{self, Tables};
 use crate::synth::oscillators::{
     free_phase, frequency_of, read, wrapped, OscillatorPart, OscillatorState, SampledNote, Sweep,
     HIGHEST_PITCH, LOWEST_PITCH, MOST_STEP, TABLE_SIZE,
 };
-use crate::values::{is_not_off, number, word};
 
 // After Mesen2 by Sour, GPL-3.0 (NesApu's channels, noise periods and mixer), as CHIP_TABLES.md records them.
 const CPU_CLOCK: f64 = 1_789_773.0;
@@ -49,15 +47,6 @@ const NOISE_LEVEL: f64 = 0.708;
 /// The console's output filters.
 const OUTPUT_HIGH_PASS: f64 = 90.0;
 const OUTPUT_LOW_PASS: f64 = 14_000.0;
-const DEFAULT_STEP: f64 = 3.0;
-
-const DUTY_SHARES: [(&str, f64); 4] = [
-    (file_format::Duty::EIGHTH, 0.125),
-    (file_format::Duty::QUARTER, 0.25),
-    (file_format::Duty::HALF, 0.5),
-    (file_format::Duty::THREE_QUARTERS, 0.75),
-];
-const UNKNOWN_DUTY: f64 = 0.25;
 
 enum ChipVoice {
     Pulse { width: f64 },
@@ -71,22 +60,10 @@ enum Tuning {
     Exact,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Channel {
-    First,
-    Second,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Direction {
-    Down,
-    Up,
-}
-
 /// The pulse's sweep. A pace of zero holds the pitch.
 struct ChipSweep {
     pace: i64,
-    direction: Direction,
+    direction: SweepDirection,
     step: i64,
     channel: Channel,
 }
@@ -119,22 +96,23 @@ pub struct PowerCartState {
     low: f64,
 }
 
-pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
-    let voice = match word(spec, spec::CHIP_VOICE, spec::PULSE) {
-        spec::TRIANGLE => ChipVoice::Triangle { tables: triangle_tables(rate) },
-        spec::NOISE => ChipVoice::Noise {
-            tap: match word(spec, spec::NOISE, spec::LONG) {
-                spec::SHORT => SHORT_TAP,
-                _ => LONG_TAP,
+/// PowerCart's voice from its settings.
+pub fn compiled(settings: &PowerCartSettings, rate: f64) -> OscillatorPart {
+    let voice = match settings.voice() {
+        CartVoice::Triangle => ChipVoice::Triangle { tables: triangle_tables(rate) },
+        CartVoice::Noise => ChipVoice::Noise {
+            tap: match settings.noise() {
+                NoiseLength::Short => SHORT_TAP,
+                NoiseLength::Long => LONG_TAP,
             },
         },
-        _ => ChipVoice::Pulse { width: duty_share(word(spec, spec::DUTY, "")) },
+        CartVoice::Pulse => ChipVoice::Pulse { width: settings.duty().share() },
     };
     OscillatorPart::PowerCart(Box::new(PowerCart {
         voice,
-        sweep: compiled_sweep(spec),
-        tuning: if is_not_off(spec, spec::CHIP_TUNING) { Tuning::Chip } else { Tuning::Exact },
-        output: is_not_off(spec, spec::CONSOLE_TONE).then(|| OutputFilter {
+        sweep: compiled_sweep(settings),
+        tuning: if settings.is_chip_tuning() { Tuning::Chip } else { Tuning::Exact },
+        output: settings.has_console_tone().then(|| OutputFilter {
             high: (-TAU * OUTPUT_HIGH_PASS / rate).exp(),
             low: (-TAU * OUTPUT_LOW_PASS / rate).exp(),
         }),
@@ -142,23 +120,13 @@ pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
     }))
 }
 
-fn compiled_sweep(spec: &Data) -> ChipSweep {
+fn compiled_sweep(settings: &PowerCartSettings) -> ChipSweep {
     ChipSweep {
-        pace: number(spec, spec::SWEEP_PACE, 0.0) as i64,
-        direction: match word(spec, spec::SWEEP_DIRECTION, file_format::ChipDirection::DOWN) {
-            file_format::ChipDirection::UP => Direction::Up,
-            _ => Direction::Down,
-        },
-        step: number(spec, spec::SWEEP_STEP, DEFAULT_STEP) as i64,
-        channel: match word(spec, spec::CHANNEL, spec::FIRST) {
-            spec::SECOND => Channel::Second,
-            _ => Channel::First,
-        },
+        pace: settings.pace(),
+        direction: settings.direction(),
+        step: settings.step(),
+        channel: settings.channel(),
     }
-}
-
-fn duty_share(duty: &str) -> f64 {
-    DUTY_SHARES.iter().find(|(name, _)| *name == duty).map_or(UNKNOWN_DUTY, |(_, share)| *share)
 }
 
 /// The triangle's 32 steps, through the mixer's curve.
@@ -325,9 +293,9 @@ impl ChipSweep {
     fn target(&self, period: i64) -> i64 {
         let change = period >> self.step;
         match (self.direction, self.channel) {
-            (Direction::Down, _) => period + change,
-            (Direction::Up, Channel::First) => period - change - 1,
-            (Direction::Up, Channel::Second) => period - change,
+            (SweepDirection::Down, _) => period + change,
+            (SweepDirection::Up, Channel::First) => period - change - 1,
+            (SweepDirection::Up, Channel::Second) => period - change,
         }
     }
 }
@@ -349,7 +317,10 @@ fn stepped_register(register: u16, tap: u16) -> u16 {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
+
     use super::*;
+    use crate::constants::{file_format, spec};
     use crate::dsp::testing::{RATE, SECOND};
     use crate::synth::oscillators;
 
@@ -405,11 +376,11 @@ mod tests {
     fn a_sweep_moves_the_pitch_the_way_it_goes_and_off_the_bottom_ends_the_note() {
         let pitch = 57.0;
         let (up, down) = (file_format::ChipDirection::UP, file_format::ChipDirection::DOWN);
-        let (slowest, step) = (8.0, 5.0);
+        let (slowest, step) = (8, 5);
         let swept = |direction: &str| {
             let pairs = [
-                (spec::SWEEP_PACE, Data::from(slowest)),
-                (spec::SWEEP_STEP, Data::from(step)),
+                (spec::SWEEP_PACE, Data::whole(slowest)),
+                (spec::SWEEP_STEP, Data::whole(step)),
                 (spec::SWEEP_DIRECTION, direction.into()),
             ];
             rises(&played(&pairs, pitch))
@@ -422,7 +393,7 @@ mod tests {
     fn the_two_channels_sweep_up_to_different_periods() {
         let (period, step) = (400, 3);
         let sweep =
-            |channel: Channel| ChipSweep { pace: 1, direction: Direction::Up, step, channel };
+            |channel: Channel| ChipSweep { pace: 1, direction: SweepDirection::Up, step, channel };
         assert_eq!(sweep(Channel::First).target(period) + 1, sweep(Channel::Second).target(period));
     }
 }

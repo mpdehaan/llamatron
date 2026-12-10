@@ -11,7 +11,6 @@ use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 use llamatron_synthesis::{Layout, LayoutItem};
 
 use crate::document::settings::named_in;
-use crate::fields::controls::number::Strides;
 use crate::fields::field::{ChoiceField, Field};
 use crate::playback::instrument_sound::{PartList, Sound};
 use crate::prelude::*;
@@ -92,16 +91,6 @@ pub(super) fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> 
     choices.iter().map(|choice| named_in(table, choice)).collect()
 }
 
-/// A percentage steps by fives.
-pub(super) const PERCENT_STRIDES: Strides = (&[], 5);
-
-pub(super) const TIME_STRIDES: Strides = (&[(20, 1), (100, 5), (500, 10), (2000, 50)], 100);
-
-pub(super) const TENTH_SECONDS_STRIDES: Strides = (&[(20, 1), (50, 2), (100, 5), (300, 10)], 50);
-
-pub(super) const HERTZ_STRIDES: Strides =
-    (&[(100, 5), (500, 10), (1000, 25), (2000, 50), (5000, 100), (10000, 250)], 500);
-
 pub(super) fn part_label(part: &str, setting: &str) -> String {
     named(
         synths::MSG_PART_SETTING_LABEL,
@@ -120,24 +109,11 @@ pub(super) fn rate_text(rate: i64) -> String {
     }
 }
 
-pub(super) fn arpeggio_field(value: &Data) -> Field {
-    let steps: Vec<String> = value.as_list().map_or(Vec::new(), |steps| {
-        steps.iter().map(|step| step.as_i64().unwrap_or(0).to_string()).collect()
-    });
-    let shown = if steps.is_empty() {
-        marks::MSG_NONE_SHOWN.to_string()
-    } else {
-        steps.join(synths::MSG_ARPEGGIO_SEPARATOR)
-    };
-    Field::opener(synths::MSG_ARPEGGIO_LABEL, &shown).with_clear(marks::MSG_NONE_SHOWN)
-}
-
 pub(super) fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {
     let described = described(&sound.part_type(part))?;
     let (key, items) = match described.layout {
-        Layout::List(list) => (list.key, list.items),
         Layout::OneOfList(list) => (list.key, list.columns.first()?.items),
-        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) => return None,
+        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) | Layout::Object => return None,
     };
     let first = items.iter().find_map(|item| match item {
         LayoutItem::Setting(setting) | LayoutItem::When(_, setting) => Some(*setting),

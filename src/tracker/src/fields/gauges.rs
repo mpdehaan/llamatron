@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Makes fields that are drawn as gauges.
 
+use llamatron_core::editing::control::Strides;
 use llamatron_strings::{shown, synths};
 
-use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::{
@@ -32,7 +32,7 @@ pub(crate) struct BoundedNumber<'a> {
 }
 
 pub(crate) fn bounded_gauge(label: &str, bounded: &BoundedNumber<'_>) -> Field {
-    strided_bounded_gauge(label, bounded, STEPS_OF_ONE)
+    strided_bounded_gauge(label, bounded, Strides::ONES)
 }
 
 /// A bounded number's gauge that `[` and `]` step by a stride, such as five for a percentage.
@@ -66,7 +66,7 @@ pub(crate) fn bounded_gauge_text(bounded: &BoundedNumber<'_>) -> String {
 }
 
 pub(crate) fn gauge(label: &str, gauge: &HorizontalGauge<'_>) -> Field {
-    strided_gauge(label, gauge, STEPS_OF_ONE)
+    strided_gauge(label, gauge, Strides::ONES)
 }
 
 pub(crate) fn strided_gauge(label: &str, gauge: &HorizontalGauge<'_>, strides: Strides) -> Field {

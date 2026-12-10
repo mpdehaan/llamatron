@@ -11,10 +11,10 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
-use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
+use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
 use llamatron_strings::errors;
 use llamatron_synthesis::constants::file_format::SoundSetting;
-use llamatron_synthesis::constants::spec::{ARPEGGIO, EFFECTS, MATRIX, OFF, RATE, SOURCE, VIA};
+use llamatron_synthesis::constants::spec::{EFFECTS, MATRIX, OFF, RATE, SOURCE, VIA};
 use llamatron_synthesis::synth::sound::described;
 
 use super::effects::starting_point;
@@ -33,11 +33,6 @@ use crate::tables::sounds::KIT_ENGINE;
 struct FieldWrite {
     write: Write,
     value: Option<Data>,
-}
-
-struct PartEdit {
-    part: &'static str,
-    edit: Edit,
 }
 
 struct CcChange {
@@ -158,11 +153,6 @@ impl InstrumentEditor {
             self.choose_device(app, edit.clone());
             return;
         }
-        if let Write::Part(part, ARPEGGIO) = write {
-            let part_edit = PartEdit { part, edit: edit.clone() };
-            self.edit_arpeggio(app, &sound, part_edit);
-            return;
-        }
         if let Some(read) = find_cc_change(write, edit, &sound) {
             let control = read.control.clamp(0, MAX_CC_NUMBER);
             let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
@@ -211,24 +201,6 @@ impl InstrumentEditor {
         let number = chosen.parse::<i128>().ok();
         let sound = number.filter(|sound| *sound > 0).map(Data::Whole);
         self.write_setting(app, InstrumentField::GmSound, sound);
-    }
-
-    fn edit_arpeggio(&self, app: &mut App, sound: &Sound, part_edit: PartEdit) {
-        let PartEdit { part, edit } = part_edit;
-        let steps = match edit {
-            Edit::Clear => Vec::new(),
-            Edit::Text(text) => {
-                let Some(steps) = parse_arpeggio(&text) else {
-                    app.refuse(&bad_arpeggio_text(&text));
-                    return;
-                };
-                steps
-            }
-            _ => return,
-        };
-        let value = Data::List(steps.into_iter().map(Data::whole).collect());
-        let changed = sound.with_part_value(part, ARPEGGIO, value);
-        self.target().write_sound(app, Some(changed));
     }
 
     /// Use the instrument of the first other track that has one of its own, unless a track uses this one.
@@ -316,21 +288,4 @@ impl InstrumentEditor {
         };
         self.write_setting(app, InstrumentField::Device, value);
     }
-}
-
-fn parse_arpeggio(text: &str) -> Option<Vec<i64>> {
-    let words = text.split_whitespace();
-    let steps: Vec<i64> = words.map(|word| word.parse().ok()).collect::<Option<_>>()?;
-    let is_short_enough = steps.len() as i64 <= MAX_ARPEGGIO_STEPS;
-    let are_in_range = steps.iter().all(|step| step.abs() <= MAX_INTERVAL);
-    (is_short_enough && are_in_range).then_some(steps)
-}
-
-fn bad_arpeggio_text(text: &str) -> String {
-    let words = [
-        (fill::MOST, MAX_ARPEGGIO_STEPS.into()),
-        (fill::HIGHEST, MAX_INTERVAL.into()),
-        (spec::VALUE, text.into()),
-    ];
-    named(errors::ERR_BAD_ARPEGGIO, &words)
 }

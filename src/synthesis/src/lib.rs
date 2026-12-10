@@ -8,7 +8,10 @@
 //! spec from the descriptions, and the engine plays each part's sound.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::control::{Growth, Strides};
+use llamatron_core::editing::format::Zone;
 use llamatron_strings::utils::pairs::lookup;
+use llamatron_strings::{shown, synths};
 
 use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 
@@ -17,6 +20,7 @@ pub mod drums;
 pub mod dsp;
 pub mod effects;
 pub mod registry;
+pub mod settings;
 pub mod synth;
 pub mod values;
 
@@ -129,25 +133,6 @@ pub enum Control {
     Zoned { highest: i64, zones: &'static [Zone] },
 }
 
-/// The part of a gauge that starts at a number, and how it shows a number in it.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Zone {
-    pub from: i64,
-    pub shown: &'static str,
-}
-
-impl Zone {
-    pub const fn from(from: i64, shown: &'static str) -> Zone {
-        Zone { from, shown }
-    }
-
-    /// How the zone that a number is in shows it.
-    pub fn shown_of(zones: &[Zone], number: i64) -> &'static str {
-        let reached = zones.iter().rev().find(|zone| zone.from <= number);
-        reached.map_or("", |zone| zone.shown)
-    }
-}
-
 /// The unit a gauge's number is shown in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unit {
@@ -159,6 +144,52 @@ pub enum Unit {
     Hertz,
 }
 
+/// How many tenths make a whole, for a unit held in tenths.
+const TENTHS: i64 = 10;
+
+impl Unit {
+    /// The text a number in the unit is filled into.
+    pub fn template(self) -> &'static str {
+        match self {
+            Unit::Milliseconds => synths::MSG_MILLISECONDS_SHOWN,
+            Unit::TenthMilliseconds => synths::MSG_TENTH_MILLISECONDS_SHOWN,
+            Unit::TenthCents => synths::MSG_TENTH_CENTS_SHOWN,
+            Unit::TenthSeconds => synths::MSG_TENTH_SECONDS_SHOWN,
+            Unit::Hertz => synths::MSG_HERTZ_SHOWN,
+            Unit::Percent => synths::MSG_SOUND_PERCENT_SHOWN,
+        }
+    }
+
+    /// How a gauge of the unit grows: times and rates as they are heard, on a logarithmic scale.
+    pub fn growth(self) -> Growth {
+        match self {
+            Unit::Milliseconds | Unit::TenthMilliseconds | Unit::TenthSeconds | Unit::Hertz => {
+                Growth::Logarithmic
+            }
+            Unit::TenthCents | Unit::Percent => Growth::Even,
+        }
+    }
+
+    /// What a number held in the unit is divided by where it is shown.
+    pub fn divisor(self) -> i64 {
+        match self {
+            Unit::TenthMilliseconds | Unit::TenthCents | Unit::TenthSeconds => TENTHS,
+            Unit::Milliseconds | Unit::Hertz | Unit::Percent => 1,
+        }
+    }
+
+    /// How far a step moves a number in the unit.
+    pub fn strides(self) -> Strides {
+        match self {
+            Unit::TenthSeconds => Strides::TENTH_SECONDS,
+            Unit::Milliseconds => Strides::TIME,
+            Unit::Hertz => Strides::HERTZ,
+            Unit::Percent => Strides::PERCENT,
+            Unit::TenthMilliseconds | Unit::TenthCents => Strides::ONES,
+        }
+    }
+}
+
 /// How a choice among numbers shows its numbers: a frequency in hertz or kilohertz, a slope in decibels an octave, an
 /// organ's footage, a sub's octaves under its oscillator, or a plain count. Each shows 0, where offered, by its word.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,6 +199,19 @@ pub enum StepFormat {
     Footage,
     SubOctaves,
     Count,
+}
+
+impl StepFormat {
+    /// A number as the format shows it.
+    pub fn shown(self, number: i64) -> String {
+        match self {
+            StepFormat::Frequency => shown::frequency(number),
+            StepFormat::Slope => shown::slope(number),
+            StepFormat::Footage => shown::footage(number),
+            StepFormat::SubOctaves => shown::sub_octaves(number),
+            StepFormat::Count => shown::count(number),
+        }
+    }
 }
 
 /// What decides whether a layout's item shows, or which setting a cell holds.
@@ -367,18 +411,17 @@ pub struct Setting {
     pub read: Read,
 }
 
-/// How a part's settings are laid out on its tab: each in order, by a layout of its own, its items in order, or in
-/// columns side by side, each its items in order.
+/// How a part's settings are laid out on its tab: each in order, by a layout of its own, its items in order, in
+/// columns side by side, each its items in order, or by the part's own object.
 #[derive(Clone, Copy, Debug)]
 pub enum Layout {
     InOrder,
     Items(&'static [LayoutItem]),
     Columns(&'static [Column]),
-    /// The items of a list setting side by side, each a column under its heading filled with its number, its settings
-    /// laid out by the list's items.
-    List(List),
     /// The items of a list setting one at a time: a column of their names, then the columns of the chosen one.
     OneOfList(OneOfList),
+    /// The part's own object lays out its page, as its tabs.
+    Object,
 }
 
 /// A list setting whose items are shown one at a time: its key, the heading of the column of names, the setting of an
@@ -391,16 +434,6 @@ pub struct OneOfList {
     pub name_key: &'static str,
     pub names: &'static [&'static str],
     pub columns: &'static [Column],
-}
-
-/// A list setting laid out as columns: its key, how many of its items show, the heading each is under, filled with
-/// its number from 1, and the item's settings, each shown by its own label filled with the same number.
-#[derive(Clone, Copy, Debug)]
-pub struct List {
-    pub key: &'static str,
-    pub count: usize,
-    pub heading: &'static str,
-    pub items: &'static [LayoutItem],
 }
 
 /// One column of a part's layout: its heading, the part's own where it has none, and its items top to bottom.

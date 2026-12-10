@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Settings tab.
 
+use llamatron_core::editing::control::Strides;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
@@ -10,7 +11,6 @@ use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 use llamatron_strings::{shown, synths};
 
-use super::values::PERCENT_STRIDES;
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::Field;
@@ -60,7 +60,7 @@ fn velocity_field(instrument: &Instrument) -> Field {
         value: &shown::percent(percent),
         layout: GaugeLayout::Field,
     };
-    strided_bounded_gauge(labels::MSG_VELOCITY_PERCENT_LABEL, &scaled, PERCENT_STRIDES)
+    strided_bounded_gauge(labels::MSG_VELOCITY_PERCENT_LABEL, &scaled, Strides::PERCENT)
         .with_clear(&shown::percent(UNCHANGED_PERCENT))
 }
 

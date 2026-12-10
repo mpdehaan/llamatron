@@ -19,23 +19,16 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::data::Data;
-
+use super::oscillator::AshevilleOscillator;
+use super::settings::{AshevilleSettings, Model};
 use super::LOW_RANGE;
-use crate::constants::spec;
-use crate::constants::spec::DRIFT;
 use crate::dsp::blep::{pulse, saw, triangle};
 use crate::dsp::{
-    signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, TENTHS_A_CENT, TWICE,
+    signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TENTHS_A_CENT, TWICE,
     UNIFORM_VARIANCE_DIVISOR,
 };
-use crate::synth::constants::part_values;
 use crate::synth::oscillators::{frequency_of, OscillatorState, SampledNote};
-use crate::synth::speeds as lfo_speed;
-use crate::values::{is_not_off, is_on, number, word};
 
-/// What an oscillator takes where its spec names none: its shape and its level in the mix, each a share; and the
-/// lowest of its subs, two octaves under it.
 /// How many oscillators Asheville has, and the slow wanderings of each.
 pub const OSCILLATOR_COUNT: usize = 3;
 const WANDERINGS: usize = 2;
@@ -47,8 +40,7 @@ const SHAPE_THIRDS: f64 = 3.0;
 /// The slower wandering's share of Drift, and the faster's.
 const SLOWER_WANDERING: f64 = 0.6;
 const FASTER_WANDERING: f64 = 0.4;
-const DEFAULT_SHAPE: f64 = 0.33;
-const DEFAULT_MIX: f64 = 0.8;
+/// The lowest of an oscillator's subs, two octaves under it.
 const LOWEST_SUB: f64 = 2.0;
 
 /// The waves of the panel: triangle, the shark tooth (between triangle and saw), saw, reverse saw (Osc 3's), square, and
@@ -170,127 +162,53 @@ fn snapped(cents: f64) -> f64 {
     sign * (target + away.signum() * smooth * SNAP_REACH)
 }
 
-/// A wave's name in a spec.
-fn wave_named(name: &str) -> Wave {
-    match name {
-        spec::TRIANGLE => Wave::Triangle,
-        spec::SHARK => Wave::SharkTooth,
-        spec::REVERSE_SAW => Wave::ReverseSaw,
-        spec::SQUARE => Wave::Square,
-        spec::WIDE => Wave::WidePulse,
-        spec::NARROW => Wave::NarrowPulse,
-        _ => Wave::Saw,
-    }
-}
-
-/// The keys of one oscillator's settings, as the page writes them.
-struct OscillatorKeys {
-    speed: &'static str,
-    rate: &'static str,
-    range: &'static str,
-    wave: &'static str,
-    shape: &'static str,
-    tune: &'static str,
-    fine: &'static str,
-    mix: &'static str,
-    sub: &'static str,
-    on: &'static str,
-}
-
-/// Each oscillator's keys, Osc 1 to Osc 3.
-const OSCILLATOR_KEYS: [OscillatorKeys; OSCILLATOR_COUNT] = [
-    OscillatorKeys {
-        speed: spec::OSC1_SPEED,
-        rate: spec::OSC1_RATE,
-        range: spec::OSC1_RANGE,
-        wave: spec::OSC1_WAVE,
-        shape: spec::OSC1_SHAPE,
-        tune: spec::OSC1_TUNE,
-        fine: spec::OSC1_FINE,
-        mix: spec::OSC1_MIX,
-        sub: spec::OSC1_SUB,
-        on: spec::OSC1_ON,
-    },
-    OscillatorKeys {
-        speed: spec::OSC2_SPEED,
-        rate: spec::OSC2_RATE,
-        range: spec::OSC2_RANGE,
-        wave: spec::OSC2_WAVE,
-        shape: spec::OSC2_SHAPE,
-        tune: spec::OSC2_TUNE,
-        fine: spec::OSC2_FINE,
-        mix: spec::OSC2_MIX,
-        sub: spec::OSC2_SUB,
-        on: spec::OSC2_ON,
-    },
-    OscillatorKeys {
-        speed: spec::OSC3_SPEED,
-        rate: spec::OSC3_RATE,
-        range: spec::OSC3_RANGE,
-        wave: spec::OSC3_WAVE,
-        shape: spec::OSC3_SHAPE,
-        tune: spec::OSC3_TUNE,
-        fine: spec::OSC3_FINE,
-        mix: spec::OSC3_MIX,
-        sub: spec::OSC3_SUB,
-        on: spec::OSC3_ON,
-    },
-];
-
 /// Each footage's distance from the note in half steps: 8' plays the note, each halving of the pipe an octave up, and
 /// LO, Osc 3's range for an LFO, four octaves under.
 const FOOTAGE_HALF_STEPS: [(i64, f64); 6] =
     [(LOW_RANGE, -48.0), (32, -24.0), (16, -12.0), (8, 0.0), (4, 12.0), (2, 24.0)];
-/// The footage that plays the note itself, which an oscillator with no range written takes.
-const NOTE_FOOTAGE: f64 = 8.0;
+
+/// A percentage as a share of full, held from none to all.
+fn share(percent: i64) -> f64 {
+    (percent as f64 / PERCENT).clamp(0.0, 1.0)
+}
 
 /// One oscillator as its settings set it: its footage in half steps from the note, or the hertz of its Rate at an LFO's
 /// Speed; its wave or shape; its Tune with its Fine; its level in the mix; its sub; and whether it sounds.
-fn oscillator(spec: &Data, keys: &OscillatorKeys) -> Oscillator {
-    let footage = number(spec, keys.range, NOTE_FOOTAGE) as i64;
+fn oscillator(settings: &AshevilleOscillator) -> Oscillator {
+    let footage = settings.range();
     let range = FOOTAGE_HALF_STEPS
         .iter()
         .find(|(feet, _)| *feet == footage)
         .map_or(0.0, |(_, half_steps)| *half_steps);
-    // A sub is written as the octaves it falls, 0 for none.
-    let sub = number(spec, keys.sub, 0.0);
     // At an LFO's Speed the oscillator runs at its Rate's hertz whatever the note.
-    let speed = word(spec, keys.speed, part_values::AUDIO);
-    let hertz = (speed != part_values::AUDIO)
-        .then(|| lfo_speed::hertz(speed, number(spec, keys.rate, 0.0)));
-    let cents = number(spec, keys.tune, 0.0) + number(spec, keys.fine, 0.0) / TENTHS_A_CENT;
+    let hertz = settings.runs_as_lfo().then(|| settings.rate_hertz());
+    let cents = settings.tune() as f64 + settings.fine() as f64 / TENTHS_A_CENT;
     Oscillator {
         range,
-        wave: wave_named(word(spec, keys.wave, spec::SAW)),
-        shape: number(spec, keys.shape, DEFAULT_SHAPE).clamp(0.0, 1.0),
+        wave: settings.wave(),
+        shape: share(settings.shape()),
         cents,
-        mix: number(spec, keys.mix, DEFAULT_MIX).clamp(0.0, 1.0),
-        on: is_not_off(spec, keys.on),
-        sub: sub.clamp(0.0, LOWEST_SUB) as u32,
+        mix: share(settings.mix()),
+        on: settings.is_on(),
+        sub: (settings.sub() as f64).clamp(0.0, LOWEST_SUB) as u32,
         hertz,
     }
 }
 
-/// Asheville from its settings as the page writes them: its three oscillators, its Model and Character, and its
-/// panel's Noise, Ring, Snap, Drift and Feedback, the knobs as shares, Feedback none while it is off.
-pub fn compiled(spec: &Data) -> Asheville {
-    let oscillators = std::array::from_fn(|place| oscillator(spec, &OSCILLATOR_KEYS[place]));
-    let feedback =
-        if is_on(spec, spec::FEEDBACK_ON) { number(spec, spec::FEEDBACK, 0.0) } else { 0.0 };
-    let character = match word(spec, spec::CHARACTER, spec::WARM) {
-        spec::COLD_START => Character::ColdStart,
-        spec::WORN => Character::Worn,
-        _ => Character::Warm,
-    };
+/// Asheville from its settings: its three oscillators, its Model and Character, and its panel's Noise, Ring, Snap,
+/// Drift and Feedback, the knobs as shares, Feedback none while it is off.
+pub fn compiled(settings: &AshevilleSettings) -> Asheville {
+    let oscillators = settings.oscillators().each_ref().map(oscillator);
+    let feedback = if settings.is_feedback_on() { share(settings.feedback()) } else { 0.0 };
     let mut asheville = Asheville {
         oscillators,
-        continuous: word(spec, spec::MODEL, spec::CLASSIC) == spec::CONTINUOUS,
-        character,
-        drift: number(spec, DRIFT, 0.0).clamp(0.0, 1.0),
-        feedback: feedback.clamp(0.0, 1.0),
-        noise: number(spec, spec::NOISE_LEVEL, 0.0).clamp(0.0, 1.0),
-        ring: number(spec, spec::RING, 0.0).clamp(0.0, 1.0),
-        snap: is_on(spec, spec::TUNE_SNAP),
+        continuous: settings.model() == Model::Continuous,
+        character: settings.character(),
+        drift: share(settings.drift()),
+        feedback,
+        noise: share(settings.noise_level()),
+        ring: share(settings.ring()),
+        snap: settings.is_tune_snap_on(),
         spread: [0.0; OSCILLATOR_COUNT],
         wander_phases: [[0.0; WANDERINGS]; OSCILLATOR_COUNT],
     };
@@ -478,22 +396,35 @@ impl Asheville {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::edited::Edited;
+
     use super::*;
+    use crate::constants::spec;
     use crate::dsp::testing::{HALF_SECOND, RATE, SECOND, TENTH_SECOND};
     use crate::synth::oscillators::OscillatorState;
+    use crate::FULL_PERCENT;
 
     const OSC3: usize = 2;
+    /// Each oscillator's keys of its settings the tests set, Osc 1 to Osc 3.
+    const ONS: [&str; OSCILLATOR_COUNT] = [spec::OSC1_ON, spec::OSC2_ON, spec::OSC3_ON];
+    const RANGES: [&str; OSCILLATOR_COUNT] = [spec::OSC1_RANGE, spec::OSC2_RANGE, spec::OSC3_RANGE];
+    const WAVES: [&str; OSCILLATOR_COUNT] = [spec::OSC1_WAVE, spec::OSC2_WAVE, spec::OSC3_WAVE];
+    const MIXES: [&str; OSCILLATOR_COUNT] = [spec::OSC1_MIX, spec::OSC2_MIX, spec::OSC3_MIX];
+    const SUBS: [&str; OSCILLATOR_COUNT] = [spec::OSC1_SUB, spec::OSC2_SUB, spec::OSC3_SUB];
 
-    /// Asheville's settings as the page writes them.
-    fn panel(settings: &[(&str, Data)]) -> Data {
-        Data::Map(settings.iter().map(|(key, value)| ((*key).into(), value.clone())).collect())
+    /// Asheville compiled from its settings as the part's data holds them.
+    fn panel(settings: &[(&str, Data)]) -> Asheville {
+        let data =
+            Data::Map(settings.iter().map(|(key, value)| ((*key).into(), value.clone())).collect());
+        compiled(&AshevilleSettings::from_data(&data))
     }
 
     /// Every oscillator switched off, each at a footage.
     fn all_off(footage: i64) -> Vec<(&'static str, Data)> {
-        OSCILLATOR_KEYS
-            .iter()
-            .flat_map(|keys| [(keys.on, false.into()), (keys.range, footage.into())])
+        ONS.iter()
+            .zip(RANGES)
+            .flat_map(|(on, range)| [(*on, false.into()), (range, footage.into())])
             .collect()
     }
 
@@ -501,7 +432,7 @@ mod tests {
     #[test]
     fn an_oscillator_off_still_runs_for_the_matrix_and_noise_sounds() {
         let four_octaves_down = LOW_RANGE;
-        let asheville = compiled(&panel(&all_off(four_octaves_down)));
+        let asheville = panel(&all_off(four_octaves_down));
         let mut state = OscillatorState::default();
         let mut sides = Vec::new();
         for place in 0..SECOND {
@@ -515,8 +446,8 @@ mod tests {
             .fold((f64::MAX, f64::MIN), |(low, high), side| (low.min(*side), high.max(*side)));
         assert!(highest - lowest > 1.0, "Osc 3 swings for the matrix");
         let mut noisy = all_off(four_octaves_down);
-        noisy.push((spec::NOISE_LEVEL, 1.0.into()));
-        let asheville = compiled(&panel(&noisy));
+        noisy.push((spec::NOISE_LEVEL, Data::whole(FULL_PERCENT)));
+        let asheville = panel(&noisy);
         let most = (0..TENTH_SECOND)
             .map(|place| {
                 asheville
@@ -536,8 +467,8 @@ mod tests {
     #[test]
     fn ring_sounds_alone_and_snap_pulls_toward_fifths() {
         let mut ringing = all_off(LOW_RANGE);
-        ringing.push((spec::RING, 1.0.into()));
-        let asheville = compiled(&panel(&ringing));
+        ringing.push((spec::RING, Data::whole(FULL_PERCENT)));
+        let asheville = panel(&ringing);
         let mut state = OscillatorState::default();
         let most = (0..TENTH_SECOND)
             .map(|place| {
@@ -566,7 +497,7 @@ mod tests {
             let mut lfo = all_off(LOW_RANGE);
             lfo.push((spec::OSC3_SPEED, spec::MEDIUM.into()));
             lfo.push((spec::OSC3_RATE, lfo_rate.into()));
-            let asheville = compiled(&panel(&lfo));
+            let asheville = panel(&lfo);
             let mut state = OscillatorState::default();
             (0..HALF_SECOND)
                 .map(|place| {
@@ -585,14 +516,13 @@ mod tests {
     #[test]
     fn a_sub_starts_locked_to_its_oscillator() {
         let subs = [1, 2, 0];
-        let settings: Vec<(&str, Data)> = OSCILLATOR_KEYS
-            .iter()
-            .zip(subs)
-            .flat_map(|(keys, sub)| {
-                [(keys.wave, spec::SAW.into()), (keys.mix, 1.0.into()), (keys.sub, sub.into())]
-            })
-            .collect();
-        let asheville = compiled(&panel(&settings));
+        let mut settings: Vec<(&str, Data)> = Vec::new();
+        for place in 0..OSCILLATOR_COUNT {
+            settings.push((WAVES[place], spec::SAW.into()));
+            settings.push((MIXES[place], Data::whole(FULL_PERCENT)));
+            settings.push((SUBS[place], Data::whole(subs[place])));
+        }
+        let asheville = panel(&settings);
         let mut state = OscillatorState::default();
         let random = 0.3;
         asheville.begin(&mut state, random);

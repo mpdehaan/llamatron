@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A field with a whole number.
 
+use llamatron_core::editing::control::Strides;
 use llamatron_strings::legends;
 
 use crate::constants::pages;
@@ -17,17 +18,12 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// Pairs of a bound and the step size for numbers below it, and the step size for all other
-/// numbers.
-pub type Strides = (&'static [(i64, i64)], i64);
-pub const STEPS_OF_ONE: Strides = (&[], 1);
-
 /// How many steps a held key takes at a time, over a range at least this long.
 const HELD_PACE: i64 = 2;
 const LONG_RANGE: i64 = 50;
 
 fn stride(strides: Strides, number: i64) -> i64 {
-    let (bounds, longest) = strides;
+    let Strides { bounds, longest } = strides;
     if bounds.is_empty() {
         return longest;
     }
@@ -160,8 +156,8 @@ impl Control for Number {
 mod tests {
     use super::*;
 
-    const GROWING: Strides = (&[(10, 1), (100, 5)], 50);
-    const FIVES: Strides = (&[], 5);
+    const GROWING: Strides = Strides { bounds: &[(10, 1), (100, 5)], longest: 50 };
+    const FIVES: Strides = Strides::PERCENT;
 
     #[test]
     fn a_number_between_its_strides_steps_to_the_next_one_and_a_stored_number_stays() {
@@ -239,7 +235,7 @@ mod tests {
             lowest: Some(lowest),
             highest: Some(highest),
             start: lowest,
-            strides: STEPS_OF_ONE,
+            strides: Strides::ONES,
             prompt: None,
             typed_with: TypedWith::Enter,
             divisor: None,

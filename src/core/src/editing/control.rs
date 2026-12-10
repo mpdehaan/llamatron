@@ -4,7 +4,8 @@
 //! The control a front end draws a row with: a hint, which nothing but the drawing depends on.
 
 /// The control that suits a row: text typed in, a value chosen from a list in its order, a name picked from the set's
-/// items listed by name, a number stepped or typed, a number only stepped, or a switch turned on and off.
+/// items listed by name, a number stepped or typed, a number only stepped, a switch turned on and off, a number drawn
+/// as a gauge, or text typed in a prompt that ENTER opens, such as an arpeggio's steps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Control {
     Typed,
@@ -13,4 +14,53 @@ pub enum Control {
     Stepped,
     StepOnly,
     Toggle,
+    Gauge(Gauge),
+    Prompted,
+}
+
+/// A number drawn as a bar beside its value: how the bar grows along the number, and how far a step moves it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Gauge {
+    pub growth: Growth,
+    pub strides: Strides,
+}
+
+impl Gauge {
+    /// A gauge that grows evenly and steps by a stride.
+    pub const fn even(strides: Strides) -> Gauge {
+        Gauge { growth: Growth::Even, strides }
+    }
+}
+
+/// How a gauge's bar grows along its number: evenly, or as times and rates are heard, on a logarithmic scale.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Growth {
+    Even,
+    Logarithmic,
+}
+
+/// How far a step moves a number: by `longest`, except below each bound, where it moves by the stride beside that bound,
+/// the first bound the number is under deciding.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Strides {
+    pub bounds: &'static [(i64, i64)],
+    pub longest: i64,
+}
+
+impl Strides {
+    /// Every step one.
+    pub const ONES: Strides = Strides { bounds: &[], longest: 1 };
+    /// A percentage steps by fives.
+    pub const PERCENT: Strides = Strides { bounds: &[], longest: 5 };
+    /// A time in milliseconds steps finer near none.
+    pub const TIME: Strides =
+        Strides { bounds: &[(20, 1), (100, 5), (500, 10), (2000, 50)], longest: 100 };
+    /// A time in tenths of a second steps finer near none.
+    pub const TENTH_SECONDS: Strides =
+        Strides { bounds: &[(20, 1), (50, 2), (100, 5), (300, 10)], longest: 50 };
+    /// A frequency in hertz steps finer near none.
+    pub const HERTZ: Strides = Strides {
+        bounds: &[(100, 5), (500, 10), (1000, 25), (2000, 50), (5000, 100), (10000, 250)],
+        longest: 500,
+    };
 }

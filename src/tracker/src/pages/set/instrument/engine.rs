@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Engine tab, which chooses what plays the instrument.
 
+use llamatron_core::editing::control::Growth;
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
@@ -25,7 +26,7 @@ use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, gauge, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::prelude::*;
-use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge};
+use crate::widgets::controls::horizontal_gauge::{GaugeLayout, HorizontalGauge};
 
 /// What MIDI adds; what FluidSynth adds after its Mixer No.; and what FluidSynth's Voice tab holds: the General MIDI
 /// sound, for a melodic instrument alone, and the channel. Each in the order they stand.

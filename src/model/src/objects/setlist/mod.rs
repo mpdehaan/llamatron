@@ -558,7 +558,7 @@ fn checked_groove_names(grooves: &Data) -> Result<(), (String, InvalidValue)> {
     for (name, _) in grooves.as_map().unwrap_or(&[]) {
         let name = name.as_written();
         if FACTORY_GROOVE_NAMES.contains(&name.as_str()) {
-            let names = crate::schema::validation::listed(FACTORY_GROOVE_NAMES);
+            let names = llamatron_strings::shown::listed(FACTORY_GROOVE_NAMES);
             let problem = named(
                 errors::ERR_FACTORY_GROOVE_NAME,
                 &[(fill::NAME, name.as_str().into()), (fill::NAMES, names.into())],

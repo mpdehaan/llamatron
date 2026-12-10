@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What an object's row says of a setting where the object stands, as a settings page draws it: the setting's label,
+//! What an object's row says of a setting where the object stands, as a settings page draws it: the setting's labels,
 //! its choices shown by name, its default and its value from above.
 
 use llamatron_core::editing::above::Source;
 use llamatron_core::editing::allowed::Choice;
 use llamatron_core::editing::control::Control;
+use llamatron_core::editing::facts::Facts;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain::Plain;
 use llamatron_core::editing::row::Row;
@@ -16,8 +17,14 @@ use crate::widgets::controls::from_above::Above;
 /// A row's facts, worked out for one object where it stands.
 pub struct RowFacts {
     pub label: &'static str,
+    /// The shorter label its column shows, where it has one.
+    pub short_label: Option<&'static str>,
+    /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
+    pub number: Option<usize>,
     /// What the object itself holds; nothing where it leaves the setting out.
     pub own: Plain,
+    /// The value in effect.
+    pub played: Plain,
     /// The values the setting allows, each shown by its name; None for a setting that is not one of a list.
     pub choices: Option<Vec<Choice>>,
     /// The value the object plays with the setting left out; None where it comes from above or plays nothing.
@@ -32,6 +39,10 @@ pub struct RowFacts {
     pub control: Control,
     /// The text the field shows fixed in place of its value; None where the field is free.
     pub locked: Option<&'static str>,
+    /// The measure the format's second field shows, where the row has one.
+    pub measured: Option<f64>,
+    /// The title of the prompt a prompted row opens.
+    pub prompt: Option<String>,
 }
 
 impl RowFacts {
@@ -43,47 +54,58 @@ impl RowFacts {
         context: &C,
         settings_only: &O,
     ) -> RowFacts {
-        let choices = row.allowed.is_one_of().then(|| row.allowed.choices(object, context));
-        RowFacts {
-            label: row.label,
-            own: row.value.own(object),
-            choices,
-            default: played_left_out(row, settings_only),
-            range: row.allowed.range(object, context).map(|range| (*range.start(), *range.end())),
-            above: row
-                .above
-                .as_ref()
-                .map(|above| (above_of(above.source), above.value_for(object, context))),
-            format: row.format,
-            control: row.control,
-            locked: row.locked.as_ref().and_then(|locked| locked.text_for(object)),
-        }
+        RowFacts::from(Facts::of(row, object, context, settings_only))
     }
 
     /// The name a value shows by among the choices; None where no choice has the value.
     pub fn shown_name(&self, value: &str) -> Option<String> {
         let choices = self.choices.as_ref()?;
-        let found = choices.iter().find(|choice| choice.value == Plain::Text(value.to_string()))?;
+        let found =
+            choices.iter().find(|choice| choice_text(&choice.value).as_deref() == Some(value))?;
         Some(found.shown.clone())
     }
 
-    /// The values of the choices, as the file writes them.
+    /// The values of the choices, as the file writes them, a number in its digits.
     pub fn choice_values(&self) -> Option<Vec<String>> {
         let choices = self.choices.as_ref()?;
-        let values = choices.iter().filter_map(|choice| match &choice.value {
-            Plain::Text(text) => Some(text.clone()),
-            _ => None,
-        });
-        Some(values.collect())
+        Some(choices.iter().filter_map(|choice| choice_text(&choice.value)).collect())
+    }
+
+    /// Whether the setting is one of a list of numbers, such as an organ's footages.
+    pub fn chooses_numbers(&self) -> bool {
+        let choices = self.choices.as_deref().unwrap_or_default();
+        choices.first().is_some_and(|choice| matches!(choice.value, Plain::Whole(_)))
     }
 }
 
-/// The value an object plays with a row's setting left out; None where it then plays nothing of its own.
-fn played_left_out<O: Clone + 'static, C>(row: &Row<O, C>, object: &O) -> Option<Plain> {
-    let mut left_out = object.clone();
-    row.value.store(&mut left_out, &Plain::Nothing).ok()?;
-    let played = row.value.played(&left_out);
-    (played != Plain::Nothing).then_some(played)
+impl From<Facts> for RowFacts {
+    fn from(facts: Facts) -> RowFacts {
+        RowFacts {
+            label: facts.label,
+            short_label: facts.short_label,
+            number: facts.number,
+            own: facts.own,
+            played: facts.played,
+            choices: facts.choices,
+            default: facts.default,
+            range: facts.range,
+            above: facts.above.map(|(source, value)| (above_of(source), value)),
+            format: facts.format,
+            control: facts.control,
+            locked: facts.locked,
+            measured: facts.measured,
+            prompt: facts.prompt,
+        }
+    }
+}
+
+/// A choice's value as the file writes it: a word as it is, a number in its digits; None for any other value.
+fn choice_text(value: &Plain) -> Option<String> {
+    match value {
+        Plain::Text(text) => Some(text.clone()),
+        Plain::Whole(whole) => Some(whole.to_string()),
+        _ => None,
+    }
 }
 
 /// The mark a page shows for where a value comes from.

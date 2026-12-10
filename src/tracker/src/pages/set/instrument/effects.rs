@@ -59,7 +59,7 @@ impl InstrumentEditor {
                             .collect();
                         Self::layout_fields(first.items, sound, slot, wiring)
                     }
-                    Layout::Columns([]) | Layout::List(_) | Layout::OneOfList(_) => Vec::new(),
+                    Layout::Columns([]) | Layout::OneOfList(_) | Layout::Object => Vec::new(),
                 };
                 fields.extend(own);
                 if effects::has_mix(&chosen_effect) {

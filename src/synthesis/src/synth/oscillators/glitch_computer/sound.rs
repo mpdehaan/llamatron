@@ -6,19 +6,18 @@
 
 use std::sync::{Arc, OnceLock};
 
-use llamatron_core::data::Data;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
-use super::tones::{patterns, Pattern, DRIVERS, DRIVER_COUNT, LETTERS, TONE_COUNT};
-use crate::constants::spec;
+use super::settings::GlitchComputerSettings;
+use super::tones::{patterns, Pattern, DRIVER_COUNT, TONE_COUNT};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{signed_draw, GOLDEN_GAMMA};
+use crate::settings::Word;
 use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
 use crate::synth::oscillators::{
     frequency_of, type_move, Moves, OscillatorPart, OscillatorState, MOST_STEP,
 };
-use crate::values::word;
 
 const OVERSAMPLING: usize = 4;
 /// The level that every tone is brought to.
@@ -162,18 +161,12 @@ pub struct GlitchComputerState {
     grain: GrainState,
 }
 
-pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
-    let index_of = |names: &[&str], name: &str| {
-        let found = names.iter().position(|each| *each == name);
-        found.unwrap_or(0)
-    };
+/// Glitch Computer from its settings, its tone and its driver each by its place among them.
+pub fn compiled(settings: &GlitchComputerSettings, rate: f64) -> OscillatorPart {
     OscillatorPart::GlitchComputer(Box::new(GlitchComputer {
         bank: ToneBank::shared(),
-        choice: ToneChoice {
-            tone: index_of(&LETTERS, word(spec, spec::TONE, spec::TONE_D)),
-            driver: index_of(&DRIVERS, word(spec, spec::DRIVEN_BY, spec::OFF)),
-        },
-        grain: grain::choice_in(spec),
+        choice: ToneChoice { tone: settings.tone().place(), driver: settings.driven_by().place() },
+        grain: grain::choice_of(settings.grain()),
         rate,
         seed: 1,
     }))
@@ -258,9 +251,13 @@ impl GlitchComputer {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
+
     use super::*;
+    use crate::constants::spec;
     use crate::dsp::spectrum::stray_decibels;
     use crate::dsp::testing::{decibels, rms, RATE, SECOND};
+    use crate::synth::oscillators::glitch_computer::tones::{DRIVERS, LETTERS};
     use crate::synth::oscillators::{self, SampledNote};
 
     /// A note of a whole number of hertz, so that its harmonics stand on whole hertz.

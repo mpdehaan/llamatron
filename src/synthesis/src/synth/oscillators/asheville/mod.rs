@@ -4,16 +4,19 @@
 //! Asheville: three oscillators of the classic monosynth's panel, each at a footage or an LFO's speed, mixed with
 //! noise, ring modulation and feedback, and drifting as its circuit warms.
 
+pub mod oscillator;
 pub mod preset;
+pub mod settings;
 mod sound;
 
+use self::oscillator::Speed;
+use self::settings::Model;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
+use crate::settings::Word;
 use crate::synth::constants::part_values;
-use crate::{
-    Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, StepFormat, Unit,
-};
+use crate::{Control, Layout, Offers, Part, Preset, Setting, StepFormat, Unit};
 
 /// The footages Osc 1 and Osc 2 offer, each a pipe's length in feet, and Osc 3's, which offers its low range, LO, as
 /// 0, first.
@@ -28,16 +31,13 @@ const NO_SUB: i64 = 0;
 pub static MODEL: Setting = Setting::new(
     spec::MODEL,
     text::MSG_MODEL,
-    Control::choice(&[spec::CLASSIC, spec::CONTINUOUS], &text::MSG_ASHEVILLE_MODEL_NAMES),
+    Control::choice(Model::WORDS, &text::MSG_ASHEVILLE_MODEL_NAMES),
     Preset::Text(spec::CLASSIC),
 );
 pub static CHARACTER: Setting = Setting::new(
     spec::CHARACTER,
     text::MSG_CHARACTER,
-    Control::choice(
-        &[spec::WARM, spec::COLD_START, spec::WORN],
-        &text::MSG_ASHEVILLE_CHARACTER_NAMES,
-    ),
+    Control::choice(Character::WORDS, &text::MSG_ASHEVILLE_CHARACTER_NAMES),
     Preset::Text(spec::WARM),
 );
 pub static OSC1_SPEED: Setting = Setting {
@@ -45,10 +45,7 @@ pub static OSC1_SPEED: Setting = Setting {
     ..Setting::new(
         spec::OSC1_SPEED,
         text::MSG_OSC1_SPEED,
-        Control::choice(
-            &[part_values::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
-            &text::MSG_ASHEVILLE_OSC1_SPEED_NAMES,
-        ),
+        Control::choice(Speed::WORDS, &text::MSG_ASHEVILLE_OSC1_SPEED_NAMES),
         Preset::Text(part_values::AUDIO),
     )
 };
@@ -124,10 +121,7 @@ pub static OSC2_SPEED: Setting = Setting {
     ..Setting::new(
         spec::OSC2_SPEED,
         text::MSG_OSC2_SPEED,
-        Control::choice(
-            &[part_values::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
-            &text::MSG_ASHEVILLE_OSC2_SPEED_NAMES,
-        ),
+        Control::choice(Speed::WORDS, &text::MSG_ASHEVILLE_OSC2_SPEED_NAMES),
         Preset::Text(part_values::AUDIO),
     )
 };
@@ -203,10 +197,7 @@ pub static OSC3_SPEED: Setting = Setting {
     ..Setting::new(
         spec::OSC3_SPEED,
         text::MSG_OSC3_SPEED,
-        Control::choice(
-            &[part_values::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
-            &text::MSG_ASHEVILLE_OSC3_SPEED_NAMES,
-        ),
+        Control::choice(Speed::WORDS, &text::MSG_ASHEVILLE_OSC3_SPEED_NAMES),
         Preset::Text(part_values::AUDIO),
     )
 };
@@ -327,82 +318,7 @@ pub static ASHEVILLE: Part = Part {
         &FEEDBACK_ON,
         &FEEDBACK,
     ],
-    layout: Layout::Columns(&[
-        Column {
-            heading: Some(text::MSG_OSC1_HEADING),
-            items: &[
-                LayoutItem::Setting(&OSC1_SPEED),
-                // At the Audio speed the oscillator plays the note at its Range; at an LFO's it runs at its Rate.
-                LayoutItem::When(
-                    Condition::IsNot(spec::OSC1_SPEED, part_values::AUDIO),
-                    &OSC1_RATE,
-                ),
-                LayoutItem::When(Condition::Is(spec::OSC1_SPEED, part_values::AUDIO), &OSC1_RANGE),
-                // The Classic model's oscillators have a Wave, the Continuous model's a Shape in its place.
-                LayoutItem::When(Condition::IsNot(spec::MODEL, spec::CONTINUOUS), &OSC1_WAVE),
-                LayoutItem::When(Condition::Is(spec::MODEL, spec::CONTINUOUS), &OSC1_SHAPE),
-                LayoutItem::Setting(&OSC1_TUNE),
-                LayoutItem::Setting(&OSC1_FINE),
-                LayoutItem::Setting(&OSC1_MIX),
-                LayoutItem::Setting(&OSC1_SUB),
-                LayoutItem::Setting(&OSC1_ON),
-            ],
-        },
-        Column {
-            heading: Some(text::MSG_OSC2_HEADING),
-            items: &[
-                LayoutItem::Setting(&OSC2_SPEED),
-                // At the Audio speed the oscillator plays the note at its Range; at an LFO's it runs at its Rate.
-                LayoutItem::When(
-                    Condition::IsNot(spec::OSC2_SPEED, part_values::AUDIO),
-                    &OSC2_RATE,
-                ),
-                LayoutItem::When(Condition::Is(spec::OSC2_SPEED, part_values::AUDIO), &OSC2_RANGE),
-                // The Classic model's oscillators have a Wave, the Continuous model's a Shape in its place.
-                LayoutItem::When(Condition::IsNot(spec::MODEL, spec::CONTINUOUS), &OSC2_WAVE),
-                LayoutItem::When(Condition::Is(spec::MODEL, spec::CONTINUOUS), &OSC2_SHAPE),
-                LayoutItem::Setting(&OSC2_TUNE),
-                LayoutItem::Setting(&OSC2_FINE),
-                LayoutItem::Setting(&OSC2_MIX),
-                LayoutItem::Setting(&OSC2_SUB),
-                LayoutItem::Setting(&OSC2_ON),
-            ],
-        },
-        Column {
-            heading: Some(text::MSG_OSC3_HEADING),
-            items: &[
-                LayoutItem::Setting(&OSC3_SPEED),
-                // At the Audio speed the oscillator plays the note at its Range; at an LFO's it runs at its Rate.
-                LayoutItem::When(
-                    Condition::IsNot(spec::OSC3_SPEED, part_values::AUDIO),
-                    &OSC3_RATE,
-                ),
-                LayoutItem::When(Condition::Is(spec::OSC3_SPEED, part_values::AUDIO), &OSC3_RANGE),
-                // The Classic model's oscillators have a Wave, the Continuous model's a Shape in its place.
-                LayoutItem::When(Condition::IsNot(spec::MODEL, spec::CONTINUOUS), &OSC3_WAVE),
-                LayoutItem::When(Condition::Is(spec::MODEL, spec::CONTINUOUS), &OSC3_SHAPE),
-                LayoutItem::Setting(&OSC3_TUNE),
-                LayoutItem::Setting(&OSC3_FINE),
-                LayoutItem::Setting(&OSC3_MIX),
-                LayoutItem::Setting(&OSC3_SUB),
-                LayoutItem::Setting(&OSC3_ON),
-            ],
-        },
-        // The panel's own settings stand after the oscillators, under the part's own heading.
-        Column {
-            heading: None,
-            items: &[
-                LayoutItem::Setting(&MODEL),
-                LayoutItem::Setting(&CHARACTER),
-                LayoutItem::Setting(&NOISE_LEVEL),
-                LayoutItem::Setting(&RING),
-                LayoutItem::Setting(&TUNE_SNAP),
-                LayoutItem::Setting(&DRIFT),
-                LayoutItem::Setting(&FEEDBACK_ON),
-                LayoutItem::Setting(&FEEDBACK),
-            ],
-        },
-    ]),
+    layout: Layout::Object,
     starts_on: &[],
     changes: &[],
     // Each of the three oscillators, to read and to move, in place of one oscillator's.

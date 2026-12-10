@@ -4,42 +4,31 @@
 //! The SID chip's oscillator: its triangle, saw, pulse and noise through the chip's own converter, Ring and Sync from a
 //! second oscillator, each a switch of its own as on the chip, and its arpeggio.
 
-use llamatron_core::data::Data;
-
-use crate::constants::spec;
+use super::settings::SidSettings;
+use crate::dsp::PERCENT;
 use crate::synth::oscillators::{
-    blep, frequency_of, is_on, number, numbers, read, tables, word, wrapped, OscillatorPart,
-    OscillatorState, SampledNote, SidWave, FRAMES_PER_SECOND, MOST_STEP, NARROWEST,
-    SID_NOISE_STEPS_PER_CYCLE, TABLE_SIZE, WIDEST,
+    blep, frequency_of, read, tables, wrapped, OscillatorPart, OscillatorState, SampledNote,
+    SidWave, FRAMES_PER_SECOND, MOST_STEP, NARROWEST, SID_NOISE_STEPS_PER_CYCLE, TABLE_SIZE,
+    WIDEST,
 };
 
 /// Half a cycle, where a ring's sign flips; and a full jump of a wave from -1 to 1, or back.
 const HALF_CYCLE: f64 = 0.5;
 const FULL_JUMP: f64 = 2.0;
 
-/// What the SID takes where its spec names none: its pulse width, and its second oscillator's interval in semitones.
-const DEFAULT_PULSE_WIDTH: f64 = 0.5;
-const DEFAULT_INTERVAL: f64 = 7.0;
-
-/// The SID's oscillator from its spec.
-pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
-    let wave = match word(spec, spec::WAVE, spec::PULSE) {
-        spec::TRIANGLE => SidWave::Triangle,
-        spec::SAW => SidWave::Saw,
-        spec::NOISE => SidWave::Noise,
-        _ => SidWave::Pulse,
-    };
+/// The SID's oscillator from its settings, its pulse width a share of a cycle.
+pub fn compiled(settings: &SidSettings, rate: f64) -> OscillatorPart {
     let (chip_saw, triangle) = tables::sid_wave_tables(rate);
     OscillatorPart::Sid {
-        wave,
+        wave: settings.wave(),
         chip_saw,
         triangle,
         noise: tables::sid_noise(),
-        pulse_width: number(spec, spec::PULSE_WIDTH, DEFAULT_PULSE_WIDTH),
-        ring: is_on(spec, spec::RING_ON),
-        sync: is_on(spec, spec::SYNC_ON),
-        interval: number(spec, spec::INTERVAL, DEFAULT_INTERVAL),
-        arpeggio: numbers(spec, spec::ARPEGGIO),
+        pulse_width: settings.pulse_width() as f64 / PERCENT,
+        ring: settings.is_ring_on(),
+        sync: settings.is_sync_on(),
+        interval: settings.interval() as f64,
+        arpeggio: settings.arpeggio().iter().map(|step| *step as f64).collect(),
     }
 }
 

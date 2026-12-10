@@ -6,11 +6,11 @@
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec::{
-    AMP, DETUNE, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FINE, GLIDES, LFOS, MATRIX,
-    OSCILLATORS, RESONANCE, VOICES, VOLUME,
+    AMP, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, GLIDES, LFOS, MATRIX, OSCILLATORS, RESONANCE,
+    VOICES, VOLUME,
 };
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
-use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES, TENTHS_A_CENT};
+use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES};
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::effects::knobs::UNMOVED;
 use llamatron_synthesis::synth::amp::AmpState;
@@ -56,11 +56,7 @@ fn percussion_cents(spec: &Data, oscillator: &OscillatorPart) -> f64 {
 pub(super) fn modular(spec: &Data, oscillators: &Data, rate: f64) -> Modular {
     let empty = Data::Null;
     let oscillator = oscillators::compiled(oscillators, rate);
-    // An engine of one oscillator, such as the SID's, is tuned by its Detune in cents and its Fine in tenths of one;
-    // the engines of several tune each oscillator their own way and have neither.
-    let tuning_cents = number(oscillators, DETUNE, 0.0)
-        + number(oscillators, FINE, 0.0) / TENTHS_A_CENT
-        + percussion_cents(spec, &oscillator);
+    let tuning_cents = oscillators::tuning_cents(oscillators) + percussion_cents(spec, &oscillator);
     let filter_spec = field(spec, SoundSetting::FILTER).unwrap_or(&empty);
     let resonance = number(filter_spec, RESONANCE, 0.0);
     let envelope_specs = list(spec, spec::ENVELOPES);

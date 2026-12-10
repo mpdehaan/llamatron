@@ -299,7 +299,8 @@ impl Sound {
         sound
     }
 
-    fn with_part(&self, part: &str, value: Data) -> Data {
+    /// The sound with a part replaced whole.
+    pub(crate) fn with_part(&self, part: &str, value: Data) -> Data {
         let mut sound = self.written_or_empty();
         if ENVELOPE_PARTS.contains(&part) {
             let envelopes: Vec<Data> = ENVELOPE_PARTS

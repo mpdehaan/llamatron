@@ -3,25 +3,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Glitch Computer: a tone made by stepping a register of bits, from plain to wild.
 
+pub mod settings;
 mod sound;
 pub mod text;
 pub mod tones;
 
+use self::settings::{Driver, Tone};
 pub use self::sound::*;
 use super::grain::GRAIN;
 use crate::constants::spec;
+use crate::settings::Word;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub static TONE: Setting = Setting::new(
     spec::TONE,
     text::MSG_TONE,
-    Control::choice(&tones::LETTERS, &text::MSG_TONE_NAMES),
+    Control::choice(Tone::WORDS, &text::MSG_TONE_NAMES),
     Preset::Text(spec::TONE_D),
 );
 pub static DRIVEN_BY: Setting = Setting::new(
     spec::DRIVEN_BY,
     text::MSG_DRIVEN_BY,
-    Control::choice(&tones::DRIVERS, &text::MSG_DRIVEN_BY_NAMES),
+    Control::choice(Driver::WORDS, &text::MSG_DRIVEN_BY_NAMES),
     Preset::Text(spec::OFF),
 );
 
@@ -29,7 +32,7 @@ pub static GLITCH_COMPUTER: Part = Part {
     name: spec::GLITCH_COMPUTER,
     shown_name: text::MSG_GLITCH_COMPUTER_NAME,
     settings: &[&TONE, &DRIVEN_BY, &GRAIN],
-    layout: Layout::InOrder,
+    layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
     changes: &[],
     offers: Offers {

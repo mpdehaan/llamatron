@@ -7,7 +7,7 @@ use crate::constants::spec;
 
 pub const TONE_COUNT: usize = 10;
 
-pub static LETTERS: [&str; TONE_COUNT] = [
+pub const LETTERS: [&str; TONE_COUNT] = [
     spec::TONE_A,
     spec::TONE_B,
     spec::TONE_C,
@@ -22,7 +22,7 @@ pub static LETTERS: [&str; TONE_COUNT] = [
 
 pub const DRIVER_COUNT: usize = TONE_COUNT + 1;
 
-pub static DRIVERS: [&str; DRIVER_COUNT] = [
+pub const DRIVERS: [&str; DRIVER_COUNT] = [
     spec::OFF,
     spec::TONE_A,
     spec::TONE_B,

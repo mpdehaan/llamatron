@@ -7,11 +7,12 @@ pub mod constants;
 mod sound;
 pub mod text;
 
+use llamatron_core::editing::format::Zone;
 use llamatron_strings::synths;
 
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Zone, FULL_PERCENT};
+use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, FULL_PERCENT};
 
 pub static SPEED: Setting = Setting {
     shown: Some(text::MSG_SPEED_SHOWN),

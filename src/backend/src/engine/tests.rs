@@ -10,6 +10,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::FULL_PERCENT;
 
 use super::*;
 use crate::constants::spec::{ENVELOPES, MASTER};
@@ -513,6 +514,18 @@ fn spec_of_defaults(part: &llamatron_synthesis::Part) -> Data {
     Data::Map(pairs)
 }
 
+/// An oscillator type's spec of its every setting at its default, in the units the set's file holds, which the type's
+/// object reads.
+fn oscillators_of_defaults(part: &llamatron_synthesis::Part) -> Data {
+    let mut pairs: Vec<(Data, Data)> = vec![(spec::TYPE.into(), part.name.into())];
+    for setting in part.settings {
+        if let Some(value) = preset_value(setting.default, None) {
+            pairs.push((setting.key.into(), value));
+        }
+    }
+    Data::Map(pairs)
+}
+
 /// A default as the backend reads it, a number divided by its reading's divisor where it has one.
 fn preset_value(preset: llamatron_synthesis::Preset, divisor: Option<f64>) -> Option<Data> {
     use llamatron_synthesis::Preset;
@@ -576,17 +589,17 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
 }
 
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
-    let mut spec = spec_of_defaults(part);
+    let mut spec = oscillators_of_defaults(part);
     if let Data::Map(pairs) = &mut spec {
         for (key, value) in pairs.iter_mut() {
             *value = match key.as_str() {
                 Some(spec::TONE) => spec::TONE_A.into(),
-                Some(spec::BLUR | spec::SHRED | spec::SPREAD | spec::SUB) => 0.0.into(),
+                Some(spec::BLUR | spec::SHRED | spec::SPREAD | spec::SUB) => Data::whole(0),
                 Some(spec::FOLD_OVER) => UNFOLDED.into(),
-                Some(spec::ENVELOPE) => 1.0.into(),
+                Some(spec::ENVELOPE) => Data::whole(FULL_PERCENT),
                 Some(spec::SAWS) => spec::SEVEN.into(),
                 Some(spec::MODE) => spec::NORMAL.into(),
-                Some(spec::HOLD | spec::DECAY) => STEADY_SECONDS.into(),
+                Some(spec::HOLD | spec::DECAY) => Data::whole(STEADY_MILLISECONDS),
                 _ => continue,
             };
         }
@@ -595,7 +608,7 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
 }
 
 /// Longer than these tests play.
-const STEADY_SECONDS: f64 = 10.0;
+const STEADY_MILLISECONDS: i64 = 10_000;
 /// A Fold-over of 1.00x.
 const UNFOLDED: i64 = 100;
 
@@ -678,8 +691,8 @@ fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
 fn a_route_to_an_oscillators_level_moves_it_unrounded() {
     use llamatron_synthesis::synth::oscillators::{asheville, basic};
     let oscillator_levels = [
-        (spec_of_defaults(&asheville::ASHEVILLE), spec::OSC1_MIX),
-        (spec_of_defaults(&basic::BASIC), spec::LEVEL),
+        (oscillators_of_defaults(&asheville::ASHEVILLE), spec::OSC1_MIX),
+        (oscillators_of_defaults(&basic::BASIC), spec::LEVEL),
     ];
     for (oscillators, destination) in oscillator_levels {
         let loudness = |amount: f64| {

@@ -14,6 +14,7 @@ use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
+use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
@@ -76,15 +77,6 @@ pub trait Context {
 
 fn refused(template: &str, fields: &[(&str, Value)]) -> Result<(), InvalidValue> {
     Err(InvalidValue::new(named(template, fields)))
-}
-
-/// Items as text for a message, separated by commas.
-pub fn listed<T: AsRef<str>>(items: &[T]) -> String {
-    items
-        .iter()
-        .map(|item| item.as_ref().to_string())
-        .collect::<Vec<_>>()
-        .join(messages::MSG_LIST_JOIN)
 }
 
 fn plain_texts(choices: &[Plain]) -> Vec<String> {

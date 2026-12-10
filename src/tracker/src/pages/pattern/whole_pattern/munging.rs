@@ -11,7 +11,8 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
-use llamatron_model::schema::validation::{listed, InvalidValue};
+use llamatron_model::schema::validation::InvalidValue;
+use llamatron_strings::shown::listed;
 use llamatron_strings::{errors, messages};
 
 use super::reconfiguring::other_pattern_names;

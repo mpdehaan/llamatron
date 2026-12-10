@@ -8,6 +8,7 @@
 mod tests;
 
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
+use llamatron_core::editing::control::Growth;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::{AMP, VOLUME};
@@ -27,7 +28,7 @@ use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
-use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge};
+use crate::widgets::controls::horizontal_gauge::HorizontalGauge;
 
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;

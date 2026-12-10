@@ -39,7 +39,7 @@ fn one_of_list(sound: &Sound) -> Option<OneOfList> {
     let described = described(&sound.part_type(spec::OSCILLATORS))?;
     match described.layout {
         Layout::OneOfList(list) => Some(list),
-        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) | Layout::List(_) => None,
+        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) | Layout::Object => None,
     }
 }
 

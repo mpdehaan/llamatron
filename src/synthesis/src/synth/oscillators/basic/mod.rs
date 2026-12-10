@@ -3,14 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic: one plain wave, its Wave, Detune, Fine and Level in a column of its own.
 
+pub mod oscillator;
 pub mod preset;
+pub mod settings;
 mod sound;
 
+use self::oscillator::OscillatorWave;
 pub use self::sound::*;
 use super::text;
-use crate::constants::file_format::OSCILLATOR_WAVEFORMS;
 use crate::constants::spec;
-use crate::{Control, Layout, LayoutItem, List, Offers, Part, Preset, Setting, Unit};
+use crate::settings::Word;
+use crate::{Control, Layout, Offers, Part, Preset, Setting, Unit};
 
 pub static OSCILLATORS: Setting = Setting::new(
     spec::OSCILLATORS,
@@ -33,7 +36,7 @@ pub static WAVEFORM: Setting = Setting {
     ..Setting::new(
         spec::WAVEFORM,
         text::MSG_OSCILLATOR_HEADING,
-        Control::choice(OSCILLATOR_WAVEFORMS, &text::MSG_WAVEFORM_NAMES),
+        Control::choice(OscillatorWave::WORDS, &text::MSG_WAVEFORM_NAMES),
         Preset::Text(spec::OFF),
     )
 };
@@ -72,18 +75,7 @@ pub static BASIC: Part = Part {
     name: spec::BASIC,
     shown_name: text::MSG_BASIC_NAME,
     settings: &[&OSCILLATORS],
-    // Each oscillator a column of its own, its Wave under its heading.
-    layout: Layout::List(List {
-        key: spec::OSCILLATORS,
-        count: PLAYED,
-        heading: text::MSG_OSCILLATOR_HEADING,
-        items: &[
-            LayoutItem::Setting(&WAVEFORM),
-            LayoutItem::Setting(&DETUNE),
-            LayoutItem::Setting(&FINE),
-            LayoutItem::Setting(&LEVEL),
-        ],
-    }),
+    layout: Layout::Object,
     starts_on: &[],
     changes: &[],
     // One oscillator's sources and destinations, and its Level.

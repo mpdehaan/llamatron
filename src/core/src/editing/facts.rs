@@ -1,0 +1,77 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a row says of a setting where its object stands, worked out once, so that a front end draws it with no object
+//! of its own: its labels, what the object holds, its choices, its default, its range and its value from above.
+
+use crate::editing::above::Source;
+use crate::editing::allowed::Choice;
+use crate::editing::control::Control;
+use crate::editing::format::Format;
+use crate::editing::plain::Plain;
+use crate::editing::row::Row;
+
+/// A row's facts, worked out for one object where it stands.
+pub struct Facts {
+    pub label: &'static str,
+    pub short_label: Option<&'static str>,
+    /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
+    pub number: Option<usize>,
+    /// What the object itself holds; nothing where it leaves the setting out.
+    pub own: Plain,
+    /// The values the setting allows, each shown by its name; None for a setting that is not one of a list.
+    pub choices: Option<Vec<Choice>>,
+    /// The value the object plays with the setting left out; None where it comes from above or plays nothing.
+    pub default: Option<Plain>,
+    /// The value in effect.
+    pub played: Plain,
+    /// The lowest and highest whole number the setting takes; None for a setting that is not a number.
+    pub range: Option<(i64, i64)>,
+    /// Where the value comes from when the object leaves the setting out, and the value there.
+    pub above: Option<(Source, Plain)>,
+    pub format: Format,
+    pub control: Control,
+    /// The text the row shows fixed in place of its value; None where it is free.
+    pub locked: Option<&'static str>,
+    /// The measure the format's second field shows, where the row has one.
+    pub measured: Option<f64>,
+    /// The title of the prompt a prompted row opens.
+    pub prompt: Option<String>,
+}
+
+impl Facts {
+    /// The facts of an object's row, the object standing where its context says, its default worked out on a copy of
+    /// its own settings alone.
+    pub fn of<O: Clone + 'static, C>(
+        row: &Row<O, C>,
+        object: &O,
+        context: &C,
+        settings_only: &O,
+    ) -> Facts {
+        let choices = row.allowed.is_one_of().then(|| row.allowed.choices(object, context));
+        Facts {
+            label: row.label,
+            short_label: row.short_label,
+            number: row.number,
+            own: row.value.own(object),
+            choices,
+            default: played_left_out(row, settings_only),
+            played: row.value.played(object),
+            range: row.allowed.range(object, context).map(|range| (*range.start(), *range.end())),
+            above: row.above.as_ref().map(|above| (above.source, above.value_for(object, context))),
+            format: row.format,
+            control: row.control,
+            locked: row.locked.as_ref().and_then(|locked| locked.text_for(object)),
+            measured: row.measured.as_ref().map(|measured| measured(object)),
+            prompt: row.prompt.clone(),
+        }
+    }
+}
+
+/// The value an object plays with a row's setting left out; None where it then plays nothing of its own.
+fn played_left_out<O: Clone + 'static, C>(row: &Row<O, C>, object: &O) -> Option<Plain> {
+    let mut left_out = object.clone();
+    row.value.store(&mut left_out, &Plain::Nothing).ok()?;
+    let played = row.value.played(&left_out);
+    (played != Plain::Nothing).then_some(played)
+}

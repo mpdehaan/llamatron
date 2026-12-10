@@ -164,8 +164,6 @@ impl DrumMachine {
 pub static ENGINES_OF_ROLE: &[(&str, &[&str])] =
     &[("normal", &["basic", "asheville", "sid", "pocket", "oh3"]), ("percussion", &["drum"])];
 
-pub static OSCILLATOR_WAVEFORMS: &[&str] = &["off", "square", "saw", "sine", "triangle", "pulse"];
-
 pub static LFO_SHAPES: &[&str] =
     &["sine", "triangle", "saw_up", "saw_down", "square", "sample_and_hold", "smooth_random"];
 

@@ -4,19 +4,18 @@
 //! Builds the field of a synth setting, by the kind of control that the setting has.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::control::{Growth, Strides};
+use llamatron_core::editing::format::Zone;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::schema::tables::limits::MAX_SID_RATE;
-use llamatron_strings::{shown, synths};
+use llamatron_strings::synths;
+use llamatron_synthesis::settings::bounded_strides;
 use llamatron_synthesis::synth::speeds as lfo_speed;
-use llamatron_synthesis::{Control, Preset, Setting, StepFormat, Unit, Zone};
+use llamatron_synthesis::{Control, Preset, Setting, Unit};
 
-use super::values::{
-    arpeggio_field, chosen, flag, names_in, rate_text, text, HERTZ_STRIDES, PERCENT_STRIDES,
-    TENTH_SECONDS_STRIDES, TIME_STRIDES,
-};
+use super::values::{chosen, flag, names_in, rate_text, text};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
-use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{
     bounded_gauge, gauge, strided_bounded_gauge, strided_gauge, BoundedNumber,
@@ -24,11 +23,10 @@ use crate::fields::gauges::{
 use crate::prelude::*;
 use crate::tables::sounds::SID_ATTACK_MS;
 use crate::widgets::controls::horizontal_gauge::{
-    gauge_origin, GaugeLayout, Growth, HorizontalGauge, TextGauge,
+    gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };
 
 const MAX_PERCENT: i64 = 100;
-const TENTHS: i64 = 10;
 
 #[derive(Clone, Copy)]
 pub(super) struct ControlContext<'a> {
@@ -95,11 +93,10 @@ impl InstrumentEditor {
                     value: &shown,
                     layout: GaugeLayout::Field,
                 };
-                wiring.connected(write, strided_bounded_gauge(label, &rate, PERCENT_STRIDES))
+                wiring.connected(write, strided_bounded_gauge(label, &rate, Strides::PERCENT))
             }
-            Control::Arpeggio => wiring.connected(write, arpeggio_field(value)),
-            // The tabs build their own fields for these.
-            Control::ByTab | Control::Gauges { .. } => wiring.connected(
+            // The tabs, or the parts' own objects, build their own fields for these.
+            Control::ByTab | Control::Gauges { .. } | Control::Arpeggio => wiring.connected(
                 write,
                 Field::number(NumberField { label, start: 1, ..NumberField::default() }),
             ),
@@ -234,16 +231,8 @@ impl InstrumentEditor {
         let number = value.as_i64().unwrap_or(0);
         match control {
             Control::Milliseconds { lowest, highest } => {
-                let shown = unit_display(Unit::Milliseconds);
-                let time = HorizontalGauge {
-                    number,
-                    lowest,
-                    highest,
-                    unit: shown.template,
-                    growth: shown.growth,
-                    divisor: shown.divisor,
-                };
-                wiring.connected(write, strided_gauge(label, &time, TIME_STRIDES))
+                let time = unit_gauge(Unit::Milliseconds, number, (lowest, highest));
+                wiring.connected(write, strided_gauge(label, &time, Strides::TIME))
             }
             Control::Number { lowest, highest } => {
                 let plain = HorizontalGauge {
@@ -289,22 +278,14 @@ impl InstrumentEditor {
                         lowest: Some(0),
                         highest: Some(MAX_PERCENT),
                         shown: Some(shown),
-                        strides: Some(PERCENT_STRIDES),
+                        strides: Some(Strides::PERCENT),
                         ..NumberField::default()
                     }),
                 )
             }
             Control::Gauge { lowest, highest, unit } => {
-                let shown = unit_display(unit);
-                let measured = HorizontalGauge {
-                    number,
-                    lowest,
-                    highest,
-                    unit: shown.template,
-                    growth: shown.growth,
-                    divisor: shown.divisor,
-                };
-                wiring.connected(write, strided_gauge(label, &measured, gauge_strides(unit)))
+                let measured = unit_gauge(unit, number, (lowest, highest));
+                wiring.connected(write, strided_gauge(label, &measured, unit.strides()))
             }
             _ => wiring.connected(
                 write,
@@ -332,7 +313,8 @@ impl InstrumentEditor {
                 wiring.connected(write, numbered_choice(label, rates, rate_text, value))
             }
             Control::Steps { values, format } => {
-                wiring.connected(write, numbered_choice(label, values, step_text(format), value))
+                let shown = |number: i64| format.shown(number);
+                wiring.connected(write, numbered_choice(label, values, shown, value))
             }
             Control::Named { choices, shown } => {
                 let current = text(value);
@@ -348,19 +330,13 @@ impl InstrumentEditor {
     }
 }
 
-/// How a choice among numbers shows each of them, by its format.
-fn step_text(format: StepFormat) -> fn(i64) -> String {
-    match format {
-        StepFormat::Frequency => shown::frequency,
-        StepFormat::Slope => shown::slope,
-        StepFormat::Footage => shown::footage,
-        StepFormat::SubOctaves => shown::sub_octaves,
-        StepFormat::Count => shown::count,
-    }
-}
-
 /// A choice among numbers, each written as its number and shown through a format, the stored number chosen.
-fn numbered_choice(label: &str, numbers: &[i64], show: fn(i64) -> String, value: &Data) -> Field {
+fn numbered_choice(
+    label: &str,
+    numbers: &[i64],
+    show: impl Fn(i64) -> String,
+    value: &Data,
+) -> Field {
     let written: Vec<String> = numbers.iter().map(i64::to_string).collect();
     let names: Vec<String> = numbers.iter().map(|number| show(*number)).collect();
     let choices: Vec<&str> = written.iter().map(String::as_str).collect();
@@ -372,26 +348,6 @@ pub(super) fn bounded_text(number: i64, unit: &str, zero: Option<&str>) -> Strin
     match zero {
         Some(zero) if number == 0 => zero.to_string(),
         _ => named(unit, &[(fill::NUMBER, number.into())]),
-    }
-}
-
-/// How a bounded number steps: a percentage, signed or not, by fives, and anything else by ones.
-fn bounded_strides(unit: &str) -> Strides {
-    let percentages = [synths::MSG_SOUND_PERCENT_SHOWN, synths::MSG_SIGNED_PERCENT_SHOWN];
-    if percentages.contains(&unit) {
-        PERCENT_STRIDES
-    } else {
-        STEPS_OF_ONE
-    }
-}
-
-pub(super) fn gauge_strides(unit: Unit) -> Strides {
-    match unit {
-        Unit::TenthSeconds => TENTH_SECONDS_STRIDES,
-        Unit::Milliseconds => TIME_STRIDES,
-        Unit::Hertz => HERTZ_STRIDES,
-        Unit::Percent => PERCENT_STRIDES,
-        _ => STEPS_OF_ONE,
     }
 }
 
@@ -418,30 +374,15 @@ impl ShelfRange {
     }
 }
 
-pub(super) struct UnitDisplay {
-    pub template: &'static str,
-    pub growth: Growth,
-    pub divisor: i64,
-}
-
-pub(super) fn unit_display(unit: Unit) -> UnitDisplay {
-    let template = match unit {
-        Unit::Milliseconds => synths::MSG_MILLISECONDS_SHOWN,
-        Unit::TenthMilliseconds => synths::MSG_TENTH_MILLISECONDS_SHOWN,
-        Unit::TenthCents => synths::MSG_TENTH_CENTS_SHOWN,
-        Unit::TenthSeconds => synths::MSG_TENTH_SECONDS_SHOWN,
-        Unit::Hertz => synths::MSG_HERTZ_SHOWN,
-        Unit::Percent => synths::MSG_SOUND_PERCENT_SHOWN,
-    };
-    let growth = match unit {
-        Unit::Milliseconds | Unit::TenthMilliseconds | Unit::TenthSeconds | Unit::Hertz => {
-            Growth::Logarithmic
-        }
-        Unit::TenthCents | Unit::Percent => Growth::Even,
-    };
-    let divisor = match unit {
-        Unit::TenthMilliseconds | Unit::TenthCents | Unit::TenthSeconds => TENTHS,
-        Unit::Milliseconds | Unit::Hertz | Unit::Percent => 1,
-    };
-    UnitDisplay { template, growth, divisor }
+/// A gauge of a number in a unit, shown as the unit says.
+fn unit_gauge(unit: Unit, number: i64, range: (i64, i64)) -> HorizontalGauge<'static> {
+    let (lowest, highest) = range;
+    HorizontalGauge {
+        number,
+        lowest,
+        highest,
+        unit: unit.template(),
+        growth: unit.growth(),
+        divisor: unit.divisor(),
+    }
 }

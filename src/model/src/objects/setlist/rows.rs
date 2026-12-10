@@ -66,10 +66,14 @@ impl SetField {
         };
         Row {
             label,
+            short_label: None,
+            number: None,
             value: self.value(),
             allowed,
             control,
             format: self.format(),
+            measured: None,
+            prompt: None,
             shown: Shown::Always,
             locked: None,
             above: None,
