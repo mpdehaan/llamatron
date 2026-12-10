@@ -33,7 +33,8 @@ use crate::objects::song::Song;
 use crate::schema::tables::defaults::DEFAULT_REPEAT;
 use crate::schema::tables::limits::{
     MAX_ARTICULATE, MAX_PERCENT, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT,
-    MAX_VELOCITY_PERCENT, MIN_ARTICULATE, MIN_RAMP_BARS, MIN_TEMPO_PERCENT, MIN_VELOCITY_PERCENT,
+    MAX_VELOCITY_PERCENT, MIN_ARTICULATE, MIN_RAMP_BARS, MIN_SCENE_REPEAT, MIN_TEMPO_PERCENT,
+    MIN_VELOCITY_PERCENT,
 };
 use crate::schema::tables::settings::Check;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
@@ -43,9 +44,6 @@ pub struct SceneSurroundings<'a> {
     pub set: &'a Setlist,
     pub song: &'a Song,
 }
-
-/// The fewest times a scene plays.
-const FEWEST_PLAYS: i64 = 1;
 
 const TEMPO_PERCENT: Exact = Exact::between(MIN_TEMPO_PERCENT, MAX_TEMPO_PERCENT);
 const RAMP_BARS: Whole = Whole::between(MIN_RAMP_BARS, MAX_RAMP_BARS);
@@ -62,7 +60,7 @@ pub static SECTION: Key<OneOf> = Key::optional(
 pub static REPEAT: Key<Whole> = Key::new(
     SceneSetting::REPEAT,
     labels::MSG_REPEAT_LABEL,
-    Whole::between(FEWEST_PLAYS, MAX_SCENE_REPEAT),
+    Whole::between(MIN_SCENE_REPEAT, MAX_SCENE_REPEAT),
 )
 .starting(DEFAULT_REPEAT)
 .refused_with(errors::ERR_BAD_REPEAT);

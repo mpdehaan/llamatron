@@ -10,6 +10,7 @@ pub const MAX_NAME_LENGTH: i64 = 30;
 pub const MAX_CLIP_NAME_LENGTH: i64 = 60;
 pub const MIN_STEPS: i64 = 1;
 pub const MIN_DEGREE: i64 = 1;
+pub const MIN_SCENE_REPEAT: i64 = 1;
 pub const MAX_SCENE_REPEAT: i64 = 999;
 pub const MIN_RAMP_BARS: i64 = 1;
 pub const MAX_RAMP_BARS: i64 = 9999;
