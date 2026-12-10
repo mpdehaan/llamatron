@@ -11,7 +11,7 @@ pub mod text;
 pub use self::settings::BitcrushEffect;
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Read, Setting};
+use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, StepFormat};
 
 /// The fewest and the most bits Bitcrush keeps.
 const MIN_BITS: i64 = 1;
@@ -41,7 +41,7 @@ pub static RATE: Setting = Setting {
     key: spec::RATE,
     label: text::MSG_EFFECT_RATE_LABEL,
     shown: Some(text::MSG_EFFECT_RATE_SHOWN),
-    control: Control::SampleRate { rates: &CRUSH_RATES },
+    control: Control::Steps { values: &CRUSH_RATES, format: StepFormat::SampleRate },
     default: Preset::Whole(0),
     read: Read::AsWritten,
 };

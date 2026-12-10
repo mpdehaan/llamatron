@@ -8,9 +8,10 @@
 
 use std::f64::consts::TAU;
 
+use llamatron_core::editing::word::Word;
+
 use crate::constants::spec;
 use crate::dsp::{GOLDEN_GAMMA, SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS};
-use crate::settings::Word;
 use crate::synth::envelopes::{EnvelopeMemory, EnvelopeState, NoteTime, SHORTEST_ATTACK, SILENT};
 
 /// How much of Drift's warmth a cell's rise takes, against its fall's whole.

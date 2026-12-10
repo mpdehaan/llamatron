@@ -7,10 +7,11 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Row;
+use llamatron_core::editing::word::Word;
 
 use super::{DETUNE, FINE, LEVEL, WAVEFORM};
 use crate::constants::spec;
-use crate::settings::{Chosen, Whole, Word, Written};
+use crate::settings::{Chosen, Whole, Written};
 use crate::synth::oscillators::tables::Waveform;
 
 /// An oscillator's Wave, or Off.

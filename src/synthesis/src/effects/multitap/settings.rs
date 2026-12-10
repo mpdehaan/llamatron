@@ -8,19 +8,20 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::Edited;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
+use llamatron_core::editing::row::{Line, Row};
 use llamatron_core::editing::shown::Shown;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
 use super::{
-    constants, DARKNESS, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MODE, NOISE, SYNC,
-    TAP1_DIVISION, TAP1_LEVEL, TAP1_MS, TAP1_ON, TAP2_DIVISION, TAP2_LEVEL, TAP2_MS, TAP2_ON,
-    TAP3_DIVISION, TAP3_LEVEL, TAP3_MS, TAP3_ON, TAP4_DIVISION, TAP4_LEVEL, TAP4_MS, TAP4_ON,
-    TAP_COUNT, TIME_CHANGE, TONE, WOW,
+    constants, text, DARKNESS, DIVISION_WIDTH, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT,
+    MODE, MULTITAP, NOISE, SYNC, TAP1_DIVISION, TAP1_LEVEL, TAP1_MS, TAP1_ON, TAP2_DIVISION,
+    TAP2_LEVEL, TAP2_MS, TAP2_ON, TAP3_DIVISION, TAP3_LEVEL, TAP3_MS, TAP3_ON, TAP4_DIVISION,
+    TAP4_LEVEL, TAP4_MS, TAP4_ON, TAP_COUNT, TAP_MS_WIDTH, TIME_CHANGE, TONE, WOW,
 };
 use crate::constants::spec;
 use crate::effects::{effect_tab, MIX};
-use crate::settings::{part_data, Chosen, Flag, Listed, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Flag, Listed, Whole, Written};
 use crate::Setting;
 
 /// How a tap reaches a changed time: fading from the old to the new, or gliding the head along the line.
@@ -281,31 +282,47 @@ fn shown_when(
     row
 }
 
-/// A tap's rows, written once for every tap: its switch, its time as a division where synced and in milliseconds
-/// where not, and its level.
+/// A tap's row drawn as a cell of the tap's line, the tap counted from 0, the cell taking a width of its own where it
+/// needs one so that every tap's cells stand in line.
+fn in_tap_line(
+    mut row: Row<MultiTapEffect, ()>,
+    place: usize,
+    width: usize,
+) -> Row<MultiTapEffect, ()> {
+    let (label, short_label) = (text::MSG_EFFECT_TAP_LABEL, text::MSG_TAP_SHOWN_LABEL);
+    row.line = Some(Line { label, short_label, place: place + 1, width });
+    row
+}
+
+/// A tap's rows, written once for every tap, drawn as one line of cells: its switch, its time as a division where
+/// synced and in milliseconds where not, and its level.
 fn tap_rows(effect: &MultiTapEffect, place: usize) -> Vec<Row<MultiTapEffect, ()>> {
     let tap = &effect.taps[place];
+    let on = tap
+        .on
+        .row(move |o: &MultiTapEffect| &o.taps[place].on, move |o, v| o.taps[place].set_on(v));
+    let division = shown_when(
+        tap.division.row(
+            move |o: &MultiTapEffect| &o.taps[place].division,
+            move |o, v| o.taps[place].set_division(v),
+        ),
+        MultiTapEffect::sync,
+    );
+    let ms = shown_when(
+        tap.ms
+            .row(move |o: &MultiTapEffect| &o.taps[place].ms, move |o, v| o.taps[place].set_ms(v)),
+        MultiTapEffect::is_free,
+    );
+    let level = tap.level.row(
+        move |o: &MultiTapEffect| &o.taps[place].level,
+        move |o, v| o.taps[place].set_level(v),
+    );
+    let unpadded = 0;
     vec![
-        tap.on
-            .row(move |o: &MultiTapEffect| &o.taps[place].on, move |o, v| o.taps[place].set_on(v)),
-        shown_when(
-            tap.division.row(
-                move |o: &MultiTapEffect| &o.taps[place].division,
-                move |o, v| o.taps[place].set_division(v),
-            ),
-            MultiTapEffect::sync,
-        ),
-        shown_when(
-            tap.ms.row(
-                move |o: &MultiTapEffect| &o.taps[place].ms,
-                move |o, v| o.taps[place].set_ms(v),
-            ),
-            MultiTapEffect::is_free,
-        ),
-        tap.level.row(
-            move |o: &MultiTapEffect| &o.taps[place].level,
-            move |o, v| o.taps[place].set_level(v),
-        ),
+        in_tap_line(on, place, unpadded),
+        in_tap_line(division, place, DIVISION_WIDTH),
+        in_tap_line(ms, place, TAP_MS_WIDTH),
+        in_tap_line(level, place, unpadded),
     ]
 }
 
@@ -325,7 +342,7 @@ impl Edited for MultiTapEffect {
             flutter: Whole::read(&FLUTTER, data),
             feedback: Whole::read(&FEEDBACK, data),
             tone: Whole::read(&TONE, data),
-            mix: Whole::read(&MIX, data),
+            mix: Whole::read_in(&MULTITAP, &MIX, data),
         }
     }
 

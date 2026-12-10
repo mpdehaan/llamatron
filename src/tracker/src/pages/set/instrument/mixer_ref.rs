@@ -9,6 +9,7 @@ use std::rc::Rc;
 use llamatron_backend::mixers::SUBMIXERS;
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::MixerSetting;
+use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{AMP, VOLUME};
 
@@ -21,7 +22,7 @@ use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// Which of a song's mixers: a submixer, counted from 0, or the master.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::pages::set) enum MixerRef {
     Submixer(usize),
     Master,
@@ -36,9 +37,8 @@ const SOUND_KEYS: [(&str, &str); 4] = [
 ];
 
 impl MixerRef {
-    /// The mixer's settings as the song holds them, or None for a mixer it leaves out, which plays plain.
-    pub(in crate::pages::set) fn stored(self, app: &App) -> Option<Data> {
-        let song = app.document.song();
+    /// The mixer's settings as a song holds them, or None for a mixer it leaves out, which plays plain.
+    fn stored_in(self, song: &Song) -> Option<Data> {
         match self {
             MixerRef::Submixer(index) => {
                 song.mixers().and_then(Data::as_list).and_then(|mixers| mixers.get(index)).cloned()
@@ -49,7 +49,22 @@ impl MixerRef {
 
     /// The mixer read as a sound, for the FX and Character settings.
     pub(in crate::pages::set) fn sound(self, app: &App) -> Sound {
-        Sound::of_mixer(self.stored(app).as_ref())
+        self.sound_in(app.document.song())
+    }
+
+    /// The mixer of a song read as a sound.
+    pub(in crate::pages::set) fn sound_in(self, song: &Song) -> Sound {
+        Sound::of_mixer(self.stored_in(song).as_ref())
+    }
+
+    /// Stores a sound's own settings as the mixer's in the current song.
+    pub(in crate::pages::set) fn store_sound(self, app: &mut App, sound: &Data) {
+        self.store(app, mixer_of(sound));
+    }
+
+    /// A song with the mixer's settings set from a sound's own.
+    pub(in crate::pages::set) fn store_sound_in(self, song: &mut Song, sound: &Data) {
+        self.set_in(song, mixer_of(sound));
     }
 
     /// A field that writes what it edits into the mixer.
@@ -74,22 +89,25 @@ impl MixerRef {
     /// Stores the mixer's settings in the song, keeping the other submixers as they are.
     fn store(self, app: &mut App, mixer: Data) {
         let song_name = app.document.current_song_name().to_string();
-        let mixers = self.mixers_with(app, mixer.clone());
         app.document.change_set(|setlist| {
-            let Some(song) = setlist.song_mut(&song_name) else {
-                return;
-            };
-            // A mixer is written from a sound's own settings, so the song's check passes it.
-            let _ = match self {
-                MixerRef::Submixer(_) => song.set_mixers(Some(mixers)),
-                MixerRef::Master => song.set_master(Some(mixer)),
-            };
+            if let Some(song) = setlist.song_mut(&song_name) {
+                self.set_in(song, mixer);
+            }
         });
     }
 
-    /// The song's submixers with this one's settings in its place, the others as they are.
-    fn mixers_with(self, app: &App, mixer: Data) -> Data {
-        let stored = app.document.song().mixers();
+    /// A song with the mixer's settings, the other submixers as they are.
+    fn set_in(self, song: &mut Song, mixer: Data) {
+        // A mixer is written from a sound's own settings, so the song's check passes it.
+        let _ = match self {
+            MixerRef::Submixer(_) => song.set_mixers(Some(self.mixers_of(song, mixer))),
+            MixerRef::Master => song.set_master(Some(mixer)),
+        };
+    }
+
+    /// A song's submixers with this one's settings in its place, the others as they are.
+    fn mixers_of(self, song: &Song, mixer: Data) -> Data {
+        let stored = song.mixers();
         let mut mixers = stored.and_then(Data::as_list).unwrap_or(&[]).to_vec();
         if let MixerRef::Submixer(index) = self {
             mixers.resize(mixers.len().max(SUBMIXERS), Data::map_of(Vec::new()));

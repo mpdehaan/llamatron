@@ -1,0 +1,26 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A closed set of values a choice is one of, each written in a file as its word.
+
+/// A closed set of values, each written in the file as its word, in the order of its table.
+pub trait Word: Copy + PartialEq + 'static {
+    const ALL: &'static [Self];
+    /// Each value's word, at the value's place in ALL.
+    const WORDS: &'static [&'static str];
+
+    /// The value's place in the table, counted from 0.
+    fn place(self) -> usize {
+        Self::ALL.iter().position(|each| *each == self).unwrap_or_default()
+    }
+
+    fn word(self) -> &'static str {
+        Self::WORDS.get(self.place()).copied().unwrap_or_default()
+    }
+
+    /// The value a word stands for; None for a word that is none of them.
+    fn from_word(word: &str) -> Option<Self> {
+        let place = Self::WORDS.iter().position(|each| *each == word)?;
+        Self::ALL.get(place).copied()
+    }
+}

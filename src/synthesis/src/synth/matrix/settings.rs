@@ -11,13 +11,14 @@ use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Row;
 use llamatron_core::editing::tab::Tab;
 use llamatron_core::editing::value::Value;
+use llamatron_core::editing::word::Word;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, synths};
 
 use super::slot::{AMOUNT, DESTINATION, POLARITY, SOURCE, VIA};
 use super::{reads_destination, reads_source};
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Whole, Written};
 use crate::synth::one_column_tab;
 use crate::Setting;
 

@@ -9,13 +9,13 @@ pub mod text;
 pub mod waves;
 
 use llamatron_core::editing::format::Zone;
+use llamatron_core::editing::word::Word;
 
 use self::settings::Mode;
 pub use self::sound::*;
 use self::waves::Source;
 use super::grain::GRAIN;
 use crate::constants::spec;
-use crate::settings::Word;
 use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Unhook, Unit, FULL_PERCENT};
 
 pub const MOST_BEND: i64 = 72;

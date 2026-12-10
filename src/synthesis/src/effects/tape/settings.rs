@@ -8,12 +8,13 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::Edited;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
 use super::{
-    constants, text, ASPERITY, BUMP, DRIVE, DROPOUTS, FLUTTER, HISS, SPEED, STEREO, WEAR, WOW,
+    constants, text, ASPERITY, BUMP, DRIVE, DROPOUTS, FLUTTER, HISS, SPEED, STEREO, TAPE, WEAR, WOW,
 };
 use crate::effects::{effect_columns_tab, MIX};
-use crate::settings::{part_data, Chosen, Flag, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Flag, Whole, Written};
 
 /// How fast the tape runs, in inches a second.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -162,7 +163,7 @@ impl Edited for TapeEffect {
             hiss: Whole::read(&HISS, data),
             wear: Whole::read(&WEAR, data),
             dropouts: Whole::read(&DROPOUTS, data),
-            mix: Whole::read(&MIX, data),
+            mix: Whole::read_in(&TAPE, &MIX, data),
         }
     }
 
@@ -188,6 +189,7 @@ impl Edited for TapeEffect {
                     self.speed.row(|o: &TapeEffect| &o.speed, |o, v| o.set_speed(v)),
                     self.bump.row(|o: &TapeEffect| &o.bump, |o, v| o.set_bump(v)),
                     self.stereo.row(|o: &TapeEffect| &o.stereo, |o, v| o.set_stereo(v)),
+                    self.mix.row(|o: &TapeEffect| &o.mix, |o, v| o.set_mix(v)),
                 ],
             ),
             (
@@ -199,7 +201,6 @@ impl Edited for TapeEffect {
                     self.hiss.row(|o: &TapeEffect| &o.hiss, |o, v| o.set_hiss(v)),
                     self.wear.row(|o: &TapeEffect| &o.wear, |o, v| o.set_wear(v)),
                     self.dropouts.row(|o: &TapeEffect| &o.dropouts, |o, v| o.set_dropouts(v)),
-                    self.mix.row(|o: &TapeEffect| &o.mix, |o, v| o.set_mix(v)),
                 ],
             ),
         ])

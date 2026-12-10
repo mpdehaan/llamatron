@@ -6,6 +6,7 @@
 
 use std::sync::{Arc, OnceLock};
 
+use llamatron_core::editing::word::Word;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
@@ -13,7 +14,6 @@ use super::settings::GlitchComputerSettings;
 use super::tones::{patterns, Pattern, DRIVER_COUNT, TONE_COUNT};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{signed_draw, GOLDEN_GAMMA};
-use crate::settings::Word;
 use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
 use crate::synth::oscillators::{
     frequency_of, type_move, Moves, OscillatorPart, OscillatorState, MOST_STEP,

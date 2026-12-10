@@ -14,7 +14,7 @@ use llamatron_core::editing::tab::Tab;
 
 use super::{
     constants, BASS, CROSSOVER, DECAY_OPTIMUM, DEPTH, DIFFUSION, MID, MODE_ENHANCE, PRE_DELAY,
-    PROGRAM, TREBLE_DECAY,
+    PROGRAM, REVERB1, TREBLE_DECAY,
 };
 use crate::effects::{effect_tab, MIX};
 use crate::settings::{part_data, Flag, Listed, Whole, Written};
@@ -159,7 +159,7 @@ impl Edited for Reverb1Effect {
             diffusion: Whole::read(&DIFFUSION, data),
             mode_enhance: Flag::read(&MODE_ENHANCE, data),
             decay_optimum: Flag::read(&DECAY_OPTIMUM, data),
-            mix: Whole::read(&MIX, data),
+            mix: Whole::read_in(&REVERB1, &MIX, data),
         }
     }
 

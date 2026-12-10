@@ -8,13 +8,13 @@ pub mod preset;
 pub mod settings;
 mod sound;
 
+use llamatron_core::editing::word::Word;
 use llamatron_strings::marks;
 
 use self::arpeggio::MOST_INTERVAL;
 pub use self::sound::*;
 use super::{text, SidWave, DETUNE, FINE};
 use crate::constants::spec;
-use crate::settings::Word;
 use crate::{Control, Layout, Part, Preset, Setting};
 
 pub static WAVE: Setting = Setting::new(

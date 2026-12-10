@@ -10,13 +10,14 @@ use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Row;
 use llamatron_core::editing::shown::Shown;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
 use super::{
     constants, DECAY, DENSE_DECAY, DIFFUSION, HALL_DECAY, HALL_POSITION, HALL_PRE_DELAY,
-    HIGH_FACTOR, HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, POSITION, PRE_DELAY, PROGRAM,
+    HIGH_FACTOR, HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, POSITION, PRE_DELAY, PROGRAM, REVERB2,
 };
 use crate::effects::{effect_tab, MIX};
-use crate::settings::{part_data, Chosen, Listed, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Listed, Whole, Written};
 
 /// Reverb 2's programs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -246,7 +247,7 @@ impl Edited for Reverb2Effect {
             low_rolloff: Whole::read(&LOW_ROLLOFF, data),
             high_factor: Whole::read(&HIGH_FACTOR, data),
             high_rolloff: Whole::read(&HIGH_ROLLOFF, data),
-            mix: Whole::read(&MIX, data),
+            mix: Whole::read_in(&REVERB2, &MIX, data),
         }
     }
 

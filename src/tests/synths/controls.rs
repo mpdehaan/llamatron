@@ -184,7 +184,7 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
             vec![Data::Whole(-(steps as i128)), Data::whole(steps)]
         }
         Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
-        Control::SampleRate { rates: numbers } | Control::Steps { values: numbers, .. } => {
+        Control::Steps { values: numbers, .. } => {
             numbers.iter().map(|number| Data::whole(*number)).collect()
         }
         Control::Division { divisions, .. } => {

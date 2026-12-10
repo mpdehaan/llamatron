@@ -61,6 +61,7 @@ impl TrackField {
             label,
             short_label: None,
             setting: None,
+            line: None,
             number: None,
             value: self.value(),
             allowed,

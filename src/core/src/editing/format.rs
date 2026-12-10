@@ -123,6 +123,11 @@ impl Format {
         Format { divisor, ..self }
     }
 
+    /// The same format, a plus sign shown before a number above zero, such as a lift in decibels.
+    pub const fn with_plus_sign(self) -> Format {
+        Format { sign: Sign::Always, ..self }
+    }
+
     /// The same format, zero shown by a word of its own.
     pub const fn with_zero(self, zero: Option<&'static str>) -> Format {
         Format { zero, ..self }

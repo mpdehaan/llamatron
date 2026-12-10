@@ -8,10 +8,11 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::Edited;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
 use super::{CHIP_VOICE, DUTY, NOISE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Whole, Written};
 use crate::synth::oscillators::chip::{Duty, NoiseLength, SweepDirection};
 use crate::synth::oscillators::detuning::Detuning;
 use crate::synth::oscillators::{

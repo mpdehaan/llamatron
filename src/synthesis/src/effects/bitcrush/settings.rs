@@ -8,7 +8,7 @@ use llamatron_core::editing::edited::Edited;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
 
-use super::{constants, BITS, DITHER, RATE};
+use super::{constants, BITCRUSH, BITS, DITHER, RATE};
 use crate::effects::{effect_tab, MIX};
 use crate::settings::{part_data, Flag, Whole, Written};
 
@@ -64,7 +64,7 @@ impl Edited for BitcrushEffect {
             bits: Whole::read(&BITS, data),
             dither: Flag::read(&DITHER, data),
             rate: Whole::read(&RATE, data),
-            mix: Whole::read(&MIX, data),
+            mix: Whole::read_in(&BITCRUSH, &MIX, data),
         }
     }
 

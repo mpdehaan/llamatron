@@ -4,8 +4,9 @@
 //! A part's circuit, as the Diode filter and the Acid gate offer it: as it left the factory, or with the classic
 //! modifications that add settings of their own.
 
+use llamatron_core::editing::word::Word;
+
 use crate::constants::spec;
-use crate::settings::Word;
 use crate::synth::constants::part_values;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

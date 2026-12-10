@@ -14,6 +14,17 @@ use crate::editing::value::Value;
 /// How a row works out the measure its format shows beside its value, from its object.
 pub type Measure<O> = Box<dyn Fn(&O) -> f64>;
 
+/// A line of cells a row is drawn in, beside the other rows of its line: the line's label and the shorter one its
+/// column shows, each filled with the line's place among its kind's lines, counted from 1, and the width the row's
+/// cell takes in the line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Line {
+    pub label: &'static str,
+    pub short_label: &'static str,
+    pub place: usize,
+    pub width: usize,
+}
+
 /// One setting of an object, for an object of type O standing in a context of type C.
 pub struct Row<O, C> {
     /// Its full label, filled with `number` where the row is one item's of several, such as "Osc 1 Wave".
@@ -23,6 +34,8 @@ pub struct Row<O, C> {
     /// The file key of the setting the row holds, by which a write finds it, since rows of several items can share one
     /// label; None for a row a page finds only by its place.
     pub setting: Option<&'static str>,
+    /// The line of cells the row is drawn in; None for a row drawn as a field of its own.
+    pub line: Option<Line>,
     /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
     pub number: Option<usize>,
     pub value: Value<O>,

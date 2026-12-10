@@ -10,7 +10,7 @@ use llamatron_core::editing::control::Control;
 use llamatron_core::editing::facts::Facts;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain::Plain;
-use llamatron_core::editing::row::Row;
+use llamatron_core::editing::row::{Line, Row};
 
 use crate::widgets::controls::from_above::Above;
 
@@ -21,6 +21,8 @@ pub struct RowFacts {
     pub short_label: Option<&'static str>,
     /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
     pub number: Option<usize>,
+    /// The line of cells the row is drawn in; None for a row drawn as a field of its own.
+    pub line: Option<Line>,
     /// What the object itself holds; nothing where it leaves the setting out.
     pub own: Plain,
     /// The value in effect.
@@ -84,6 +86,7 @@ impl From<Facts> for RowFacts {
             label: facts.label,
             short_label: facts.short_label,
             number: facts.number,
+            line: facts.line,
             own: facts.own,
             played: facts.played,
             choices: facts.choices,

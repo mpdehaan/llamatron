@@ -10,6 +10,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Row;
 use llamatron_core::editing::shown::Shown;
+use llamatron_core::editing::word::Word;
 
 use super::sound::{Wave, OSCILLATOR_COUNT};
 use super::{
@@ -19,7 +20,7 @@ use super::{
     OSC3_RATE, OSC3_SHAPE, OSC3_SPEED, OSC3_SUB, OSC3_TUNE, OSC3_WAVE,
 };
 use crate::constants::spec;
-use crate::settings::{Chosen, Flag, Whole, Word, Written};
+use crate::settings::{Chosen, Flag, Whole, Written};
 use crate::synth::constants::part_values;
 use crate::synth::speeds as lfo_speed;
 use crate::Setting;

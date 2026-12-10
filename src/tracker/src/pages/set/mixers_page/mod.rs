@@ -7,7 +7,7 @@
 #[cfg(test)]
 mod tests;
 
-use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
+use llamatron_backend::mixers::SUBMIXERS;
 use llamatron_core::editing::control::Growth;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_strings::synths;
@@ -62,8 +62,7 @@ fn mixer_tab(app: &App, mixer: MixerRef) -> Tab {
         }
         MixerRef::Master => synths::MSG_MASTER_TAB.to_string(),
     };
-    let blocks = MIXER_EFFECT_BLOCKS;
-    let columns = InstrumentEditor::effect_columns(&sound, &mut wiring, blocks);
+    let columns = InstrumentEditor::mixer_effect_columns(app, mixer, &sound, &mut wiring);
     let mut tab = Tab::new(&label, columns);
     tab.top = top;
     tab

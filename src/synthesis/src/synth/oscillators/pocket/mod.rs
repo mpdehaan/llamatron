@@ -7,6 +7,7 @@ pub mod preset;
 pub mod settings;
 mod sound;
 
+use llamatron_core::editing::word::Word;
 use llamatron_strings::{marks, synths};
 
 use self::settings::WaveShape;
@@ -14,7 +15,6 @@ pub use self::sound::*;
 use super::chip::{Duty, NoiseLength, SweepDirection};
 use super::{text, ChipVoice, DETUNE, FINE};
 use crate::constants::{file_format, spec};
-use crate::settings::Word;
 use crate::{Control, Layout, Part, Preset, Setting};
 
 pub static CHIP_VOICE: Setting = Setting::new(

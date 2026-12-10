@@ -7,6 +7,7 @@
 
 use crate::data::Data;
 use crate::editing::column::Column;
+use crate::editing::described::Described;
 use crate::editing::facts::Facts;
 use crate::editing::plain::Plain;
 use crate::editing::refusal::Refusal;
@@ -21,6 +22,21 @@ pub trait Edited: Clone + 'static {
     fn to_data(&self) -> Data;
 
     fn tabs(&self) -> Vec<Tab<Self, ()>>;
+}
+
+/// An object that lists its keys is edited through that one list.
+impl<O: Described> Edited for O {
+    fn from_data(data: &Data) -> O {
+        O::layout().read(data)
+    }
+
+    fn to_data(&self) -> Data {
+        O::layout().written(self)
+    }
+
+    fn tabs(&self) -> Vec<Tab<O, ()>> {
+        O::layout().tabs()
+    }
 }
 
 /// A row's place among its object's rows, tab by tab, band by band, column by column, top to bottom.

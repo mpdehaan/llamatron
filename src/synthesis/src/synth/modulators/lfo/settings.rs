@@ -10,11 +10,12 @@ use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Row;
 use llamatron_core::editing::shown::Shown;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
 use super::{DIVISION, FADE_IN, KEY, RATE, RATIO, RESTART, SHAPE, SPEED, SYNC};
 use crate::constants::spec;
 use crate::registry;
-use crate::settings::{part_data, Chosen, Flag, Listed, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Flag, Listed, Whole, Written};
 use crate::synth::modulators::{slot_tab, LfoSettings, Restart, Shape, ON, SHAPES};
 use crate::synth::speeds as speed;
 

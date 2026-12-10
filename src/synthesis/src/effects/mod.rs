@@ -117,11 +117,6 @@ pub enum Mixed {
     Whole,
 }
 
-/// Whether the effect of a name has a Mix: every registered effect but those always heard whole.
-pub fn has_mix(name: &str) -> bool {
-    entry(name).is_some_and(|entry| entry.mixed == Mixed::ByMix)
-}
-
 impl Registered for Entry {
     fn name(&self) -> &'static str {
         self.part.name

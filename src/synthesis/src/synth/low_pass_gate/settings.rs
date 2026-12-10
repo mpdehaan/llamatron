@@ -14,6 +14,7 @@ use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Row;
 use llamatron_core::editing::shown::Shown;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 use llamatron_strings::synths;
 
 use super::{
@@ -22,7 +23,7 @@ use super::{
     STABILITY, TRIGGER, TRIGGER_IN_AMP, TRIGGER_TIME,
 };
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Whole, Written};
 use crate::synth::one_column_tab;
 use crate::Setting;
 

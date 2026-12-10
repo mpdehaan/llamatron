@@ -9,12 +9,13 @@ pub mod preset;
 pub mod settings;
 mod sound;
 
+use llamatron_core::editing::word::Word;
+
 use self::oscillator::Speed;
 use self::settings::Model;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::settings::Word;
 use crate::synth::constants::part_values;
 use crate::{Control, Layout, Offers, Part, Preset, Setting, StepFormat, Unit};
 

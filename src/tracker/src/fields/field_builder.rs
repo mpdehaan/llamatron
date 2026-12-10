@@ -43,6 +43,9 @@ use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };
 
+/// The cells of a gauge standing in a line of cells, narrow enough for the line to fit.
+const GAUGE_CELLS_IN_A_LINE: usize = 3;
+
 pub(crate) struct TargetContext<'a, T> {
     pub(crate) app: &'a App,
     pub(crate) target: &'a T,
@@ -329,11 +332,15 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             shown_measured(&self.writer.format, Measured { held: number, measured }, setlist);
         let bar =
             HorizontalGauge { number, lowest, highest, unit: "", growth: gauge.growth, divisor: 1 };
+        // A gauge standing in a line of cells is drawn narrow, so that the line fits.
+        let in_a_line = facts.is_some_and(|facts| facts.line.is_some());
+        let layout =
+            if in_a_line { GaugeLayout::InARow(GAUGE_CELLS_IN_A_LINE) } else { GaugeLayout::Field };
         let drawn = TextGauge {
             origin: gauge_origin(lowest, highest),
             share: bar.share(),
             value: &value,
-            layout: GaugeLayout::Field,
+            layout,
         };
         let mut field = field::Field::number(NumberField {
             label: self.label(),

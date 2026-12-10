@@ -38,7 +38,6 @@ mod reset;
 #[cfg(test)]
 mod reset_tests;
 mod settings_tab;
-mod slots;
 #[cfg(test)]
 mod tests;
 pub(in crate::pages::set) mod values;
@@ -112,7 +111,7 @@ impl InstrumentEditor {
             tabs.extend([
                 self.filter_tab(app, &sound, &mut wiring),
                 self.amp_tab(app, &sound, &mut wiring),
-                Self::effects_tab(&sound, &mut wiring),
+                self.effects_tab(app, &sound, &mut wiring),
                 self.lfos_tab(app, &sound, &mut wiring).after_gap(),
                 Self::matrix_tab(&sound, &mut wiring),
             ]);
@@ -123,7 +122,7 @@ impl InstrumentEditor {
             == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
         {
             tabs.push(self.voice_tab(app, instrument, &mut wiring));
-            tabs.push(Self::effects_tab(&sound, &mut wiring));
+            tabs.push(self.effects_tab(app, &sound, &mut wiring));
         }
         nodes.push(Node::TabBox(TabBox { label: labels::MSG_TABS_LABEL.to_string(), tabs }));
         if !uses_another {

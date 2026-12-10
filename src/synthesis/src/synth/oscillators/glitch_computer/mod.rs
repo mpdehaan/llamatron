@@ -8,11 +8,12 @@ mod sound;
 pub mod text;
 pub mod tones;
 
+use llamatron_core::editing::word::Word;
+
 use self::settings::{Driver, Tone};
 pub use self::sound::*;
 use super::grain::GRAIN;
 use crate::constants::spec;
-use crate::settings::Word;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub static TONE: Setting = Setting::new(

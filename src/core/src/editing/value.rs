@@ -35,6 +35,15 @@ impl<O: 'static> Value<O> {
         }
     }
 
+    /// A setting's value read and stored as plain values, for a setting whose kind turns its typed value into one.
+    pub fn plain(
+        own: impl Fn(&O) -> Plain + 'static,
+        set: impl Fn(&mut O, &Plain) -> Result<(), Refusal> + 'static,
+        played: impl Fn(&O) -> Plain + 'static,
+    ) -> Value<O> {
+        Value { own: Box::new(own), played: Box::new(played), store: Box::new(set) }
+    }
+
     /// A setting's value with no default and nothing from above: what plays is what the object holds.
     pub fn held<V: AsPlain + 'static>(
         own: impl Fn(&O) -> Option<V> + Clone + 'static,

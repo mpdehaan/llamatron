@@ -8,11 +8,12 @@ pub mod preset;
 pub mod settings;
 mod sound;
 
+use llamatron_core::editing::word::Word;
+
 use self::oscillator::OscillatorWave;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::settings::Word;
 use crate::{Control, Layout, Offers, Part, Preset, Setting, Unit};
 
 pub static OSCILLATORS: Setting = Setting::new(

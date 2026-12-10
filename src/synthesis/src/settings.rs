@@ -15,35 +15,14 @@ use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Row;
 use llamatron_core::editing::shown::Shown;
 use llamatron_core::editing::value::Value;
+use llamatron_core::editing::word::Word;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, synths};
 
 use crate::synth::speeds as lfo_speed;
-use crate::{Control, Preset, Setting, Unit, FULL_PERCENT};
-
-/// A closed set of values a choice holds, each written in the file as its word, in the order of its table.
-pub trait Word: Copy + PartialEq + 'static {
-    const ALL: &'static [Self];
-    /// Each value's word, at the value's place in ALL.
-    const WORDS: &'static [&'static str];
-
-    /// The value's place in the table, counted from 0.
-    fn place(self) -> usize {
-        Self::ALL.iter().position(|each| *each == self).unwrap_or_default()
-    }
-
-    fn word(self) -> &'static str {
-        Self::WORDS.get(self.place()).copied().unwrap_or_default()
-    }
-
-    /// The value a word stands for; None for a word that is none of them.
-    fn from_word(word: &str) -> Option<Self> {
-        let place = Self::WORDS.iter().position(|each| *each == word)?;
-        Self::ALL.get(place).copied()
-    }
-}
+use crate::{Control, Part, Preset, Setting, Unit, FULL_PERCENT};
 
 /// A part's settings as data: each setting's key and value, in the description's order.
 pub type Written = Vec<(&'static str, Data)>;
@@ -84,7 +63,7 @@ impl Setting {
     /// The numbers the setting offers one of, where it is a choice among numbers.
     fn steps(&self) -> Option<&'static [i64]> {
         match self.control {
-            Control::Steps { values, .. } | Control::SampleRate { rates: values } => Some(values),
+            Control::Steps { values, .. } => Some(values),
             _ => None,
         }
     }
@@ -183,6 +162,11 @@ impl Setting {
                     .map(|number| Choice { value: number.to_plain(), shown: format.shown(*number) })
                     .collect(),
             ),
+            Control::Named { choices, shown } => Allowed::Listed(named_choices(choices, shown)),
+            Control::Division { divisions, shown } => {
+                let words: Vec<&str> = divisions.iter().map(|(word, _)| *word).collect();
+                Allowed::Listed(named_choices(&words, shown))
+            }
             Control::Toggle => Allowed::YesOrNo,
             _ => Allowed::Text,
         }
@@ -197,14 +181,20 @@ impl Setting {
             Control::Bounded { unit, .. } | Control::Scaled { unit, .. } => {
                 Hint::Gauge(Gauge::even(bounded_strides(unit)))
             }
-            Control::TimeOrOff { .. } => {
+            Control::TimeOrOff { .. } | Control::Milliseconds { .. } => {
                 let time = Unit::Milliseconds;
                 Hint::Gauge(Gauge { growth: time.growth(), strides: time.strides() })
             }
-            Control::Zoned { .. } | Control::Rate { .. } | Control::Gauges { .. } => {
-                Hint::Gauge(Gauge::even(Strides::ONES))
-            }
-            Control::Choice { .. } | Control::Named { .. } | Control::Steps { .. } => Hint::Chosen,
+            Control::Zoned { .. }
+            | Control::Rate { .. }
+            | Control::Gauges { .. }
+            | Control::Number { .. }
+            | Control::Shelf { .. } => Hint::Gauge(Gauge::even(Strides::ONES)),
+            Control::NarrowPercent { .. } => Hint::Gauge(Gauge::even(Strides::PERCENT)),
+            Control::Choice { .. }
+            | Control::Named { .. }
+            | Control::Division { .. }
+            | Control::Steps { .. } => Hint::Chosen,
             Control::Toggle => Hint::Toggle,
             Control::Arpeggio => Hint::Prompted,
             _ => Hint::Stepped,
@@ -226,6 +216,22 @@ impl Setting {
             Control::TimeOrOff { off, .. } => {
                 Format::filled(Unit::Milliseconds.template(), fill::NUMBER).with_zero(Some(off))
             }
+            Control::Milliseconds { .. } => {
+                let time = Unit::Milliseconds;
+                Format::filled(time.template(), fill::NUMBER).divided_by(time.divisor())
+            }
+            Control::Number { .. } => Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER),
+            Control::NarrowPercent { .. } => {
+                Format::filled(synths::MSG_SOUND_PERCENT_SHOWN, fill::NUMBER)
+            }
+            Control::Shelf { steps_a_decibel, .. } => {
+                let decibels = if steps_a_decibel == 1 {
+                    synths::MSG_DB_SHOWN
+                } else {
+                    synths::MSG_TENTHS_DB_SHOWN
+                };
+                Format::filled(decibels, fill::NUMBER).divided_by(steps_a_decibel).with_plus_sign()
+            }
             Control::Zoned { zones, .. } => Format::zoned(zones, fill::NUMBER),
             Control::Rate { .. } => Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
                 .measured(fill::HERTZ, MeasureKind::Hertz),
@@ -243,6 +249,7 @@ impl Setting {
             label: self.label,
             short_label: self.shown,
             setting: Some(self.key),
+            line: None,
             number: None,
             value,
             allowed: self.allowed(),
@@ -255,6 +262,19 @@ impl Setting {
             above: None,
         }
     }
+}
+
+/// Words offered as choices, each shown by the name its table gives it, or by itself where the table names it not.
+fn named_choices(words: &[&str], shown: &[(&str, &str)]) -> Vec<Choice> {
+    words
+        .iter()
+        .map(|word| Choice { value: word.to_string().to_plain(), shown: name_in(shown, word) })
+        .collect()
+}
+
+/// The name a table gives a word, or the word itself where the table names it not.
+fn name_in(shown: &[(&str, &str)], word: &str) -> String {
+    shown.iter().find(|(named, _)| *named == word).map_or(word, |(_, name)| name).to_string()
 }
 
 /// How a gauge of a bounded number steps: a percentage, signed or not, by fives, and anything else by ones.
@@ -273,21 +293,34 @@ pub fn bounded_strides(unit: &str) -> Strides {
 pub struct Whole {
     setting: &'static Setting,
     own: Option<i64>,
+    /// What a part starts the setting on, where the part names its own start for it.
+    start: Option<i64>,
 }
 
 impl Whole {
     /// The setting as the data holds it; nothing where it is left out or not a whole number.
     pub fn read(setting: &'static Setting, data: &Data) -> Whole {
-        Whole { setting, own: data.get(setting.key).and_then(Data::as_i64) }
+        Whole { setting, own: data.get(setting.key).and_then(Data::as_i64), start: None }
+    }
+
+    /// The setting of a part as the data holds it, starting where the part starts it, such as an effect's own Mix.
+    pub fn read_in(part: &Part, setting: &'static Setting, data: &Data) -> Whole {
+        let start = part.starts_on.iter().find(|(key, _)| *key == setting.key);
+        Whole { start: start.and_then(|(_, preset)| preset.whole()), ..Whole::read(setting, data) }
     }
 
     pub fn own(&self) -> Option<i64> {
         self.own
     }
 
-    /// What the object holds, else the setting's default.
+    /// What the setting plays where the object holds nothing: its part's start, else its default.
+    fn starting(&self) -> i64 {
+        self.start.unwrap_or_else(|| self.setting.whole_default())
+    }
+
+    /// What the object holds, else what the setting starts on.
     pub fn played(&self) -> i64 {
-        self.own.unwrap_or_else(|| self.setting.whole_default())
+        self.own.unwrap_or_else(|| self.starting())
     }
 
     /// Stores a number, refused past the setting's limits; None leaves the setting out.
@@ -309,9 +342,9 @@ impl Whole {
         Whole { own: None, ..*self }.as_read()
     }
 
-    /// Adds the setting to the data where the object holds anything but its default.
+    /// Adds the setting to the data where the object holds anything but what it starts on.
     pub fn write(&self, written: &mut Written) {
-        let held = self.own.filter(|own| *own != self.setting.whole_default());
+        let held = self.own.filter(|own| *own != self.starting());
         written.extend(held.map(|own| (self.setting.key, Data::whole(own))));
     }
 

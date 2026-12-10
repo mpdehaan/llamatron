@@ -12,7 +12,7 @@ use llamatron_synthesis::settings::bounded_strides;
 use llamatron_synthesis::synth::speeds as lfo_speed;
 use llamatron_synthesis::{Control, Preset, Setting, Unit};
 
-use super::values::{chosen, flag, names_in, rate_text, text};
+use super::values::{chosen, flag, names_in, text};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::{Field, NumberField};
@@ -73,7 +73,6 @@ impl InstrumentEditor {
             }
             Control::Named { .. }
             | Control::Division { .. }
-            | Control::SampleRate { .. }
             | Control::Steps { .. }
             | Control::Part => Self::choice_field(place, wiring),
             Control::Rate { .. } => {
@@ -289,9 +288,6 @@ impl InstrumentEditor {
                     write,
                     chosen(label, &choices, &names_in(shown, &choices), &text(value)),
                 )
-            }
-            Control::SampleRate { rates } => {
-                wiring.connected(write, numbered_choice(label, rates, rate_text, value))
             }
             Control::Steps { values, format } => {
                 let shown = |number: i64| format.shown(number);

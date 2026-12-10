@@ -4,7 +4,7 @@
 //! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
 
 use llamatron_core::data::Data;
-use llamatron_strings::{shown, synths};
+use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::sound::described;
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
@@ -99,14 +99,6 @@ pub(super) fn part_label(part: &str, setting: &str) -> String {
             (fill::SETTING, setting.into()),
         ],
     )
-}
-
-pub(super) fn rate_text(rate: i64) -> String {
-    if rate == 0 {
-        synths::MSG_RATE_OFF_SHOWN.to_string()
-    } else {
-        shown::hertz(rate)
-    }
 }
 
 pub(super) fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {

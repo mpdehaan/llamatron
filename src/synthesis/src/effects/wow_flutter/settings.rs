@@ -8,11 +8,14 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::Edited;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
-use super::{constants, CATCHES, DRIFT, FLUTTER, MACHINE, SCRAPE, STEREO, UNEVEN, WOW};
+use super::{
+    constants, CATCHES, DRIFT, FLUTTER, MACHINE, SCRAPE, STEREO, UNEVEN, WOW, WOW_FLUTTER,
+};
 use crate::dsp::tape_transport::{Machine, Movement, CASSETTE, HOME_REEL, PORTABLE, STUDIO_REEL};
 use crate::effects::{effect_tab, MIX};
-use crate::settings::{part_data, Chosen, Flag, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Flag, Whole, Written};
 
 /// The tape machine whose transport sways the sound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -170,7 +173,7 @@ impl Edited for WowFlutterEffect {
             scrape: Whole::read(&SCRAPE, data),
             catches: Whole::read(&CATCHES, data),
             stereo: Flag::read(&STEREO, data),
-            mix: Whole::read(&MIX, data),
+            mix: Whole::read_in(&WOW_FLUTTER, &MIX, data),
         }
     }
 

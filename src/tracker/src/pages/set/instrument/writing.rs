@@ -18,7 +18,6 @@ use llamatron_synthesis::constants::spec::{EFFECTS, MATRIX, OFF, OSCILLATORS, RA
 use llamatron_synthesis::synth::sound::described;
 use llamatron_synthesis::{Control, Setting};
 
-use super::effects::starting_point;
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
 use super::values::{flag, part_list, text};
 use super::voice_part_settings::{plays_a_kit, VoicePartRef, VoicePlace};
@@ -118,12 +117,6 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
         Write::ListEntry(part, key, place) => {
             Some(sound.with_list_entry(PartEntry { part, key, place }, sound_value(value)))
         }
-        Write::Item(EFFECTS, number, name)
-            if starting_point(sound, number, name, value.as_ref()).is_some() =>
-        {
-            let sets = starting_point(sound, number, name, value.as_ref()).unwrap_or_default();
-            Some(sound.with_item_values(EFFECTS, number, &sets))
-        }
         Write::Item(list, number, name) => {
             let value = item_value(list, name, value);
             Some(sound.with_item_values(list, number, &[(name, sound_value(value))]))
@@ -205,17 +198,11 @@ impl InstrumentEditor {
                 let device = self.instrument(app).and_then(Instrument::device);
                 self.choose_engine(app, device, &engine);
             }
-            // A choice that moves an effect to a starting point of its own sets several settings at once.
-            Write::Item(EFFECTS, number, name)
-                if starting_point(sound, number, name, value.as_ref()).is_some() =>
-            {
-                self.write_changed(app, change_sound(sound, write, value));
-            }
             Write::Item(list, number, name) => {
                 // An item whose type's object shows the setting stores it through the object's setter, which refuses
                 // what it does not take.
                 let place = VoicePlace::Item { list, number };
-                let target = VoicePartRef { instrument: self.name.clone(), place };
+                let target = self.part_ref(place);
                 match target.row_key(&app.document, name) {
                     Some(key) => target.write(app, key, item_value(list, name, value)),
                     None => self.write_changed(app, change_sound(sound, write, value)),
@@ -243,7 +230,7 @@ impl InstrumentEditor {
 
     /// The voice of a number, from 1, of the kit this instrument plays.
     fn kit_voice(&self, number: usize) -> VoicePartRef {
-        VoicePartRef { instrument: self.name.clone(), place: VoicePlace::KitVoice { number } }
+        self.part_ref(VoicePlace::KitVoice { number })
     }
 
     /// Stores a changed sound, where a write changed it.

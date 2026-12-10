@@ -7,10 +7,11 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::Edited;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
 use super::MODE;
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Word, Written};
+use crate::settings::{part_data, Chosen, Written};
 use crate::synth::filters::common::FilterCommon;
 use crate::synth::filters::{
     filter_tab, FilterBuild, FilterKind, FilterMode, FilterPart, OwnSettings, EVEN_PUSH,

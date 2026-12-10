@@ -96,8 +96,6 @@ pub enum Control {
     Choice { choices: &'static [&'static str], names: &'static [&'static str] },
     /// One of a list of names, each shown by its table; the first where the one written is none of them.
     Named { choices: &'static [&'static str], shown: &'static [(&'static str, &'static str)] },
-    /// One of a list of sample rates, the first of which leaves the rate as it is.
-    SampleRate { rates: &'static [i64] },
     /// One of a list of numbers, stored as its number and shown through its format; 0, first where it is offered,
     /// is shown by a word of its own, such as Off.
     Steps { values: &'static [i64], format: StepFormat },
@@ -191,7 +189,8 @@ impl Unit {
 }
 
 /// How a choice among numbers shows its numbers: a frequency in hertz or kilohertz, a slope in decibels an octave, an
-/// organ's footage, a sub's octaves under its oscillator, or a plain count. Each shows 0, where offered, by its word.
+/// organ's footage, a sub's octaves under its oscillator, a plain count, or a sample rate in hertz. Each shows 0, where
+/// offered, by its word.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepFormat {
     Frequency,
@@ -199,6 +198,7 @@ pub enum StepFormat {
     Footage,
     SubOctaves,
     Count,
+    SampleRate,
 }
 
 impl StepFormat {
@@ -210,6 +210,8 @@ impl StepFormat {
             StepFormat::Footage => shown::footage(number),
             StepFormat::SubOctaves => shown::sub_octaves(number),
             StepFormat::Count => shown::count(number),
+            StepFormat::SampleRate if number == 0 => synths::MSG_RATE_OFF_SHOWN.to_string(),
+            StepFormat::SampleRate => shown::hertz(number),
         }
     }
 }
@@ -501,5 +503,17 @@ impl Part {
     pub fn default_of(&self, key: &str) -> Option<Preset> {
         let own = self.starts_on.iter().find(|(name, _)| *name == key);
         own.map(|(_, preset)| *preset).or_else(|| self.setting(key).map(|setting| setting.default))
+    }
+
+    /// The part's data after one of its settings takes a value, moved to where the part starts on that value, such as
+    /// a delay starting a warm echo when it becomes analog; the data as it is where the value starts nowhere new.
+    pub fn started(&self, key: &str, value: Option<&Data>, mut data: Data) -> Data {
+        let given = value.and_then(Data::as_str);
+        let change =
+            self.changes.iter().find(|change| change.key == key && Some(change.value) == given);
+        for (name, preset) in change.map_or(&[][..], |change| change.sets) {
+            data.set(name, preset.to_data());
+        }
+        data
     }
 }

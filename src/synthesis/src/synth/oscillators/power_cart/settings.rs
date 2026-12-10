@@ -9,10 +9,11 @@ use llamatron_core::editing::edited::Edited;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::shown::Shown;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
 use super::{text, CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, DUTY, NOISE, PACE, STEP, VOICE};
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Flag, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Flag, Whole, Written};
 use crate::synth::oscillators::chip::{Duty, NoiseLength, SweepDirection};
 use crate::synth::oscillators::detuning::Detuning;
 use crate::synth::oscillators::{column, oscillators_tab, OscillatorPart, OscillatorSettings};

@@ -7,13 +7,13 @@ pub mod preset;
 pub mod settings;
 mod sound;
 
+use llamatron_core::editing::word::Word;
 use llamatron_strings::marks;
 
 use self::settings::AcidWave;
 pub use self::sound::*;
 use super::{text, DETUNE, FINE};
 use crate::constants::spec;
-use crate::settings::Word;
 use crate::{Control, Layout, Part, Preset, Setting};
 
 pub static ACID_WAVE: Setting = Setting::new(

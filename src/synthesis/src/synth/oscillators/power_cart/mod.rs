@@ -7,6 +7,7 @@ pub mod settings;
 mod sound;
 pub mod text;
 
+use llamatron_core::editing::word::Word;
 use llamatron_strings::{marks, synths};
 
 use self::settings::{CartVoice, Channel};
@@ -14,7 +15,6 @@ pub use self::sound::*;
 use super::chip::{Duty, NoiseLength, SweepDirection};
 use super::{text as shared, DETUNE, FINE};
 use crate::constants::{file_format, spec};
-use crate::settings::Word;
 use crate::{Condition, Control, Layout, Offers, Part, Preset, Setting, Unhook};
 
 pub static VOICE: Setting = Setting::new(

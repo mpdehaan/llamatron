@@ -4,8 +4,9 @@
 //! The choices the handheld chip's voice and the console chip's voice share: a pulse's duty, the noise's length, and
 //! which way the sweep moves the pitch.
 
+use llamatron_core::editing::word::Word;
+
 use crate::constants::{file_format, spec};
-use crate::settings::Word;
 
 /// The share of each cycle a pulse is high.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

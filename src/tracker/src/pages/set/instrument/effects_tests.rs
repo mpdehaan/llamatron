@@ -14,7 +14,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS};
 use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
 use llamatron_synthesis::effects::multitap::text::{
-    MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
+    MSG_EFFECT_MODE_LABEL, MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
 };
 use llamatron_synthesis::effects::multitap::MULTITAP;
 use llamatron_synthesis::effects::text::MSG_EFFECT_MIX_LABEL;
@@ -22,7 +22,7 @@ use llamatron_synthesis::effects::{self, tilt_eq, REGISTRY};
 use llamatron_synthesis::{Condition, Layout, LayoutItem, Part, Preset};
 
 use super::tests::{
-    built_in_fish, edit_field, engine_app, fish, fish_key, instrument_of, labels_of, map, sound_of,
+    built_in_fish, edit_field, engine_app, fish, fish_key, labels_of, map, sound_of,
 };
 use super::wiring::Write;
 use super::*;
@@ -83,6 +83,27 @@ fn other_values(facts: &Facts) -> Vec<(Edit, Plain)> {
     }
 }
 
+/// The label a row of the first effect block shows by on the Effects tab: filled with the block's number and, for a
+/// row in a line of cells, the line's place.
+fn first_block_label(facts: &Facts) -> String {
+    let mut fills = vec![(fill::NUMBER, 1.into())];
+    fills.extend(facts.line.map(|line| (fill::TAP, line.place.into())));
+    named(facts.label, &fills)
+}
+
+/// Edits the field of a label on the instrument's Effects tab as a person does, a cell of a line of cells included.
+fn edit_on_effects_tab(app: &mut App, label: &str, edit: Edit) {
+    let editor = InstrumentEditor { name: fish_key() };
+    let sound = Sound::of(editor.instrument(app).expect(test_names::FISH));
+    let mut wiring = Wiring::of(&editor);
+    let tab = editor.effects_tab(app, &sound, &mut wiring);
+    let fields = tab.columns.into_iter().flat_map(|column| column.fields);
+    let mut every_field = fields.flat_map(|field| [field.cells().to_vec(), vec![field]].concat());
+    let field = every_field.find(|field| field.label == label);
+    let field = field.unwrap_or_else(|| panic!("{label} is on the Effects tab"));
+    field.handle(app, edit).expect("the field answers the edit");
+}
+
 /// What every setting of an effect's block plays, by its file key.
 fn played_settings(effect_editor: &Editor, block: &Data) -> Vec<(&'static str, Plain)> {
     let rows = (effect_editor.columns)(block).into_iter().flat_map(|column| column.rows);
@@ -112,8 +133,10 @@ fn every_effect_setting_written_on_the_effects_tab_lands_alone_and_keeps_its_blo
         );
         for row in rows {
             let Some(setting) = row.facts.setting else { continue };
+            let label = first_block_label(&row.facts);
             for (edit, written) in other_values(&row.facts) {
-                let written = Written { entry, setting, edit, plays: written };
+                let written =
+                    Written { entry, setting, label: label.clone(), edit, plays: written };
                 written.lands_alone();
                 written.keeps_bypass();
             }
@@ -138,6 +161,8 @@ fn effect_block(name: &str, bypass: Bypass) -> Data {
 struct Written {
     entry: &'static effects::Entry,
     setting: &'static str,
+    /// The label its field shows by on the Effects tab.
+    label: String,
     edit: Edit,
     plays: Plain,
 }
@@ -154,8 +179,7 @@ impl Written {
             spec::ASHEVILLE,
             &[(EFFECTS, Data::List(vec![block]))],
         )));
-        let editor = InstrumentEditor { name: fish_key() };
-        edit_field(&editor, &mut app, Write::Item(EFFECTS, 1, self.setting), self.edit.clone());
+        edit_on_effects_tab(&mut app, &self.label, self.edit.clone());
         app
     }
 
@@ -215,9 +239,9 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         spec::ASHEVILLE,
         &[(EFFECTS, Data::List(vec![multitap]))],
     )));
+    let mode = named(MSG_EFFECT_MODE_LABEL, &[(fill::NUMBER, 1.into())]);
+    edit_on_effects_tab(&mut app, &mode, Edit::Choice(spec::ANALOG.to_string()));
     let editor = InstrumentEditor { name: fish_key() };
-    let mode = Write::Item(EFFECTS, 1, spec::MODE);
-    edit_field(&editor, &mut app, mode, Edit::Choice(spec::ANALOG.to_string()));
     let instrument = match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
@@ -232,8 +256,8 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     for (name, preset) in analog.sets {
         assert_eq!(sound.effect_setting(1, name), Preset::to_data(*preset), "{name}");
     }
-    let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
-    let fields = InstrumentEditor::effects_tab(&sound, &mut wiring).columns[0].fields.clone();
+    let mut wiring = Wiring::of(&editor);
+    let fields = editor.effects_tab(&app, &sound, &mut wiring).columns[0].fields.clone();
     let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
     let shown = labels_of(&fields);
     let Layout::Items(items) = described.layout else {
@@ -258,14 +282,14 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     let fields_of = |more: &[(&str, Data)]| {
         let mut effect = vec![(EFFECT, Data::text(NAME))];
         effect.extend(more.iter().cloned());
-        let instrument = instrument_of(&built_in_fish(sound_of(
+        let app = engine_app(built_in_fish(sound_of(
             spec::BASIC,
             &[(EFFECTS, Data::List(vec![map(&effect)]))],
         )));
-        let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
-        InstrumentEditor::effects_tab(&Sound::of(&instrument), &mut wiring).columns[0]
-            .fields
-            .clone()
+        let editor = InstrumentEditor { name: fish_key() };
+        let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
+        let mut wiring = Wiring::of(&editor);
+        editor.effects_tab(&app, &sound, &mut wiring).columns[0].fields.clone()
     };
     let synced = fields_of(&[]);
     let (first_tap_level, mix_percent) = (70, 35);

@@ -7,10 +7,11 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::Edited;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
 use super::{ACID_WAVE, TUNING};
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Whole, Written};
 use crate::synth::oscillators::detuning::Detuning;
 use crate::synth::oscillators::{column, oscillators_tab, OscillatorPart, OscillatorSettings};
 

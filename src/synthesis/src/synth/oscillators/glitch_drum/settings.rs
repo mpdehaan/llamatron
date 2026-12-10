@@ -9,13 +9,14 @@ use llamatron_core::editing::edited::Edited;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::shown::Shown;
 use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::word::Word;
 
 use super::waves::Source;
 use super::{
     text, ATTACK, BEND, BEND_TIME, CURVE, DECAY, FOLD, HARMONICS, HOLD, MODE, MORPH, SOURCE, SPREAD,
 };
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Whole, Word, Written};
+use crate::settings::{part_data, Chosen, Whole, Written};
 use crate::synth::oscillators::grain::GRAIN;
 use crate::synth::oscillators::{column, oscillators_tab, OscillatorPart, OscillatorSettings};
 

@@ -11,7 +11,7 @@ use llamatron_core::editing::tab::Tab;
 
 use super::{
     constants, text, BANDWIDTH, HIGH_ATTEN, HIGH_BOOST, HIGH_FREQ, LOW_ATTEN, LOW_BOOST, LOW_FREQ,
-    SHELF,
+    PROGRAM_EQ, SHELF,
 };
 use crate::effects::{effect_columns_tab, MIX};
 use crate::settings::{part_data, Whole, Written};
@@ -123,7 +123,7 @@ impl Edited for ProgramEqEffect {
             bandwidth: Whole::read(&BANDWIDTH, data),
             high_atten: Whole::read(&HIGH_ATTEN, data),
             shelf: Whole::read(&SHELF, data),
-            mix: Whole::read(&MIX, data),
+            mix: Whole::read_in(&PROGRAM_EQ, &MIX, data),
         }
     }
 
@@ -156,6 +156,7 @@ impl Edited for ProgramEqEffect {
                         .row(|o: &ProgramEqEffect| &o.low_boost, |o, v| o.set_low_boost(v)),
                     self.low_atten
                         .row(|o: &ProgramEqEffect| &o.low_atten, |o, v| o.set_low_atten(v)),
+                    self.mix.row(|o: &ProgramEqEffect| &o.mix, |o, v| o.set_mix(v)),
                 ],
             ),
             (
@@ -170,7 +171,6 @@ impl Edited for ProgramEqEffect {
                     self.high_atten
                         .row(|o: &ProgramEqEffect| &o.high_atten, |o, v| o.set_high_atten(v)),
                     self.shelf.row(|o: &ProgramEqEffect| &o.shelf, |o, v| o.set_shelf(v)),
-                    self.mix.row(|o: &ProgramEqEffect| &o.mix, |o, v| o.set_mix(v)),
                 ],
             ),
         ])

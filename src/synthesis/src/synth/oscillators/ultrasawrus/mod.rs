@@ -8,10 +8,11 @@ mod sound;
 mod stack;
 pub mod text;
 
+use llamatron_core::editing::word::Word;
+
 use self::settings::{Chorus, Saws, Width};
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::settings::Word;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub static SAWS: Setting = Setting::new(
