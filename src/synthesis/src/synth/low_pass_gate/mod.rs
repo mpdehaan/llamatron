@@ -10,102 +10,62 @@ mod settings;
 mod sound;
 pub mod text;
 
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::kinds::whole::Whole;
+
 pub use self::settings::{GateInAmp, GateInFilter, GatePlace, InAmp, InFilter, LowPassGate};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::synth::constants::part_values;
-use crate::{
-    Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unhook, Unit,
-};
+use crate::{keys, Layout, Offers, Part, Unhook, Unit};
+
+/// A flash's and a ping's length, in tenths of a millisecond, and where each starts; the gate's Open cutoff, in hertz,
+/// and where it starts; where its cell's Response, Memory and Stability start, in percent.
+const FLASH_TENTHS: (i64, i64) = (5, 500);
+const STARTING_FLASH: i64 = 20;
+const PING_TENTHS: (i64, i64) = (5, 200);
+const STARTING_PING: i64 = 10;
+const OPEN_HERTZ: (i64, i64) = (100, 16_000);
+const STARTING_OPEN: i64 = 7_000;
+const STARTING_RESPONSE: i64 = 67;
+const STARTING_MEMORY: i64 = 30;
+const STARTING_STABILITY: i64 = 100;
 
 /// What lights the gate in the Filter's place: a flash, the key, or any envelope.
-pub static TRIGGER: Setting = Setting::new(
-    spec::TRIGGER,
-    text::MSG_TRIGGER,
-    Control::choice(
-        &[spec::TRIGGER, spec::GATE, spec::ENV1, spec::ENV2, spec::ENV3],
-        &text::MSG_TRIGGERS_IN_FILTER,
-    ),
-    Preset::Text(spec::TRIGGER),
-);
-pub static TRIGGER_TIME: Setting = Setting {
-    read: Read::SecondsFromTenths,
-    ..Setting::new(
-        spec::TRIGGER_TIME,
-        text::MSG_TRIGGER_TIME,
-        Control::gauge(5, 500, Unit::TenthMilliseconds),
-        Preset::Whole(20),
-    )
-};
+pub static TRIGGER: Key<Choice<GateLight>> =
+    Key::new(spec::TRIGGER, text::MSG_TRIGGER, Choice::only_named(text::MSG_TRIGGERS_IN_FILTER))
+        .starting(GateLight::Flash);
+pub static TRIGGER_TIME: Key<Whole> =
+    keys::gauge(spec::TRIGGER_TIME, text::MSG_TRIGGER_TIME, FLASH_TENTHS, Unit::TenthMilliseconds)
+        .starting(STARTING_FLASH);
 /// What the gate shuts in the Filter's place, its lowpass or both.
-pub static GATE_MODE: Setting = Setting::new(
-    spec::GATE_MODE,
-    text::MSG_MODE,
-    Control::choice(&[spec::BOTH, spec::LOWPASS], &text::MSG_GATE_MODES_IN_FILTER),
-    Preset::Text(spec::BOTH),
-);
-pub static SIGNAL: Setting = Setting::new(
-    spec::SIGNAL,
-    text::MSG_SIGNAL,
-    Control::choice(&[spec::OSCILLATOR, spec::PING, spec::BOTH], &text::MSG_SIGNALS),
-    Preset::Text(spec::OSCILLATOR),
-);
-pub static PING_TIME: Setting = Setting {
-    read: Read::SecondsFromTenths,
-    ..Setting::new(
-        spec::PING_TIME,
-        text::MSG_PING_TIME,
-        Control::gauge(5, 200, Unit::TenthMilliseconds),
-        Preset::Whole(10),
-    )
-};
-pub static GATE_RESONANCE: Setting = Setting::percent(spec::RESONANCE, text::MSG_RESONANCE, 0);
-pub static OPEN: Setting = Setting::new(
-    spec::OPEN,
-    text::MSG_OPEN,
-    Control::gauge(100, 16000, Unit::Hertz),
-    Preset::Whole(7000),
-);
-pub static GATE_KEY_TRACK: Setting = Setting::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, 0);
-pub static RESPONSE: Setting = Setting::percent(spec::RESPONSE, text::MSG_RESPONSE, 67);
-pub static MEMORY: Setting = Setting::percent(spec::MEMORY, text::MSG_MEMORY, 30);
-pub static AGE: Setting = Setting::percent(spec::AGE, text::MSG_AGE, 0);
-pub static STABILITY: Setting = Setting::percent(spec::STABILITY, text::MSG_STABILITY, 100);
+pub static GATE_MODE: Key<Choice<GateMode>> =
+    Key::new(spec::GATE_MODE, text::MSG_MODE, Choice::only_named(text::MSG_GATE_MODES_IN_FILTER))
+        .starting(GateMode::Both);
+pub static SIGNAL: Key<Choice<GateSignal>> =
+    Key::new(spec::SIGNAL, text::MSG_SIGNAL, Choice::named(text::MSG_SIGNALS))
+        .starting(GateSignal::Oscillator);
+pub static PING_TIME: Key<Whole> =
+    keys::gauge(spec::PING_TIME, text::MSG_PING_TIME, PING_TENTHS, Unit::TenthMilliseconds)
+        .starting(STARTING_PING);
+pub static GATE_RESONANCE: Key<Whole> = keys::percent(spec::RESONANCE, text::MSG_RESONANCE, 0);
+pub static OPEN: Key<Whole> =
+    keys::gauge(spec::OPEN, text::MSG_OPEN, OPEN_HERTZ, Unit::Hertz).starting(STARTING_OPEN);
+pub static GATE_KEY_TRACK: Key<Whole> = keys::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, 0);
+pub static RESPONSE: Key<Whole> =
+    keys::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
+pub static MEMORY: Key<Whole> = keys::percent(spec::MEMORY, text::MSG_MEMORY, STARTING_MEMORY);
+pub static AGE: Key<Whole> = keys::percent(spec::AGE, text::MSG_AGE, 0);
+pub static STABILITY: Key<Whole> =
+    keys::percent(spec::STABILITY, text::MSG_STABILITY, STARTING_STABILITY);
 
 /// The gate in the Filter's place.
 pub static IN_FILTER: Part = Part {
     name: spec::LOW_PASS_GATE,
     shown_name: text::MSG_LOW_PASS_GATE_NAME,
-    settings: &[
-        &TRIGGER,
-        &TRIGGER_TIME,
-        &GATE_MODE,
-        &SIGNAL,
-        &PING_TIME,
-        &GATE_RESONANCE,
-        &OPEN,
-        &GATE_KEY_TRACK,
-        &RESPONSE,
-        &MEMORY,
-        &AGE,
-        &STABILITY,
-    ],
-    layout: Layout::Items(&[
-        LayoutItem::Setting(&TRIGGER),
-        // A flash's length acts only while a flash lights the gate.
-        LayoutItem::When(Condition::Is(spec::TRIGGER, spec::TRIGGER), &TRIGGER_TIME),
-        LayoutItem::Setting(&GATE_MODE),
-        LayoutItem::Setting(&SIGNAL),
-        // A ping's length acts only while a ping is in the Signal.
-        LayoutItem::When(Condition::IsNot(spec::SIGNAL, spec::OSCILLATOR), &PING_TIME),
-        LayoutItem::Setting(&GATE_RESONANCE),
-        LayoutItem::Setting(&OPEN),
-        LayoutItem::Setting(&GATE_KEY_TRACK),
-        LayoutItem::Setting(&RESPONSE),
-        LayoutItem::Setting(&MEMORY),
-        LayoutItem::Setting(&AGE),
-        LayoutItem::Setting(&STABILITY),
-    ]),
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     // In the Filter's place the gate is the filter: Env 2 sweeps it no more.
@@ -113,54 +73,20 @@ pub static IN_FILTER: Part = Part {
 };
 
 /// What lights the gate in the Amp's place: a flash, the key, or Env 1, which opens the Amp.
-pub static TRIGGER_IN_AMP: Setting = Setting::new(
-    spec::TRIGGER,
-    text::MSG_TRIGGER,
-    Control::choice(&[spec::TRIGGER, spec::GATE, spec::ENV1], &text::MSG_TRIGGERS_IN_AMP),
-    Preset::Text(spec::TRIGGER),
-);
+pub static TRIGGER_IN_AMP: Key<Choice<GateLight>> =
+    Key::new(spec::TRIGGER, text::MSG_TRIGGER, Choice::only_named(text::MSG_TRIGGERS_IN_AMP))
+        .starting(GateLight::Flash);
 /// What the gate in the Amp's place shuts: its VCA, its lowpass or both.
-pub static GATE_MODE_IN_AMP: Setting = Setting::new(
-    spec::GATE_MODE,
-    text::MSG_MODE,
-    Control::choice(&[spec::BOTH, spec::LOWPASS, spec::VCA], &text::MSG_GATE_MODES_IN_AMP),
-    Preset::Text(spec::BOTH),
-);
+pub static GATE_MODE_IN_AMP: Key<Choice<GateMode>> =
+    Key::new(spec::GATE_MODE, text::MSG_MODE, Choice::only_named(text::MSG_GATE_MODES_IN_AMP))
+        .starting(GateMode::Both);
 
 /// The gate in the Amp's place, the Amp's own circuit clean beside it.
 pub static IN_AMP: Part = Part {
     name: part_values::LOW_PASS_GATE_AMP,
     shown_name: text::MSG_LOW_PASS_GATE_NAME,
-    settings: &[
-        &TRIGGER_IN_AMP,
-        &TRIGGER_TIME,
-        &GATE_MODE_IN_AMP,
-        &SIGNAL,
-        &PING_TIME,
-        &GATE_RESONANCE,
-        &OPEN,
-        &GATE_KEY_TRACK,
-        &RESPONSE,
-        &MEMORY,
-        &AGE,
-        &STABILITY,
-    ],
-    layout: Layout::Items(&[
-        LayoutItem::Setting(&TRIGGER_IN_AMP),
-        // A flash's length acts only while a flash lights the gate.
-        LayoutItem::When(Condition::Is(spec::TRIGGER, spec::TRIGGER), &TRIGGER_TIME),
-        LayoutItem::Setting(&GATE_MODE_IN_AMP),
-        LayoutItem::Setting(&SIGNAL),
-        // A ping's length acts only while a ping is in the Signal.
-        LayoutItem::When(Condition::IsNot(spec::SIGNAL, spec::OSCILLATOR), &PING_TIME),
-        LayoutItem::Setting(&GATE_RESONANCE),
-        LayoutItem::Setting(&OPEN),
-        LayoutItem::Setting(&GATE_KEY_TRACK),
-        LayoutItem::Setting(&RESPONSE),
-        LayoutItem::Setting(&MEMORY),
-        LayoutItem::Setting(&AGE),
-        LayoutItem::Setting(&STABILITY),
-    ]),
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     // In the Amp's place the gate is the note's envelope: Env 1 opens no Amp after it, and Env 2 sweeps no filter

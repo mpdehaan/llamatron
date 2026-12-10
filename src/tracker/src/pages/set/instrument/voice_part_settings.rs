@@ -16,7 +16,7 @@ use llamatron_model::schema::tables::settings::Described;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{self, Plays};
-use llamatron_synthesis::synth::sound;
+use llamatron_synthesis::synth::{amp, sound};
 
 use super::mixer_ref::MixerRef;
 use super::values::{part_label, text};
@@ -338,6 +338,27 @@ impl InstrumentEditor {
             columns.push(TabColumn::new(column.heading.as_deref(), fields));
         }
         columns
+    }
+
+    /// The fields of the Amp a mixer's Character holds open, as its type's object describes them: those of its settings
+    /// that act on a mixer, all but its Response.
+    pub(in crate::pages::set) fn held_open_fields(
+        app: &App,
+        wiring: &mut Wiring,
+        mixer: MixerRef,
+    ) -> Vec<Field> {
+        let target =
+            VoicePartRef { owner: SoundOwner::Mixer(mixer), place: VoicePlace::Part(spec::AMP) };
+        let kind = mixer.sound(app).part_type(spec::AMP);
+        let held_open = amp::held_open_names(&kind);
+        let context = TargetContext { app, target: &target };
+        let rows = target.columns(&app.document).into_iter().flat_map(|column| column.rows);
+        let acting =
+            rows.filter(|row| row.facts.setting.is_some_and(|name| held_open.contains(&name)));
+        let fields = acting.map(|row| {
+            wiring.with_reset(Write::PartType(spec::AMP), setting_field(row.key, &context))
+        });
+        fields.collect()
     }
 
     /// Every field of a voice part's settings as its type's object describes them, its columns one after another, for

@@ -6,19 +6,24 @@
 
 mod settings;
 
-pub use self::settings::CleanAmp;
-use super::{text, RESPONSE};
-use crate::constants::spec;
-use crate::{Layout, Offers, Part, Setting};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::whole::Whole;
 
-pub static AMP_CHARACTER: Setting =
-    Setting::percent(spec::AMP_CHARACTER, text::MSG_AMP_CHARACTER, 0);
+pub use self::settings::CleanAmp;
+use super::text;
+use crate::constants::spec;
+use crate::{keys, Layout, Offers, Part};
+
+/// How Env 1 opens a Clean amp, from linear to exponential, and how warmly it rounds off its loudest moments.
+pub static RESPONSE: Key<Whole> = keys::percent(spec::RESPONSE, text::MSG_RESPONSE, 0);
+pub static AMP_CHARACTER: Key<Whole> =
+    keys::percent(spec::AMP_CHARACTER, text::MSG_AMP_CHARACTER, 0);
 
 pub static CLEAN: Part = Part {
     name: spec::CLEAN,
     shown_name: text::MSG_CLEAN_NAME,
-    settings: &[&RESPONSE, &AMP_CHARACTER],
-    layout: Layout::Items(&[]),
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     unhooks: &[],

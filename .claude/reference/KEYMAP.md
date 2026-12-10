@@ -224,10 +224,12 @@ the place. The keys that work everywhere are listed once:
 - **Oscillators: Snare**: `ESC` back · `↑↓` move · `←→` move · `ENTER` rename · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Oscillators: Model**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Oscillators: Level**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
+- **Amp: Amp Response**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Modulators: LFO 1 type**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Oscillators: Karplus**: `ESC` back · `↑↓` move · `←→` move · `ENTER` rename · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Oscillators: Pitch**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Oscillators: Pan**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
+- **Amp: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Modulators: LFO 2 type**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Modulators: LFO 1 shape**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Mod Matrix: 2**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
@@ -314,21 +316,21 @@ the place. The keys that work everywhere are listed once:
 - **Mixer 2: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 3: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 4: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 1: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 2: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 1: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 2: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 3: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 4: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Master: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 1: Plays**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 2: Plays**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 3: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 3: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 4: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Master: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 1: FX 1**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 2: FX 1**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 3: Plays**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 4: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Master: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 4: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Master: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 1: FX 2**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 2: FX 2**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 3: FX 1**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs

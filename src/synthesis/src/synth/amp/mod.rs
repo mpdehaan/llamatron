@@ -17,8 +17,8 @@ pub mod text;
 pub mod transistor;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::{self, Described, Layout};
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::tab::Tab;
 use llamatron_strings::synths;
 
 use self::clean::CleanAmp;
@@ -28,9 +28,8 @@ use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::{Averaged, Curve, SOFT_LIMIT};
 use crate::registry::{self, Registered};
 use crate::synth::low_pass_gate::{self, GateInAmp};
-use crate::synth::one_column_tab;
 use crate::values::word;
-use crate::{Part, Setting};
+use crate::Part;
 
 /// The kinds of Amp, each a circuit.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -119,9 +118,6 @@ impl Default for AmpPart {
     }
 }
 
-pub static RESPONSE: Setting = Setting::percent(spec::RESPONSE, text::MSG_RESPONSE, 0);
-pub static DRIVE: Setting = Setting::percent(spec::DRIVE, text::MSG_DRIVE, 25);
-
 /// Which Amp type an entry is, each building its type's object: one of the three circuits, or the low-pass gate in
 /// the Amp's place.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -144,6 +140,16 @@ impl AmpType {
                 let response = GateInAmp::from_data(data).response_share();
                 AmpPart::of(AmpKind::Clean, response, 0.0, 0.0)
             }
+        }
+    }
+
+    /// The words of the settings this type's object holds, in its file's order.
+    fn names(self) -> Vec<&'static str> {
+        match self {
+            AmpType::Clean => CleanAmp::names(),
+            AmpType::Transistor => TransistorAmp::names(),
+            AmpType::Ota => OtaAmp::names(),
+            AmpType::Gate => GateInAmp::names(),
         }
     }
 
@@ -226,15 +232,6 @@ pub fn character_types() -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
-/// The settings of an Amp type that act on a mixer, which holds the Amp open: all but its Response, which shapes how a
-/// note opens it.
-pub fn held_open_settings(name: &str) -> Vec<&'static Setting> {
-    let Some(part) = amp_type(name) else {
-        return Vec::new();
-    };
-    part.settings.iter().copied().filter(|setting| !std::ptr::eq(*setting, &RESPONSE)).collect()
-}
-
 /// Every Amp type, each its name and its name on the picker.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
@@ -259,9 +256,21 @@ pub fn editor(name: &str) -> Option<Editor> {
     Some(registry::entry(REGISTRY, name)?.amp_type.editor())
 }
 
-/// An Amp circuit's page: no rows, since its settings are its own circuit's, set only in the file.
-pub(crate) fn amp_tab<O>() -> Vec<Tab<O, ()>> {
-    one_column_tab(synths::MSG_AMP_TAB, Vec::new())
+/// An Amp circuit's page: one tab, its entries in one column.
+pub(crate) fn amp_layout<O: Described>(entries: Vec<described::Entry<O>>) -> Layout<O> {
+    Layout::column(synths::MSG_AMP_TAB, entries)
+}
+
+/// The words of the settings the Amp type of a name holds; None for a name no registry holds.
+pub fn names(name: &str) -> Option<Vec<&'static str>> {
+    Some(registry::entry(REGISTRY, name)?.amp_type.names())
+}
+
+/// The words of the settings an Amp type holds that act on a mixer, which holds the Amp open: all but its Response,
+/// which shapes how a note opens it.
+pub fn held_open_names(name: &str) -> Vec<&'static str> {
+    let names = names(name).unwrap_or_default();
+    names.into_iter().filter(|name| *name != spec::RESPONSE).collect()
 }
 
 impl AmpPart {
@@ -317,6 +326,22 @@ impl AmpPart {
                 let shape = Shape { curve: &ROUNDED, push: OTA_PUSH + drive, wet: 1.0 };
                 state.shaped(&shape, gained)
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod walk {
+    use super::*;
+    use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
+
+    #[test]
+    fn every_amp_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
+        for entry in REGISTRY {
+            settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
+                entry.name,
+                &entry.amp_type.editor(),
+            );
         }
     }
 }

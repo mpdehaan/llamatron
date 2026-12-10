@@ -394,23 +394,4 @@ impl Sound {
         }
         self.with_value(list, Data::List(items))
     }
-
-    /// The sound with one entry of a part's list of numbers changed; nothing past its end.
-    pub fn with_list_entry(&self, entry: PartEntry<'_>, value: Data) -> Data {
-        let PartEntry { part, key, place } = entry;
-        let mut entries =
-            self.part_value(part, key).as_list().map(<[Data]>::to_vec).unwrap_or_default();
-        if place < entries.len() {
-            entries[place] = value;
-        }
-        self.with_part_value(part, key, Data::List(entries))
-    }
-}
-
-/// One entry of a part's list of numbers, by its place from 0.
-#[derive(Clone, Copy)]
-pub struct PartEntry<'a> {
-    pub part: &'a str,
-    pub key: &'a str,
-    pub place: usize,
 }

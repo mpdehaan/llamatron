@@ -36,9 +36,7 @@ impl ResetTarget {
         match write {
             Write::VoiceName(number) => Some(ResetTarget::Voice(number)),
             Write::PartType(OSCILLATORS) if is_kit => None,
-            Write::PartType(part) | Write::Part(part, _) | Write::ListEntry(part, _, _) => {
-                Some(ResetTarget::Part(part))
-            }
+            Write::PartType(part) => Some(ResetTarget::Part(part)),
             Write::Sound(VOLUME) => Some(ResetTarget::Part(spec::AMP)),
             Write::Sound(spec::VOICES) => Some(ResetTarget::Part(OSCILLATORS)),
             Write::Connection(spec::DISCONNECT_AMP) => Some(ResetTarget::Part(spec::ENV1)),

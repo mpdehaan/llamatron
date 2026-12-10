@@ -217,12 +217,13 @@ pub(crate) fn filter_layout<O: Described>(entries: Vec<described::Entry<O>>) -> 
     Layout::column(synths::MSG_FILTER_TAB, entries)
 }
 
-/// The words of the settings the filter type of a name holds, where its object lists them; None for the empty slot,
-/// the low-pass gate, which its description still lists, or a name no registry holds.
+/// The words of the settings the filter type of a name holds, the low-pass gate's in the Filter's place among them;
+/// None for the empty slot or a name no registry holds.
 pub fn names(name: &str) -> Option<Vec<&'static str>> {
     match registry::entry(REGISTRY, name)?.build {
         Slot::Filter(kind) => Some(kind.names()),
-        Slot::Gate | Slot::Empty => None,
+        Slot::Gate => Some(low_pass_gate::GateInFilter::names()),
+        Slot::Empty => None,
     }
 }
 
@@ -552,10 +553,9 @@ mod tests {
     #[test]
     fn every_filter_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
         for entry in REGISTRY {
-            if let Slot::Filter(kind) = entry.build {
+            if let Some(editor) = editor(entry.name) {
                 settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
-                    entry.name,
-                    &kind.editor(),
+                    entry.name, &editor,
                 );
             }
         }

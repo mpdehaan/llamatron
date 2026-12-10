@@ -28,7 +28,7 @@ use crate::constants::{pages, spec};
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
-use crate::playback::instrument_sound::{PartEntry, Sound};
+use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 use crate::tables::sounds::KIT_ENGINE;
 
@@ -101,14 +101,10 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
             let on = value.as_ref().is_some_and(flag);
             Some(sound.with_value(key, Data::Bool(!on)))
         }
-        Write::Part(part, name) => Some(sound.with_part_value(part, name, sound_value(value))),
         Write::VoiceName(number) => {
             let mut kit = kit_of(sound);
             kit.rename_voice(number, value.as_ref().and_then(Data::as_str).map(str::to_string));
             Some(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data()))
-        }
-        Write::ListEntry(part, key, place) => {
-            Some(sound.with_list_entry(PartEntry { part, key, place }, sound_value(value)))
         }
         Write::Item(list, number, name) => {
             let value = item_value(list, name, value);

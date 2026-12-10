@@ -38,6 +38,7 @@ pub fn setting_names(part: &str, kind: &str) -> Vec<&'static str> {
     let listed = match part {
         SoundSetting::FILTER => filters::names(kind),
         spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::names(kind),
+        spec::AMP => amp::names(kind),
         _ => None,
     };
     let described =

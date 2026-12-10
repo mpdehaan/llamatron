@@ -4,7 +4,6 @@
 //! The page that edits an instrument.
 
 mod amp;
-mod controls;
 mod effects;
 #[cfg(test)]
 mod effects_tests;

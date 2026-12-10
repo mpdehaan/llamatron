@@ -14,7 +14,7 @@ use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::prelude::*;
 
-/// What a field writes. The number of an item or a kit's voice counts from 1, and the index of a ListEntry from 0.
+/// What a field writes. The number of an item or a kit's voice counts from 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::pages::set) enum Write {
     Setting(InstrumentField),
@@ -23,9 +23,7 @@ pub(in crate::pages::set) enum Write {
     Sound(&'static str),
     Connection(&'static str),
     PartType(&'static str),
-    Part(&'static str, &'static str),
     VoiceName(usize),
-    ListEntry(&'static str, &'static str, usize),
     Item(&'static str, usize, &'static str),
 }
 

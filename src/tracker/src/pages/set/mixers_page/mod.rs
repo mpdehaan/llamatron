@@ -53,7 +53,7 @@ fn mixer_tab(app: &App, mixer: MixerRef) -> Tab {
     if let MixerRef::Submixer(_) = mixer {
         top.push(mute_field(&sound, &mut wiring));
     }
-    top.extend(character_fields(&sound, &mut wiring));
+    top.extend(character_fields(app, &sound, mixer, &mut wiring));
     let label = match mixer {
         MixerRef::Submixer(index) => {
             let number = index + 1;
@@ -88,14 +88,12 @@ fn mute_field(sound: &Sound, wiring: &mut Wiring) -> Field {
 }
 
 /// The Character, an Amp type held open over everything the mixer plays, and those of its settings that act on it.
-fn character_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
+fn character_fields(app: &App, sound: &Sound, mixer: MixerRef, wiring: &mut Wiring) -> Vec<Field> {
     let kind = sound.part_type(AMP);
     let types = sorted_by_name(amp::character_types());
     let mut fields = vec![wiring
         .connected(Write::PartType(AMP), type_choice(synths::MSG_CHARACTER_LABEL, types, &kind))];
-    for setting in amp::held_open_settings(&kind) {
-        fields.extend(InstrumentEditor::part_fields(setting, sound, AMP, wiring));
-    }
+    fields.extend(InstrumentEditor::held_open_fields(app, wiring, mixer));
     fields
 }
 

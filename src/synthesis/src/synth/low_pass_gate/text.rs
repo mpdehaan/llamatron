@@ -4,6 +4,8 @@
 //! The texts the low-pass gate shows, in the Filter's place and in the Amp's: each setting's name, the names of the
 //! choices, and its name on either picker.
 
+use crate::constants::spec;
+
 pub const MSG_TRIGGER: &str = "Trigger";
 pub const MSG_TRIGGER_TIME: &str = "Trigger time";
 pub const MSG_MODE: &str = "Mode";
@@ -17,10 +19,20 @@ pub const MSG_MEMORY: &str = "Memory";
 pub const MSG_AGE: &str = "Age";
 pub const MSG_STABILITY: &str = "Stability";
 /// What lights the gate in the Filter's place, and in the Amp's.
-pub const MSG_TRIGGERS_IN_FILTER: [&str; 5] = ["Trigger", "Gate", "Env 1", "Env 2", "Env 3"];
-pub const MSG_TRIGGERS_IN_AMP: [&str; 3] = ["Trigger", "Gate", "Env 1"];
+pub static MSG_TRIGGERS_IN_FILTER: &[(&str, &str)] = &[
+    (spec::TRIGGER, "Trigger"),
+    (spec::GATE, "Gate"),
+    (spec::ENV1, "Env 1"),
+    (spec::ENV2, "Env 2"),
+    (spec::ENV3, "Env 3"),
+];
+pub static MSG_TRIGGERS_IN_AMP: &[(&str, &str)] =
+    &[(spec::TRIGGER, "Trigger"), (spec::GATE, "Gate"), (spec::ENV1, "Env 1")];
 /// What the gate shuts in the Filter's place, and in the Amp's.
-pub const MSG_GATE_MODES_IN_FILTER: [&str; 2] = ["Both", "Lowpass"];
-pub const MSG_GATE_MODES_IN_AMP: [&str; 3] = ["Both", "Lowpass", "VCA"];
-pub const MSG_SIGNALS: [&str; 3] = ["Oscillator", "Ping", "Both"];
+pub static MSG_GATE_MODES_IN_FILTER: &[(&str, &str)] =
+    &[(spec::BOTH, "Both"), (spec::LOWPASS, "Lowpass")];
+pub static MSG_GATE_MODES_IN_AMP: &[(&str, &str)] =
+    &[(spec::BOTH, "Both"), (spec::LOWPASS, "Lowpass"), (spec::VCA, "VCA")];
+pub static MSG_SIGNALS: &[(&str, &str)] =
+    &[(spec::OSCILLATOR, "Oscillator"), (spec::PING, "Ping"), (spec::BOTH, "Both")];
 pub const MSG_LOW_PASS_GATE_NAME: &str = "Low-pass gate";

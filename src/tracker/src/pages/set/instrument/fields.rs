@@ -3,26 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Builds the fields of a sound's parts, such as its oscillators, filter and envelopes.
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::control::{Growth, Strides};
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{FILTER_SHARING, GLIDE, GLIDE_SHAPE, VOICES};
+use llamatron_synthesis::synth::oscillators as oscillator_types;
 use llamatron_synthesis::synth::text::{MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES};
-use llamatron_synthesis::synth::{oscillators as oscillator_types, speeds as lfo_speed};
-use llamatron_synthesis::{Control, Setting};
 
-use super::controls::ControlContext;
 use super::values::{chosen, glides_on, names_in, part_label, sound_types, text, type_choice};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::{Field, NumberField};
-use crate::fields::gauges::{gauge, hertz_text, strided_gauge};
+use crate::fields::gauges::strided_gauge;
 use crate::playback::instrument_sound::Sound;
-use crate::prelude::*;
-use crate::widgets::controls::horizontal_gauge::{GaugeLayout, HorizontalGauge, TextGauge};
+use crate::widgets::controls::horizontal_gauge::HorizontalGauge;
 
 /// Whether the synth plays one note at a time: a one-voice type, or a type of voices set to one.
 fn plays_one_note(sound: &Sound) -> bool {
@@ -40,13 +36,6 @@ fn plays_chords(sound: &Sound) -> bool {
     oscillator_types::plays(&kind).has_voices() && !plays_one_note(sound)
 }
 
-#[derive(Clone, Copy)]
-pub(super) struct RateDisplay<'a> {
-    pub label: &'a str,
-    pub value: &'a Data,
-    pub speed: &'a str,
-}
-
 impl InstrumentEditor {
     pub(super) fn type_field(sound: &Sound, part: &'static str, wiring: &mut Wiring) -> Field {
         let label = part_label(part, synths::MSG_PART_TYPE_LABEL);
@@ -55,87 +44,6 @@ impl InstrumentEditor {
             Write::PartType(part),
             field.with_label_override(synths::MSG_PART_TYPE_LABEL),
         )
-    }
-
-    pub(in crate::pages::set) fn part_fields(
-        setting: &Setting,
-        sound: &Sound,
-        part: &'static str,
-        wiring: &mut Wiring,
-    ) -> Vec<Field> {
-        let Control::Gauges { highest, labels } = setting.control else {
-            return vec![Self::part_field(setting, sound, part, wiring)];
-        };
-        let numbers = sound.part_value(part, setting.key);
-        labels
-            .iter()
-            .enumerate()
-            .map(|(place, label)| {
-                let number = numbers
-                    .as_list()
-                    .and_then(|numbers| numbers.get(place))
-                    .and_then(Data::as_i64)
-                    .unwrap_or(0);
-                let entry = HorizontalGauge {
-                    number,
-                    lowest: 0,
-                    highest,
-                    unit: synths::MSG_NUMBER_SHOWN,
-                    growth: Growth::Even,
-                    divisor: 1,
-                };
-                wiring.connected(Write::ListEntry(part, setting.key, place), gauge(label, &entry))
-            })
-            .collect()
-    }
-
-    fn part_field(
-        setting: &Setting,
-        sound: &Sound,
-        part: &'static str,
-        wiring: &mut Wiring,
-    ) -> Field {
-        let label = part_label(part, setting.label);
-        let value = sound.part_value(part, setting.key);
-        let write = Write::Part(part, setting.key);
-        let field = match setting.control {
-            Control::Rate { speed } => {
-                let speed = text(&sound.part_value(part, speed));
-                let rate = RateDisplay { label: &label, value: &value, speed: &speed };
-                wiring.connected(write, Self::rate_field(&rate))
-            }
-            _ => {
-                let place = ControlContext { setting, label: &label, value: &value, write };
-                Self::control_field(&place, wiring)
-            }
-        };
-        field.with_label_override(setting.shown.unwrap_or(setting.label))
-    }
-
-    pub(super) fn rate_field(rate: &RateDisplay<'_>) -> Field {
-        let RateDisplay { label, value, speed } = *rate;
-        let percent = value.as_i64().unwrap_or(0);
-        let hertz = hertz_text(lfo_speed::hertz(speed, percent as f64));
-        let rate_text = named(
-            synths::MSG_LFO_RATE_SHOWN,
-            &[(fill::PERCENT, percent.into()), (fill::HERTZ, hertz.as_str().into())],
-        );
-        let most = lfo_speed::MOST_PERCENT as i64;
-        let worded = TextGauge {
-            origin: 0.0,
-            share: percent as f64 / most as f64,
-            value: &rate_text,
-            layout: GaugeLayout::Field,
-        };
-        let shown = worded.shown();
-        Field::number(NumberField {
-            label,
-            number: Some(percent),
-            lowest: Some(0),
-            highest: Some(most),
-            shown: Some(shown),
-            ..NumberField::default()
-        })
     }
 
     fn glide_shape_field(sound: &Sound) -> Field {
