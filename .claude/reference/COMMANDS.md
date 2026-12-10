@@ -98,7 +98,7 @@ development/scripts/build_docs.sh                     # make site: the website f
 make docs                                        # make -f Makefile.dev shots, then make site
 make record SET=examples/learning/08_tie.yml     # user_scripts/record.sh: a video of llamatron playing a set, OPTIONS= as docs/RECORDING.md says
 development/scripts/publish_docs.sh                   # make -f Makefile.dev publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
-make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, the architecture
+make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, then sh build.sh, the architecture
                                                  #   diagram committed where it changed, the release tests, every comparison (make -f Makefile.dev compare-all),
                                                  #   the screens' test (make -f Makefile.dev test-screens), make docs, main pushed, then make -f Makefile.dev publish
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'

@@ -13,6 +13,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - OTH-109 The file format only behind the API, as self-sufficient objects, before any other work, with OTH-108 in it:
   first the objects, then the pages described by them (declarative).
 - OTH-111 Crates that earn their keep, straight after OTH-109.
+- OTH-112 The push times its steps, once the refactoring is done.
 - WIZ-1 The wizard in Rust, in the order of WIZ-59.58, each step in full, except that everything a person can edit
   and every page's layout come first: every choice the wizard makes given a field, the Form tab's step (its form
   questions, endings, joins, fades, Outro and Drum solo kinds, each working in the made song) and the Composition
