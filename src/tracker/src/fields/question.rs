@@ -84,16 +84,7 @@ impl DividedRange {
             return None;
         };
         let number = (typed * self.divisor as f64).round() as i64;
-        if (self.lowest..=self.highest).contains(&number) {
-            return Some(Edit::Number(number));
-        }
-        let words = [
-            (fill::NUMBER, text.trim().into()),
-            (fill::LOW, self.shown(self.lowest).as_str().into()),
-            (fill::HIGH, self.shown(self.highest).as_str().into()),
-        ];
-        app.refuse(&named(errors::ERR_OUT_OF_RANGE, &words));
-        None
+        Some(Edit::Number(number.clamp(self.lowest, self.highest)))
     }
 }
 
@@ -199,6 +190,7 @@ impl PendingAnswer {
     }
 }
 
+/// A typed whole number, past a field's limits taking the nearest limit.
 fn parse_number_answer(
     app: &mut App,
     text: &str,
@@ -206,23 +198,6 @@ fn parse_number_answer(
     highest: Option<i64>,
 ) -> Option<Edit> {
     let number = typed_integer(app, text)?;
-    let below = lowest.is_some_and(|lowest| number < lowest);
-    let above = highest.is_some_and(|highest| number > highest);
-    if !below && !above {
-        return Some(Edit::Number(number));
-    }
-    let words = [
-        (fill::NUMBER, number.into()),
-        (fill::LOW, bound_text(lowest).as_str().into()),
-        (fill::HIGH, bound_text(highest).as_str().into()),
-    ];
-    app.refuse(&named(errors::ERR_OUT_OF_RANGE, &words));
-    None
-}
-
-fn bound_text(bound: Option<i64>) -> String {
-    match bound {
-        Some(bound) => bound.to_string(),
-        None => marks::MSG_NO_BOUND_SHOWN.to_string(),
-    }
+    let number = lowest.map_or(number, |lowest| number.max(lowest));
+    Some(Edit::Number(highest.map_or(number, |highest| number.min(highest))))
 }

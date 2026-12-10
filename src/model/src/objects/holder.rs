@@ -10,7 +10,7 @@ use llamatron_core::data::Data;
 use crate::constants::problem_keys;
 use crate::objects::rename::Rename;
 use crate::schema::tables::settings::Setting;
-use crate::schema::validation::{check, Context, InvalidValue};
+use crate::schema::validation::{check, taken, Context, InvalidValue};
 
 /// A refusal of a file's data, with where in the file it was.
 #[derive(Clone, Debug, PartialEq)]
@@ -57,27 +57,31 @@ impl Holder {
         Holder { table, values: vec![None; table.len()] }
     }
 
-    /// Settings read from a file's data: every name the table has, checked, the rest passed over without a word, as a file
-    /// from another version may hold them; leaving_out names the settings the class checks or reads itself.
+    /// Settings read from a file's data: every name the table has, the rest passed over without a word, as a file from
+    /// another version may hold them; a value its check refuses takes the nearest value the check allows, such as a number
+    /// past its range its range's end, or is left out to play its default. leaving_out names the settings the class
+    /// checks or reads itself.
     pub fn read(
         table: &'static [Setting],
         data: &Data,
         context: Option<&dyn Context>,
         leaving_out: &[&str],
-    ) -> Result<Holder, InvalidValue> {
+    ) -> Holder {
         let mut holder = Holder::empty(table);
         for (key, value) in data.as_map().unwrap_or(&[]) {
             let Some(name) = key.as_str() else { continue };
             let Some(place) = table.iter().position(|setting| setting.name == name) else {
                 continue;
             };
-            if !leaving_out.contains(&name) {
-                check(&table[place], value, context)?;
-            }
+            let used = if leaving_out.contains(&name) {
+                Some(value.clone())
+            } else {
+                taken(&table[place], value, context).ok()
+            };
             // A setting written as nothing is left out, as Python keeps None, so it is never written back.
-            holder.values[place] = Some(value.clone()).filter(|value| !value.is_null());
+            holder.values[place] = used.filter(|value| !value.is_null());
         }
-        Ok(holder)
+        holder
     }
 
     pub fn get(&self, name: &str) -> Option<&Data> {

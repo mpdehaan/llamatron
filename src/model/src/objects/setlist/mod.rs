@@ -18,7 +18,6 @@ use llamatron_strings::{errors, named};
 use crate::file::constants::file_format::{
     FileLayout, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
 };
-use crate::file::corrections::{corrected, Correction};
 use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
@@ -129,43 +128,33 @@ fn sensible_generator_order(value: Option<&Data>) -> Option<Data> {
 }
 
 impl Setlist {
-    /// The set a file's text holds, read: loaded, migrated, laid out as the objects read it, and every
-    /// part checked in the order the file is read.
+    /// The set a file's text holds, read.
     pub fn read_text(text: &str) -> Result<Setlist, SongFileError> {
-        let data = crate::file::data::loading::load(text)
-            .map_err(|problem| SongFileError::plain(problem.0))?;
-        Setlist::read_data(data)
+        Ok(Setlist::read_text_with_conversion(text)?.setlist)
     }
 
-    /// A set from data laid out as a set file is, as a file's text reads to: migrated, then laid out as the objects are.
+    /// A set from data laid out as a set file is, as a file's text reads to.
     pub fn read_data(data: Data) -> Result<Setlist, SongFileError> {
         let (moved, _) = migrated(data);
-        let laid_out = as_object_layout(&moved)
-            .map_err(|problem| SongFileError::at(&problem.section, problem.problem))?;
-        Setlist::from_data(&laid_out)
+        Setlist::read_migrated(&moved)
     }
 
-    /// A set from a file's text, with each value that cannot be used changed to the allowed value nearest it, or to its
-    /// setting's default, each generator of an unknown kind left out with its uses, and the corrections made: none where
-    /// the file reads as it is. Any other problem still refuses the file. The file itself is not changed.
-    pub fn read_text_corrected(text: &str) -> Result<ReadSet, SongFileError> {
+    /// A set from a file's text, and what converting an older file changed: loaded, migrated, each generator of an
+    /// unknown kind left out with its uses, then each value read as its setting takes it, one that cannot be used taking
+    /// the nearest value its setting allows or playing its default. The file itself is not changed.
+    pub fn read_text_with_conversion(text: &str) -> Result<ReadSet, SongFileError> {
         let data = crate::file::data::loading::load(text)
             .map_err(|problem| SongFileError::plain(problem.0))?;
         let (moved, conversion) = migrated(data);
-        let (known, mut corrections) = without_unknown_kinds(&moved);
-        let laid_out = as_object_layout(&known)
+        Ok(ReadSet { setlist: Setlist::read_migrated(&moved)?, conversion })
+    }
+
+    /// A set from data a migration has brought up to date: its generators of unknown kinds left out, laid out as the
+    /// objects are, then read.
+    fn read_migrated(moved: &Data) -> Result<Setlist, SongFileError> {
+        let laid_out = as_object_layout(&without_unknown_kinds(moved))
             .map_err(|problem| SongFileError::at(&problem.section, problem.problem))?;
-        let refusal = match Setlist::from_data(&laid_out) {
-            Ok(setlist) => return Ok(ReadSet { setlist, corrections, conversion }),
-            Err(refusal) => refusal,
-        };
-        let (fixed, values) = corrected(&laid_out);
-        if values.is_empty() {
-            return Err(refusal);
-        }
-        corrections.extend(values.into_iter().map(Correction::Value));
-        let setlist = Setlist::from_data(&fixed)?;
-        Ok(ReadSet { setlist, corrections, conversion })
+        Setlist::from_data(&laid_out)
     }
 
     /// A set that holds nothing: no settings, no songs and no items.
@@ -185,8 +174,7 @@ impl Setlist {
                 || name == OPEN_GENERATOR_TYPES
                 || name == GENERATORS_OF_UNKNOWN_KIND
         });
-        let mut settings = Holder::read(SETLIST, &data, None, &[])
-            .map_err(|problem| SongFileError::plain(problem.message))?;
+        let mut settings = Holder::read(SETLIST, &data, None, &[]);
         settings.put(
             SetlistSetting::VISUALIZER,
             sensible_visualizer(settings.get(SetlistSetting::VISUALIZER).cloned()),
@@ -569,10 +557,9 @@ fn checked_groove_names(grooves: &Data) -> Result<(), (String, InvalidValue)> {
     Ok(())
 }
 
-/// A set read from a file's text, with the corrections its values took and what converting an older file changed.
+/// A set read from a file's text, and what converting an older file changed.
 pub struct ReadSet {
     pub setlist: Setlist,
-    pub corrections: Vec<Correction>,
     pub conversion: crate::file::migrations::Conversion,
 }
 

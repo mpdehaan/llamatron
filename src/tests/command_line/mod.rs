@@ -144,9 +144,6 @@ fn a_soloed_track_is_exported_alone() {
     assert_eq!(tracks_in("exporting/panned_fluidsynth.yml", test_names::UNSOLOED), tempo_and_two);
 }
 
-/// The option that exports a set holding what cannot be used.
-const FORCE: &str = "--force";
-
 /// What llamatron says of a set exported as MIDI into a folder, with the options given besides.
 fn exported(set: &Path, folder: &Path, options: &[&str]) -> std::process::Output {
     let kind = file_format::InstrumentKind::MIDI;
@@ -159,23 +156,17 @@ fn exported(set: &Path, folder: &Path, options: &[&str]) -> std::process::Output
         .expect("llamatron runs")
 }
 
-/// A set holding a value that cannot be used, or a generator of a kind there is no generator for, is refused for export,
-/// the change it would make listed, until --force exports it with the change made; the set file is not changed.
+/// A set holding a value past its range, or a generator of a kind there is no generator for, exports at once, the value
+/// taking the nearest one in range and the generator left out; the set file is not changed.
 #[test]
-fn a_set_that_opens_changed_exports_only_with_force() {
+fn a_set_holding_what_cannot_be_used_exports_at_once() {
     let folder = fresh_folder(test_names::FORCE);
     let sets = ["opening/velocity_too_loud.yml", "opening/generator_of_unknown_kind.yml"];
-    let would = before_fields(cli::MSG_CLI_WOULD_CHANGE);
     for name in sets {
         let set = set_path(name);
         let before = std::fs::read_to_string(&set).expect("the set reads");
-        let refused = exported(&set, &folder, &[]);
-        assert!(!refused.status.success(), "{name}");
-        let said = String::from_utf8_lossy(&refused.stderr);
-        assert!(said.contains(would) && said.contains(FORCE), "{said}");
-        let forced = exported(&set, &folder, &[FORCE]);
-        let said = String::from_utf8_lossy(&forced.stderr);
-        assert!(forced.status.success(), "{said}");
+        let export = exported(&set, &folder, &[]);
+        assert!(export.status.success(), "{}", String::from_utf8_lossy(&export.stderr));
         let after = std::fs::read_to_string(&set).expect("the set reads");
         assert_eq!(after, before, "{name}");
     }

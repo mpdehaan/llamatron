@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An object that lists its settings' keys once, in its file's order, and places them on its page's tabs: reading it
-//! from data, strictly or not, writing it back, its corrections and its page's rows all come from that one list, written
-//! here once for every such object. An object whose rows depend on where it stands, such as a scene in its song, names
+//! from data, writing it back and its page's rows all come from that one list, written here once for every such object. An object whose rows depend on where it stands, such as a scene in its song, names
 //! that context; a synth part names none.
 
 use crate::data::Data;
@@ -193,15 +192,6 @@ fn written_value<K: Kind>(settings: &Settings, key: &Key<K>) -> Option<Data> {
     (key.is_optional() || own != key.start()).then(|| held.clone())
 }
 
-/// A value of the data that its setting does not take: the setting's word, the value as found, and the value nearest it
-/// the setting takes, None where the setting is best left out.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Fault {
-    pub name: &'static str,
-    pub found: Data,
-    pub nearest: Option<Data>,
-}
-
 /// A page's tab as its keys are placed: its label, and its columns, each headed or not, of the keys it shows.
 pub type TabPlacing = (&'static str, Vec<(Option<&'static str>, Vec<KeyId>)>);
 
@@ -249,38 +239,26 @@ impl<O: Described<C>, C> Layout<O, C> {
         self
     }
 
-    /// The object read from its data, each entry's setting as the data writes it, a value its key does not take
-    /// playing the key's start.
+    /// The object read from its data.
     pub(crate) fn read(&self, data: &Data) -> O {
-        O::of(Settings::read(data, self.entries.iter().map(|entry| entry.name)))
+        O::of(self.settings_of(data))
     }
 
-    /// The object's settings read from its data, each value in the data's order checked by its key; the first value
-    /// its key does not take is refused, with its setting's word.
-    pub fn read_checked(&self, data: &Data) -> Result<Settings, (&'static str, Refused)> {
-        for (word, value) in data.as_map().unwrap_or(&[]) {
-            let entry = self.entries.iter().find(|entry| word.as_str() == Some(entry.name));
-            let Some(entry) = entry.filter(|_| !value.is_null()) else { continue };
-            (entry.taken)(value).map_err(|refused| (entry.name, refused))?;
+    /// The object's settings read from its data, each as the data writes it; a value its key does not take takes the
+    /// key's nearest value, such as a number past its range its range's end, or is left out to play its start.
+    pub fn settings_of(&self, data: &Data) -> Settings {
+        let mut taken = Vec::new();
+        for entry in &self.entries {
+            let Some(value) = data.get(entry.name).filter(|value| !value.is_null()) else {
+                continue;
+            };
+            let used = match (entry.taken)(value) {
+                Ok(()) => Some(value.clone()),
+                Err(refused) => refused.nearest,
+            };
+            taken.extend(used.map(|used| (entry.name, used)));
         }
-        Ok(Settings::read(data, self.entries.iter().map(|entry| entry.name)))
-    }
-
-    /// Every value of the data its key does not take, in the data's order, with the value nearest it each key takes.
-    pub fn faults(&self, data: &Data) -> Vec<Fault> {
-        let mut faults = Vec::new();
-        for (word, value) in data.as_map().unwrap_or(&[]) {
-            let entry = self.entries.iter().find(|entry| word.as_str() == Some(entry.name));
-            let Some(entry) = entry.filter(|_| !value.is_null()) else { continue };
-            if let Err(refused) = (entry.taken)(value) {
-                faults.push(Fault {
-                    name: entry.name,
-                    found: value.clone(),
-                    nearest: refused.nearest,
-                });
-            }
-        }
-        faults
+        Settings::read(&Data::map_of(taken), self.entries.iter().map(|entry| entry.name))
     }
 
     /// The object's settings as its data writes them, in the file's order: each set to other than its start, an
@@ -476,32 +454,20 @@ mod tests {
     }
 
     #[test]
-    fn a_value_past_its_keys_limits_is_refused_and_the_object_keeps_its_value() {
+    fn a_value_set_past_its_keys_limits_is_refused_in_its_text_and_the_object_keeps_its_value() {
         let mut panel = panel_of(Vec::new());
-        assert!(panel.set(&LEVEL, Some(LEVEL_HIGHEST + 1)).is_err());
+        let refused = panel.set(&LEVEL, Some(LEVEL_HIGHEST + 1)).err();
+        assert_eq!(refused.map(Refusal::into_message).as_deref(), Some(REFUSED_LEVEL));
         assert_eq!(panel.get(&LEVEL), LEVEL_START);
     }
 
     #[test]
-    fn data_of_another_kind_or_past_its_limits_plays_the_start() {
+    fn data_of_another_kind_plays_the_start_and_a_number_past_its_range_takes_its_end() {
         let wrong_kind = panel_of(vec![(LEVEL.name(), Data::text(LEVEL_LABEL))]);
         assert_eq!(wrong_kind.get(&LEVEL), LEVEL_START);
+        assert_eq!(wrong_kind.to_data(), Data::map_of(Vec::new()));
         let too_high = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST + 1))]);
-        assert_eq!(too_high.get(&LEVEL), LEVEL_START);
-    }
-
-    #[test]
-    fn strict_reading_refuses_in_the_keys_own_text_and_a_fault_has_its_nearest() {
-        let data = Data::map_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST + 1))]);
-        let refused = Panel::layout().read_checked(&data).err();
-        let (name, refused) = refused.expect("a level past its limits is refused");
-        assert_eq!(name, LEVEL.name());
-        assert_eq!(refused.refusal.into_message(), REFUSED_LEVEL);
-        let faults = Panel::layout().faults(&data);
-        assert_eq!(
-            faults.first().and_then(|fault| fault.nearest.clone()),
-            Some(Data::whole(LEVEL_HIGHEST))
-        );
+        assert_eq!(too_high.get(&LEVEL), LEVEL_HIGHEST);
     }
 
     #[test]

@@ -6,13 +6,12 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_importers::import::MidiImport;
-use llamatron_model::file::corrections::Correction;
 use llamatron_strings::{errors, messages};
 
 use crate::constants::{environment, pages};
 use crate::dialogs::import::ImportDialog;
-use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
-use crate::document::{Document, OpenedSet};
+use crate::dialogs::MessageDialog;
+use crate::document::Document;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{Duration, Identity, Named};
@@ -21,7 +20,6 @@ use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::prelude::*;
 use crate::screen::drawing::{Align, Style, INDENT};
 use crate::screen::themes::{self, Color};
-use crate::widgets::panels::dialog::TitleKind;
 use crate::widgets::panels::table::TableColumn;
 
 const PARENT: &str = "..";
@@ -122,14 +120,10 @@ impl OpenPage {
     }
 
     fn open_file(app: &mut App, path: &Path) {
-        match Document::open_corrected(path) {
-            Ok(opened) if opened.corrections.is_empty() => {
-                app.go_back();
-                take_up(app, opened.document, opened.note);
-            }
+        match Document::open_with_note(path) {
             Ok(opened) => {
                 app.go_back();
-                offer_corrected(app, opened);
+                take_up(app, opened.document, opened.note);
             }
             Err(error) => {
                 let dialog = MessageDialog::new(errors::ERR_CANT_OPEN_TITLE, vec![error]);
@@ -139,8 +133,6 @@ impl OpenPage {
     }
 }
 
-const MAX_LISTED_CORRECTIONS: usize = 4;
-
 pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
     let path = document.path().map(|path| path.display().to_string()).unwrap_or_default();
     app.document = document;
@@ -148,35 +140,6 @@ pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
         &note.unwrap_or_else(|| named(messages::MSG_OPENED, &[(fill::PATH, path.as_str().into())])),
     );
     warn_of_silent_instruments(app);
-}
-
-pub fn offer_corrected(app: &mut App, opened: OpenedSet) {
-    let OpenedSet { document, corrections, note } = opened;
-    let file = document.file_name().unwrap_or_default();
-    let shown = corrections.len().min(MAX_LISTED_CORRECTIONS);
-    let mut lines =
-        vec![named(messages::MSG_CORRECTIONS_INTRO, &[(fill::FILE, file.as_str().into())])];
-    lines.extend(corrections[..shown].iter().map(Correction::described));
-    if corrections.len() > shown {
-        lines.push(named(
-            messages::MSG_CORRECTIONS_MORE,
-            &[(fill::COUNT, ((corrections.len() - shown) as i64).into())],
-        ));
-    }
-    lines.push(messages::MSG_CORRECTIONS_WARNING.to_string());
-    let offered = std::cell::RefCell::new(Some((document, note)));
-    let dialog = ConfirmDialog::new(
-        messages::MSG_CORRECTIONS_TITLE,
-        lines,
-        OpensOn::Yes,
-        TitleKind::Confirm,
-    )
-    .then(Box::new(move |app: &mut App, _: &Answer| {
-        if let Some((document, note)) = offered.borrow_mut().take() {
-            take_up(app, document, note);
-        }
-    }));
-    app.show_dialog(Box::new(dialog));
 }
 
 impl Named for OpenPage {
@@ -277,53 +240,25 @@ impl OpenPage {
 }
 
 #[cfg(test)]
-mod corrections_tests {
-    use llamatron_screen_reader::reader::Screen;
+mod opening_tests {
+    use llamatron_core::data::Data;
+    use llamatron_midi::MAX_VELOCITY;
+    use llamatron_model::file::constants::file_format::Row;
 
     use super::*;
-    use crate::keybindings::ConfirmDialog as ConfirmKeys;
-    use crate::keys::shown::first_key;
-    use crate::main::tracker::Tracker;
     use crate::testing::scenarios::Scenario;
     use crate::testing::sets::set_path;
+    use crate::testing::test_names::TUNE;
 
     #[test]
-    fn a_corrected_set_opens_unsaved_after_yes() {
+    fn a_set_with_a_value_past_its_range_opens_at_once_with_the_nearest_value() {
         let path = set_path("opening/velocity_too_loud.yml");
-        let mut tracker = tracker_offered(&path);
-        let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
-        assert!(title.contains(messages::MSG_CORRECTIONS_TITLE), "{title}");
-        assert!(tracker.app.document.path().is_none(), "nothing opens before the answer");
-        tracker.press(first_key(&ConfirmKeys::ANSWER));
-        assert_eq!(tracker.app.document.path(), Some(path.as_path()));
-        assert!(tracker.app.document.is_dirty());
-    }
-
-    #[test]
-    fn a_generator_of_an_unknown_kind_is_named_before_the_set_opens() {
-        let path = set_path("opening/generator_of_unknown_kind.yml");
-        let mut tracker = tracker_offered(&path);
-        let generator = "ghost";
-        let kind = "sparkler";
-        let said = named(
-            messages::MSG_CORRECTED_UNKNOWN_KIND,
-            &[(fill::NAME, generator.into()), (fill::KIND, kind.into())],
-        );
-        // The line wraps in the dialog's box after its first clause.
-        let clause = said.split(',').next().expect("the line's first clause");
-        assert!(Screen::of(&tracker).shows(clause), "{said}");
-        assert!(tracker.app.document.path().is_none());
-        tracker.press(first_key(&ConfirmKeys::ANSWER));
-        assert_eq!(tracker.app.document.path(), Some(path.as_path()));
-        assert!(tracker.app.document.is_dirty());
-    }
-
-    fn tracker_offered(path: &Path) -> Tracker {
-        let opened = Document::open_corrected(path).expect("the set opens corrected");
-        assert!(!opened.corrections.is_empty());
         let mut tracker = Scenario::MIXED_KINDS.open();
-        offer_corrected(&mut tracker.app, opened);
-        tracker.process_requests();
-        tracker
+        OpenPage::open_file(&mut tracker.app, &path);
+        assert_eq!(tracker.app.document.path(), Some(path.as_path()));
+        assert!(!tracker.app.document.is_dirty());
+        let tune = tracker.app.document.setlist().pattern(TUNE).expect("the pattern opens");
+        let first = tune.row(Row::VELOCITY).and_then(|row| row.first()).and_then(Data::as_i64);
+        assert_eq!(first, Some(MAX_VELOCITY));
     }
 }

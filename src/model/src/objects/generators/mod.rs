@@ -30,7 +30,7 @@ use crate::objects::generators::field::EVERY_FIELD;
 use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;
 use crate::schema::tables::settings::{self as tables, Setting};
-use crate::schema::validation::{check, InvalidValue};
+use crate::schema::validation::{check, taken, InvalidValue};
 
 /// A generator's settings, kept as the file writes them, its unknown names passed over.
 #[derive(Clone, Debug, PartialEq)]
@@ -59,19 +59,20 @@ pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
 pub const DEFAULT_VOICING_LOWEST_OCTAVE: i64 = 4;
 pub const DEFAULT_VOICING_HIGHEST_OCTAVE: i64 = 6;
 
-/// Refuse a Chords generator voicing from an octave above the one it voices up to, once each is checked on its own.
-fn checked_voicing_range(data: &Data) -> Result<(), InvalidValue> {
-    let octave =
-        |name: &str, default: i64| data.get(name).and_then(Data::as_i64).unwrap_or(default);
-    let lowest = octave(file_format::TrackSetting::LOWEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE);
-    let highest = octave(file_format::TrackSetting::HIGHEST_OCTAVE, DEFAULT_VOICING_HIGHEST_OCTAVE);
-    if lowest > highest {
-        return Err(InvalidValue::new(named(
-            errors::ERR_VOICE_LEADING_RANGE,
-            &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
-        )));
+/// A Chords generator's settings with its lowest and highest octave both left out, to play their defaults, where it
+/// voices from an octave above the one it voices up to.
+fn leave_out_crossed_voicing(data: &mut Data) {
+    let octave = |data: &Data, name: &str, default: i64| {
+        data.get(name).and_then(Data::as_i64).unwrap_or(default)
+    };
+    let (lowest, highest) =
+        (file_format::TrackSetting::LOWEST_OCTAVE, file_format::TrackSetting::HIGHEST_OCTAVE);
+    if octave(data, lowest, DEFAULT_VOICING_LOWEST_OCTAVE)
+        > octave(data, highest, DEFAULT_VOICING_HIGHEST_OCTAVE)
+    {
+        data.remove(lowest);
+        data.remove(highest);
     }
-    Ok(())
 }
 
 impl GeneratorSettings {
@@ -94,14 +95,17 @@ impl GeneratorSettings {
                 &[(fill::VALUE, (&data).into())],
             )));
         }
-        let data = passed_over(&data, &|name| in_table(table, name));
-        for (key, value) in data.as_map().unwrap_or(&[]) {
-            if let Some(setting) = table.iter().find(|setting| Some(setting.name) == key.as_str()) {
-                check(setting, value, None)?;
-            }
+        let mut data = passed_over(&data, &|name| in_table(table, name));
+        if let Data::Map(pairs) = &mut data {
+            let setting_of =
+                |key: &Data| table.iter().find(|setting| Some(setting.name) == key.as_str());
+            pairs.retain_mut(|(key, value)| match setting_of(key) {
+                Some(setting) => taken(setting, value, None).map(|used| *value = used).is_ok(),
+                None => true,
+            });
         }
         if std::ptr::eq(table, tables::CHORDS_SETTINGS) {
-            checked_voicing_range(&data)?;
+            leave_out_crossed_voicing(&mut data);
         }
         Ok(GeneratorSettings { table, data })
     }

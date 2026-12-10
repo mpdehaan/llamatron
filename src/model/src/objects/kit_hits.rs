@@ -12,7 +12,7 @@ use llamatron_synthesis::constants::file_format::KitVoiceSetting;
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::Row;
-use crate::objects::step_checks::check_step;
+use crate::objects::step_checks::taken_step;
 use crate::schema::validation::InvalidValue;
 
 /// A sound's rows are checked as a drum pattern's are.
@@ -39,12 +39,12 @@ pub struct KitHits {
     sounds: Vec<SoundHits>,
 }
 
-/// A row of a sound's steps from a file, its values checked, or None where the file leaves the row out.
-fn checked_row<'d>(
-    voice: &'d Data,
+/// A row of a sound's steps from a file, each value as its row takes it, or None where the file leaves the row out.
+fn taken_row(
+    voice: &Data,
     row: &str,
     step_count: usize,
-) -> Result<Option<&'d [Data]>, InvalidValue> {
+) -> Result<Option<Vec<Data>>, InvalidValue> {
     let Some(values) = voice.get(row).filter(|values| !values.is_null()) else {
         return Ok(None);
     };
@@ -56,10 +56,7 @@ fn checked_row<'d>(
         ];
         return Err(InvalidValue::new(named(errors::ERR_ROW_WRONG_LENGTH, &words)));
     };
-    for value in steps {
-        check_step(row, value, ON_DRUMS).map_err(|problem| problem.within(row))?;
-    }
-    Ok(Some(steps))
+    Ok(Some(steps.iter().map(|value| taken_step(row, value, ON_DRUMS)).collect()))
 }
 
 fn value_at(row: Option<&[Data]>, step: usize) -> Option<&Data> {
@@ -78,15 +75,15 @@ fn sound_of(voice: &Data) -> Result<i64, InvalidValue> {
 impl SoundHits {
     fn from_data(voice: &Data, step_count: usize) -> Result<SoundHits, InvalidValue> {
         let sound = sound_of(voice)?;
-        let velocities = checked_row(voice, Row::VELOCITY, step_count)?;
-        let accents = checked_row(voice, Row::ACCENT, step_count)?;
-        let chances = checked_row(voice, Row::PROBABILITY, step_count)?;
+        let velocities = taken_row(voice, Row::VELOCITY, step_count)?;
+        let accents = taken_row(voice, Row::ACCENT, step_count)?;
+        let chances = taken_row(voice, Row::PROBABILITY, step_count)?;
         let hit = |step: usize| {
-            let velocity = value_at(velocities, step)?.as_i64()?;
+            let velocity = value_at(velocities.as_deref(), step)?.as_i64()?;
             Some(KitHit {
                 velocity,
-                accent: value_at(accents, step).is_some_and(Data::is_true),
-                chance: value_at(chances, step).and_then(Data::as_i64),
+                accent: value_at(accents.as_deref(), step).is_some_and(Data::is_true),
+                chance: value_at(chances.as_deref(), step).and_then(Data::as_i64),
             })
         };
         let steps = (0..step_count).map(hit).collect();

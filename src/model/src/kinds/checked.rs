@@ -14,6 +14,7 @@ use llamatron_core::editing::key::{Key, Wording};
 use llamatron_core::editing::kind::Kind;
 use llamatron_core::editing::plain::{AsPlain, Plain};
 use llamatron_core::editing::refusal::{Refusal, Refused};
+use llamatron_core::editing::settings::Settings;
 
 use super::refused_by;
 use crate::schema::tables::settings::Check;
@@ -78,16 +79,15 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> Kind for Checked<V> {
     }
 }
 
-/// A checked setting's value, as the data writes it, asked again with the set it is read in, for a check that looks a
-/// name up there; nothing where the setting is left out.
-pub fn checked_in<V>(
-    key: &Key<Checked<V>>,
-    data: Option<&Data>,
-    set: &dyn Context,
-) -> Result<(), Refused>
+/// The settings with a checked setting left out where a name it holds is none the set it is read in has, for a check
+/// that looks a name up there, such as a scene's scale.
+pub fn leave_out_unnamed<V>(settings: &mut Settings, key: &Key<Checked<V>>, set: &dyn Context)
 where
     V: AsPlain + Clone + PartialEq + Default + 'static,
 {
-    let Some(data) = data else { return Ok(()) };
-    checked(key.kind().check, &[], data, Some(set)).map_err(refused_by)
+    let named = |data: &Data| checked(key.kind().check, &[], data, Some(set)).is_ok();
+    if !settings.held(key.name()).is_none_or(named) {
+        // Taking a setting out is never refused.
+        let _ = settings.set(key, None);
+    }
 }

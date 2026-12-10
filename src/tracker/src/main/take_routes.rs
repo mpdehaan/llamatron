@@ -142,7 +142,7 @@ pub fn reroute_take(
 /// The lines `--list-routes` prints for the set at a path: the port the take a launch names plays out of, and which
 /// channel each track plays on; refused where the launch names no port, or the take would be refused.
 pub fn route_lines(path: &Path, launch: &Launch) -> Result<Vec<String>, String> {
-    let mut document = Document::open_corrected(path)?.document;
+    let mut document = Document::open_with_note(path)?.document;
     let lines = reroute_take(&mut document, launch)?;
     lines.ok_or_else(|| errors::ERR_ROUTES_NEED_PORT.to_string())
 }

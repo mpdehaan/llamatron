@@ -16,7 +16,6 @@ use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages, named};
 
 use crate::constants::problem_keys;
-use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
     DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
 };
@@ -43,50 +42,69 @@ pub struct Names<'a> {
     pub tracks: Vec<String>,
 }
 
-/// Refuse a track whose Lowest octave is above its Highest, once each is checked on its own.
-pub(crate) fn checked_octave_order(settings: &Holder) -> Result<(), InvalidValue> {
-    let octave =
-        |name: &str, default: i64| settings.get(name).and_then(Data::as_i64).unwrap_or(default);
-    let lowest = octave(TrackSetting::LOWEST_OCTAVE, limits::MIN_OCTAVE);
-    let highest = octave(TrackSetting::HIGHEST_OCTAVE, limits::MAX_OCTAVE);
-    if lowest > highest {
-        return Err(InvalidValue::new(named(
-            errors::ERR_OCTAVE_RANGE_BACKWARDS,
-            &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
-        )));
-    }
-    Ok(())
+/// A pair of settings that must stand in order, as a track's Lowest and Highest octave: the lower then the upper, each
+/// with the default it plays where left out.
+type OrderedPair = [(&'static str, i64); ENDS_OF_A_PAIR];
+/// A pair has a lower end and an upper.
+const ENDS_OF_A_PAIR: usize = 2;
+
+/// The lower and upper ends of a pair of settings, each read with its default where left out.
+fn pair_ends(settings: &Holder, [lower, upper]: OrderedPair) -> (i64, i64) {
+    let end =
+        |(name, default): (&str, i64)| settings.get(name).and_then(Data::as_i64).unwrap_or(default);
+    (end(lower), end(upper))
 }
 
-/// Refuse a draw whose lowest value is above its highest, or with a slot outside them.
-fn checked_draw_range(settings: &Holder) -> Result<(), InvalidValue> {
-    let value =
-        |name: &str, default: i64| settings.get(name).and_then(Data::as_i64).unwrap_or(default);
-    let lowest = value(DrawSetting::VALUE_MIN, limits::MIN_DRAW_VALUE);
-    let highest = value(DrawSetting::VALUE_MAX, limits::MAX_DRAW_VALUE);
-    if lowest > highest {
-        return Err(InvalidValue::new(named(
-            errors::ERR_DRAW_VALUES_OUT_OF_ORDER,
-            &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
-        )));
+/// A track's octaves, Lowest then Highest, with the defaults each plays where left out.
+const TRACK_OCTAVES: OrderedPair = [
+    (TrackSetting::LOWEST_OCTAVE, limits::MIN_OCTAVE),
+    (TrackSetting::HIGHEST_OCTAVE, limits::MAX_OCTAVE),
+];
+
+/// Refuse a track whose Lowest octave is above its Highest, once each is checked on its own.
+pub(crate) fn checked_octave_order(settings: &Holder) -> Result<(), InvalidValue> {
+    let (lowest, highest) = pair_ends(settings, TRACK_OCTAVES);
+    if lowest <= highest {
+        return Ok(());
     }
-    let slots = settings.get(DrawSetting::SLOTS).and_then(Data::as_list).unwrap_or(&[]);
-    for slot in slots.iter().filter(|slot| !slot.is_null()) {
-        let within =
-            slot.as_whole().is_some_and(|slot| (lowest as i128..=highest as i128).contains(&slot));
-        if !within {
-            let message = named(
-                errors::ERR_DRAW_SLOT_OUT_OF_RANGE,
-                &[
-                    (fill::LOWEST, lowest.into()),
-                    (fill::HIGHEST, highest.into()),
-                    (file_format::StatementPart::VALUE, slot.into()),
-                ],
-            );
-            return Err(InvalidValue::new(message));
+    Err(InvalidValue::new(named(
+        errors::ERR_OCTAVE_RANGE_BACKWARDS,
+        &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
+    )))
+}
+
+/// A track's settings read from a file, its Lowest and Highest octave both left out to play their defaults where the
+/// Lowest stands above the Highest.
+pub(crate) fn leave_out_crossed_octaves(settings: &mut Holder) {
+    leave_out_crossed(settings, TRACK_OCTAVES);
+}
+
+/// Both of a pair of settings left out, to play their defaults, where the lower stands above the upper.
+fn leave_out_crossed(settings: &mut Holder, pair: OrderedPair) {
+    let (lowest, highest) = pair_ends(settings, pair);
+    if lowest > highest {
+        for (name, _) in pair {
+            settings.put(name, None);
         }
     }
-    Ok(())
+}
+
+/// A draw's settings read from a file: its lowest and highest values both left out where they cross, then each slot
+/// past them taking the nearer, and one that is no number left blank.
+fn bring_draw_into_range(settings: &mut Holder) {
+    let values = [
+        (DrawSetting::VALUE_MIN, limits::MIN_DRAW_VALUE),
+        (DrawSetting::VALUE_MAX, limits::MAX_DRAW_VALUE),
+    ];
+    leave_out_crossed(settings, values);
+    let (lowest, highest) = pair_ends(settings, values);
+    let Some(slots) = settings.get(DrawSetting::SLOTS).and_then(Data::as_list) else { return };
+    let nearest = |slot: &Data| match slot.as_whole() {
+        Some(slot) => Data::Whole(slot.clamp(lowest as i128, highest as i128)),
+        None => Data::Null,
+    };
+    let slots = slots.iter().map(nearest).collect();
+    settings.put(DrawSetting::SLOTS, Some(Data::List(slots)));
 }
 
 impl Context for Names<'_> {
@@ -164,8 +182,8 @@ impl Draw {
                 .cloned()
                 .collect(),
         );
-        let settings = Holder::read(DRAW, &without_blanks, None, &[])?;
-        checked_draw_range(&settings)?;
+        let mut settings = Holder::read(DRAW, &without_blanks, None, &[]);
+        bring_draw_into_range(&mut settings);
         Ok(Draw { settings })
     }
 
@@ -454,7 +472,7 @@ impl Song {
                 || [Section::DRAWS, Section::TRACKS, Section::SCENES].contains(&name)
         });
         let names = Names { set, tracks: track_names_in(&data) };
-        let mut settings = Holder::read(SONG, &data, Some(&names), &[])?;
+        let mut settings = Holder::read(SONG, &data, Some(&names), &[]);
         settings.put(
             SongSetting::VISUALIZER,
             sensible_visualizer(settings.get(SongSetting::VISUALIZER).cloned()),
@@ -606,25 +624,23 @@ fn tracks_from_data(
     for (name, track) in pairs {
         read.push((name.as_written(), Track::from_data(track, names)?));
     }
-    for (_, track) in &read {
-        checked_other_track(track, &read)?;
+    let unplayable: Vec<usize> =
+        (0..read.len()).filter(|place| !plays_an_instrument(&read[*place].1, &read)).collect();
+    for place in unplayable {
+        *read[place].1.instrument_mut() = Instrument::off();
     }
     Ok(read)
 }
 
-/// Refuse an instrument used from a track that the song does not have, or that uses another's itself.
-fn checked_other_track(track: &Track, tracks: &[(String, Track)]) -> Result<(), InvalidValue> {
+/// Whether a track plays an instrument: its own, or one used from a track the song has that has one of its own.
+fn plays_an_instrument(track: &Track, tracks: &[(String, Track)]) -> bool {
     let instrument = track.own_instrument();
     if instrument.kind() != InstrumentKind::OTHER_TRACK {
-        return Ok(());
+        return true;
     }
     let other = instrument.other_track().unwrap_or_default();
-    let has_one = lookup(tracks, other)
-        .is_some_and(|held| held.own_instrument().kind() != InstrumentKind::OTHER_TRACK);
-    if has_one {
-        return Ok(());
-    }
-    Err(InvalidValue::new(named(errors::ERR_NO_INSTRUMENT_ON_TRACK, &[(fill::NAME, other.into())])))
+    lookup(tracks, other)
+        .is_some_and(|held| held.own_instrument().kind() != InstrumentKind::OTHER_TRACK)
 }
 
 impl Song {

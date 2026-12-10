@@ -111,19 +111,19 @@ pub static VELOCITY_OUT: RampKeys<Whole> = RampKeys {
 };
 pub static DENSITY: ShapeKeys = shape(
     [
-        SceneSetting::DENSITY_START,
-        SceneSetting::DENSITY_END,
-        SceneSetting::DENSITY_OVER,
-        SceneSetting::DENSITY_THEN,
+        (SceneSetting::DENSITY_START, labels::MSG_DENSITY_START_LABEL),
+        (SceneSetting::DENSITY_END, labels::MSG_DENSITY_END_LABEL),
+        (SceneSetting::DENSITY_OVER, labels::MSG_DENSITY_OVER_LABEL),
+        (SceneSetting::DENSITY_THEN, labels::MSG_DENSITY_THEN_LABEL),
     ],
     Whole::between(0, MAX_PERCENT),
 );
 pub static ARTICULATE: ShapeKeys = shape(
     [
-        SceneSetting::ARTICULATE_START,
-        SceneSetting::ARTICULATE_END,
-        SceneSetting::ARTICULATE_OVER,
-        SceneSetting::ARTICULATE_THEN,
+        (SceneSetting::ARTICULATE_START, labels::MSG_ARTICULATE_START_LABEL),
+        (SceneSetting::ARTICULATE_END, labels::MSG_ARTICULATE_END_LABEL),
+        (SceneSetting::ARTICULATE_OVER, labels::MSG_ARTICULATE_OVER_LABEL),
+        (SceneSetting::ARTICULATE_THEN, labels::MSG_ARTICULATE_THEN_LABEL),
     ],
     Whole::between(MIN_ARTICULATE, MAX_ARTICULATE),
 );
@@ -146,16 +146,16 @@ const fn velocity(name: &'static str, label: &'static str) -> Key<Whole> {
 /// How many parts a shape is set by: its start, end, length and what it does after.
 const PARTS_A_SHAPE: usize = 4;
 
-/// A shape's keys, by its four file words, its start and end held within a range of its own.
+/// A shape's keys, by its four file words and labels, its start and end held within a range of its own.
 const fn shape(
-    [start, end, over, then]: [&'static str; PARTS_A_SHAPE],
+    [start, end, over, then]: [(&'static str, &'static str); PARTS_A_SHAPE],
     percent: Whole,
 ) -> ShapeKeys {
     ShapeKeys {
-        start: Key::optional(start, labels::MSG_START_SHAPE_PART, percent),
-        end: Key::optional(end, labels::MSG_END_SHAPE_PART, percent),
-        over: Key::optional(over, labels::MSG_OVER_SHAPE_PART, Checked::by(Check::TimeLength)),
-        then: Key::optional(then, labels::MSG_THEN_SHAPE_PART, OneOf::as_written(SHAPE_THENS)),
+        start: Key::optional(start.0, start.1, percent),
+        end: Key::optional(end.0, end.1, percent),
+        over: Key::optional(over.0, over.1, Checked::by(Check::TimeLength)),
+        then: Key::optional(then.0, then.1, OneOf::as_written(SHAPE_THENS)),
     }
 }
 

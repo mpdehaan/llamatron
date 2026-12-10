@@ -1,9 +1,12 @@
-# A clip naming a pattern to morph into but no style of morph.
+# A clip naming a pattern to morph into but no style of morph; the clip opens without a morph.
+scales:
+  - { name: c_major, root: C, type: major }
 patterns:
   - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
   - { name: other, steps: 4, degree: [5, 4, 3, 2] }
 songs:
   - name: song
+    scale: c_major
     tracks: [{ name: lead }]
     scenes:
       - name: one

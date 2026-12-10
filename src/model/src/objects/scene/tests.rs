@@ -61,15 +61,21 @@ fn a_scenes_settings_are_written_in_the_files_order_whatever_order_they_were_set
 }
 
 #[test]
-fn a_scale_groove_or_chain_the_set_lacks_is_refused() {
-    for name in [SceneSetting::SCALE, SceneSetting::GROOVE] {
-        assert!(read(vec![(name, Data::text(MISSING))]).is_err(), "{name}");
-    }
+fn a_scale_groove_or_chain_the_set_lacks_is_left_out_and_one_it_has_kept() {
     let chains = Data::List(vec![Data::text(MISSING)]);
-    assert!(read(vec![(SceneSetting::CHAINS, chains)]).is_err());
+    let lacking = [
+        (SceneSetting::SCALE, Data::text(MISSING)),
+        (SceneSetting::GROOVE, Data::text(MISSING)),
+        (SceneSetting::CHAINS, chains),
+    ];
+    for (name, value) in lacking {
+        let scene = read(vec![(name, value)]).expect("the scene opens");
+        assert_eq!(scene.to_data().get(name), None, "{name}");
+    }
     let known =
         vec![(SceneSetting::SCALE, Data::text(MINOR)), (SceneSetting::GROOVE, Data::text(SWING))];
-    assert!(read(known).is_ok());
+    let scene = read(known).expect("the scene opens");
+    assert_eq!(scene.to_data().get(SceneSetting::SCALE), Some(&Data::text(MINOR)));
 }
 
 #[test]

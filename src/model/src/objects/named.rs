@@ -19,7 +19,7 @@ use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;
 use crate::objects::row_choices::{choice_of, Names};
 use crate::schema::tables::settings::{self as tables, Described, TEXT_DESCRIBED};
-use crate::schema::validation::{check, InvalidValue};
+use crate::schema::validation::{check, taken, InvalidValue};
 use crate::values::note::{Expression, Note, Spelling};
 use crate::values::scale::{Scale, ScaleType};
 use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
@@ -223,14 +223,17 @@ impl Groove {
             )));
         }
         let data = passed_over(data, &|name| in_table(tables::GROOVE, name));
-        let cells = data.get(GrooveSetting::CELLS).cloned().unwrap_or(Data::Null);
-        for setting in tables::GROOVE {
-            let value = data.get(setting.name);
-            if setting.name == GrooveSetting::CELLS || value.is_some() {
-                check(setting, value.unwrap_or(&Data::Null), None)?;
-            }
-        }
-        Ok(Groove { cells, cell_length: data.get(GrooveSetting::CELL_LENGTH).cloned() })
+        let setting = |name| tables::GROOVE.iter().find(|setting| setting.name == name);
+        let written = |name| data.get(name).unwrap_or(&Data::Null);
+        let cells = match setting(GrooveSetting::CELLS) {
+            Some(cells) => taken(cells, written(GrooveSetting::CELLS), None)?,
+            None => written(GrooveSetting::CELLS).clone(),
+        };
+        let cell_length = data.get(GrooveSetting::CELL_LENGTH).and_then(|length| {
+            setting(GrooveSetting::CELL_LENGTH)
+                .map_or(Some(length.clone()), |kept| taken(kept, length, None).ok())
+        });
+        Ok(Groove { cells, cell_length })
     }
 
     pub fn cells(&self) -> &Data {

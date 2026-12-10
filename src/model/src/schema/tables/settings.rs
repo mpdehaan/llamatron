@@ -166,6 +166,7 @@ pub enum Check {
 pub enum Nearest {
     ArpOffsets,
     GrooveCells,
+    KitVoices,
 }
 
 pub static CHAIN: &[Setting] = &[];
@@ -441,7 +442,15 @@ pub static INSTRUMENT: &[Setting] = &[
         limits::MAX_INSTRUMENT_LATENCY,
         errors::ERR_BAD_LATENCY,
     ),
-    Setting::checked(file_format::InstrumentSetting::SOUND, Check::Sound),
+    Setting {
+        name: file_format::InstrumentSetting::SOUND,
+        described: Described::Checked {
+            check: Check::Sound,
+            arguments: &[],
+            needs_song: false,
+            nearest: Some(Nearest::KitVoices),
+        },
+    },
     Setting::checked(file_format::InstrumentSetting::PREVIEW, Check::InstrumentPreview),
     Setting::checked(file_format::InstrumentSetting::PREVIEW_SCALE, Check::InstrumentPreview),
     Setting::choice(

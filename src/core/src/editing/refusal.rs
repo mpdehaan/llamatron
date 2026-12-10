@@ -30,8 +30,8 @@ impl Refusal {
     }
 }
 
-/// A value of a set's data refused, and the value nearest it the setting takes, which a correction puts in its place;
-/// None where the setting is best left out.
+/// A value refused, and the value nearest it the setting takes, which a file's reading puts in its place; None where
+/// the setting is best left out.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Refused {
     pub refusal: Refusal,

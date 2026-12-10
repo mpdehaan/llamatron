@@ -15,7 +15,6 @@ use crate::main::take_routes::reroute_take;
 use crate::main::terminal;
 use crate::main::tracker::Tracker;
 use crate::pages::arrange::arrange_page::{play_through, scene_name};
-use crate::pages::set::open_page::offer_corrected;
 use crate::playback::realtime::backend::send_sound_to;
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::prelude::*;
@@ -25,17 +24,14 @@ pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";
 pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
     let opened = match path {
         Some(path) => Some(
-            Document::open_corrected(path)
+            Document::open_with_note(path)
                 .map_err(|error| format!("{}: {error}", path.display()))?,
         ),
         None => None,
     };
-    // If the set had to be corrected, it opens only after someone agrees to the corrections. Until
-    // then a new set is open.
-    let (mut document, offered, note) = match opened {
-        Some(opened) if opened.corrections.is_empty() => (opened.document, None, opened.note),
-        Some(opened) => (Document::new_set()?, Some(opened), None),
-        None => (Document::new_set()?, None, None),
+    let (mut document, note) = match opened {
+        Some(opened) => (opened.document, opened.note),
+        None => (Document::new_set()?, None),
     };
     if launch.for_recording && !launch.interactive {
         refuse_endless_song(&document)?;
@@ -49,13 +45,9 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
     if let Some(note) = note {
         tracker.app.say(&note);
     }
-    match offered {
-        Some(opened) => offer_corrected(&mut tracker.app, opened),
-        // A warning must not stop a launch that opens Arrange.
-        None if path.is_some() && !launch.opens_arrange() => {
-            warn_of_silent_instruments(&mut tracker.app);
-        }
-        None => {}
+    // A warning must not stop a launch that opens Arrange.
+    if path.is_some() && !launch.opens_arrange() {
+        warn_of_silent_instruments(&mut tracker.app);
     }
     terminal::start_terminal()?;
     tracker.app.session.recording = launch.for_recording;

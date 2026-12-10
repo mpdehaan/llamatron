@@ -2,24 +2,18 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A set file's generators of kinds there is no generator for, such as a later version's: left out as the file opens,
-//! with every use of them, each said among the corrections. Nothing here changes a file.
+//! with every use of them. Nothing here changes a file.
 
 use llamatron_core::data::Data;
 
 use crate::file::constants::file_format::FileLayout;
-use crate::file::corrections::Correction;
 use crate::file::layout::is_known_kind;
 
-/// A file's data without its generators of unknown kinds and their uses, and a correction for each of them.
-pub(crate) fn without_unknown_kinds(data: &Data) -> (Data, Vec<Correction>) {
-    let mut left_out = Vec::new();
-    for generator in generators(data) {
-        if let Some(correction) = unknown_kind(generator) {
-            left_out.push(correction);
-        }
-    }
+/// A file's data without its generators of unknown kinds and their uses.
+pub(crate) fn without_unknown_kinds(data: &Data) -> Data {
+    let left_out: Vec<&str> = generators(data).iter().filter_map(unknown_kind).collect();
     if left_out.is_empty() {
-        return (data.clone(), left_out);
+        return data.clone();
     }
     let mut kept = data.clone();
     if let Data::Map(_) = kept {
@@ -27,7 +21,7 @@ pub(crate) fn without_unknown_kinds(data: &Data) -> (Data, Vec<Correction>) {
         kept.set(FileLayout::GENERATORS, Data::List(known.cloned().collect()));
     }
     drop_uses(&mut kept, &left_out);
-    (kept, left_out)
+    kept
 }
 
 /// The generators a file lists.
@@ -36,28 +30,24 @@ fn generators(data: &Data) -> &[Data] {
     listed.unwrap_or(&[])
 }
 
-/// The correction that leaves a generator out, where its kind is named and is none there is a generator for.
-fn unknown_kind(generator: &Data) -> Option<Correction> {
+/// A generator's name, where its kind is named and is none there is a generator for.
+fn unknown_kind(generator: &Data) -> Option<&str> {
     let kind = generator.get(FileLayout::KIND)?.as_str()?;
     let name = generator.get(FileLayout::NAME)?.as_str()?;
-    (!is_known_kind(kind))
-        .then(|| Correction::UnknownKind { name: name.to_string(), kind: kind.to_string() })
+    (!is_known_kind(kind)).then_some(name)
 }
 
 /// Whether an item of a list is a use of a generator left out: its name alone.
-fn is_use(item: &Data, left_out: &[Correction]) -> bool {
+fn is_use(item: &Data, left_out: &[&str]) -> bool {
     let Some([(key, used)]) = item.as_map() else {
         return false;
     };
     key.as_str() == Some(FileLayout::NAME)
-        && left_out.iter().any(|correction| match correction {
-            Correction::UnknownKind { name, .. } => used.as_str() == Some(name),
-            Correction::Value(_) => false,
-        })
+        && used.as_str().is_some_and(|name| left_out.contains(&name))
 }
 
 /// Take every use of the generators left out from every list of generators in some data, however deep.
-fn drop_uses(data: &mut Data, left_out: &[Correction]) {
+fn drop_uses(data: &mut Data, left_out: &[&str]) {
     match data {
         Data::Map(pairs) => {
             for (key, value) in pairs {
@@ -74,7 +64,7 @@ fn drop_uses(data: &mut Data, left_out: &[Correction]) {
 }
 
 /// Take the uses from what one key of a map holds: from its list where the key is of generators, and from all inside.
-fn drop_uses_under(key: &Data, value: &mut Data, left_out: &[Correction]) {
+fn drop_uses_under(key: &Data, value: &mut Data, left_out: &[&str]) {
     drop_uses(value, left_out);
     if key.as_str() != Some(FileLayout::GENERATORS) {
         return;

@@ -1,0 +1,167 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a set file opens as where it holds a value that cannot be used: each small set in `data/opening/` named here
+//! holds one, and opens with the nearest value its setting allows, or with the setting's default.
+
+use llamatron_core::data::Data;
+use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{GeneratorKind, InstrumentKind, Row};
+use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::Song;
+use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
+use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
+use llamatron_synthesis::synth::oscillators::kit;
+use llamatron_synthesis::Preset;
+use llamatron_tests::{set_text, test_names};
+
+/// The track of instrument_used_from_a_user.yml that plays the instrument of a track that plays another's.
+const BORROWER: &str = "answer track";
+/// The Density the Shapes generator of shape_over_no_length.yml starts at.
+const DENSITY_START: i64 = 20;
+
+/// The set a file of `data/opening/` holds, opened.
+fn opened(file: &str) -> Setlist {
+    let text = set_text(&format!("opening/{file}"));
+    Setlist::read_text(&text).unwrap_or_else(|problem| panic!("{file}: {}", problem.message))
+}
+
+/// The one song of a set of `data/opening/`.
+fn song_of(setlist: &Setlist) -> &Song {
+    setlist.song(test_names::SONG).expect("the song")
+}
+
+/// A generator's settings as the set writes them, by its kind and name.
+fn generator_data(setlist: &Setlist, kind: GeneratorKind, name: &str) -> Data {
+    let generator = setlist.generator(kind.word(), name);
+    generator.unwrap_or_else(|| panic!("the generator ({name})")).to_data()
+}
+
+/// A row of a set's pattern, as the pattern holds it, or None where the pattern or its row is left out.
+fn row_of(setlist: &Setlist, pattern: &str, row: &str) -> Option<Vec<Data>> {
+    setlist.pattern(pattern)?.row(row).map(<[Data]>::to_vec)
+}
+
+/// A step a row cannot use, with no allowed value near it, opens blank.
+#[test]
+fn a_step_of_no_kind_its_row_takes_opens_blank() {
+    let setlist = opened("degree_not_a_degree.yml");
+    let degrees = row_of(&setlist, test_names::TUNE, Row::DEGREE).expect("the Degree row");
+    assert_eq!(degrees[1], Data::Null);
+    assert_eq!(degrees[0], Data::whole(1));
+}
+
+/// A chord on a drum pattern, which has no scale to build it from, opens blank.
+#[test]
+fn a_chord_on_a_drum_pattern_opens_blank() {
+    let setlist = opened("chord_on_a_drum_pattern.yml");
+    assert!(setlist.pattern(test_names::BEAT).is_some(), "the pattern opens");
+    let chords = row_of(&setlist, test_names::BEAT, Row::CHORD).unwrap_or_default();
+    assert!(chords.iter().all(Data::is_null), "{chords:?}");
+}
+
+/// An on or off row that leaves steps empty opens with each empty step off.
+#[test]
+fn an_on_or_off_row_left_empty_opens_with_its_steps_off() {
+    let setlist = opened("glide_left_empty.yml");
+    let (on, off) = (Data::Bool(true), Data::Bool(false));
+    let glide = row_of(&setlist, test_names::TUNE, Row::GLIDE).expect("the Glide row");
+    assert_eq!(glide, [on, off.clone(), off.clone(), off]);
+}
+
+/// A setting whose value is nothing like an allowed one opens with its default, left out of the set.
+#[test]
+fn a_value_of_no_kind_opens_with_its_default() {
+    let setlist = opened("shape_over_no_length.yml");
+    let rise = generator_data(&setlist, GeneratorKind::Shapes, test_names::RISE);
+    assert_eq!(rise.get(file_format::SceneSetting::DENSITY_OVER), None);
+    let start = rise.get(file_format::SceneSetting::DENSITY_START);
+    assert_eq!(start, Some(&Data::whole(DENSITY_START)));
+    assert!(Setlist::from_data(&setlist.to_data()).is_ok());
+}
+
+/// A kit listing fewer voices than its slots opens with its own voices first and each missing slot's starting voice
+/// after them, so that no slot is silent.
+#[test]
+fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
+    let setlist = opened("kit_voices_short.yml");
+    let drums = "drums";
+    let song = setlist.song(drums).expect("the song");
+    let track = song.track(drums).expect("the track");
+    let sound = song.instrument_of(track).and_then(Instrument::sound).expect("the kit's sound");
+    let voices = sound
+        .get(OSCILLATORS)
+        .and_then(|oscillators| oscillators.get(KIT_VOICES))
+        .and_then(Data::as_list)
+        .expect("the kit's voices");
+    let listed = 5;
+    let starting = Preset::to_data(kit::VOICES.default);
+    assert_eq!(voices.len(), MECHADRUM_SOUNDS.len());
+    assert_eq!(voices[listed..], starting.as_list().expect("the starting voices")[listed..]);
+}
+
+/// A track whose Lowest octave is above its Highest opens with both at their defaults.
+#[test]
+fn a_tracks_crossed_octaves_both_open_at_their_defaults() {
+    let setlist = opened("track_octaves_backwards.yml");
+    let lead = song_of(&setlist).track(test_names::LEAD).expect("the track");
+    assert_eq!((lead.own_lowest_octave(), lead.own_highest_octave()), (None, None));
+}
+
+/// A Chords generator voicing from an octave above the one it voices up to opens with both at their defaults.
+#[test]
+fn a_chords_generators_crossed_octaves_both_open_at_their_defaults() {
+    let setlist = opened("chords_octaves_backwards.yml");
+    let high = generator_data(&setlist, GeneratorKind::Chords, test_names::HIGH);
+    for octave in
+        [file_format::TrackSetting::LOWEST_OCTAVE, file_format::TrackSetting::HIGHEST_OCTAVE]
+    {
+        assert_eq!(high.get(octave), None, "{octave}");
+    }
+}
+
+/// A step that both plays a note and ties the note before it on opens as a rest, the tie and the note both gone.
+#[test]
+fn a_tied_step_with_a_note_opens_as_a_rest() {
+    let setlist = opened("tie_on_a_note.yml");
+    let degrees = row_of(&setlist, test_names::TUNE, Row::DEGREE).expect("the Degree row");
+    assert_eq!(degrees[1], Data::Null);
+    let ties = row_of(&setlist, test_names::TUNE, Row::TIE).unwrap_or_default();
+    assert!(!ties.iter().any(Data::is_truthy), "{ties:?}");
+}
+
+/// A clip whose morph cannot play opens without it: one with too few repeats loses its morph and its Repeat, one with
+/// half a morph loses its morph and keeps its Repeat.
+#[test]
+fn a_morph_that_cannot_play_opens_at_its_defaults() {
+    let kept_repeat = 4;
+    for (file, repeat) in
+        [("morph_with_one_repeat.yml", None), ("morph_without_its_style.yml", Some(kept_repeat))]
+    {
+        let setlist = opened(file);
+        let scene = &song_of(&setlist).scenes()[0];
+        let clip = scene.clip_slot(test_names::LEAD).expect("the clip");
+        assert_eq!(clip.morph_to(), None, "{file}");
+        let repeat_written =
+            clip.to_data().get(file_format::ClipSlotSetting::REPEAT).and_then(Data::as_i64);
+        assert_eq!(repeat_written, repeat, "{file}");
+    }
+}
+
+/// A draw's slot past its highest value opens at the highest.
+#[test]
+fn a_draw_slot_past_its_values_opens_at_the_nearest() {
+    let setlist = opened("draw_slot_out_of_range.yml");
+    let (_, draw) = song_of(&setlist).draws().first().expect("the draw");
+    let highest = 11;
+    assert_eq!(draw.slots(), Some(vec![Some(0), Some(1), Some(highest)]));
+}
+
+/// A track playing the instrument of a track that plays another's itself opens playing no instrument.
+#[test]
+fn a_track_borrowing_from_a_borrower_opens_playing_no_instrument() {
+    let setlist = opened("instrument_used_from_a_user.yml");
+    let answer = song_of(&setlist).track(BORROWER).expect("the track");
+    assert_eq!(answer.own_instrument().kind(), InstrumentKind::OFF);
+}

@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every set the tests start from, the comparisons' sets and every demo in `examples/` opens and plays (the sets made to
-//! be refused kept apart in `refused/`): each is read, corrected where it holds a
-//! value with an allowed one near it, and played into clips without a problem. What lasts of a change to the layout or a
+//! be refused kept apart in `refused/`): each is read, a value that cannot be used taking the nearest allowed one or
+//! its default, and played into clips without a problem. What lasts of a change to the layout or a
 //! new setting is held here, by every set, rather than by a test of the change.
 
 use std::path::{Path, PathBuf};
@@ -63,7 +63,7 @@ fn sets_within(folder: &Path, sets: &mut Vec<PathBuf>) {
 
 /// Why a set does not open or play its songs into clips, or None where it does.
 fn problem_of(path: &Path) -> Option<String> {
-    match Document::open_corrected(path) {
+    match Document::open_with_note(path) {
         Ok(opened) => opened
             .document
             .rendered()

@@ -184,6 +184,20 @@ fn choice(name: &str, value: &Data, offered: &Offered<'_>) -> Result<(), Invalid
     result.map_err(|refusal| InvalidValue { nearest, ..refusal })
 }
 
+/// A value as a setting takes it from a file: as written where the check allows it, else the nearest value the setting
+/// allows; refused where it has none, for a setting that may be left out to play its default.
+pub fn taken(
+    setting: &Setting,
+    value: &Data,
+    context: Option<&dyn Context>,
+) -> Result<Data, InvalidValue> {
+    match check(setting, value, context) {
+        Ok(()) => Ok(value.clone()),
+        Err(InvalidValue { nearest: NearestValue::Value(nearest), .. }) => Ok(nearest),
+        Err(refusal) => Err(refusal),
+    }
+}
+
 /// Check a value against a setting's description, the song or set given for one that names something.
 pub fn check(
     setting: &Setting,
@@ -259,6 +273,8 @@ fn nearest_whole(value: &Data, lowest: Option<i64>, highest: Option<i64>) -> Nea
 fn nearest_of(kind: Nearest, value: &Data) -> NearestValue {
     match kind {
         Nearest::ArpOffsets => NearestValue::None,
+        Nearest::KitVoices => kit_voices_filled(value)
+            .map_or(NearestValue::None, |filled| NearestValue::Value(filled.sound)),
         Nearest::GrooveCells => match groove_amounts(value) {
             Some(amounts) => NearestValue::Value(Data::List(
                 amounts
@@ -598,7 +614,7 @@ fn as_value_of(value: &Data) -> Vec<(&'static str, Value)> {
 }
 
 /// A built-in synth's sound: settings by name, whose kit, where it has one, lists a voice for every slot. A shorter
-/// list is refused; the file opens with it filled (`kit_voices_filled`).
+/// list is refused, with the list filled nearest it (`kit_voices_filled`).
 fn sound(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, || as_value_of(value))?;
     let Some(filled) = kit_voices_filled(value) else {

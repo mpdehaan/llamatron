@@ -24,7 +24,7 @@ use crate::file::constants::file_format::{
 use crate::objects::generators::constants::generators;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
-use crate::objects::step_checks::check_step;
+use crate::objects::step_checks::taken_step;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::limits::{MAX_STEPS, MAX_STEP_SIZE, MIN_STEPS};
 use crate::schema::tables::pattern_rows::{described, RowKind};
@@ -65,8 +65,6 @@ fn restart_rows() -> &'static [&'static str] {
     lookup(STATEMENT_ROWS, &StepStatement::RESTART).copied().unwrap_or(&[])
 }
 
-/// The number a message gives the first step.
-const FIRST_STEP_NUMBER: i64 = 1;
 /// Interleaving doubles a pattern's steps; and the half a smoothed value is rounded by.
 const INTERLEAVED: i128 = 2;
 const ROUNDING: f64 = 0.5;
@@ -154,7 +152,7 @@ impl Pattern {
                 ],
             )));
         };
-        let settings = Holder::read(PATTERN, &data, None, &[])?;
+        let settings = Holder::read(PATTERN, &data, None, &[]);
         let kind = kind_in(&settings);
         let drum = kind.is_drum();
         let hits = if kind == TrackKind::Kit {
@@ -167,10 +165,9 @@ impl Pattern {
             let values = match data.get(row) {
                 None | Some(Data::Null) => None,
                 Some(Data::List(values)) if values.len() as i128 == steps => {
-                    for value in values {
-                        check_step(row, value, drum).map_err(|problem| problem.within(row))?;
-                    }
-                    Some(read_row(row, values))
+                    let taken: Vec<Data> =
+                        values.iter().map(|value| taken_step(row, value, drum)).collect();
+                    Some(read_row(row, &taken))
                 }
                 Some(found) => {
                     return Err(InvalidValue::new(named(
@@ -185,26 +182,25 @@ impl Pattern {
             };
             rows.push(values);
         }
-        let pattern = Pattern { steps, settings, rows, hits };
-        pattern.checked_ties()?;
+        let mut pattern = Pattern { steps, settings, rows, hits };
+        pattern.empty_tied_notes();
         Ok(pattern)
     }
 
-    /// Refuse a tie on a step that has a note or grabs one, since a tied step plays nothing of its own.
-    fn checked_ties(&self) -> Result<(), InvalidValue> {
-        let Some(ties) = self.row(Row::TIE) else {
-            return Ok(());
-        };
-        for (step, tie) in ties.iter().enumerate() {
-            if tie.is_truthy() && self.has_sound(step) {
-                let shown = step as i64 + FIRST_STEP_NUMBER;
-                return Err(InvalidValue::new(named(
-                    errors::ERR_TIE_ON_A_NOTE,
-                    &[(fill::STEP, shown.into())],
-                )));
+    /// Empty each step that both ties the note before it on and has a note or grabs one of its own, since a tied step
+    /// plays nothing of its own: the tie and the note both go, the step a rest.
+    fn empty_tied_notes(&mut self) {
+        let Some(ties) = self.row(Row::TIE) else { return };
+        let tied: Vec<usize> = (0..ties.len()).filter(|step| ties[*step].is_truthy()).collect();
+        let tied_notes: Vec<usize> =
+            tied.into_iter().filter(|step| self.has_sound(*step)).collect();
+        for step in tied_notes {
+            if let Some(Some(ties)) = Self::place_of(Row::TIE).map(|place| &mut self.rows[place]) {
+                ties[step] = blank(Row::TIE);
             }
+            // The step is one of the pattern's own, so emptying it is never refused.
+            let _ = self.clear_sound(step);
         }
-        Ok(())
     }
 
     pub fn step_count(&self) -> i128 {

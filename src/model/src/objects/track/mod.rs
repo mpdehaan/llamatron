@@ -21,7 +21,9 @@ use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::rename::Rename;
-use crate::objects::song::{built_ins_passed_over, checked_octave_order};
+use crate::objects::song::{
+    built_ins_passed_over, checked_octave_order, leave_out_crossed_octaves,
+};
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
@@ -50,8 +52,8 @@ impl Track {
         };
         let data = passed_over(&data, &|name| in_table(TRACK, name));
         let data = built_ins_passed_over(&data, TrackSetting::BUILT_IN);
-        let settings = Holder::read(TRACK, &data, Some(names), &[])?;
-        checked_octave_order(&settings)?;
+        let mut settings = Holder::read(TRACK, &data, Some(names), &[]);
+        leave_out_crossed_octaves(&mut settings);
         Ok(Track { settings, instrument })
     }
 

@@ -9,9 +9,8 @@ pub mod keys;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Fault, Layout, TabPlacing};
+use llamatron_core::editing::described::{Described, Layout, TabPlacing};
 use llamatron_core::editing::key::KeyId;
-use llamatron_core::editing::refusal::Refused;
 use llamatron_core::editing::row::Row;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
@@ -24,11 +23,11 @@ pub use self::keys::{
 };
 use crate::file::constants::file_format::Section;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
-use crate::kinds::checked::checked_in;
+use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::clip::ClipSlot;
 use crate::objects::named_list::copy_named;
 use crate::objects::rename::{rename_named, Rename};
-use crate::schema::validation::{Context, InvalidValue, NearestValue};
+use crate::schema::validation::{Context, InvalidValue};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
@@ -41,24 +40,17 @@ fn layout<'a>() -> Layout<Scene, SceneSurroundings<'a>> {
     <Scene as Described<SceneSurroundings<'a>>>::layout()
 }
 
-/// A key's refusal of a file's value, as the file's reading refuses it.
-fn invalid(refused: Refused) -> InvalidValue {
-    let nearest = refused.nearest.map_or(NearestValue::None, NearestValue::Value);
-    InvalidValue { nearest, ..InvalidValue::new(refused.refusal.into_message()) }
-}
-
 impl Scene {
-    /// A scene read from its data in the set its names are looked up in: every setting checked by its key, then the
-    /// names its scale, groove and chains give, then its clips.
+    /// A scene read from its data in the set its names are looked up in: every setting taken by its key, a scale,
+    /// groove or chain the set lacks left out, then its clips.
     pub fn from_data(data: &Data, names: &dyn Context) -> Result<Scene, InvalidValue> {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
         }
-        let settings = layout().read_checked(data).map_err(|(_, refused)| invalid(refused))?;
-        let held = |name| settings.held(name);
-        checked_in(&SCALE, held(SCALE.name()), names).map_err(invalid)?;
-        checked_in(&GROOVE, held(GROOVE.name()), names).map_err(invalid)?;
-        checked_in(&CHAINS, held(CHAINS.name()), names).map_err(invalid)?;
+        let mut settings = layout().settings_of(data);
+        leave_out_unnamed(&mut settings, &SCALE, names);
+        leave_out_unnamed(&mut settings, &GROOVE, names);
+        leave_out_unnamed(&mut settings, &CHAINS, names);
         let clip_slots =
             data.get(OBJECT_SCENE_TRACKS).map(|tracks| clips_of(tracks, names)).transpose()?;
         Ok(Scene { settings, clip_slots })
@@ -88,11 +80,6 @@ impl Scene {
         // A name a set gives is text, which a scene's name always takes.
         let _ = settings.set(&NAME, Some(name.to_string()));
         Scene { settings, clip_slots: Some(Vec::new()) }
-    }
-
-    /// Every value of a scene's data its key does not take, with the value nearest it each key takes, for a correction.
-    pub fn faults(data: &Data) -> Vec<Fault> {
-        layout().faults(data)
     }
 
     /// The row of one of the scene's keys, as its page draws it.

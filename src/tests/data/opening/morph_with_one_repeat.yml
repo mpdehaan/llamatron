@@ -1,9 +1,13 @@
-# A clip morphing into another pattern with only one repeat, which leaves no pass to morph across.
+# A clip morphing into another pattern with only one repeat, which leaves no pass to morph across; the morph and the
+# Repeat open at their defaults.
+scales:
+  - { name: c_major, root: C, type: major }
 patterns:
   - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
   - { name: other, steps: 4, degree: [5, 4, 3, 2] }
 songs:
   - name: song
+    scale: c_major
     tracks: [{ name: lead }]
     scenes:
       - name: one

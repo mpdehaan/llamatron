@@ -285,6 +285,18 @@ fn statement_value_problem(value: &Data) -> Option<String> {
     unless(named_draw || number, named(errors::ERR_NOT_STATEMENT_VALUE, &bounds))
 }
 
+/// A step's value as a pattern takes it: as written where its row takes it, else the nearest value its row allows, else
+/// blank, which an on-or-off row reads as off.
+pub fn taken_step(row: &str, value: &Data, drum: bool) -> Data {
+    if check_step(row, value, drum).is_ok() {
+        return value.clone();
+    }
+    nearest_step(row, value, drum).unwrap_or_else(|| match check_of(row) {
+        StepCheck::Toggle => Data::Bool(false),
+        _ => Data::Null,
+    })
+}
+
 /// The allowed value nearest a step's value that cannot be used, or None where it has none: a number brought to the
 /// nearer end of its row's limits, a degree below the lowest raised to it, and a gate too long cut to the longest.
 pub fn nearest_step(row: &str, value: &Data, drum: bool) -> Option<Data> {

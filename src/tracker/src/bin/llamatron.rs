@@ -62,20 +62,6 @@ fn visualizer_line(mode: &str) -> String {
     named(cli::MSG_CLI_VISUALIZER_LINE, &words)
 }
 
-fn open_for_export(path: &std::path::Path, force: bool) -> Result<Document, String> {
-    let opened = Document::open_corrected(path)?;
-    let (document, corrections) = (opened.document, opened.corrections);
-    let line = if force { cli::MSG_CLI_CHANGED } else { cli::MSG_CLI_WOULD_CHANGE };
-    for correction in &corrections {
-        eprintln!("{}", named(line, &[(fill::CHANGE, correction.described().as_str().into())]));
-    }
-    if !force && !corrections.is_empty() {
-        let shown = path.display().to_string();
-        return Err(named(errors::ERR_NEEDS_FORCE, &[(fill::PATH, shown.as_str().into())]));
-    }
-    Ok(document)
-}
-
 fn export(command_line: &CommandLine, kind: &str) -> Result<(), String> {
     let kinds = EXPORT_KINDS;
     if !kinds.contains(&kind) {
@@ -88,7 +74,7 @@ fn export(command_line: &CommandLine, kind: &str) -> Result<(), String> {
         ));
     }
     let path = command_line.set.as_ref().ok_or_else(|| cli::ERR_CLI_NEEDS_A_SET.to_string())?;
-    let mut document = open_for_export(path, command_line.force)?;
+    let mut document = Document::open_with_note(path)?.document;
     let template = match &command_line.template {
         Some(template) => Some(
             std::fs::read(template)

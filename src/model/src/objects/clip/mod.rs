@@ -35,22 +35,51 @@ pub const MIN_MORPH_REPEAT: i64 = 2;
 
 /// Refuse a morph without both its settings, or without enough repeats to go from the pattern to its target.
 fn checked_morph(settings: &Holder) -> Result<(), InvalidValue> {
-    let written = |name: &str| settings.get(name).is_some_and(|value| !value.is_null());
-    let morphs = written(ClipSlotSetting::MORPH_TO);
-    if morphs != written(ClipSlotSetting::MORPH_STYLE) {
+    if has_half_a_morph(settings) {
         return Err(InvalidValue::new(errors::ERR_MORPH_NEEDS_BOTH.to_string()));
     }
-    let repeat = settings
-        .get(ClipSlotSetting::REPEAT)
-        .and_then(Data::as_whole)
-        .map_or(defaults::DEFAULT_REPEAT, |repeat| repeat as i64);
-    if morphs && repeat < MIN_MORPH_REPEAT {
+    if morphs_too_soon(settings) {
         return Err(InvalidValue::new(named(
             errors::ERR_MORPH_TOO_FEW_REPEATS,
             &[(fill::LOWEST, MIN_MORPH_REPEAT.into())],
         )));
     }
     Ok(())
+}
+
+/// Whether a clip names a pattern to morph into without a style, or a style without the pattern.
+fn has_half_a_morph(settings: &Holder) -> bool {
+    is_written(settings, ClipSlotSetting::MORPH_TO)
+        != is_written(settings, ClipSlotSetting::MORPH_STYLE)
+}
+
+/// Whether a clip morphs over fewer repeats than a morph needs.
+fn morphs_too_soon(settings: &Holder) -> bool {
+    let repeat = settings
+        .get(ClipSlotSetting::REPEAT)
+        .and_then(Data::as_whole)
+        .map_or(defaults::DEFAULT_REPEAT, |repeat| repeat as i64);
+    is_written(settings, ClipSlotSetting::MORPH_TO) && repeat < MIN_MORPH_REPEAT
+}
+
+fn is_written(settings: &Holder, name: &str) -> bool {
+    settings.get(name).is_some_and(|value| !value.is_null())
+}
+
+/// A clip's settings read from a file, the settings of a morph that cannot play left out to play their defaults: half a
+/// morph's two, and a morph's with its Repeat where the repeats are too few.
+fn leave_out_unplayable_morph(settings: &mut Holder) {
+    let morph = [ClipSlotSetting::MORPH_TO, ClipSlotSetting::MORPH_STYLE];
+    let left_out: &[&str] = if has_half_a_morph(settings) {
+        &morph
+    } else if morphs_too_soon(settings) {
+        &[ClipSlotSetting::MORPH_TO, ClipSlotSetting::MORPH_STYLE, ClipSlotSetting::REPEAT]
+    } else {
+        &[]
+    };
+    for name in left_out {
+        settings.put(name, None);
+    }
 }
 
 /// What a track plays in a scene.
@@ -99,14 +128,14 @@ impl ClipSlot {
                     .collect(),
             );
         }
-        let settings = Holder::read(CLIP_SLOT, &data, Some(names), &[])?;
+        let mut settings = Holder::read(CLIP_SLOT, &data, Some(names), &[]);
         if settings.get(ClipSlotSetting::GRAB_TRACK).and_then(Data::as_str) == Some(track) {
-            return Err(InvalidValue::new(errors::ERR_GRABS_ITSELF.to_string()));
+            settings.put(ClipSlotSetting::GRAB_TRACK, None);
         }
         if settings.get(ClipSlotSetting::PATTERNS).is_none() {
             return Err(InvalidValue::new(errors::ERR_NEEDS_PATTERN.to_string()));
         }
-        checked_morph(&settings)?;
+        leave_out_unplayable_morph(&mut settings);
         Ok(ClipSlot { settings })
     }
 

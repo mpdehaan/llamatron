@@ -22,7 +22,6 @@ use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::corrections::Correction;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::migrations::Conversion;
 use llamatron_model::file::writing::dump_file_layout;
@@ -155,16 +154,14 @@ impl Document {
         self.read_file_data() != self.saved
     }
 
-    /// A set that was corrected or converted counts as unsaved.
-    pub fn open_corrected(path: &Path) -> Result<OpenedSet, String> {
+    /// A set opened with the note an older file's conversion gives; a converted set counts as unsaved.
+    pub fn open_with_note(path: &Path) -> Result<OpenedSet, String> {
         let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
-        let read = Setlist::read_text_corrected(&text).map_err(|error| error.message)?;
+        let read = Setlist::read_text_with_conversion(&text).map_err(|error| error.message)?;
         let note = conversion_note(&read.conversion);
         let mut document = Document::new(require_song(read.setlist)?, Some(path.to_path_buf()));
-        if !read.corrections.is_empty() || note.is_some() {
-            document.dirty = true;
-        }
-        Ok(OpenedSet { document, corrections: read.corrections, note })
+        document.dirty = note.is_some();
+        Ok(OpenedSet { document, note })
     }
 
     pub fn open(path: &Path) -> Result<Document, String> {
@@ -341,7 +338,6 @@ impl Document {
 
 pub struct OpenedSet {
     pub document: Document,
-    pub corrections: Vec<Correction>,
     pub note: Option<String>,
 }
 
@@ -364,7 +360,7 @@ mod conversion_tests {
 
     #[test]
     fn an_older_file_opens_converted_and_unsaved() {
-        let older = Document::open_corrected(&set_path("opening/older_version.yml"))
+        let older = Document::open_with_note(&set_path("opening/older_version.yml"))
             .expect("the older set opens");
         assert!(
             older.note.as_deref().is_some_and(|note| note.starts_with(messages::MSG_CONVERTED)),
@@ -372,7 +368,7 @@ mod conversion_tests {
             older.note
         );
         assert!(older.document.is_dirty());
-        let current = Document::open_corrected(&set_path("pages/clip_of_two_patterns.yml"))
+        let current = Document::open_with_note(&set_path("pages/clip_of_two_patterns.yml"))
             .expect("the set opens");
         assert_eq!(current.note, None);
     }
@@ -380,16 +376,14 @@ mod conversion_tests {
     #[test]
     fn a_set_opened_without_an_unknown_kind_plays_and_opens_again() {
         let path = set_path("opening/generator_of_unknown_kind.yml");
-        let opened = Document::open_corrected(&path).expect("the set opens corrected");
-        assert_eq!(opened.corrections.len(), 1);
+        let opened =
+            Document::open_with_note(&path).expect("the set opens without the unknown kind");
         let chain = "both";
         let chain = opened.document.setlist().chain(chain);
         let steps = chain.expect("the chain stays").steps();
         assert_eq!(steps.len(), 1, "the chain's other step stays");
         assert!(opened.document.rendered().is_ok());
         let text = opened.document.file_text();
-        let again = Setlist::read_text_corrected(&text).expect("the saved set opens");
-        assert_eq!(again.corrections, Vec::new());
         assert!(Setlist::read_text(&text).is_ok());
     }
 }

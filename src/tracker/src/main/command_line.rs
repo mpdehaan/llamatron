@@ -22,7 +22,6 @@ const TO: &str = "--to";
 const SONG: &str = "--song";
 const OUT: &str = "--out";
 const REPLACE: &str = "--replace";
-const FORCE: &str = "--force";
 const TEMPLATE: &str = "--template";
 /// The launch options.
 const AUTOPLAY: &str = "--autoplay";
@@ -54,7 +53,7 @@ const LAUNCH_OPTIONS: [&str; 11] = [
     SOUND_OUTPUT,
     LIST_ROUTES,
 ];
-const EXPORT_OPTIONS: [&str; 5] = [SONG, OUT, REPLACE, FORCE, TEMPLATE];
+const EXPORT_OPTIONS: [&str; 4] = [SONG, OUT, REPLACE, TEMPLATE];
 const OPTION_SEPARATOR: &str = ", ";
 
 /// What llamatron prints and quits on instead of opening: the MIDI output ports, the visualizers, the routes of a
@@ -75,7 +74,6 @@ pub struct CommandLine {
     pub song: Option<String>,
     pub out: Option<PathBuf>,
     pub replace: bool,
-    pub force: bool,
     pub template: Option<PathBuf>,
     pub launch: Launch,
     pub listing: Option<Listing>,
@@ -110,7 +108,6 @@ impl CommandLine {
             SONG => self.song = value_after(words),
             OUT => self.out = value_after(words).map(PathBuf::from),
             REPLACE => self.replace = true,
-            FORCE => self.force = true,
             TEMPLATE => self.template = value_after(words).map(PathBuf::from),
             AUTOPLAY => self.launch.autoplay = true,
             QUIT_WHEN_FINISHED => self.launch.quit_when_finished = true,

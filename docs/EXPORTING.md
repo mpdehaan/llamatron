@@ -69,7 +69,6 @@ or `wav`:
 | `--out` | Writes the files into that folder |
 | `--replace` | Removes each song's earlier export first |
 | `--template` | Builds the Live set from another Live set, such as one with other devices and routing |
-| `--force` | Exports a set that holds values llamatron cannot use. Each is replaced with the nearest allowed value or the default, and listed. Generators of an unknown kind are removed and listed. The set file does not change. Without `--force`, such a set is refused. |
 
 ## Batch Export Scripts
 

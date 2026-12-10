@@ -49,7 +49,7 @@ impl Instrument {
             )));
         }
         let data = passed_over(data, &|name| in_table(INSTRUMENT, name));
-        let settings = Holder::read(INSTRUMENT, &data, None, &HELD_APART)?;
+        let settings = Holder::read(INSTRUMENT, &data, None, &HELD_APART);
         let written = |name: &str| data.get(name).filter(|value| !value.is_null());
         let preview = match written(InstrumentSetting::PREVIEW) {
             Some(preview) => Some(Pattern::from_data(preview)?),
