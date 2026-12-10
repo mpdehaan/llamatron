@@ -262,6 +262,16 @@ pub enum LayoutItem {
     Row(Row),
 }
 
+impl LayoutItem {
+    /// The setting the item lays out; None for a row of several.
+    pub fn setting(&self) -> Option<&'static Setting> {
+        match self {
+            LayoutItem::Setting(setting) | LayoutItem::When(_, setting) => Some(*setting),
+            LayoutItem::Row(_) => None,
+        }
+    }
+}
+
 /// Where a part's settings start when one of them takes a value: the value, and every setting set with it.
 #[derive(Clone, Copy, Debug)]
 pub struct Change {

@@ -14,13 +14,14 @@ use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
 use llamatron_strings::errors;
 use llamatron_synthesis::constants::file_format::SoundSetting;
-use llamatron_synthesis::constants::spec::{EFFECTS, MATRIX, OFF, RATE, SOURCE, VIA};
+use llamatron_synthesis::constants::spec::{EFFECTS, MATRIX, OFF, OSCILLATORS, RATE, SOURCE, VIA};
 use llamatron_synthesis::synth::sound::described;
+use llamatron_synthesis::{Control, Setting};
 
 use super::effects::starting_point;
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
 use super::values::{flag, part_list, text};
-use super::voice_part_settings::{VoicePartRef, VoicePlace};
+use super::voice_part_settings::{plays_a_kit, VoicePartRef, VoicePlace};
 use super::wiring::Write;
 use super::InstrumentEditor;
 use crate::constants::{pages, spec};
@@ -131,6 +132,14 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
     }
 }
 
+/// The label of one gauge of a setting of several, such as a drum voice's knob by its place; None for another setting.
+fn knob_label(setting: &Setting, index: usize) -> Option<&'static str> {
+    let Control::Gauges { labels, .. } = setting.control else {
+        return None;
+    };
+    labels.get(index).copied()
+}
+
 /// A value written to an item's setting as the item holds it: an effect's Rate picked from its list comes as text, and
 /// is held as its number.
 fn item_value(list: &str, name: &str, value: Option<Data>) -> Option<Data> {
@@ -212,8 +221,29 @@ impl InstrumentEditor {
                     None => self.write_changed(app, change_sound(sound, write, value)),
                 }
             }
+            // A kit's voice stores its settings, and each of its knobs, through its object's setters.
+            Write::ListItem(OSCILLATORS, number, name) if plays_a_kit(sound) => {
+                let target = self.kit_voice(number);
+                match target.row_key(&app.document, name) {
+                    Some(key) => target.write(app, key, value),
+                    None => self.write_changed(app, change_sound(sound, write, value)),
+                }
+            }
+            Write::ListItemEntry(entry) if entry.part == OSCILLATORS && plays_a_kit(sound) => {
+                let target = self.kit_voice(entry.number);
+                let label = knob_label(entry.setting, entry.index);
+                match label.and_then(|label| target.row_key_labeled(&app.document, label)) {
+                    Some(key) => target.write(app, key, value),
+                    None => self.write_changed(app, change_sound(sound, write, value)),
+                }
+            }
             _ => self.write_changed(app, change_sound(sound, write, value)),
         }
+    }
+
+    /// The voice of a number, from 1, of the kit this instrument plays.
+    fn kit_voice(&self, number: usize) -> VoicePartRef {
+        VoicePartRef { instrument: self.name.clone(), place: VoicePlace::KitVoice { number } }
     }
 
     /// Stores a changed sound, where a write changed it.

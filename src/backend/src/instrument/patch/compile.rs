@@ -4,6 +4,7 @@
 //! The step that compiles a patch from the sound the tracker sends, on the reader thread.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::Edited;
 use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec::{
     AMP, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, GLIDES, LFOS, MATRIX, OSCILLATORS, RESONANCE,
@@ -22,6 +23,7 @@ use llamatron_synthesis::synth::low_pass_gate::GatePart;
 use llamatron_synthesis::synth::matrix::{self, ModMatrix, Source};
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
+use llamatron_synthesis::synth::oscillators::drum::DrumOscillators;
 use llamatron_synthesis::synth::oscillators::OscillatorPart;
 use llamatron_synthesis::synth::{amp, oscillators};
 use llamatron_synthesis::values::{as_number, field, is_not_off, is_on, list, number};
@@ -162,8 +164,9 @@ impl Patch {
         let sound = match plays {
             oscillators::Plays::Hits => {
                 let tuned_from = number(spec, spec::TUNED_FROM, MIDDLE_C);
+                let drum = DrumOscillators::from_data(oscillators);
                 Sound::Drums(
-                    Drums::One(Drum::compiled(oscillators, tuned_from)),
+                    Drums::One(Drum::compiled(drum.voice(), tuned_from)),
                     Box::new(drum_voice(spec, oscillators, rate, DrumPath::EachHit)),
                 )
             }

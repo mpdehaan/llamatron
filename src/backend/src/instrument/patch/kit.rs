@@ -6,12 +6,11 @@
 use std::f64::consts::{FRAC_PI_4, SQRT_2};
 
 use llamatron_core::data::Data;
-use llamatron_synthesis::constants::file_format::KitVoiceSetting;
+use llamatron_core::editing::edited::Edited;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::LEVEL;
 use llamatron_synthesis::dsp::PERCENT;
-use llamatron_synthesis::synth::oscillators::kit::{DEFAULT_LEVEL, MOST_PAN};
-use llamatron_synthesis::values::{list, number};
+use llamatron_synthesis::synth::oscillators::kit::{KitVoiceSettings, MOST_PAN};
+use llamatron_synthesis::values::list;
 
 use crate::instrument::patch::drum::Drum;
 
@@ -49,13 +48,14 @@ fn sides(level: f64, pan: f64) -> Sides {
 
 impl KitVoice {
     fn compiled(spec: &Data) -> KitVoice {
-        let note = number(spec, KitVoiceSetting::NOTE, 0.0);
-        let level = number(spec, LEVEL, DEFAULT_LEVEL as f64) / PERCENT;
+        let voice = KitVoiceSettings::from_data(spec);
+        let note = voice.note();
+        let level = voice.level() as f64 / PERCENT;
         KitVoice {
             // A kit's voice plays at its own pitch, on its own note.
-            drum: Drum::compiled(spec, note),
-            note: note as i64,
-            sides: sides(level, number(spec, KitVoiceSetting::PAN, 0.0)),
+            drum: Drum::compiled(voice.voice(), note as f64),
+            note,
+            sides: sides(level, voice.pan() as f64),
         }
     }
 }

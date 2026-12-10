@@ -4,10 +4,12 @@
 //! MechaDrum as a kit: twelve voices in place of the oscillators, each a machine of its own with its level and its pan.
 
 pub mod preset;
+mod settings;
 
 use llamatron_midi::drums::GmDrum;
 use llamatron_strings::{labels, synths};
 
+pub use self::settings::KitVoiceSettings;
 use super::drum_voice::{
     CHOKE, CLAP_MODEL, KICK_MODEL, KNOBS, MACHINE, OVERLAP, RIM_MODEL, SNARE_MODEL, TOM_MODEL,
 };

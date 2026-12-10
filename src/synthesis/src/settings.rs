@@ -72,6 +72,7 @@ impl Setting {
             | Control::SidTime { highest, .. } => Some((0, highest)),
             Control::Rate { .. } => Some((0, lfo_speed::MOST_PERCENT as i64)),
             Control::NarrowPercent { .. } => Some((0, FULL_PERCENT)),
+            Control::Gauges { highest, .. } => Some((0, highest)),
             Control::Note => Some((MIN_MIDI_NUMBER, MAX_MIDI_NUMBER)),
             Control::Shelf { most, steps_a_decibel } => {
                 Some((-most * steps_a_decibel, most * steps_a_decibel))
@@ -97,7 +98,7 @@ impl Setting {
     }
 
     /// A whole number the setting takes, or the refusal of one past its limits or not among its steps.
-    fn checked_whole(&self, value: i64) -> Result<i64, Refusal> {
+    pub(crate) fn checked_whole(&self, value: i64) -> Result<i64, Refusal> {
         if let Some(steps) = self.steps() {
             let written: Vec<String> = steps.iter().map(i64::to_string).collect();
             return steps.contains(&value).then_some(value).ok_or_else(|| {
@@ -200,7 +201,9 @@ impl Setting {
                 let time = Unit::Milliseconds;
                 Hint::Gauge(Gauge { growth: time.growth(), strides: time.strides() })
             }
-            Control::Zoned { .. } | Control::Rate { .. } => Hint::Gauge(Gauge::even(Strides::ONES)),
+            Control::Zoned { .. } | Control::Rate { .. } | Control::Gauges { .. } => {
+                Hint::Gauge(Gauge::even(Strides::ONES))
+            }
             Control::Choice { .. } | Control::Named { .. } | Control::Steps { .. } => Hint::Chosen,
             Control::Toggle => Hint::Toggle,
             Control::Arpeggio => Hint::Prompted,

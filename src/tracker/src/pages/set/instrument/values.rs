@@ -115,9 +115,6 @@ pub(super) fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {
         Layout::OneOfList(list) => (list.key, list.columns.first()?.items),
         Layout::InOrder | Layout::Items(_) | Layout::Columns(_) | Layout::Object => return None,
     };
-    let first = items.iter().find_map(|item| match item {
-        LayoutItem::Setting(setting) | LayoutItem::When(_, setting) => Some(*setting),
-        LayoutItem::Row(_) => None,
-    })?;
+    let first = items.iter().find_map(LayoutItem::setting)?;
     Some(PartList { part, key, first })
 }

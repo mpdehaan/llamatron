@@ -449,7 +449,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &drum::DRUM,
         build: |_spec, _rate| OscillatorPart::Silent,
         tuning: untuned,
-        editor: None,
+        editor: Some(Editor::of::<drum::DrumOscillators>()),
         plays: Plays::Hits,
         range: Range::Drum,
         glide: GlideSupport::Never,

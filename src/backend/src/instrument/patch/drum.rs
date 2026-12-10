@@ -3,10 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A drum instrument: its machine and knobs, its choke group, and the pitch its recipes are played at.
 
-use llamatron_core::data::Data;
-use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::drums::machines::machine;
-use llamatron_synthesis::values::{as_number, field, is_on, numbers, word};
+use llamatron_synthesis::synth::oscillators::drum_voice::DrumVoiceSettings;
 
 const RECIPES_TUNED_AT: f64 = 60.0;
 
@@ -21,28 +19,22 @@ pub struct Drum {
     tuned_from: f64,
 }
 
-/// The recipe of the machine and the model a spec names, or none for a machine there is not.
-fn recipe(spec: &Data) -> &'static str {
-    let Some(machine) = machine(word(spec, spec::MACHINE, spec::KICK)) else {
-        return "";
-    };
-    let model = machine.model_key.map_or("", |key| word(spec, key, ""));
-    machine.recipe(model)
+/// The recipe of a voice's machine and its model, or none for a machine there is not.
+fn recipe(voice: &DrumVoiceSettings) -> &'static str {
+    machine(voice.machine()).map_or("", |machine| machine.recipe(voice.model()))
 }
 
 impl Drum {
-    /// The drum a spec describes, playing at its own pitch on a note.
-    pub(super) fn compiled(spec: &Data, tuned_from: f64) -> Drum {
+    /// The drum a voice describes, playing at its own pitch on a note.
+    pub(super) fn compiled(voice: &DrumVoiceSettings, tuned_from: f64) -> Drum {
         // A Choke of 0 chokes nothing; any other group is choked by the drums of its own number.
-        let choke = field(spec, spec::CHOKE)
-            .and_then(as_number)
-            .map(|group| group as i64)
-            .filter(|group| *group != 0);
+        let choke = Some(voice.choke()).filter(|group| *group != 0);
         Drum {
-            recipe: recipe(spec),
-            knobs: numbers(spec, spec::KNOBS),
+            recipe: recipe(voice),
+            // The knobs as written: a hit falls back to the middle of a knob left out, and seeds its noise from these.
+            knobs: voice.knobs().as_written().into_iter().map(|knob| knob as f64).collect(),
             choke,
-            overlap: is_on(spec, spec::OVERLAP),
+            overlap: voice.overlap(),
             tuned_from,
         }
     }
