@@ -4,16 +4,16 @@
 //! The scene's description as its page shows it: each setting's row, with its label, its value, the values it allows
 //! and where its value comes from when the scene leaves it out, worked out where the scene stands.
 
-use llamatron_description::above::{Above, Source};
-use llamatron_description::allowed::{Allowed, Choice};
-use llamatron_description::control::Control;
-use llamatron_description::format::Format;
-use llamatron_description::plain::Plain;
-use llamatron_description::row::Row;
-use llamatron_description::shown::Shown;
 use llamatron_strings::{labels, messages};
 
 use super::{Scene, SceneField};
+use crate::editing::above::{Above, Source};
+use crate::editing::allowed::{Allowed, Choice};
+use crate::editing::control::Control;
+use crate::editing::format::Format;
+use crate::editing::plain::Plain;
+use crate::editing::row::Row;
+use crate::editing::shown::Shown;
 use crate::file::constants::file_format::Section;
 use crate::objects::row_choices::{described_choices, described_range, plain_choices, Names};
 use crate::objects::setlist::Setlist;

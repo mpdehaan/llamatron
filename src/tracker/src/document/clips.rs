@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Changes a clip's settings through the clip's own setters, which keep together the ones that depend on each other.
 
-use llamatron_description::refusal::Refusal;
+use llamatron_model::editing::refusal::Refusal;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_strings::errors;

@@ -8,12 +8,12 @@
 
 pub mod rows;
 
-use llamatron_description::refusal::Refusal;
-use llamatron_description::value::Value;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
+use crate::editing::refusal::Refusal;
+use crate::editing::value::Value;
 use crate::file::constants::file_format::{
     RampPart, RampWay, SceneSetting, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
 };

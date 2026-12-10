@@ -6,8 +6,8 @@
 
 use llamatron_strings::errors;
 
-use crate::plain::{AsPlain, Plain};
-use crate::refusal::Refusal;
+use crate::editing::plain::{AsPlain, Plain};
+use crate::editing::refusal::Refusal;
 
 /// How a row reads a value from the object, as a plain value.
 type Read<O> = Box<dyn Fn(&O) -> Plain>;

@@ -4,8 +4,6 @@
 //! An instrument of a set: its settings as the file holds them, its preview pattern, and what its settings come to
 //! for whoever plays it, its pan, its keyswitches and what it plays through.
 
-use llamatron_description::refusal::Refusal;
-use llamatron_description::value::Value;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_parts::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
 use llamatron_parts::constants::spec;
@@ -13,6 +11,8 @@ use llamatron_parts::synth::oscillators::kit;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
+use crate::editing::refusal::Refusal;
+use crate::editing::value::Value;
 use crate::file::constants::file_format::{
     InstrumentKind, InstrumentSetting, KeyswitchSetting, Section, FLUIDSYNTH_DEVICE,
 };

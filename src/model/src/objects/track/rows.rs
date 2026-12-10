@@ -6,17 +6,17 @@
 
 use std::ops::RangeInclusive;
 
-use llamatron_description::above::{Above, Source};
-use llamatron_description::allowed::Allowed;
-use llamatron_description::control::Control;
-use llamatron_description::format::Format;
-use llamatron_description::plain::Plain;
-use llamatron_description::row::Row;
-use llamatron_description::shown::{Locked, Shown};
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
 use super::{Track, TrackField};
+use crate::editing::above::{Above, Source};
+use crate::editing::allowed::Allowed;
+use crate::editing::control::Control;
+use crate::editing::format::Format;
+use crate::editing::plain::Plain;
+use crate::editing::row::Row;
+use crate::editing::shown::{Locked, Shown};
 use crate::objects::row_choices::described_range;
 use crate::objects::song::Song;
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};

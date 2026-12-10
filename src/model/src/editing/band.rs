@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A band of a tab: columns side by side across the page. A tab's bands stack top to bottom, a gap between each.
 
-use crate::column::Column;
+use crate::editing::column::Column;
 
 /// A band: its columns, left to right.
 pub struct Band<O, C> {

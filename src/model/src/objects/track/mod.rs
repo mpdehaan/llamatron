@@ -7,12 +7,12 @@
 
 pub mod rows;
 
-use llamatron_description::refusal::Refusal;
-use llamatron_description::value::Value;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
+use crate::editing::refusal::Refusal;
+use crate::editing::value::Value;
 use crate::file::constants::file_format::{Section, TrackSetting};
 use crate::file::data::Data;
 use crate::objects::built_ins::{built_in_of, with_built_in};

@@ -18,10 +18,10 @@ pub mod phrasing;
 pub mod shapes;
 pub mod timing;
 
-use llamatron_description::refusal::Refusal;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
+use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{Restart, GENERATOR_ENABLED, GENERATOR_RESTART};
 use crate::file::data::Data;

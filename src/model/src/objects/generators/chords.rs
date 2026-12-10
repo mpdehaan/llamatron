@@ -5,9 +5,9 @@
 //! chord's accidental, inversion, scale, tensions and quality, and what its Auto chord builds. Each getter gives the
 //! setting's default where the generator leaves it out; a progression's row gives one value for each of its chords.
 
-use llamatron_description::refusal::Refusal;
 use llamatron_strings::generator_texts::chords;
 
+use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{Row, Section, TrackSetting, ONE_BAR_WRITTEN};
 use crate::file::data::Data;

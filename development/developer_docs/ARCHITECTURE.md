@@ -86,7 +86,6 @@ flowchart TD
     midi["midi"]
     music_theory["music-theory"]
     strings["strings"]
-    description["description"]
     parts["parts"]
     backend["backend"]
     model["model"]
@@ -108,7 +107,6 @@ flowchart TD
     helper --> strings
     helper --> tracker
     tracker --> backend
-    tracker --> description
     tracker --> engine
     tracker --> exporters
     tracker --> importers
@@ -117,7 +115,6 @@ flowchart TD
     tracker --> model
     tracker --> parts
     tracker --> strings
-    song_writing --> description
     song_writing --> math
     song_writing --> model
     song_writing --> parts
@@ -137,7 +134,6 @@ flowchart TD
     engine --> midi
     engine --> model
     engine --> strings
-    model --> description
     model --> math
     model --> midi
     model --> parts
@@ -149,8 +145,6 @@ flowchart TD
     parts --> math
     parts --> midi
     parts --> strings
-    description --> math
-    description --> strings
     strings --> math
     music_theory --> math
 ```
@@ -162,10 +156,9 @@ flowchart TD
 | midi | `src/midi/` | MIDI's numbers. | `control`, `drums`, `midi_file` |
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next. | `constants`, `hook_measures`, `numeral`, `tune` |
 | strings | `src/strings/` | Every message llamatron shows or raises, in `text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `generator_texts`, `shown`, `spoken`, `template`, `text`, `utils` |
-| description | `src/description/` | How an object describes what can be edited of it, for any front end to draw: its tabs, each a list of bands stacked top to bottom, each band a list of columns side by side, each column an optional heading and groups of rows with a gap between groups. | `above`, `allowed`, `band`, `column`, `control`, `format`, `plain`, `refusal`, `row`, `shown`, `tab`, `value` |
 | parts | `src/parts/` | Every built-in synth and effect part in one subtree a part: its description, its settings, each with its kind on the instrument page, its default, its label and how its sound reads it, its layout, its own keys, limits and texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `registry`, `synth`, `values` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `mixers`, `protocol`, `sender` |
-| model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `constants`, `file`, `fundamentals`, `objects`, `schema`, `values` |
+| model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `constants`, `editing`, `file`, `fundamentals`, `objects`, `schema`, `values` |
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `constants`, `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |

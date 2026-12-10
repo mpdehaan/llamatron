@@ -4,10 +4,10 @@
 //! The Accompaniment generator's settings: its Mode and keys/band style, and its guitar's bar of strokes, accents, cell,
 //! strings, capo, tuning, hand and strum. Each getter gives the setting's default where the generator leaves it out.
 
-use llamatron_description::plain::{AsPlain, Plain};
-use llamatron_description::refusal::Refusal;
 use llamatron_strings::generator_texts::accompaniment;
 
+use crate::editing::plain::{AsPlain, Plain};
+use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
     AccompanimentSetting, AccompanimentStyle, Approach, ChordColor, SingleNotes, Stroke,

@@ -6,9 +6,9 @@
 
 use std::rc::Rc;
 
-use llamatron_description::control::Control;
-use llamatron_description::format::Format;
-use llamatron_description::plain;
+use llamatron_model::editing::control::Control;
+use llamatron_model::editing::format::Format;
+use llamatron_model::editing::plain;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::{Check, Described, Plain};

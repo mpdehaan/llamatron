@@ -5,6 +5,7 @@
 //! and the tracker edits.
 
 pub mod constants;
+pub mod editing;
 pub mod file;
 pub mod fundamentals;
 pub mod objects;

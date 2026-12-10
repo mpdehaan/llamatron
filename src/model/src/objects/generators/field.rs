@@ -4,11 +4,11 @@
 //! A generator's setting that a page shows as one field, named for what it is: its value through the generator's own
 //! getters and setters, and its description in the generator's table.
 
-use llamatron_description::value::Value;
 use llamatron_strings::generator_texts::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
 };
 
+use crate::editing::value::Value;
 use crate::file::constants::file_format::{
     AccompanimentSetting, ClipSlotSetting, RampPart, Row, SetlistSetting, Shape, ShapePart,
     TrackSetting, GENERATOR_ENABLED, GENERATOR_RESTART,

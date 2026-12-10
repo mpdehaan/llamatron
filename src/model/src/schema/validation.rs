@@ -9,7 +9,6 @@
 //! ones (a built-in sound's own settings, keyswitches, statements, a musician's settings by section) check the value's
 //! shape alone for now, as far as the comparisons need.
 
-use llamatron_description::refusal::Refusal;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
@@ -18,6 +17,7 @@ use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::problem_keys;
+use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format;
 use crate::file::data::Data;
 use crate::objects::generators::constants::generators;

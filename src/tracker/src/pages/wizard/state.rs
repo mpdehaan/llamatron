@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use llamatron_description::plain::Plain;
+use llamatron_model::editing::plain::Plain;
 use llamatron_model::file::constants::file_format::Section as SetSection;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::setlist::Setlist;

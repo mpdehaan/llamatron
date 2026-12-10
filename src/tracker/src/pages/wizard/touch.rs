@@ -6,7 +6,7 @@
 //! back. The settings that say what plays and what it reads (the instrument, the tracks it follows, the sections
 //! table) are the wizard's own and are left out.
 
-use llamatron_description::plain;
+use llamatron_model::editing::plain;
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;

@@ -21,7 +21,7 @@ pub mod section_drums;
 pub mod timing;
 pub mod tune;
 
-use llamatron_description::refusal::Refusal;
+use llamatron_model::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::Section as SetSection;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;

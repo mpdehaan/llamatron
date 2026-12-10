@@ -4,7 +4,7 @@
 //! A column of a page: an optional heading and groups of rows, a gap between each group and the next, its size the
 //! front end's.
 
-use crate::row::Row;
+use crate::editing::row::Row;
 
 /// A column: its heading, where it has one, and its groups of rows, top to bottom.
 pub struct Column<O, C> {

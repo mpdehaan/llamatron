@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A tab of a page: its label and its bands, top to bottom.
 
-use crate::band::Band;
-use crate::row::Row;
+use crate::editing::band::Band;
+use crate::editing::row::Row;
 
 /// A tab: its label and its bands.
 pub struct Tab<O, C> {
@@ -22,13 +22,13 @@ impl<O, C> Tab<O, C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::allowed::Allowed;
-    use crate::column::Column;
-    use crate::control::Control;
-    use crate::format::Format;
-    use crate::refusal::Refusal;
-    use crate::shown::Shown;
-    use crate::value::Value;
+    use crate::editing::allowed::Allowed;
+    use crate::editing::column::Column;
+    use crate::editing::control::Control;
+    use crate::editing::format::Format;
+    use crate::editing::refusal::Refusal;
+    use crate::editing::shown::Shown;
+    use crate::editing::value::Value;
 
     /// A made-up object with a count and a switch, and a column for each.
     struct Panel {

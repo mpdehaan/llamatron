@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds, copies, groups, replaces and splits patterns.
 
-use llamatron_description::refusal::Refusal;
+use llamatron_model::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};

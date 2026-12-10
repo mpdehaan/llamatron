@@ -7,7 +7,7 @@
 
 use std::ops::RangeInclusive;
 
-use crate::plain::Plain;
+use crate::editing::plain::Plain;
 
 /// One choice of a setting: the value stored, and the text a person sees for it.
 #[derive(Clone, Debug, PartialEq, Eq)]

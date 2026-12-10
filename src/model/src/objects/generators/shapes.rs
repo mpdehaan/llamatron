@@ -4,9 +4,9 @@
 //! The Shapes generator's settings: three shapes, Density, Swell and Articulate, each a start and an end in percent, how
 //! long it takes and what it does after, and the Swell's accent. A shape is named by its word, such as density.
 
-use llamatron_description::refusal::Refusal;
 use llamatron_math::Rational;
 
+use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format::{RampPart, ShapePart};
 use crate::file::data::Data;
 use crate::objects::generators::constants::generators;

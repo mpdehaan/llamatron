@@ -5,9 +5,8 @@
 //! the path it takes between them, and each drifting value's two versions. Each getter gives the setting's default where
 //! the generator leaves it out.
 
-use llamatron_description::plain::{AsPlain, Plain};
-use llamatron_description::refusal::Refusal;
-
+use crate::editing::plain::{AsPlain, Plain};
+use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format::{
     ClipSlotSetting, Direction, DriftDirection, DriftVersion,
 };

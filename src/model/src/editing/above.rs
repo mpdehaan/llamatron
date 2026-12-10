@@ -4,7 +4,7 @@
 //! Where a setting's value comes from when an object leaves the setting out, and the value it then takes, worked out
 //! from the object and what surrounds it.
 
-use crate::plain::Plain;
+use crate::editing::plain::Plain;
 
 /// The object a setting left out takes its value from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

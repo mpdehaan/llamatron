@@ -5,10 +5,10 @@
 //! climbs and when, and the offsets that move each note along the scale. Each getter gives the setting's default where
 //! the generator leaves it out.
 
-use llamatron_description::plain::{AsPlain, Plain};
-use llamatron_description::refusal::Refusal;
 use llamatron_strings::generator_texts::arp;
 
+use crate::editing::plain::{AsPlain, Plain};
+use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format::{Direction, StrumDirection};
 use crate::file::data::Data;
 use crate::objects::generators::constants::generators;

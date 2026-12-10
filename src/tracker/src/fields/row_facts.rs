@@ -4,12 +4,12 @@
 //! What an object's row says of a setting where the object stands, as a settings page draws it: the setting's label,
 //! its choices shown by name, its default and its value from above.
 
-use llamatron_description::above::Source;
-use llamatron_description::allowed::Choice;
-use llamatron_description::control::Control;
-use llamatron_description::format::Format;
-use llamatron_description::plain::Plain;
-use llamatron_description::row::Row;
+use llamatron_model::editing::above::Source;
+use llamatron_model::editing::allowed::Choice;
+use llamatron_model::editing::control::Control;
+use llamatron_model::editing::format::Format;
+use llamatron_model::editing::plain::Plain;
+use llamatron_model::editing::row::Row;
 
 use crate::widgets::controls::from_above::Above;
 

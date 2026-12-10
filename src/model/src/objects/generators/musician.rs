@@ -6,9 +6,9 @@
 //! Each getter gives the setting's default where the generator leaves it out; the player's own defaults for giving way
 //! and for its notes are the engine's, which knows the players.
 
-use llamatron_description::refusal::Refusal;
 use llamatron_strings::utils::pairs::{lookup, put};
 
+use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format::{AccompanimentSetting, SetlistSetting, TrackSetting};
 use crate::file::data::Data;
 use crate::objects::generators::constants::generators;

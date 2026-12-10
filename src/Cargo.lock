@@ -570,14 +570,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "llamatron-description"
-version = "0.1.0"
-dependencies = [
- "llamatron-math",
- "llamatron-strings",
-]
-
-[[package]]
 name = "llamatron-engine"
 version = "0.1.0"
 dependencies = [
@@ -647,7 +639,6 @@ version = "0.1.0"
 name = "llamatron-model"
 version = "0.1.0"
 dependencies = [
- "llamatron-description",
  "llamatron-math",
  "llamatron-midi",
  "llamatron-music-theory",
@@ -687,7 +678,6 @@ dependencies = [
 name = "llamatron-song-writing"
 version = "0.1.0"
 dependencies = [
- "llamatron-description",
  "llamatron-math",
  "llamatron-model",
  "llamatron-music-theory",
@@ -707,7 +697,6 @@ name = "llamatron-tests"
 version = "0.1.0"
 dependencies = [
  "llamatron-backend",
- "llamatron-description",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-importers",
@@ -727,7 +716,6 @@ version = "0.1.0"
 dependencies = [
  "crossterm",
  "llamatron-backend",
- "llamatron-description",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-importers",
