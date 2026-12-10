@@ -56,6 +56,24 @@ pub const DECIBELS_A_POWER_DECADE: f64 = 10.0;
 /// A nanosecond's share of a second, and a millisecond's, and a millisecond's nanoseconds.
 pub const NANOSECONDS_A_SECOND: f64 = 1e9;
 pub const MILLISECONDS_A_SECOND: f64 = units::MILLISECONDS_A_SECOND as f64;
+
+/// A percentage as a share, from 0 to 1.
+pub fn share(percent: i64) -> f64 {
+    percent as f64 / PERCENT
+}
+
+/// A time in milliseconds, in seconds.
+pub fn seconds(milliseconds: i64) -> f64 {
+    milliseconds as f64 / MILLISECONDS_A_SECOND
+}
+
+/// A time in tenths of a millisecond, in seconds.
+pub fn seconds_from_tenths(tenths: i64) -> f64 {
+    tenths as f64 / (MILLISECONDS_A_SECOND * TENTHS_A_MILLISECOND)
+}
+
+/// How many tenths of a millisecond make a millisecond.
+const TENTHS_A_MILLISECOND: f64 = 10.0;
 pub const NANOSECONDS_A_MILLISECOND: f64 = 1e6;
 /// The xorshift's three shifts, Marsaglia's, which the backend's quick noises step by; the shift and the mantissa's bits
 /// by which its state becomes a number from -1 to 1; and how a note's random number from -1 to 1 becomes the seed of a

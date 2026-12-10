@@ -6,32 +6,31 @@
 mod settings;
 mod sound;
 
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::whole::Whole;
+
 pub use self::settings::AdsrEnvelope;
 pub use self::sound::*;
-use super::{text, ATTACK_CURVE};
+use super::{text, LONGEST_DECAY};
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
+use crate::{keys, Layout, Offers, Part};
 
-pub static ATTACK: Setting = Setting::time(spec::ATTACK, text::MSG_ATTACK, 5);
-pub static HOLD: Setting = Setting {
-    read: Read::Seconds,
-    ..Setting::new(
-        spec::HOLD,
-        text::MSG_HOLD,
-        Control::gauge(0, 2000, Unit::Milliseconds),
-        Preset::Whole(0),
-    )
-};
-pub static DECAY: Setting = Setting::time(spec::DECAY, text::MSG_DECAY, 300);
-pub static SNAP: Setting = Setting::percent(spec::SNAP, text::MSG_SNAP, 0);
-pub static SUSTAIN: Setting = Setting::percent(spec::SUSTAIN, text::MSG_SUSTAIN, 60);
-pub static RELEASE: Setting = Setting::time(spec::RELEASE, text::MSG_RELEASE, 200);
+/// The longest the ADSR holds full before its decay, in milliseconds, and where its Decay and Sustain start.
+const LONGEST_HOLD: i64 = 2_000;
+const STARTING_DECAY: i64 = 300;
+const STARTING_SUSTAIN: i64 = 60;
+
+pub static HOLD: Key<Whole> = keys::milliseconds(spec::HOLD, text::MSG_HOLD, (0, LONGEST_HOLD));
+pub static DECAY: Key<Whole> =
+    keys::milliseconds(spec::DECAY, text::MSG_DECAY, (0, LONGEST_DECAY)).starting(STARTING_DECAY);
+pub static SNAP: Key<Whole> = keys::percent(spec::SNAP, text::MSG_SNAP, 0);
+pub static SUSTAIN: Key<Whole> = keys::percent(spec::SUSTAIN, text::MSG_SUSTAIN, STARTING_SUSTAIN);
 
 pub static ADSR: Part = Part {
     name: spec::ADSR,
     shown_name: text::MSG_ADSR_NAME,
-    settings: &[&ATTACK, &ATTACK_CURVE, &HOLD, &DECAY, &SNAP, &SUSTAIN, &RELEASE],
-    layout: Layout::InOrder,
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     unhooks: &[],

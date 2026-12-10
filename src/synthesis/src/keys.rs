@@ -6,7 +6,7 @@
 //! the zone it is in, and a choice among numbers each shown by its text.
 
 use llamatron_core::editing::control::{Control, Gauge, Strides};
-use llamatron_core::editing::format::{Format, Zone};
+use llamatron_core::editing::format::{Format, MeasureKind, Zone};
 use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::step::Step;
 use llamatron_core::editing::kinds::whole::Whole;
@@ -99,4 +99,19 @@ pub const fn steps(
     shown: fn(i64) -> String,
 ) -> Key<Step> {
     Key::new(name, label, Step::shown_by(values, shown))
+}
+
+/// A step of a chip's rate table, from none to its last, stepped by ones and shown with the milliseconds the table gives
+/// that step.
+pub const fn rate_step(
+    name: &'static str,
+    label: &'static str,
+    milliseconds: &'static [i64],
+) -> Key<Whole> {
+    Key::new(name, label, Whole::between(0, milliseconds.len() as i64 - 1))
+        .drawn(Control::Stepped)
+        .shown_as(
+            Format::filled(synths::MSG_SID_RATE_SHOWN, fill::NUMBER)
+                .measured(fill::MILLISECONDS, MeasureKind::Listed(milliseconds)),
+        )
 }

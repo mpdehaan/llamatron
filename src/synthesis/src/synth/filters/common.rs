@@ -7,7 +7,7 @@
 use llamatron_core::editing::described::Described;
 
 use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
-use crate::dsp::PERCENT;
+use crate::dsp::share;
 
 /// A filter's shared settings as the compile reads them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -30,9 +30,4 @@ impl CompiledCommon {
             drive: share(filter.get(&DRIVE)),
         }
     }
-}
-
-/// A percentage as a share, from 0 to 1.
-pub fn share(percent: i64) -> f64 {
-    percent as f64 / PERCENT
 }

@@ -220,10 +220,12 @@ fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
 
 #[test]
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
+    use llamatron_core::editing::described::Described;
     use llamatron_core::editing::edited::Edited;
     use llamatron_screen_reader::reader::{go_down_to, press, turn_to_tab};
     use llamatron_synthesis::synth::envelopes::adsr::AdsrEnvelope;
     use llamatron_synthesis::synth::envelopes::text::MSG_RELEASE;
+    use llamatron_synthesis::synth::envelopes::RELEASE;
 
     use super::reset_tests::{on_a_synth, sound};
     use crate::keybindings::ValueField;
@@ -233,7 +235,7 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
     turn_to_tab(&mut tracker, keys::PAGEDOWN, synths::MSG_ENVELOPES_TAB);
     go_down_to(&mut tracker, MSG_RELEASE);
     let release =
-        |tracker: &Tracker| AdsrEnvelope::from_data(&sound(tracker).part(spec::ENV1)).release();
+        |tracker: &Tracker| AdsrEnvelope::from_data(&sound(tracker).part(spec::ENV1)).get(&RELEASE);
     let type_in = |tracker: &mut Tracker, milliseconds: i64| {
         let shown = release(tracker).to_string();
         press(tracker, &ValueField::ENTER);

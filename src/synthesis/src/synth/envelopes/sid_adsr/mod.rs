@@ -6,13 +6,15 @@
 mod settings;
 mod sound;
 
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_strings::marks;
 
 pub use self::settings::SidAdsrEnvelope;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::{keys, Layout, Offers, Part};
 
 /// The steps of the chip's rate table, and how many times an attack's a decay or a release takes.
 const RATE_STEPS: usize = 16;
@@ -37,36 +39,26 @@ const fn times_over(milliseconds: [i64; RATE_STEPS], times: i64) -> [i64; RATE_S
     each
 }
 
-pub static ATTACK: Setting = Setting::new(
-    spec::ATTACK,
-    text::MSG_ATTACK,
-    Control::SidTime { highest: 15, milliseconds: &ATTACK_MILLISECONDS },
-    Preset::Whole(0),
-);
-pub static DECAY: Setting = Setting::new(
-    spec::DECAY,
-    text::MSG_DECAY,
-    Control::SidTime { highest: 15, milliseconds: &FALL_MILLISECONDS },
-    Preset::Whole(9),
-);
-pub static SUSTAIN: Setting = Setting::new(
-    spec::SUSTAIN,
-    text::MSG_SUSTAIN,
-    Control::bounded(0, 15, marks::MSG_LEVEL_SHOWN),
-    Preset::Whole(10),
-);
-pub static RELEASE: Setting = Setting::new(
-    spec::RELEASE,
-    text::MSG_RELEASE,
-    Control::SidTime { highest: 15, milliseconds: &FALL_MILLISECONDS },
-    Preset::Whole(9),
-);
+/// Where the chip's attack, decay and release start in its rate table, and its loudest sustain and where it starts.
+const STARTING_FALL: i64 = 9;
+const LOUDEST_SUSTAIN: i64 = 15;
+const STARTING_SUSTAIN: i64 = 10;
+
+pub static ATTACK: Key<Whole> =
+    keys::rate_step(spec::ATTACK, text::MSG_ATTACK, &ATTACK_MILLISECONDS);
+pub static DECAY: Key<Whole> =
+    keys::rate_step(spec::DECAY, text::MSG_DECAY, &FALL_MILLISECONDS).starting(STARTING_FALL);
+pub static SUSTAIN: Key<Whole> =
+    keys::bounded(spec::SUSTAIN, text::MSG_SUSTAIN, (0, LOUDEST_SUSTAIN), marks::MSG_LEVEL_SHOWN)
+        .starting(STARTING_SUSTAIN);
+pub static RELEASE: Key<Whole> =
+    keys::rate_step(spec::RELEASE, text::MSG_RELEASE, &FALL_MILLISECONDS).starting(STARTING_FALL);
 
 pub static SID_ADSR: Part = Part {
     name: spec::SID_ADSR,
     shown_name: text::MSG_SID_ADSR_NAME,
-    settings: &[&ATTACK, &DECAY, &SUSTAIN, &RELEASE],
-    layout: Layout::InOrder,
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     unhooks: &[],

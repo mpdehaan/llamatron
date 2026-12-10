@@ -7,45 +7,43 @@
 mod settings;
 mod sound;
 
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::kinds::whole::Whole;
+
 pub use self::settings::VactrolEnvelope;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit};
+use crate::synth::photocell::Lit;
+use crate::{keys, Layout, Offers, Part, Unit};
 
-pub static TRIGGER: Setting = Setting::new(
-    spec::TRIGGER,
-    text::MSG_TRIGGER,
-    Control::choice(&[spec::TRIGGER, spec::GATE], &text::MSG_VACTROL_TRIGGER_NAMES),
-    Preset::Text(spec::TRIGGER),
-);
-pub static TRIGGER_TIME: Setting = Setting {
-    read: Read::SecondsFromTenths,
-    ..Setting::new(
-        spec::TRIGGER_TIME,
-        text::MSG_TRIGGER_TIME,
-        Control::gauge(5, 500, Unit::TenthMilliseconds),
-        Preset::Whole(20),
-    )
-};
-pub static RESPONSE: Setting = Setting::percent(spec::RESPONSE, text::MSG_RESPONSE, 67);
-pub static MEMORY: Setting = Setting::percent(spec::MEMORY, text::MSG_MEMORY, 30);
-pub static AGE: Setting = Setting::percent(spec::AGE, text::MSG_AGE, 0);
-pub static STABILITY: Setting = Setting::percent(spec::STABILITY, text::MSG_STABILITY, 100);
+/// A flash's length, in tenths of a millisecond, and where it starts; where the cell's Response, Memory and Stability
+/// start, in percent.
+const FLASH_TENTHS: (i64, i64) = (5, 500);
+const STARTING_FLASH: i64 = 20;
+const STARTING_RESPONSE: i64 = 67;
+const STARTING_MEMORY: i64 = 30;
+const STARTING_STABILITY: i64 = 100;
+
+pub static TRIGGER: Key<Choice<Lit>> =
+    Key::new(spec::TRIGGER, text::MSG_TRIGGER, Choice::named(text::MSG_VACTROL_TRIGGER_NAMES))
+        .starting(Lit::ByFlash);
+pub static TRIGGER_TIME: Key<Whole> =
+    keys::gauge(spec::TRIGGER_TIME, text::MSG_TRIGGER_TIME, FLASH_TENTHS, Unit::TenthMilliseconds)
+        .starting(STARTING_FLASH);
+pub static RESPONSE: Key<Whole> =
+    keys::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
+pub static MEMORY: Key<Whole> = keys::percent(spec::MEMORY, text::MSG_MEMORY, STARTING_MEMORY);
+pub static AGE: Key<Whole> = keys::percent(spec::AGE, text::MSG_AGE, 0);
+pub static STABILITY: Key<Whole> =
+    keys::percent(spec::STABILITY, text::MSG_STABILITY, STARTING_STABILITY);
 
 pub static VACTROL: Part = Part {
     name: spec::VACTROL,
     shown_name: text::MSG_VACTROL_NAME,
-    settings: &[&TRIGGER, &TRIGGER_TIME, &RESPONSE, &MEMORY, &AGE, &STABILITY],
-    layout: Layout::Items(&[
-        LayoutItem::Setting(&TRIGGER),
-        // A flash's length acts only while a flash lights the cell.
-        LayoutItem::When(Condition::Is(spec::TRIGGER, spec::TRIGGER), &TRIGGER_TIME),
-        LayoutItem::Setting(&RESPONSE),
-        LayoutItem::Setting(&MEMORY),
-        LayoutItem::Setting(&AGE),
-        LayoutItem::Setting(&STABILITY),
-    ]),
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     unhooks: &[],

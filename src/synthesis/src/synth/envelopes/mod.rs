@@ -30,9 +30,10 @@ pub const ENV2_PLACE: usize = 1;
 pub const ENV3_PLACE: usize = 2;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::{self, Described, Layout};
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_strings::{marks, synths};
 
 use self::acid_gate::AcidGateEnvelope;
@@ -45,10 +46,9 @@ use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
 use crate::constants::spec;
 use crate::registry::{self, Registered};
-use crate::synth::one_column_tab;
 use crate::synth::photocell::Cell;
 use crate::values::word;
-use crate::{Control, Part, Preset, Setting};
+use crate::{keys, Part};
 
 /// A level too quiet to hear, below which an envelope is done.
 pub(crate) const SILENT: f64 = 1e-4;
@@ -205,6 +205,21 @@ impl EnvelopeKind {
         }
     }
 
+    /// The words of the settings this type's object holds, in its file's order; none for Off.
+    fn names(self) -> Vec<&'static str> {
+        match self {
+            EnvelopeKind::AcidGate => AcidGateEnvelope::names(),
+            EnvelopeKind::Adsr => AdsrEnvelope::names(),
+            EnvelopeKind::Ar => ArEnvelope::names(),
+            EnvelopeKind::Asr => AsrEnvelope::names(),
+            EnvelopeKind::ChipFall => ChipFallEnvelope::names(),
+            EnvelopeKind::ChipSteps => ChipStepsEnvelope::names(),
+            EnvelopeKind::SidAdsr => SidAdsrEnvelope::names(),
+            EnvelopeKind::Vactrol => VactrolEnvelope::names(),
+            EnvelopeKind::Off => Vec::new(),
+        }
+    }
+
     /// The editor of this type's object, for its page; None for Off, which has no settings.
     fn editor(self) -> Option<Editor> {
         match self {
@@ -221,23 +236,46 @@ impl EnvelopeKind {
     }
 }
 
+/// The words of the settings the envelope type of a name holds; None for a name no registry holds.
+pub fn names(name: &str) -> Option<Vec<&'static str>> {
+    Some(registry::entry(REGISTRY, name)?.kind.names())
+}
+
 /// The editor of the envelope type of a name, for its page; None for Off or a name no registry holds.
 pub fn editor(name: &str) -> Option<Editor> {
     registry::entry(REGISTRY, name)?.kind.editor()
 }
 
-/// An envelope type's settings: one tab, its settings in one column, headed by nothing, which the page shows under the
+/// An envelope type's settings: one tab, its entries in one column, headed by nothing, which the page shows under the
 /// type in its slot's column.
-pub(crate) fn envelope_tab<O>(rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
-    one_column_tab(synths::MSG_ENVELOPES_TAB, rows)
+pub(crate) fn envelope_layout<O: Described>(entries: Vec<described::Entry<O>>) -> Layout<O> {
+    Layout::column(synths::MSG_ENVELOPES_TAB, entries)
 }
 
-pub static ATTACK_CURVE: Setting = Setting::new(
+/// The longest an envelope's stage of attack, decay or release reaches, in milliseconds, and where the ADSR, the AR and
+/// the ASR start theirs.
+const LONGEST_STAGE: i64 = 10_000;
+const STARTING_ATTACK: i64 = 5;
+const STARTING_RELEASE: i64 = 200;
+/// How far an attack curves either way, from a swell to a punch, and where it starts.
+const MOST_CURVE: i64 = 100;
+const STARTING_CURVE: i64 = 50;
+
+pub static ATTACK: Key<Whole> =
+    keys::milliseconds(spec::ATTACK, text::MSG_ATTACK, (0, LONGEST_STAGE))
+        .starting(STARTING_ATTACK);
+pub static RELEASE: Key<Whole> =
+    keys::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))
+        .starting(STARTING_RELEASE);
+pub static ATTACK_CURVE: Key<Whole> = keys::bounded(
     spec::ATTACK_CURVE,
     text::MSG_ATTACK_CURVE,
-    Control::bounded(-100, 100, marks::MSG_SIGNED_NUMBER_SHOWN),
-    Preset::Whole(50),
-);
+    (-MOST_CURVE, MOST_CURVE),
+    marks::MSG_SIGNED_NUMBER_SHOWN,
+)
+.starting(STARTING_CURVE);
+/// The longest stage the ADSR's Decay reaches, for the ADSR's own keys.
+pub(crate) const LONGEST_DECAY: i64 = LONGEST_STAGE;
 
 /// One envelope type as the program knows it: its name, its description beside its sound (none for Off), and which
 /// type it is.

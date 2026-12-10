@@ -9,6 +9,7 @@ use super::*;
 use crate::constants::spec;
 use crate::synth::constants::part_values;
 use crate::synth::envelopes::testing::{spec, CHIP_TOP_LEVEL, HALF_PERCENT};
+use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
 /// An envelope set to Off holds at nothing while its note sounds and after it ends, so that Env2 sweeps no filter and
 /// Env3 bends no pitch.
@@ -135,4 +136,15 @@ fn snappiest_settings() -> Vec<Data> {
         ]),
         spec(&[(spec::TYPE, Data::text(spec::CHIP_FALL))]),
     ]
+}
+
+#[test]
+fn every_envelope_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
+    for entry in REGISTRY {
+        if let Some(editor) = entry.kind.editor() {
+            settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
+                entry.name, &editor,
+            );
+        }
+    }
 }

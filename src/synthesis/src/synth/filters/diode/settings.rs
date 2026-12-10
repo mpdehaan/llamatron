@@ -10,10 +10,10 @@ use llamatron_core::editing::settings::Settings;
 
 use super::{envelope_mapping, CIRCUIT, DIODE_PUSH, ENV_MOD_DIP, FILTER_FM, FM_OCTAVES};
 use crate::constants::spec;
-use crate::dsp::OCTAVE;
+use crate::dsp::{share, OCTAVE};
 use crate::settings::part_heading;
 use crate::synth::circuit::Circuit;
-use crate::synth::filters::common::{share, CompiledCommon};
+use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
     filter_layout, FilterBuild, FilterKind, FilterMode, FilterPart, OwnSettings, CUTOFF, DRIVE,
     ENVELOPE_OCTAVES, ENV_AMOUNT, KEY_TRACK, RESONANCE,

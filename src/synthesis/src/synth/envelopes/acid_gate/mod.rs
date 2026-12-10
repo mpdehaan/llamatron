@@ -7,77 +7,65 @@
 mod settings;
 mod sound;
 
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::kinds::whole::Whole;
+
 pub use self::settings::AcidGateEnvelope;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
+use crate::synth::circuit::Circuit;
 use crate::synth::constants::part_values;
-use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit};
+use crate::{keys, Layout, Offers, Part, Unit};
 
-pub static CIRCUIT: Setting = Setting::new(
+/// Where the Acid gate's settings start, and the ranges of its accent's threshold, in velocity, and of its times.
+const STARTING_ACCENT: i64 = 60;
+const THRESHOLD_VELOCITY: (i64, i64) = (1, 127);
+const STARTING_THRESHOLD: i64 = 110;
+const STARTING_SWEEP: i64 = 50;
+const ACCENT_DECAY_MILLISECONDS: (i64, i64) = (30, 1_000);
+const STARTING_ACCENT_DECAY: i64 = 200;
+const AMP_DECAY_MILLISECONDS: (i64, i64) = (200, 8_000);
+const STARTING_AMP_DECAY: i64 = 1_500;
+const SOFT_ATTACK_TENTHS: (i64, i64) = (3, 300);
+const STARTING_SOFT_ATTACK: i64 = 30;
+
+pub static CIRCUIT: Key<Choice<Circuit>> = Key::new(
     part_values::CIRCUIT,
     text::MSG_CIRCUIT,
-    Control::choice(&[spec::STOCK, part_values::MODDED], &text::MSG_ACID_GATE_CIRCUIT_NAMES),
-    Preset::Text(spec::STOCK),
-);
-pub static ACCENT: Setting = Setting::percent(spec::ACCENT, text::MSG_ACCENT, 60);
-pub static ACCENT_THRESHOLD: Setting = Setting::new(
+    Choice::named(text::MSG_ACID_GATE_CIRCUIT_NAMES),
+)
+.starting(Circuit::Stock);
+pub static ACCENT: Key<Whole> = keys::percent(spec::ACCENT, text::MSG_ACCENT, STARTING_ACCENT);
+pub static ACCENT_THRESHOLD: Key<Whole> = keys::bounded(
     spec::ACCENT_THRESHOLD,
     text::MSG_ACCENT_THRESHOLD,
-    Control::bounded(1, 127, text::MSG_ACID_GATE_ACCENT_THRESHOLD_UNIT),
-    Preset::Whole(110),
-);
-pub static ACCENT_SWEEP: Setting = Setting::percent(spec::ACCENT_SWEEP, text::MSG_ACCENT_SWEEP, 50);
-pub static ACCENT_DECAY: Setting = Setting {
-    read: Read::Seconds,
-    ..Setting::new(
-        spec::ACCENT_DECAY,
-        text::MSG_ACCENT_DECAY,
-        Control::gauge(30, 1000, Unit::Milliseconds),
-        Preset::Whole(200),
-    )
-};
-pub static AMP_DECAY: Setting = Setting {
-    read: Read::Seconds,
-    ..Setting::new(
-        spec::AMP_DECAY,
-        text::MSG_AMP_DECAY,
-        Control::gauge(200, 8000, Unit::Milliseconds),
-        Preset::Whole(1500),
-    )
-};
-pub static SOFT_ATTACK: Setting = Setting {
-    read: Read::SecondsFromTenths,
-    ..Setting::new(
-        spec::SOFT_ATTACK,
-        text::MSG_SOFT_ATTACK,
-        Control::gauge(3, 300, Unit::TenthMilliseconds),
-        Preset::Whole(30),
-    )
-};
+    THRESHOLD_VELOCITY,
+    text::MSG_ACID_GATE_ACCENT_THRESHOLD_UNIT,
+)
+.starting(STARTING_THRESHOLD);
+pub static ACCENT_SWEEP: Key<Whole> =
+    keys::percent(spec::ACCENT_SWEEP, text::MSG_ACCENT_SWEEP, STARTING_SWEEP);
+pub static ACCENT_DECAY: Key<Whole> =
+    keys::milliseconds(spec::ACCENT_DECAY, text::MSG_ACCENT_DECAY, ACCENT_DECAY_MILLISECONDS)
+        .starting(STARTING_ACCENT_DECAY);
+pub static AMP_DECAY: Key<Whole> =
+    keys::milliseconds(spec::AMP_DECAY, text::MSG_AMP_DECAY, AMP_DECAY_MILLISECONDS)
+        .starting(STARTING_AMP_DECAY);
+pub static SOFT_ATTACK: Key<Whole> = keys::gauge(
+    spec::SOFT_ATTACK,
+    text::MSG_SOFT_ATTACK,
+    SOFT_ATTACK_TENTHS,
+    Unit::TenthMilliseconds,
+)
+.starting(STARTING_SOFT_ATTACK);
 
 pub static ACID_GATE: Part = Part {
     name: spec::ACID_GATE,
     shown_name: text::MSG_ACID_GATE_NAME,
-    settings: &[
-        &CIRCUIT,
-        &ACCENT,
-        &ACCENT_THRESHOLD,
-        &ACCENT_SWEEP,
-        &ACCENT_DECAY,
-        &AMP_DECAY,
-        &SOFT_ATTACK,
-    ],
-    layout: Layout::Items(&[
-        LayoutItem::Setting(&CIRCUIT),
-        LayoutItem::Setting(&ACCENT),
-        LayoutItem::Setting(&ACCENT_THRESHOLD),
-        // The classic modifications show only on the Modded circuit; on Stock the circuit's own values play.
-        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &ACCENT_SWEEP),
-        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &ACCENT_DECAY),
-        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &AMP_DECAY),
-        LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &SOFT_ATTACK),
-    ]),
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     unhooks: &[],

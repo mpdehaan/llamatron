@@ -272,12 +272,6 @@ impl Whole {
         self.setting.read.divisor().map_or(played, |divisor| played / divisor)
     }
 
-    /// The setting's default as the sound reads it, whatever the object holds, as a setting a part ignores in some
-    /// state plays.
-    pub fn default_as_read(&self) -> f64 {
-        Whole { own: None, ..*self }.as_read()
-    }
-
     /// Adds the setting to the data where the object holds anything but its default.
     pub fn write(&self, written: &mut Written) {
         let held = self.own.filter(|own| *own != self.setting.whole_default());

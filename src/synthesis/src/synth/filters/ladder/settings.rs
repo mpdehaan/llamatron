@@ -10,8 +10,9 @@ use llamatron_core::editing::settings::Settings;
 use super::{BASS_COMPENSATION, SLOPE};
 use crate::constants::spec;
 use crate::dsp::four_stages::STAGES;
+use crate::dsp::share;
 use crate::settings::part_heading;
-use crate::synth::filters::common::{share, CompiledCommon};
+use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
     filter_layout, FilterBuild, FilterKind, FilterMode, FilterPart, OwnSettings, CUTOFF, DRIVE,
     ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
