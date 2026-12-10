@@ -22,6 +22,7 @@ use llamatron_synthesis::{effects, Layout, LayoutItem, Setting};
 use super::values::{part_label, text};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
+use crate::constants::spec::BYPASS;
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
@@ -46,6 +47,21 @@ pub(super) enum VoicePlace {
 /// A kit's voices as the sound holds them, or its engine starts it on.
 fn kit_voices(sound: &Sound) -> Vec<Data> {
     sound.part_value(OSCILLATORS, KIT_VOICES).as_list().map(<[Data]>::to_vec).unwrap_or_default()
+}
+
+/// An effect block with its effect's settings replaced by an effect's data: the block keeps its own Effect choice and
+/// Bypass, which are the block's and not the effect's, and takes every setting of the effect's data but its type.
+fn effect_block(sound: &Sound, number: usize, effect: &Data) -> Data {
+    let block = sound.item(EFFECTS, number);
+    let own =
+        [EFFECT, BYPASS].into_iter().filter_map(|name| Some((name, block.get(name)?.clone())));
+    let mut pairs: Vec<(&str, Data)> = own.collect();
+    if let Data::Map(settings) = effect {
+        let named =
+            settings.iter().filter_map(|(name, value)| Some((name.as_str()?, value.clone())));
+        pairs.extend(named.filter(|(name, _)| *name != spec::TYPE));
+    }
+    Data::map_of(pairs)
 }
 
 /// Whether the sound plays a kit in place of its oscillators.
@@ -118,6 +134,9 @@ impl VoicePlace {
     fn with(self, sound: &Sound, part: Data) -> Data {
         match self {
             VoicePlace::Part(slot) => sound.with_part(slot, part),
+            VoicePlace::Item { list: EFFECTS, number } => {
+                sound.with_item(EFFECTS, number, effect_block(sound, number, &part))
+            }
             VoicePlace::Item { list, number } => sound.with_item(list, number, part),
             VoicePlace::KitVoice { number } => {
                 let mut voices = kit_voices(sound);

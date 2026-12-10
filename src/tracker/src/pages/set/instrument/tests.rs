@@ -41,7 +41,7 @@ use super::values::{glides_on, listed_types, sorted_by_name, text, NOT_A_NAME};
 use super::wiring::Write;
 use super::*;
 use crate::constants::pages;
-use crate::constants::spec::{SONG, SOURCE_CC};
+use crate::constants::spec::{BYPASS, SONG, SOURCE_CC};
 use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::fields::field::Edit;
@@ -556,7 +556,7 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
 /// The Effects tab stores each of MultiTap's taps in its own setting, although the four taps' rows share one label.
 #[test]
 fn each_multitap_tap_stores_its_own_level() {
-    let multitap = map(&[(EFFECT, Data::text(NAME))]);
+    let multitap = map(&[(EFFECT, Data::text(NAME)), (BYPASS, Data::Bool(true))]);
     let mut app = engine_app(built_in_fish(sound_of(
         spec::ASHEVILLE,
         &[(EFFECTS, Data::List(vec![multitap]))],
@@ -572,6 +572,8 @@ fn each_multitap_tap_stores_its_own_level() {
     let sound = sound_of_fish(&app);
     assert_eq!(sound.effect_setting(1, TAP3_LEVEL), Data::whole(typed));
     assert_eq!(sound.effect_setting(1, TAP1_LEVEL), first_tap, "tap 1 stays as it was");
+    assert_eq!(sound.effect_setting(1, EFFECT), Data::text(NAME), "the block keeps its effect");
+    assert_eq!(sound.effect_setting(1, BYPASS), Data::Bool(true), "the block keeps its Bypass");
 }
 
 #[test]
