@@ -6,6 +6,7 @@
 pub mod choice;
 pub mod flag;
 pub mod one_of;
+pub mod step;
 pub mod whole;
 
 use llamatron_strings::shown::listed;

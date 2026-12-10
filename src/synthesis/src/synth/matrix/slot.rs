@@ -61,7 +61,6 @@ pub static SLOT: Part = Part {
     settings: &[&SOURCE, &VIA, &DESTINATION, &POLARITY, &AMOUNT],
     layout: Layout::InOrder,
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

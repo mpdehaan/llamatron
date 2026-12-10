@@ -111,7 +111,6 @@ pub static GLITCH_DRUM: Part = Part {
     ],
     layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
-    changes: &[],
     offers: Offers {
         sources: &[spec::OSC],
         destinations: &[

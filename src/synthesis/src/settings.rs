@@ -22,7 +22,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, synths};
 
 use crate::synth::speeds as lfo_speed;
-use crate::{Control, Part, Preset, Setting, Unit, FULL_PERCENT};
+use crate::{Control, Preset, Setting, Unit};
 
 /// A part's settings as data: each setting's key and value, in the description's order.
 pub type Written = Vec<(&'static str, Data)>;
@@ -44,18 +44,13 @@ impl Setting {
             Control::Number { lowest, highest }
             | Control::Bounded { lowest, highest, .. }
             | Control::Gauge { lowest, highest, .. }
-            | Control::Milliseconds { lowest, highest }
             | Control::Scaled { lowest, highest, .. } => Some((lowest, highest)),
             Control::Zoned { highest, .. }
             | Control::TimeOrOff { highest, .. }
             | Control::SidTime { highest, .. } => Some((0, highest)),
             Control::Rate { .. } => Some((0, lfo_speed::MOST_PERCENT as i64)),
-            Control::NarrowPercent { .. } => Some((0, FULL_PERCENT)),
             Control::Gauges { highest, .. } => Some((0, highest)),
             Control::Note => Some((MIN_MIDI_NUMBER, MAX_MIDI_NUMBER)),
-            Control::Shelf { most, steps_a_decibel } => {
-                Some((-most * steps_a_decibel, most * steps_a_decibel))
-            }
             _ => None,
         }
     }
@@ -71,7 +66,7 @@ impl Setting {
     /// The words the setting offers one of, where it is a choice among words.
     fn words(&self) -> &'static [&'static str] {
         match self.control {
-            Control::Choice { choices, .. } | Control::Named { choices, .. } => choices,
+            Control::Choice { choices, .. } => choices,
             _ => &[],
         }
     }
@@ -99,28 +94,18 @@ impl Setting {
         Err(Refusal::new(named(errors::ERR_BAD_VALUE, &words)))
     }
 
-    /// Every word the setting offers: its choices, or its divisions of the beat by name.
-    fn offered_words(&self) -> Vec<&'static str> {
-        match self.control {
-            Control::Division { divisions, .. } => {
-                divisions.iter().map(|(name, _)| *name).collect()
-            }
-            _ => self.words().to_vec(),
-        }
-    }
-
     /// The setting's own copy of a word it offers; None for a word it does not.
     fn offered_word(&self, word: &str) -> Option<&'static str> {
-        self.offered_words().into_iter().find(|offered| *offered == word)
+        self.words().iter().copied().find(|offered| *offered == word)
     }
 
     /// A word the setting offers, or the refusal of one it does not.
     fn checked_word(&self, word: &str) -> Result<(), Refusal> {
-        let offered = self.offered_words();
+        let offered = self.words();
         if offered.contains(&word) {
             return Ok(());
         }
-        Err(self.refusal(errors::ERR_NOT_A_CHOICE, &listed(&offered), word.into()))
+        Err(self.refusal(errors::ERR_NOT_A_CHOICE, &listed(offered), word.into()))
     }
 
     /// The value of a closed set a word names, where the setting offers it, or the refusal of a word it does not
@@ -162,11 +147,6 @@ impl Setting {
                     .map(|number| Choice { value: number.to_plain(), shown: format.shown(*number) })
                     .collect(),
             ),
-            Control::Named { choices, shown } => Allowed::Listed(named_choices(choices, shown)),
-            Control::Division { divisions, shown } => {
-                let words: Vec<&str> = divisions.iter().map(|(word, _)| *word).collect();
-                Allowed::Listed(named_choices(&words, shown))
-            }
             Control::Toggle => Allowed::YesOrNo,
             _ => Allowed::Text,
         }
@@ -181,20 +161,15 @@ impl Setting {
             Control::Bounded { unit, .. } | Control::Scaled { unit, .. } => {
                 Hint::Gauge(Gauge::even(bounded_strides(unit)))
             }
-            Control::TimeOrOff { .. } | Control::Milliseconds { .. } => {
+            Control::TimeOrOff { .. } => {
                 let time = Unit::Milliseconds;
                 Hint::Gauge(Gauge { growth: time.growth(), strides: time.strides() })
             }
             Control::Zoned { .. }
             | Control::Rate { .. }
             | Control::Gauges { .. }
-            | Control::Number { .. }
-            | Control::Shelf { .. } => Hint::Gauge(Gauge::even(Strides::ONES)),
-            Control::NarrowPercent { .. } => Hint::Gauge(Gauge::even(Strides::PERCENT)),
-            Control::Choice { .. }
-            | Control::Named { .. }
-            | Control::Division { .. }
-            | Control::Steps { .. } => Hint::Chosen,
+            | Control::Number { .. } => Hint::Gauge(Gauge::even(Strides::ONES)),
+            Control::Choice { .. } | Control::Steps { .. } => Hint::Chosen,
             Control::Toggle => Hint::Toggle,
             Control::Arpeggio => Hint::Prompted,
             _ => Hint::Stepped,
@@ -216,22 +191,7 @@ impl Setting {
             Control::TimeOrOff { off, .. } => {
                 Format::filled(Unit::Milliseconds.template(), fill::NUMBER).with_zero(Some(off))
             }
-            Control::Milliseconds { .. } => {
-                let time = Unit::Milliseconds;
-                Format::filled(time.template(), fill::NUMBER).divided_by(time.divisor())
-            }
             Control::Number { .. } => Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER),
-            Control::NarrowPercent { .. } => {
-                Format::filled(synths::MSG_SOUND_PERCENT_SHOWN, fill::NUMBER)
-            }
-            Control::Shelf { steps_a_decibel, .. } => {
-                let decibels = if steps_a_decibel == 1 {
-                    synths::MSG_DB_SHOWN
-                } else {
-                    synths::MSG_TENTHS_DB_SHOWN
-                };
-                Format::filled(decibels, fill::NUMBER).divided_by(steps_a_decibel).with_plus_sign()
-            }
             Control::Zoned { zones, .. } => Format::zoned(zones, fill::NUMBER),
             Control::Rate { .. } => Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
                 .measured(fill::HERTZ, MeasureKind::Hertz),
@@ -264,19 +224,6 @@ impl Setting {
     }
 }
 
-/// Words offered as choices, each shown by the name its table gives it, or by itself where the table names it not.
-fn named_choices(words: &[&str], shown: &[(&str, &str)]) -> Vec<Choice> {
-    words
-        .iter()
-        .map(|word| Choice { value: word.to_string().to_plain(), shown: name_in(shown, word) })
-        .collect()
-}
-
-/// The name a table gives a word, or the word itself where the table names it not.
-fn name_in(shown: &[(&str, &str)], word: &str) -> String {
-    shown.iter().find(|(named, _)| *named == word).map_or(word, |(_, name)| name).to_string()
-}
-
 /// How a gauge of a bounded number steps: a percentage, signed or not, by fives, and anything else by ones.
 pub fn bounded_strides(unit: &str) -> Strides {
     let percentages = [synths::MSG_SOUND_PERCENT_SHOWN, synths::MSG_SIGNED_PERCENT_SHOWN];
@@ -293,34 +240,21 @@ pub fn bounded_strides(unit: &str) -> Strides {
 pub struct Whole {
     setting: &'static Setting,
     own: Option<i64>,
-    /// What a part starts the setting on, where the part names its own start for it.
-    start: Option<i64>,
 }
 
 impl Whole {
     /// The setting as the data holds it; nothing where it is left out or not a whole number.
     pub fn read(setting: &'static Setting, data: &Data) -> Whole {
-        Whole { setting, own: data.get(setting.key).and_then(Data::as_i64), start: None }
-    }
-
-    /// The setting of a part as the data holds it, starting where the part starts it, such as an effect's own Mix.
-    pub fn read_in(part: &Part, setting: &'static Setting, data: &Data) -> Whole {
-        let start = part.starts_on.iter().find(|(key, _)| *key == setting.key);
-        Whole { start: start.and_then(|(_, preset)| preset.whole()), ..Whole::read(setting, data) }
+        Whole { setting, own: data.get(setting.key).and_then(Data::as_i64) }
     }
 
     pub fn own(&self) -> Option<i64> {
         self.own
     }
 
-    /// What the setting plays where the object holds nothing: its part's start, else its default.
-    fn starting(&self) -> i64 {
-        self.start.unwrap_or_else(|| self.setting.whole_default())
-    }
-
-    /// What the object holds, else what the setting starts on.
+    /// What the object holds, else the setting's default.
     pub fn played(&self) -> i64 {
-        self.own.unwrap_or_else(|| self.starting())
+        self.own.unwrap_or_else(|| self.setting.whole_default())
     }
 
     /// Stores a number, refused past the setting's limits; None leaves the setting out.
@@ -342,9 +276,9 @@ impl Whole {
         Whole { own: None, ..*self }.as_read()
     }
 
-    /// Adds the setting to the data where the object holds anything but what it starts on.
+    /// Adds the setting to the data where the object holds anything but its default.
     pub fn write(&self, written: &mut Written) {
-        let held = self.own.filter(|own| *own != self.starting());
+        let held = self.own.filter(|own| *own != self.setting.whole_default());
         written.extend(held.map(|own| (self.setting.key, Data::whole(own))));
     }
 
@@ -535,7 +469,12 @@ impl Listed {
 
 /// The part's data: its type's word first, then each setting it writes.
 pub fn part_data(kind: &'static str, written: Written) -> Data {
-    let mut pairs = vec![(crate::constants::spec::TYPE, Data::text(kind))];
+    let mut pairs = part_heading(kind);
     pairs.extend(written);
     Data::map_of(pairs)
+}
+
+/// What a part's data starts with, before its settings: its type's word.
+pub fn part_heading(kind: &'static str) -> Vec<(&'static str, Data)> {
+    vec![(crate::constants::spec::TYPE, Data::text(kind))]
 }

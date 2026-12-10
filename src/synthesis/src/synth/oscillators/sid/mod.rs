@@ -41,7 +41,6 @@ pub static SID: Part = Part {
     settings: &[&WAVE, &PULSE_WIDTH, &RING_ON, &SYNC_ON, &INTERVAL, &ARPEGGIO, &DETUNE, &FINE],
     layout: Layout::Object,
     starts_on: &[],
-    changes: &[],
     offers: super::ONE_OSCILLATOR,
     unhooks: &[],
 };

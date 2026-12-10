@@ -1,47 +1,39 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A list of effect blocks, as an instrument and each mixer hold them: one block's setting, its own or its effect's
-//! default, and the whole list as the backend compiles it.
+//! A list of effect blocks, as an instrument and each mixer hold them: one block's setting as it holds it, and the
+//! whole list as the backend compiles it, each block's effect supplying what the block leaves out.
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::EFFECT;
-use llamatron_synthesis::{effects, Preset};
 
 use crate::constants::spec::BYPASS;
 
-/// A setting of the block of a number, counted from 1: its own, or its effect's default, or nothing.
+/// A setting of the block of a number, counted from 1, as the block holds it: the empty block's effect where it names
+/// none, and nothing for any other setting it leaves out.
 pub fn block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data {
     let block = blocks.and_then(|items| items.get(number - 1));
-    if let Some(stored) = block.and_then(|item| item.get(name)) {
-        return stored.clone();
+    match block.and_then(|item| item.get(name)) {
+        Some(stored) => stored.clone(),
+        None if name == EFFECT => Data::text(spec::NONE),
+        None => Data::Null,
     }
-    let effect =
-        block.and_then(|item| item.get(EFFECT)).and_then(Data::as_str).unwrap_or(spec::NONE);
-    effects::default_of(effect, name).map_or(Data::Null, Preset::to_data)
 }
 
-/// The first blocks of a list, up to a count, as the backend compiles them: each block's every setting as the set holds
-/// it or its effect starts on, its effect's object converting them, and its place; an empty block, and a bypassed one,
-/// whose sound flows on untouched, left out.
+/// The blocks the backend compiles, up to the most there may be: each block that holds an effect and is not bypassed,
+/// as it holds it, with its place among the blocks.
 pub fn blocks_spec(blocks: Option<&[Data]>, most: usize) -> Data {
     let count = blocks.map_or(0, <[Data]>::len).min(most);
-    let settings = effects::every_setting();
     let mut specs = Vec::new();
     for number in 1..=count {
-        if block_setting(blocks, number, BYPASS).is_true() {
+        let held = |name: &str| block_setting(blocks, number, name);
+        if held(BYPASS).is_true() || held(EFFECT).as_str() == Some(spec::NONE) {
             continue;
         }
-        let mut pairs: Vec<(&str, Data)> = settings
-            .iter()
-            .map(|setting| (setting.key, block_setting(blocks, number, setting.key)))
-            .collect();
-        pairs.push((spec::BLOCK, Data::whole(number as i64 - 1)));
-        let effect = Data::map_of(pairs);
-        if effect.get(EFFECT).and_then(Data::as_str) == Some(spec::NONE) {
-            continue;
-        }
+        let mut effect =
+            blocks.and_then(|items| items.get(number - 1)).cloned().unwrap_or(Data::Null);
+        effect.set(spec::BLOCK, Data::whole(number as i64 - 1));
         specs.push(effect);
     }
     Data::List(specs)

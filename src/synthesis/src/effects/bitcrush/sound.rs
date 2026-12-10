@@ -5,7 +5,10 @@
 //! its step smoothed, then rounded to a converter's codes for its Bits, with triangular dither before the rounding when
 //! asked.
 
+use llamatron_core::editing::described::Described;
+
 use super::settings::BitcrushEffect;
+use super::{BITS, DITHER, RATE};
 use crate::dsp::{blep, OCTAVE, SHARE_BITS, SHARE_SHIFT, XORSHIFT_SHIFTS};
 use crate::effects::sides::Side;
 /// From this many bits on, Bitcrush leaves the level alone.
@@ -47,11 +50,11 @@ pub struct Bitcrush {
 impl Bitcrush {
     /// Bitcrush from its object: its Bits, Dither and Rate in hertz, at a sample rate.
     pub fn compiled(effect: &BitcrushEffect, rate: f64) -> Bitcrush {
-        let bits = effect.bits() as f64;
-        let hold_rate = effect.rate() as f64;
+        let bits = effect.get(&BITS) as f64;
+        let hold_rate = effect.get(&RATE) as f64;
         Bitcrush {
             levels: if bits < MOST_CRUSHED_BITS { OCTAVE.powf(bits - 1.0) } else { 0.0 },
-            dither: effect.dither(),
+            dither: effect.get(&DITHER),
             noise: DITHER_SEED,
             step: if hold_rate > 0.0 && hold_rate < rate { hold_rate / rate } else { 0.0 },
             phase: 0.0,
@@ -127,7 +130,7 @@ mod tests {
     use llamatron_math::constants::units::PAIR;
 
     use crate::constants::spec;
-    use crate::dsp::testing::{self, SECOND, TENTH_SECOND};
+    use crate::dsp::testing::{self, TENTH_SECOND};
     use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
     use crate::effects::{bitcrush, compiled_effect};
 
@@ -216,19 +219,22 @@ mod tests {
         assert!(off_the_codes > 0, "the smoothing is snapped back onto the codes");
     }
 
-    /// Bitcrush's Rate holds at its own rate even where it does not divide the sample rate: a ramp held at 7000 Hz
-    /// changes very nearly 7000 times a second, its holds evenly spread, not jumping between whole samples.
+    /// Bitcrush's Rate holds at its own rate even where it does not divide the sample rate: a ramp held at 6000 Hz at
+    /// 44.1 kHz changes very nearly 6000 times a second, its holds evenly spread, not jumping between whole samples.
     #[test]
     fn bitcrush_rate_holds_at_its_own_rate() {
-        let hold_rate = 7_000;
+        let (hold_rate, cd_rate) = (6_000, 44_100);
         let uncrushed_bits = 16;
-        let mut crush = compiled_effect(&[
+        let spec = Data::map_of(vec![
             (spec::EFFECT, bitcrush::constants::NAME.into()),
             (bitcrush::constants::BITS, Data::whole(uncrushed_bits)),
             (spec::RATE, Data::whole(hold_rate)),
         ]);
+        let mut crush = crate::effects::compiled(&[spec], cd_rate as f64).remove(0);
         let hold_rate = hold_rate as f64;
-        let mut buffer: Vec<f32> = (0..SECOND).map(|place| place as f32 / SECOND as f32).collect();
+        let tenths_a_second = 10;
+        let (second, tenth) = (cd_rate as usize, cd_rate as usize / tenths_a_second);
+        let mut buffer: Vec<f32> = (0..second).map(|place| place as f32 / second as f32).collect();
         crush.apply(&mut buffer);
         // Each hold is a step up, smoothed over two samples: count each run of rising samples once.
         let flat = 1e-7;
@@ -237,13 +243,13 @@ mod tests {
         let steps = rises.windows(PAIR).filter(|pair| pair[1] && !pair[0]).count();
         let share_off = 0.02;
         assert!((steps as f64 - hold_rate).abs() < hold_rate * share_off, "{steps}");
-        // And each step of the ramp is as high as the next, as a hold every 1/7000 s makes it; holds landing only on
-        // whole samples, six or seven apart, would make steps a seventh apart.
+        // And each step of the ramp is as high as the next, as a hold every 1/6000 s makes it; holds landing only on
+        // whole samples, seven or eight apart, would make steps an eighth apart.
         // A step is smoothed over two samples, one of which may be nearly flat, so rises fewer than two flat samples apart
         // are one step.
         let mut heights = Vec::new();
         let (mut height, mut flats) = (0.0, 0);
-        let (settled, stretch) = (TENTH_SECOND, SECOND - TENTH_SECOND - TENTH_SECOND);
+        let (settled, stretch) = (tenth, second - tenth - tenth);
         for pair in buffer.windows(PAIR).skip(settled).take(stretch) {
             let rise = (pair[1] - pair[0]) as f64;
             if rise > flat {

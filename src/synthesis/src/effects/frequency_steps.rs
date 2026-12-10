@@ -4,7 +4,11 @@
 //! The frequencies an equalizer's setting steps through, in hertz, and the place across them, evenly in pitch, that a
 //! knob moved by the Mod Matrix sweeps through.
 
-use crate::{Control, StepFormat};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::step::Step;
+use llamatron_strings::shown;
+
+use crate::keys;
 
 /// The hertz an Off step stands for, which is no frequency at all.
 pub(crate) const OFF_HERTZ: i64 = 0;
@@ -18,9 +22,9 @@ pub struct FrequencySteps {
 }
 
 impl FrequencySteps {
-    /// The setting's control: a choice of its steps, each shown in hertz.
-    pub const fn control(&self) -> Control {
-        Control::Steps { values: self.hertz, format: StepFormat::Frequency }
+    /// The setting's key: a choice of its steps, each shown in hertz, starting on its start.
+    pub const fn key(&self, name: &'static str, label: &'static str) -> Key<Step> {
+        keys::steps(name, label, self.hertz, shown::frequency).starting(self.start)
     }
 
     /// The hertz of a stored step, else of the step it starts on; None for Off.

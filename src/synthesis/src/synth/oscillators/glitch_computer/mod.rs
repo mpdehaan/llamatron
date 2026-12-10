@@ -35,7 +35,6 @@ pub static GLITCH_COMPUTER: Part = Part {
     settings: &[&TONE, &DRIVEN_BY, &GRAIN],
     layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
-    changes: &[],
     offers: Offers {
         sources: &[spec::OSC],
         destinations: &[spec::PITCH, spec::TONE, spec::DRIVEN_BY, spec::GRAIN],

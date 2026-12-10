@@ -12,21 +12,24 @@ use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::Plain;
 use crate::editing::refusal::Refusal;
 
-/// One of a table's words, each shown by the name at its place.
+/// One of a table's words, in its order, each shown by the name beside it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OneOf {
-    words: &'static [&'static str],
-    names: &'static [&'static str],
+    table: &'static [(&'static str, &'static str)],
 }
 
 impl OneOf {
-    pub const fn named(words: &'static [&'static str], names: &'static [&'static str]) -> OneOf {
-        OneOf { words, names }
+    pub const fn named(table: &'static [(&'static str, &'static str)]) -> OneOf {
+        OneOf { table }
     }
 
     /// The table's own copy of one of its words.
     fn offered(&self, word: &str) -> Option<&'static str> {
-        self.words.iter().find(|each| **each == word).copied()
+        self.table.iter().map(|(each, _)| *each).find(|each| *each == word)
+    }
+
+    fn words(&self) -> Vec<&'static str> {
+        self.table.iter().map(|(word, _)| *word).collect()
     }
 }
 
@@ -39,7 +42,7 @@ impl Kind for OneOf {
     }
 
     fn unset(&self) -> &'static str {
-        self.words.first().copied().unwrap_or_default()
+        self.table.first().map(|(word, _)| *word).unwrap_or_default()
     }
 
     fn read(&self, data: &Data) -> Option<&'static str> {
@@ -64,13 +67,12 @@ impl Kind for OneOf {
     fn checked(&self, name: &str, value: &&'static str) -> Result<(), Refusal> {
         match self.offered(value) {
             Some(_) => Ok(()),
-            None => Err(not_a_choice(name, self.words, (*value).into())),
+            None => Err(not_a_choice(name, &self.words(), (*value).into())),
         }
     }
 
     fn allowed<O>(&self) -> Allowed<O, ()> {
-        let named = self.words.iter().zip(self.names.iter());
-        let offered = named.map(|(word, name)| Choice {
+        let offered = self.table.iter().map(|(word, name)| Choice {
             value: Plain::Text(word.to_string()),
             shown: name.to_string(),
         });

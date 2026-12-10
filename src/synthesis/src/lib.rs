@@ -19,6 +19,7 @@ pub mod constants;
 pub mod drums;
 pub mod dsp;
 pub mod effects;
+pub mod keys;
 pub mod registry;
 pub mod settings;
 pub mod synth;
@@ -87,29 +88,15 @@ pub enum Control {
     Bounded { lowest: i64, highest: i64, unit: &'static str, zero: Option<&'static str> },
     /// A number between its ends drawn as a gauge, shown in its unit.
     Gauge { lowest: i64, highest: i64, unit: Unit },
-    /// A lift or a cut in decibels, up to a most either way, drawn as a gauge from its middle, written in steps of
-    /// which a number make a decibel, such as two for half decibels.
-    Shelf { most: i64, steps_a_decibel: i64 },
     /// On or off.
     Toggle,
     /// One of a list of choices, each shown by the name at its place.
     Choice { choices: &'static [&'static str], names: &'static [&'static str] },
-    /// One of a list of names, each shown by its table; the first where the one written is none of them.
-    Named { choices: &'static [&'static str], shown: &'static [(&'static str, &'static str)] },
     /// One of a list of numbers, stored as its number and shown through its format; 0, first where it is offered,
     /// is shown by a word of its own, such as Off.
     Steps { values: &'static [i64], format: StepFormat },
     /// One of the parts its kind registers, the empty one first, then each by its name.
     Part,
-    /// A time in milliseconds between its ends, stepped coarser as it grows.
-    Milliseconds { lowest: i64, highest: i64 },
-    /// A share from none to all, drawn as a gauge of a few cells, narrow enough to share a row.
-    NarrowPercent { cells: usize },
-    /// One of the divisions of the beat, each the first of its pair, shown by its table.
-    Division {
-        divisions: &'static [(&'static str, f64)],
-        shown: &'static [(&'static str, &'static str)],
-    },
     /// A rate of the SID chip's envelope, 0 to its highest, shown with the milliseconds it takes, which the list holds
     /// for each step.
     SidTime { highest: i64, milliseconds: &'static [i64] },
@@ -147,7 +134,7 @@ const TENTHS: i64 = 10;
 
 impl Unit {
     /// The text a number in the unit is filled into.
-    pub fn template(self) -> &'static str {
+    pub const fn template(self) -> &'static str {
         match self {
             Unit::Milliseconds => synths::MSG_MILLISECONDS_SHOWN,
             Unit::TenthMilliseconds => synths::MSG_TENTH_MILLISECONDS_SHOWN,
@@ -159,7 +146,7 @@ impl Unit {
     }
 
     /// How a gauge of the unit grows: times and rates as they are heard, on a logarithmic scale.
-    pub fn growth(self) -> Growth {
+    pub const fn growth(self) -> Growth {
         match self {
             Unit::Milliseconds | Unit::TenthMilliseconds | Unit::TenthSeconds | Unit::Hertz => {
                 Growth::Logarithmic
@@ -169,7 +156,7 @@ impl Unit {
     }
 
     /// What a number held in the unit is divided by where it is shown.
-    pub fn divisor(self) -> i64 {
+    pub const fn divisor(self) -> i64 {
         match self {
             Unit::TenthMilliseconds | Unit::TenthCents | Unit::TenthSeconds => TENTHS,
             Unit::Milliseconds | Unit::Hertz | Unit::Percent => 1,
@@ -177,7 +164,7 @@ impl Unit {
     }
 
     /// How far a step moves a number in the unit.
-    pub fn strides(self) -> Strides {
+    pub const fn strides(self) -> Strides {
         match self {
             Unit::TenthSeconds => Strides::TENTH_SECONDS,
             Unit::Milliseconds => Strides::TIME,
@@ -189,8 +176,7 @@ impl Unit {
 }
 
 /// How a choice among numbers shows its numbers: a frequency in hertz or kilohertz, a slope in decibels an octave, an
-/// organ's footage, a sub's octaves under its oscillator, a plain count, or a sample rate in hertz. Each shows 0, where
-/// offered, by its word.
+/// organ's footage, a sub's octaves under its oscillator, or a plain count. Each shows 0, where offered, by its word.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepFormat {
     Frequency,
@@ -198,7 +184,6 @@ pub enum StepFormat {
     Footage,
     SubOctaves,
     Count,
-    SampleRate,
 }
 
 impl StepFormat {
@@ -210,8 +195,6 @@ impl StepFormat {
             StepFormat::Footage => shown::footage(number),
             StepFormat::SubOctaves => shown::sub_octaves(number),
             StepFormat::Count => shown::count(number),
-            StepFormat::SampleRate if number == 0 => synths::MSG_RATE_OFF_SHOWN.to_string(),
-            StepFormat::SampleRate => shown::hertz(number),
         }
     }
 }
@@ -274,14 +257,6 @@ impl LayoutItem {
     }
 }
 
-/// Where a part's settings start when one of them takes a value: the value, and every setting set with it.
-#[derive(Clone, Copy, Debug)]
-pub struct Change {
-    pub key: &'static str,
-    pub value: &'static str,
-    pub sets: &'static [(&'static str, Preset)],
-}
-
 /// How the backend reads a setting: as it is written, a percentage as a fraction, or milliseconds or tenths of one
 /// as seconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -327,27 +302,6 @@ impl Control {
         names: &'static [&'static str],
     ) -> Control {
         Control::Choice { choices, names }
-    }
-
-    /// One of a list of names, each shown by its table.
-    pub const fn named(
-        choices: &'static [&'static str],
-        shown: &'static [(&'static str, &'static str)],
-    ) -> Control {
-        Control::Named { choices, shown }
-    }
-
-    /// A time in milliseconds between its ends, stepped coarser as it grows.
-    pub const fn milliseconds(lowest: i64, highest: i64) -> Control {
-        Control::Milliseconds { lowest, highest }
-    }
-
-    /// One of the divisions of the beat, each shown by its table.
-    pub const fn division(
-        divisions: &'static [(&'static str, f64)],
-        shown: &'static [(&'static str, &'static str)],
-    ) -> Control {
-        Control::Division { divisions, shown }
     }
 }
 
@@ -445,8 +399,8 @@ pub struct Column {
     pub items: &'static [LayoutItem],
 }
 
-/// One part, such as an effect: its name in the set file, its settings, its layout, the settings it starts on where they
-/// differ from the same setting of the other parts of its kind, and where its settings start when one takes a value.
+/// One part, such as an oscillator: its name in the set file, its settings, its layout, and the settings it starts on
+/// where they differ from the same setting of the other parts of its kind.
 #[derive(Clone, Copy, Debug)]
 pub struct Part {
     /// Its name in the set file, and its name as a picker shows it.
@@ -455,7 +409,6 @@ pub struct Part {
     pub settings: &'static [&'static Setting],
     pub layout: Layout,
     pub starts_on: &'static [(&'static str, Preset)],
-    pub changes: &'static [Change],
     /// What the part gives the Mod Matrix to read and to move.
     pub offers: Offers,
     /// The voice's connections the type switches off while it stands in its place, each a sound's setting that
@@ -503,17 +456,5 @@ impl Part {
     pub fn default_of(&self, key: &str) -> Option<Preset> {
         let own = self.starts_on.iter().find(|(name, _)| *name == key);
         own.map(|(_, preset)| *preset).or_else(|| self.setting(key).map(|setting| setting.default))
-    }
-
-    /// The part's data after one of its settings takes a value, moved to where the part starts on that value, such as
-    /// a delay starting a warm echo when it becomes analog; the data as it is where the value starts nowhere new.
-    pub fn started(&self, key: &str, value: Option<&Data>, mut data: Data) -> Data {
-        let given = value.and_then(Data::as_str);
-        let change =
-            self.changes.iter().find(|change| change.key == key && Some(change.value) == given);
-        for (name, preset) in change.map_or(&[][..], |change| change.sets) {
-            data.set(name, preset.to_data());
-        }
-        data
     }
 }

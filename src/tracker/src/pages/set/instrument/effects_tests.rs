@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Effects tab.
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Editor;
+use llamatron_core::editing::edited::{Editor, RowKey};
 use llamatron_core::editing::facts::Facts;
 use llamatron_core::editing::plain::Plain;
 use llamatron_model::file::constants::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
@@ -14,12 +14,12 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS};
 use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
 use llamatron_synthesis::effects::multitap::text::{
-    MSG_EFFECT_MODE_LABEL, MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
+    MSG_EFFECT_DARKNESS_LABEL, MSG_EFFECT_FLUTTER_LABEL, MSG_EFFECT_MODE_LABEL,
+    MSG_EFFECT_NOISE_LABEL, MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
+    MSG_EFFECT_WOW_LABEL,
 };
-use llamatron_synthesis::effects::multitap::MULTITAP;
 use llamatron_synthesis::effects::text::MSG_EFFECT_MIX_LABEL;
 use llamatron_synthesis::effects::{self, tilt_eq, REGISTRY};
-use llamatron_synthesis::{Condition, Layout, LayoutItem, Part, Preset};
 
 use super::tests::{
     built_in_fish, edit_field, engine_app, fish, fish_key, labels_of, map, sound_of,
@@ -29,7 +29,6 @@ use super::*;
 use crate::constants::spec::BYPASS;
 use crate::document::settings::drums_from;
 use crate::fields::field::Edit;
-use crate::fields::plain_data::data_of;
 use crate::playback::sound_spec::{fluid_channel_effects, synth_spec};
 use crate::prelude::*;
 use crate::testing::test_names;
@@ -110,18 +109,13 @@ fn played_settings(effect_editor: &Editor, block: &Data) -> Vec<(&'static str, P
     rows.filter_map(|row| Some((row.facts.setting?, row.facts.played))).collect()
 }
 
-/// Whether writing a setting of an effect moves the effect to a starting point of its own, changing other settings.
-fn starts_somewhere(part: &Part, setting: &str) -> bool {
-    part.changes.iter().any(|change| change.key == setting)
-}
-
 /// Every setting of every effect, written on the Effects tab at another value, plays what was written in the block and
-/// in the sound the engine is sent; every other setting of the block plays as it did, although settings of several
-/// items share labels; and the block keeps its effect and its Bypass, which are the block's own.
+/// in the sound the engine is sent; the block plays every setting as the effect's own object stores the value, although
+/// settings of several items share labels; and the block keeps its effect and its Bypass, which are the block's own.
 #[test]
 fn every_effect_setting_written_on_the_effects_tab_lands_alone_and_keeps_its_block() {
     for entry in REGISTRY {
-        let name = entry.part.name;
+        let name = entry.name;
         let effect_editor = effects::editor(name).expect("every effect has an object");
         let rows: Vec<_> = (effect_editor.columns)(&effect_block(name, Bypass::Off))
             .into_iter()
@@ -135,8 +129,9 @@ fn every_effect_setting_written_on_the_effects_tab_lands_alone_and_keeps_its_blo
             let Some(setting) = row.facts.setting else { continue };
             let label = first_block_label(&row.facts);
             for (edit, written) in other_values(&row.facts) {
+                let key = row.key;
                 let written =
-                    Written { entry, setting, label: label.clone(), edit, plays: written };
+                    Written { entry, setting, key, label: label.clone(), edit, plays: written };
                 written.lands_alone();
                 written.keeps_bypass();
             }
@@ -161,6 +156,8 @@ fn effect_block(name: &str, bypass: Bypass) -> Data {
 struct Written {
     entry: &'static effects::Entry,
     setting: &'static str,
+    /// The row of the effect's object that stores it.
+    key: RowKey,
     /// The label its field shows by on the Effects tab.
     label: String,
     edit: Edit,
@@ -169,12 +166,12 @@ struct Written {
 
 impl Written {
     fn context(&self) -> String {
-        format!("{} {} {:?}", self.entry.part.name, self.setting, self.plays)
+        format!("{} {} {:?}", self.entry.name, self.setting, self.plays)
     }
 
     /// The instrument after the value is written into its only block, bypassed or not.
     fn app_after(&self, bypass: Bypass) -> App {
-        let block = effect_block(self.entry.part.name, bypass);
+        let block = effect_block(self.entry.name, bypass);
         let mut app = engine_app(built_in_fish(sound_of(
             spec::ASHEVILLE,
             &[(EFFECTS, Data::List(vec![block]))],
@@ -183,12 +180,15 @@ impl Written {
         app
     }
 
-    /// The value plays in the block and in what the engine is sent, every other setting plays as it did, and the
-    /// block keeps its effect.
+    /// The value plays in the block and in what the engine is sent, the block plays every setting as the effect's own
+    /// object stores the value, and the block keeps its effect.
     fn lands_alone(&self) {
-        let name = self.entry.part.name;
+        let name = self.entry.name;
         let effect_editor = effects::editor(name).expect("every effect has an object");
-        let before = played_settings(&effect_editor, &effect_block(name, Bypass::Off));
+        let block = effect_block(name, Bypass::Off);
+        let stored =
+            (effect_editor.store)(&block, self.key, &self.plays).expect("the object takes it");
+        let as_stored = played_settings(&effect_editor, &stored);
         let app = self.app_after(Bypass::Off);
         let editor = InstrumentEditor { name: fish_key() };
         let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
@@ -201,13 +201,7 @@ impl Written {
             "{}",
             self.context()
         );
-        if !starts_somewhere(self.entry.part, self.setting) {
-            let moved = before
-                .iter()
-                .filter(|(other, _)| *other != self.setting)
-                .find(|(other, was)| played(other).is_some_and(|(_, now)| now != was));
-            assert!(moved.is_none(), "{}: {moved:?} moved", self.context());
-        }
+        assert_eq!(after, as_stored, "{}", self.context());
         let drums_from = drums_from(app.document.setlist());
         let sent = synth_spec(&sound, drums_from);
         let sent_blocks = sent.get(EFFECTS).and_then(Data::as_list);
@@ -215,7 +209,7 @@ impl Written {
         let sent_value = sent_block.and_then(|block| block.get(self.setting).cloned());
         assert_eq!(
             sent_value,
-            data_of(self.plays.clone()),
+            self.plays.clone().into_data(),
             "{}: the engine is sent it",
             self.context()
         );
@@ -226,7 +220,7 @@ impl Written {
         let app = self.app_after(Bypass::On);
         let editor = InstrumentEditor { name: fish_key() };
         let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
-        let name = self.entry.part.name;
+        let name = self.entry.name;
         assert_eq!(sound.effect_setting(1, EFFECT), Data::text(name), "{}", self.context());
         assert_eq!(sound.effect_setting(1, BYPASS), Data::Bool(true), "{}", self.context());
     }
@@ -247,31 +241,22 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         _ => panic!("the instrument"),
     };
     let sound = Sound::of(&instrument);
-    let described = &MULTITAP;
-    let analog = described
-        .changes
-        .iter()
-        .find(|change| change.key == spec::MODE && change.value == spec::ANALOG)
-        .expect("MultiTap starts somewhere new on Analog");
-    for (name, preset) in analog.sets {
-        assert_eq!(sound.effect_setting(1, name), Preset::to_data(*preset), "{name}");
-    }
+    assert_eq!(sound.effect_setting(1, spec::MODE), Data::text(spec::ANALOG));
+    assert_eq!(
+        sound.effect_setting(1, TAP2_ON),
+        Data::Bool(false),
+        "the analog echo turns its second tap off"
+    );
     let mut wiring = Wiring::of(&editor);
     let fields = editor.effects_tab(&app, &sound, &mut wiring).columns[0].fields.clone();
     let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
     let shown = labels_of(&fields);
-    let Layout::Items(items) = described.layout else {
-        panic!("MultiTap lays out its own items");
-    };
-    let analog_only = items.iter().filter_map(|item| match item {
-        LayoutItem::When(Condition::Is(key, value), setting)
-            if *key == spec::MODE && *value == spec::ANALOG =>
-        {
-            Some(setting.label)
-        }
-        _ => None,
-    });
-    for label in analog_only {
+    for label in [
+        MSG_EFFECT_DARKNESS_LABEL,
+        MSG_EFFECT_NOISE_LABEL,
+        MSG_EFFECT_WOW_LABEL,
+        MSG_EFFECT_FLUTTER_LABEL,
+    ] {
         assert!(shown.contains(&numbered(label).as_str()), "{label}");
     }
     assert!(!shown.contains(&numbered(MSG_EFFECT_TIME_CHANGE_LABEL).as_str()));

@@ -6,6 +6,8 @@
 
 use llamatron_math::rational::Rational;
 
+use crate::data::Data;
+
 /// A setting's value as a front end shows and edits it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Plain {
@@ -15,6 +17,36 @@ pub enum Plain {
     Text(String),
     Names(Vec<String>),
     Nothing,
+}
+
+impl Plain {
+    /// The plain value some of a set's data holds; nothing for no data, or data that is no one value.
+    pub fn of(value: Option<&Data>) -> Plain {
+        match value {
+            None | Some(Data::Null) => Plain::Nothing,
+            Some(Data::Whole(whole)) => i64::try_from(*whole).map_or(Plain::Nothing, Plain::Whole),
+            Some(Data::Float(float)) => Plain::Exact(Rational::from_float(*float)),
+            Some(Data::Bool(flag)) => Plain::Flag(*flag),
+            Some(Data::Text(text)) => Plain::Text(text.clone()),
+            Some(Data::List(items)) => Plain::Names(items.iter().map(Data::as_written).collect()),
+            Some(Data::Map(_)) => Plain::Nothing,
+        }
+    }
+
+    /// The value as a set's data holds it; None for nothing.
+    pub fn into_data(self) -> Option<Data> {
+        match self {
+            Plain::Nothing => None,
+            Plain::Whole(whole) => Some(Data::whole(whole)),
+            Plain::Exact(exact) if exact.is_whole() => Some(Data::Whole(exact.numerator())),
+            Plain::Exact(exact) => Some(Data::Float(exact.to_float())),
+            Plain::Flag(flag) => Some(Data::Bool(flag)),
+            Plain::Text(text) => Some(Data::text(&text)),
+            Plain::Names(names) => {
+                Some(Data::List(names.iter().map(|name| Data::text(name)).collect()))
+            }
+        }
+    }
 }
 
 /// A typed value an object's getter gives and its setter takes, and how it becomes a plain value and back.

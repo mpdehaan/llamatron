@@ -393,8 +393,6 @@ pub static MATRIX_DESTINATIONS: &[&str] = &[
     spec::FX4_PIVOT,
 ];
 
-pub static CURVES: &[&str] = &["soft", "warm", "hard", "fold", "wrap"];
-
 pub struct KitVoiceSetting;
 
 impl KitVoiceSetting {

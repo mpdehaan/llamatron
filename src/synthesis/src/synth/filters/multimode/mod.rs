@@ -25,7 +25,6 @@ pub static MULTIMODE: Part = Part {
     settings: &[&CUTOFF, &RESONANCE, &MODE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE],
     layout: Layout::InOrder,
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

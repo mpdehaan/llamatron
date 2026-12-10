@@ -167,28 +167,19 @@ fn kind_of(part_type: &str, setting: &str) -> Option<Control> {
 /// The values a setting can be moved to, at the ends of its range and each choice.
 pub(crate) fn values_of(kind: Control) -> Vec<Data> {
     match kind {
-        Control::Choice { choices, .. } | Control::Named { choices, .. } => {
+        Control::Choice { choices, .. } => {
             choices.iter().map(|choice| Data::text(choice)).collect()
         }
         Control::Toggle => vec![Data::Bool(false), Data::Bool(true)],
         Control::Number { lowest, highest, .. }
         | Control::Bounded { lowest, highest, .. }
         | Control::Gauge { lowest, highest, .. }
-        | Control::Scaled { lowest, highest, .. }
-        | Control::Milliseconds { lowest, highest } => {
+        | Control::Scaled { lowest, highest, .. } => {
             vec![Data::whole(lowest), Data::whole(highest)]
         }
         Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
-        Control::Shelf { most, steps_a_decibel } => {
-            let steps = most * steps_a_decibel;
-            vec![Data::Whole(-(steps as i128)), Data::whole(steps)]
-        }
-        Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
         Control::Steps { values: numbers, .. } => {
             numbers.iter().map(|number| Data::whole(*number)).collect()
-        }
-        Control::Division { divisions, .. } => {
-            divisions.iter().map(|(name, _)| Data::text(name)).collect()
         }
         Control::Note => vec![Data::whole(MIN_MIDI_NUMBER), Data::whole(MAX_MIDI_NUMBER)],
         Control::Rate { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
@@ -615,7 +606,7 @@ fn every_effect_at_full_mix_sounds() {
         energy_after(&delayed, after_the_note) > energy_after(&dry, after_the_note),
         "MultiTap's echoes ring on after the note"
     );
-    for effect in llamatron_synthesis::effects::REGISTRY.iter().map(|entry| entry.part.name) {
+    for effect in llamatron_synthesis::effects::REGISTRY.iter().map(|entry| entry.name) {
         let wet = through(effect);
         let audible_share = 0.01;
         assert!(
@@ -636,7 +627,7 @@ fn every_effect_bypassed_leaves_the_sound_as_it_was() {
         played(&instrument(sound(&[asheville.clone(), (EFFECTS, list(vec![block]))])))
     };
     let dry = played(&instrument(sound(std::slice::from_ref(&asheville))));
-    for effect in llamatron_synthesis::effects::REGISTRY.iter().map(|entry| entry.part.name) {
+    for effect in llamatron_synthesis::effects::REGISTRY.iter().map(|entry| entry.name) {
         assert!(
             !differs(&through(effect, switched_on()), &dry),
             "{effect} bypassed changes the sound"

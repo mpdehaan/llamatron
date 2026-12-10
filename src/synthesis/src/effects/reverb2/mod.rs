@@ -9,174 +9,99 @@ mod settings;
 mod sound;
 pub mod text;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::kinds::one_of::OneOf;
+use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_strings::{marks, synths};
 
 pub use self::settings::{Reverb2Effect, Reverb2Program};
 pub use self::sound::*;
-use crate::constants::spec;
-use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unit};
+use crate::effects::{mix, Entry, Kind};
+use crate::{keys, Offers, Unit};
 
 const START_MIX: i64 = 30;
+/// The shortest decay of every program, in tenths of a second.
+const SHORTEST_DECAY: i64 = 2;
 
-const fn field(shown: &'static str, setting: Setting) -> Setting {
-    Setting { shown: Some(shown), ..setting }
+/// A program's decay in tenths of a second, from the shortest to its longest.
+const fn tenth_seconds(name: &'static str, longest: i64, start: i64) -> Key<Whole> {
+    keys::gauge(name, text::MSG_DECAY_LABEL, (SHORTEST_DECAY, longest), Unit::TenthSeconds)
+        .starting(start)
+        .short(text::MSG_DECAY_SHOWN)
 }
 
-const fn tenth_seconds(key: &'static str, highest: i64, default: i64) -> Setting {
-    let shortest = 2;
-    field(
-        text::MSG_DECAY_SHOWN,
-        Setting::new(
-            key,
-            text::MSG_DECAY_LABEL,
-            Control::gauge(shortest, highest, Unit::TenthSeconds),
-            Preset::Whole(default),
-        ),
-    )
-}
+pub static PROGRAM: Key<Choice<Reverb2Program>> =
+    Key::new(constants::PROGRAM, text::MSG_PROGRAM_LABEL, Choice::named(text::MSG_PROGRAM_NAMES))
+        .short(text::MSG_PROGRAM_SHOWN);
+pub static HALL_DECAY: Key<Whole> = tenth_seconds(constants::HALL_DECAY, 300, 30);
+pub static DECAY: Key<Whole> = tenth_seconds(constants::DECAY, 100, 30);
+pub static DENSE_DECAY: Key<Whole> = tenth_seconds(constants::DENSE_DECAY, 1000, 25);
+pub static HALL_PRE_DELAY: Key<Whole> =
+    keys::milliseconds(constants::HALL_PRE_DELAY, text::MSG_PRE_DELAY_LABEL, (1, 250))
+        .starting(25)
+        .short(text::MSG_PRE_DELAY_SHOWN);
+pub static PRE_DELAY: Key<Whole> =
+    keys::milliseconds(constants::PRE_DELAY, text::MSG_PRE_DELAY_LABEL, (0, 999))
+        .short(text::MSG_PRE_DELAY_SHOWN);
+pub static HALL_POSITION: Key<Whole> = keys::bounded(
+    constants::HALL_POSITION,
+    text::MSG_POSITION_LABEL,
+    (1, 14),
+    synths::MSG_NUMBER_SHOWN,
+)
+.starting(10)
+.short(text::MSG_POSITION_SHOWN);
+pub static POSITION: Key<Whole> =
+    keys::bounded(constants::POSITION, text::MSG_POSITION_LABEL, (1, 7), synths::MSG_NUMBER_SHOWN)
+        .starting(5)
+        .short(text::MSG_POSITION_SHOWN);
+pub static DIFFUSION: Key<OneOf> = Key::new(
+    constants::DIFFUSION,
+    text::MSG_DIFFUSION_LABEL,
+    OneOf::named(text::MSG_DIFFUSION_NAMES),
+)
+.starting(constants::HIGH)
+.short(text::MSG_DIFFUSION_SHOWN);
+pub static LOW_FACTOR: Key<Whole> = keys::bounded(
+    constants::LOW_FACTOR,
+    text::MSG_LOW_FACTOR_LABEL,
+    (-8, 4),
+    marks::MSG_SIGNED_NUMBER_SHOWN,
+)
+.starting(-4)
+.short(text::MSG_LOW_FACTOR_SHOWN);
+pub static LOW_ROLLOFF: Key<Whole> =
+    keys::gauge(constants::LOW_ROLLOFF, text::MSG_LOW_ROLLOFF_LABEL, (50, 500), Unit::Hertz)
+        .starting(250)
+        .short(text::MSG_LOW_ROLLOFF_SHOWN);
+pub static HIGH_FACTOR: Key<Whole> = keys::bounded(
+    constants::HIGH_FACTOR,
+    text::MSG_HIGH_FACTOR_LABEL,
+    (-8, 0),
+    marks::MSG_SIGNED_NUMBER_SHOWN,
+)
+.starting(-4)
+.short(text::MSG_HIGH_FACTOR_SHOWN);
+pub static HIGH_ROLLOFF: Key<Whole> =
+    keys::gauge(constants::HIGH_ROLLOFF, text::MSG_HIGH_ROLLOFF_LABEL, (1000, 8000), Unit::Hertz)
+        .starting(5000)
+        .short(text::MSG_HIGH_ROLLOFF_SHOWN);
+pub static MIX: Key<Whole> = mix(START_MIX);
 
-pub static PROGRAM: Setting = field(
-    text::MSG_PROGRAM_SHOWN,
-    Setting::new(
-        constants::PROGRAM,
-        text::MSG_PROGRAM_LABEL,
-        Control::named(
-            &[constants::STEREO_ROOM, constants::ROOM, constants::PLATE, constants::DENSE_PLATE],
-            text::MSG_PROGRAM_NAMES,
-        ),
-        Preset::Text(constants::STEREO_ROOM),
-    ),
-);
-pub static HALL_DECAY: Setting = tenth_seconds(constants::HALL_DECAY, 300, 30);
-pub static DECAY: Setting = tenth_seconds(constants::DECAY, 100, 30);
-pub static DENSE_DECAY: Setting = tenth_seconds(constants::DENSE_DECAY, 1000, 25);
-pub static HALL_PRE_DELAY: Setting = field(
-    text::MSG_PRE_DELAY_SHOWN,
-    Setting::new(
-        constants::HALL_PRE_DELAY,
-        text::MSG_PRE_DELAY_LABEL,
-        Control::gauge(1, 250, Unit::Milliseconds),
-        Preset::Whole(25),
-    ),
-);
-pub static PRE_DELAY: Setting = field(
-    text::MSG_PRE_DELAY_SHOWN,
-    Setting::new(
-        constants::PRE_DELAY,
-        text::MSG_PRE_DELAY_LABEL,
-        Control::gauge(0, 999, Unit::Milliseconds),
-        Preset::Whole(0),
-    ),
-);
-pub static HALL_POSITION: Setting = field(
-    text::MSG_POSITION_SHOWN,
-    Setting::new(
-        constants::HALL_POSITION,
-        text::MSG_POSITION_LABEL,
-        Control::bounded(1, 14, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(10),
-    ),
-);
-pub static POSITION: Setting = field(
-    text::MSG_POSITION_SHOWN,
-    Setting::new(
-        constants::POSITION,
-        text::MSG_POSITION_LABEL,
-        Control::bounded(1, 7, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(5),
-    ),
-);
-pub static DIFFUSION: Setting = field(
-    text::MSG_DIFFUSION_SHOWN,
-    Setting::new(
-        constants::DIFFUSION,
-        text::MSG_DIFFUSION_LABEL,
-        Control::named(
-            &[constants::LOW, constants::MEDIUM, constants::HIGH],
-            text::MSG_DIFFUSION_NAMES,
-        ),
-        Preset::Text(constants::HIGH),
-    ),
-);
-pub static LOW_FACTOR: Setting = field(
-    text::MSG_LOW_FACTOR_SHOWN,
-    Setting::new(
-        constants::LOW_FACTOR,
-        text::MSG_LOW_FACTOR_LABEL,
-        Control::bounded(-8, 4, marks::MSG_SIGNED_NUMBER_SHOWN),
-        Preset::Whole(-4),
-    ),
-);
-pub static LOW_ROLLOFF: Setting = field(
-    text::MSG_LOW_ROLLOFF_SHOWN,
-    Setting::new(
-        constants::LOW_ROLLOFF,
-        text::MSG_LOW_ROLLOFF_LABEL,
-        Control::gauge(50, 500, Unit::Hertz),
-        Preset::Whole(250),
-    ),
-);
-pub static HIGH_FACTOR: Setting = field(
-    text::MSG_HIGH_FACTOR_SHOWN,
-    Setting::new(
-        constants::HIGH_FACTOR,
-        text::MSG_HIGH_FACTOR_LABEL,
-        Control::bounded(-8, 0, marks::MSG_SIGNED_NUMBER_SHOWN),
-        Preset::Whole(-4),
-    ),
-);
-pub static HIGH_ROLLOFF: Setting = field(
-    text::MSG_HIGH_ROLLOFF_SHOWN,
-    Setting::new(
-        constants::HIGH_ROLLOFF,
-        text::MSG_HIGH_ROLLOFF_LABEL,
-        Control::gauge(1000, 8000, Unit::Hertz),
-        Preset::Whole(5000),
-    ),
-);
-
-const STEREO_ROOM: Condition = Condition::Is(constants::PROGRAM, constants::STEREO_ROOM);
-const ROOM: Condition = Condition::Is(constants::PROGRAM, constants::ROOM);
-const DENSE_PLATE: Condition = Condition::Is(constants::PROGRAM, constants::DENSE_PLATE);
-const NOT_STEREO_ROOM: Condition = Condition::IsNot(constants::PROGRAM, constants::STEREO_ROOM);
-const ROOM_OR_PLATE: Condition =
-    Condition::Any(&[ROOM, Condition::Is(constants::PROGRAM, constants::PLATE)]);
-
-pub static REVERB2: Part = Part {
+pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    settings: &[
-        &PROGRAM,
-        &HALL_DECAY,
-        &DECAY,
-        &DENSE_DECAY,
-        &HALL_PRE_DELAY,
-        &PRE_DELAY,
-        &HALL_POSITION,
-        &POSITION,
-        &DIFFUSION,
-        &LOW_FACTOR,
-        &LOW_ROLLOFF,
-        &HIGH_FACTOR,
-        &HIGH_ROLLOFF,
-    ],
-    layout: Layout::Items(&[
-        LayoutItem::Setting(&PROGRAM),
-        LayoutItem::When(STEREO_ROOM, &HALL_DECAY),
-        LayoutItem::When(ROOM_OR_PLATE, &DECAY),
-        LayoutItem::When(DENSE_PLATE, &DENSE_DECAY),
-        LayoutItem::When(STEREO_ROOM, &HALL_PRE_DELAY),
-        LayoutItem::When(NOT_STEREO_ROOM, &PRE_DELAY),
-        LayoutItem::When(STEREO_ROOM, &HALL_POSITION),
-        LayoutItem::When(ROOM, &POSITION),
-        LayoutItem::When(STEREO_ROOM, &DIFFUSION),
-        LayoutItem::When(STEREO_ROOM, &LOW_FACTOR),
-        LayoutItem::When(STEREO_ROOM, &LOW_ROLLOFF),
-        LayoutItem::When(STEREO_ROOM, &HIGH_FACTOR),
-        LayoutItem::When(STEREO_ROOM, &HIGH_ROLLOFF),
-    ]),
-    starts_on: &[(spec::MIX, Preset::Whole(START_MIX))],
-    changes: &[],
     offers: Offers::NOTHING,
-    unhooks: &[],
+    mix: Some(&MIX),
+    editor: Editor::of::<Reverb2Effect>(),
+    compiled,
+    names: Reverb2Effect::names,
 };
+
+fn compiled(data: &Data, rate: f64) -> Kind {
+    Kind::Reverb2(Box::new(Reverb2::compiled(&Reverb2Effect::from_data(data), rate)))
+}

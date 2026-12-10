@@ -43,7 +43,7 @@ fn source() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().map(Path::to_path_buf).unwrap_or_default()
 }
 
-/// Every type a part's registry holds, the shared parts among them.
+/// Every type a part's registry describes by a Part, the shared parts among them.
 fn every_type() -> Vec<&'static Part> {
     let mut parts: Vec<&'static Part> =
         oscillators::REGISTRY.iter().map(|entry| entry.part).collect();
@@ -51,7 +51,6 @@ fn every_type() -> Vec<&'static Part> {
     parts.extend(amp::REGISTRY.iter().map(|entry| entry.part));
     parts.extend(envelopes::REGISTRY.iter().filter_map(|entry| entry.part));
     parts.extend(modulators::REGISTRY.iter().map(|entry| entry.part));
-    parts.extend(effects::REGISTRY.iter().map(|entry| entry.part));
     parts.extend(SHARED.iter().copied());
     parts
 }
@@ -139,10 +138,17 @@ fn named_paths<'a>(text: &str, paths: &'a BTreeMap<String, String>) -> Vec<&'a S
         .collect()
 }
 
+/// Every type's name: each described type's, then each effect's.
+fn type_names(types: &[&Part]) -> Vec<&'static str> {
+    let mut names: Vec<&'static str> = types.iter().map(|part| part.name).collect();
+    names.extend(effects::REGISTRY.iter().map(|entry| entry.name));
+    names
+}
+
 /// The folder each type's description stands in, by its name, and the constant it names its type with, by the path
 /// others name it through: the folder of the file whose part names it.
 fn owners(
-    types: &[&Part],
+    names: &[&str],
     paths: &BTreeMap<String, String>,
 ) -> (BTreeMap<String, PathBuf>, BTreeMap<String, String>) {
     let mut files = Vec::new();
@@ -165,7 +171,7 @@ fn owners(
                     .find(|(name, _)| name == own)
                     .map(|(_, text)| text)
             });
-            let Some(text) = text.filter(|text| types.iter().any(|part| part.name == text)) else {
+            let Some(text) = text.filter(|text| names.contains(&text.as_str())) else {
                 continue;
             };
             // A constant of the folder's own names is named elsewhere through its folder.
@@ -193,6 +199,7 @@ fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
             }
         }
     }
+    keys.extend(effects::REGISTRY.iter().flat_map(|entry| (entry.names)()));
     keys
 }
 
@@ -208,7 +215,7 @@ fn list_items(part: &Part) -> Vec<&'static LayoutItem> {
 fn no_tracker_page_names_a_part() {
     let types = every_type();
     let mut paths = part_words();
-    let (owners, naming) = owners(&types, &paths);
+    let (owners, naming) = owners(&type_names(&types), &paths);
     let keys = setting_keys(&types);
     // A constant of the word files names a type where it holds its name and is no setting's key.
     paths.retain(|path, text| naming.contains_key(path) || !keys.contains(&text.as_str()));

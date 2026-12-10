@@ -120,7 +120,6 @@ pub static LFO: Part = Part {
         LayoutItem::Setting(&ON),
     ]),
     starts_on: &[],
-    changes: &[],
     // The LFO's value to read, and its rate to move.
     offers: Offers { sources: &[constants::SLOT_ITSELF], destinations: &[constants::RATE] },
     unhooks: &[],

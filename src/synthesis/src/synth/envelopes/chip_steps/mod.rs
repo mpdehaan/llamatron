@@ -43,7 +43,6 @@ pub static CHIP_STEPS: Part = Part {
     settings: &[&START_LEVEL, &LEVEL_PACE, &LEVEL_DIRECTION],
     layout: Layout::InOrder,
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

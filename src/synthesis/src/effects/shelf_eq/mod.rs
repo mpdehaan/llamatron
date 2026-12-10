@@ -13,101 +13,65 @@ mod sound;
 mod tests;
 pub mod text;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::step::Step;
+use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_strings::shown;
+
 pub use self::settings::{ShelfBand, ShelfEqEffect};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, StepFormat};
+use crate::effects::{Entry, Kind};
+use crate::{keys, Offers};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.
 const MOST_DECIBELS: i64 = 15;
 const STEPS_A_DECIBEL: i64 = 2;
-
 /// The low shelf's steps, 100 Hz by default.
 const LOW_STEPS: FrequencySteps =
     FrequencySteps { hertz: &[50, 80, 100, 150, 200, 300], start: 100 };
-
 /// The high shelf's steps, 10 kHz by default.
 const HIGH_STEPS: FrequencySteps =
     FrequencySteps { hertz: &[3_000, 5_000, 8_000, 10_000, 12_000, 16_000], start: 10_000 };
-
 /// The slopes, in decibels an octave: the gentle tone control's, the default, or a firm second-order shelf's.
 const SLOPES: [i64; 2] = [6, 12];
 const SLOPE_START: i64 = 6;
 /// The firm slope's word.
 const FIRM_SLOPE: i64 = 12;
 
-const GAIN: Control = Control::Shelf { most: MOST_DECIBELS, steps_a_decibel: STEPS_A_DECIBEL };
+/// A shelf's gain, up to its most either way.
+const fn gain(name: &'static str, label: &'static str) -> Key<Whole> {
+    keys::shelf(name, label, MOST_DECIBELS, STEPS_A_DECIBEL).short(text::MSG_GAIN_SHOWN)
+}
 
-pub static LOW_FREQ: Setting = Setting {
-    shown: Some(text::MSG_FREQ_SHOWN),
-    ..Setting::new(
-        constants::LOW_FREQ,
-        text::MSG_LOW_FREQ_LABEL,
-        LOW_STEPS.control(),
-        Preset::Whole(LOW_STEPS.start),
-    )
-};
-pub static LOW_GAIN: Setting = Setting {
-    shown: Some(text::MSG_GAIN_SHOWN),
-    ..Setting::new(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL, GAIN, Preset::Whole(0))
-};
-pub static LOW_SLOPE: Setting = Setting {
-    shown: Some(text::MSG_SLOPE_SHOWN),
-    ..Setting::new(
-        constants::LOW_SLOPE,
-        text::MSG_LOW_SLOPE_LABEL,
-        Control::Steps { values: &SLOPES, format: StepFormat::Slope },
-        Preset::Whole(SLOPE_START),
-    )
-};
-pub static HIGH_FREQ: Setting = Setting {
-    shown: Some(text::MSG_FREQ_SHOWN),
-    ..Setting::new(
-        constants::HIGH_FREQ,
-        text::MSG_HIGH_FREQ_LABEL,
-        HIGH_STEPS.control(),
-        Preset::Whole(HIGH_STEPS.start),
-    )
-};
-pub static HIGH_GAIN: Setting = Setting {
-    shown: Some(text::MSG_GAIN_SHOWN),
-    ..Setting::new(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL, GAIN, Preset::Whole(0))
-};
-pub static HIGH_SLOPE: Setting = Setting {
-    shown: Some(text::MSG_SLOPE_SHOWN),
-    ..Setting::new(
-        constants::HIGH_SLOPE,
-        text::MSG_HIGH_SLOPE_LABEL,
-        Control::Steps { values: &SLOPES, format: StepFormat::Slope },
-        Preset::Whole(SLOPE_START),
-    )
-};
+/// A shelf's slope, gentle or firm.
+const fn slope(name: &'static str, label: &'static str) -> Key<Step> {
+    keys::steps(name, label, &SLOPES, shown::slope)
+        .starting(SLOPE_START)
+        .short(text::MSG_SLOPE_SHOWN)
+}
 
-pub static SHELF_EQ: Part = Part {
+pub static LOW_FREQ: Key<Step> =
+    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+pub static LOW_GAIN: Key<Whole> = gain(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL);
+pub static LOW_SLOPE: Key<Step> = slope(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL);
+pub static HIGH_FREQ: Key<Step> =
+    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+pub static HIGH_GAIN: Key<Whole> = gain(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL);
+pub static HIGH_SLOPE: Key<Step> = slope(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL);
+
+/// Each shelf's keys.
+const LOW_BAND: ShelfBand = ShelfBand { frequency: &LOW_FREQ, gain: &LOW_GAIN, slope: &LOW_SLOPE };
+const HIGH_BAND: ShelfBand =
+    ShelfBand { frequency: &HIGH_FREQ, gain: &HIGH_GAIN, slope: &HIGH_SLOPE };
+
+pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    settings: &[&LOW_FREQ, &LOW_GAIN, &LOW_SLOPE, &HIGH_FREQ, &HIGH_GAIN, &HIGH_SLOPE],
-    layout: Layout::Columns(&[
-        Column {
-            heading: Some(text::MSG_LOW_HEADING),
-            items: &[
-                LayoutItem::Setting(&LOW_FREQ),
-                LayoutItem::Setting(&LOW_GAIN),
-                LayoutItem::Setting(&LOW_SLOPE),
-            ],
-        },
-        Column {
-            heading: Some(text::MSG_HIGH_HEADING),
-            items: &[
-                LayoutItem::Setting(&HIGH_FREQ),
-                LayoutItem::Setting(&HIGH_GAIN),
-                LayoutItem::Setting(&HIGH_SLOPE),
-            ],
-        },
-    ]),
-    starts_on: &[],
-    changes: &[],
     offers: Offers {
         sources: &[],
         destinations: &[
@@ -117,5 +81,12 @@ pub static SHELF_EQ: Part = Part {
             spec::BLOCK_HIGH_GAIN,
         ],
     },
-    unhooks: &[],
+    mix: None,
+    editor: Editor::of::<ShelfEqEffect>(),
+    compiled,
+    names: ShelfEqEffect::names,
 };
+
+fn compiled(data: &Data, rate: f64) -> Kind {
+    Kind::ShelfEq(Box::new(ShelfEq::compiled(&ShelfEqEffect::from_data(data), rate)))
+}

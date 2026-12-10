@@ -15,162 +15,86 @@ mod sound;
 mod tank;
 pub mod text;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::flag::Flag;
+use llamatron_core::editing::kinds::one_of::OneOf;
+use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_strings::synths;
 
 pub use self::settings::Reverb1Effect;
 pub use self::sound::*;
-use crate::constants::spec;
-use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unit};
+use crate::effects::{mix, Entry, Kind};
+use crate::{keys, Offers, Unit};
 
 /// The machine's own rate.
 const INNER_RATE: f64 = 20_000.0;
 /// The longest pre-delay, in samples at that rate.
 const LONGEST_PRE_DELAY: usize = 2_000;
 const START_MIX: i64 = 30;
-const SHORTEST_DECAY: i64 = 2;
-const LONGEST_DECAY: i64 = 700;
-const LOWEST_HERTZ: i64 = 100;
-const HIGHEST_HERTZ: i64 = 10_900;
+const DECAYS: (i64, i64) = (2, 700);
+const FREQUENCIES: (i64, i64) = (100, 10_900);
+const DEPTHS: (i64, i64) = (0, 71);
+const PRE_DELAYS: (i64, i64) = (0, 100);
+const DIFFUSIONS: (i64, i64) = (1, 63);
 
-const fn field(shown: &'static str, setting: Setting) -> Setting {
-    Setting { shown: Some(shown), ..setting }
-}
+pub static PROGRAM: Key<OneOf> =
+    Key::new(constants::PROGRAM, text::MSG_PROGRAM_LABEL, OneOf::named(text::MSG_PROGRAM_NAMES))
+        .short(text::MSG_PROGRAM_SHOWN);
+pub static BASS: Key<Whole> =
+    keys::gauge(constants::BASS, text::MSG_BASS_LABEL, DECAYS, Unit::TenthSeconds)
+        .starting(30)
+        .short(text::MSG_BASS_SHOWN);
+pub static MID: Key<Whole> =
+    keys::gauge(constants::MID, text::MSG_MID_LABEL, DECAYS, Unit::TenthSeconds)
+        .starting(25)
+        .short(text::MSG_MID_SHOWN);
+pub static CROSSOVER: Key<Whole> =
+    keys::gauge(constants::CROSSOVER, text::MSG_CROSSOVER_LABEL, FREQUENCIES, Unit::Hertz)
+        .starting(500)
+        .short(text::MSG_CROSSOVER_SHOWN);
+pub static TREBLE_DECAY: Key<Whole> =
+    keys::gauge(constants::TREBLE_DECAY, text::MSG_TREBLE_DECAY_LABEL, FREQUENCIES, Unit::Hertz)
+        .starting(5000)
+        .short(text::MSG_TREBLE_DECAY_SHOWN);
+pub static DEPTH: Key<Whole> =
+    keys::bounded(constants::DEPTH, text::MSG_DEPTH_LABEL, DEPTHS, synths::MSG_NUMBER_SHOWN)
+        .starting(35)
+        .short(text::MSG_DEPTH_SHOWN);
+pub static PRE_DELAY: Key<Whole> =
+    keys::milliseconds(constants::PRE_DELAY, text::MSG_PRE_DELAY_LABEL, PRE_DELAYS)
+        .starting(24)
+        .short(text::MSG_PRE_DELAY_SHOWN);
+pub static DIFFUSION: Key<Whole> = keys::bounded(
+    constants::DIFFUSION,
+    text::MSG_DIFFUSION_LABEL,
+    DIFFUSIONS,
+    synths::MSG_NUMBER_SHOWN,
+)
+.starting(40)
+.short(text::MSG_DIFFUSION_SHOWN);
+pub static MODE_ENHANCE: Key<Flag> =
+    Key::new(constants::MODE_ENHANCE, text::MSG_MODE_ENHANCE_LABEL, Flag)
+        .starting(true)
+        .short(text::MSG_MODE_ENHANCE_SHOWN);
+pub static DECAY_OPTIMUM: Key<Flag> =
+    Key::new(constants::DECAY_OPTIMUM, text::MSG_DECAY_OPTIMUM_LABEL, Flag)
+        .starting(true)
+        .short(text::MSG_DECAY_OPTIMUM_SHOWN);
+pub static MIX: Key<Whole> = mix(START_MIX);
 
-pub static PROGRAM: Setting = field(
-    text::MSG_PROGRAM_SHOWN,
-    Setting::new(
-        constants::PROGRAM,
-        text::MSG_PROGRAM_LABEL,
-        Control::named(
-            &[
-                constants::SMALL_HALL,
-                constants::VOCAL_PLATE,
-                constants::LARGE_HALL,
-                constants::CHAMBER,
-                constants::PERCUSSION_PLATE,
-                constants::SMALL_HALL_2,
-                constants::ROOM,
-                constants::CONSTANT_PLATE,
-                constants::CHORUS,
-            ],
-            text::MSG_PROGRAM_NAMES,
-        ),
-        Preset::Text(constants::SMALL_HALL),
-    ),
-);
-pub static BASS: Setting = field(
-    text::MSG_BASS_SHOWN,
-    Setting::new(
-        constants::BASS,
-        text::MSG_BASS_LABEL,
-        Control::gauge(SHORTEST_DECAY, LONGEST_DECAY, Unit::TenthSeconds),
-        Preset::Whole(30),
-    ),
-);
-pub static MID: Setting = field(
-    text::MSG_MID_SHOWN,
-    Setting::new(
-        constants::MID,
-        text::MSG_MID_LABEL,
-        Control::gauge(SHORTEST_DECAY, LONGEST_DECAY, Unit::TenthSeconds),
-        Preset::Whole(25),
-    ),
-);
-pub static CROSSOVER: Setting = field(
-    text::MSG_CROSSOVER_SHOWN,
-    Setting::new(
-        constants::CROSSOVER,
-        text::MSG_CROSSOVER_LABEL,
-        Control::gauge(LOWEST_HERTZ, HIGHEST_HERTZ, Unit::Hertz),
-        Preset::Whole(500),
-    ),
-);
-pub static TREBLE_DECAY: Setting = field(
-    text::MSG_TREBLE_DECAY_SHOWN,
-    Setting::new(
-        constants::TREBLE_DECAY,
-        text::MSG_TREBLE_DECAY_LABEL,
-        Control::gauge(LOWEST_HERTZ, HIGHEST_HERTZ, Unit::Hertz),
-        Preset::Whole(5000),
-    ),
-);
-pub static DEPTH: Setting = field(
-    text::MSG_DEPTH_SHOWN,
-    Setting::new(
-        constants::DEPTH,
-        text::MSG_DEPTH_LABEL,
-        Control::bounded(0, 71, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(35),
-    ),
-);
-pub static PRE_DELAY: Setting = field(
-    text::MSG_PRE_DELAY_SHOWN,
-    Setting::new(
-        constants::PRE_DELAY,
-        text::MSG_PRE_DELAY_LABEL,
-        Control::gauge(0, 100, Unit::Milliseconds),
-        Preset::Whole(24),
-    ),
-);
-pub static DIFFUSION: Setting = field(
-    text::MSG_DIFFUSION_SHOWN,
-    Setting::new(
-        constants::DIFFUSION,
-        text::MSG_DIFFUSION_LABEL,
-        Control::bounded(1, 63, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(40),
-    ),
-);
-pub static MODE_ENHANCE: Setting = field(
-    text::MSG_MODE_ENHANCE_SHOWN,
-    Setting::new(
-        constants::MODE_ENHANCE,
-        text::MSG_MODE_ENHANCE_LABEL,
-        Control::Toggle,
-        Preset::Flag(true),
-    ),
-);
-pub static DECAY_OPTIMUM: Setting = field(
-    text::MSG_DECAY_OPTIMUM_SHOWN,
-    Setting::new(
-        constants::DECAY_OPTIMUM,
-        text::MSG_DECAY_OPTIMUM_LABEL,
-        Control::Toggle,
-        Preset::Flag(true),
-    ),
-);
-
-const REVERBERATES: Condition = Condition::IsNot(constants::PROGRAM, constants::CHORUS);
-
-pub static REVERB1: Part = Part {
+pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    settings: &[
-        &PROGRAM,
-        &BASS,
-        &MID,
-        &CROSSOVER,
-        &TREBLE_DECAY,
-        &DEPTH,
-        &PRE_DELAY,
-        &DIFFUSION,
-        &MODE_ENHANCE,
-        &DECAY_OPTIMUM,
-    ],
-    layout: Layout::Items(&[
-        LayoutItem::Setting(&PROGRAM),
-        LayoutItem::When(REVERBERATES, &BASS),
-        LayoutItem::When(REVERBERATES, &MID),
-        LayoutItem::When(REVERBERATES, &CROSSOVER),
-        LayoutItem::Setting(&TREBLE_DECAY),
-        LayoutItem::Setting(&DEPTH),
-        LayoutItem::Setting(&PRE_DELAY),
-        LayoutItem::When(REVERBERATES, &DIFFUSION),
-        LayoutItem::When(REVERBERATES, &MODE_ENHANCE),
-        LayoutItem::When(REVERBERATES, &DECAY_OPTIMUM),
-    ]),
-    starts_on: &[(spec::MIX, Preset::Whole(START_MIX))],
-    changes: &[],
     offers: Offers::NOTHING,
-    unhooks: &[],
+    mix: Some(&MIX),
+    editor: Editor::of::<Reverb1Effect>(),
+    compiled,
+    names: Reverb1Effect::names,
 };
+
+fn compiled(data: &Data, rate: f64) -> Kind {
+    Kind::Reverb1(Box::new(Reverb1::compiled(&Reverb1Effect::from_data(data), rate)))
+}

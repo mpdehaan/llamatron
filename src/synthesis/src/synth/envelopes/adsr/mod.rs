@@ -33,7 +33,6 @@ pub static ADSR: Part = Part {
     settings: &[&ATTACK, &ATTACK_CURVE, &HOLD, &DECAY, &SNAP, &SUSTAIN, &RELEASE],
     layout: Layout::InOrder,
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

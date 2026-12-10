@@ -7,8 +7,10 @@
 //! With G the Tilt's gain and the split's corner at the pivot times G, the filter is G s / (s + w0 G) + (1 / G) w0 G /
 //! (s + w0 G) = (G s + w0) / (s + w0 G): 1 / G at the bottom, G at the top, and exactly 1 in size at the pivot w0.
 
+use llamatron_core::editing::described::Described;
+
 use super::settings::TiltEqEffect;
-use super::{MOST_DECIBELS, PIVOT_STEPS, STEPS_A_DECIBEL};
+use super::{MOST_DECIBELS, PIVOT, PIVOT_STEPS, STEPS_A_DECIBEL, TILT};
 use crate::dsp::svf::{integrator_gain, OnePoleSplit};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
@@ -37,8 +39,8 @@ impl TiltEq {
     /// The Tilt EQ from its object, at a sample rate.
     pub fn compiled(effect: &TiltEqEffect, rate: f64) -> TiltEq {
         let most = MOST_DECIBELS as f64;
-        let decibels = effect.tilt() as f64 / STEPS_A_DECIBEL as f64;
-        let pivot = PIVOT_STEPS.hertz_of(effect.pivot());
+        let decibels = effect.get(&TILT) as f64 / STEPS_A_DECIBEL as f64;
+        let pivot = PIVOT_STEPS.hertz_of(effect.get(&PIVOT));
         let mut set = [0.0; KNOB_COUNT];
         set[Knob::Tilt.index()] = ((decibels + most) / (2.0 * most)).clamp(0.0, 1.0);
         set[Knob::Pivot.index()] = pivot.map_or(0.0, |hertz| PIVOT_STEPS.place_of(hertz));

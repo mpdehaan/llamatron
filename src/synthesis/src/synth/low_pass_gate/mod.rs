@@ -107,7 +107,6 @@ pub static IN_FILTER: Part = Part {
         LayoutItem::Setting(&STABILITY),
     ]),
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     // In the Filter's place the gate is the filter: Env 2 sweeps it no more.
     unhooks: &[Unhook::always(spec::DISCONNECT_FILTER)],
@@ -163,7 +162,6 @@ pub static IN_AMP: Part = Part {
         LayoutItem::Setting(&STABILITY),
     ]),
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     // In the Amp's place the gate is the note's envelope: Env 1 opens no Amp after it, and Env 2 sweeps no filter
     // before it.

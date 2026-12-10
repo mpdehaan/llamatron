@@ -127,7 +127,7 @@ mod tests {
     use crate::constants::spec;
     use crate::constants::spec::EFFECT;
     use crate::dsp::testing::{sine, HALF_SECOND, RATE};
-    use crate::effects::{bitcrush, multitap, new_effect_spec, program_eq, shelf_eq, tape};
+    use crate::effects::{bitcrush, multitap, program_eq, shelf_eq, tape};
 
     const SEED: u64 = 3;
     const TONE_HERTZ: f64 = 3_000.0;
@@ -166,13 +166,14 @@ mod tests {
         ]
     }
 
-    /// A new MultiTap in its Analog mode, its chip noise turned all the way up.
+    /// A new MultiTap in its Analog mode, mixed in whole, its chip noise turned all the way up.
     fn analog_multitap() -> Data {
-        let new = new_effect_spec(&multitap::MULTITAP, spec::MODE, spec::ANALOG);
-        let mut pairs = new.as_map().map(<[_]>::to_vec).unwrap_or_default();
-        pairs.push((EFFECT.into(), multitap::constants::NAME.into()));
-        pairs.push((spec::NOISE.into(), 1.0.into()));
-        Data::Map(pairs)
+        Data::map_of(vec![
+            (spec::MODE, Data::text(spec::ANALOG)),
+            (EFFECT, Data::text(multitap::constants::NAME)),
+            (spec::MIX, Data::whole(crate::FULL_PERCENT)),
+            (spec::NOISE, 1.0.into()),
+        ])
     }
 
     /// Half a second of a tone played into both sides of a chain, as each side came out.

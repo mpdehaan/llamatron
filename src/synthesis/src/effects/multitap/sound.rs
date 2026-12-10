@@ -12,9 +12,14 @@
 
 use std::f64::consts::PI;
 
+use llamatron_core::editing::described::Described;
+
 use super::bucket_brigade::{BucketBrigade, Design};
-use super::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
-use super::DELAY_DIVISIONS;
+use super::settings::{DelayMode, MultiTapEffect, TapKeys, TimeChange};
+use super::{
+    DARKNESS, DELAY_DIVISIONS, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MODE, NOISE, SYNC,
+    TAPS, TIME_CHANGE, TONE, WOW,
+};
 use crate::dsp::{
     flushed, FIRST_TEMPO, HIGHEST_SHARE, MILLISECONDS_A_SECOND, PERCENT, SECONDS_A_MINUTE,
 };
@@ -123,25 +128,25 @@ pub struct MultiTap {
 
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number.
 fn feedback_tap(effect: &MultiTapEffect) -> usize {
-    let tap = effect.feedback_from().parse::<usize>().unwrap_or(TAP_COUNT);
+    let tap = effect.get(&FEEDBACK_FROM).parse::<usize>().unwrap_or(TAP_COUNT);
     tap.clamp(1, TAP_COUNT) - 1
 }
 
 /// A tap's time, level and whether it is on, from its settings; a synced tap's time is a division of the beat, any
 /// other's in milliseconds.
-fn read_tap(tap: &mut Tap, settings: &TapSettings, synced: bool) {
+fn read_tap(tap: &mut Tap, effect: &MultiTapEffect, keys: &TapKeys, synced: bool) {
     tap.time = if synced {
-        let division = settings.division();
+        let division = effect.get(&keys.division);
         let quarters = DELAY_DIVISIONS
             .iter()
             .find(|(name, _)| *name == division)
             .map_or(1.0, |(_, quarters)| *quarters);
         TapTime::Quarters(quarters)
     } else {
-        TapTime::Seconds(settings.ms() as f64 / MILLISECONDS_A_SECOND)
+        TapTime::Seconds(effect.get(&keys.ms) as f64 / MILLISECONDS_A_SECOND)
     };
-    tap.level = settings.level() as f64 / PERCENT;
-    tap.on = settings.on();
+    tap.level = effect.get(&keys.level) as f64 / PERCENT;
+    tap.on = effect.get(&keys.on);
 }
 
 impl MultiTap {
@@ -159,12 +164,12 @@ impl MultiTap {
             fade_step: 0.0,
             waiting: None,
         }; TAP_COUNT];
-        let synced = effect.sync();
-        for (tap, settings) in taps.iter_mut().zip(effect.taps()) {
-            read_tap(tap, settings, synced);
+        let synced = effect.get(&SYNC);
+        for (tap, keys) in taps.iter_mut().zip(&TAPS) {
+            read_tap(tap, effect, keys, synced);
         }
         let length = ((LONGEST_DELAY_SECONDS * rate) as usize + HERMITE_POINTS).next_power_of_two();
-        let change = match effect.time_change() {
+        let change = match effect.get(&TIME_CHANGE) {
             TimeChange::Glide => Change::Glide,
             TimeChange::Fade => Change::Fade,
         };
@@ -174,9 +179,9 @@ impl MultiTap {
             write: 0,
             taps,
             feedback_from: feedback_tap(effect),
-            feedback: (effect.feedback() as f64 / PERCENT).clamp(0.0, MOST_FEEDBACK),
-            tone: OnePole::new(effect.tone() as f64, rate),
-            low_cut: OnePole::new(effect.low_cut() as f64, rate),
+            feedback: (effect.get(&FEEDBACK) as f64 / PERCENT).clamp(0.0, MOST_FEEDBACK),
+            tone: OnePole::new(effect.get(&TONE) as f64, rate),
+            low_cut: OnePole::new(effect.get(&LOW_CUT) as f64, rate),
             change,
             glide_share: 1.0 - (-1.0 / (GLIDE_SECONDS * rate)).exp(),
             rate,
@@ -190,7 +195,7 @@ impl MultiTap {
             tap.target = target;
             tap.from = target;
         }
-        if effect.mode() == DelayMode::Analog {
+        if effect.get(&MODE) == DelayMode::Analog {
             delay.analog = Some(Box::new(delay.bucket_brigade(effect)));
         }
         delay
@@ -205,11 +210,11 @@ impl MultiTap {
             shares: self.taps.map(|tap| tap.target / longest),
             levels: self.taps.map(|tap| if tap.on { tap.level } else { 0.0 }),
             feedback_from: Some(self.feedback_from).filter(|tap| self.taps[*tap].on),
-            darkness: share(effect.darkness()),
-            noise: share(effect.noise()),
-            drive: share(effect.drive()),
-            wow: share(effect.wow()),
-            flutter: share(effect.flutter()),
+            darkness: share(effect.get(&DARKNESS)),
+            noise: share(effect.get(&NOISE)),
+            drive: share(effect.get(&DRIVE)),
+            wow: share(effect.get(&WOW)),
+            flutter: share(effect.get(&FLUTTER)),
         };
         BucketBrigade::new(&design, longest / self.rate, self.rate)
     }

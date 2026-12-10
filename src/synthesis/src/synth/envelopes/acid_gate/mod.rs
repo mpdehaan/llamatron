@@ -79,7 +79,6 @@ pub static ACID_GATE: Part = Part {
         LayoutItem::When(Condition::Is(part_values::CIRCUIT, part_values::MODDED), &SOFT_ATTACK),
     ]),
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

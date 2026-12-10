@@ -68,7 +68,6 @@ pub static SID_ADSR: Part = Part {
     settings: &[&ATTACK, &DECAY, &SUSTAIN, &RELEASE],
     layout: Layout::InOrder,
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

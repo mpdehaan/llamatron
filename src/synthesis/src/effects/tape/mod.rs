@@ -13,85 +13,61 @@ mod sound;
 pub mod text;
 mod wear;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::kinds::flag::Flag;
+use llamatron_core::editing::kinds::whole::Whole;
+
 pub use self::settings::{TapeEffect, TapeSpeed};
 pub use self::side::TapeSample;
 pub use self::sound::*;
-use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
+use crate::effects::{mix, Entry, Kind};
+use crate::{keys, Offers, FULL_PERCENT};
 
-pub static DRIVE: Setting = Setting {
-    shown: Some(text::MSG_DRIVE_SHOWN),
-    ..Setting::percent(constants::DRIVE, text::MSG_DRIVE_LABEL, 50)
-};
-pub static SPEED: Setting = Setting {
-    shown: Some(text::MSG_SPEED_SHOWN),
-    ..Setting::new(
-        constants::SPEED,
-        text::MSG_SPEED_LABEL,
-        Control::named(
-            &[constants::IPS_7, constants::IPS_15, constants::IPS_30],
-            text::MSG_SPEED_NAMES,
-        ),
-        Preset::Text(constants::IPS_15),
-    )
-};
-pub static BUMP: Setting = Setting {
-    shown: Some(text::MSG_BUMP_SHOWN),
-    ..Setting::percent(constants::BUMP, text::MSG_BUMP_LABEL, 50)
-};
+/// How hard the tape is pushed, and how much its head bump lifts, as it starts, in percent.
+const HALF: i64 = FULL_PERCENT / 2;
+/// How rough the tape's surface starts, in percent.
+const STARTING_ASPERITY: i64 = 25;
+
+pub static DRIVE: Key<Whole> =
+    keys::percent(constants::DRIVE, text::MSG_DRIVE_LABEL, HALF).short(text::MSG_DRIVE_SHOWN);
+pub static SPEED: Key<Choice<TapeSpeed>> =
+    Key::new(constants::SPEED, text::MSG_SPEED_LABEL, Choice::named(text::MSG_SPEED_NAMES))
+        .starting(TapeSpeed::Middle)
+        .short(text::MSG_SPEED_SHOWN);
+pub static BUMP: Key<Whole> =
+    keys::percent(constants::BUMP, text::MSG_BUMP_LABEL, HALF).short(text::MSG_BUMP_SHOWN);
 /// Whether a mono sound reaching the tape becomes stereo, its two tracks each with parts and noises of its own.
-pub static STEREO: Setting = Setting {
-    shown: Some(text::MSG_STEREO_SHOWN),
-    ..Setting::off(constants::STEREO, text::MSG_STEREO_LABEL)
-};
+pub static STEREO: Key<Flag> =
+    Key::new(constants::STEREO, text::MSG_STEREO_LABEL, Flag).short(text::MSG_STEREO_SHOWN);
+pub static WOW: Key<Whole> =
+    keys::percent(constants::WOW, text::MSG_WOW_LABEL, 0).short(text::MSG_WOW_SHOWN);
+pub static FLUTTER: Key<Whole> =
+    keys::percent(constants::FLUTTER, text::MSG_FLUTTER_LABEL, 0).short(text::MSG_FLUTTER_SHOWN);
+pub static ASPERITY: Key<Whole> =
+    keys::percent(constants::ASPERITY, text::MSG_ASPERITY_LABEL, STARTING_ASPERITY)
+        .short(text::MSG_ASPERITY_SHOWN);
+pub static HISS: Key<Whole> =
+    keys::percent(constants::HISS, text::MSG_HISS_LABEL, 0).short(text::MSG_HISS_SHOWN);
+pub static WEAR: Key<Whole> =
+    keys::percent(constants::WEAR, text::MSG_WEAR_LABEL, 0).short(text::MSG_WEAR_SHOWN);
+pub static DROPOUTS: Key<Whole> =
+    keys::percent(constants::DROPOUTS, text::MSG_DROPOUTS_LABEL, 0).short(text::MSG_DROPOUTS_SHOWN);
+pub static MIX: Key<Whole> = mix(FULL_PERCENT);
 
-const fn amount(key: &'static str, label: &'static str, shown: &'static str) -> Setting {
-    Setting { shown: Some(shown), ..Setting::percent(key, label, 0) }
-}
-
-const fn movement(key: &'static str, label: &'static str, shown: &'static str) -> Setting {
-    Setting { shown: Some(shown), ..Setting::percent(key, label, 0) }
-}
-
-pub static WOW: Setting = movement(constants::WOW, text::MSG_WOW_LABEL, text::MSG_WOW_SHOWN);
-pub static FLUTTER: Setting =
-    movement(constants::FLUTTER, text::MSG_FLUTTER_LABEL, text::MSG_FLUTTER_SHOWN);
-pub static ASPERITY: Setting = Setting {
-    shown: Some(text::MSG_ASPERITY_SHOWN),
-    ..Setting::percent(constants::ASPERITY, text::MSG_ASPERITY_LABEL, 25)
-};
-pub static HISS: Setting = amount(constants::HISS, text::MSG_HISS_LABEL, text::MSG_HISS_SHOWN);
-pub static WEAR: Setting = amount(constants::WEAR, text::MSG_WEAR_LABEL, text::MSG_WEAR_SHOWN);
-pub static DROPOUTS: Setting =
-    amount(constants::DROPOUTS, text::MSG_DROPOUTS_LABEL, text::MSG_DROPOUTS_SHOWN);
-
-pub static TAPE: Part = Part {
+pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    settings: &[&DRIVE, &SPEED, &BUMP, &STEREO, &WOW, &FLUTTER, &ASPERITY, &HISS, &WEAR, &DROPOUTS],
-    layout: Layout::Columns(&[
-        Column {
-            heading: None,
-            items: &[
-                LayoutItem::Setting(&DRIVE),
-                LayoutItem::Setting(&SPEED),
-                LayoutItem::Setting(&BUMP),
-                LayoutItem::Setting(&STEREO),
-            ],
-        },
-        Column {
-            heading: Some(text::MSG_SERVICE_HEADING),
-            items: &[
-                LayoutItem::Setting(&WOW),
-                LayoutItem::Setting(&FLUTTER),
-                LayoutItem::Setting(&ASPERITY),
-                LayoutItem::Setting(&HISS),
-                LayoutItem::Setting(&WEAR),
-                LayoutItem::Setting(&DROPOUTS),
-            ],
-        },
-    ]),
-    starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
-    unhooks: &[],
+    mix: Some(&MIX),
+    editor: Editor::of::<TapeEffect>(),
+    compiled,
+    names: TapeEffect::names,
 };
+
+fn compiled(data: &Data, rate: f64) -> Kind {
+    Kind::Tape(Box::new(Tape::compiled(&TapeEffect::from_data(data), rate)))
+}

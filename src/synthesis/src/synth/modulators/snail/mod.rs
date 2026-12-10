@@ -90,7 +90,6 @@ pub static SNAIL: Part = Part {
     settings: &[&SLOW, &SLOWER, &SLOW_SPEED, &SLOWER_SPEED, &SLOWEST_SPEED, &ON],
     layout: Layout::InOrder,
     starts_on: &[],
-    changes: &[],
     // Each lane's three outputs to read, and the two weightings to move.
     offers: Offers {
         sources: &[

@@ -70,7 +70,7 @@ impl InstrumentEditor {
         )];
         let mut further = Vec::new();
         let mut first_heading = None;
-        if effects::effect(&chosen_effect).is_some() {
+        if effects::entry(&chosen_effect).is_some() {
             let place = VoicePlace::Item { list: spec::EFFECTS, number };
             let target = VoicePartRef { owner: boxes.owner.clone(), place };
             let mut own = Self::object_columns(boxes.app, wiring, &target);

@@ -6,8 +6,10 @@
 
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};
 
-use super::constants;
+use llamatron_core::editing::described::Described;
+
 use super::settings::RotaryEffect;
+use super::{constants, ACCELERATION, BALANCE, DISTANCE, DRIVE, DRUM_SPEED, SPEED, WIDTH};
 use crate::dsp::delay_line::DelayLine;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::resample::Sides;
@@ -546,21 +548,21 @@ impl Rotary {
     /// The Rotary from its object, at a sample rate.
     pub fn compiled(effect: &RotaryEffect, rate: f64) -> Rotary {
         let share = |percent: i64| percent as f64 / PERCENT;
-        let distance_share = share(effect.distance()).clamp(0.0, 1.0);
+        let distance_share = share(effect.get(&DISTANCE)).clamp(0.0, 1.0);
         let distance = NEAREST_METERS * (FARTHEST_METERS / NEAREST_METERS).powf(distance_share);
         let microphones = Microphones {
             distance,
-            angle: share(effect.width()).clamp(0.0, 1.0) * WIDEST,
+            angle: share(effect.get(&WIDTH)).clamp(0.0, 1.0) * WIDEST,
             reflected_share: NEAR_REFLECTED + (FAR_REFLECTED - NEAR_REFLECTED) * distance_share,
         };
         let diffuse_share = NEAR_DIFFUSE + (FAR_DIFFUSE - NEAR_DIFFUSE) * distance_share;
-        let balance = share(effect.balance()) * BALANCE_DECIBELS / 2.0;
-        let drive = share(effect.drive()).clamp(0.0, 1.0);
-        let set_place = effect.speed() as f64 / constants::FAST as f64;
+        let balance = share(effect.get(&BALANCE)) * BALANCE_DECIBELS / 2.0;
+        let drive = share(effect.get(&DRIVE)).clamp(0.0, 1.0);
+        let set_place = effect.get(&SPEED) as f64 / constants::FAST as f64;
         let speed = Speed::at(set_place);
-        let drum_speed = effect.drum_speed();
+        let drum_speed = effect.get(&DRUM_SPEED);
         let acceleration_middle = 0.5;
-        let acceleration = share(effect.acceleration()).clamp(0.0, 1.0);
+        let acceleration = share(effect.get(&ACCELERATION)).clamp(0.0, 1.0);
         let time_scale =
             ACCELERATION_REACH.powf((acceleration_middle - acceleration) / acceleration_middle);
         let mut horn = Rotor::new(&HORN, &HORN_AIM, microphones, rate);
@@ -1149,8 +1151,8 @@ mod tests {
     use super::*;
     use crate::dsp::spectrum::{harmonic_decibels, stray_decibels};
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
-    use crate::effects::rotary::ROTARY;
-    use crate::{Control, Setting};
+    use crate::effects::rotary::ENTRY;
+    use crate::effects::{settings_nudged, Nudged};
 
     const TONE_HERTZ: f64 = 2_000.0;
     const TONES: [f64; 6] = [300.0, 440.0, 600.0, 1_200.0, 2_000.0, 3_000.0];
@@ -1533,26 +1535,6 @@ mod tests {
         assert!(left.iter().all(|sample| sample.abs() < loudest));
     }
 
-    /// The value a setting takes one step from its default, as `]` moves it, or `[` at its top: the next choice, the
-    /// next speed, or a gauge's next 5%, as the sound reads it.
-    fn stepped(setting: &Setting) -> Data {
-        let gauge_step = 5;
-        match setting.control {
-            Control::Named { choices, .. } => {
-                let place = choices
-                    .iter()
-                    .position(|choice| Some(*choice) == setting.default.text())
-                    .unwrap_or(0);
-                Data::from(choices[(place + 1) % choices.len()])
-            }
-            Control::Zoned { highest, .. } => {
-                let at = setting.default.whole().unwrap_or(0);
-                Data::from(if at < highest { at + 1 } else { at - 1 })
-            }
-            _ => Data::whole(setting.default.whole().unwrap_or(0) + gauge_step),
-        }
-    }
-
     /// The sharpest bend between samples, a click's mark, over some samples of one side.
     fn sharpest_bend(samples: &[f64]) -> f64 {
         let span = 3;
@@ -1565,12 +1547,13 @@ mod tests {
             .fold(0.0, f64::max)
     }
 
-    /// Half a second of a held tone's left side through a Rotary whose setting is moved a step, by the edit that builds
-    /// it anew, some samples before the end.
-    fn held_tone_through_an_edit(setting: &Setting, after: usize) -> Vec<f64> {
+    /// Half a second of a held tone's left side through a Rotary whose setting is nudged, by the edit that builds it
+    /// anew, some samples before the end.
+    fn held_tone_through_an_edit(nudged: &Nudged, after: usize) -> Vec<f64> {
         let (hertz, half) = (220.0, 0.5);
         let mut playing = rotary(&[]);
-        let mut moved = rotary(&[(setting.key, stepped(setting))]);
+        let value = nudged.value.clone().into_data().unwrap_or(Data::Null);
+        let mut moved = rotary(&[(nudged.name, value)]);
         let edit = SECOND / 2 - after;
         let mut left = Vec::new();
         for place in 0..SECOND / 2 {
@@ -1591,8 +1574,8 @@ mod tests {
     fn moving_any_setting_while_it_sounds_makes_no_click() {
         let (before, after) = (TENTH_SECOND * 2, TENTH_SECOND / 2);
         let leeway = 1.5;
-        for setting in ROTARY.settings {
-            let left = held_tone_through_an_edit(setting, after);
+        for nudged in settings_nudged(&ENTRY.editor, &Data::map_of(Vec::new())) {
+            let left = held_tone_through_an_edit(&nudged, after);
             let edit = left.len() - after;
             let bend_before = sharpest_bend(&left[edit - before..edit]);
             let across_the_edit = 2;
@@ -1600,7 +1583,7 @@ mod tests {
             assert!(
                 bend_after < bend_before * leeway,
                 "{}: {bend_after:.5} after against {bend_before:.5} before",
-                setting.key
+                nudged.name
             );
         }
     }

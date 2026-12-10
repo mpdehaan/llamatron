@@ -8,63 +8,54 @@ mod settings;
 mod sound;
 pub mod text;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::kinds::flag::Flag;
+use llamatron_core::editing::kinds::whole::Whole;
+
 pub use self::settings::{TapeMachine, WowFlutterEffect};
 pub use self::sound::*;
-use crate::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::effects::{mix, Entry, Kind};
+use crate::{keys, Offers, FULL_PERCENT};
 
-pub static MACHINE: Setting = Setting {
-    shown: Some(text::MSG_MACHINE_SHOWN),
-    ..Setting::new(
-        constants::MACHINE,
-        text::MSG_MACHINE_LABEL,
-        Control::named(
-            &[
-                constants::STUDIO_REEL,
-                constants::HOME_REEL,
-                constants::CASSETTE,
-                constants::PORTABLE,
-            ],
-            text::MSG_MACHINE_NAMES,
-        ),
-        Preset::Text(constants::CASSETTE),
-    )
-};
-pub static WOW: Setting = Setting {
-    shown: Some(text::MSG_WOW_SHOWN),
-    ..Setting::percent(constants::WOW, text::MSG_WOW_LABEL, 50)
-};
-pub static FLUTTER: Setting = Setting {
-    shown: Some(text::MSG_FLUTTER_SHOWN),
-    ..Setting::percent(constants::FLUTTER, text::MSG_FLUTTER_LABEL, 30)
-};
-pub static UNEVEN: Setting = Setting {
-    shown: Some(text::MSG_UNEVEN_SHOWN),
-    ..Setting::percent(constants::UNEVEN, text::MSG_UNEVEN_LABEL, 50)
-};
-pub static DRIFT: Setting = Setting {
-    shown: Some(text::MSG_DRIFT_SHOWN),
-    ..Setting::percent(constants::DRIFT, text::MSG_DRIFT_LABEL, 30)
-};
-pub static SCRAPE: Setting = Setting {
-    shown: Some(text::MSG_SCRAPE_SHOWN),
-    ..Setting::percent(constants::SCRAPE, text::MSG_SCRAPE_LABEL, 30)
-};
-pub static CATCHES: Setting = Setting {
-    shown: Some(text::MSG_CATCHES_SHOWN),
-    ..Setting::percent(constants::CATCHES, text::MSG_CATCHES_LABEL, 30)
-};
-pub static STEREO: Setting = Setting {
-    shown: Some(text::MSG_STEREO_SHOWN),
-    ..Setting::on(constants::STEREO, text::MSG_STEREO_LABEL)
-};
+/// How much the larger and the smaller movements start swaying the tape, in percent.
+const HALF: i64 = FULL_PERCENT / 2;
+const SOME: i64 = 30;
 
-pub static WOW_FLUTTER: Part = Part {
+pub static MACHINE: Key<Choice<TapeMachine>> =
+    Key::new(constants::MACHINE, text::MSG_MACHINE_LABEL, Choice::named(text::MSG_MACHINE_NAMES))
+        .starting(TapeMachine::Cassette)
+        .short(text::MSG_MACHINE_SHOWN);
+pub static WOW: Key<Whole> =
+    keys::percent(constants::WOW, text::MSG_WOW_LABEL, HALF).short(text::MSG_WOW_SHOWN);
+pub static FLUTTER: Key<Whole> =
+    keys::percent(constants::FLUTTER, text::MSG_FLUTTER_LABEL, SOME).short(text::MSG_FLUTTER_SHOWN);
+pub static UNEVEN: Key<Whole> =
+    keys::percent(constants::UNEVEN, text::MSG_UNEVEN_LABEL, HALF).short(text::MSG_UNEVEN_SHOWN);
+pub static DRIFT: Key<Whole> =
+    keys::percent(constants::DRIFT, text::MSG_DRIFT_LABEL, SOME).short(text::MSG_DRIFT_SHOWN);
+pub static SCRAPE: Key<Whole> =
+    keys::percent(constants::SCRAPE, text::MSG_SCRAPE_LABEL, SOME).short(text::MSG_SCRAPE_SHOWN);
+pub static CATCHES: Key<Whole> =
+    keys::percent(constants::CATCHES, text::MSG_CATCHES_LABEL, SOME).short(text::MSG_CATCHES_SHOWN);
+pub static STEREO: Key<Flag> = Key::new(constants::STEREO, text::MSG_STEREO_LABEL, Flag)
+    .starting(true)
+    .short(text::MSG_STEREO_SHOWN);
+pub static MIX: Key<Whole> = mix(FULL_PERCENT);
+
+pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    settings: &[&MACHINE, &WOW, &FLUTTER, &UNEVEN, &DRIFT, &SCRAPE, &CATCHES, &STEREO],
-    layout: Layout::InOrder,
-    starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
-    unhooks: &[],
+    mix: Some(&MIX),
+    editor: Editor::of::<WowFlutterEffect>(),
+    compiled,
+    names: WowFlutterEffect::names,
 };
+
+fn compiled(data: &Data, rate: f64) -> Kind {
+    Kind::WowFlutter(Box::new(WowFlutter::compiled(&WowFlutterEffect::from_data(data), rate)))
+}

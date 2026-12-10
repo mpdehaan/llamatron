@@ -32,7 +32,6 @@ pub static ASR: Part = Part {
     settings: &[&ATTACK, &ATTACK_CURVE, &RELEASE],
     layout: Layout::InOrder,
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

@@ -35,7 +35,6 @@ pub static ACID: Part = Part {
     settings: &[&ACID_WAVE, &TUNING, &DETUNE, &FINE],
     layout: Layout::Object,
     starts_on: &[],
-    changes: &[],
     offers: super::ONE_OSCILLATOR,
     unhooks: &[],
 };

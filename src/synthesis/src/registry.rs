@@ -69,8 +69,6 @@ pub fn offered<Kind: Registered>(entries: &'static [Kind]) -> Vec<(&'static str,
 
 /// Every registry with its kind's folder, for the tests that hold each folder's files to its registry.
 #[cfg(test)]
-use llamatron_strings::utils::pairs::lookup;
-#[cfg(test)]
 pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
     vec![(
         spec::DRUMS,
@@ -100,7 +98,10 @@ fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
         ("synth/filters", part_names(filters::REGISTRY)),
         ("synth/envelopes", part_names(envelopes::REGISTRY)),
         ("synth/amp", part_names(amp::REGISTRY)),
-        (tests::test_names::EFFECTS_FOLDER, part_names(effects::REGISTRY)),
+        (
+            tests::test_names::EFFECTS_FOLDER,
+            effects::REGISTRY.iter().map(Registered::name).collect(),
+        ),
         ("synth/modulators", part_names(modulators::REGISTRY)),
     ]
 }
@@ -130,9 +131,6 @@ fn mode_names(setting: &crate::Setting) -> Option<Vec<&'static str>> {
     }
     match setting.control {
         Control::Choice { names, .. } => Some(names.to_vec()),
-        Control::Named { choices, shown } => {
-            Some(choices.iter().filter_map(|choice| lookup(shown, choice).copied()).collect())
-        }
         _ => None,
     }
 }
@@ -143,6 +141,8 @@ mod tests {
     pub(super) mod test_names {
         pub(in crate::registry) const EFFECTS_FOLDER: &str = "effects";
     }
+
+    use llamatron_core::data::Data;
 
     use super::*;
 
@@ -157,6 +157,23 @@ mod tests {
                 let mut by_name = names.clone();
                 by_name.sort_by_key(|name| name.to_lowercase());
                 assert_eq!(names, by_name, "{} {}", part.name, setting.key);
+            }
+        }
+        for entry in crate::effects::REGISTRY {
+            let rows = (entry.editor.columns)(&Data::map_of(Vec::new()));
+            let modes = rows.into_iter().flat_map(|column| column.rows);
+            for facts in
+                modes.map(|row| row.facts).filter(|facts| facts.setting == Some(spec::MODE))
+            {
+                let names: Vec<String> = facts
+                    .choices
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|choice| choice.shown)
+                    .collect();
+                let mut by_name = names.clone();
+                by_name.sort_by_key(|name| name.to_lowercase());
+                assert_eq!(names, by_name, "{}", entry.name);
             }
         }
     }

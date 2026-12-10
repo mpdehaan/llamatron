@@ -321,7 +321,6 @@ pub static ASHEVILLE: Part = Part {
     ],
     layout: Layout::Object,
     starts_on: &[],
-    changes: &[],
     // Each of the three oscillators, to read and to move, in place of one oscillator's.
     offers: Offers {
         sources: &[spec::OSC1, spec::OSC2, spec::OSC3],

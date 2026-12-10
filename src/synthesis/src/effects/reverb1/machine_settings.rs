@@ -5,9 +5,14 @@
 
 use std::f64::consts::TAU;
 
+use llamatron_core::editing::described::Described;
+
 use super::arithmetic::{thirty_seconds, ONE};
 use super::settings::Reverb1Effect;
-use super::{INNER_RATE, LONGEST_PRE_DELAY};
+use super::{
+    BASS, CROSSOVER, DECAY_OPTIMUM, DEPTH, DIFFUSION, INNER_RATE, LONGEST_PRE_DELAY, MID,
+    MODE_ENHANCE, PRE_DELAY, TREBLE_DECAY,
+};
 use crate::dsp::MILLISECONDS_A_SECOND;
 
 const TENTHS: f64 = 10.0;
@@ -35,17 +40,19 @@ impl MachineSettings {
     /// What its object's settings come to in the machine's own numbers.
     pub(super) fn of(effect: &Reverb1Effect) -> MachineSettings {
         let seconds = |tenths: i64| (tenths as f64 / TENTHS).max(SHORTEST_SECONDS);
-        let pre_delay = effect.pre_delay() as f64 / MILLISECONDS_A_SECOND * INNER_RATE;
+        let pre_delay = effect.get(&PRE_DELAY) as f64 / MILLISECONDS_A_SECOND * INNER_RATE;
         MachineSettings {
-            bass_seconds: seconds(effect.bass()),
-            mid_seconds: seconds(effect.mid()),
-            crossover: share_at(effect.crossover() as f64),
-            treble: share_at(effect.treble_decay() as f64),
-            depth: (effect.depth() as f64 / MOST_DEPTH).clamp(0.0, 1.0),
+            bass_seconds: seconds(effect.get(&BASS)),
+            mid_seconds: seconds(effect.get(&MID)),
+            crossover: share_at(effect.get(&CROSSOVER) as f64),
+            treble: share_at(effect.get(&TREBLE_DECAY) as f64),
+            depth: (effect.get(&DEPTH) as f64 / MOST_DEPTH).clamp(0.0, 1.0),
             pre_delay: (pre_delay as usize).min(LONGEST_PRE_DELAY),
-            diffusion: thirty_seconds(effect.diffusion() as f64 / MOST_DIFFUSION * DIFFUSION_TOP),
-            enhances_modes: effect.mode_enhance(),
-            follows_level: effect.decay_optimum(),
+            diffusion: thirty_seconds(
+                effect.get(&DIFFUSION) as f64 / MOST_DIFFUSION * DIFFUSION_TOP,
+            ),
+            enhances_modes: effect.get(&MODE_ENHANCE),
+            follows_level: effect.get(&DECAY_OPTIMUM),
         }
     }
 

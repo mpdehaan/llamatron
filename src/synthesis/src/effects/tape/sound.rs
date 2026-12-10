@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Tape: its machine for each side, and the tape's movement.
 
+use llamatron_core::editing::described::Described;
+
 use super::hiss::TAIL_SECONDS;
 use super::settings::TapeEffect;
 use super::side::{TapeSample, TapeSide};
+use super::{FLUTTER, HISS, STEREO, WOW};
 use crate::dsp::resample::Sides;
 use crate::dsp::tape_transport::{Movement, Sway, Transports, STUDIO_REEL};
 use crate::dsp::PERCENT;
@@ -40,13 +43,13 @@ impl Tape {
     pub fn compiled(effect: &TapeEffect, rate: f64) -> Tape {
         let of = |percent: i64| percent as f64 / PERCENT;
         let movement = Movement {
-            wow: of(effect.wow()).clamp(0.0, 1.0),
-            flutter: of(effect.flutter()).clamp(0.0, 1.0),
+            wow: of(effect.get(&WOW)).clamp(0.0, 1.0),
+            flutter: of(effect.get(&FLUTTER)).clamp(0.0, 1.0),
             ..Movement::default()
         };
         let moves = movement.wow > 0.0 || movement.flutter > 0.0;
-        let hisses = of(effect.hiss()) > 0.0;
-        let sides = if effect.stereo() { TapeSides::Two } else { TapeSides::One };
+        let hisses = of(effect.get(&HISS)) > 0.0;
+        let sides = if effect.get(&STEREO) { TapeSides::Two } else { TapeSides::One };
         let mut left = TapeSide::compiled(effect, rate);
         let mut right = TapeSide::compiled(effect, rate);
         if sides == TapeSides::Two {

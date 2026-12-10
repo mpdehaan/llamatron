@@ -47,7 +47,6 @@ pub static VACTROL: Part = Part {
         LayoutItem::Setting(&STABILITY),
     ]),
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

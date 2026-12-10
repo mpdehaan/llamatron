@@ -71,11 +71,8 @@ pub const MSG_SOUND_GAUGE_EMPTY: &str = "░";
 pub const MSG_SOUND_GAUGE_MIDDLE_BEFORE: &str = "▐";
 pub const MSG_SOUND_GAUGE_MIDDLE_AFTER: &str = "▌";
 pub const MSG_SOUND_PERCENT_SHOWN: &str = "{number}%";
-/// A lift in decibels, and a cut or none.
-pub const MSG_LIFT_DB_SHOWN: &str = "+{number} dB";
+/// A number of decibels, and to a tenth of one, a lift's sign shown by its format.
 pub const MSG_DB_SHOWN: &str = "{number} dB";
-/// A lift in decibels, and a cut or none, to a tenth of one.
-pub const MSG_LIFT_TENTHS_DB_SHOWN: &str = "+{number:.1f} dB";
 pub const MSG_TENTHS_DB_SHOWN: &str = "{number:.1f} dB";
 /// The equalizers' frequency steps, a cut that is off, and their slopes, as their pickers show them.
 pub const MSG_STEP_OFF: &str = "Off";

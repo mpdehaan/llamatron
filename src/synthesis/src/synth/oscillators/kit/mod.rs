@@ -193,7 +193,6 @@ pub static KIT: Part = Part {
         ],
     }),
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

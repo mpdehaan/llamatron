@@ -6,11 +6,14 @@
 
 use std::f64::consts::TAU;
 
+use llamatron_core::editing::described::Described;
+
 use super::bump::Bump;
 use super::hiss::Hiss;
 use super::magnetic::Magnetic;
 use super::settings::{TapeEffect, TapeSpeed};
 use super::wear::Wear;
+use super::{ASPERITY, BUMP, DRIVE, DROPOUTS, HISS, MIX, SPEED, WEAR};
 use crate::dsp::ear::LoudnessMatch;
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::one_pole::OnePoleHighpass;
@@ -122,14 +125,14 @@ struct Asperity {
 
 impl TapeSide {
     pub(super) fn compiled(effect: &TapeEffect, rate: f64) -> TapeSide {
-        let machine = match effect.speed() {
+        let machine = match effect.get(&SPEED) {
             TapeSpeed::Slow => &SLOW,
             TapeSpeed::Middle => &MIDDLE,
             TapeSpeed::Fast => &FAST,
         };
         let share = |percent: i64| percent as f64 / PERCENT;
-        let drive = share(effect.drive()).clamp(0.0, 1.0);
-        let bump = share(effect.bump()).clamp(0.0, 1.0);
+        let drive = share(effect.get(&DRIVE)).clamp(0.0, 1.0);
+        let bump = share(effect.get(&BUMP)).clamp(0.0, 1.0);
         let decibels = LEAST_DRIVE_DECIBELS + (MOST_DRIVE_DECIBELS - LEAST_DRIVE_DECIBELS) * drive;
         TapeSide {
             drive: DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
@@ -146,17 +149,17 @@ impl TapeSide {
             top_share: 1.0 - (-TAU * machine.top_hertz / rate).exp(),
             top: 0.0,
             asperity: Asperity {
-                amount: machine.asperity * ASPERITY_REACH * share(effect.asperity()),
+                amount: machine.asperity * ASPERITY_REACH * share(effect.get(&ASPERITY)),
                 band: Biquad::band_pass(ASPERITY_HERTZ, ASPERITY_QUALITY, rate),
                 state: ASPERITY_SEED,
             },
             wear: Wear::new(
-                share(effect.wear()).clamp(0.0, 1.0),
-                share(effect.dropouts()).clamp(0.0, 1.0),
+                share(effect.get(&WEAR)).clamp(0.0, 1.0),
+                share(effect.get(&DROPOUTS)).clamp(0.0, 1.0),
                 rate,
             ),
-            hiss: Hiss::new(share(effect.hiss()).clamp(0.0, 1.0), rate),
-            plain: (share(effect.mix()) < 1.0).then(Plain::default),
+            hiss: Hiss::new(share(effect.get(&HISS)).clamp(0.0, 1.0), rate),
+            plain: (share(effect.get(&MIX)) < 1.0).then(Plain::default),
             set_drive: DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
             top_hertz: machine.top_hertz,
             sensitivity: 1.0,

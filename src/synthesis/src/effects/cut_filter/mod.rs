@@ -11,10 +11,18 @@ mod sound;
 mod tests;
 pub mod text;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::step::Step;
+use llamatron_strings::shown;
+
 pub use self::settings::CutFilterEffect;
 pub use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
-use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, StepFormat};
+use crate::effects::{Entry, Kind};
+use crate::{keys, Offers};
 
 /// The low cut's steps, Off first, starting on 20 Hz to take away rumble.
 const LOW_STEPS: FrequencySteps =
@@ -32,59 +40,29 @@ const SLOPES: [i64; 2] = [12, 24];
 const LOW_SLOPE_START: i64 = 24;
 const HIGH_SLOPE_START: i64 = 12;
 
-pub static LOW_FREQ: Setting = Setting {
-    shown: Some(text::MSG_FREQ_SHOWN),
-    ..Setting::new(
-        constants::LOW_FREQ,
-        text::MSG_LOW_FREQ_LABEL,
-        LOW_STEPS.control(),
-        Preset::Whole(LOW_STEPS.start),
-    )
-};
-pub static LOW_SLOPE: Setting = Setting {
-    shown: Some(text::MSG_SLOPE_SHOWN),
-    ..Setting::new(
-        constants::LOW_SLOPE,
-        text::MSG_LOW_SLOPE_LABEL,
-        Control::Steps { values: &SLOPES, format: StepFormat::Slope },
-        Preset::Whole(LOW_SLOPE_START),
-    )
-};
-pub static HIGH_FREQ: Setting = Setting {
-    shown: Some(text::MSG_FREQ_SHOWN),
-    ..Setting::new(
-        constants::HIGH_FREQ,
-        text::MSG_HIGH_FREQ_LABEL,
-        HIGH_STEPS.control(),
-        Preset::Whole(HIGH_STEPS.start),
-    )
-};
-pub static HIGH_SLOPE: Setting = Setting {
-    shown: Some(text::MSG_SLOPE_SHOWN),
-    ..Setting::new(
-        constants::HIGH_SLOPE,
-        text::MSG_HIGH_SLOPE_LABEL,
-        Control::Steps { values: &SLOPES, format: StepFormat::Slope },
-        Preset::Whole(HIGH_SLOPE_START),
-    )
-};
+pub static LOW_FREQ: Key<Step> =
+    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+pub static LOW_SLOPE: Key<Step> =
+    keys::steps(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL, &SLOPES, shown::slope)
+        .starting(LOW_SLOPE_START)
+        .short(text::MSG_SLOPE_SHOWN);
+pub static HIGH_FREQ: Key<Step> =
+    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+pub static HIGH_SLOPE: Key<Step> =
+    keys::steps(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL, &SLOPES, shown::slope)
+        .starting(HIGH_SLOPE_START)
+        .short(text::MSG_SLOPE_SHOWN);
 
-pub static CUT_FILTER: Part = Part {
+pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    settings: &[&LOW_FREQ, &LOW_SLOPE, &HIGH_FREQ, &HIGH_SLOPE],
-    layout: Layout::Columns(&[
-        Column {
-            heading: Some(text::MSG_LOW_HEADING),
-            items: &[LayoutItem::Setting(&LOW_FREQ), LayoutItem::Setting(&LOW_SLOPE)],
-        },
-        Column {
-            heading: Some(text::MSG_HIGH_HEADING),
-            items: &[LayoutItem::Setting(&HIGH_FREQ), LayoutItem::Setting(&HIGH_SLOPE)],
-        },
-    ]),
-    starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
-    unhooks: &[],
+    mix: None,
+    editor: Editor::of::<CutFilterEffect>(),
+    compiled,
+    names: CutFilterEffect::names,
 };
+
+fn compiled(data: &Data, rate: f64) -> Kind {
+    Kind::CutFilter(Box::new(CutFilter::compiled(&CutFilterEffect::from_data(data), rate)))
+}

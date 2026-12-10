@@ -223,7 +223,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
     ));
     let effects = llamatron_synthesis::effects::REGISTRY
         .iter()
-        .map(|entry| entry.part.name);
+        .map(|entry| entry.name);
     for effect in effects {
         let mut pairs = plain(spec::BASIC);
         pairs.push((spec::EFFECTS, every_effect(effect)));
@@ -530,11 +530,11 @@ fn report_effect_costs(rate: f64) {
     let mut costs = Vec::new();
     for entry in llamatron_synthesis::effects::REGISTRY {
         let mut pairs = plain_voice.clone();
-        let block = settings(&[(EFFECT, Data::text(entry.part.name))]);
+        let block = settings(&[(EFFECT, Data::text(entry.name))]);
         pairs.push((spec::EFFECTS, Data::List(vec![block])));
         match steady_difference(&base_sound, &settings(&pairs), rate) {
-            Ok(cost) => costs.push((entry.part.name, cost)),
-            Err(problem) => println!("  {}: {problem}", entry.part.name),
+            Ok(cost) => costs.push((entry.name, cost)),
+            Err(problem) => println!("  {}: {problem}", entry.name),
         }
     }
     print_costs(

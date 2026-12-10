@@ -8,51 +8,66 @@ mod settings;
 mod sound;
 pub mod text;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::flag::Flag;
+use llamatron_core::editing::kinds::step::Step;
+use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_strings::{shown, synths};
+
 pub use self::settings::BitcrushEffect;
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, StepFormat};
+use crate::effects::{mix, Entry, Kind};
+use crate::{keys, Offers, FULL_PERCENT};
 
-/// The fewest and the most bits Bitcrush keeps.
+/// The fewest and the most bits Bitcrush keeps, and the bits it starts on.
 const MIN_BITS: i64 = 1;
 const MAX_BITS: i64 = 16;
+const STARTING_BITS: i64 = 8;
 /// The sample rates Bitcrush may hold a sound to, the first leaving it as it is.
 pub const CRUSH_RATES: [i64; 11] =
     [0, 32000, 22050, 16000, 11025, 8000, 6000, 4000, 3000, 2000, 1000];
+/// The sample rate that leaves the sound's own rate as it is.
+const OWN_RATE: i64 = 0;
 
-pub static BITS: Setting = Setting {
-    key: constants::BITS,
-    label: text::MSG_EFFECT_BITS_LABEL,
-    shown: Some(text::MSG_EFFECT_BITS_SHOWN),
-    control: Control::Number { lowest: MIN_BITS, highest: MAX_BITS },
-    default: Preset::Whole(8),
-    read: Read::AsWritten,
-};
-pub static DITHER: Setting = Setting {
-    key: constants::DITHER,
-    label: text::MSG_EFFECT_DITHER_LABEL,
-    shown: Some(text::MSG_EFFECT_DITHER_SHOWN),
-    control: Control::Toggle,
-    default: Preset::Flag(false),
-    read: Read::AsWritten,
-};
+pub static BITS: Key<Whole> = keys::bounded(
+    constants::BITS,
+    text::MSG_EFFECT_BITS_LABEL,
+    (MIN_BITS, MAX_BITS),
+    synths::MSG_NUMBER_SHOWN,
+)
+.starting(STARTING_BITS)
+.short(text::MSG_EFFECT_BITS_SHOWN);
+pub static DITHER: Key<Flag> = Key::new(constants::DITHER, text::MSG_EFFECT_DITHER_LABEL, Flag)
+    .short(text::MSG_EFFECT_DITHER_SHOWN);
 /// The sample rate it holds a sound to, in hertz; 0 leaves the rate as it is.
-pub static RATE: Setting = Setting {
-    key: spec::RATE,
-    label: text::MSG_EFFECT_RATE_LABEL,
-    shown: Some(text::MSG_EFFECT_RATE_SHOWN),
-    control: Control::Steps { values: &CRUSH_RATES, format: StepFormat::SampleRate },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
-};
+pub static RATE: Key<Step> =
+    keys::steps(spec::RATE, text::MSG_EFFECT_RATE_LABEL, &CRUSH_RATES, rate_shown)
+        .short(text::MSG_EFFECT_RATE_SHOWN);
+pub static MIX: Key<Whole> = mix(FULL_PERCENT);
 
-pub static BITCRUSH: Part = Part {
+/// A sample rate in hertz, the sound's own rate by the word for it.
+fn rate_shown(hertz: i64) -> String {
+    if hertz == OWN_RATE {
+        synths::MSG_RATE_OFF_SHOWN.to_string()
+    } else {
+        shown::hertz(hertz)
+    }
+}
+
+pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    settings: &[&BITS, &DITHER, &RATE],
-    layout: Layout::InOrder,
-    starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
-    unhooks: &[],
+    mix: Some(&MIX),
+    editor: Editor::of::<BitcrushEffect>(),
+    compiled,
+    names: BitcrushEffect::names,
 };
+
+fn compiled(data: &Data, rate: f64) -> Kind {
+    Kind::Bitcrush(Box::new(Bitcrush::compiled(&BitcrushEffect::from_data(data), rate)))
+}

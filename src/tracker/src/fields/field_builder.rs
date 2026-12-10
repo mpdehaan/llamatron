@@ -30,7 +30,6 @@ use crate::fields::number_format::{
 use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
 };
-use crate::fields::plain_data::data_of;
 use crate::fields::question::Question;
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
@@ -158,8 +157,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let facts = context.target.row_facts(document, field.setting);
         let row_default = facts.as_ref().and_then(|facts| facts.default.clone());
         let spec_default = spec.omitted_default.or(schema_default(schema));
-        let default =
-            row_default.map_or_else(|| spec_default.map(|plain| plain_data(&plain)), data_of);
+        let default = row_default
+            .map_or_else(|| spec_default.map(|plain| plain_data(&plain)), plain::Plain::into_data);
         let format = facts.as_ref().map_or(Format::plain(), |facts| facts.format);
         let writer = SettingWriter {
             target: context.target.clone(),

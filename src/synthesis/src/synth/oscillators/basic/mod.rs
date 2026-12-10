@@ -78,7 +78,6 @@ pub static BASIC: Part = Part {
     settings: &[&OSCILLATORS],
     layout: Layout::Object,
     starts_on: &[],
-    changes: &[],
     // One oscillator's sources and destinations, and its Level.
     offers: Offers {
         sources: super::ONE_OSCILLATOR.sources,

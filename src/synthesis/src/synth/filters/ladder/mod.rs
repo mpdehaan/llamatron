@@ -32,7 +32,6 @@ pub static LADDER: Part = Part {
     settings: &[&CUTOFF, &RESONANCE, &SLOPE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE, &BASS_COMPENSATION],
     layout: Layout::InOrder,
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

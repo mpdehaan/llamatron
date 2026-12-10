@@ -47,6 +47,10 @@ impl<K: Kind> Key<K> {
         Key { control: Some(control), ..self }
     }
 
+    pub const fn shown_as(self, format: Format) -> Key<K> {
+        Key { format, ..self }
+    }
+
     pub fn name(&self) -> &'static str {
         self.name
     }

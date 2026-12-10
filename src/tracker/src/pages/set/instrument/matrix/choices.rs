@@ -67,8 +67,8 @@ impl MatrixChoices {
         for number in 1..=EFFECT_BLOCKS as usize {
             let held = text(&sound.effect_setting(number, spec::EFFECT));
             for entry in effects::REGISTRY {
-                let names = effects::in_block(&every_static(entry.part.offers), number);
-                if entry.part.name == held {
+                let names = effects::in_block(&every_static(entry.offers), number);
+                if entry.name == held {
                     given.slots.of_current_types.extend(names.clone());
                 }
                 given.slots.of_all_types.extend(names);

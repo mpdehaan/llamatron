@@ -7,9 +7,15 @@
 
 use std::f64::consts::{PI, TAU};
 
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::step::Step;
+use llamatron_core::editing::kinds::whole::Whole;
+
 use super::network::{Circuit, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
 use super::settings::ProgramEqEffect;
 use super::steps::{low_capacitor_at, HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
+use super::{BANDWIDTH, HIGH_ATTEN, HIGH_BOOST, HIGH_FREQ, LOW_ATTEN, LOW_BOOST, LOW_FREQ, SHELF};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{DECIBEL_BASE, HIGHEST_SHARE, PERCENT};
@@ -51,15 +57,15 @@ const MAKE_UP_SPREAD_DECIBELS: f64 = 0.3;
 /// object.
 struct EqKnob {
     knob: Knob,
-    percent: fn(&ProgramEqEffect) -> i64,
+    percent: &'static Key<Whole>,
 }
 
 const EQ_KNOBS: [EqKnob; 5] = [
-    EqKnob { knob: Knob::LowBoost, percent: ProgramEqEffect::low_boost },
-    EqKnob { knob: Knob::LowAtten, percent: ProgramEqEffect::low_atten },
-    EqKnob { knob: Knob::HighBoost, percent: ProgramEqEffect::high_boost },
-    EqKnob { knob: Knob::Bandwidth, percent: ProgramEqEffect::bandwidth },
-    EqKnob { knob: Knob::HighAtten, percent: ProgramEqEffect::high_atten },
+    EqKnob { knob: Knob::LowBoost, percent: &LOW_BOOST },
+    EqKnob { knob: Knob::LowAtten, percent: &LOW_ATTEN },
+    EqKnob { knob: Knob::HighBoost, percent: &HIGH_BOOST },
+    EqKnob { knob: Knob::Bandwidth, percent: &BANDWIDTH },
+    EqKnob { knob: Knob::HighAtten, percent: &HIGH_ATTEN },
 ];
 
 /// The color's curve: a tanh offset so that it bends one side more, moved back to pass through nothing, and scaled so
@@ -105,14 +111,14 @@ fn make_up_gain() -> f64 {
 /// and its steps.
 struct EqFrequency {
     knob: Knob,
-    hertz: fn(&ProgramEqEffect) -> i64,
+    hertz: &'static Key<Step>,
     steps: FrequencySteps,
 }
 
 const EQ_FREQUENCIES: [EqFrequency; 3] = [
-    EqFrequency { knob: Knob::LowFreq, hertz: ProgramEqEffect::low_freq, steps: LOW_STEPS },
-    EqFrequency { knob: Knob::HighFreq, hertz: ProgramEqEffect::high_freq, steps: HIGH_STEPS },
-    EqFrequency { knob: Knob::Shelf, hertz: ProgramEqEffect::shelf, steps: SHELF_STEPS },
+    EqFrequency { knob: Knob::LowFreq, hertz: &LOW_FREQ, steps: LOW_STEPS },
+    EqFrequency { knob: Knob::HighFreq, hertz: &HIGH_FREQ, steps: HIGH_STEPS },
+    EqFrequency { knob: Knob::Shelf, hertz: &SHELF, steps: SHELF_STEPS },
 ];
 
 /// Every knob the Program EQ turns, which the Mod Matrix moves.
@@ -144,10 +150,10 @@ impl ProgramEq {
     pub fn compiled(effect: &ProgramEqEffect, rate: f64) -> ProgramEq {
         let mut set = [0.0; KNOB_COUNT];
         for each in &EQ_KNOBS {
-            set[each.knob.index()] = ((each.percent)(effect) as f64 / PERCENT).clamp(0.0, 1.0);
+            set[each.knob.index()] = (effect.get(each.percent) as f64 / PERCENT).clamp(0.0, 1.0);
         }
         for each in &EQ_FREQUENCIES {
-            let hertz = each.steps.hertz_of((each.hertz)(effect));
+            let hertz = each.steps.hertz_of(effect.get(each.hertz));
             set[each.knob.index()] = hertz.map_or(0.0, |hertz| each.steps.place_of(hertz));
         }
         let mut eq = ProgramEq {

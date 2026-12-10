@@ -8,17 +8,15 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{Editor, RowKey, ShownColumn, ShownRow};
 use llamatron_core::editing::facts::Facts;
+use llamatron_core::editing::plain::Plain;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Line;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::settings::Described;
-use llamatron_synthesis::constants::spec::{
-    self, EFFECT, EFFECTS, KIT_VOICES, LFOS, MATRIX, OSCILLATORS,
-};
+use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::KitVoiceSettings;
 use llamatron_synthesis::synth::oscillators::{self, Plays};
-use llamatron_synthesis::synth::{matrix, modulators, sound};
-use llamatron_synthesis::{effects, Layout, LayoutItem, Part, Setting};
+use llamatron_synthesis::synth::sound;
 
 use super::mixer_ref::MixerRef;
 use super::values::{part_label, text};
@@ -28,7 +26,6 @@ use crate::constants::spec::BYPASS;
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
-use crate::fields::plain_data::{data_of, plain_of};
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{EditedSet, FieldLabels, InstrumentRef, SettingsTarget};
@@ -71,15 +68,6 @@ pub(super) fn plays_a_kit(sound: &Sound) -> bool {
     oscillators::plays_of(&sound.part(OSCILLATORS)) == Plays::Kit
 }
 
-/// The setting of a key that a kit's voice has, as the kit's layout of a voice names it.
-fn kit_voice_setting(sound: &Sound, key: &str) -> Option<&'static Setting> {
-    let Layout::OneOfList(list) = sound::described(&sound.part_type(OSCILLATORS))?.layout else {
-        return None;
-    };
-    let items = list.columns.iter().flat_map(|column| column.items);
-    items.filter_map(LayoutItem::setting).find(|setting| setting.key == key)
-}
-
 impl VoicePlace {
     /// The type the sound holds in this place: a Modulators slot's, an LFO unless set; an effect block's, its Effect;
     /// another list's item has one kind.
@@ -92,25 +80,6 @@ impl VoicePlace {
             }
             VoicePlace::Item { list, .. } => list.to_string(),
             VoicePlace::KitVoice { .. } => KIT_VOICES.to_string(),
-        }
-    }
-
-    /// The description of the type the sound holds in this place; None for a kit's voice, described by its machine.
-    fn described(self, sound: &Sound) -> Option<&'static Part> {
-        match self {
-            VoicePlace::Part(_) => sound::described(&self.kind(sound)),
-            VoicePlace::Item { list: LFOS, .. } => modulators::modulator(&self.kind(sound)),
-            VoicePlace::Item { list: MATRIX, .. } => Some(&matrix::slot::SLOT),
-            VoicePlace::Item { list: EFFECTS, .. } => effects::effect(&self.kind(sound)),
-            VoicePlace::Item { .. } | VoicePlace::KitVoice { .. } => None,
-        }
-    }
-
-    /// The setting of a key the part in this place has, as its type's description names it.
-    fn setting(self, sound: &Sound, key: &str) -> Option<&'static Setting> {
-        match self {
-            VoicePlace::KitVoice { .. } => kit_voice_setting(sound, key),
-            _ => self.described(sound)?.setting(key),
         }
     }
 
@@ -233,10 +202,8 @@ impl VoicePartRef {
 
     /// The key of the row that shows the part's setting of a file key, where its type's object shows one.
     pub(super) fn row_key(&self, document: &Document, key: &str) -> Option<RowKey> {
-        let sound = self.owner.sound_in(document)?;
-        let setting = self.place.setting(&sound, key)?;
         let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
-        rows.into_iter().find(|row| row.facts.setting == Some(setting.key)).map(|row| row.key)
+        rows.into_iter().find(|row| row.facts.setting == Some(key)).map(|row| row.key)
     }
 
     /// The key of the row of a label, such as one knob of a drum voice's.
@@ -258,8 +225,8 @@ impl VoicePartRef {
         rows.into_iter().find(|row| row.key == key).map(|row| row.facts)
     }
 
-    /// The owner's sound with a value stored through a row of its part, the part moved to where it starts on that value,
-    /// or why the part's object refused it; None where the owner has no such part.
+    /// The owner's sound with a value stored through a row of its part, or why the part's object refused it; None
+    /// where the owner has no such part.
     fn stored(
         &self,
         sound: Option<Sound>,
@@ -267,18 +234,8 @@ impl VoicePartRef {
         value: Option<&Data>,
     ) -> Option<Result<Data, Refusal>> {
         let Edited { sound, editor, part } = self.edited(sound)?;
-        let setting = (editor.columns)(&part)
-            .into_iter()
-            .flat_map(|column| column.rows)
-            .find(|row| row.key == key)
-            .and_then(|row| row.facts.setting);
-        let described = self.place.described(&sound);
-        let started = move |part: Data| match (described, setting) {
-            (Some(described), Some(setting)) => described.started(setting, value, part),
-            _ => part,
-        };
-        let stored = (editor.store)(&part, key, &plain_of(value));
-        Some(stored.map(|part| self.place.with(&sound, started(part))))
+        let stored = (editor.store)(&part, key, &Plain::of(value));
+        Some(stored.map(|part| self.place.with(&sound, part)))
     }
 }
 
@@ -290,7 +247,7 @@ impl SettingsTarget for VoicePartRef {
     }
 
     fn stored_value(&self, document: &Document, setting: RowKey) -> Option<Data> {
-        data_of(self.facts(document, setting)?.own)
+        self.facts(document, setting)?.own.into_data()
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: RowKey, value: Option<Data>) {

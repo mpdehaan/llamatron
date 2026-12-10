@@ -10,9 +10,13 @@
 //! the low, its corner moved up by as much.
 // After Andrew Simper, "Linear Trap Integrated SVF" (Cytomic technical paper, 2013); our own implementation.
 
+use llamatron_core::editing::described::Described;
+
 use super::gentle::{End, GentleShelf, ShelfLevel};
 use super::settings::{ShelfBand, ShelfEqEffect};
-use super::{FIRM_SLOPE, HIGH_STEPS, LOW_STEPS, MOST_DECIBELS, STEPS_A_DECIBEL};
+use super::{
+    FIRM_SLOPE, HIGH_BAND, HIGH_STEPS, LOW_BAND, LOW_STEPS, MOST_DECIBELS, STEPS_A_DECIBEL,
+};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
 use crate::dsp::{BUTTERWORTH_Q, DECIBEL_BASE};
@@ -28,9 +32,10 @@ const CORNER_SPREAD: f64 = 0.02;
 /// The knobs the Shelf EQ turns, which the Mod Matrix moves.
 const TURNED: [Knob; 4] = [Knob::LowFreq, Knob::LowGain, Knob::HighFreq, Knob::HighGain];
 
-/// One shelf as its place chooses it: its end, its steps and its knobs.
+/// One shelf as its place chooses it: its end, its keys, its steps and its knobs.
 struct ShelfSettings {
     end: End,
+    band: ShelfBand,
     steps: FrequencySteps,
     frequency: Knob,
     gain: Knob,
@@ -38,6 +43,7 @@ struct ShelfSettings {
 
 const LOW: ShelfSettings = ShelfSettings {
     end: End::Under,
+    band: LOW_BAND,
     steps: LOW_STEPS,
     frequency: Knob::LowFreq,
     gain: Knob::LowGain,
@@ -45,6 +51,7 @@ const LOW: ShelfSettings = ShelfSettings {
 
 const HIGH: ShelfSettings = ShelfSettings {
     end: End::Over,
+    band: HIGH_BAND,
     steps: HIGH_STEPS,
     frequency: Knob::HighFreq,
     gain: Knob::HighGain,
@@ -104,8 +111,8 @@ struct Shelf {
 }
 
 impl Shelf {
-    fn compiled(band: &ShelfBand, settings: &ShelfSettings, rate: f64) -> Shelf {
-        let firm = band.slope() == FIRM_SLOPE;
+    fn compiled(effect: &ShelfEqEffect, settings: &ShelfSettings, rate: f64) -> Shelf {
+        let firm = effect.get(settings.band.slope) == FIRM_SLOPE;
         Shelf {
             end: settings.end,
             gentle: GentleShelf::default(),
@@ -155,16 +162,16 @@ impl ShelfEq {
     /// The Shelf EQ from its object, at a sample rate: each shelf's frequency, its gain in its steps and its slope.
     pub fn compiled(effect: &ShelfEqEffect, rate: f64) -> ShelfEq {
         let mut set = [0.0; KNOB_COUNT];
-        for (settings, band) in [(&LOW, effect.low()), (&HIGH, effect.high())] {
+        for settings in [&LOW, &HIGH] {
             let steps = settings.steps;
-            let hertz = steps.hertz_of(band.frequency());
+            let hertz = steps.hertz_of(effect.get(settings.band.frequency));
             set[settings.frequency.index()] = hertz.map_or(0.0, |hertz| steps.place_of(hertz));
-            let decibels = band.gain() as f64 / STEPS_A_DECIBEL as f64;
+            let decibels = effect.get(settings.band.gain) as f64 / STEPS_A_DECIBEL as f64;
             set[settings.gain.index()] = place_of_decibels(decibels);
         }
         let mut eq = ShelfEq {
-            low: Shelf::compiled(effect.low(), &LOW, rate),
-            high: Shelf::compiled(effect.high(), &HIGH, rate),
+            low: Shelf::compiled(effect, &LOW, rate),
+            high: Shelf::compiled(effect, &HIGH, rate),
             knobs: GlidingKnobs::standing(set, &TURNED, rate),
             rate,
             side: Side::Middle,

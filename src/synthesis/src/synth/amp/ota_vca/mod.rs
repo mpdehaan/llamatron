@@ -14,7 +14,6 @@ pub static OTA: Part = Part {
     settings: &[&RESPONSE, &DRIVE],
     layout: Layout::Items(&[]),
     starts_on: &[(spec::RESPONSE, Preset::Whole(60)), (spec::DRIVE, Preset::Whole(10))],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

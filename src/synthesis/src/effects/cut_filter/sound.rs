@@ -5,8 +5,10 @@
 //! for 24 dB, its frequency, its slope and whether it is on each gliding when an edit changes them, so that nothing
 //! clicks.
 
+use llamatron_core::editing::described::Described;
+
 use super::settings::CutFilterEffect;
-use super::{HIGH_STEPS, LOW_STEPS};
+use super::{HIGH_FREQ, HIGH_SLOPE, HIGH_STEPS, LOW_FREQ, LOW_SLOPE, LOW_STEPS};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients, SvfOutputs};
 use crate::dsp::{BUTTERWORTH_FOUR_Q, BUTTERWORTH_Q};
@@ -137,14 +139,14 @@ impl CutFilter {
         let low = SideSettings {
             steps: LOW_STEPS,
             keeps: Keeps::Over,
-            frequency: effect.low_freq(),
-            slope: effect.low_slope(),
+            frequency: effect.get(&LOW_FREQ),
+            slope: effect.get(&LOW_SLOPE),
         };
         let high = SideSettings {
             steps: HIGH_STEPS,
             keeps: Keeps::Under,
-            frequency: effect.high_freq(),
-            slope: effect.high_slope(),
+            frequency: effect.get(&HIGH_FREQ),
+            slope: effect.get(&HIGH_SLOPE),
         };
         CutFilter { low: CutSide::compiled(&low, rate), high: CutSide::compiled(&high, rate), rate }
     }

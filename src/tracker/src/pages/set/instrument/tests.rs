@@ -176,8 +176,7 @@ fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
 fn no_field_shows_an_unfilled_placeholder() {
     let unfilled = '{';
     let engines = ENGINES_OF_ROLE.iter().flat_map(|(_, engines)| engines.iter().copied());
-    let pairs =
-        engines.flat_map(|engine| REGISTRY.iter().map(move |entry| (engine, entry.part.name)));
+    let pairs = engines.flat_map(|engine| REGISTRY.iter().map(move |entry| (engine, entry.name)));
     for (engine, effect) in pairs {
         let effects = Data::List(vec![map(&[(EFFECT, Data::text(effect))])]);
         let app = engine_app(built_in_fish(sound_of(engine, &[(EFFECTS, effects)])));

@@ -4,6 +4,8 @@
 //! The sound of Reverb 1 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.8): a small tank of sixteen-bit words at 20 kHz,
 //! behind steep filters and ranging converters.
 
+use llamatron_core::editing::described::Described;
+
 use super::chorus::Chorus;
 use super::converter::{to_sample, to_word};
 use super::filters::{Elliptic, EMPHASIS};
@@ -11,7 +13,7 @@ use super::machine_settings::MachineSettings;
 use super::programs::{Program, HALVES, PROGRAMS};
 use super::settings::Reverb1Effect;
 use super::tank::Tank;
-use super::{constants, INNER_RATE};
+use super::{constants, INNER_RATE, PROGRAM};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::resample::{Resampler, Sides};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
@@ -74,7 +76,7 @@ impl Reverb1 {
     /// Reverb 1 from its object, at a sample rate.
     pub fn compiled(effect: &Reverb1Effect, rate: f64) -> Reverb1 {
         let settings = MachineSettings::of(effect);
-        let program = program_of(effect.program());
+        let program = program_of(effect.get(&PROGRAM));
         let heard = program.map_or(CHORUS_HEARD, |program| {
             DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE)
         });
@@ -146,8 +148,7 @@ mod tests {
 
     use super::*;
     use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
-    use crate::effects::reverb1::REVERB1;
-    use crate::effects::{new_effect_spec, REVERB_NOTES_DECIBELS, REVERB_NOTES_NEAR};
+    use crate::effects::{REVERB_NOTES_DECIBELS, REVERB_NOTES_NEAR};
 
     const TONE_HERTZ: f64 = 1_000.0;
     const TENTHS: f64 = 10.0;
@@ -217,7 +218,7 @@ mod tests {
     #[test]
     fn every_program_plays_plucked_notes_at_the_reverbs_one_level() {
         for program in &PROGRAMS {
-            let spec = new_effect_spec(&REVERB1, constants::PROGRAM, program.name);
+            let spec = Data::map_of(vec![(constants::PROGRAM, Data::text(program.name))]);
             let mut reverb = Reverb1::compiled(&Reverb1Effect::from_data(&spec), RATE);
             let level = plucked_level(|sides| reverb.process(sides));
             let name = program.name;

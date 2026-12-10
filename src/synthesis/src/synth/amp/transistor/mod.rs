@@ -14,7 +14,6 @@ pub static TRANSISTOR: Part = Part {
     settings: &[&RESPONSE, &DRIVE],
     layout: Layout::Items(&[]),
     starts_on: &[(spec::RESPONSE, Preset::Whole(30))],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

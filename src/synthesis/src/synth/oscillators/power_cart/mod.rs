@@ -82,7 +82,6 @@ pub static POWER_CART: Part = Part {
     ],
     layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
-    changes: &[],
     offers: Offers {
         sources: &[spec::OSC],
         destinations: &[spec::PITCH, spec::DETUNE, spec::FINE],

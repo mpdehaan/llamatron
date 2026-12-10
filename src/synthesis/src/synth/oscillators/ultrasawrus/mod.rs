@@ -46,7 +46,6 @@ pub static ULTRASAWRUS: Part = Part {
     settings: &[&SAWS, &SPREAD, &WIDTH, &LOW_CUT, &OCTAVE_UP, &OCTAVE_DOWN, &SUB, &DRIVE, &CHORUS],
     layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(8))],
-    changes: &[],
     offers: Offers {
         sources: &[spec::OSC],
         destinations: &[

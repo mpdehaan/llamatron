@@ -14,7 +14,6 @@ use super::views::choice::ChoiceOrder;
 use super::views::view_behavior;
 use super::writing::{data_text, plain_text};
 use crate::fields::field::Field;
-use crate::fields::plain_data::data_of;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::view_edit::{with_view_handlers, ViewEdit};
@@ -41,7 +40,7 @@ pub(super) fn shows_in(column: &ColumnView, chosen: Option<&str>) -> bool {
 impl<'a> GeneratorFieldBuilder<'a> {
     /// The value the generator writes for a field, as the page shows it; None where it writes none.
     pub(super) fn own_value(&self, field: GeneratorField) -> Option<Data> {
-        data_of(field.value().own(&self.settings))
+        field.value().own(&self.settings).into_data()
     }
 
     /// The generator's settings the page shows.

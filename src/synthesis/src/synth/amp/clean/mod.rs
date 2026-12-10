@@ -20,7 +20,6 @@ pub static CLEAN: Part = Part {
     settings: &[&RESPONSE, &AMP_CHARACTER],
     layout: Layout::Items(&[]),
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

@@ -15,114 +15,47 @@ mod steps;
 mod tests;
 pub mod text;
 
-use llamatron_strings::synths;
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::step::Step;
+use llamatron_core::editing::kinds::whole::Whole;
 
 pub use self::settings::ProgramEqEffect;
 pub use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use crate::constants::spec;
-use crate::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};
+use crate::effects::{mix, Entry, Kind};
+use crate::{keys, Offers, FULL_PERCENT};
 
-/// A knob's steps, in percent, and the place the bandwidth starts on, its middle.
-const KNOB_STEPS: i64 = 100;
-const BANDWIDTH_MIDDLE: i64 = KNOB_STEPS / 2;
+/// The place the bandwidth starts on, its middle.
+const BANDWIDTH_MIDDLE: i64 = FULL_PERCENT / 2;
 
-/// A knob from 0 to 100 percent, which the sound reads as a place from 0 to 1.
-const fn knob(key: &'static str, label: &'static str, shown: &'static str, start: i64) -> Setting {
-    Setting {
-        shown: Some(shown),
-        read: Read::Fraction,
-        ..Setting::new(
-            key,
-            label,
-            Control::Scaled {
-                lowest: 0,
-                highest: KNOB_STEPS,
-                unit: synths::MSG_SOUND_PERCENT_SHOWN,
-                divisor: 1,
-            },
-            Preset::Whole(start),
-        )
-    }
-}
+pub static LOW_FREQ: Key<Step> =
+    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+pub static LOW_BOOST: Key<Whole> =
+    keys::percent(constants::LOW_BOOST, text::MSG_LOW_BOOST_LABEL, 0).short(text::MSG_BOOST_SHOWN);
+pub static LOW_ATTEN: Key<Whole> =
+    keys::percent(constants::LOW_ATTEN, text::MSG_LOW_ATTEN_LABEL, 0).short(text::MSG_ATTEN_SHOWN);
+pub static HIGH_FREQ: Key<Step> =
+    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+pub static HIGH_BOOST: Key<Whole> =
+    keys::percent(constants::HIGH_BOOST, text::MSG_HIGH_BOOST_LABEL, 0)
+        .short(text::MSG_BOOST_SHOWN);
+pub static BANDWIDTH: Key<Whole> =
+    keys::percent(constants::BANDWIDTH, text::MSG_BANDWIDTH_LABEL, BANDWIDTH_MIDDLE)
+        .short(text::MSG_BANDWIDTH_SHOWN);
+pub static HIGH_ATTEN: Key<Whole> =
+    keys::percent(constants::HIGH_ATTEN, text::MSG_HIGH_ATTEN_LABEL, 0)
+        .short(text::MSG_ATTEN_SHOWN);
+pub static SHELF: Key<Step> =
+    SHELF_STEPS.key(constants::SHELF, text::MSG_SHELF_LABEL).short(text::MSG_SHELF_SHOWN);
+pub static MIX: Key<Whole> = mix(FULL_PERCENT);
 
-pub static LOW_FREQ: Setting = Setting {
-    shown: Some(text::MSG_FREQ_SHOWN),
-    ..Setting::new(
-        constants::LOW_FREQ,
-        text::MSG_LOW_FREQ_LABEL,
-        LOW_STEPS.control(),
-        Preset::Whole(LOW_STEPS.start),
-    )
-};
-pub static LOW_BOOST: Setting =
-    knob(constants::LOW_BOOST, text::MSG_LOW_BOOST_LABEL, text::MSG_BOOST_SHOWN, 0);
-pub static LOW_ATTEN: Setting =
-    knob(constants::LOW_ATTEN, text::MSG_LOW_ATTEN_LABEL, text::MSG_ATTEN_SHOWN, 0);
-pub static HIGH_FREQ: Setting = Setting {
-    shown: Some(text::MSG_FREQ_SHOWN),
-    ..Setting::new(
-        constants::HIGH_FREQ,
-        text::MSG_HIGH_FREQ_LABEL,
-        HIGH_STEPS.control(),
-        Preset::Whole(HIGH_STEPS.start),
-    )
-};
-pub static HIGH_BOOST: Setting =
-    knob(constants::HIGH_BOOST, text::MSG_HIGH_BOOST_LABEL, text::MSG_BOOST_SHOWN, 0);
-pub static BANDWIDTH: Setting = knob(
-    constants::BANDWIDTH,
-    text::MSG_BANDWIDTH_LABEL,
-    text::MSG_BANDWIDTH_SHOWN,
-    BANDWIDTH_MIDDLE,
-);
-pub static HIGH_ATTEN: Setting =
-    knob(constants::HIGH_ATTEN, text::MSG_HIGH_ATTEN_LABEL, text::MSG_ATTEN_SHOWN, 0);
-pub static SHELF: Setting = Setting {
-    shown: Some(text::MSG_SHELF_SHOWN),
-    ..Setting::new(
-        constants::SHELF,
-        text::MSG_SHELF_LABEL,
-        SHELF_STEPS.control(),
-        Preset::Whole(SHELF_STEPS.start),
-    )
-};
-
-pub static PROGRAM_EQ: Part = Part {
+pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    settings: &[
-        &LOW_FREQ,
-        &LOW_BOOST,
-        &LOW_ATTEN,
-        &HIGH_FREQ,
-        &HIGH_BOOST,
-        &BANDWIDTH,
-        &HIGH_ATTEN,
-        &SHELF,
-    ],
-    layout: Layout::Columns(&[
-        Column {
-            heading: Some(text::MSG_LOW_HEADING),
-            items: &[
-                LayoutItem::Setting(&LOW_FREQ),
-                LayoutItem::Setting(&LOW_BOOST),
-                LayoutItem::Setting(&LOW_ATTEN),
-            ],
-        },
-        Column {
-            heading: Some(text::MSG_HIGH_HEADING),
-            items: &[
-                LayoutItem::Setting(&HIGH_FREQ),
-                LayoutItem::Setting(&HIGH_BOOST),
-                LayoutItem::Setting(&BANDWIDTH),
-                LayoutItem::Setting(&HIGH_ATTEN),
-                LayoutItem::Setting(&SHELF),
-            ],
-        },
-    ]),
-    starts_on: &[],
-    changes: &[],
     offers: Offers {
         sources: &[],
         destinations: &[
@@ -136,5 +69,12 @@ pub static PROGRAM_EQ: Part = Part {
             spec::BLOCK_SHELF,
         ],
     },
-    unhooks: &[],
+    mix: Some(&MIX),
+    editor: Editor::of::<ProgramEqEffect>(),
+    compiled,
+    names: ProgramEqEffect::names,
 };
+
+fn compiled(data: &Data, rate: f64) -> Kind {
+    Kind::ProgramEq(Box::new(ProgramEq::compiled(&ProgramEqEffect::from_data(data), rate)))
+}

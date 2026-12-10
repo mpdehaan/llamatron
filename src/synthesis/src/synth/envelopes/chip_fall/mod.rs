@@ -28,7 +28,6 @@ pub static CHIP_FALL: Part = Part {
     settings: &[&PACE, &LOOP],
     layout: Layout::InOrder,
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

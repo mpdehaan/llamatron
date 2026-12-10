@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Wow & Flutter: a tape transport moved by the settings.
 
+use llamatron_core::editing::described::Described;
+
 use super::settings::WowFlutterEffect;
+use super::{MACHINE, STEREO};
 use crate::dsp::resample::Sides;
 use crate::dsp::tape_transport::{Sway, Transports};
 
@@ -15,10 +18,10 @@ pub struct WowFlutter {
 impl WowFlutter {
     /// Wow & Flutter from its object, at a sample rate.
     pub fn compiled(effect: &WowFlutterEffect, rate: f64) -> WowFlutter {
-        let machine = effect.machine().transport();
+        let machine = effect.get(&MACHINE).transport();
         WowFlutter {
             transports: Transports::new(machine, &effect.movement(), rate),
-            sway: if effect.stereo() { Sway::Apart } else { Sway::Alike },
+            sway: if effect.get(&STEREO) { Sway::Apart } else { Sway::Alike },
         }
     }
 

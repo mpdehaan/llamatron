@@ -4,6 +4,7 @@
 //! Finds and writes a generator's settings, whether it is the set's or is built into a track or a clip.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::plain::Plain;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::field::GeneratorField;
@@ -14,7 +15,6 @@ use llamatron_model::schema::tables::settings::{Described, Setting};
 
 use crate::document::history::Renames;
 use crate::document::Document;
-use crate::fields::plain_data::{data_of, plain_of};
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{EditedSet, GeneratorHolder, SettingsTarget, TrackRef};
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
@@ -126,11 +126,11 @@ impl SettingsTarget for GeneratorRef {
 
     fn stored_value(&self, document: &Document, field: GeneratorField) -> Option<Data> {
         let settings = self.settings(document)?;
-        data_of(field.value().own(&settings))
+        field.value().own(&settings).into_data()
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, field: GeneratorField, value: Option<Data>) {
-        let plain = plain_of(value.as_ref());
+        let plain = Plain::of(value.as_ref());
         // A page's controls offer only values the setting holds, so the generator's check passes them.
         self.change_in(edited, |settings| field.value().store(settings, &plain));
     }

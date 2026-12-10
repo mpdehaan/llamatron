@@ -4,6 +4,7 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::plain::Plain;
 use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::clip::rows::ClipSurroundings;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
@@ -22,7 +23,6 @@ use llamatron_model::schema::tables::settings::Described;
 
 use crate::document::history::Renames;
 use crate::document::Document;
-use crate::fields::plain_data::{data_of, plain_of};
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
@@ -193,12 +193,12 @@ impl SettingsTarget for TheSet {
     }
 
     fn stored_value(&self, document: &Document, setting: SetField) -> Option<Data> {
-        data_of(setting.value().own(document.setlist()))
+        setting.value().own(document.setlist()).into_data()
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: SetField, value: Option<Data>) {
         // A page's controls offer only values the setting holds, so the set's check passes them.
-        let _ = setting.value().store(edited.setlist, &plain_of(value.as_ref()));
+        let _ = setting.value().store(edited.setlist, &Plain::of(value.as_ref()));
     }
 
     fn exists(&self, _document: &Document) -> bool {
@@ -224,13 +224,13 @@ impl SettingsTarget for ScaleRef {
 
     fn stored_value(&self, document: &Document, setting: ScaleField) -> Option<Data> {
         let scale = document.setlist().named_scale(&self.name)?;
-        data_of(setting.value().own(scale))
+        setting.value().own(scale).into_data()
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: ScaleField, value: Option<Data>) {
         if let Some(scale) = edited.setlist.named_scale_mut(&self.name) {
             // A page's controls offer only values the setting holds, so the scale's check passes them.
-            let _ = setting.value().store(scale, &plain_of(value.as_ref()));
+            let _ = setting.value().store(scale, &Plain::of(value.as_ref()));
         }
     }
 
@@ -276,13 +276,13 @@ impl SettingsTarget for InstrumentRef {
 
     fn stored_value(&self, document: &Document, setting: InstrumentField) -> Option<Data> {
         let instrument = document.setlist().instrument(&self.name)?;
-        data_of(setting.value().own(instrument))
+        setting.value().own(instrument).into_data()
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: InstrumentField, value: Option<Data>) {
         if let Some(instrument) = edited.setlist.instrument_mut(&self.name) {
             // A page's controls offer only values the setting holds, so the instrument's check passes them.
-            let _ = setting.value().store(instrument, &plain_of(value.as_ref()));
+            let _ = setting.value().store(instrument, &Plain::of(value.as_ref()));
         }
     }
 
@@ -303,13 +303,13 @@ impl SettingsTarget for CurrentSong {
     }
 
     fn stored_value(&self, document: &Document, setting: SongField) -> Option<Data> {
-        data_of(setting.value().own(document.song()))
+        setting.value().own(document.song()).into_data()
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: SongField, value: Option<Data>) {
         if let Some(song) = edited.song() {
             // A page's controls offer only values the setting holds, so the song's check passes them.
-            let _ = setting.value().store(song, &plain_of(value.as_ref()));
+            let _ = setting.value().store(song, &Plain::of(value.as_ref()));
         }
     }
 
@@ -334,7 +334,7 @@ impl SettingsTarget for TrackRef {
 
     fn stored_value(&self, document: &Document, setting: TrackField) -> Option<Data> {
         let track = self.track_in(document.song())?;
-        data_of(setting.value().own(track))
+        setting.value().own(track).into_data()
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: TrackField, value: Option<Data>) {
@@ -342,7 +342,7 @@ impl SettingsTarget for TrackRef {
             return;
         };
         // A page's controls offer only values the setting holds, so the track's check passes them.
-        let _ = setting.value().store(track, &plain_of(value.as_ref()));
+        let _ = setting.value().store(track, &Plain::of(value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -375,7 +375,7 @@ impl SettingsTarget for SceneRef {
 
     fn stored_value(&self, document: &Document, setting: SceneField) -> Option<Data> {
         let scene = self.scene_in(document.song())?;
-        data_of(setting.value().own(scene))
+        setting.value().own(scene).into_data()
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: SceneField, value: Option<Data>) {
@@ -383,7 +383,7 @@ impl SettingsTarget for SceneRef {
             return;
         };
         // A page's controls offer only values the setting holds, so the scene's check passes them.
-        let _ = setting.value().store(scene, &plain_of(value.as_ref()));
+        let _ = setting.value().store(scene, &Plain::of(value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -420,7 +420,7 @@ impl SettingsTarget for ClipRef {
 
     fn stored_value(&self, document: &Document, setting: ClipField) -> Option<Data> {
         let clip = self.clip_in(document.song())?;
-        data_of(setting.value().own(clip))
+        setting.value().own(clip).into_data()
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: ClipField, value: Option<Data>) {
@@ -430,7 +430,7 @@ impl SettingsTarget for ClipRef {
             .and_then(|scene| scene.clip_slot_mut(&self.track));
         if let Some(clip) = clip {
             // A page's controls offer only values the setting holds, so the clip's check passes them.
-            let _ = setting.value().store(clip, &plain_of(value.as_ref()));
+            let _ = setting.value().store(clip, &Plain::of(value.as_ref()));
         }
     }
 

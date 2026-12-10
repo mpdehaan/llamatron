@@ -43,7 +43,6 @@ pub static DIODE: Part = Part {
         LayoutItem::Setting(&DRIVE),
     ]),
     starts_on: &[],
-    changes: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
 };

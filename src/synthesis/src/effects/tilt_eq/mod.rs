@@ -11,11 +11,19 @@ mod sound;
 mod tests;
 pub mod text;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::key::Key;
+use llamatron_core::editing::kinds::step::Step;
+use llamatron_core::editing::kinds::whole::Whole;
+
 pub use self::settings::TiltEqEffect;
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::effects::{Entry, Kind};
+use crate::{keys, Offers};
 
 /// How far Tilt tips either end, in decibels, and how many of its steps make a decibel.
 const MOST_DECIBELS: i64 = 6;
@@ -25,32 +33,22 @@ const STEPS_A_DECIBEL: i64 = 2;
 const PIVOT_STEPS: FrequencySteps =
     FrequencySteps { hertz: &[250, 500, 1_000, 2_000], start: 1_000 };
 
-pub static TILT: Setting = Setting {
-    shown: Some(text::MSG_TILT_SHOWN),
-    ..Setting::new(
-        constants::TILT,
-        text::MSG_TILT_LABEL,
-        Control::Shelf { most: MOST_DECIBELS, steps_a_decibel: STEPS_A_DECIBEL },
-        Preset::Whole(0),
-    )
-};
-pub static PIVOT: Setting = Setting {
-    shown: Some(text::MSG_PIVOT_SHOWN),
-    ..Setting::new(
-        constants::PIVOT,
-        text::MSG_PIVOT_LABEL,
-        PIVOT_STEPS.control(),
-        Preset::Whole(PIVOT_STEPS.start),
-    )
-};
+pub static TILT: Key<Whole> =
+    keys::shelf(constants::TILT, text::MSG_TILT_LABEL, MOST_DECIBELS, STEPS_A_DECIBEL)
+        .short(text::MSG_TILT_SHOWN);
+pub static PIVOT: Key<Step> =
+    PIVOT_STEPS.key(constants::PIVOT, text::MSG_PIVOT_LABEL).short(text::MSG_PIVOT_SHOWN);
 
-pub static TILT_EQ: Part = Part {
+pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    settings: &[&TILT, &PIVOT],
-    layout: Layout::InOrder,
-    starts_on: &[],
-    changes: &[],
     offers: Offers { sources: &[], destinations: &[spec::BLOCK_TILT, spec::BLOCK_PIVOT] },
-    unhooks: &[],
+    mix: None,
+    editor: Editor::of::<TiltEqEffect>(),
+    compiled,
+    names: TiltEqEffect::names,
 };
+
+fn compiled(data: &Data, rate: f64) -> Kind {
+    Kind::TiltEq(Box::new(TiltEq::compiled(&TiltEqEffect::from_data(data), rate)))
+}

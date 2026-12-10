@@ -40,7 +40,6 @@ pub static DRUM: Part = Part {
         LayoutItem::Setting(&KNOBS),
     ]),
     starts_on: &[],
-    changes: &[],
     offers: super::ONE_OSCILLATOR,
     unhooks: &[],
 };

@@ -11,7 +11,7 @@ use crate::editing::key::Key;
 use crate::editing::kind::Kind;
 use crate::editing::plain::Plain;
 use crate::editing::refusal::Refusal;
-use crate::editing::row::Row;
+use crate::editing::row::{Line, Row};
 use crate::editing::settings::Settings;
 use crate::editing::shown::Shown;
 use crate::editing::tab::Tab;
@@ -31,6 +31,11 @@ pub trait Described: Clone + 'static {
     /// What its data starts with that is no setting, such as a part's type.
     fn heading() -> Vec<(&'static str, Data)> {
         Vec::new()
+    }
+
+    /// Its settings' words in the file, in its layout's order.
+    fn names() -> Vec<&'static str> {
+        Self::layout().entries().map(|entry| entry.name).collect()
     }
 
     fn get<K: Kind>(&self, key: &Key<K>) -> K::Value {
@@ -73,6 +78,13 @@ impl<O: Described> Entry<O> {
         let Entry { name, row, written } = self;
         let shown_row = move || Row { shown: Shown::when(shows), ..row() };
         Entry { name, row: Box::new(shown_row), written }
+    }
+
+    /// The entry, drawn as a cell of a line beside the other entries of its line.
+    pub fn in_line(self, line: Line) -> Entry<O> {
+        let Entry { name, row, written } = self;
+        let lined_row = move || Row { line: Some(line), ..row() };
+        Entry { name, row: Box::new(lined_row), written }
     }
 }
 
