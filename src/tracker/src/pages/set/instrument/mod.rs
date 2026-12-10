@@ -95,7 +95,7 @@ impl InstrumentEditor {
             tabs.push(self.oscillators_tab(app, &sound, &mut wiring).after_gap());
             // A kit's hits play through one filter and Amp for the whole kit, with no envelopes.
             if !wiring.is_kit {
-                tabs.push(Self::envelopes_tab(&sound, &mut wiring));
+                tabs.push(self.envelopes_tab(app, &sound, &mut wiring));
             }
             tabs.extend([
                 self.filter_tab(app, &sound, &mut wiring),

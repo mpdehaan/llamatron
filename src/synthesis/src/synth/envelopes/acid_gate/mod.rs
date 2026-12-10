@@ -4,8 +4,10 @@
 //! The acid gate: the acid bass's envelopes, its accent swelling the amp and sweeping the filter through a capacitor;
 //! on its Modded circuit the classic modifications' sweep, decays and soft attack are its own.
 
+mod settings;
 mod sound;
 
+pub use self::settings::AcidGateEnvelope;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;

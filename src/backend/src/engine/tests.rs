@@ -20,8 +20,9 @@ use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine
 /// renders.
 const FOUR_VOICES: i64 = 4;
-const QUICK_ATTACK: f64 = 0.001;
-const SHORT_RELEASE: f64 = 0.05;
+/// An ADSR's attack and release as a set holds them, in milliseconds.
+const QUICK_ATTACK: i64 = 1;
+const SHORT_RELEASE: i64 = 50;
 const GLIDE_SECONDS: f64 = 0.06;
 const VELOCITY: f64 = 100.0;
 const LOW_C: f64 = 48.0;
@@ -141,12 +142,12 @@ fn disconnect_filter_leaves_the_cutoff_where_the_filter_sets_it() {
 fn a_delays_echoes_ring_out_after_the_last_note() {
     let mut spec = Data::Map(Vec::new());
     let oscillators = one_saw();
-    let (quickest_release, echo_seconds, feedback, note_seconds, echo_ends, heard) =
-        (0.01, 0.5, 0.5, 0.1, 0.6, 0.01);
+    let quickest_release_milliseconds: i64 = 10;
+    let (echo_seconds, feedback, note_seconds, echo_ends, heard) = (0.5, 0.5, 0.1, 0.6, 0.01);
     let envelope = Data::Map(vec![
         (spec::TYPE.into(), spec::ADSR.into()),
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
-        (spec::RELEASE.into(), quickest_release.into()),
+        (spec::RELEASE.into(), quickest_release_milliseconds.into()),
     ]);
     let milliseconds = 1000.0;
     let delay = Data::Map(vec![
@@ -507,55 +508,23 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
     assert_eq!(assert_no_alloc::violation_count(), 0, "the callback's work allocated");
 }
 
-/// A spec of a type of part, each of its description's settings at its default as the backend reads it, a list's items
-/// as their own defaults.
-fn spec_of_defaults(part: &llamatron_synthesis::Part) -> Data {
+/// A type of part's spec of its every setting at its default, in the units the set's file holds, which the type's
+/// object reads; a setting with no default is left out.
+fn part_of_defaults(part: &llamatron_synthesis::Part) -> Data {
     let mut pairs: Vec<(Data, Data)> = vec![(spec::TYPE.into(), part.name.into())];
     for setting in part.settings {
-        if let Some(value) = preset_value(setting.default, setting.read.divisor()) {
+        let value = setting.default.to_data();
+        if !value.is_null() {
             pairs.push((setting.key.into(), value));
         }
     }
     Data::Map(pairs)
-}
-
-/// An oscillator type's spec of its every setting at its default, in the units the set's file holds, which the type's
-/// object reads.
-fn oscillators_of_defaults(part: &llamatron_synthesis::Part) -> Data {
-    let mut pairs: Vec<(Data, Data)> = vec![(spec::TYPE.into(), part.name.into())];
-    for setting in part.settings {
-        if let Some(value) = preset_value(setting.default, None) {
-            pairs.push((setting.key.into(), value));
-        }
-    }
-    Data::Map(pairs)
-}
-
-/// A default as the backend reads it, a number divided by its reading's divisor where it has one.
-fn preset_value(preset: llamatron_synthesis::Preset, divisor: Option<f64>) -> Option<Data> {
-    use llamatron_synthesis::Preset;
-    Some(match (preset, divisor) {
-        (Preset::Whole(whole), Some(divisor)) => (whole as f64 / divisor).into(),
-        (Preset::Whole(whole), None) => whole.into(),
-        (Preset::Text(text), _) => text.into(),
-        (Preset::Flag(flag), _) => flag.into(),
-        (Preset::Map(pairs), _) => Data::Map(
-            pairs
-                .iter()
-                .filter_map(|(key, item)| Some(((*key).into(), preset_value(*item, None)?)))
-                .collect(),
-        ),
-        (Preset::List(items), _) => {
-            Data::List(items.iter().filter_map(|item| preset_value(*item, None)).collect())
-        }
-        (Preset::Null, _) => return None,
-    })
 }
 
 /// A one-voice patch of an oscillator type's defaults, through an ADSR and no filter, sliding into overlapping notes
 /// or striking each afresh.
 fn one_voice_of(oscillators: &Data, glides: bool) -> Box<Patch> {
-    let adsr = spec_of_defaults(&llamatron_synthesis::synth::envelopes::adsr::ADSR);
+    let adsr = part_of_defaults(&llamatron_synthesis::synth::envelopes::adsr::ADSR);
     let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators.clone()),
         (ENVELOPES.into(), Data::List(vec![adsr.clone(), adsr.clone(), adsr])),
@@ -594,7 +563,7 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
 }
 
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
-    let mut spec = oscillators_of_defaults(part);
+    let mut spec = part_of_defaults(part);
     if let Data::Map(pairs) = &mut spec {
         for (key, value) in pairs.iter_mut() {
             *value = match key.as_str() {
@@ -696,8 +665,8 @@ fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
 fn a_route_to_an_oscillators_level_moves_it_unrounded() {
     use llamatron_synthesis::synth::oscillators::{asheville, basic};
     let oscillator_levels = [
-        (oscillators_of_defaults(&asheville::ASHEVILLE), spec::OSC1_MIX),
-        (oscillators_of_defaults(&basic::BASIC), spec::LEVEL),
+        (part_of_defaults(&asheville::ASHEVILLE), spec::OSC1_MIX),
+        (part_of_defaults(&basic::BASIC), spec::LEVEL),
     ];
     for (oscillators, destination) in oscillator_levels {
         let loudness = |amount: f64| {

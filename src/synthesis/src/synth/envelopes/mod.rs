@@ -18,6 +18,7 @@ pub mod sid_adsr;
 #[cfg(test)]
 mod tests;
 pub mod text;
+pub mod two_stage;
 pub mod vactrol;
 
 /// The envelopes a voice has, Env 1 to Env 3, and each one's place among them.
@@ -27,12 +28,25 @@ pub const ENV2_PLACE: usize = 1;
 pub const ENV3_PLACE: usize = 2;
 
 use llamatron_core::data::Data;
-use llamatron_strings::marks;
+use llamatron_core::editing::band::Band;
+use llamatron_core::editing::column::Column;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::row::Row;
+use llamatron_core::editing::tab::Tab;
+use llamatron_strings::{marks, synths};
 
+use self::acid_gate::AcidGateEnvelope;
+use self::adsr::AdsrEnvelope;
+use self::ar::ArEnvelope;
+use self::asr::AsrEnvelope;
+use self::chip_fall::ChipFallEnvelope;
+use self::chip_steps::ChipStepsEnvelope;
+use self::sid_adsr::SidAdsrEnvelope;
+use self::vactrol::VactrolEnvelope;
 use crate::constants::spec;
 use crate::registry::{self, Registered};
 use crate::synth::photocell::Cell;
-use crate::values::{as_number, field, number, word};
+use crate::values::word;
 use crate::{Control, Part, Preset, Setting};
 
 /// A level too quiet to hear, below which an envelope is done.
@@ -154,13 +168,69 @@ pub const OFF: &str = spec::NONE;
 pub fn compiled(spec: &Data, resonance: f64) -> EnvelopePart {
     let named = word(spec, spec::TYPE, spec::ADSR);
     match registry::entry(REGISTRY, named) {
-        Some(entry) => (entry.build)(spec, resonance),
+        Some(entry) => entry.kind.compiled(spec, resonance),
         None => EnvelopePart::Off,
     }
 }
 
-/// How an envelope type is built: from its spec and the filter's resonance.
-pub type Build = fn(&Data, f64) -> EnvelopePart;
+/// Which envelope type an entry is, each building its type's object.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EnvelopeKind {
+    AcidGate,
+    Adsr,
+    Ar,
+    Asr,
+    ChipFall,
+    ChipSteps,
+    SidAdsr,
+    Vactrol,
+    Off,
+}
+
+impl EnvelopeKind {
+    /// The envelope of this type that the part's data holds, as the voice plays it; resonance is the filter's, which
+    /// the acid gate's capacitor is fed through.
+    fn compiled(self, data: &Data, resonance: f64) -> EnvelopePart {
+        match self {
+            EnvelopeKind::AcidGate => AcidGateEnvelope::from_data(data).compiled(resonance),
+            EnvelopeKind::Adsr => AdsrEnvelope::from_data(data).compiled(),
+            EnvelopeKind::Ar => ArEnvelope::from_data(data).compiled(),
+            EnvelopeKind::Asr => AsrEnvelope::from_data(data).compiled(),
+            EnvelopeKind::ChipFall => ChipFallEnvelope::from_data(data).compiled(),
+            EnvelopeKind::ChipSteps => ChipStepsEnvelope::from_data(data).compiled(),
+            EnvelopeKind::SidAdsr => SidAdsrEnvelope::from_data(data).compiled(),
+            EnvelopeKind::Vactrol => VactrolEnvelope::from_data(data).compiled(),
+            EnvelopeKind::Off => EnvelopePart::Off,
+        }
+    }
+
+    /// The editor of this type's object, for its page; None for Off, which has no settings.
+    fn editor(self) -> Option<Editor> {
+        match self {
+            EnvelopeKind::AcidGate => Some(Editor::of::<AcidGateEnvelope>()),
+            EnvelopeKind::Adsr => Some(Editor::of::<AdsrEnvelope>()),
+            EnvelopeKind::Ar => Some(Editor::of::<ArEnvelope>()),
+            EnvelopeKind::Asr => Some(Editor::of::<AsrEnvelope>()),
+            EnvelopeKind::ChipFall => Some(Editor::of::<ChipFallEnvelope>()),
+            EnvelopeKind::ChipSteps => Some(Editor::of::<ChipStepsEnvelope>()),
+            EnvelopeKind::SidAdsr => Some(Editor::of::<SidAdsrEnvelope>()),
+            EnvelopeKind::Vactrol => Some(Editor::of::<VactrolEnvelope>()),
+            EnvelopeKind::Off => None,
+        }
+    }
+}
+
+/// The editor of the envelope type of a name, for its page; None for Off or a name no registry holds.
+pub fn editor(name: &str) -> Option<Editor> {
+    registry::entry(REGISTRY, name)?.kind.editor()
+}
+
+/// An envelope type's settings: one tab, its settings in one column, headed by nothing, which the page shows under the
+/// type in its slot's column.
+pub(crate) fn envelope_tab<O>(rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
+    let column = Column { heading: None, groups: vec![rows] };
+    vec![Tab { label: synths::MSG_ENVELOPES_TAB, bands: vec![Band { columns: vec![column] }] }]
+}
 
 pub static ATTACK_CURVE: Setting = Setting::new(
     spec::ATTACK_CURVE,
@@ -169,12 +239,12 @@ pub static ATTACK_CURVE: Setting = Setting::new(
     Preset::Whole(50),
 );
 
-/// One envelope type as the program knows it: its name, its description beside its sound (none for Off), and how
-/// it is built.
+/// One envelope type as the program knows it: its name, its description beside its sound (none for Off), and which
+/// type it is.
 pub struct Entry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
-    pub build: Build,
+    pub kind: EnvelopeKind,
 }
 
 impl Registered for Entry {
@@ -196,43 +266,31 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: acid_gate::ACID_GATE.name,
         part: Some(&acid_gate::ACID_GATE),
-        build: acid_gate::compiled,
+        kind: EnvelopeKind::AcidGate,
     },
-    Entry {
-        name: adsr::ADSR.name,
-        part: Some(&adsr::ADSR),
-        build: |spec, _resonance| adsr::compiled(spec, adsr::Shape::EveryStage),
-    },
-    Entry {
-        name: ar::AR.name,
-        part: Some(&ar::AR),
-        build: |spec, _resonance| adsr::compiled(spec, adsr::Shape::Struck),
-    },
-    Entry {
-        name: asr::ASR.name,
-        part: Some(&asr::ASR),
-        build: |spec, _resonance| adsr::compiled(spec, adsr::Shape::Held),
-    },
+    Entry { name: adsr::ADSR.name, part: Some(&adsr::ADSR), kind: EnvelopeKind::Adsr },
+    Entry { name: ar::AR.name, part: Some(&ar::AR), kind: EnvelopeKind::Ar },
+    Entry { name: asr::ASR.name, part: Some(&asr::ASR), kind: EnvelopeKind::Asr },
     Entry {
         name: chip_fall::CHIP_FALL.name,
         part: Some(&chip_fall::CHIP_FALL),
-        build: |spec, _resonance| chip_fall::compiled(spec),
+        kind: EnvelopeKind::ChipFall,
     },
     Entry {
         name: chip_steps::CHIP_STEPS.name,
         part: Some(&chip_steps::CHIP_STEPS),
-        build: |spec, _resonance| chip_steps::compiled(spec),
+        kind: EnvelopeKind::ChipSteps,
     },
-    Entry { name: OFF, part: None, build: |_spec, _resonance| EnvelopePart::Off },
+    Entry { name: OFF, part: None, kind: EnvelopeKind::Off },
     Entry {
         name: sid_adsr::SID_ADSR.name,
         part: Some(&sid_adsr::SID_ADSR),
-        build: |spec, _resonance| sid_adsr::sid_adsr(spec),
+        kind: EnvelopeKind::SidAdsr,
     },
     Entry {
         name: vactrol::VACTROL.name,
         part: Some(&vactrol::VACTROL),
-        build: |spec, _resonance| vactrol::vactrol(spec),
+        kind: EnvelopeKind::Vactrol,
     },
 ];
 
@@ -245,11 +303,6 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
 /// The description of the envelope type of a name, where one is registered.
 pub fn envelope(name: &str) -> Option<&'static Part> {
     registry::part(REGISTRY, name)
-}
-
-/// A number the spec holds, or None where it holds none.
-fn spec_number(spec: &Data, key: &str) -> Option<f64> {
-    field(spec, key).and_then(as_number)
 }
 
 impl EnvelopePart {

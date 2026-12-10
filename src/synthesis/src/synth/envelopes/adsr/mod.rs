@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The ADSR: attack, hold, decay, sustain and release, each stage snappy, its attack curved from a swell to a punch.
 
+mod settings;
 mod sound;
 
+pub use self::settings::AdsrEnvelope;
 pub use self::sound::*;
 use super::{text, ATTACK_CURVE};
 use crate::constants::spec;

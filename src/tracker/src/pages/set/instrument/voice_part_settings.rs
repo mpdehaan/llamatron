@@ -17,6 +17,7 @@ use super::values::part_label;
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::document::Document;
+use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::plain_data::{data_of, plain_of};
 use crate::fields::row_facts::RowFacts;
@@ -147,16 +148,42 @@ impl InstrumentEditor {
     ) -> Vec<TabColumn> {
         let target = VoicePartRef { instrument: self.name.clone(), part };
         let context = TargetContext { app, target: &target };
-        let reset = Write::PartType(part);
         let mut columns = Vec::new();
         for column in target.columns(&app.document) {
-            let fields = column
-                .rows
-                .iter()
-                .map(|row| wiring.with_reset(reset, setting_field(row.key, &context)))
-                .collect();
+            let fields = Self::edited_fields(&column, &context, wiring);
             columns.push(TabColumn::new(column.heading.as_deref(), fields));
         }
         columns
+    }
+
+    /// Every field of a voice part's settings as its type's object describes them, its columns one after another, for
+    /// a part shown in one column of a tab shared with others, as each envelope is.
+    pub(super) fn edited_part_fields(
+        &self,
+        app: &App,
+        wiring: &mut Wiring,
+        part: &'static str,
+    ) -> Vec<Field> {
+        let target = VoicePartRef { instrument: self.name.clone(), part };
+        let context = TargetContext { app, target: &target };
+        let mut fields = Vec::new();
+        for column in target.columns(&app.document) {
+            fields.extend(Self::edited_fields(&column, &context, wiring));
+        }
+        fields
+    }
+
+    /// A column's fields, each putting the part back as its type starts with the reset key.
+    fn edited_fields(
+        column: &ShownColumn,
+        context: &TargetContext<'_, VoicePartRef>,
+        wiring: &mut Wiring,
+    ) -> Vec<Field> {
+        let reset = Write::PartType(context.target.part);
+        column
+            .rows
+            .iter()
+            .map(|row| wiring.with_reset(reset, setting_field(row.key, context)))
+            .collect()
     }
 }

@@ -65,7 +65,6 @@ pub const MAX_PERCENT: i64 = 100;
 pub const MAX_VOLUME_PERCENT: i64 = 150;
 pub const MAX_VOICES: i64 = 8;
 pub const MAX_GLIDE_MS: i64 = 2000;
-pub const MAX_SID_RATE: i64 = 15;
 pub const MATRIX_SLOTS: i64 = 6;
 pub const LFO_COUNT: i64 = 4;
 

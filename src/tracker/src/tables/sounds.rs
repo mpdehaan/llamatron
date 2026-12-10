@@ -45,5 +45,3 @@ pub fn offered_types(part: &str) -> Vec<(&'static str, &'static str)> {
         _ => Vec::new(),
     }
 }
-pub static SID_ATTACK_MS: &[i64] =
-    &[2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];

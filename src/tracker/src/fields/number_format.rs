@@ -4,7 +4,7 @@
 //! A whole number as its row's format shows it: numbered as the set numbers octaves where it is an octave, filled into
 //! the row's text, or with its sign.
 
-use llamatron_core::editing::format::{Format, Numbering, Sign};
+use llamatron_core::editing::format::{Format, MeasureField, MeasureKind, Numbering, Sign};
 use llamatron_core::editing::plain::Plain;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
@@ -27,7 +27,7 @@ pub(crate) struct Measured {
 }
 
 /// A number as the field shows it: by its format's word at zero, filled into its zone's text or its template, divided
-/// as its format says, with its measure in hertz beside it, or with its sign.
+/// as its format says, with its measure beside it, or with its sign.
 pub(crate) fn shown_measured(format: &Format, number: Measured, setlist: &Setlist) -> String {
     let shown = numbered(format, number.held, setlist);
     if let Some(zero) = format.zero().filter(|_| shown == 0) {
@@ -35,14 +35,28 @@ pub(crate) fn shown_measured(format: &Format, number: Measured, setlist: &Setlis
     }
     if let Some(template) = format.template_for(shown) {
         let mut fields = vec![(template.field, divided(format, shown))];
-        let measure = format.measure().zip(number.measured);
-        fields.extend(measure.map(|(field, hertz)| (field, hertz_text(hertz).into())));
+        fields.extend(format.measure().and_then(|field| measure_value(field, shown, number)));
         return named(template.text, &fields);
     }
     match format.sign() {
         Sign::Always if shown != 0 => shown::signed(shown),
         _ => shown.to_string(),
     }
+}
+
+/// The measure beside a number, by the template's field it fills, as its kind is written: the frequency the object
+/// worked out, in hertz or kilohertz, or the whole number the format lists at the number's place; None where there is
+/// none to show.
+fn measure_value(
+    measure: MeasureField,
+    shown: i64,
+    number: Measured,
+) -> Option<(&'static str, Value)> {
+    let value: Value = match measure.kind {
+        MeasureKind::Hertz => hertz_text(number.measured?).into(),
+        MeasureKind::Listed(values) => (*values.get(usize::try_from(shown).ok()?)?).into(),
+    };
+    Some((measure.field, value))
 }
 
 /// A number divided as its format says, such as tenths shown to a tenth.

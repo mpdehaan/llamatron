@@ -3,39 +3,51 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The snappy ADSR, and the AR and ASR it reads as: attack, hold, decay, sustain and release, with its curves.
 
-use llamatron_core::data::Data;
-
-use crate::constants::spec;
 use crate::dsp::PERCENT;
 use crate::synth::envelopes::{
-    number, EnvelopePart, EnvelopeState, NoteTime, CURVE_POWER, SHORTEST_ATTACK, SHORTEST_TIME,
-    SILENT, SNAP_SPEED, STRAIGHT, SWELL_BEND, T60, TIMER_CURVE,
+    EnvelopePart, EnvelopeState, NoteTime, CURVE_POWER, SHORTEST_ATTACK, SHORTEST_TIME, SILENT,
+    SNAP_SPEED, STRAIGHT, SWELL_BEND, T60, TIMER_CURVE,
 };
 
 /// How far above full a timer's target stands, as a share, at the curve's timing; and a curve's percent.
 const TIMER_TARGET_SHARE: f64 = 0.5;
 
-/// What an ADSR takes where its spec names none: its release, decay and attack in seconds, and its sustain level.
-const DEFAULT_RELEASE: f64 = 0.2;
-const DEFAULT_SUSTAIN: f64 = 0.6;
-const DEFAULT_DECAY: f64 = 0.3;
-const DEFAULT_ATTACK: f64 = 0.005;
-
 /// How an envelope of the ADSR's sound shapes its note: every stage, an attack falling at once (the AR), or an attack
 /// held at full while the key is (the ASR).
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
     EveryStage,
     Struck,
     Held,
 }
 
-/// An envelope of the ADSR's sound from its spec, shaped as its type is.
-pub fn compiled(spec: &Data, shape: Shape) -> EnvelopePart {
+/// An envelope's stages as the ADSR's sound reads them: its times in seconds, its snap and sustain as shares, and its
+/// attack's curve from -100 (a swell) to 100 (a punch). An AR or an ASR gives its attack and release, and its shape
+/// stands in for the stages it does not have.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stages {
+    pub attack: f64,
+    pub curve: f64,
+    pub hold: f64,
+    pub decay: f64,
+    pub snap: f64,
+    pub sustain: f64,
+    pub release: f64,
+}
+
+impl Stages {
+    /// An attack and a release alone, as an AR or an ASR has them.
+    pub fn two(attack: f64, curve: f64, release: f64) -> Stages {
+        Stages { attack, curve, hold: 0.0, decay: release, snap: 0.0, sustain: 0.0, release }
+    }
+}
+
+/// An envelope of the ADSR's sound from its stages, shaped as its type is.
+pub fn compiled(stages: Stages, shape: Shape) -> EnvelopePart {
     let struck = shape == Shape::Struck;
-    let release = number(spec, spec::RELEASE, DEFAULT_RELEASE).max(SHORTEST_TIME) / T60;
-    let mut sustain = number(spec, spec::SUSTAIN, DEFAULT_SUSTAIN);
-    let mut decay = number(spec, spec::DECAY, DEFAULT_DECAY).max(SHORTEST_TIME) / T60;
+    let release = stages.release.max(SHORTEST_TIME) / T60;
+    let mut sustain = stages.sustain;
+    let mut decay = stages.decay.max(SHORTEST_TIME) / T60;
     if struck {
         sustain = 0.0;
         decay = release;
@@ -44,17 +56,17 @@ pub fn compiled(spec: &Data, shape: Shape) -> EnvelopePart {
         sustain = 1.0;
         decay = release;
     }
-    let curve = number(spec, spec::ATTACK_CURVE, TIMER_CURVE);
+    let curve = stages.curve;
     let target = (curve > STRAIGHT)
         .then(|| 1.0 + TIMER_TARGET_SHARE * (TIMER_CURVE / curve).powf(CURVE_POWER));
     let bend = (curve < -STRAIGHT).then(|| SWELL_BEND * -curve / PERCENT);
     EnvelopePart::Adsr {
-        attack: number(spec, spec::ATTACK, DEFAULT_ATTACK).max(SHORTEST_ATTACK),
-        hold: number(spec, spec::HOLD, 0.0),
+        attack: stages.attack.max(SHORTEST_ATTACK),
+        hold: stages.hold,
         decay,
         sustain,
         release,
-        snap: number(spec, spec::SNAP, 0.0),
+        snap: stages.snap,
         target,
         bend,
         struck,

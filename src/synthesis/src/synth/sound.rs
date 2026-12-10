@@ -42,6 +42,7 @@ pub fn editor(part: &str, kind: &str) -> Option<Editor> {
     match part {
         OSCILLATORS => oscillators::editor(kind),
         SoundSetting::FILTER => filters::editor(kind),
+        spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::editor(kind),
         _ => None,
     }
 }

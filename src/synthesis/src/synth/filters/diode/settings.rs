@@ -13,24 +13,12 @@ use llamatron_core::editing::tab::Tab;
 use super::{envelope_mapping, CIRCUIT, DIODE_PUSH, ENV_MOD_DIP, FILTER_FM, FM_OCTAVES};
 use crate::constants::spec;
 use crate::dsp::OCTAVE;
-use crate::settings::{part_data, Chosen, Whole, Word, Written};
-use crate::synth::constants::part_values;
+use crate::settings::{part_data, Chosen, Whole, Written};
+use crate::synth::circuit::Circuit;
 use crate::synth::filters::common::{share, FilterCommon};
 use crate::synth::filters::{
     filter_tab, FilterBuild, FilterKind, FilterMode, FilterPart, OwnSettings, ENVELOPE_OCTAVES,
 };
-
-/// The Diode's circuit: as it left the factory, or modified so that the oscillator moves its cutoff.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Circuit {
-    Stock,
-    Modded,
-}
-
-impl Word for Circuit {
-    const ALL: &'static [Circuit] = &[Circuit::Stock, Circuit::Modded];
-    const WORDS: &'static [&'static str] = &[spec::STOCK, part_values::MODDED];
-}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DiodeFilter {
@@ -130,6 +118,7 @@ impl Edited for DiodeFilter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::synth::constants::part_values;
     use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
 
     #[test]

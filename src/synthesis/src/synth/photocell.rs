@@ -8,7 +8,9 @@
 
 use std::f64::consts::TAU;
 
+use crate::constants::spec;
 use crate::dsp::{GOLDEN_GAMMA, SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS};
+use crate::settings::Word;
 use crate::synth::envelopes::{EnvelopeMemory, EnvelopeState, NoteTime, SHORTEST_ATTACK, SILENT};
 
 /// How much of Drift's warmth a cell's rise takes, against its fall's whole.
@@ -63,6 +65,12 @@ const PAST_BOTH_ENDS: f64 = 2.0;
 pub enum Lit {
     WhileHeld,
     ByFlash,
+}
+
+/// A Trigger's choices: a flash, or the key held as a gate.
+impl Word for Lit {
+    const ALL: &'static [Lit] = &[Lit::ByFlash, Lit::WhileHeld];
+    const WORDS: &'static [&'static str] = &[spec::TRIGGER, spec::GATE];
 }
 
 /// What a cell is set to: its rise and fall in seconds as a rested, new cell's, its age and stability from 0 to 1, its

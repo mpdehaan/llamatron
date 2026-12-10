@@ -3,37 +3,42 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The SID chip's ADSR: its rate table, its sixteen-level sustain and its counter's bugs.
 
-use llamatron_core::data::Data;
 use llamatron_math::constants::units::PAIR;
 
-use crate::constants::spec;
 use crate::synth::envelopes::{
-    number, EnvelopePart, EnvelopeState, NoteTime, SID_CLOCK, SID_DIVISIONS, SID_PERIODS,
-    SID_SUSTAIN_STEP, SID_TOP,
+    EnvelopePart, EnvelopeState, NoteTime, SID_CLOCK, SID_DIVISIONS, SID_PERIODS, SID_SUSTAIN_STEP,
+    SID_TOP,
 };
 
 /// The shortest span divided by, so that two points at one time divide by nothing.
 const SHORTEST_SPAN: f64 = 1e-12;
 
-/// What the chip's envelope takes where its spec names none: its sustain, of its sixteen steps, the top of them, and the
-/// step of its rate table its decay and release take.
-const DEFAULT_SUSTAIN_STEP: f64 = 10.0;
+/// The top of the chip's sixteen sustain steps.
 const TOP_SUSTAIN_STEP: f64 = 15.0;
-const DEFAULT_RATE_STEP: f64 = 9.0;
 
-pub fn sid_adsr(spec: &Data) -> EnvelopePart {
-    let rate = |name: &str, default: f64| {
-        SID_PERIODS[(number(spec, name, default) as usize).min(SID_PERIODS.len() - 1)] / SID_CLOCK
-    };
-    let attack_step = rate(spec::ATTACK, 0.0);
-    let sustain = number(spec, spec::SUSTAIN, DEFAULT_SUSTAIN_STEP).clamp(0.0, TOP_SUSTAIN_STEP)
-        * SID_SUSTAIN_STEP;
-    let rise = SID_TOP * attack_step;
+/// The chip's envelope as its registers hold it: the step of its rate table each of attack, decay and release takes,
+/// and its sustain, of its sixteen steps.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SidSteps {
+    pub attack: f64,
+    pub decay: f64,
+    pub sustain: f64,
+    pub release: f64,
+}
+
+/// A step of the chip's rate table, in seconds a counter step takes.
+fn rate(step: f64) -> f64 {
+    SID_PERIODS[(step as usize).min(SID_PERIODS.len() - 1)] / SID_CLOCK
+}
+
+pub fn sid_adsr(steps: SidSteps) -> EnvelopePart {
+    let sustain = steps.sustain.clamp(0.0, TOP_SUSTAIN_STEP) * SID_SUSTAIN_STEP;
+    let rise = SID_TOP * rate(steps.attack);
     let mut held = vec![(0.0, 0.0)];
-    for (time, level) in sid_fall(SID_TOP, sustain, rate(spec::DECAY, DEFAULT_RATE_STEP)) {
+    for (time, level) in sid_fall(SID_TOP, sustain, rate(steps.decay)) {
         held.push((rise + time, level));
     }
-    EnvelopePart::SidAdsr { held, release_step: rate(spec::RELEASE, DEFAULT_RATE_STEP) }
+    EnvelopePart::SidAdsr { held, release_step: rate(steps.release) }
 }
 
 /// The SID chip's fall from a counter level to a floor, as (seconds, level) points, one straight segment for each division

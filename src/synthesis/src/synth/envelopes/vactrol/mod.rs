@@ -4,8 +4,10 @@
 //! The vactrol: a lamp lighting a photoresistor, struck by a flash or lit while the key is held, its fall slowed by
 //! the cell's memory and age.
 
+mod settings;
 mod sound;
 
+pub use self::settings::VactrolEnvelope;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;

@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The handheld chip's envelope: sixteen steps of level, stepping up or down at its pace, or held.
 
+mod settings;
 mod sound;
 
 use llamatron_strings::marks;
 
+pub use self::settings::ChipStepsEnvelope;
 pub use self::sound::*;
 use super::text;
 use crate::constants::file_format::ChipDirection;

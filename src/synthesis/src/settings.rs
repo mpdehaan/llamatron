@@ -9,7 +9,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::{Allowed, Choice};
 use llamatron_core::editing::control::{Control as Hint, Gauge, Strides};
-use llamatron_core::editing::format::Format;
+use llamatron_core::editing::format::{Format, MeasureKind};
 use llamatron_core::editing::plain::AsPlain;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Row;
@@ -197,8 +197,11 @@ impl Setting {
                 Format::filled(unit, fill::NUMBER).with_zero(zero)
             }
             Control::Zoned { zones, .. } => Format::zoned(zones, fill::NUMBER),
-            Control::Rate { .. } => {
-                Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT).measured(fill::HERTZ)
+            Control::Rate { .. } => Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
+                .measured(fill::HERTZ, MeasureKind::Hertz),
+            Control::SidTime { milliseconds, .. } => {
+                Format::filled(synths::MSG_SID_RATE_SHOWN, fill::NUMBER)
+                    .measured(fill::MILLISECONDS, MeasureKind::Listed(milliseconds))
             }
             _ => Format::plain(),
         }
@@ -260,6 +263,19 @@ impl Whole {
     pub fn set(&mut self, value: Option<i64>) -> Result<(), Refusal> {
         self.own = value.map(|value| self.setting.checked_whole(value)).transpose()?;
         Ok(())
+    }
+
+    /// The number as the sound reads it: what it plays, divided as its description's `Read` says, such as a time in
+    /// milliseconds read in seconds or a percentage read as a share.
+    pub fn as_read(&self) -> f64 {
+        let played = self.played() as f64;
+        self.setting.read.divisor().map_or(played, |divisor| played / divisor)
+    }
+
+    /// The setting's default as the sound reads it, whatever the object holds, as a setting a part ignores in some
+    /// state plays.
+    pub fn default_as_read(&self) -> f64 {
+        Whole { own: None, ..*self }.as_read()
     }
 
     /// Adds the setting to the data where the object holds anything but its default.

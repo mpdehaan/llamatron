@@ -14,34 +14,40 @@ use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::prelude::*;
 
 impl InstrumentEditor {
-    pub(super) fn envelopes_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
-        let columns = ENVELOPE_PARTS
-            .iter()
-            .map(|part| {
-                let mut fields = vec![Self::type_field(sound, part, wiring)];
-                fields.extend(Self::setting_fields(sound, part, wiring));
-                let connection = match *part {
-                    spec::ENV1 => Some((spec::DISCONNECT_AMP, synths::MSG_TO_AMP_LABEL)),
-                    spec::ENV2
-                        if sound.part_type(part) != spec::NONE
-                            && !Self::filter_unhooks_env2(sound) =>
-                    {
-                        Some((spec::DISCONNECT_FILTER, synths::MSG_TO_FILTER_LABEL))
-                    }
-                    _ => None,
-                };
-                if let Some((key, label)) = connection {
-                    fields.push(wiring.connected(
-                        Write::Connection(key),
-                        Field::toggle(label, !sound.connection_off(key)),
-                    ));
-                }
-                TabColumn::new(Some(&named_in(MSG_PART_HEADINGS, part)), fields)
-            })
-            .collect();
+    /// The Envelopes tab: a column for each of Env 1 to Env 3, its type, its type's settings, and where it is wired.
+    pub(super) fn envelopes_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
+        let mut columns = Vec::new();
+        for part in ENVELOPE_PARTS {
+            let mut fields = vec![Self::type_field(sound, part, wiring)];
+            if Self::is_edited(sound, part) {
+                fields.extend(self.edited_part_fields(app, wiring, part));
+            }
+            if let Some((key, label)) = Self::envelope_connection(sound, part) {
+                fields.push(wiring.connected(
+                    Write::Connection(key),
+                    Field::toggle(label, !sound.connection_off(key)),
+                ));
+            }
+            columns.push(TabColumn::new(Some(&named_in(MSG_PART_HEADINGS, part)), fields));
+        }
         Tab::new(synths::MSG_ENVELOPES_TAB, columns)
+    }
+
+    /// The fixed connection an envelope's column shows with its switch, as its key and label: Env 1 to the Amp, and
+    /// Env 2 to the filter where it is on and the filter does not take it apart.
+    fn envelope_connection(sound: &Sound, part: &str) -> Option<(&'static str, &'static str)> {
+        match part {
+            spec::ENV1 => Some((spec::DISCONNECT_AMP, synths::MSG_TO_AMP_LABEL)),
+            spec::ENV2
+                if sound.part_type(part) != spec::NONE && !Self::filter_unhooks_env2(sound) =>
+            {
+                Some((spec::DISCONNECT_FILTER, synths::MSG_TO_FILTER_LABEL))
+            }
+            _ => None,
+        }
     }
 
     fn filter_unhooks_env2(sound: &Sound) -> bool {

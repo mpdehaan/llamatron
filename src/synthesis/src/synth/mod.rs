@@ -6,6 +6,7 @@
 //! vactrol envelope's and the low-pass gate's (`photocell`), and what a whole sound shares (`sound`).
 
 pub mod amp;
+pub mod circuit;
 pub mod constants;
 pub mod envelopes;
 pub mod filters;

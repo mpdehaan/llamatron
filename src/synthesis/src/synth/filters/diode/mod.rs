@@ -6,7 +6,7 @@
 mod settings;
 mod sound;
 
-pub use self::settings::{Circuit, DiodeFilter};
+pub use self::settings::DiodeFilter;
 pub use self::sound::*;
 use super::{text, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
 use crate::constants::spec;

@@ -7,7 +7,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::control::{Growth, Strides};
 use llamatron_core::editing::format::Zone;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_model::schema::tables::limits::MAX_SID_RATE;
 use llamatron_strings::synths;
 use llamatron_synthesis::settings::bounded_strides;
 use llamatron_synthesis::synth::speeds as lfo_speed;
@@ -21,7 +20,6 @@ use crate::fields::gauges::{
     bounded_gauge, gauge, strided_bounded_gauge, strided_gauge, BoundedNumber,
 };
 use crate::prelude::*;
-use crate::tables::sounds::SID_ATTACK_MS;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };
@@ -60,9 +58,6 @@ impl InstrumentEditor {
             Control::Bounded { .. } => {
                 wiring.connected(write, Self::bounded_field(control, label, value))
             }
-            Control::SidTime { times, .. } => {
-                wiring.connected(write, Self::sid_time_field(times, label, value))
-            }
             Control::Shelf { most, steps_a_decibel } => wiring.connected(
                 write,
                 Self::shelf_field(
@@ -96,7 +91,10 @@ impl InstrumentEditor {
                 wiring.connected(write, strided_bounded_gauge(label, &rate, Strides::PERCENT))
             }
             // The tabs, or the parts' own objects, build their own fields for these.
-            Control::ByTab | Control::Gauges { .. } | Control::Arpeggio => wiring.connected(
+            Control::ByTab
+            | Control::Gauges { .. }
+            | Control::Arpeggio
+            | Control::SidTime { .. } => wiring.connected(
                 write,
                 Field::number(NumberField { label, start: 1, ..NumberField::default() }),
             ),
@@ -130,23 +128,6 @@ impl InstrumentEditor {
             layout: GaugeLayout::Field,
         };
         strided_bounded_gauge(label, &bounded, bounded_strides(unit))
-    }
-
-    fn sid_time_field(times: i64, label: &str, value: &Data) -> Field {
-        let rate = value.as_i64().unwrap_or(0);
-        let milliseconds = SID_ATTACK_MS.get(rate as usize).copied().unwrap_or(0) * times;
-        let shown = named(
-            synths::MSG_SID_RATE_SHOWN,
-            &[(fill::NUMBER, rate.into()), (fill::MILLISECONDS, milliseconds.into())],
-        );
-        Field::number(NumberField {
-            label,
-            number: Some(rate),
-            lowest: Some(0),
-            highest: Some(MAX_SID_RATE),
-            shown: Some(shown),
-            ..NumberField::default()
-        })
     }
 
     fn scaled_field(place: &ControlContext<'_>) -> Field {

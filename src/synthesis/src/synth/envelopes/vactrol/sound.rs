@@ -3,38 +3,32 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The vactrol: one photoresistor cell (`photocell.rs`), struck by a flash or lit while the key is held.
 
-use llamatron_core::data::Data;
-
-use crate::constants::spec;
-use crate::synth::envelopes::{number, spec_number, word, EnvelopePart};
+use crate::synth::envelopes::EnvelopePart;
 use crate::synth::photocell::{self, Cell, CellSettings, Lit};
 
-/// What a vactrol takes where its spec names none: its cell's rise and fall and a strike's width, in seconds, and its
-/// memory's share.
-const DEFAULT_RISE: f64 = 0.012;
-const DEFAULT_FALL: f64 = 0.25;
-const DEFAULT_STRIKE_WIDTH: f64 = 0.002;
-const DEFAULT_MEMORY: f64 = 0.3;
+/// The vactrol's cell as the sound reads it: its Response, Age, Stability and Memory as shares, how it is lit, and a
+/// flash's length in seconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VactrolCell {
+    pub response: f64,
+    pub age: f64,
+    pub stability: f64,
+    pub memory: f64,
+    pub lit: Lit,
+    pub flash: f64,
+}
 
-/// The vactrol from its settings: one photoresistor cell, its Response its rise and fall, struck by a flash as long as
-/// its Trigger time, or lit while the key is held on a Trigger of Gate.
-pub fn vactrol(spec: &Data) -> EnvelopePart {
-    let (rise, fall) = match spec_number(spec, spec::RESPONSE) {
-        Some(response) => photocell::rested_times(response),
-        None => (number(spec, spec::RISE, DEFAULT_RISE), number(spec, spec::FALL, DEFAULT_FALL)),
-    };
-    let lit = if word(spec, spec::TRIGGER, spec::TRIGGER) == spec::GATE {
-        Lit::WhileHeld
-    } else {
-        Lit::ByFlash
-    };
+/// The vactrol: one photoresistor cell, its Response its rise and fall, struck by a flash as long as its Trigger time,
+/// or lit while the key is held on a Trigger of Gate.
+pub fn vactrol(cell: VactrolCell) -> EnvelopePart {
+    let (rise, fall) = photocell::rested_times(cell.response);
     EnvelopePart::Photocell(Cell::of(&CellSettings {
         rise,
         fall,
-        age: number(spec, spec::AGE, 0.0),
-        stability: number(spec, spec::STABILITY, 1.0),
-        memory: number(spec, spec::MEMORY, DEFAULT_MEMORY),
-        lit,
-        flash: number(spec, spec::TRIGGER_TIME, DEFAULT_STRIKE_WIDTH),
+        age: cell.age,
+        stability: cell.stability,
+        memory: cell.memory,
+        lit: cell.lit,
+        flash: cell.flash,
     }))
 }

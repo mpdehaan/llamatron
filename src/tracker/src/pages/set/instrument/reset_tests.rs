@@ -29,7 +29,7 @@ use crate::testing::test_names::LEAD;
 const VOLUME_LABEL: &str = synths::MSG_VOLUME_LABEL;
 
 /// The Instrument side of a track that plays a built-in synth.
-fn on_a_synth() -> Tracker {
+pub(super) fn on_a_synth() -> Tracker {
     let set = read_set("playing/a_synth_used_by_two_tracks.yml");
     let mut tracker = Tracker::new(Document::new(set, None));
     let side = TrackSide::Instrument;
@@ -40,7 +40,8 @@ fn on_a_synth() -> Tracker {
     tracker
 }
 
-fn sound(tracker: &Tracker) -> Sound {
+/// The sound of the track's instrument.
+pub(super) fn sound(tracker: &Tracker) -> Sound {
     let song = tracker.app.document.song();
     let track = song.track(LEAD).expect("the track");
     Sound::of(track.own_instrument())

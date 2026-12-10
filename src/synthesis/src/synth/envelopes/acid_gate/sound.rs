@@ -3,60 +3,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The acid gate: the acid bass's envelopes, its accent swelling the amp and sweeping the filter through a capacitor.
 
-use llamatron_core::data::Data;
-
-use crate::constants::spec;
 use crate::dsp::MAX_VELOCITY;
-use crate::synth::constants::part_values;
 use crate::synth::envelopes::{
-    number, word, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, Setting, ACCENT_ATTACK,
-    ACCENT_DEEPER, ACCENT_LOUDER, CHARGE_SECONDS, CHARGE_STEP, END_FADE, ENV_MOD_SHARE,
-    SHORTEST_ATTACK, SHORTEST_TIME, T60,
+    EnvelopeMemory, EnvelopeState, NoteTime, ACCENT_ATTACK, ACCENT_DEEPER, ACCENT_LOUDER,
+    CHARGE_SECONDS, CHARGE_STEP, END_FADE, ENV_MOD_SHARE, T60,
 };
 
-/// What an Acid gate takes where its spec names none: the accent's share and the velocity from which a note is
-/// accented, the accent's sweep share and its decay in seconds, the amp's decay and the soft attack, in seconds.
-const DEFAULT_ACCENT: f64 = 0.6;
-const DEFAULT_ACCENT_THRESHOLD: f64 = 110.0;
-const DEFAULT_ACCENT_SWEEP: f64 = 0.5;
-const DEFAULT_ACCENT_DECAY: f64 = 0.2;
-const DEFAULT_AMP_DECAY: f64 = 1.5;
-const DEFAULT_SOFT_ATTACK: f64 = 0.003;
-
-/// The acid gate from its spec; resonance is the filter's, which its capacitor is fed through.
 /// The acid gate: how much an accent swells the note and how loud a step must be to be one, how far an accent sweeps
 /// the filter, how fast the accent and the note decay, the soft attack of an unaccented note, and the filter's
-/// resonance, which deepens the accent's sweep.
+/// resonance, which deepens the accent's sweep. Built by the gate's object (`settings.rs`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct AcidGate {
-    accent: f64,
-    threshold: f64,
-    sweep: f64,
-    accent_decay: f64,
-    amp_decay: f64,
-    soft_attack: f64,
-    resonance: f64,
-}
-
-pub fn compiled(spec: &Data, resonance: f64) -> EnvelopePart {
-    // On Stock the classic modifications play the circuit's own values, their defaults, whatever is written.
-    let modded = word(spec, part_values::CIRCUIT, spec::STOCK) == part_values::MODDED;
-    let modification = |setting: &Setting, otherwise: f64| {
-        if modded {
-            number(spec, setting.key, otherwise)
-        } else {
-            setting.default_read().unwrap_or(otherwise)
-        }
-    };
-    EnvelopePart::AcidGate(AcidGate {
-        accent: number(spec, spec::ACCENT, DEFAULT_ACCENT),
-        threshold: number(spec, spec::ACCENT_THRESHOLD, DEFAULT_ACCENT_THRESHOLD),
-        sweep: modification(&super::ACCENT_SWEEP, DEFAULT_ACCENT_SWEEP),
-        accent_decay: modification(&super::ACCENT_DECAY, DEFAULT_ACCENT_DECAY).max(SHORTEST_TIME),
-        amp_decay: modification(&super::AMP_DECAY, DEFAULT_AMP_DECAY).max(SHORTEST_TIME),
-        soft_attack: modification(&super::SOFT_ATTACK, DEFAULT_SOFT_ATTACK).max(SHORTEST_ATTACK),
-        resonance,
-    })
+    pub(super) accent: f64,
+    pub(super) threshold: f64,
+    pub(super) sweep: f64,
+    pub(super) accent_decay: f64,
+    pub(super) amp_decay: f64,
+    pub(super) soft_attack: f64,
+    pub(super) resonance: f64,
 }
 
 impl AcidGate {

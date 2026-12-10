@@ -3,34 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The level of the chip's falling envelope.
 
-use llamatron_core::data::Data;
-
-use crate::constants::spec;
-use crate::synth::envelopes::{
-    EnvelopePart, EnvelopeState, NoteTime, CHIP_FADE, CHIP_LEVELS, SHORTEST_ATTACK,
-};
-use crate::values::{is_on, number};
+use crate::synth::envelopes::{EnvelopeState, NoteTime, CHIP_FADE, CHIP_LEVELS, SHORTEST_ATTACK};
 
 const QUARTER_FRAMES_A_SECOND: f64 = 240.0;
-const DEFAULT_PACE: f64 = 15.0;
 const LEVELS_A_LOOP: f64 = CHIP_LEVELS + 1.0;
 
+/// The falling envelope as it plays, built by its object (`settings.rs`): its pace, and whether it falls once or loops.
 pub struct ChipFall {
-    pace: f64,
-    repeat: Repeat,
+    pub(super) pace: f64,
+    pub(super) repeat: Repeat,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Repeat {
+pub(super) enum Repeat {
     Once,
     Loop,
-}
-
-pub fn compiled(spec: &Data) -> EnvelopePart {
-    EnvelopePart::ChipFall(ChipFall {
-        pace: number(spec, spec::LEVEL_PACE, DEFAULT_PACE),
-        repeat: if is_on(spec, spec::LOOP) { Repeat::Loop } else { Repeat::Once },
-    })
 }
 
 impl ChipFall {

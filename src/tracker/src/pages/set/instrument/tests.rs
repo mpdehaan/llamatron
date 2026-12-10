@@ -988,24 +988,37 @@ fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
 
 #[test]
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
-    use llamatron_synthesis::synth::envelopes::ar;
-    let ar_envelope = map(&[(spec::TYPE, Data::text(ar::AR.name))]);
-    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[(spec::ENV1, ar_envelope)])));
-    let editor = InstrumentEditor { name: fish_key() };
-    let release = |app: &App| {
-        let Some(instrument) = app.document.setlist().instrument(&fish_key()) else {
-            panic!("the instrument")
-        };
-        Sound::of(instrument).part_value(spec::ENV1, spec::RELEASE).as_i64().unwrap_or(0)
+    use llamatron_core::editing::edited::Edited;
+    use llamatron_screen_reader::reader::{go_down_to, press, turn_to_tab};
+    use llamatron_synthesis::synth::envelopes::adsr::AdsrEnvelope;
+    use llamatron_synthesis::synth::envelopes::text::MSG_RELEASE;
+
+    use super::reset_tests::{on_a_synth, sound};
+    use crate::keybindings::ValueField;
+    use crate::keys::constants::keys;
+
+    let mut tracker = on_a_synth();
+    turn_to_tab(&mut tracker, keys::PAGEDOWN, synths::MSG_ENVELOPES_TAB);
+    go_down_to(&mut tracker, MSG_RELEASE);
+    let release =
+        |tracker: &Tracker| AdsrEnvelope::from_data(&sound(tracker).part(spec::ENV1)).release();
+    let type_in = |tracker: &mut Tracker, milliseconds: i64| {
+        let shown = release(tracker).to_string();
+        press(tracker, &ValueField::ENTER);
+        for _ in shown.chars() {
+            tracker.press(keys::BACKSPACE);
+        }
+        for digit in milliseconds.to_string().chars() {
+            tracker.press(&digit.to_string());
+        }
+        tracker.press(keys::ENTER);
     };
-    let field = Write::Part(spec::ENV1, spec::RELEASE);
     let (typed, held, stepped) = (5, 200, 210);
-    edit_field(&editor, &mut app, field, Edit::Number(typed));
-    assert_eq!(release(&app), typed, "typed, it is taken as typed");
-    edit_field(&editor, &mut app, field, Edit::Number(held));
-    let step = field_writing(&app, field).expect("the Release").step_edit(1);
-    edit_field(&editor, &mut app, field, step);
-    assert_eq!(release(&app), stepped, "] steps it by its stride");
+    type_in(&mut tracker, typed);
+    assert_eq!(release(&tracker), typed, "typed, it is taken as typed");
+    type_in(&mut tracker, held);
+    press(&mut tracker, &ValueField::MORE);
+    assert_eq!(release(&tracker), stepped, "] steps it by its stride");
 }
 
 #[test]

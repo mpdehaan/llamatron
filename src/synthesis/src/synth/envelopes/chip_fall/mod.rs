@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The 1983 home console's envelope: sixteen steps of level, falling at its pace, once or again and again.
 
+mod settings;
 mod sound;
 pub mod text;
 
 use llamatron_strings::synths;
 
+pub use self::settings::ChipFallEnvelope;
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::{Control, Layout, Offers, Part, Preset, Setting};

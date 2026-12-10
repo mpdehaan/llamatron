@@ -112,9 +112,9 @@ pub enum Control {
         divisions: &'static [(&'static str, f64)],
         shown: &'static [(&'static str, &'static str)],
     },
-    /// A rate of the SID chip's envelope, 0 to its highest, shown with the milliseconds it takes, a number of times
-    /// the chip's attack.
-    SidTime { highest: i64, times: i64 },
+    /// A rate of the SID chip's envelope, 0 to its highest, shown with the milliseconds it takes, which the list holds
+    /// for each step.
+    SidTime { highest: i64, milliseconds: &'static [i64] },
     /// A Rate in percent at the Speed of the setting of this key, shown with the hertz it gives there.
     Rate { speed: &'static str },
     /// The half steps an arpeggio steps through, typed as a list of numbers.

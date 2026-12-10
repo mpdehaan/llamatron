@@ -31,6 +31,23 @@ pub struct Template {
     pub field: &'static str,
 }
 
+/// What fills a template's second field, a measure beside the number, and how a page writes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MeasureKind {
+    /// A frequency the object works out, written in hertz or kilohertz to suit its size, such as an LFO's rate.
+    Hertz,
+    /// A whole number the list holds at the place of the number shown, such as the milliseconds each step of a chip's
+    /// rate table takes; nothing for a number past the list.
+    Listed(&'static [i64]),
+}
+
+/// The template's second field, which a measure beside the number fills, and what that measure is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MeasureField {
+    pub field: &'static str,
+    pub kind: MeasureKind,
+}
+
 /// The part of a gauge that starts at a number, and the text a number in it is filled into.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Zone {
@@ -62,9 +79,9 @@ pub struct Format {
     zero: Option<&'static str>,
     /// The zones whose texts the number is filled into in place of the template's, from the lowest up.
     zones: &'static [Zone],
-    /// The name of the template's second field, which a measure the object works out fills, such as the hertz an LFO's
-    /// Rate gives at its Speed.
-    measure: Option<&'static str>,
+    /// The template's second field, which a measure beside the number fills, such as the hertz an LFO's Rate gives at
+    /// its Speed.
+    measure: Option<MeasureField>,
 }
 
 impl Format {
@@ -111,9 +128,9 @@ impl Format {
         Format { zero, ..self }
     }
 
-    /// The same format, a measure the object works out filling the template's field of this name.
-    pub const fn measured(self, field: &'static str) -> Format {
-        Format { measure: Some(field), ..self }
+    /// The same format, a measure of a kind filling the template's field of this name.
+    pub const fn measured(self, field: &'static str, kind: MeasureKind) -> Format {
+        Format { measure: Some(MeasureField { field, kind }), ..self }
     }
 
     /// The text a number is filled into: its zone's where the format has zones, else its template's.
@@ -145,7 +162,7 @@ impl Format {
         self.zero
     }
 
-    pub fn measure(&self) -> Option<&'static str> {
+    pub fn measure(&self) -> Option<MeasureField> {
         self.measure
     }
 }

@@ -3,33 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Chip steps: the handheld chip's volume envelope, sixteen levels stepped at its pace, up or down.
 
-use llamatron_core::data::Data;
-
-use crate::constants::{file_format, spec};
 use crate::synth::envelopes::{
-    number, word, EnvelopePart, EnvelopeState, NoteTime, CHIP_FADE, CHIP_LEVELS, CHIP_TICKS,
-    SHORTEST_ATTACK,
+    EnvelopeState, NoteTime, CHIP_FADE, CHIP_LEVELS, CHIP_TICKS, SHORTEST_ATTACK,
 };
 
-/// The level, of the chip's sixteen, chip steps start at where the spec names none.
-const DEFAULT_START_LEVEL: f64 = 15.0;
-
-/// Chip steps from its spec.
-/// The chip's stepped envelope: the level it starts at, how many ticks each step takes, and whether it steps up.
+/// The chip's stepped envelope as it plays, built by its object (`settings.rs`): the level it starts at, how many ticks
+/// each step takes, and whether it steps up.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChipSteps {
-    start_level: f64,
-    pace: f64,
-    up: bool,
-}
-
-pub fn compiled(spec: &Data) -> EnvelopePart {
-    EnvelopePart::ChipSteps(ChipSteps {
-        start_level: number(spec, spec::START_LEVEL, DEFAULT_START_LEVEL),
-        pace: number(spec, spec::LEVEL_PACE, 0.0),
-        up: word(spec, spec::LEVEL_DIRECTION, file_format::ChipDirection::DOWN)
-            == file_format::ChipDirection::UP,
-    })
+    pub(super) start_level: f64,
+    pub(super) pace: f64,
+    pub(super) up: bool,
 }
 
 impl ChipSteps {
