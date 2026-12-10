@@ -37,7 +37,7 @@ use llamatron_synthesis::{Condition, Control, Layout, LayoutItem, Preset};
 use super::lfos::modulator_types;
 use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
 use super::matrix::{MatrixChoices, SourceCell};
-use super::values::{glides_on, listed_types, part_label, sorted_by_name, text, NOT_A_NAME};
+use super::values::{glides_on, listed_types, sorted_by_name, text, NOT_A_NAME};
 use super::wiring::Write;
 use super::*;
 use crate::constants::pages;
@@ -101,25 +101,25 @@ fn matrix_choices(engine: &str, slots: &[Data]) -> MatrixChoices {
     MatrixChoices::of(&sound)
 }
 
-fn ladder_at(cutoff: i64) -> Instrument {
-    let filter =
-        map(&[(spec::TYPE, Data::text(spec::LADDER)), (spec::CUTOFF, Data::Whole(cutoff.into()))]);
-    instrument_of(&built_in_fish(sound_of(spec::BASIC, &[(SoundSetting::FILTER, filter)])))
+fn ladder_filter(cutoff: i64) -> Data {
+    map(&[(spec::TYPE, Data::text(spec::LADDER)), (spec::CUTOFF, Data::Whole(cutoff.into()))])
 }
 
 #[test]
 fn a_filter_cutoff_shows_in_hertz() {
     let cutoff = 1200;
-    let sound = Sound::of(&ladder_at(cutoff));
-    let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
-    let cutoff_label = part_label(SoundSetting::FILTER, MSG_CUTOFF);
-    let fields = InstrumentEditor::setting_fields(&sound, SoundSetting::FILTER, &mut wiring);
-    let field = fields
-        .into_iter()
-        .find(|field| field.label == cutoff_label)
-        .expect("the Ladder shows its Cutoff");
+    let ladder = sound_of(spec::BASIC, &[(SoundSetting::FILTER, ladder_filter(cutoff))]);
+    let mut tracker = Tracker::new(engine_app(built_in_fish(ladder)).document);
+    tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
+    let page = FieldPage::new(InstrumentEditor { name: fish_key() });
+    let page_name = Named::name(&page).to_string();
+    tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_FILTER_TAB.to_string());
+    tracker.app.show_page(Box::new(page));
+    tracker.process_requests();
+    let screen = Screen::of(&tracker);
+    let row = screen.row_with(MSG_CUTOFF).expect("the Ladder shows its Cutoff");
     let hertz = named(synths::MSG_HERTZ_SHOWN, &[(fill::NUMBER, cutoff.into())]);
-    assert!(field.value().ends_with(&hertz), "{}", field.value());
+    assert!(row.contains(&hertz), "{row}");
 }
 
 #[test]

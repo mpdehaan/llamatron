@@ -18,7 +18,7 @@ use llamatron_synthesis::constants::spec::{
     GLIDE_SHAPE, LFOS, MATRIX, ON, OSCILLATORS, TYPE, VOICES, VOLUME,
 };
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
-use llamatron_synthesis::synth::sound::{self, described};
+use llamatron_synthesis::synth::sound::described;
 use llamatron_synthesis::synth::{self, amp, matrix, modulators};
 use llamatron_synthesis::{effects, Part};
 
@@ -77,17 +77,8 @@ fn part(sound: &Sound, part: &str) -> Data {
     let Some(described) = described(&kind) else {
         return Data::map_of(vec![(TYPE, Data::text(&kind))]);
     };
-    let value_of = |key: &str| sound.part_value(part, key);
-    if converts_own(part, &kind) {
-        return written_settings(described, &value_of);
-    }
-    described_settings(described, &value_of)
-}
-
-/// Whether a part of the voice converts its own settings as it is built: one whose type is an object of its own, and
-/// every oscillator, the drum's and the kit's among them, whose compile in the backend converts theirs.
-fn converts_own(part: &str, kind: &str) -> bool {
-    part == OSCILLATORS || sound::editor(part, kind).is_some()
+    // Every part's type converts its own settings as its object reads them.
+    written_settings(described, &|key: &str| sound.part_value(part, key))
 }
 
 /// The modulators in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads,
@@ -227,26 +218,4 @@ fn written_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
     let mut pairs = vec![(TYPE, Data::text(described.name))];
     pairs.extend(described.settings.iter().map(|setting| (setting.key, value_of(setting.key))));
     Data::map_of(pairs)
-}
-
-/// A described part or slot as the backend reads it, each setting read by its key: its type, then each setting as its
-/// description says the backend reads it.
-fn described_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
-    let mut pairs = vec![(TYPE, Data::text(described.name))];
-    pairs.extend(read_values(described, value_of));
-    Data::map_of(pairs)
-}
-
-/// Each of a description's settings by its key, as its Read says the backend reads it.
-fn read_values(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Vec<(&'static str, Data)> {
-    let mut pairs = Vec::new();
-    for setting in described.settings {
-        let value = value_of(setting.key);
-        let read = match setting.read.divisor() {
-            Some(divisor) => share(&value, divisor),
-            None => value,
-        };
-        pairs.push((setting.key, read));
-    }
-    pairs
 }

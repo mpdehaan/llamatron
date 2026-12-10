@@ -10,10 +10,9 @@ use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{FILTER_SHARING, GLIDE, GLIDE_SHAPE, VOICES};
-use llamatron_synthesis::synth::sound::described;
 use llamatron_synthesis::synth::text::{MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES};
 use llamatron_synthesis::synth::{oscillators as oscillator_types, speeds as lfo_speed};
-use llamatron_synthesis::{Control, Layout, LayoutItem, Part, Setting};
+use llamatron_synthesis::{Control, Setting};
 
 use super::controls::ControlContext;
 use super::values::{chosen, glides_on, names_in, part_label, sound_types, text, type_choice};
@@ -56,58 +55,6 @@ impl InstrumentEditor {
             Write::PartType(part),
             field.with_label_override(synths::MSG_PART_TYPE_LABEL),
         )
-    }
-
-    pub(super) fn setting_fields(
-        sound: &Sound,
-        part: &'static str,
-        wiring: &mut Wiring,
-    ) -> Vec<Field> {
-        let kind = sound.part_type(part);
-        described(&kind).map_or_else(Vec::new, |described| {
-            Self::described_part_fields(described, sound, part, wiring)
-        })
-    }
-
-    fn described_part_fields(
-        described: &Part,
-        sound: &Sound,
-        part: &'static str,
-        wiring: &mut Wiring,
-    ) -> Vec<Field> {
-        match described.layout {
-            Layout::InOrder => described
-                .settings
-                .iter()
-                .filter(|setting| setting.control != Control::ByTab)
-                .flat_map(|setting| Self::part_fields(setting, sound, part, wiring))
-                .collect(),
-            Layout::Items(items) => Self::items_fields(items, sound, part, wiring),
-            Layout::Columns(columns) => columns
-                .iter()
-                .flat_map(|column| Self::items_fields(column.items, sound, part, wiring))
-                .collect(),
-            Layout::OneOfList(_) | Layout::Object => Vec::new(),
-        }
-    }
-
-    fn items_fields(
-        items: &[LayoutItem],
-        sound: &Sound,
-        part: &'static str,
-        wiring: &mut Wiring,
-    ) -> Vec<Field> {
-        items
-            .iter()
-            .filter_map(|item| match item {
-                LayoutItem::Setting(setting) => Some(*setting),
-                LayoutItem::When(condition, setting) => {
-                    sound.part_condition_holds(condition, part).then_some(*setting)
-                }
-                LayoutItem::Row(_) => None,
-            })
-            .flat_map(|setting| Self::part_fields(setting, sound, part, wiring))
-            .collect()
     }
 
     pub(in crate::pages::set) fn part_fields(
