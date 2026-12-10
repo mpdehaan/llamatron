@@ -28,8 +28,6 @@ pub const ENV2_PLACE: usize = 1;
 pub const ENV3_PLACE: usize = 2;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::band::Band;
-use llamatron_core::editing::column::Column;
 use llamatron_core::editing::edited::{Edited, Editor};
 use llamatron_core::editing::row::Row;
 use llamatron_core::editing::tab::Tab;
@@ -45,6 +43,7 @@ use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
 use crate::constants::spec;
 use crate::registry::{self, Registered};
+use crate::synth::one_column_tab;
 use crate::synth::photocell::Cell;
 use crate::values::word;
 use crate::{Control, Part, Preset, Setting};
@@ -228,8 +227,7 @@ pub fn editor(name: &str) -> Option<Editor> {
 /// An envelope type's settings: one tab, its settings in one column, headed by nothing, which the page shows under the
 /// type in its slot's column.
 pub(crate) fn envelope_tab<O>(rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
-    let column = Column { heading: None, groups: vec![rows] };
-    vec![Tab { label: synths::MSG_ENVELOPES_TAB, bands: vec![Band { columns: vec![column] }] }]
+    one_column_tab(synths::MSG_ENVELOPES_TAB, rows)
 }
 
 pub static ATTACK_CURVE: Setting = Setting::new(

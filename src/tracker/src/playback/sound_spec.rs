@@ -20,7 +20,7 @@ use llamatron_synthesis::constants::spec::{
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::synth::sound::{self, described};
 use llamatron_synthesis::synth::{self, amp, matrix, modulators};
-use llamatron_synthesis::{effects, Part, Preset};
+use llamatron_synthesis::{effects, Part};
 
 use crate::constants::spec::KIND;
 use crate::playback::effect_blocks::blocks_spec;
@@ -150,20 +150,12 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
     } else {
         own(MixerSetting::VOLUME).cloned().unwrap_or_else(|| Data::whole(MAX_PERCENT))
     };
-    // A Character with no type of its own, or one no registry holds, is the engine's default, a clean pass.
+    // A Character with no type of its own, or one no registry holds, is the engine's default, a clean pass; one of a
+    // registered type goes as the set holds it, its Amp's object giving its defaults.
     let character = own(MixerSetting::CHARACTER);
-    let described =
-        character.and_then(|held| held.get(TYPE)).and_then(Data::as_str).and_then(amp::amp_type);
-    let character_spec = match described {
-        Some(described) => described_settings(described, &|key| {
-            character
-                .and_then(|held| held.get(key))
-                .cloned()
-                .or_else(|| described.default_of(key).map(Preset::to_data))
-                .unwrap_or(Data::Null)
-        }),
-        None => Data::Map(Vec::new()),
-    };
+    let registered = character
+        .filter(|held| held.get(TYPE).and_then(Data::as_str).and_then(amp::amp_type).is_some());
+    let character_spec = registered.cloned().unwrap_or_else(|| Data::Map(Vec::new()));
     Data::map_of(vec![
         (VOLUME, share(&volume, PERCENT)),
         (CHARACTER, character_spec),

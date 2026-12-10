@@ -99,7 +99,7 @@ impl InstrumentEditor {
             }
             tabs.extend([
                 self.filter_tab(app, &sound, &mut wiring),
-                Self::amp_tab(&sound, &mut wiring),
+                self.amp_tab(app, &sound, &mut wiring),
                 Self::effects_tab(&sound, &mut wiring),
                 Self::lfos_tab(&sound, &mut wiring).after_gap(),
                 Self::matrix_tab(&sound, &mut wiring),

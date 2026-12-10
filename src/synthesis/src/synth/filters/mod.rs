@@ -21,8 +21,6 @@ pub mod multimode;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::band::Band;
-use llamatron_core::editing::column::Column;
 use llamatron_core::editing::edited::{Edited, Editor};
 use llamatron_core::editing::row::Row;
 use llamatron_core::editing::tab::Tab;
@@ -37,7 +35,7 @@ use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
-use crate::synth::low_pass_gate;
+use crate::synth::{low_pass_gate, one_column_tab};
 use crate::values::word;
 use crate::{Control, Part, Preset, Read, Setting, Unit};
 
@@ -209,16 +207,16 @@ pub(crate) struct FilterBuild {
 
 /// A filter type's page: one tab, its settings in one column, headed by nothing.
 pub(crate) fn filter_tab<O>(rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
-    let column = Column { heading: None, groups: vec![rows] };
-    vec![Tab { label: synths::MSG_FILTER_TAB, bands: vec![Band { columns: vec![column] }] }]
+    one_column_tab(synths::MSG_FILTER_TAB, rows)
 }
 
-/// The editor of the filter type of a name, for its page; None for the empty slot, the low-pass gate, or a name no
-/// registry holds.
+/// The editor of the filter type of a name, for its page, the low-pass gate's in the Filter's place among them; None
+/// for the empty slot or a name no registry holds.
 pub fn editor(name: &str) -> Option<Editor> {
     match registry::entry(REGISTRY, name)?.build {
         Slot::Filter(kind) => Some(kind.editor()),
-        Slot::Gate | Slot::Empty => None,
+        Slot::Gate => Some(Editor::of::<low_pass_gate::GateInFilter>()),
+        Slot::Empty => None,
     }
 }
 

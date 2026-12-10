@@ -6,9 +6,11 @@
 //! Amp both offer: in the Filter's place it is the filter, in the Amp's the amp, each place its own choices of what
 //! lights it and what it shuts.
 
+mod settings;
 mod sound;
 pub mod text;
 
+pub use self::settings::{GateInAmp, GateInFilter, GatePlace, InAmp, InFilter, LowPassGate};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::synth::constants::part_values;

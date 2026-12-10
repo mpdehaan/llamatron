@@ -4,6 +4,9 @@
 //! The Clean amp: a perfect VCA, its Character gently rounding off its loudest moments. Its settings are its own
 //! circuit's, set only in the file.
 
+mod settings;
+
+pub use self::settings::CleanAmp;
 use super::{text, RESPONSE};
 use crate::constants::spec;
 use crate::{Layout, Offers, Part, Setting};

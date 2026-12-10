@@ -17,24 +17,19 @@
 use std::f64::consts::LN_10;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::Edited;
 
+use super::settings::{GateInAmp, GateInFilter};
 use crate::constants::spec;
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::{
     flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF, MIDDLE_C, SEMITONES_AN_OCTAVE,
 };
 use crate::synth::envelopes::{
-    EnvelopeMemory, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
+    EnvelopeMemory, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
 use crate::synth::photocell::{self, Cell, CellSettings, Lit};
-use crate::values::{number, word};
-
-/// What a gate takes where its spec names none: how far it opens in hertz, a ping's and a trigger's length in seconds,
-/// and its cell's memory.
-const DEFAULT_OPEN_HERTZ: f64 = 8000.0;
-const DEFAULT_PING_SECONDS: f64 = 0.001;
-const DEFAULT_TRIGGER_SECONDS: f64 = 0.002;
-const DEFAULT_MEMORY: f64 = 0.3;
+use crate::values::word;
 
 /// The cell's light as conductance: how sharply it opens with the lamp's brightness, its resistance lit and dark, and the
 /// divider it makes the loudness with.
@@ -114,57 +109,105 @@ pub struct GatePart {
     fall_share: f64,
 }
 
+/// What lights a gate, as its Trigger names it: a flash at each note, the key held, or an envelope's level.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GateLight {
+    Flash,
+    Key,
+    Env1,
+    Env2,
+    Env3,
+}
+
+impl GateLight {
+    /// What lights the gate as its sound reads it: its own cell, or an envelope by its place.
+    fn trigger(self) -> GateTrigger {
+        match self {
+            GateLight::Flash | GateLight::Key => GateTrigger::Cell,
+            GateLight::Env1 => GateTrigger::Envelope(ENV1_PLACE),
+            GateLight::Env2 => GateTrigger::Envelope(ENV2_PLACE),
+            GateLight::Env3 => GateTrigger::Envelope(ENV3_PLACE),
+        }
+    }
+
+    /// How the gate's own cell is lit: held while the key is on Gate, else struck by a flash.
+    fn lit(self) -> Lit {
+        match self {
+            GateLight::Key => Lit::WhileHeld,
+            _ => Lit::ByFlash,
+        }
+    }
+}
+
+/// The sound a gate is fed: the oscillators, a ping at each note, or both.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GateSignal {
+    Oscillator,
+    Ping,
+    Both,
+}
+
+/// A gate's settings as its sound reads them, from its object (`settings.rs`): what lights it and what it shapes, the
+/// sound it is fed, its resonance, Response, Age, Stability and Memory as shares, its flash and ping in seconds, and
+/// its open cutoff in hertz with its key tracking as a share.
+#[derive(Clone, Copy, Debug)]
+pub struct GateSettings {
+    pub light: GateLight,
+    pub mode: GateMode,
+    pub signal: GateSignal,
+    pub resonance: f64,
+    pub response: f64,
+    pub age: f64,
+    pub stability: f64,
+    pub memory: f64,
+    pub flash: f64,
+    pub ping: f64,
+    pub open: f64,
+    pub key_track: f64,
+}
+
 impl GatePart {
-    /// A gate from its spec, or None for a spec of another type.
+    /// A gate from its spec, as the place it stands in reads it, or None for a spec of another type.
     pub fn compiled(spec: &Data, rate: f64) -> Option<GatePart> {
         // The gate stands in the Filter's place under its own name, and in the Amp's under the Amp's.
-        let named = word(spec, spec::TYPE, spec::NONE);
-        if named != super::IN_FILTER.name && named != super::IN_AMP.name {
-            return None;
+        match word(spec, spec::TYPE, spec::NONE) {
+            named if named == super::IN_FILTER.name => {
+                Some(GateInFilter::from_data(spec).compiled(rate))
+            }
+            named if named == super::IN_AMP.name => Some(GateInAmp::from_data(spec).compiled(rate)),
+            _ => None,
         }
-        let mode = match word(spec, spec::GATE_MODE, spec::BOTH) {
-            spec::VCA => GateMode::Vca,
-            spec::LOWPASS => GateMode::Lowpass,
-            _ => GateMode::Both,
-        };
-        let trigger_word = word(spec, spec::TRIGGER, spec::TRIGGER);
-        let trigger = match trigger_word {
-            spec::ENV1 => GateTrigger::Envelope(0),
-            spec::ENV2 => GateTrigger::Envelope(1),
-            spec::ENV3 => GateTrigger::Envelope(ENV3_PLACE),
-            _ => GateTrigger::Cell,
-        };
-        let signal = word(spec, spec::SIGNAL, spec::OSCILLATOR);
-        let resonance = number(spec, spec::RESONANCE, 0.0).clamp(0.0, 1.0);
-        let response = number(spec, spec::RESPONSE, photocell::SLOW_RESPONSE);
-        let age = number(spec, spec::AGE, 0.0);
-        let (rise, fall) = photocell::cell_times(response, age);
-        let (rested_rise, rested_fall) = photocell::rested_times(response);
+    }
+
+    /// A gate from its settings as its sound reads them, at a sample rate.
+    pub fn of(settings: GateSettings, rate: f64) -> GatePart {
+        let resonance = settings.resonance.clamp(0.0, 1.0);
+        let (rise, fall) = photocell::cell_times(settings.response, settings.age);
+        let (rested_rise, rested_fall) = photocell::rested_times(settings.response);
         // The gate's own cell is struck by a flash as long as its Trigger time, or held while the key is on Gate.
-        let lit = if trigger_word == spec::GATE { Lit::WhileHeld } else { Lit::ByFlash };
         let cell = Cell::of(&CellSettings {
             rise: rested_rise,
             fall: rested_fall,
-            age,
-            stability: number(spec, spec::STABILITY, 1.0),
-            memory: number(spec, spec::MEMORY, DEFAULT_MEMORY),
-            lit,
-            flash: number(spec, spec::TRIGGER_TIME, DEFAULT_TRIGGER_SECONDS),
+            age: settings.age,
+            stability: settings.stability,
+            memory: settings.memory,
+            lit: settings.light.lit(),
+            flash: settings.flash,
         });
-        Some(GatePart {
-            mode,
-            trigger,
+        GatePart {
+            mode: settings.mode,
+            trigger: settings.light.trigger(),
             damping: 1.0 / (LEAST_GATE_Q + resonance * (MOST_GATE_Q - LEAST_GATE_Q)),
-            open: number(spec, spec::OPEN, DEFAULT_OPEN_HERTZ),
-            key_track: number(spec, spec::KEY_TRACK, 0.0),
-            feeds_oscillator: signal != spec::PING,
-            feeds_ping: signal != spec::OSCILLATOR,
-            ping_samples: number(spec, spec::PING_TIME, DEFAULT_PING_SECONDS) * rate,
+            open: settings.open,
+            key_track: settings.key_track,
+            feeds_oscillator: settings.signal != GateSignal::Ping,
+            feeds_ping: settings.signal != GateSignal::Oscillator,
+            ping_samples: settings.ping * rate,
             rate,
             cell,
             rise_share: 1.0 - (-1.0 / (rise * rate)).exp(),
             fall_share: 1.0 - (-LN_10 / (fall * rate)).exp(),
-        })
+        }
     }
 
     /// Whether an envelope, by its place, lights this gate, so that the voice works it out.
@@ -275,8 +318,9 @@ mod tests {
     const ENV1_FULL: [f64; ENVELOPE_COUNT] = [1.0, 0.0, 0.0];
     const OPENED: f64 = 0.5;
 
+    /// A gate in the Amp's place, which offers every Mode, written as a set holds it.
     fn gate(pairs: &[(&str, Data)]) -> GatePart {
-        let mut all = vec![(spec::TYPE.into(), crate::synth::low_pass_gate::IN_FILTER.name.into())];
+        let mut all = vec![(spec::TYPE.into(), crate::synth::low_pass_gate::IN_AMP.name.into())];
         all.extend(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())));
         GatePart::compiled(&Data::Map(all), RATE).expect("a low-pass gate")
     }
@@ -303,7 +347,9 @@ mod tests {
     /// is done and its light has faded after it.
     #[test]
     fn a_gate_lit_by_an_envelope_follows_it_smoothed() {
-        let lit = gate(&[(spec::TRIGGER, spec::ENV1.into()), (spec::RESPONSE, 1.0.into())]);
+        let laziest = 100;
+        let lit =
+            gate(&[(spec::TRIGGER, spec::ENV1.into()), (spec::RESPONSE, Data::whole(laziest))]);
         let mut state = GateState::default();
         let note = NoteTime { age: 0.0, released: None };
         let lagging = 0.1;
@@ -344,7 +390,7 @@ mod tests {
         let (note_hertz, level, middle_c, unheard) = (110.0, 0.5, 60.0, -120.0);
         let (light_hertz, sweep_hertz, sweep_octaves) = (2.0, 220.0, 0.7);
         for mode in [spec::LOWPASS, spec::BOTH] {
-            let filtering = gate(&[(spec::MODE, mode.into())]);
+            let filtering = gate(&[(spec::GATE_MODE, mode.into())]);
             let heard = || {
                 let mut state = GateState::default();
                 (0..QUARTER_SECOND)

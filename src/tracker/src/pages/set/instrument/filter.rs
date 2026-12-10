@@ -16,10 +16,11 @@ use crate::prelude::*;
 impl InstrumentEditor {
     pub(super) fn filter_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
         let top = vec![Self::type_field(sound, SoundSetting::FILTER, wiring)];
+        // An empty slot has no settings: its tab keeps one empty column under its type.
         let columns = if Self::is_edited(sound, SoundSetting::FILTER) {
             self.edited_columns(app, wiring, SoundSetting::FILTER)
         } else {
-            vec![TabColumn::new(None, Self::setting_fields(sound, SoundSetting::FILTER, wiring))]
+            vec![TabColumn::new(None, Vec::new())]
         };
         let mut tab = Tab::new(synths::MSG_FILTER_TAB, columns);
         tab.top = top;
