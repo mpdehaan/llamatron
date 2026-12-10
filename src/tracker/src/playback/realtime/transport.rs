@@ -36,7 +36,7 @@ use crate::playback::realtime::clip_notes::HeardClipNote;
 use crate::playback::realtime::player::{ClipLaunch, Player, ScoreUpdate, Sender};
 use crate::playback::realtime::score::Score;
 use crate::playback::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
-use crate::playback::sound_spec::{instrument_effects, mixers_spec, synth_spec, FluidChannels};
+use crate::playback::sound_spec::{fluid_channel_effects, mixers_spec, synth_spec, FluidChannels};
 use crate::playback::wav::fluidsynth_installed;
 use crate::prelude::*;
 use crate::visualizers::FrameInput;
@@ -750,7 +750,7 @@ pub fn fluid_channels(song: &Song, routes: &[(String, Route)]) -> FluidChannels 
             continue;
         }
         channels.submixers[place] = instrument.mixer();
-        channels.effects[place] = instrument_effects(instrument);
+        channels.effects[place] = fluid_channel_effects(instrument);
     }
     channels
 }

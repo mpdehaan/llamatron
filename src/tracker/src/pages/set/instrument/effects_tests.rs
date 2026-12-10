@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Effects tab.
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::Editor;
 use llamatron_core::editing::facts::Facts;
 use llamatron_core::editing::plain::Plain;
 use llamatron_model::file::constants::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
@@ -11,14 +12,14 @@ use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS};
-use llamatron_synthesis::effects::multitap::constants::{NAME, TAP1_LEVEL, TAP2_ON, TAP3_LEVEL};
+use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
 use llamatron_synthesis::effects::multitap::text::{
     MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
 };
 use llamatron_synthesis::effects::multitap::MULTITAP;
 use llamatron_synthesis::effects::text::MSG_EFFECT_MIX_LABEL;
 use llamatron_synthesis::effects::{self, tilt_eq, REGISTRY};
-use llamatron_synthesis::{Condition, Layout, LayoutItem, Preset};
+use llamatron_synthesis::{Condition, Layout, LayoutItem, Part, Preset};
 
 use super::tests::{
     built_in_fish, edit_field, engine_app, fish, fish_key, instrument_of, labels_of, map, sound_of,
@@ -26,7 +27,10 @@ use super::tests::{
 use super::wiring::Write;
 use super::*;
 use crate::constants::spec::BYPASS;
+use crate::document::settings::drums_from;
 use crate::fields::field::Edit;
+use crate::fields::plain_data::data_of;
+use crate::playback::sound_spec::{fluid_channel_effects, synth_spec};
 use crate::prelude::*;
 use crate::testing::test_names;
 
@@ -44,7 +48,7 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
         _ => panic!("the instrument"),
     };
     assert_eq!(Sound::of(&instrument).effect_setting(1, EFFECT), Data::text(tilt));
-    let effects = crate::playback::sound_spec::instrument_effects(&instrument);
+    let effects = fluid_channel_effects(&instrument);
     let first = effects.as_list().and_then(|blocks| blocks.first());
     assert_eq!(first.and_then(|block| block.get(EFFECT)), Some(&Data::text(tilt)));
     let written = dump_file_layout(&as_file_layout(&app.document.setlist().to_data()));
@@ -57,81 +61,150 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
     );
 }
 
-/// The Effects tab stores each of MultiTap's taps in its own setting, although the four taps' rows share one label.
-#[test]
-fn each_multitap_tap_stores_its_own_level() {
-    let multitap = map(&[(EFFECT, Data::text(NAME)), (BYPASS, Data::Bool(true))]);
-    let mut app = engine_app(built_in_fish(sound_of(
-        spec::ASHEVILLE,
-        &[(EFFECTS, Data::List(vec![multitap]))],
-    )));
-    let editor = InstrumentEditor { name: fish_key() };
-    let sound_of_fish = |app: &App| match app.document.setlist().instrument(&fish_key()) {
-        Some(instrument) => Sound::of(instrument),
-        _ => panic!("the instrument"),
-    };
-    let first_tap = sound_of_fish(&app).effect_setting(1, TAP1_LEVEL);
-    let typed = 33;
-    edit_field(&editor, &mut app, Write::Item(EFFECTS, 1, TAP3_LEVEL), Edit::Number(typed));
-    let sound = sound_of_fish(&app);
-    assert_eq!(sound.effect_setting(1, TAP3_LEVEL), Data::whole(typed));
-    assert_eq!(sound.effect_setting(1, TAP1_LEVEL), first_tap, "tap 1 stays as it was");
-    assert_eq!(sound.effect_setting(1, EFFECT), Data::text(NAME), "the block keeps its effect");
-    assert_eq!(sound.effect_setting(1, BYPASS), Data::Bool(true), "the block keeps its Bypass");
-}
-
-/// A value the Effects tab could write to a row other than the one it plays, as the edit that writes it and the plain
-/// value it then plays; None for a row offering nothing else.
-fn other_value(facts: &Facts) -> Option<(Edit, Plain)> {
+/// The values the Effects tab could write to a row other than the one it plays, each as the edit that writes it and
+/// the plain value it then plays: both ends of a range, another choice, or the other side of a switch.
+fn other_values(facts: &Facts) -> Vec<(Edit, Plain)> {
     if let Some(choices) = &facts.choices {
-        let other = choices.iter().find(|choice| choice.value != facts.played)?;
-        let edit = match &other.value {
-            Plain::Text(word) => Edit::Choice(word.clone()),
-            Plain::Whole(number) => Edit::Number(*number),
-            _ => return None,
-        };
-        return Some((edit, other.value.clone()));
+        let other = choices.iter().find(|choice| choice.value != facts.played);
+        let edit = other.and_then(|choice| match &choice.value {
+            Plain::Text(word) => Some(Edit::Choice(word.clone())),
+            Plain::Whole(number) => Some(Edit::Number(*number)),
+            _ => None,
+        });
+        return edit.into_iter().zip(other.map(|choice| choice.value.clone())).collect();
     }
     if let Some((lowest, highest)) = facts.range {
-        let number = if facts.played == Plain::Whole(lowest) { highest } else { lowest };
-        return Some((Edit::Number(number), Plain::Whole(number)));
+        let ends = [lowest, highest].into_iter().filter(|end| facts.played != Plain::Whole(*end));
+        return ends.map(|end| (Edit::Number(end), Plain::Whole(end))).collect();
     }
     match facts.played {
-        Plain::Flag(on) => Some((Edit::Toggle(!on), Plain::Flag(!on))),
-        _ => None,
+        Plain::Flag(on) => vec![(Edit::Toggle(!on), Plain::Flag(!on))],
+        _ => Vec::new(),
     }
 }
 
-/// Every setting of every effect, written on the Effects tab, plays what was written, and the block keeps its effect
-/// and its Bypass, which are the block's own.
+/// What every setting of an effect's block plays, by its file key.
+fn played_settings(effect_editor: &Editor, block: &Data) -> Vec<(&'static str, Plain)> {
+    let rows = (effect_editor.columns)(block).into_iter().flat_map(|column| column.rows);
+    rows.filter_map(|row| Some((row.facts.setting?, row.facts.played))).collect()
+}
+
+/// Whether writing a setting of an effect moves the effect to a starting point of its own, changing other settings.
+fn starts_somewhere(part: &Part, setting: &str) -> bool {
+    part.changes.iter().any(|change| change.key == setting)
+}
+
+/// Every setting of every effect, written on the Effects tab at another value, plays what was written in the block and
+/// in the sound the engine is sent; every other setting of the block plays as it did, although settings of several
+/// items share labels; and the block keeps its effect and its Bypass, which are the block's own.
 #[test]
-fn every_effect_setting_written_on_the_effects_tab_lands_and_keeps_its_block() {
-    let editor = InstrumentEditor { name: fish_key() };
+fn every_effect_setting_written_on_the_effects_tab_lands_alone_and_keeps_its_block() {
     for entry in REGISTRY {
         let name = entry.part.name;
-        let block = map(&[(EFFECT, Data::text(name)), (BYPASS, Data::Bool(true))]);
         let effect_editor = effects::editor(name).expect("every effect has an object");
-        let rows: Vec<_> =
-            (effect_editor.columns)(&block).into_iter().flat_map(|column| column.rows).collect();
-        assert!(rows.iter().any(|row| other_value(&row.facts).is_some()), "{name} writes nothing");
+        let rows: Vec<_> = (effect_editor.columns)(&effect_block(name, Bypass::Off))
+            .into_iter()
+            .flat_map(|column| column.rows)
+            .collect();
+        assert!(
+            rows.iter().any(|row| !other_values(&row.facts).is_empty()),
+            "{name} writes nothing"
+        );
         for row in rows {
             let Some(setting) = row.facts.setting else { continue };
-            let Some((edit, written)) = other_value(&row.facts) else { continue };
-            let mut app = engine_app(built_in_fish(sound_of(
-                spec::ASHEVILLE,
-                &[(EFFECTS, Data::List(vec![block.clone()]))],
-            )));
-            edit_field(&editor, &mut app, Write::Item(EFFECTS, 1, setting), edit);
-            let instrument = editor.instrument(&app).expect(test_names::FISH).clone();
-            let sound = Sound::of(&instrument);
-            assert_eq!(sound.effect_setting(1, EFFECT), Data::text(name), "{name} {setting}");
-            assert_eq!(sound.effect_setting(1, BYPASS), Data::Bool(true), "{name} {setting}");
-            let stored = sound.item(EFFECTS, 1);
-            let after = (effect_editor.columns)(&stored).into_iter().flat_map(|column| column.rows);
-            let played = after.into_iter().find(|row| row.facts.setting == Some(setting));
-            let played = played.map(|row| row.facts.played);
-            assert_eq!(played, Some(written), "{name} {setting}");
+            for (edit, written) in other_values(&row.facts) {
+                let written = Written { entry, setting, edit, plays: written };
+                written.lands_alone();
+                written.keeps_bypass();
+            }
         }
+    }
+}
+
+/// Whether an effect block is bypassed, which the block holds and a write to its effect keeps.
+#[derive(Clone, Copy)]
+enum Bypass {
+    Off,
+    On,
+}
+
+/// A block of an effect, bypassed or not.
+fn effect_block(name: &str, bypass: Bypass) -> Data {
+    let bypassed = matches!(bypass, Bypass::On);
+    map(&[(EFFECT, Data::text(name)), (BYPASS, Data::Bool(bypassed))])
+}
+
+/// A value written to a setting of an effect on the Effects tab, as the edit that writes it and the value it plays.
+struct Written {
+    entry: &'static effects::Entry,
+    setting: &'static str,
+    edit: Edit,
+    plays: Plain,
+}
+
+impl Written {
+    fn context(&self) -> String {
+        format!("{} {} {:?}", self.entry.part.name, self.setting, self.plays)
+    }
+
+    /// The instrument after the value is written into its only block, bypassed or not.
+    fn app_after(&self, bypass: Bypass) -> App {
+        let block = effect_block(self.entry.part.name, bypass);
+        let mut app = engine_app(built_in_fish(sound_of(
+            spec::ASHEVILLE,
+            &[(EFFECTS, Data::List(vec![block]))],
+        )));
+        let editor = InstrumentEditor { name: fish_key() };
+        edit_field(&editor, &mut app, Write::Item(EFFECTS, 1, self.setting), self.edit.clone());
+        app
+    }
+
+    /// The value plays in the block and in what the engine is sent, every other setting plays as it did, and the
+    /// block keeps its effect.
+    fn lands_alone(&self) {
+        let name = self.entry.part.name;
+        let effect_editor = effects::editor(name).expect("every effect has an object");
+        let before = played_settings(&effect_editor, &effect_block(name, Bypass::Off));
+        let app = self.app_after(Bypass::Off);
+        let editor = InstrumentEditor { name: fish_key() };
+        let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
+        assert_eq!(sound.effect_setting(1, EFFECT), Data::text(name), "{}", self.context());
+        let after = played_settings(&effect_editor, &sound.item(EFFECTS, 1));
+        let played = |setting: &str| after.iter().find(|(each, _)| *each == setting);
+        assert_eq!(
+            played(self.setting).map(|(_, now)| now),
+            Some(&self.plays),
+            "{}",
+            self.context()
+        );
+        if !starts_somewhere(self.entry.part, self.setting) {
+            let moved = before
+                .iter()
+                .filter(|(other, _)| *other != self.setting)
+                .find(|(other, was)| played(other).is_some_and(|(_, now)| now != was));
+            assert!(moved.is_none(), "{}: {moved:?} moved", self.context());
+        }
+        let drums_from = drums_from(app.document.setlist());
+        let sent = synth_spec(&sound, drums_from);
+        let sent_blocks = sent.get(EFFECTS).and_then(Data::as_list);
+        let sent_block = sent_blocks.and_then(|blocks| blocks.first()).cloned();
+        let sent_value = sent_block.and_then(|block| block.get(self.setting).cloned());
+        assert_eq!(
+            sent_value,
+            data_of(self.plays.clone()),
+            "{}: the engine is sent it",
+            self.context()
+        );
+    }
+
+    /// A bypassed block stays bypassed, with its effect.
+    fn keeps_bypass(&self) {
+        let app = self.app_after(Bypass::On);
+        let editor = InstrumentEditor { name: fish_key() };
+        let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
+        let name = self.entry.part.name;
+        assert_eq!(sound.effect_setting(1, EFFECT), Data::text(name), "{}", self.context());
+        assert_eq!(sound.effect_setting(1, BYPASS), Data::Bool(true), "{}", self.context());
     }
 }
 

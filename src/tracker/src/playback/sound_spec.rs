@@ -110,8 +110,9 @@ pub struct FluidChannels {
     pub effects: Vec<Data>,
 }
 
-/// An instrument's effect blocks as the backend compiles them, as a FluidSynth channel plays them.
-pub fn instrument_effects(instrument: &Instrument) -> Data {
+/// The effect blocks a FluidSynth channel plays its instrument through, as the backend compiles them; a built-in
+/// synth's go in its own spec (synth_spec).
+pub fn fluid_channel_effects(instrument: &Instrument) -> Data {
     effects(&Sound::of(instrument))
 }
 
