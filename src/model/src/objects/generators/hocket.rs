@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Hocket generator's settings: the track whose notes it deals out among the tracks that play it.
 
+use llamatron_core::data::Data;
+
 use crate::editing::refusal::Refusal;
-use crate::file::data::Data;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 

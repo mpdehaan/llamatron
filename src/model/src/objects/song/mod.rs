@@ -6,6 +6,7 @@
 
 pub mod rows;
 
+use llamatron_core::data::Data;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
@@ -18,7 +19,6 @@ use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
     DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
 };
-use crate::file::data::Data;
 use crate::objects::clip::ClipSlot;
 use crate::objects::fracturing::Fracturing;
 use crate::objects::generators::generator_setting_table;

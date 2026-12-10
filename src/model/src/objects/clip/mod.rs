@@ -9,6 +9,7 @@
 pub mod constants;
 pub mod rows;
 
+use llamatron_core::data::Data;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -18,7 +19,6 @@ use crate::editing::value::Value;
 use crate::file::constants::file_format::{
     ClipSlotSetting, RampPart, RampWay, Section, Shape, ShapePart, TrackSetting, VelocitySetting,
 };
-use crate::file::data::Data;
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::holder::{in_table, passed_over, Holder};

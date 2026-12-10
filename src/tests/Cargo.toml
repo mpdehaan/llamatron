@@ -35,6 +35,7 @@ path = "main.rs"
 llamatron-parts = { path = "../parts" }
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }
+llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }
 llamatron-engine = { path = "../engine" }

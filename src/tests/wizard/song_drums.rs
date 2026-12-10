@@ -9,8 +9,8 @@
 //! half in a song whose pre-choruses drop; a bridge plays half-time, the snare on beat 3 alone; an intro adds the
 //! riding cymbal, then the kick, then the rest; and a verse of eight bars lifts its fourth with an open hat.
 
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::Row;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;

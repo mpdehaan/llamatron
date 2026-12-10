@@ -4,11 +4,11 @@
 //! A step's values, and how a pattern's rows become them: the rows a step plays from, each draw's three rows and
 //! the statements' rows.
 
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
     Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
     OMITTED_ROLES, STATEMENT_ROWS,
 };
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;

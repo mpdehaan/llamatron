@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Edits the notes on the piano roll, and picks a step's chord, keyswitches and entry size.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::Row;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_strings::{errors, messages};

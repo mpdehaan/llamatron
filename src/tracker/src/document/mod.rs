@@ -17,12 +17,12 @@ pub mod uses;
 
 use std::path::{Path, PathBuf};
 
+use llamatron_core::data::Data;
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::corrections::Correction;
-use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::migrations::Conversion;
 use llamatron_model::file::writing::dump_file_layout;

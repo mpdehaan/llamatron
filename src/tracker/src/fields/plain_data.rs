@@ -4,9 +4,9 @@
 //! The settings library's controls hold a value as the set's data; a moved object gives and takes a plain value. These
 //! turn one into the other, while the library's controls still hold data (OTH-109.18).
 
+use llamatron_core::data::Data;
 use llamatron_math::rational::Rational;
 use llamatron_model::editing::plain::Plain;
-use llamatron_model::file::data::Data;
 
 /// A control's value as a plain value: nothing where the control holds none.
 pub(crate) fn plain_of(value: Option<&Data>) -> Plain {

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Mutes and solos Arrange's tracks. Only one track is soloed at a time.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 

@@ -10,6 +10,7 @@
 //! for as many passes as the pattern's direction takes to come round, in the scale of the first clip that uses the
 //! pattern, or the song's. It sounds through the instrument that `listened_instrument` finds for the pattern.
 
+use llamatron_core::data::Data;
 use llamatron_engine::order::walk_order;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format;
@@ -17,7 +18,6 @@ use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentSetting, LiveResponsiveness, PatternSetting, Section, SongSetting,
     FLUIDSYNTH_DEVICE,
 };
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_model::objects::instrument_previews::{preview_scale, starting_preview, PreviewKind};

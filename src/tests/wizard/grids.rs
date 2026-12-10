@@ -7,8 +7,8 @@
 //! eighths through 8th swing 58; early rock and roll swings its eighths at 56 through a groove of the set made for it,
 //! its second cell moved 12% of an eighth; arena rock plays straight.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{

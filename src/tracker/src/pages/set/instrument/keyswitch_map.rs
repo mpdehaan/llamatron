@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Opens the Keyswitch Map dialog, and stores its slots.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_strings::messages;
 
 use super::InstrumentEditor;

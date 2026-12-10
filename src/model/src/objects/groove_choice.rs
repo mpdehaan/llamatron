@@ -4,8 +4,9 @@
 //! A scene's or a track's choice of groove: one of the set's grooves by its name, or no groove at all, which the file
 //! writes as false.
 
+use llamatron_core::data::Data;
+
 use crate::editing::plain::{AsPlain, Plain};
-use crate::file::data::Data;
 
 /// A scene's or a track's choice of groove: one of the set's grooves by its name, or no groove at all.
 #[derive(Clone, Debug, PartialEq, Eq)]

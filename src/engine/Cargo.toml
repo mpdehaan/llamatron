@@ -15,6 +15,7 @@ doctest = false
 [dependencies]
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }
+llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }
 llamatron-music-theory = { path = "../music_theory" }

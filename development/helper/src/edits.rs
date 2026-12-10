@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The edit walks: the edits the pages make to a set, its sections, scenes, songs and patterns, and their results.
 
+use llamatron_core::data::Data;
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{Row, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_model::file::data::json::json;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;

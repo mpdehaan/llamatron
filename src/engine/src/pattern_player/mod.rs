@@ -17,11 +17,11 @@ pub(crate) mod ties;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::{Direction, SCALE_CHORDS};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;

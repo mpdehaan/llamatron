@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the scene page.
 
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
 use llamatron_strings::legends;

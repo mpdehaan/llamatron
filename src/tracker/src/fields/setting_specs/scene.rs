@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of a scene.
 
+use llamatron_core::data::Data;
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{Scene, SceneField};
 use llamatron_model::objects::song::Song;

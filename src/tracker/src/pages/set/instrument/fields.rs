@@ -4,7 +4,7 @@
 //! Builds the fields of a sound's parts, such as its oscillators, filter and envelopes.
 
 use llamatron_backend::constants::spec::GLIDE_SHAPE;
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
 use llamatron_parts::constants::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
 use llamatron_parts::constants::spec;

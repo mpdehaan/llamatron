@@ -16,11 +16,11 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use llamatron_core::data::Data;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{ClipSlotSetting, GeneratorKind};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::hocket::HocketSettings;
 use llamatron_model::objects::generators::GeneratorSettings;

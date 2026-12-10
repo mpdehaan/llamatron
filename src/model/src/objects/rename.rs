@@ -4,8 +4,9 @@
 //! A rename followed through the set: the section of the item renamed and its old and new names, and what several kinds
 //! of object share in following it. Each object follows a rename through its own settings, in its own file.
 
+use llamatron_core::data::Data;
+
 use crate::file::constants::file_format::{FileLayout, Section};
-use crate::file::data::Data;
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 

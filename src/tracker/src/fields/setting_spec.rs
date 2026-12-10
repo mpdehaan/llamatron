@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Describes how a setting is shown and edited, beyond what its schema says.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::spoken::as_words;

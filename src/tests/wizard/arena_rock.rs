@@ -9,11 +9,11 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_core::data::Data;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format::{Omission, Row, Stroke};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, TIMING,

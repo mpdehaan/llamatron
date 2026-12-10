@@ -18,13 +18,13 @@ pub mod phrasing;
 pub mod shapes;
 pub mod timing;
 
+use llamatron_core::data::Data;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{Restart, GENERATOR_ENABLED, GENERATOR_RESTART};
-use crate::file::data::Data;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::field::EVERY_FIELD;
 use crate::objects::holder::{in_table, passed_over};

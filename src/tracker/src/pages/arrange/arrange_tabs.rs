@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tabs that the scene, clip and track pages share.
 
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
 };
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;

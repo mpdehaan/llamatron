@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Questions that let someone pick a name, a groove or a described choice.
 
+use llamatron_core::data::Data;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::constants::file_format::Section;
-use llamatron_model::file::data::Data;
 
 use crate::document::settings::sorted_names;
 use crate::fields::question::Question;

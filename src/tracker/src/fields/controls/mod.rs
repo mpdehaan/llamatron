@@ -21,7 +21,7 @@ pub(crate) mod tree_node;
 
 use std::fmt::Debug;
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 
 use crate::fields::field::{Edit, Enter, Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;

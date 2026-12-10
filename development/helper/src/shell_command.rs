@@ -9,9 +9,9 @@ use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 
+use llamatron_core::data::Data;
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::loading::load;
-use llamatron_model::file::data::Data;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 

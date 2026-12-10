@@ -4,7 +4,7 @@
 //! Puts the part of a sound under the cursor back as its Type starts.
 
 use llamatron_backend::constants::spec::{LFOS, VOLUME};
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_parts::constants::spec;
 use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::effects::text::MSG_EFFECT_BLOCK_LABEL;

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the pattern editor.
 
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{Row, SectionKind};
-use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_parts::constants::file_format::DrumMachine;
 use llamatron_screen_reader::reader::{go_down_to_line, press, Screen};

@@ -11,11 +11,11 @@ pub(crate) mod sections;
 mod statements;
 mod text;
 
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
     Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
 };
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;

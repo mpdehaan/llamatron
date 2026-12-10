@@ -4,10 +4,12 @@
 //! An instrument of a set: its settings as the file holds them, its preview pattern, and what its settings come to
 //! for whoever plays it, its pan, its keyswitches and what it plays through.
 
+use llamatron_core::data::Data;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_parts::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
 use llamatron_parts::constants::spec;
 use llamatron_parts::synth::oscillators::kit;
+use llamatron_parts::Preset;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -16,7 +18,6 @@ use crate::editing::value::Value;
 use crate::file::constants::file_format::{
     InstrumentKind, InstrumentSetting, KeyswitchSetting, Section, FLUIDSYNTH_DEVICE,
 };
-use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::named::NamedScale;
@@ -431,7 +432,7 @@ pub fn kit_voices_filled(sound: &Data) -> Option<FilledVoices> {
     if listed.len() >= slots {
         return None;
     }
-    let Data::List(starting) = Data::from_preset(kit::VOICES.default) else {
+    let Data::List(starting) = Preset::to_data(kit::VOICES.default) else {
         return None;
     };
     let mut voices = listed.to_vec();

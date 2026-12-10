@@ -4,9 +4,10 @@
 //! A set file's generators of kinds there is no generator for, such as a later version's: left out as the file opens,
 //! with every use of them, each said among the corrections. Nothing here changes a file.
 
+use llamatron_core::data::Data;
+
 use crate::file::constants::file_format::FileLayout;
 use crate::file::corrections::Correction;
-use crate::file::data::Data;
 use crate::file::layout::is_known_kind;
 
 /// A file's data without its generators of unknown kinds and their uses, and a correction for each of them.

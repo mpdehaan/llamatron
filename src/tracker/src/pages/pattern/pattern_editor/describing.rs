@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Writes the line that describes the cursor's step, under the pattern editor's grid.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{Row, LIVE_OCTAVE_OFFSET};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::choices::step_dot::StepDot;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};

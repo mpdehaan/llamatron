@@ -4,8 +4,8 @@
 //! The MIDI import: a MIDI file made into a song for a set, with the import dialog's
 //! choices left as they first stand, every note played by the song for as long as the file plays it.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::time_signature::TimeSignature;

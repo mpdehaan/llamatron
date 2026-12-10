@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A field with a fixed list of choices.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 
 use crate::fields::controls::{plain_value_to_store, Control};
 use crate::fields::field::{stepped, Edit, Enter, Field};

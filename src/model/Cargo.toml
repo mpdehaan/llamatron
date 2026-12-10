@@ -20,6 +20,7 @@ path = "tests/main.rs"
 [dependencies]
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }
+llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }
 llamatron-music-theory = { path = "../music_theory" }
 llamatron-parts = { path = "../parts" }

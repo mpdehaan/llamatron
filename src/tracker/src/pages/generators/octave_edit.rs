@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Edits the lowest or the highest octave of a generator's range, and stops the two from crossing.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::document::settings::shown_octave;

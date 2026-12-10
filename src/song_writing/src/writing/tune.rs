@@ -6,9 +6,9 @@
 //! the coarsest that holds every note: an eighth for most tunes, so that they stay easy to edit, and a triplet eighth,
 //! a sixteenth or finer only where the tune needs it.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::Row;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;

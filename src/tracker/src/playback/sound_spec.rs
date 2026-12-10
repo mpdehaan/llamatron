@@ -7,8 +7,8 @@
 
 use llamatron_backend::constants::spec;
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::MixerSetting;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
@@ -19,7 +19,7 @@ use llamatron_parts::constants::spec::{
 };
 use llamatron_parts::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_parts::synth::{self, amp, matrix, modulators};
-use llamatron_parts::{effects, Part};
+use llamatron_parts::{effects, Part, Preset};
 
 use crate::constants::spec::{ENGINE, FILTER_SHARING, KIND, PER_NOTE};
 use crate::playback::effect_blocks::blocks_spec;
@@ -144,7 +144,7 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
             character
                 .and_then(|held| held.get(key))
                 .cloned()
-                .or_else(|| described.default_of(key).map(Data::from_preset))
+                .or_else(|| described.default_of(key).map(Preset::to_data))
                 .unwrap_or(Data::Null)
         }),
         None => Data::Map(Vec::new()),

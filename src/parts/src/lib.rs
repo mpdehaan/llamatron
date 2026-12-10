@@ -7,6 +7,7 @@
 //! searching folders, and no part is added from outside the program. The tracker builds the page, the defaults and the
 //! spec from the descriptions, and the engine plays each part's sound.
 
+use llamatron_core::data::Data;
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
@@ -32,6 +33,20 @@ pub enum Preset {
 }
 
 impl Preset {
+    /// The default as the set's data: what a setting holds before anything is written to it.
+    pub fn to_data(self) -> Data {
+        match self {
+            Preset::Null => Data::Null,
+            Preset::Flag(flag) => Data::Bool(flag),
+            Preset::Whole(number) => Data::whole(number),
+            Preset::Text(text) => Data::text(text),
+            Preset::List(items) => Data::List(items.iter().copied().map(Preset::to_data).collect()),
+            Preset::Map(pairs) => Data::Map(
+                pairs.iter().map(|(name, item)| (Data::text(name), item.to_data())).collect(),
+            ),
+        }
+    }
+
     /// The text it holds, where it is a text.
     pub fn text(self) -> Option<&'static str> {
         match self {

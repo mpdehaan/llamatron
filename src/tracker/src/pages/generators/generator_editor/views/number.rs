@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A number within its setting's limits.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::validation::plain_data;
 

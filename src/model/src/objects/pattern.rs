@@ -7,6 +7,7 @@
 
 #[path = "pattern_munges.rs"]
 mod munges;
+use llamatron_core::data::Data;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
@@ -20,7 +21,6 @@ use crate::file::constants::file_format::{
     PatternSetting, Row, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
     STATEMENT_OF_ROW, STATEMENT_ROWS,
 };
-use crate::file::data::Data;
 use crate::objects::generators::constants::generators;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};

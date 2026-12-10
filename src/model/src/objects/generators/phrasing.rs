@@ -5,12 +5,12 @@
 //! and whether its notes run together or apart. Each getter gives the setting's default where the generator leaves it
 //! out.
 
+use llamatron_core::data::Data;
 use llamatron_strings::generator_texts::phrasing;
 
 use crate::editing::plain::{AsPlain, Plain};
 use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format::SetlistSetting;
-use crate::file::data::Data;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 

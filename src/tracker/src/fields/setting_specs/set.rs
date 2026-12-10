@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of the set.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::objects::setlist::SetField;
 use llamatron_strings::{characters, messages};
 

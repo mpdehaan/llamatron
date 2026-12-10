@@ -20,6 +20,7 @@ llamatron-strings = { path = "../strings" }
 rmpv = "1"
 rustfft = "6"
 llamatron-math = { path = "../math" }
+llamatron-core = { path = "../core" }
 llamatron-music-theory = { path = "../music_theory" }
 
 [features]

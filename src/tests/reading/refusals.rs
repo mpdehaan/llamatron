@@ -4,10 +4,10 @@
 //! What a set file refuses as it opens: each small set in `data/refused/` that is named here holds one thing the file
 //! format does not allow, and opening it fails with the message saying what.
 
+use llamatron_core::data::Data;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::corrections::Correction;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::MIN_MORPH_REPEAT;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
@@ -15,6 +15,7 @@ use llamatron_model::schema::tables::limits;
 use llamatron_parts::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_parts::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_parts::synth::oscillators::kit;
+use llamatron_parts::Preset;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_tests::{set_text, test_names};
@@ -186,7 +187,7 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
         .and_then(Data::as_list)
         .expect("the kit's voices");
     let listed = 5;
-    let starting = Data::from_preset(kit::VOICES.default);
+    let starting = Preset::to_data(kit::VOICES.default);
     assert_eq!(voices.len(), MECHADRUM_SOUNDS.len());
     assert_eq!(voices[listed..], starting.as_list().expect("the starting voices")[listed..]);
     let [Correction::Value(filled)] = read.corrections.as_slice() else {

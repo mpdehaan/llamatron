@@ -5,9 +5,9 @@
 //! it onto each bar's chord from the `CHORDS` track; and the pattern it becomes, set step by step through the
 //! pattern's own setters. A stroke may be held over the steps after it, or muted short.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{Accidental, Omission, Row};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;

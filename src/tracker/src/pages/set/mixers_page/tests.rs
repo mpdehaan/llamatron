@@ -4,8 +4,8 @@
 //! Tests the mixers page as a person uses it, read from the drawn screen.
 
 use llamatron_backend::constants::spec::{MIXERS, VOLUME};
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::MixerSetting;
-use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_parts::constants::spec;
 use llamatron_parts::effects::program_eq::text as program_eq;

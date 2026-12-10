@@ -5,12 +5,12 @@
 //! json.dumps writes it with an indent of one, a line for each member and each item, the form the comparisons' stored
 //! checksums are kept in.
 
+use llamatron_core::data::Data;
 use llamatron_strings::characters;
 use llamatron_strings::characters::FIRST_PRINTABLE;
 
 use crate::file::constants::yaml_words;
 use crate::file::data::written::json_text;
-use crate::file::data::Data;
 
 /// Data as Python's json.dumps writes it, with its default separators, keys in their order, every key made text.
 pub fn json(data: &Data) -> String {

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The small things a set names: a scale, a groove and a chain of generators.
 
+use llamatron_core::data::Data;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, named};
 
@@ -14,7 +15,6 @@ use crate::editing::row::Row;
 use crate::editing::shown::Shown;
 use crate::editing::value::Value;
 use crate::file::constants::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
-use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;
 use crate::objects::row_choices::{choice_of, Names};

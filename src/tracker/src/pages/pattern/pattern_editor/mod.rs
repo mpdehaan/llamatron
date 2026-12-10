@@ -13,9 +13,9 @@ mod roll;
 mod roll_edits;
 mod row_edits;
 
+use llamatron_core::data::Data;
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{Row, Section};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::named_choice::NamedChoice;

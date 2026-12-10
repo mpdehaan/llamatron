@@ -86,6 +86,7 @@ flowchart TD
     midi["midi"]
     music_theory["music-theory"]
     strings["strings"]
+    core["core"]
     parts["parts"]
     backend["backend"]
     model["model"]
@@ -98,6 +99,7 @@ flowchart TD
     helper["helper"]
     helper --> backend
     helper --> checks
+    helper --> core
     helper --> engine
     helper --> exporters
     helper --> importers
@@ -107,6 +109,7 @@ flowchart TD
     helper --> strings
     helper --> tracker
     tracker --> backend
+    tracker --> core
     tracker --> engine
     tracker --> exporters
     tracker --> importers
@@ -115,11 +118,13 @@ flowchart TD
     tracker --> model
     tracker --> parts
     tracker --> strings
+    song_writing --> core
     song_writing --> math
     song_writing --> model
     song_writing --> parts
     song_writing --> strings
     screen_reader --> strings
+    importers --> core
     importers --> engine
     importers --> math
     importers --> midi
@@ -130,10 +135,12 @@ flowchart TD
     exporters --> midi
     exporters --> model
     exporters --> strings
+    engine --> core
     engine --> math
     engine --> midi
     engine --> model
     engine --> strings
+    model --> core
     model --> math
     model --> midi
     model --> parts
@@ -142,9 +149,12 @@ flowchart TD
     backend --> midi
     backend --> parts
     backend --> strings
+    parts --> core
     parts --> math
     parts --> midi
     parts --> strings
+    core --> math
+    core --> strings
     strings --> math
     music_theory --> math
 ```
@@ -156,6 +166,7 @@ flowchart TD
 | midi | `src/midi/` | MIDI's numbers. | `control`, `drums`, `midi_file` |
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next. | `constants`, `hook_measures`, `numeral`, `tune` |
 | strings | `src/strings/` | Every message llamatron shows or raises, in `text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `generator_texts`, `shown`, `spoken`, `template`, `text`, `utils` |
+| core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from. | `data` |
 | parts | `src/parts/` | Every built-in synth and effect part in one subtree a part: its description, its settings, each with its kind on the instrument page, its default, its label and how its sound reads it, its layout, its own keys, limits and texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `registry`, `synth`, `values` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `mixers`, `protocol`, `sender` |
 | model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `constants`, `editing`, `file`, `fundamentals`, `objects`, `schema`, `values` |

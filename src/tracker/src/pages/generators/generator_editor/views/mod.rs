@@ -22,7 +22,7 @@ mod toggle;
 mod track;
 mod when;
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 
 pub(crate) use self::progression::ROMAN_NUMERALS;

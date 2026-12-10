@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds and writes a generator's settings, whether it is the set's or is built into a track or a clip.
 
+use llamatron_core::data::Data;
 use llamatron_model::editing::refusal::Refusal;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::{generator_setting_table, GeneratorSettings};

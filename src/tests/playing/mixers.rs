@@ -6,7 +6,7 @@
 
 use llamatron_backend::constants::spec::{MASTER, MIXERS, VOLUME};
 use llamatron_backend::mixers::SUBMIXERS;
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;

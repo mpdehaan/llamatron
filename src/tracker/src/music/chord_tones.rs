@@ -4,12 +4,12 @@
 //! Works out the notes that a step's chord adds to its root. The piano roll draws them, and voice
 //! leading compares them.
 
+use llamatron_core::data::Data;
 use llamatron_engine::tables::fixed_chord;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     Accidental, Row, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS,
 };
-use llamatron_model::file::data::Data;
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::fundamentals::tables::chord_shapes;
 use llamatron_model::objects::pattern::Pattern;

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A musician's setting whose first choice is to use the musician's default.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::fields::field::{ChoiceField, Edit, Field};

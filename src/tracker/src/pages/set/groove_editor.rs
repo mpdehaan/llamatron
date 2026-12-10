@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that shows a groove's cells, and edits them unless it is a factory groove.
 
+use llamatron_core::data::Data;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::Section;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::named_choice::NamedChoice;

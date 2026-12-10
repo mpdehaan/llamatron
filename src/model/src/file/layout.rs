@@ -6,11 +6,11 @@
 //! kind, and a chain, a clip, a scene and a track name the generators they run, each `{ name: x }`. The objects keep their
 //! named things by name, each kind of generator apart, and the chains apart.
 
+use llamatron_core::data::Data;
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::constants::file_format::{FileLayout, Section};
 use crate::file::constants::{file_format, yaml_words};
-use crate::file::data::Data;
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::InvalidValue;

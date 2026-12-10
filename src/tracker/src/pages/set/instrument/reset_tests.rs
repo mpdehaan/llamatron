@@ -4,11 +4,12 @@
 //! Tests putting the part of a sound under the cursor back as it starts.
 
 use llamatron_backend::constants::spec::{FILTER, VOLUME};
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_parts::constants::spec;
 use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_parts::synth::text::MSG_PART_HEADINGS;
+use llamatron_parts::Preset;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::synths;
 
@@ -75,7 +76,7 @@ fn reset_asks_and_puts_the_amp_back_in_one_undo_step() {
     press(&mut tracker, &Keys::RESET);
     press(&mut tracker, &ConfirmDialog::ANSWER);
     let starting = SOUND_DEFAULTS.get(VOLUME);
-    let starting = starting.map(Data::from_preset);
+    let starting = starting.map(Preset::to_data);
     assert_eq!(Some(sound(&tracker).value(VOLUME)), starting);
     press(&mut tracker, &Page::UNDO);
     assert_eq!(sound(&tracker).value(VOLUME), changed);

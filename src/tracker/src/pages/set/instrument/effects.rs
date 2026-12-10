@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Effects tab.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_parts::constants::spec;
 use llamatron_parts::effects::EFFECT_BLOCKS;
-use llamatron_parts::{effects, Column, Layout};
+use llamatron_parts::{effects, Column, Layout, Preset};
 use llamatron_strings::synths;
 
 use super::slots::Slot;
@@ -119,5 +119,5 @@ pub(super) fn starting_point(
     let given = value.and_then(Data::as_str)?;
     let part = effects::effect(&effect)?;
     let change = part.changes.iter().find(|change| change.key == name && change.value == given)?;
-    Some(change.sets.iter().map(|(key, preset)| (*key, Data::from_preset(*preset))).collect())
+    Some(change.sets.iter().map(|(key, preset)| (*key, Preset::to_data(*preset))).collect())
 }

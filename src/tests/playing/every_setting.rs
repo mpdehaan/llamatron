@@ -5,10 +5,10 @@
 //! a small set, and the set's song rendered, which fails on a setting the render refuses. A setting whose value a small set
 //! cannot hold, a name of something or a list of cells, is checked where its own feature is tested.
 
+use llamatron_core::data::Data;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentSetting, AccompanimentStyle};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;

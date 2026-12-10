@@ -8,6 +8,7 @@
 
 pub mod rows;
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -18,7 +19,6 @@ use crate::file::constants::file_format::{
     FileLayout, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
 };
 use crate::file::corrections::{corrected, Correction};
-use crate::file::data::Data;
 use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;

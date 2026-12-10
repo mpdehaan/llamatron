@@ -5,11 +5,11 @@
 //! each step is, and how much a lit step changes a note. Each getter gives the setting's default where the generator
 //! leaves it out.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 
 use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format::Row;
-use crate::file::data::Data;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::validation::{number, time_length, TimeLength};

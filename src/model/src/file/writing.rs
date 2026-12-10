@@ -6,6 +6,7 @@
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets.
 
+use llamatron_core::data::Data;
 use llamatron_strings::characters::NEWLINE;
 
 use crate::constants::characters;
@@ -16,7 +17,6 @@ use crate::file::constants::file_format::{
 use crate::file::constants::yaml_words;
 use crate::file::data::loading::load;
 use crate::file::data::written::{json_text, yaml_float};
-use crate::file::data::Data;
 
 const INDENT: &str = "  ";
 const LIST_ITEM: &str = "- ";

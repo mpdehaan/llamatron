@@ -4,6 +4,7 @@
 //! The loading of YAML: the file's structure read by yaml-rust2, and each plain scalar's kind decided by YAML
 //! 1.1's rules.
 
+use llamatron_core::data::Data;
 use llamatron_math::constants::characters;
 use llamatron_math::constants::characters::{DECIMAL_RADIX, HEX_RADIX};
 use llamatron_strings::text::fill;
@@ -12,7 +13,7 @@ use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
 
 use crate::file::constants::yaml_words;
-use crate::file::data::{Data, NotYaml};
+use crate::file::data::NotYaml;
 
 /// The lowest digit, and the highest of a binary number.
 const LOWEST_DIGIT: char = '0';

@@ -4,11 +4,11 @@
 //! A list of effect blocks, as an instrument and each mixer hold them: one block's setting, its own or its effect's
 //! default, and the whole list as the backend compiles it.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_parts::constants::spec;
 use llamatron_parts::constants::spec::EFFECT;
 use llamatron_parts::dsp::PERCENT;
-use llamatron_parts::{effects, Read};
+use llamatron_parts::{effects, Preset, Read};
 
 use crate::constants::spec::BYPASS;
 
@@ -20,7 +20,7 @@ pub fn block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data
     }
     let effect =
         block.and_then(|item| item.get(EFFECT)).and_then(Data::as_str).unwrap_or(spec::NONE);
-    effects::default_of(effect, name).map_or(Data::Null, Data::from_preset)
+    effects::default_of(effect, name).map_or(Data::Null, Preset::to_data)
 }
 
 /// The first blocks of a list, up to a count, as the backend compiles them: each block's every setting, its shares as

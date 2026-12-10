@@ -5,9 +5,9 @@
 //! scale it comes from. The track is muted; every chord player reads it, so that one edit there changes them all
 //! (WIZ-40.4, SW10).
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::Row;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;

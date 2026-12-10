@@ -10,9 +10,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use llamatron_core::data::Data;
 use llamatron_model::file::data::json::json_laid_out;
 use llamatron_model::file::data::loading::load;
-use llamatron_model::file::data::Data;
 use llamatron_strings::characters::NEWLINE;
 
 use super::constants::{NOTES_SUFFIX, SET_SUFFIX};

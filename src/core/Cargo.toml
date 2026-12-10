@@ -1,0 +1,20 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "What several layers must share and no layer below them can hold: the data of a set's file"
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+llamatron-math = { path = "../math" }
+llamatron-strings = { path = "../strings" }
+
+[lints]
+workspace = true

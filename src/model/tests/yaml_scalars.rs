@@ -4,8 +4,8 @@
 //! llamatron reads every plain scalar as PyYAML reads it: tests/data/yaml_scalar_cases.txt, written once
 //! from PyYAML itself.
 
+use llamatron_core::data::Data;
 use llamatron_model::file::data::loading::resolved;
-use llamatron_model::file::data::Data;
 use llamatron_strings::characters;
 
 const CASES: &str = include_str!("data/yaml_scalar_cases.txt");

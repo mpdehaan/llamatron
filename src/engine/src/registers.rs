@@ -10,10 +10,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use llamatron_core::data::Data;
 use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
-use llamatron_model::file::data::Data;
 
 use crate::order::{chosen_move, walk_order};
 use crate::statements::Statement;

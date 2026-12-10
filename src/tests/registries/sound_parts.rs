@@ -9,7 +9,7 @@
 use std::collections::BTreeSet;
 
 use llamatron_backend::constants::spec::{ENVELOPES, FILTER};
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_parts::constants::file_format::{LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
 use llamatron_parts::constants::spec;
 use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};

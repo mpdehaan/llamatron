@@ -4,11 +4,11 @@
 //! Tests the instrument page.
 
 use llamatron_backend::constants::spec::{FILTER, LFOS};
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, Section,
     SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
-use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::instrument::Instrument;
@@ -30,7 +30,7 @@ use llamatron_parts::synth::matrix::text::{
     MSG_DESTINATION, MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES, MSG_SOURCE,
 };
 use llamatron_parts::synth::{modulators, oscillators, speeds as lfo_speed};
-use llamatron_parts::{Condition, Layout, LayoutItem};
+use llamatron_parts::{Condition, Layout, LayoutItem, Preset};
 use llamatron_screen_reader::reader::{go_to, press, Screen};
 
 use super::lfos::modulator_types;
@@ -574,7 +574,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         .find(|change| change.key == spec::MODE && change.value == spec::ANALOG)
         .expect("MultiTap starts somewhere new on Analog");
     for (name, preset) in analog.sets {
-        assert_eq!(sound.effect_setting(1, name), Data::from_preset(*preset), "{name}");
+        assert_eq!(sound.effect_setting(1, name), Preset::to_data(*preset), "{name}");
     }
     let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
     let fields = InstrumentEditor::effects_tab(&sound, &mut wiring).columns[0].fields.clone();

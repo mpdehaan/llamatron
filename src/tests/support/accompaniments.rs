@@ -5,9 +5,9 @@
 //! build them: in keys/band mode over the chords another track plays or over the chords the clip writes itself, in
 //! any chain of Accompaniments over the clip's own chords, and built into the clip ahead of the track's Musician.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{Quality, Row, Section};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of the current song.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::objects::song::rows::SongSurroundings;
 use llamatron_model::objects::song::{Song, SongField};
 use llamatron_model::schema::tables::defaults;

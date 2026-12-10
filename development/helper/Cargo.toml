@@ -19,6 +19,7 @@ path = "src/main.rs"
 llamatron-parts = { path = "../../src/parts" }
 llamatron-strings = { path = "../../src/strings" }
 llamatron-math = { path = "../../src/math" }
+llamatron-core = { path = "../../src/core" }
 llamatron-model = { path = "../../src/model" }
 llamatron-engine = { path = "../../src/engine" }
 llamatron-exporters = { path = "../../src/exporters" }

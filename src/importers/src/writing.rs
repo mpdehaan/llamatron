@@ -6,6 +6,7 @@
 //! unless the set has one so named, a scene after the bars it plays, and each track holding an instrument that plays its
 //! General MIDI sound through FluidSynth, while FluidSynth has channels for it.
 
+use llamatron_core::data::Data;
 use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
@@ -14,7 +15,6 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentSetting, Section, FLUIDSYNTH_DEVICE,
 };
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};

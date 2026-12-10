@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides what a key on a row of the rows view changes or asks. The pattern editor makes the change.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_model::file::constants::file_format::{Row, CHORD_SYMBOLS, GATE_LENGTH_CHOICES};
-use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_DEGREE};
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_model::schema::validation::plain_data;

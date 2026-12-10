@@ -13,6 +13,7 @@
 //! or the default in place of each that cannot be used, and says what it changed, for the tracker's dialog or the command
 //! line to show before anything opens. Nothing here changes a file.
 
+use llamatron_core::data::Data;
 use llamatron_parts::constants::spec;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named, names};
@@ -22,7 +23,6 @@ use crate::file::constants::file_format::{
     FileLayout, InstrumentSetting, PatternSetting, Section, TrackSetting, PATTERN_ROWS,
 };
 use crate::file::constants::yaml_words;
-use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::generators::generator_setting_table;
 use crate::objects::instrument::kit_voices_filled;

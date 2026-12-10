@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Makes the rows view's edits in the pattern, and asks for a row's value.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_strings::errors;

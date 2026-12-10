@@ -4,7 +4,7 @@
 //! The set's data as the backend's MessagePack values, through the rmpv crate, as the WAV export and the real-time
 //! sender hand the backend its messages within this process.
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 
 /// Set data as the backend's MessagePack values, for handing it messages within this process.
 pub fn value_of(data: &Data) -> rmpv::Value {

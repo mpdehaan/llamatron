@@ -5,10 +5,10 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_core::data::Data;
 use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{Accidental, Row, Section};
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::instrument_label;

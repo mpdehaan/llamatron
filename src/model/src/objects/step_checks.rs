@@ -8,6 +8,7 @@
 //! a scale, such as Chord, Tension or a draw's Note row, is refused on a drum pattern. A blank step is never asked about,
 //! except on an on or off row.
 
+use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -19,7 +20,6 @@ use crate::file::constants::file_format::{
     DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, STATEMENT_OF_ROW, TENSIONS,
     VALUE_NAMES,
 };
-use crate::file::data::Data;
 use crate::schema::tables::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use crate::schema::tables::pattern_rows::described;
 use crate::schema::validation::{

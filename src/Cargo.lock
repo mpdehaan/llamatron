@@ -570,9 +570,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "llamatron-core"
+version = "0.1.0"
+dependencies = [
+ "llamatron-math",
+ "llamatron-strings",
+]
+
+[[package]]
 name = "llamatron-engine"
 version = "0.1.0"
 dependencies = [
+ "llamatron-core",
  "llamatron-math",
  "llamatron-midi",
  "llamatron-model",
@@ -599,6 +608,7 @@ dependencies = [
  "flate2",
  "llamatron-backend",
  "llamatron-checks",
+ "llamatron-core",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-importers",
@@ -616,6 +626,7 @@ dependencies = [
 name = "llamatron-importers"
 version = "0.1.0"
 dependencies = [
+ "llamatron-core",
  "llamatron-engine",
  "llamatron-math",
  "llamatron-midi",
@@ -639,6 +650,7 @@ version = "0.1.0"
 name = "llamatron-model"
 version = "0.1.0"
 dependencies = [
+ "llamatron-core",
  "llamatron-math",
  "llamatron-midi",
  "llamatron-music-theory",
@@ -659,6 +671,7 @@ name = "llamatron-parts"
 version = "0.1.0"
 dependencies = [
  "assert_no_alloc",
+ "llamatron-core",
  "llamatron-math",
  "llamatron-midi",
  "llamatron-music-theory",
@@ -678,6 +691,7 @@ dependencies = [
 name = "llamatron-song-writing"
 version = "0.1.0"
 dependencies = [
+ "llamatron-core",
  "llamatron-math",
  "llamatron-model",
  "llamatron-music-theory",
@@ -697,6 +711,7 @@ name = "llamatron-tests"
 version = "0.1.0"
 dependencies = [
  "llamatron-backend",
+ "llamatron-core",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-importers",
@@ -716,6 +731,7 @@ version = "0.1.0"
 dependencies = [
  "crossterm",
  "llamatron-backend",
+ "llamatron-core",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-importers",

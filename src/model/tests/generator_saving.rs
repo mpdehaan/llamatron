@@ -4,8 +4,8 @@
 //! A generator's settings save only what differs from what the generator plays with nothing written: a setting at its
 //! kind's default is left out, and a setting another kind shares by name keeps its own kind's meaning.
 
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::SetlistSetting;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
 use llamatron_model::objects::generators::constants::generators::{
     ARP, AS_WRITTEN, MUSICIAN, ORDER,

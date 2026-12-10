@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use llamatron_model::file::data::Data;
+use llamatron_core::data::Data;
 use llamatron_strings::legends;
 
 use crate::fields::controls::listed::ListedControl;

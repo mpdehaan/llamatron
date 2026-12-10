@@ -4,9 +4,9 @@
 //! Chooses chord inversions that move the notes as little as possible from one chord to the next.
 //! For example, from C major to F major, C stays, E moves to F and G moves to A.
 
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::Row;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{INVERSIONS, MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_model::schema::validation::InvalidValue;
