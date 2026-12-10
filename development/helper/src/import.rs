@@ -79,7 +79,7 @@ pub(super) fn import_choices(
             Data::Whole(made.scenes as i128),
             Data::whole(made.long_patterns),
             Data::List(
-                // The last line, where a track is silent, says so: the frozen answers have no limit on FluidSynth's tracks.
+                // The last line, where a track is silent, says so: the recorded answers have no limit on FluidSynth's tracks.
                 made.warnings[..made.warnings.len() - usize::from(made.song.silent > 0)]
                     .iter()
                     .map(|warning| Data::text(warning))

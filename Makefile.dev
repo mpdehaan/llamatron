@@ -12,7 +12,7 @@ include Makefile
 .DEFAULT_GOAL := targets
 
 HELPER := src/target/release/llamatron-helper
-# Every comparison with the frozen and committed answers, in the order the push runs them.
+# Every comparison with the recorded answers, in the order the push runs them.
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav
 
 .PHONY: targets check-tools test test-release check compare compare-all helper shots keymap diagrams \
@@ -33,7 +33,7 @@ test-release:  ## every crate's tests, in the release build the push holds
 check:  ## the commit check: lints, tests and the comparisons of the exports
 	development/scripts/check_before_commit.sh
 
-compare: helper  ## one comparison with the frozen answers, STEP= such as render
+compare: helper  ## one comparison with the recorded answers, STEP= such as render
 	$(HELPER) compare-$(subst _,-,$(STEP))
 
 compare-%: helper

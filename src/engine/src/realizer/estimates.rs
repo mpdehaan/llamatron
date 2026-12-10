@@ -144,7 +144,7 @@ impl<'a> SongRealizer<'a> {
         Ok(())
     }
 
-    /// Each written-out scene's estimate, as the frozen answers give it: how long it lasts and each of its clips, in
+    /// Each written-out scene's estimate, as the recorded answers give it: how long it lasts and each of its clips, in
     /// seconds, or its problem, worked out without playing.
     pub fn estimate(&self) -> Vec<SceneEstimate> {
         let mut estimates = Vec::new();

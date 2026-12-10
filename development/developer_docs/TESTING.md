@@ -54,11 +54,10 @@ so that no page decides by a part's name.
 
 ## The Comparisons
 
-llamatron replaced a Python program, and it is still held to that program's
-last answers, frozen before the Python retired, in
-`development/py_legacy/frozen_test_data/`. `make -f Makefile.dev compare STEP=...` puts
-every example set and test set through one step and compares what llamatron
-makes with what the Python made of the same file:
+Every example is held to llamatron's own recorded answers.
+`make -f Makefile.dev compare STEP=...` puts every example set through one
+step and compares what llamatron makes with the answer recorded for the same
+file:
 
 | Step | What is compared |
 | --- | --- |
@@ -68,14 +67,13 @@ makes with what the Python made of the same file:
 | `timeline`, `player` | Real-time playback's events, played from the top and through launches, stops and edits made while playing. |
 | `midi`, `live` | Every MIDI file and each Live set, byte for byte. |
 | `import` | Each MIDI export and each MIDI example imported again. |
-| `wav` | The WAV export of each song played only on the built-in synths, byte for byte; held to llamatron's own answers alone, and run when the synths, the exporters or the examples change. |
+| `wav` | The WAV export of each song played only on the built-in synths, byte for byte, run when the synths, the exporters or the examples change. |
 
 Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
 (`compare-pattern-edits` for `pattern_edits`), which answers the sets on a
 thread for each core, so a step takes a second or two. The screens are held
 by the screenshots, whose changes each push shows, and by the screens' test,
-not by a comparison. A set changed or made since
-the answers were frozen is held to llamatron's own answers, committed in
+not by a comparison. The answers are committed in
 `development/comparisons/answers/` and changed only by
 `--record-approved-export-change`. One file there, `checksums.json`, names
 each set by its place and holds one checksum for each of its steps. An answer

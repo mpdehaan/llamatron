@@ -7,8 +7,7 @@
 #
 # - every tracked Rust, Python and shell file starts with llamatron's license header, below a #! line where it has one
 #   (CLAUDE.md, L2); every shell script starts with #!/bin/sh and is named with underscores; and no folder
-#   whose name starts with a dot is tracked but .claude/ (CLAUDE.md, FS1, FS2). The retired Python in
-#   development/py_legacy/ is frozen and left as it is.
+#   whose name starts with a dot is tracked but .claude/ (CLAUDE.md, FS1, FS2).
 # - no crate of the program names a development tool's crate, so that nothing of a tool is built into llamatron.
 # - every path a document names in backticks exists, so that a rename carries its documents with it; every chapter in
 #   docs/ is linked from a row of the guide's tables; and every user script says what it does and has its section in
@@ -24,7 +23,7 @@ problems=$(mktemp /tmp/claude-repository.XXXXXX)
 trap 'rm -f "$problems"' EXIT
 
 # The license header and the scripts' first line, every file read in one pass.
-git ls-files '*.rs' '*.py' '*.sh' | grep -v '^development/py_legacy/' | tr '\n' '\0' | xargs -0 awk '
+git ls-files '*.rs' '*.py' '*.sh' | tr '\n' '\0' | xargs -0 awk '
     FNR == 1 {
         comment = (FILENAME ~ /\.rs$/) ? "//" : "#"
         wanted[1] = comment " llamatron: a music program"
@@ -68,7 +67,7 @@ done >> "$problems"
 # that is a folder somewhere below it (CLAUDE.md, RW10). A crate's tests/ folder and a tables/ folder are meant for
 # every such folder, and stand alone.
 generic_folders='tests tables'
-folders=$(git ls-files | grep -v '^development/py_legacy/' | sed -n 's#/[^/]*$##p' | sort -u)
+folders=$(git ls-files | sed -n 's#/[^/]*$##p' | sort -u)
 {
     echo CLAUDE.md
     find .claude -name '*.md' ! -path '*/synthesis/*' ! -path '*/worktrees/*' ! -path '*/research/*'

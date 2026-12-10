@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A value written out: for a message, as the frozen answers write it, as YAML, and a text or a float in the
+//! A value written out: for a message, as the recorded answers write it, as YAML, and a text or a float in the
 //! file's own form.
 
 use llamatron_math::constants::characters::{DECIMAL_POINT, EXPONENT_MARK};

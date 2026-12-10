@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check of names and comments that point at the retired program (CLAUDE.md): no name in the Rust holds
 //! the word python, and no comment speaks of the retired program or names one of its files. A comment may still say
-//! how the Python language writes or rounds a value, since the frozen answers were made by it; and the comparisons
-//! with those answers, and the screen tour that replays its keys, speak of the retired program by their nature.
+//! how the Python language writes or rounds a value, since the recorded answers keep its forms; and the development
+//! tools, among them the screen tour that replays its keys, speak of the retired program by their nature.
 //!
 //! Run with no arguments, it reads every Rust file of `src/`; with files named, each of them. It prints each place a
 //! file points at the retired program, and fails where it prints any.
@@ -18,8 +18,8 @@ use crate::{
     every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
 
-/// What speaks of the retired program by its nature: the comparisons with its frozen answers, the screen tour among
-/// them, and this check, which names what it looks for.
+/// What speaks of the retired program by its nature: the development tools, the screen tour among them, and this
+/// check, which names what it looks for.
 const EXEMPT: [&str; 2] = [
     "development/helper/",
     "development/checks/src/retired_names.rs",

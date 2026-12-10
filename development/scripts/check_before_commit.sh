@@ -3,7 +3,7 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# What it does: the check Claude runs before committing code: the native code's own checks, llamatron held to the Python's frozen answers, and the paths the documents name
+# What it does: the check Claude runs before committing code: the native code's own checks, every example held to llamatron's own recorded answers, and the paths the documents name
 
 # There is no git hook, so that a person editing documents commits at once; Claude
 # stages its files and runs this before committing anything that changes code, tests, examples or
@@ -111,12 +111,12 @@ if [ -n "$changed" ]; then
     settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy \
         rustfmt licenses unused_dependencies clippy tests build
     # The comparisons a change can affect, by the crates it changed: everything for the set's own layers, the examples,
-    # the frozen answers or the comparison itself; the push runs every step whatever changed.
+    # the recorded answers or the comparison itself; the push runs every step whatever changed.
     steps=''
     add() { for step in "$@"; do case " $steps " in *" $step "*) ;; *) steps="$steps $step" ;; esac; done; }
     for path in $changed; do
         case "$path" in
-            src/model/*|src/math/*|src/core/*|src/strings/*|src/midi/*|src/music_theory/*|src/synthesis/*|development/helper/*|development/comparisons/*|src/Cargo.*|examples/*|development/py_legacy/*|development/scripts/*)
+            src/model/*|src/math/*|src/core/*|src/strings/*|src/midi/*|src/music_theory/*|src/synthesis/*|development/helper/*|development/comparisons/*|src/Cargo.*|examples/*|development/scripts/*)
                 add load layout migrate save edits pattern_edits render timeline player midi live import wav ;;
             src/engine/*) add render timeline player midi live import wav ;;
             src/exporters/*) add midi live ;;
@@ -128,7 +128,7 @@ if [ -n "$changed" ]; then
             src/backend/*|src/exporters/*|src/tracker/src/playback/wav.rs|src/tracker/src/playback/sound_spec.rs|src/tracker/src/playback/instrument_sound.rs) add wav ;;
         esac
     done
-    # llamatron held to the Python program's frozen answers and its own committed ones, by the check's build, the steps
+    # every example held to llamatron's own recorded answers, by the check's build, the steps
     # side by side; a difference shows what differs and stops the check. The screens' test, the screenshots and the
     # architecture diagram are the push's (285 A).
     for step in $steps; do

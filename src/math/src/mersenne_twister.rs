@@ -4,7 +4,7 @@
 //! CPython's `random.Random`, number for number: the Mersenne Twister its C module keeps, its two ways of seeding (a whole
 //! number's 32-bit words, or a text's bytes with their SHA-512 digest, read as one big whole number), and the exact
 //! algorithm of each call llamatron's generators make (random, getrandbits, randrange, randint, choice, shuffle, uniform,
-//! choices, sample, gauss), so that a seeded render here draws the very numbers the frozen answers were made with.
+//! choices, sample, gauss), so that a seeded render here draws the very numbers the recorded answers were made with.
 
 use sha2::{Digest, Sha512};
 

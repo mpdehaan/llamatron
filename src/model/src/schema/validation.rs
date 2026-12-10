@@ -5,7 +5,7 @@
 //! check reading a file and a setter share. A value that names something, a pattern, a scale or a track, is checked against
 //! the song or the set it is read in, through `Context`.
 //!
-//! The checks refuse what the frozen answers refuse, with their messages where they are at hand; the deepest
+//! The checks refuse what the recorded answers refuse, with their messages where they are at hand; the deepest
 //! ones (a built-in sound's own settings, keyswitches, statements, a musician's settings by section) check the value's
 //! shape alone for now, as far as the comparisons need.
 

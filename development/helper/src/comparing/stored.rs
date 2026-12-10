@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The comparisons' approved answers, for the sets changed or made since the retired program's answers were frozen:
-//! one file of checksums for every set, `checksums.json`, naming each set by its place and holding a checksum for each
+//! The comparisons' approved answers: one file of checksums for every set, `checksums.json`, naming each set by its place and holding a checksum for each
 //! step approved for it; each set's rendered notes stored whole beside it, as text git diffs line by line; and, where a
 //! step's answer is the set's own text, as saving a set that llamatron wrote must give, nothing stored, the set itself
 //! being the answer.

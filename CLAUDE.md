@@ -6,7 +6,7 @@
 
 ## Project
 
-llamatron: a text UI for composing and playing electronic music with strong support for interoperating with MIDI, for Ableton Live and later other DAWs. `docs/WHY_LLAMATRON.md` says what it is for; features are judged against it. Rust: one Cargo workspace in `src/`, a crate a layer (math, core, strings, MIDI, music theory, parts, model, song writing, engine, exporters, importers, backend, screen reader, tracker), a tests crate, development tools in `development/` (checks, compare); built with `sh build.sh` into `src/target/release/llamatron`. Types are internal, not an API; they change freely. Retired Python program: frozen answers in `development/py_legacy/frozen_test_data/`, read-only; code in git history before `git log --grep "The retired Python program's code is removed"`.
+llamatron: a text UI for composing and playing electronic music with strong support for interoperating with MIDI, for Ableton Live and later other DAWs. `docs/WHY_LLAMATRON.md` says what it is for; features are judged against it. Rust: one Cargo workspace in `src/`, a crate a layer (math, core, strings, MIDI, music theory, parts, model, song writing, engine, exporters, importers, backend, screen reader, tracker), a tests crate, development tools in `development/` (checks, compare); built with `sh build.sh` into `src/target/release/llamatron`. Types are internal, not an API; they change freely. Retired Python program: in git history before `git log --grep "The retired Python program's code is removed"`.
 **Read when the work needs it** (`development/scripts/check_repository.sh` checks every path these documents name from a top folder of the repository exists). Wanted idea: its ideas file, by bold name; agreed designs: `DESIGNS.md`, `WIZARD_DESIGNS.md` in the designs folder, by section; order: the queue. Example or demo: `.claude/format/EXAMPLES.md`; mashup: `.claude/features/MASHUPS.md`. Song wizard or its port: `.claude/features/SONG_WIZARD.md`; the retired one: `.claude/notes/wizard/RETIRED_WIZARD.md`. A demo's or generator's genre: `.claude/features/GENRES.md` (nothing of the genre library goes on the website until the user says so). Anything musical: subject's file in `.claude/notes/music_theory/`. Built-in synth: its chapter in `.claude/notes/synthesis/`. A page's keys: its section of `.claude/reference/KEYMAP.md` (rewrite with `make -f Makefile.dev keymap` after changing a key). Script, tool, the version: `.claude/reference/COMMANDS.md`. A word the user uses: `.claude/reference/GLOSSARY.md`. How checks work, where a test goes: the testing guide. Program text: the text folder. Documents for people: `README.md`, `docs/` (the user edits them too; the document rules).
 
 
@@ -129,7 +129,7 @@ make                                          # the targets of playing llamatron
 make -f Makefile.dev                          # every target, development's included
 sh setup.sh                                   # once: make, the tools' environment, then the build
 ./llamatron.sh examples/learning/08_tie.yml   # the tracker, on a set
-make -f Makefile.dev compare STEP=render      # llamatron held to the retired Python's frozen answers
+make -f Makefile.dev compare STEP=render      # every example held to llamatron's own recorded answers
 make -f Makefile.dev keymap                   # rewrite .claude/reference/KEYMAP.md after changing a key
 make docs                                     # the screenshots and the website, retaken only before a push
 ```

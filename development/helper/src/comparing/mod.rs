@@ -1,14 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron held to the retired program's frozen answers: every example set and test set put through a step, and what
-//! llamatron makes compared with what the retired program made of the same file. A set changed or made since the
-//! answers were frozen is held to llamatron's own answers, committed under development/comparisons/answers/, which
-//! change only through --record-approved-export-change, run in the commit that makes the change asked for
-//! (CLAUDE.md). A set held to neither fails, as a demo whose answer is a failure always does.
+//! llamatron held to its own approved answers: every example set put through a step, and what llamatron makes compared
+//! with the answer committed for the same file under development/comparisons/answers/, which changes only through
+//! --record-approved-export-change, run in the commit that makes the change asked for (CLAUDE.md). A set with no
+//! answer recorded fails, as a demo whose answer is a failure always does.
 
 mod constants;
-mod frozen;
 mod matching;
 mod stored;
 
@@ -23,25 +21,21 @@ use llamatron_strings::characters::NEWLINE;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
-use self::constants::{MIDI_SUFFIX, SET_SUFFIX, TEST_SETS_KEY};
-use self::frozen::{Frozen, FrozenStep};
+use self::constants::{MIDI_SUFFIX, SET_SUFFIX};
 use self::matching::{difference, is_same};
-use self::stored::{Held, Stored};
+use self::stored::Stored;
 use crate::constants::commands;
 use crate::steps::run_step;
 use crate::text::{
-    ERR_ANSWERS_NOT_RECORDED, MSG_COMPARE_CHANGED, MSG_COMPARE_COUNT, MSG_COMPARE_COUNT_SKIPPING,
-    MSG_COMPARE_DIFFERS, MSG_COMPARE_NOT_HELD, MSG_COMPARE_OLDER, MSG_COMPARE_RECORDED,
-    MSG_NO_ANSWER_RECORDED, MSG_STEP_PANICKED,
+    ERR_ANSWERS_NOT_RECORDED, MSG_COMPARE_COUNT, MSG_COMPARE_COUNT_SKIPPING, MSG_COMPARE_DIFFERS,
+    MSG_COMPARE_NOT_HELD, MSG_COMPARE_RECORDED, MSG_NO_ANSWER_RECORDED, MSG_STEP_PANICKED,
 };
 use crate::workspace::EXAMPLES;
 use crate::DOES_NOT_APPLY;
 
 /// What an answer that went wrong starts with.
 pub(super) const FAILED: &str = "FAILED: ";
-/// The folders the test sets are found in and the answers kept in, from the top folder.
-const TEST_SETS: &str = "development/py_legacy/frozen_test_data/test_data";
-const FROZEN_ANSWERS: &str = "development/py_legacy/frozen_test_data/answers";
+/// The folder the answers are kept in, from the top folder.
 const OWN_ANSWERS: &str = "development/comparisons/answers";
 /// The options every comparison step takes.
 const ONLY_OPTION: &str = "--only";
@@ -81,38 +75,18 @@ enum Answer {
     NotApplicable,
 }
 
-impl Answer {
-    fn is_failure(&self) -> bool {
-        matches!(self, Answer::Made(text) if text.starts_with(FAILED))
-    }
-}
-
-/// One set as a comparison holds it: its place as the answers name it, its bytes, its path and what the frozen answers
-/// hold for it.
+/// One set as a comparison holds it: its place as the answers name it, its bytes and its path.
 struct ComparedSet {
     key: String,
     bytes: Vec<u8>,
     path: PathBuf,
-    frozen: Frozen,
 }
 
 impl ComparedSet {
-    fn read(top: &Path, frozen: &FrozenStep, path: PathBuf) -> ComparedSet {
-        let key = key_of(top, &path);
+    fn read(top: &Path, path: PathBuf) -> ComparedSet {
+        let key = relative(top, &path);
         let bytes = std::fs::read(&path).unwrap_or_default();
-        let frozen = frozen.answer(&key, &bytes);
-        ComparedSet {
-            key,
-            bytes,
-            path,
-            frozen,
-        }
-    }
-
-    /// Whether llamatron's answer is needed for the set: it is, unless the step is not one for the set or the set is
-    /// in a layout llamatron no longer reads.
-    fn needs_answer(&self) -> bool {
-        !matches!(self.frozen, Frozen::NotApplicable | Frozen::Older)
+        ComparedSet { key, bytes, path }
     }
 }
 
@@ -133,16 +107,11 @@ pub(crate) fn compare(step: &'static str, arguments: &[String]) -> ExitCode {
     if let Some(file) = &request.printed {
         return print_answer(step, &top, file);
     }
-    let frozen = FrozenStep::of(top.join(FROZEN_ANSWERS), step);
     let sets: Vec<ComparedSet> = sets_for(&top, &request)
         .into_iter()
-        .map(|path| ComparedSet::read(&top, &frozen, path))
+        .map(|path| ComparedSet::read(&top, path))
         .collect();
-    let asked: Vec<&Path> = sets
-        .iter()
-        .filter(|set| set.needs_answer())
-        .map(|set| set.path.as_path())
-        .collect();
+    let asked: Vec<&Path> = sets.iter().map(|set| set.path.as_path()).collect();
     let answers = answers_of(step, &top, &asked);
     let mut comparison = Comparison::new(request, top);
     for set in &sets {
@@ -151,12 +120,11 @@ pub(crate) fn compare(step: &'static str, arguments: &[String]) -> ExitCode {
     comparison.report()
 }
 
-/// The sets a step is held on: every example and test set, and for the import every example MIDI file, those whose
-/// path holds --only's text alone where it is given, in order.
+/// The sets a step is held on: every example set, and for the import every example MIDI file, those whose path holds
+/// --only's text alone where it is given, in order.
 fn sets_for(top: &Path, request: &Request) -> Vec<PathBuf> {
     let mut found = Vec::new();
     files_under(&top.join(EXAMPLES), SET_SUFFIX, &mut found);
-    files_under(&top.join(TEST_SETS), SET_SUFFIX, &mut found);
     if request.step == commands::IMPORT {
         files_under(&top.join(EXAMPLES), MIDI_SUFFIX, &mut found);
     }
@@ -186,15 +154,6 @@ fn files_under(folder: &Path, suffix: &str, found: &mut Vec<PathBuf>) {
             found.push(path);
         }
     }
-}
-
-/// A set's place as the answers name it: examples/... or test_data/...
-fn key_of(top: &Path, path: &Path) -> String {
-    let test_sets = top.join(TEST_SETS);
-    if let Ok(inside) = path.strip_prefix(&test_sets) {
-        return format!("{TEST_SETS_KEY}/{}", inside.to_string_lossy());
-    }
-    relative(top, path)
 }
 
 /// llamatron's answer for a step on each set, the sets shared among a thread for each core.
@@ -291,8 +250,6 @@ struct Comparison {
     stored: Stored,
     differing: usize,
     skipped: usize,
-    changed: usize,
-    older: usize,
     total: usize,
     unheld: Vec<(PathBuf, String)>,
     recorded: Vec<Approval>,
@@ -307,45 +264,43 @@ impl Comparison {
             stored,
             differing: 0,
             skipped: 0,
-            changed: 0,
-            older: 0,
             total: 0,
             unheld: Vec::new(),
             recorded: Vec::new(),
         }
     }
 
-    /// Count one set's answer against what holds it.
+    /// Count one set's answer against its approved one: skipped where the step is not one for the set, recorded where
+    /// recording is asked for, and unheld where no answer is approved or a demo fails.
     fn count(&mut self, set: &ComparedSet, answer: Option<&Answer>) {
         self.total += 1;
-        let held = match &set.frozen {
-            Frozen::NotApplicable => {
-                self.skipped += 1;
-                return;
-            }
-            Frozen::Older => {
-                self.older += 1;
-                return;
-            }
-            Frozen::Answer(text) => Held::Text(text.clone()),
-            Frozen::Changed => {
-                let Some(held) = self.own_answer(set, answer) else {
-                    return;
-                };
-                held
-            }
-        };
         let Some(Answer::Made(made)) = answer else {
+            self.skipped += 1;
+            return;
+        };
+        let failed = made.starts_with(FAILED);
+        let demo_failing = set.path.starts_with(self.top.join(EXAMPLES)) && failed;
+        if self.request.record && !demo_failing {
+            self.recorded.push(Approval {
+                key: set.key.clone(),
+                bytes: set.bytes.clone(),
+                answer: made.clone(),
+            });
+            return;
+        }
+        let approved = self
+            .stored
+            .approved(&set.key, self.request.step, &set.bytes);
+        let Some(held) = approved.filter(|_| !demo_failing) else {
+            let why = if failed {
+                made.clone()
+            } else {
+                MSG_NO_ANSWER_RECORDED.to_string()
+            };
+            self.unheld.push((set.path.clone(), why));
             return;
         };
         if is_same(self.request.step, &held, made) {
-            return;
-        }
-        if self.request.record {
-            self.record(set, made);
-            return;
-        }
-        if self.is_approved(set, made) {
             return;
         }
         self.differing += 1;
@@ -359,59 +314,8 @@ impl Comparison {
         println!("{shown}");
     }
 
-    /// Whether llamatron's answer is the one approved for the set: a frozen answer that a change the user asked for
-    /// replaced holds the set no longer, and its approved one does.
-    fn is_approved(&self, set: &ComparedSet, made: &str) -> bool {
-        self.stored
-            .approved(&set.key, self.request.step, &set.bytes)
-            .is_some_and(|approved| is_same(self.request.step, &approved, made))
-    }
-
-    fn record(&mut self, set: &ComparedSet, made: &str) {
-        self.recorded.push(Approval {
-            key: set.key.clone(),
-            bytes: set.bytes.clone(),
-            answer: made.to_string(),
-        });
-    }
-
-    /// What holds a set changed since the freeze: its approved answer, or none where it is recorded now, skipped, or
-    /// held to nothing.
-    fn own_answer(&mut self, set: &ComparedSet, answer: Option<&Answer>) -> Option<Held> {
-        let Some(Answer::Made(made)) = answer else {
-            self.skipped += 1;
-            return None;
-        };
-        self.changed += 1;
-        let failed = answer.is_some_and(Answer::is_failure);
-        let demo_failing = set.path.starts_with(self.top.join(EXAMPLES)) && failed;
-        if self.request.record && !demo_failing {
-            self.record(set, made);
-            return None;
-        }
-        let approved = self
-            .stored
-            .approved(&set.key, self.request.step, &set.bytes);
-        if approved.is_none() || demo_failing {
-            let why = if failed {
-                made.clone()
-            } else {
-                MSG_NO_ANSWER_RECORDED.to_string()
-            };
-            self.unheld.push((set.path.clone(), why));
-            return None;
-        }
-        approved
-    }
-
     /// Print what the comparison found, record what it was asked to, and say whether it passed.
     fn report(&self) -> ExitCode {
-        if self.older > 0 {
-            println!(
-                "{}",
-                named(MSG_COMPARE_OLDER, &[(fill::COUNT, self.older.into())])
-            );
-        }
         if !self.recorded.is_empty() {
             if let Err(problem) = self.stored.record(self.request.step, &self.recorded) {
                 let shown = named(
@@ -427,12 +331,6 @@ impl Comparison {
                     MSG_COMPARE_RECORDED,
                     &[(fill::COUNT, self.recorded.len().into())]
                 )
-            );
-        } else if self.changed > 0 {
-            let held = self.changed - self.unheld.len();
-            println!(
-                "{}",
-                named(MSG_COMPARE_CHANGED, &[(fill::COUNT, held.into())])
             );
         }
         for (path, why) in &self.unheld {
@@ -455,8 +353,7 @@ impl Comparison {
 
     /// How many of the sets compared differ, and how many the step does not apply to.
     fn count_line(&self) -> String {
-        let compared =
-            self.total - self.skipped - self.older - self.unheld.len() - self.recorded.len();
+        let compared = self.total - self.skipped - self.unheld.len() - self.recorded.len();
         let counts = [
             (fill::COUNT, self.differing.into()),
             (fill::TOTAL, compared.into()),

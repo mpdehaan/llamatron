@@ -90,21 +90,15 @@ its answer.";
 pub(crate) const MSG_COMPARE_ARGUMENTS: &str =
     "[--only TEXT] [--record-approved-export-change] [--print FILE]";
 pub(crate) const MSG_COMPARE_STEP: &str =
-    "What llamatron makes of every example and test set at the step the \
-subcommand names, held to the retired program's frozen answers or llamatron's committed ones.";
+    "What llamatron makes of every example at the step the subcommand names, \
+held to llamatron's own recorded answers.";
 pub(crate) const MSG_COMPARE_ALL_ARGUMENTS: &str = "[--only TEXT]";
 pub(crate) const MSG_COMPARE_ALL: &str =
     "Every compare- step in turn, as the push runs them, stopping at the first \
 that fails.";
 
-pub(crate) const MSG_COMPARE_OLDER: &str =
-    "{count} sets saved in a layout llamatron no longer reads, counted apart";
 pub(crate) const MSG_COMPARE_RECORDED: &str =
-    "{count} sets changed since the answers were frozen had \
-llamatron's answers recorded as approved";
-pub(crate) const MSG_COMPARE_CHANGED: &str =
-    "{count} sets changed since the answers were frozen, held \
-to llamatron's own committed answers";
+    "{count} sets had llamatron's answers recorded as approved";
 pub(crate) const MSG_COMPARE_NOT_HELD: &str = "{path}: not held: {text}";
 pub(crate) const MSG_COMPARE_DIFFERS: &str = "{path}: {text}";
 pub(crate) const MSG_COMPARE_COUNT: &str = "{count} of {total} sets differ";

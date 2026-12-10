@@ -20,7 +20,7 @@ use llamatron_tracker::screen::constants::styles;
 use super::{ADDED_STEPS, EDITED_DEGREE, EDITED_VELOCITY};
 use crate::constants::{commands, edits};
 
-/// What the note munges of the pattern_edits step are given, as the frozen answers hold them: the step length long notes
+/// What the note munges of the pattern_edits step are given, as the recorded answers hold them: the step length long notes
 /// are divided by, how often a step is cleared, and the scale and default octave a melody is inverted in.
 const DIVIDED_STEP_PARTS: i128 = 16;
 const EVERY_OTHER: i64 = 2;

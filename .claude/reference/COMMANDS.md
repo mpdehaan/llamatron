@@ -8,8 +8,8 @@ scripts for people.
 Scripts are plain `sh`, named with underscores, and run from the top folder wherever they are started. The top folder holds
 only `setup.sh`, `build.sh`, `llamatron.sh` and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
 them; `user_scripts/` is for anyone using llamatron, and `development/scripts/` (the support
-folder) for developing it. No tool needs Python; `development/py_legacy/frozen_test_data/`
-holds the retired Python program's frozen answers, read-only; the program itself is in git history before the commit that removed it (`git log --grep "The retired Python program's code is removed"`).
+folder) for developing it. No tool needs Python; the retired Python program is in git history before the commit that
+removed it (`git log --grep "The retired Python program's code is removed"`).
 
 User scripts live in `user_scripts/`, development scripts in `development/scripts/`. The top folder holds only `llamatron.sh`, `setup.sh` (dependencies, then the build), `build.sh`, `Makefile` and `Makefile.dev`. `Makefile` holds what a person who plays llamatron runs: setting up, building and opening it, recording a set, the documentation website. `Makefile.dev` holds development's commands, run by Claude and the development tools, and takes in `Makefile`. Each target is short; a task made of other tasks lists them as its prerequisites. Documents, rules and Claude's own work use the makefiles' targets, a development target as `make -f Makefile.dev TARGET`.
 
@@ -139,7 +139,7 @@ llamatron-helper check-screens [SET ...] [--all]   # every key of every page pre
                                                  #   past the screen, a box joint not met within its layer);
                                                  #   EXPLORE_SCREEN=KEYS prints that place's screen and layer
 llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [--print FILE]
-                                                 # llamatron held to the retired Python's frozen answers, one subcommand a step:
+                                                 # every example held to llamatron's own recorded answers, one subcommand a step:
                                                  #   compare-load, -layout, -migrate, -save, -edits, -pattern-edits, -render, -timeline,
                                                  #   -player, -midi, -live, -import, -wav (llamatron's own step: the digest of the WAV of each
                                                  #   song played on the built-in synths alone); a set changed or made since the freeze held to

@@ -108,7 +108,7 @@ impl Subcommand {
         }
     }
 
-    /// A subcommand that holds llamatron's answers for one step to the frozen and the committed answers.
+    /// A subcommand that holds llamatron's answers for one step to its recorded ones.
     const fn comparison(name: &'static str, step: &'static str) -> Subcommand {
         Subcommand {
             name,

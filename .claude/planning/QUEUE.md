@@ -122,3 +122,4 @@ When a question waits on the user, do synth work that needs no mockup.
 - OTH-107 Each component's strings its own.
 - OTH-108 The importer through the model's API.
 - GEN-24 A note pushed before its clip's start (discussed with the user first).
+- OTH-114 A test of controller sweeps through MIDI.
