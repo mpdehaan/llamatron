@@ -6,13 +6,11 @@
 use llamatron_core::data::Data;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::synth::sound::described;
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
-use llamatron_synthesis::{Layout, LayoutItem};
 
 use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field};
-use crate::playback::instrument_sound::{PartList, Sound};
+use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 use crate::tables::sounds::offered_types;
 
@@ -99,14 +97,4 @@ pub(super) fn part_label(part: &str, setting: &str) -> String {
             (fill::SETTING, setting.into()),
         ],
     )
-}
-
-pub(super) fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {
-    let described = described(&sound.part_type(part))?;
-    let (key, items) = match described.layout {
-        Layout::OneOfList(list) => (list.key, list.columns.first()?.items),
-        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) | Layout::Object => return None,
-    };
-    let first = items.iter().find_map(LayoutItem::setting)?;
-    Some(PartList { part, key, first })
 }

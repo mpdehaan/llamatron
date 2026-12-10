@@ -6,7 +6,6 @@
 use std::rc::Rc;
 
 use llamatron_model::objects::instrument::InstrumentField;
-use llamatron_synthesis::Setting;
 
 use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;
@@ -15,16 +14,7 @@ use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::prelude::*;
 
-/// One number of a setting of an item of a part's list, such as a voice's Decay.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::pages::set) struct ItemEntry {
-    pub part: &'static str,
-    pub number: usize,
-    pub setting: &'static Setting,
-    pub index: usize,
-}
-
-/// What a field writes. The number of an item counts from 1, and the index of a ListEntry from 0.
+/// What a field writes. The number of an item or a kit's voice counts from 1, and the index of a ListEntry from 0.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::pages::set) enum Write {
     Setting(InstrumentField),
@@ -34,9 +24,8 @@ pub(in crate::pages::set) enum Write {
     Connection(&'static str),
     PartType(&'static str),
     Part(&'static str, &'static str),
-    ListItem(&'static str, usize, &'static str),
+    VoiceName(usize),
     ListEntry(&'static str, &'static str, usize),
-    ListItemEntry(ItemEntry),
     Item(&'static str, usize, &'static str),
 }
 

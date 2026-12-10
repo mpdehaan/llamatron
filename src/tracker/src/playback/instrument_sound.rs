@@ -16,7 +16,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECTS, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::{described, type_default, SOUND_DEFAULTS, VOICE_PARTS};
-use llamatron_synthesis::{Condition, Preset, Setting};
+use llamatron_synthesis::{Condition, Preset};
 
 use crate::constants::spec::{MUTE, PERCUSSION};
 use crate::playback::effect_blocks::block_setting;
@@ -328,22 +328,6 @@ impl Sound {
         self.with_part(part, self.starting_part(part, &self.part_type(part)))
     }
 
-    /// The sound with an item of a part's list as it starts, by its number from 1.
-    pub fn with_list_item_reset(&self, list: &PartList, number: usize) -> Data {
-        let index = number - 1;
-        let default = type_default(&self.part_type(list.part), list.key).map(Preset::to_data);
-        let starting = default.as_ref().and_then(Data::as_list);
-        let Some(starting) = starting.and_then(|items| items.get(index)) else {
-            return self.written_or_empty();
-        };
-        let items = self.part_value(list.part, list.key);
-        let mut items = items.as_list().map_or(Vec::new(), <[Data]>::to_vec);
-        if let Some(item) = items.get_mut(index) {
-            *item = starting.clone();
-        }
-        self.with_part_value(list.part, list.key, Data::List(items))
-    }
-
     /// The sound with an item of one of its lists as its type starts, by its number from 1 and the key of its type.
     pub fn with_item_reset(&self, list: &str, number: usize, type_key: &str) -> Data {
         let items = self.value(list);
@@ -375,53 +359,6 @@ impl Sound {
         let mut stored = self.part(part);
         put(&mut stored, name, value);
         self.with_part(part, stored)
-    }
-
-    /// The sound with one setting of an item of a part's list changed, by its number from 1: each item made to hold
-    /// a place before it holds the list's first setting at its default, as an item turned off does.
-    pub fn with_list_item(&self, item: ListItem<'_>, name: &str, value: Data) -> Data {
-        let ListItem { list, number } = item;
-        let mut items = self
-            .part_value(list.part, list.key)
-            .as_list()
-            .map(<[Data]>::to_vec)
-            .unwrap_or_default();
-        while items.len() < number {
-            items.push(Data::Map(vec![(
-                Data::text(list.first.key),
-                Preset::to_data(list.first.default),
-            )]));
-        }
-        put(&mut items[number - 1], name, value);
-        self.with_part_value(list.part, list.key, Data::List(items))
-    }
-
-    /// The sound with one number of a setting of an item changed, such as a voice's Decay.
-    pub fn with_list_item_entry(&self, entry: &ListItemEntry<'_>, value: Data) -> Data {
-        let ListItemEntry { item, setting, place } = *entry;
-        let written = self.list_item(item, setting);
-        let mut entries = written.as_list().map_or(Vec::new(), <[Data]>::to_vec);
-        if let Some(changed) = entries.get_mut(place) {
-            *changed = value;
-        }
-        self.with_list_item(item, setting.key, Data::List(entries))
-    }
-
-    /// The name of an item of a part's list, if a person gave it one.
-    pub fn list_item_name(&self, item: ListItem<'_>, key: &str) -> Option<String> {
-        let items = self.part_value(item.list.part, item.list.key);
-        let found = items.as_list()?.get(item.number - 1)?;
-        found.get(key)?.as_text()
-    }
-
-    /// One setting of an item of a part's list: its own, else the setting's default.
-    pub fn list_item(&self, item: ListItem<'_>, setting: &Setting) -> Data {
-        let ListItem { list, number } = item;
-        let items = self.part_value(list.part, list.key);
-        let item = items.as_list().and_then(|items| items.get(number - 1));
-        item.and_then(|item| item.get(setting.key))
-            .cloned()
-            .unwrap_or_else(|| Preset::to_data(setting.default))
     }
 
     /// The sound with settings of an item of one of its lists changed at once, as one edit, the items before it made
@@ -470,33 +407,10 @@ impl Sound {
     }
 }
 
-/// One item of a part's list, by its number from 1.
-#[derive(Clone, Copy)]
-pub struct ListItem<'a> {
-    pub list: &'a PartList,
-    pub number: usize,
-}
-
-/// One number of a setting of an item of a list, by the number's place from 0.
-#[derive(Clone, Copy)]
-pub struct ListItemEntry<'a> {
-    pub item: ListItem<'a>,
-    pub setting: &'static Setting,
-    pub place: usize,
-}
-
 /// One entry of a part's list of numbers, by its place from 0.
 #[derive(Clone, Copy)]
 pub struct PartEntry<'a> {
     pub part: &'a str,
     pub key: &'a str,
     pub place: usize,
-}
-
-/// A list setting of a voice part, such as Basic's oscillators: its part, its key, and its items' first setting, which
-/// an item made only to hold a place holds.
-pub struct PartList {
-    pub part: &'static str,
-    pub key: &'static str,
-    pub first: &'static Setting,
 }

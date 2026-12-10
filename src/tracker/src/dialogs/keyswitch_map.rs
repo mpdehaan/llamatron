@@ -138,7 +138,7 @@ impl KeyswitchMapDialog {
 
     fn note_text(app: &App, note: Option<i64>) -> String {
         note.map_or(marks::MSG_NONE_SHOWN.to_string(), |note| {
-            crate::music::keyswitches::note_text(app, note)
+            crate::music::keyswitches::note_text(app.document.setlist(), note)
         })
     }
 

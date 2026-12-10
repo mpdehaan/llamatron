@@ -40,7 +40,7 @@ impl<O: Described> Edited for O {
 }
 
 /// A row's place among its object's rows, tab by tab, band by band, column by column, top to bottom.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RowKey(usize);
 
 /// A column of rows the object shows as it stands: its heading, and each row shown, by its key, with its facts.

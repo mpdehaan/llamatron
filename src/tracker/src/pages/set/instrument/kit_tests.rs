@@ -10,12 +10,14 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
 use llamatron_synthesis::constants::file_format::{DrumMachine, KitVoiceSetting};
 use llamatron_synthesis::constants::spec::{self, DRUMS};
+use llamatron_synthesis::synth::oscillators::text::{MSG_LEVEL, MSG_NOTE};
 
 use crate::keybindings::{
     ChoiceDialog, ConfirmDialog, InstrumentEditor as Keys, KitGrid, PatternEditor, ValueField,
 };
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
+use crate::music::keyswitches::note_text;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::testing::scenarios::Scenario;
@@ -76,6 +78,20 @@ fn a_voices_settings_are_changed_in_the_columns_beside_it() {
     press(&mut tracker, &ValueField::LESS);
     let pan = snare_setting(&tracker, KitVoiceSetting::PAN);
     assert_eq!(pan, Some(Data::Whole(-1)));
+}
+
+#[test]
+fn a_voices_level_steps_by_one_and_its_note_shows_its_name_with_its_number() {
+    let mut tracker = kit();
+    go_down_to(&mut tracker, SNARE);
+    go_to(&mut tracker, &[MSG_LEVEL]);
+    let level = snare_setting(&tracker, spec::LEVEL).and_then(|level| level.as_i64());
+    press(&mut tracker, &ValueField::MORE);
+    let stepped = snare_setting(&tracker, spec::LEVEL).and_then(|level| level.as_i64());
+    assert_eq!(stepped, level.map(|level| level + 1));
+    let note = snare_setting(&tracker, KitVoiceSetting::NOTE).and_then(|note| note.as_i64());
+    let shown = note.map(|note| note_text(tracker.app.document.setlist(), note));
+    assert_eq!(Screen::of(&tracker).value_beside(MSG_NOTE), shown);
 }
 
 #[test]

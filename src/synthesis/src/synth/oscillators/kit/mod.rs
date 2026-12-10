@@ -7,19 +7,14 @@ pub mod preset;
 mod settings;
 
 use llamatron_midi::drums::GmDrum;
-use llamatron_strings::{labels, synths};
+use llamatron_strings::synths;
 
-pub use self::settings::KitVoiceSettings;
-use super::drum_voice::{
-    CHOKE, CLAP_MODEL, KICK_MODEL, KNOBS, MACHINE, OVERLAP, RIM_MODEL, SNARE_MODEL, TOM_MODEL,
-};
+pub use self::settings::{Kit, KitVoiceSettings};
 use super::text;
 use crate::constants::file_format::KitVoiceSetting;
 use crate::constants::spec;
 use crate::constants::spec::KIT_VOICES;
-use crate::{
-    Column, Condition, Control, Layout, LayoutItem, Offers, OneOfList, Part, Preset, Setting,
-};
+use crate::{Control, Layout, Offers, Part, Preset, Setting};
 
 /// A voice's level where it has none of its own, in percent.
 pub const DEFAULT_LEVEL: i64 = 100;
@@ -162,36 +157,7 @@ pub static KIT: Part = Part {
     name: spec::KIT,
     shown_name: text::MSG_KIT_NAME,
     settings: &[&VOICES],
-    layout: Layout::OneOfList(OneOfList {
-        key: KIT_VOICES,
-        heading: text::MSG_KIT_VOICES_HEADING,
-        name_key: KitVoiceSetting::NAME,
-        names: labels::MSG_KIT_VOICE_NAMES,
-        columns: &[
-            Column {
-                heading: None,
-                items: &[
-                    LayoutItem::Setting(&MACHINE),
-                    LayoutItem::When(Condition::Is(spec::MACHINE, spec::KICK), &KICK_MODEL),
-                    LayoutItem::When(Condition::Is(spec::MACHINE, spec::SNARE), &SNARE_MODEL),
-                    LayoutItem::When(Condition::Is(spec::MACHINE, spec::CLAP), &CLAP_MODEL),
-                    LayoutItem::When(Condition::Is(spec::MACHINE, spec::RIM), &RIM_MODEL),
-                    LayoutItem::When(Condition::Is(spec::MACHINE, spec::TOM), &TOM_MODEL),
-                    LayoutItem::Setting(&KNOBS),
-                ],
-            },
-            Column {
-                heading: Some(text::MSG_KIT_MIX_HEADING),
-                items: &[
-                    LayoutItem::Setting(&LEVEL),
-                    LayoutItem::Setting(&PAN),
-                    LayoutItem::Setting(&CHOKE),
-                    LayoutItem::Setting(&OVERLAP),
-                    LayoutItem::Setting(&NOTE),
-                ],
-            },
-        ],
-    }),
+    layout: Layout::Object,
     starts_on: &[],
     offers: Offers::NOTHING,
     unhooks: &[],
@@ -199,6 +165,8 @@ pub static KIT: Part = Part {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_strings::labels;
+
     use super::*;
     use crate::constants::file_format::MECHADRUM_SOUNDS;
 

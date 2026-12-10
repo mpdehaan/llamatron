@@ -6,7 +6,7 @@
 //! instrument's sound; and the columns of a voice part's tab drawn from them.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{Editor, RowKey, ShownColumn, ShownRow};
+use llamatron_core::editing::edited::{Edited as _, Editor, RowKey, ShownColumn, ShownRow};
 use llamatron_core::editing::facts::Facts;
 use llamatron_core::editing::plain::Plain;
 use llamatron_core::editing::refusal::Refusal;
@@ -14,7 +14,7 @@ use llamatron_core::editing::row::Line;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::settings::Described;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
-use llamatron_synthesis::synth::oscillators::kit::KitVoiceSettings;
+use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{self, Plays};
 use llamatron_synthesis::synth::sound;
 
@@ -33,6 +33,9 @@ use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
+/// A kit voice's gauges are narrow, so that its settings fit beside the list of voices at 80 columns.
+const KIT_GAUGE_CELLS: usize = 8;
+
 /// Where a part of the voice stands: in a slot of its own, such as the filter; as an item of one of the sound's
 /// lists, such as the third Modulators slot, by its number from 1; or as a voice of a kit in the oscillators' place,
 /// by its number from 1.
@@ -43,9 +46,9 @@ pub(super) enum VoicePlace {
     KitVoice { number: usize },
 }
 
-/// A kit's voices as the sound holds them, or its engine starts it on.
-fn kit_voices(sound: &Sound) -> Vec<Data> {
-    sound.part_value(OSCILLATORS, KIT_VOICES).as_list().map(<[Data]>::to_vec).unwrap_or_default()
+/// The kit a sound plays in place of its oscillators, as the sound holds it or its engine starts it on.
+pub(super) fn kit_of(sound: &Sound) -> Kit {
+    Kit::of(&sound.part(OSCILLATORS))
 }
 
 /// An effect block with its effect's settings replaced by an effect's data: the block keeps its own Effect choice and
@@ -100,10 +103,9 @@ impl VoicePlace {
         match self {
             VoicePlace::Part(part) => sound.part(part),
             VoicePlace::Item { list, number } => sound.item(list, number),
-            VoicePlace::KitVoice { number } => {
-                let voice = kit_voices(sound).get(number.saturating_sub(1)).cloned();
-                voice.unwrap_or_else(|| Data::Map(Vec::new()))
-            }
+            VoicePlace::KitVoice { number } => kit_of(sound)
+                .voice(number)
+                .map_or_else(|| Data::Map(Vec::new()), |voice| voice.to_data()),
         }
     }
 
@@ -116,14 +118,9 @@ impl VoicePlace {
             }
             VoicePlace::Item { list, number } => sound.with_item(list, number, part),
             VoicePlace::KitVoice { number } => {
-                let mut voices = kit_voices(sound);
-                while voices.len() < number {
-                    voices.push(Data::Map(Vec::new()));
-                }
-                if let Some(place) = number.checked_sub(1) {
-                    voices[place] = part;
-                }
-                sound.with_part_value(OSCILLATORS, KIT_VOICES, Data::List(voices))
+                let mut kit = kit_of(sound);
+                kit.with_voice(number, &KitVoiceSettings::from_data(&part));
+                sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data())
             }
         }
     }
@@ -133,7 +130,7 @@ impl VoicePlace {
         match self {
             VoicePlace::Part(part) => Write::PartType(part),
             VoicePlace::Item { list, number } => Write::Item(list, number, spec::TYPE),
-            VoicePlace::KitVoice { number } => Write::ListItem(OSCILLATORS, number, spec::MACHINE),
+            VoicePlace::KitVoice { number } => Write::VoiceName(number),
         }
     }
 
@@ -204,12 +201,6 @@ impl VoicePartRef {
     pub(super) fn row_key(&self, document: &Document, key: &str) -> Option<RowKey> {
         let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
         rows.into_iter().find(|row| row.facts.setting == Some(key)).map(|row| row.key)
-    }
-
-    /// The key of the row of a label, such as one knob of a drum voice's.
-    pub(super) fn row_key_labeled(&self, document: &Document, label: &str) -> Option<RowKey> {
-        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
-        rows.into_iter().find(|row| row.facts.label == label).map(|row| row.key)
     }
 
     /// A line of cells as one field: its label filled with the item's number and the line's place, and the shorter
@@ -305,6 +296,10 @@ impl SettingsTarget for VoicePartRef {
         };
         let shown = facts.short_label.unwrap_or(facts.label).to_string();
         Some(FieldLabels { full, shown })
+    }
+
+    fn gauge_cells(&self) -> Option<usize> {
+        matches!(self.place, VoicePlace::KitVoice { .. }).then_some(KIT_GAUGE_CELLS)
     }
 }
 

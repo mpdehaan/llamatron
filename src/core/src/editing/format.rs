@@ -39,6 +39,8 @@ pub enum MeasureKind {
     /// A whole number the list holds at the place of the number shown, such as the milliseconds each step of a chip's
     /// rate table takes; nothing for a number past the list.
     Listed(&'static [i64]),
+    /// The name of the MIDI note the number is, in the set's numbering of octaves, such as a drum voice's note.
+    NoteName,
 }
 
 /// The template's second field, which a measure beside the number fills, and what that measure is.

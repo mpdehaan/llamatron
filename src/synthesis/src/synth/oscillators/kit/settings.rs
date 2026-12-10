@@ -1,21 +1,27 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One voice of a kit as an object: its name, its drum voice, and its Level, Pan and the note that plays it.
+//! A kit as an object, holding its voices, and one voice of it as an object: its name, its drum voice, and its Level,
+//! Pan and the note that plays it.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::band::Band;
+use llamatron_core::editing::column::Column;
+use llamatron_core::editing::control::{Control, Gauge, Strides};
 use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::listing::{Listed, Listing};
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
-use llamatron_strings::synths;
+use llamatron_strings::{labels, synths};
 
-use super::{LEVEL, NOTE, PAN};
+use super::{LEVEL, NOTE, PAN, VOICES};
 use crate::constants::file_format::KitVoiceSetting;
+use crate::constants::spec::KIT_VOICES;
 use crate::settings::{Whole, Written};
-use crate::synth::one_column_tab;
 use crate::synth::oscillators::drum_voice::{
     voice_rows, DrumVoiceSettings, VoiceAccess, VoiceRows,
 };
+use crate::synth::oscillators::text::{MSG_KIT_MIX_HEADING, MSG_KIT_VOICES_HEADING};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct KitVoiceSettings {
@@ -96,20 +102,90 @@ impl Edited for KitVoiceSettings {
         Data::map_of(written)
     }
 
-    /// Its settings in one column: its drum voice's Machine and Model and knobs, its Level and Pan, its drum voice's
-    /// Choke and Overlap, and its note, as the kit's columns stand.
+    /// Its settings in the two columns the Kit tab shows: its drum voice's Machine and Model and knobs, under no
+    /// heading of their own; then its Level, which steps by one, its Pan, its drum voice's Choke and Overlap, and its
+    /// note, under the mix's heading.
     fn tabs(&self) -> Vec<Tab<KitVoiceSettings, ()>> {
         let access =
             VoiceAccess { get: KitVoiceSettings::voice, get_mut: KitVoiceSettings::voice_mut };
         let VoiceRows { machine_and_models, choke, overlap, knobs } =
             voice_rows(&self.voice, access);
-        let mut rows = machine_and_models;
-        rows.extend(knobs);
-        rows.push(self.level.row(|o: &KitVoiceSettings| &o.level, |o, v| o.set_level(v)));
-        rows.push(self.pan.row(|o: &KitVoiceSettings| &o.pan, |o, v| o.set_pan(v)));
-        rows.extend([choke, overlap]);
-        rows.push(self.note.row(|o: &KitVoiceSettings| &o.note, |o, v| o.set_note(v)));
-        one_column_tab(synths::MSG_OSCILLATORS_TAB, rows)
+        let mut sound = machine_and_models;
+        sound.extend(knobs);
+        let mut level = self.level.row(|o: &KitVoiceSettings| &o.level, |o, v| o.set_level(v));
+        level.control = Control::Gauge(Gauge::even(Strides::ONES));
+        let mut mix = vec![level];
+        mix.push(self.pan.row(|o: &KitVoiceSettings| &o.pan, |o, v| o.set_pan(v)));
+        mix.extend([choke, overlap]);
+        mix.push(self.note.row(|o: &KitVoiceSettings| &o.note, |o, v| o.set_note(v)));
+        let columns = vec![
+            Column { heading: None, groups: vec![sound] },
+            Column { heading: Some(MSG_KIT_MIX_HEADING.to_string()), groups: vec![mix] },
+        ];
+        vec![Tab { label: synths::MSG_OSCILLATORS_TAB, bands: vec![Band { columns }] }]
+    }
+}
+
+/// A kit: its voices in their slots, as its data holds them, each slot's starting voice where the data lists fewer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Kit {
+    voices: Vec<Data>,
+}
+
+impl Kit {
+    /// The kit a part's data holds.
+    pub fn of(oscillators: &Data) -> Kit {
+        let starting = VOICES.default.to_data();
+        let starting = starting.as_list().unwrap_or(&[]);
+        let listed = oscillators.get(KIT_VOICES).and_then(Data::as_list).unwrap_or(&[]);
+        let voice = |slot: usize| listed.get(slot).or(starting.get(slot)).cloned();
+        Kit { voices: (0..starting.len().max(listed.len())).filter_map(voice).collect() }
+    }
+
+    /// Its voices, each by its own name, else the name its slot starts with.
+    pub fn voices(&self) -> Listing<KitVoiceSettings> {
+        let listed = |(slot, data): (usize, &Data)| {
+            let object = KitVoiceSettings::from_data(data);
+            let starting = labels::MSG_KIT_VOICE_NAMES.get(slot).copied().unwrap_or_default();
+            let name = object.name().unwrap_or(starting).to_string();
+            Listed { name, object }
+        };
+        let items = self.voices.iter().enumerate().map(listed).collect();
+        Listing { heading: Some(MSG_KIT_VOICES_HEADING), items }
+    }
+
+    /// The voice of a number, from 1.
+    pub fn voice(&self, number: usize) -> Option<KitVoiceSettings> {
+        self.voices.get(number.checked_sub(1)?).map(KitVoiceSettings::from_data)
+    }
+
+    /// The kit with the voice of a number, from 1, renamed; None takes its own name away, so that it shows its slot's.
+    pub fn rename_voice(&mut self, number: usize, name: Option<String>) {
+        if let Some(mut voice) = self.voice(number) {
+            voice.set_name(name);
+            self.with_voice(number, &voice);
+        }
+    }
+
+    /// The kit with the voice of a number, from 1, replaced.
+    pub fn with_voice(&mut self, number: usize, voice: &KitVoiceSettings) {
+        if let Some(place) = number.checked_sub(1).and_then(|slot| self.voices.get_mut(slot)) {
+            *place = voice.to_data();
+        }
+    }
+
+    /// The kit with the voice of a number, from 1, put back as its slot starts.
+    pub fn reset_voice(&mut self, number: usize) {
+        let starting = Kit::of(&Data::Null);
+        let Some(slot) = number.checked_sub(1) else { return };
+        if let (Some(voice), Some(place)) = (starting.voices.get(slot), self.voices.get_mut(slot)) {
+            place.clone_from(voice);
+        }
+    }
+
+    /// Its voices as its part's data holds them.
+    pub fn voices_data(&self) -> Data {
+        Data::List(self.voices.clone())
     }
 }
 
@@ -137,5 +213,47 @@ mod tests {
         assert!(voice.set_pan(Some(hard_right)).is_ok());
         assert!(voice.set_pan(Some(past_it)).is_err());
         assert_eq!(voice.pan(), hard_right);
+    }
+
+    /// The names a kit's listing shows, in order.
+    fn names(kit: &Kit) -> Vec<String> {
+        kit.voices().items.into_iter().map(|voice| voice.name).collect()
+    }
+
+    #[test]
+    fn a_kit_with_no_voices_of_its_own_lists_every_starting_voice_by_its_starting_name() {
+        let kit = Kit::of(&Data::Null);
+        assert_eq!(names(&kit), labels::MSG_KIT_VOICE_NAMES);
+        assert_eq!(kit.voices().heading, Some(MSG_KIT_VOICES_HEADING));
+    }
+
+    #[test]
+    fn a_voice_given_a_name_lists_by_it_and_renamed_to_nothing_by_its_slots() {
+        let (snare, made_up_name) = (3, "crack");
+        let mut kit = Kit::of(&Data::Null);
+        kit.rename_voice(snare, Some(made_up_name.to_string()));
+        assert_eq!(names(&kit)[snare - 1], made_up_name);
+        kit.rename_voice(snare, None);
+        assert_eq!(names(&kit), labels::MSG_KIT_VOICE_NAMES);
+    }
+
+    #[test]
+    fn a_voice_reset_is_its_slots_starting_voice() {
+        let (snare, left) = (3, -20);
+        let starting = Kit::of(&Data::Null);
+        let mut kit = starting.clone();
+        let mut voice = kit.voice(snare).expect("the snare");
+        assert!(voice.set_pan(Some(left)).is_ok());
+        kit.with_voice(snare, &voice);
+        assert_ne!(kit, starting);
+        kit.reset_voice(snare);
+        assert_eq!(kit, starting);
+    }
+
+    #[test]
+    fn a_full_voice_list_comes_back_as_it_was_given() {
+        let voices = Kit::of(&Data::Null).voices_data();
+        let oscillators = Data::map_of(vec![(KIT_VOICES, voices.clone())]);
+        assert_eq!(Kit::of(&oscillators).voices_data(), voices);
     }
 }

@@ -374,22 +374,8 @@ pub enum Layout {
     InOrder,
     Items(&'static [LayoutItem]),
     Columns(&'static [Column]),
-    /// The items of a list setting one at a time: a column of their names, then the columns of the chosen one.
-    OneOfList(OneOfList),
     /// The part's own object lays out its page, as its tabs.
     Object,
-}
-
-/// A list setting whose items are shown one at a time: its key, the heading of the column of names, the setting of an
-/// item that renames it, the name each item starts with, and the columns of an item's settings, the first of which is
-/// under the item's name where it has no heading.
-#[derive(Clone, Copy, Debug)]
-pub struct OneOfList {
-    pub key: &'static str,
-    pub heading: &'static str,
-    pub name_key: &'static str,
-    pub names: &'static [&'static str],
-    pub columns: &'static [Column],
 }
 
 /// One column of a part's layout: its heading, the part's own where it has none, and its items top to bottom.

@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators, SHARED};
-use llamatron_synthesis::{effects, Layout, LayoutItem, Part};
+use llamatron_synthesis::{effects, Part};
 
 /// The workspace's folder, the parts' files of words, the parts' folder, and the tracker's.
 const WORD_FILES: [&str; 2] =
@@ -193,22 +193,9 @@ fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
     let mut keys = Vec::new();
     for part in types {
         keys.extend(part.settings.iter().map(|setting| setting.key));
-        for item in list_items(part) {
-            if let LayoutItem::Setting(setting) | LayoutItem::When(_, setting) = item {
-                keys.push(setting.key);
-            }
-        }
     }
     keys.extend(effects::REGISTRY.iter().flat_map(|entry| (entry.names)()));
     keys
-}
-
-/// What a type lays out for each item of its list, if it has one.
-fn list_items(part: &Part) -> Vec<&'static LayoutItem> {
-    match part.layout {
-        Layout::OneOfList(list) => list.columns.iter().flat_map(|column| column.items).collect(),
-        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) | Layout::Object => Vec::new(),
-    }
 }
 
 #[test]

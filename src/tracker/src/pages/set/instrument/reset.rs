@@ -6,12 +6,14 @@
 use llamatron_core::data::Data;
 use llamatron_strings::{messages, synths};
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS, OSCILLATORS, VOLUME};
+use llamatron_synthesis::constants::spec::{
+    EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS, VOLUME,
+};
 use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use super::kit::voice_name;
-use super::values::part_list;
+use super::voice_part_settings::kit_of;
 use super::wiring::Write;
 use super::InstrumentEditor;
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
@@ -32,13 +34,11 @@ impl ResetTarget {
     /// What a field that writes to a sound resets, if it belongs to a part.
     pub(super) fn of(write: Write, is_kit: bool) -> Option<ResetTarget> {
         match write {
-            Write::ListItem(_, number, _) if is_kit => Some(ResetTarget::Voice(number)),
-            Write::ListItemEntry(entry) => Some(ResetTarget::Voice(entry.number)),
+            Write::VoiceName(number) => Some(ResetTarget::Voice(number)),
             Write::PartType(OSCILLATORS) if is_kit => None,
-            Write::PartType(part)
-            | Write::Part(part, _)
-            | Write::ListItem(part, _, _)
-            | Write::ListEntry(part, _, _) => Some(ResetTarget::Part(part)),
+            Write::PartType(part) | Write::Part(part, _) | Write::ListEntry(part, _, _) => {
+                Some(ResetTarget::Part(part))
+            }
             Write::Sound(VOLUME) => Some(ResetTarget::Part(spec::AMP)),
             Write::Sound(spec::VOICES) => Some(ResetTarget::Part(OSCILLATORS)),
             Write::Connection(spec::DISCONNECT_AMP) => Some(ResetTarget::Part(spec::ENV1)),
@@ -55,7 +55,7 @@ impl ResetTarget {
     fn shown_name(self, sound: &Sound) -> String {
         match self {
             ResetTarget::Part(part) => named_in(MSG_PART_HEADINGS, part),
-            ResetTarget::Voice(number) => voice_name(sound, number),
+            ResetTarget::Voice(number) => voice_name(sound, number).unwrap_or_default(),
             ResetTarget::Slot(list, number) => {
                 let template = match list {
                     EFFECTS => MSG_EFFECT_BLOCK_LABEL,
@@ -77,8 +77,9 @@ impl ResetTarget {
                 Some(changed)
             }
             ResetTarget::Voice(number) => {
-                let list = part_list(sound, OSCILLATORS)?;
-                Some(sound.with_list_item_reset(&list, number))
+                let mut kit = kit_of(sound);
+                kit.reset_voice(number);
+                Some(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data()))
             }
             ResetTarget::Slot(list, number) => {
                 let type_key = match list {

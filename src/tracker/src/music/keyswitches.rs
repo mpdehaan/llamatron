@@ -8,6 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{Section, KEYSWITCH_SLOT_COUNT};
 use llamatron_model::objects::instrument_keys::instrument_label;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
@@ -72,13 +73,18 @@ pub fn slot_name(keyswitches: &[Keyswitch], slot: usize) -> String {
     }
 }
 
-pub fn note_text(app: &App, note: i64) -> String {
-    let octave = shown_octave(app.document.setlist(), note.div_euclid(HALF_STEPS_PER_OCTAVE));
-    let name = format!("{}{octave}", SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize]);
+pub fn note_text(setlist: &Setlist, note: i64) -> String {
+    let name = note_name(setlist, note);
     named(
         marks::MSG_KEYSWITCH_NOTE,
         &[(fill::NAME, name.as_str().into()), (fill::NUMBER, note.into())],
     )
+}
+
+/// A MIDI note's name with its octave, in the set's numbering of octaves, such as C#3.
+pub fn note_name(setlist: &Setlist, note: i64) -> String {
+    let octave = shown_octave(setlist, note.div_euclid(HALF_STEPS_PER_OCTAVE));
+    format!("{}{octave}", SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
 }
 
 /// Returns the instrument's key, if it is certain, and the text to show above the slots. It is

@@ -4,23 +4,25 @@
 //! A kit as a person plays it: the sound the tracker writes, its voices struck on their notes. Every setting of a voice
 //! changes what is heard, voices sound together, a hat stops the other, and a pan moves a voice to a side.
 
+use std::collections::HashSet;
+
 use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_backend::constants::wire::event;
 use llamatron_backend::daemon::{HitStore, Struck};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::{Edited as _, Editor, RowKey, ShownRow};
+use llamatron_core::editing::facts::Facts;
+use llamatron_core::editing::plain::Plain;
 use llamatron_midi::drums::GmDrum;
 use llamatron_synthesis::constants::file_format::{KitVoiceSetting, SoundSetting};
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::OSCILLATORS;
-use llamatron_synthesis::synth::oscillators::oscillator;
-use llamatron_synthesis::{Condition, Control, Layout, LayoutItem, Setting};
+use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
+use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
-use llamatron_tracker::playback::instrument_sound::{ListItem, PartList, Sound};
+use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::playback::sound_spec::synth_spec;
-
-use super::controls::values_of;
 
 const RATE: f64 = 48000.0;
 const FRAMES: usize = 4096;
@@ -49,27 +51,42 @@ fn a_kit() -> Data {
     settings(&[(SoundSetting::ENGINE, Data::text(spec::KIT))])
 }
 
-fn voices(sound: &Sound) -> PartList {
-    let layout = oscillator(spec::KIT).map(|part| part.layout);
-    let Some(Layout::OneOfList(list)) = layout else {
-        panic!("a kit shows one voice at a time");
-    };
-    let first = list.columns[0].items.iter().find_map(setting_of);
-    assert!(sound.part_type(OSCILLATORS) == spec::KIT);
-    PartList { part: OSCILLATORS, key: list.key, first: first.expect("a voice has a setting") }
+/// The editor of a kit's voice, which stores a value through one of the voice's rows.
+const VOICE: Editor = Editor::of::<KitVoiceSettings>();
+
+/// A kit's sound with a voice's data changed, the voice replaced in the kit.
+fn with_voice(
+    sound: &Data,
+    voice: usize,
+    change: impl FnOnce(Data) -> Option<Data>,
+) -> Option<Data> {
+    let held = Sound::of(&built_in(sound.clone()));
+    let mut kit = Kit::of(&held.part(OSCILLATORS));
+    let changed = change(kit.voice(voice)?.to_data())?;
+    kit.with_voice(voice, &KitVoiceSettings::from_data(&changed));
+    Some(held.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data()))
 }
 
-fn setting_of(item: &LayoutItem) -> Option<&'static Setting> {
-    match item {
-        LayoutItem::Setting(setting) | LayoutItem::When(_, setting) => Some(setting),
-        LayoutItem::Row(_) => None,
-    }
-}
-
-/// A kit's sound with one setting of a voice changed.
+/// A kit's sound with one setting of a voice written as its data holds it.
 fn with_setting(sound: &Data, voice: usize, key: &str, value: Data) -> Data {
-    let sound = Sound::of(&built_in(sound.clone()));
-    sound.with_list_item(ListItem { list: &voices(&sound), number: voice }, key, value)
+    let written = with_voice(sound, voice, |mut data| {
+        data.set(key, value);
+        Some(data)
+    });
+    written.expect("the kit has the voice")
+}
+
+/// A kit's sound with a value stored through a row of a voice; None where the voice refuses it.
+fn with_row(sound: &Data, voice: usize, key: RowKey, value: &Plain) -> Option<Data> {
+    with_voice(sound, voice, |data| (VOICE.store)(&data, key, value).ok())
+}
+
+/// The rows a voice of a kit's sound shows, as it stands.
+fn voice_rows(sound: &Data, voice: usize) -> Vec<ShownRow> {
+    let held = Sound::of(&built_in(sound.clone()));
+    let data = Kit::of(&held.part(OSCILLATORS)).voice(voice).map(|voice| voice.to_data());
+    let columns = (VOICE.columns)(&data.unwrap_or(Data::Null));
+    columns.into_iter().flat_map(|column| column.rows).collect()
 }
 
 /// What a kit plays of notes, each a moment and a MIDI note.
@@ -117,56 +134,57 @@ fn loudest(samples: &[f32]) -> f32 {
     loudest
 }
 
-/// The kit in which a setting of the kick is heard: its machine one that shows the setting, its Decay long enough for
-/// its hits to run into each other, and the snare of the choke group that the kick's Choke is moved to.
-fn kit_for(item: &LayoutItem) -> Data {
+/// The kit in which the kick's settings are heard: its Decay long enough for its hits to run into each other, and the
+/// snare of the choke group that the kick's Choke is moved to.
+fn kit_for_hearing() -> Data {
     let most_choke = 16;
     let (middle, long_decay) = (64, 110);
     let long = [middle, long_decay, middle, middle, middle];
-    let long = long.map(Data::Whole).to_vec();
-    let mut sound = with_setting(&a_kit(), SNARE, spec::CHOKE, Data::Whole(most_choke));
-    sound = with_setting(&sound, KICK, spec::KNOBS, Data::List(long));
-    if let LayoutItem::When(Condition::Is(key, value), _) = item {
-        sound = with_setting(&sound, KICK, key, Data::text(value));
-    }
-    sound
+    let sound = with_setting(&a_kit(), SNARE, spec::CHOKE, Data::Whole(most_choke));
+    with_setting(&sound, KICK, spec::KNOBS, Data::List(long.map(Data::Whole).to_vec()))
 }
 
-/// The values a voice's setting is moved to: for a list of knobs, each knob at each of its ends.
-fn moved(setting: &Setting) -> Vec<Data> {
-    let Control::Gauges { highest, labels } = setting.control else {
-        return values_of(setting.control);
-    };
-    let middle = 64;
-    let mut lists = Vec::new();
-    for knob in 0..labels.len() {
-        for end in [0, highest] {
-            let mut knobs = vec![Data::Whole(middle); labels.len()];
-            knobs[knob] = Data::whole(end);
-            lists.push(Data::List(knobs));
-        }
+/// The values a row is moved to: each of its choices, the ends of its range, or a switch turned the other way.
+fn moved(facts: &Facts) -> Vec<Plain> {
+    if let Some(choices) = &facts.choices {
+        return choices.iter().map(|choice| choice.value.clone()).collect();
     }
-    lists
+    if let Some((lowest, highest)) = facts.range {
+        return vec![Plain::Whole(lowest), Plain::Whole(highest)];
+    }
+    match facts.played {
+        Plain::Flag(on) => vec![Plain::Flag(!on)],
+        _ => Vec::new(),
+    }
 }
 
+/// Every row of a voice, under the first machine that shows it, changes what the kit plays.
 #[test]
 fn every_setting_of_a_voice_changes_the_kit() {
-    let layout = oscillator(spec::KIT).map(|part| part.layout);
-    let Some(Layout::OneOfList(list)) = layout else {
-        panic!("a kit shows one voice at a time");
-    };
-    for item in list.columns.iter().flat_map(|column| column.items) {
-        let setting = setting_of(item).expect("a voice's item is a setting");
-        let sound = kit_for(item);
+    let hearing = kit_for_hearing();
+    let machine =
+        voice_rows(&hearing, KICK).into_iter().find(|row| row.facts.setting == Some(spec::MACHINE));
+    let machines = machine.and_then(|row| row.facts.choices).expect("a voice chooses its machine");
+    let mut tried = HashSet::new();
+    for machine in machines {
+        let sound = with_setting(
+            &hearing,
+            KICK,
+            spec::MACHINE,
+            machine.value.into_data().unwrap_or(Data::Null),
+        );
         let before = kick_kick_snare(&sound);
-        let mut changes = 0;
-        for value in moved(setting) {
-            let changed = with_setting(&sound, KICK, setting.key, value);
-            if kick_kick_snare(&changed) != before {
-                changes += 1;
-            }
+        for row in voice_rows(&sound, KICK).into_iter().filter(|row| tried.insert(row.key)) {
+            let heard_otherwise = |value: &Plain| {
+                with_row(&sound, KICK, row.key, value)
+                    .is_some_and(|changed| kick_kick_snare(&changed) != before)
+            };
+            assert!(
+                moved(&row.facts).iter().any(heard_otherwise),
+                "{} changes nothing",
+                row.facts.label
+            );
         }
-        assert!(changes > 0, "{} changes nothing", setting.key);
     }
 }
 

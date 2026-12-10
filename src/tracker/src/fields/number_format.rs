@@ -12,6 +12,7 @@ use llamatron_strings::{shown, Value};
 
 use crate::document::settings::{exact_text, shown_octave};
 use crate::fields::gauges::hertz_text;
+use crate::music::keyswitches::note_name;
 use crate::prelude::*;
 
 /// A number as the field shows it, from the number the object holds.
@@ -35,7 +36,9 @@ pub(crate) fn shown_measured(format: &Format, number: Measured, setlist: &Setlis
     }
     if let Some(template) = format.template_for(shown) {
         let mut fields = vec![(template.field, divided(format, shown))];
-        fields.extend(format.measure().and_then(|field| measure_value(field, shown, number)));
+        let measure =
+            format.measure().and_then(|field| measure_value(field, shown, number, setlist));
+        fields.extend(measure);
         return named(template.text, &fields);
     }
     match format.sign() {
@@ -45,16 +48,18 @@ pub(crate) fn shown_measured(format: &Format, number: Measured, setlist: &Setlis
 }
 
 /// The measure beside a number, by the template's field it fills, as its kind is written: the frequency the object
-/// worked out, in hertz or kilohertz, or the whole number the format lists at the number's place; None where there is
-/// none to show.
+/// worked out, in hertz or kilohertz, the whole number the format lists at the number's place, or the name of the note
+/// the number is; None where there is none to show.
 fn measure_value(
     measure: MeasureField,
     shown: i64,
     number: Measured,
+    setlist: &Setlist,
 ) -> Option<(&'static str, Value)> {
     let value: Value = match measure.kind {
         MeasureKind::Hertz => hertz_text(number.measured?).into(),
         MeasureKind::Listed(values) => (*values.get(usize::try_from(shown).ok()?)?).into(),
+        MeasureKind::NoteName => note_name(setlist, shown).into(),
     };
     Some((measure.field, value))
 }

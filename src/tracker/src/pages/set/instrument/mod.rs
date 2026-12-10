@@ -50,8 +50,8 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_strings::{messages, synths};
 
-use self::kit::is_kit;
 use self::settings_tab::EngineSettings;
+use self::voice_part_settings::plays_a_kit;
 use self::wiring::Wiring;
 use crate::constants::spec;
 use crate::dialogs::rename::ask_rename;
@@ -90,7 +90,7 @@ impl InstrumentEditor {
         let stored = Sound::of(instrument);
         let sound = stored.for_track(self.track_kind(app, instrument));
         let mut wiring = Wiring::of(self);
-        wiring.is_kit = is_kit(&sound);
+        wiring.is_kit = plays_a_kit(&sound);
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
         let view = InstrumentView { instrument, sound: &sound };

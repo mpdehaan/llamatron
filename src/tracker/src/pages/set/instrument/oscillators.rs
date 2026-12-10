@@ -18,7 +18,7 @@ impl InstrumentEditor {
         let mut top = vec![Self::type_field(sound, spec::OSCILLATORS, wiring)];
         top.extend(Self::voices_field(sound, wiring));
         top.extend(Self::glide_fields(sound, wiring));
-        let mut columns = Self::kit_columns(app, sound, wiring);
+        let mut columns = self.kit_columns(app, sound, wiring);
         let place = VoicePlace::Part(spec::OSCILLATORS);
         if Self::is_edited(sound, place) {
             columns.extend(self.edited_columns(app, wiring, place));

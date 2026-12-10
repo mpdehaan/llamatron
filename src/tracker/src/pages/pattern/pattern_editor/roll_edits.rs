@@ -344,7 +344,9 @@ impl PatternEditor {
             .collect();
         let notes = keyswitches
             .iter()
-            .map(|keyswitch| keyswitch.note.map_or(String::new(), |note| note_text(app, note)))
+            .map(|keyswitch| {
+                keyswitch.note.map_or(String::new(), |note| note_text(app.document.setlist(), note))
+            })
             .collect();
         let picked = app
             .document

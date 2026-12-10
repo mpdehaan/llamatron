@@ -3,17 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The rows of a kit pattern's grid: the voices of the kit that plays it, and any other sound that it hits.
 
+use llamatron_core::data::Data;
 use llamatron_midi::drums::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
 use llamatron_model::file::constants::file_format::InstrumentKind;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
-use llamatron_synthesis::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
+use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::oscillators::kit::Kit;
 
 use crate::document::listened_instrument::ListenedInstrument;
 use crate::document::Document;
-use crate::prelude::*;
 
 /// A drum sound of a kit, by its General MIDI number, and what a person sees it called.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,22 +38,16 @@ fn gm_rows() -> Vec<KitRow> {
     rows
 }
 
-/// The name a person gave one of a kit's voices, counted from 0.
-fn given_name(instrument: Option<&Instrument>, voice: usize) -> Option<String> {
-    let sound = instrument?.sound()?;
-    let voices = sound.get(spec::OSCILLATORS)?.get(spec::KIT_VOICES)?;
-    let name = voices.as_list()?.get(voice)?.get(KitVoiceSetting::NAME)?;
-    name.as_str().map(str::to_string)
-}
-
+/// A kit's voices by the names its object gives them: each its own, else its slot's.
 fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
-    let mut rows = Vec::new();
-    for (voice, sound) in MECHADRUM_SOUNDS.iter().enumerate() {
-        let own = labels::MSG_KIT_VOICE_NAMES.get(voice).copied();
-        let name = given_name(instrument, voice).or(own.map(str::to_string));
-        rows.push(KitRow { sound: *sound, name: name.unwrap_or_default() });
-    }
-    rows
+    let sound = instrument.and_then(Instrument::sound);
+    let oscillators = sound.and_then(|sound| sound.get(spec::OSCILLATORS)).cloned();
+    let voices = Kit::of(&oscillators.unwrap_or(Data::Null)).voices();
+    let named = |(slot, sound): (usize, &i64)| {
+        let name = voices.item(slot + 1).map(|voice| voice.name.clone());
+        KitRow { sound: *sound, name: name.unwrap_or_default() }
+    };
+    MECHADRUM_SOUNDS.iter().enumerate().map(named).collect()
 }
 
 /// The voices of a kit pattern's instrument, General MIDI's drums for one that is not a built-in kit, and after them the
@@ -80,6 +75,7 @@ mod tests {
     use llamatron_midi::drums::GmDrum;
 
     use super::*;
+    use crate::prelude::*;
     use crate::testing::sets::read_set;
     use crate::testing::test_names::BEAT;
 

@@ -75,6 +75,11 @@ pub trait SettingsTarget: Clone + 'static {
         None
     }
 
+    /// How many cells wide the target's gauges are drawn, where its columns must be narrow; None for a full field.
+    fn gauge_cells(&self) -> Option<usize> {
+        None
+    }
+
     /// The key of the target's loudness level, or of one part of its loudness ramp in or out (by the file format's way
     /// and part); None for a target with no loudness.
     fn loudness_key(&self, _ramp: Option<(&str, &str)>) -> Option<Self::Key> {

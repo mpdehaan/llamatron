@@ -19,7 +19,7 @@ use llamatron_core::editing::word::Word;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named, synths};
+use llamatron_strings::{errors, marks, named, synths};
 
 use crate::synth::speeds as lfo_speed;
 use crate::{Control, Preset, Setting, Unit};
@@ -195,6 +195,8 @@ impl Setting {
             Control::Zoned { zones, .. } => Format::zoned(zones, fill::NUMBER),
             Control::Rate { .. } => Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
                 .measured(fill::HERTZ, MeasureKind::Hertz),
+            Control::Note => Format::filled(marks::MSG_KEYSWITCH_NOTE, fill::NUMBER)
+                .measured(fill::NAME, MeasureKind::NoteName),
             Control::SidTime { milliseconds, .. } => {
                 Format::filled(synths::MSG_SID_RATE_SHOWN, fill::NUMBER)
                     .measured(fill::MILLISECONDS, MeasureKind::Listed(milliseconds))
