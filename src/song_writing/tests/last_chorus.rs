@@ -5,29 +5,18 @@
 //! scene after it to a scale a whole step above the song's, and the scenes before keep the song's; a style that never
 //! changes key keeps its scale; and the lead plays its own pattern in the last chorus.
 
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, BLUES, ROCK, SHUFFLE};
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, Part};
 use llamatron_song_writing::genres::presets_of;
-use llamatron_song_writing::make_song;
-use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_strings::song_wizard::MSG_WIZARD_LEAD_TRACK;
 
-const SONG: &str = "made by the wizard";
+use super::made_song::MadeSong;
+
 const SEEDS: std::ops::Range<i64> = 1..13;
 
-/// A made song's chart and set.
-fn made(subgenre: &'static Subgenre, seed: i64) -> (Chart, Setlist) {
-    let choices = Choices::new(subgenre, seed);
-    let empty = Setlist::empty().expect("an empty set");
-    let set = make_song(&empty, &choices, SONG).expect("the made song");
-    (Chart::write(&choices), set)
-}
-
 /// Each scene's own scale's name, in order.
-fn scene_scales(set: &Setlist) -> Vec<Option<String>> {
-    let song = set.song(SONG).expect("the song");
-    song.scenes().iter().map(|scene| scene.scale_name()).collect()
+fn scene_scales(made: &MadeSong) -> Vec<Option<String>> {
+    made.song().scenes().iter().map(|scene| scene.scale_name()).collect()
 }
 
 /// The place of a song's last chorus, where its chorus returns.
@@ -42,14 +31,15 @@ fn a_song_that_changes_key_does_so_from_its_last_chorus_on() {
     let arena_rock = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
     let mut raised = 0;
     for seed in SEEDS {
-        let (chart, set) = made(arena_rock, seed);
-        let Some(raised_key) = chart.frame.raised_key else {
-            assert!(scene_scales(&set).iter().all(Option::is_none), "seed {seed}");
+        let made = MadeSong::of(arena_rock, seed);
+        let Some(raised_key) = made.chart.frame.raised_key else {
+            assert!(scene_scales(&made).iter().all(Option::is_none), "seed {seed}");
             continue;
         };
         raised += 1;
-        let from = last_chorus(&chart).expect("a song that changes key has a returning chorus");
-        let scales = scene_scales(&set);
+        let from =
+            last_chorus(&made.chart).expect("a song that changes key has a returning chorus");
+        let scales = scene_scales(&made);
         assert!(scales[..from].iter().all(Option::is_none), "seed {seed}");
         let lifted = scales[from..].iter().flatten();
         assert!(lifted.clone().count() == scales.len() - from, "seed {seed}: {scales:?}");
@@ -65,9 +55,9 @@ fn a_song_that_changes_key_does_so_from_its_last_chorus_on() {
 fn a_style_that_never_changes_key_keeps_its_scale() {
     let shuffle = presets_of(BLUES, SHUFFLE).expect("the wizard writes the shuffle");
     for seed in SEEDS {
-        let (chart, set) = made(shuffle, seed);
-        assert_eq!(chart.frame.raised_key, None, "seed {seed}");
-        assert!(scene_scales(&set).iter().all(Option::is_none), "seed {seed}");
+        let made = MadeSong::of(shuffle, seed);
+        assert_eq!(made.chart.frame.raised_key, None, "seed {seed}");
+        assert!(scene_scales(&made).iter().all(Option::is_none), "seed {seed}");
     }
 }
 
@@ -75,11 +65,11 @@ fn a_style_that_never_changes_key_keeps_its_scale() {
 fn the_lead_plays_its_own_pattern_in_the_last_chorus() {
     let arena_rock = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
     for seed in SEEDS {
-        let (chart, set) = made(arena_rock, seed);
-        let Some(place) = last_chorus(&chart) else {
+        let made = MadeSong::of(arena_rock, seed);
+        let Some(place) = last_chorus(&made.chart) else {
             continue;
         };
-        let song = set.song(SONG).expect("the song");
+        let song = made.song();
         let Some(clip) = song.scenes()[place].clip_slot(MSG_WIZARD_LEAD_TRACK) else {
             continue;
         };

@@ -5,15 +5,14 @@
 //! moves no note by its Transpose, and the main idea's highest note sounds no higher than E5, as arena rock's once did
 //! an octave up on an overdriven guitar.
 
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
-use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::last_chorus::Pitches;
-use llamatron_song_writing::make_song;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 
-const SONG: &str = "made by the wizard";
+use super::made_song::MadeSong;
+
 const SEEDS: std::ops::Range<i64> = 1..5;
 /// The highest note of a singer's window for the peak, as a MIDI note number: E5.
 const PEAK_HIGHEST: i64 = 76;
@@ -30,12 +29,10 @@ fn peak_midi(chart: &Chart) -> i64 {
 fn the_tune_sounds_in_a_singers_register() {
     for subgenre in SUBGENRES {
         for seed in SEEDS {
-            let choices = Choices::new(subgenre, seed);
-            let peak = peak_midi(&Chart::write(&choices));
+            let made = MadeSong::of(subgenre, seed);
+            let peak = peak_midi(&made.chart);
             assert!(peak <= PEAK_HIGHEST, "{}, seed {seed}: peak {peak}", subgenre.name);
-            let empty = Setlist::empty().expect("an empty set");
-            let set = make_song(&empty, &choices, SONG).expect("the made song");
-            let tune = set.song(SONG).and_then(|song| song.track(MSG_WIZARD_TUNE_TRACK));
+            let tune = made.song().track(MSG_WIZARD_TUNE_TRACK);
             let transpose = tune.and_then(Track::own_transpose);
             assert_eq!(transpose, None, "{}, seed {seed}", subgenre.name);
         }

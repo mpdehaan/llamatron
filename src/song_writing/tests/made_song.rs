@@ -1,0 +1,62 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A song the wizard makes of a style and a seed, as the song writing crate's tests read it: its chart, its set, the
+//! song in it, its scenes, and the pattern a track plays in a scene.
+
+use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::Song;
+use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::make_song;
+use llamatron_song_writing::subgenre::Subgenre;
+
+/// The made song's name in its set.
+const SONG: &str = "made by the wizard";
+
+/// A made song: its chart, and the set holding it.
+pub(crate) struct MadeSong {
+    pub(crate) chart: Chart,
+    set: Setlist,
+}
+
+impl MadeSong {
+    #[expect(
+        clippy::expect_used,
+        reason = "a helper of the tests: its failure is the test's report"
+    )]
+    pub(crate) fn of(subgenre: &'static Subgenre, seed: i64) -> MadeSong {
+        let choices = Choices::new(subgenre, seed);
+        let empty = Setlist::empty().expect("an empty set");
+        let set = make_song(&empty, &choices, SONG).expect("the made song");
+        MadeSong { chart: Chart::write(&choices), set }
+    }
+
+    pub(crate) fn set(&self) -> &Setlist {
+        &self.set
+    }
+
+    #[expect(
+        clippy::expect_used,
+        reason = "a helper of the tests: its failure is the test's report"
+    )]
+    pub(crate) fn song(&self) -> &Song {
+        self.set.song(SONG).expect("the made song is in its set")
+    }
+
+    pub(crate) fn scenes(&self) -> Vec<Scene> {
+        self.song().scenes().to_vec()
+    }
+
+    /// The first pattern a track plays in a scene, where it plays one.
+    pub(crate) fn pattern_in(&self, scene: &Scene, track: &str) -> Option<Pattern> {
+        let clip = scene.clip_slot(track)?;
+        self.set.pattern(&clip.first_pattern_name()).cloned()
+    }
+
+    /// The place of the song's last chorus.
+    pub(crate) fn last_chorus(&self) -> Option<usize> {
+        self.chart.sections.iter().rposition(|section| section.part == Part::Chorus)
+    }
+}

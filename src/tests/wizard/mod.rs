@@ -5,10 +5,5 @@
 
 mod arena_rock;
 mod choices;
-mod fill_styles;
-mod grids;
 mod keys_band;
-mod last_chorus;
 mod made_songs;
-mod song_drums;
-mod tune_register;

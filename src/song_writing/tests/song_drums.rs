@@ -13,18 +13,17 @@ use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::Row;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_song_writing::chart::{Chart, Choices, Part, PreChorusDrums, Section};
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
-use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CRASH_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_KICK_TRACK, MSG_WIZARD_RIDE_TRACK,
     MSG_WIZARD_SNARE_TRACK, MSG_WIZARD_TOMS_TRACK,
 };
 
-const SONG: &str = "made by the wizard";
+use super::made_song::MadeSong;
+
 const SEEDS: std::ops::Range<i64> = 1..9;
 /// The eighths of a fill of a beat, and of two.
 const ONE_BEAT: usize = 2;
@@ -42,41 +41,13 @@ const PICKUP_STEPS: usize = 2;
 const PHRASE_BARS: usize = 4;
 const LAYERED_INTRO_BARS: usize = 4;
 
-/// A made song: its chart, and the set holding it.
-pub(crate) struct MadeSong {
-    pub(crate) chart: Chart,
-    set: Setlist,
-}
-
-impl MadeSong {
-    pub(crate) fn of(subgenre: &'static Subgenre, seed: i64) -> MadeSong {
-        let choices = Choices::new(subgenre, seed);
-        let empty = Setlist::empty().expect("an empty set");
-        let set = make_song(&empty, &choices, SONG).expect("the made song");
-        MadeSong { chart: Chart::write(&choices), set }
-    }
-
-    pub(crate) fn scenes(&self) -> Vec<Scene> {
-        self.set.song(SONG).expect("the song").scenes().to_vec()
-    }
-
-    /// The first pattern a track plays in a scene, where it plays one.
-    pub(crate) fn pattern_in(&self, scene: &Scene, track: &str) -> Option<Pattern> {
-        let clip = scene.clip_slot(track)?;
-        self.set.pattern(&clip.first_pattern_name()).cloned()
-    }
-
-    /// The place of the song's last chorus.
-    fn last_chorus(&self) -> Option<usize> {
-        self.chart.sections.iter().rposition(|section| section.part == Part::Chorus)
-    }
-}
-
+#[expect(clippy::expect_used, reason = "a helper of the tests: its failure is the test's report")]
 fn arena_rock() -> &'static Subgenre {
     presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock")
 }
 
 /// The steps a bar of a pattern holds, by its step size: eight on eighths, twelve on triplets, sixteen on sixteenths.
+#[expect(clippy::expect_used, reason = "a helper of the tests: its failure is the test's report")]
 pub(crate) fn steps_in_a_bar(pattern: &Pattern) -> usize {
     let step = pattern.step_size().expect("a drum pattern has a step size");
     (step.denominator() / step.numerator()) as usize
@@ -135,6 +106,7 @@ fn fill_eighths(section: &Section, next: &Section, into_the_last_chorus: bool) -
 }
 
 /// Holds one scene's toms to the fill its join asks for.
+#[expect(clippy::expect_used, reason = "a helper of the tests: its failure is the test's report")]
 fn assert_toms_fill(song: &MadeSong, place: usize, scene: &Scene) {
     let section = &song.chart.sections[place];
     let Some(next) = song.chart.sections.get(place + 1) else {
@@ -183,28 +155,29 @@ fn opens_on_the_crash(song: &MadeSong, scene: &Scene) -> bool {
     song.pattern_in(scene, MSG_WIZARD_CRASH_TRACK).is_some_and(|pattern| pattern.has_sound(0))
 }
 
+/// Holds one scene, after the first, to its crash: a bridge opens on it, and where a section other than the ending
+/// opens on it, the section is no quieter than the one before, bridges aside, and the riding cymbals rest under it.
+fn assert_crash_in(song: &MadeSong, place: usize, scene: &Scene, seed: i64) {
+    let section = &song.chart.sections[place];
+    let at = format!("seed {seed}, scene {place}");
+    if section.part == Part::Bridge {
+        assert!(opens_on_the_crash(song, scene), "{at}: a bridge opens on the crash");
+    }
+    if section.part == Part::Ending || !opens_on_the_crash(song, scene) {
+        return;
+    }
+    let quieter =
+        section.part != Part::Bridge && song.chart.sections[place - 1].energy > section.energy;
+    assert!(!quieter, "{at}: a quieter section crashes");
+    assert!(cymbals_rest_on_the_one(song, scene), "{at}: a cymbal under the crash");
+}
+
 #[test]
 fn the_crash_takes_the_riding_cymbals_place_and_a_quieter_section_but_a_bridge_has_none() {
     for seed in SEEDS {
         let song = MadeSong::of(arena_rock(), seed);
         for (place, scene) in song.scenes().iter().enumerate().skip(1) {
-            let section = &song.chart.sections[place];
-            if section.part == Part::Bridge {
-                assert!(
-                    opens_on_the_crash(&song, scene),
-                    "seed {seed}, scene {place}: a bridge opens on the crash"
-                );
-            }
-            if section.part == Part::Ending || !opens_on_the_crash(&song, scene) {
-                continue;
-            }
-            let quieter = section.part != Part::Bridge
-                && song.chart.sections[place - 1].energy > section.energy;
-            assert!(!quieter, "seed {seed}, scene {place}: a quieter section crashes");
-            assert!(
-                cymbals_rest_on_the_one(&song, scene),
-                "seed {seed}, scene {place}: a cymbal under the crash"
-            );
+            assert_crash_in(&song, place, scene, seed);
         }
     }
 }
