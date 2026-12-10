@@ -11,9 +11,10 @@ use llamatron_core::editing::facts::Facts;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::settings::Described;
+use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::sound;
 
-use super::values::part_label;
+use super::values::{part_label, text};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::document::Document;
@@ -27,11 +28,70 @@ use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
-/// A part of the voice of the instrument of a name, by its slot, such as the oscillators or the filter.
+/// Where a part of the voice stands: in a slot of its own, such as the filter, or as an item of one of the sound's
+/// lists, such as the third Modulators slot, by its number from 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum VoicePlace {
+    Part(&'static str),
+    Item { list: &'static str, number: usize },
+}
+
+impl VoicePlace {
+    /// The type the sound holds in this place.
+    fn kind(self, sound: &Sound) -> String {
+        match self {
+            VoicePlace::Part(part) => sound.part_type(part),
+            VoicePlace::Item { number, .. } => text(&sound.lfo_setting(number, spec::TYPE)),
+        }
+    }
+
+    /// The editor of the type the sound holds in this place; None where that type is edited by its description.
+    fn editor(self, sound: &Sound) -> Option<Editor> {
+        let slot = match self {
+            VoicePlace::Part(part) => part,
+            VoicePlace::Item { list, .. } => list,
+        };
+        sound::editor(slot, &self.kind(sound))
+    }
+
+    /// The part's data as the sound holds it in this place.
+    fn data(self, sound: &Sound) -> Data {
+        match self {
+            VoicePlace::Part(part) => sound.part(part),
+            VoicePlace::Item { list, number } => sound.item(list, number),
+        }
+    }
+
+    /// The sound with the part in this place replaced whole.
+    fn with(self, sound: &Sound, part: Data) -> Data {
+        match self {
+            VoicePlace::Part(slot) => sound.with_part(slot, part),
+            VoicePlace::Item { list, number } => sound.with_item(list, number, part),
+        }
+    }
+
+    /// The write whose reset puts the part in this place back as its type starts.
+    fn reset(self) -> Write {
+        match self {
+            VoicePlace::Part(part) => Write::PartType(part),
+            VoicePlace::Item { list, number } => Write::Item(list, number, spec::TYPE),
+        }
+    }
+
+    /// A setting's full label in this place: after its part's name, or filled with its item's number.
+    fn label(self, label: &str) -> String {
+        match self {
+            VoicePlace::Part(part) => part_label(part, label),
+            VoicePlace::Item { number, .. } => named(label, &[(fill::NUMBER, number.into())]),
+        }
+    }
+}
+
+/// A part of the voice of the instrument of a name, by the place it stands in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct VoicePartRef {
     pub instrument: String,
-    pub part: &'static str,
+    pub place: VoicePlace,
 }
 
 /// A voice part as its type's editor edits it: the instrument's sound, the editor, and the part's data.
@@ -46,8 +106,8 @@ impl VoicePartRef {
     /// description.
     fn edited(&self, setlist: &Setlist) -> Option<Edited> {
         let sound = Sound::of(setlist.instrument(&self.instrument)?);
-        let editor = sound::editor(self.part, &sound.part_type(self.part))?;
-        let part = sound.part(self.part);
+        let editor = self.place.editor(&sound)?;
+        let part = self.place.data(&sound);
         Some(Edited { sound, editor, part })
     }
 
@@ -72,7 +132,7 @@ impl VoicePartRef {
     ) -> Option<Result<Data, Refusal>> {
         let Edited { sound, editor, part } = self.edited(setlist)?;
         let stored = (editor.store)(&part, key, &plain_of(value));
-        Some(stored.map(|part| sound.with_part(self.part, part)))
+        Some(stored.map(|part| self.place.with(&sound, part)))
     }
 }
 
@@ -125,7 +185,7 @@ impl SettingsTarget for VoicePartRef {
     fn field_labels(&self, facts: &RowFacts) -> Option<FieldLabels> {
         let full = match facts.number {
             Some(number) => named(facts.label, &[(fill::NUMBER, number.into())]),
-            None => part_label(self.part, facts.label),
+            None => self.place.label(facts.label),
         };
         let shown = facts.short_label.unwrap_or(facts.label).to_string();
         Some(FieldLabels { full, shown })
@@ -133,9 +193,9 @@ impl SettingsTarget for VoicePartRef {
 }
 
 impl InstrumentEditor {
-    /// Whether the voice part in a slot is an object of its own, which its tab draws from its rows.
-    pub(super) fn is_edited(sound: &Sound, part: &str) -> bool {
-        sound::editor(part, &sound.part_type(part)).is_some()
+    /// Whether the voice part in a place is an object of its own, which its tab draws from its rows.
+    pub(super) fn is_edited(sound: &Sound, place: VoicePlace) -> bool {
+        place.editor(sound).is_some()
     }
 
     /// The columns of a voice part's settings as its type's object describes them, each field putting the part back
@@ -144,9 +204,9 @@ impl InstrumentEditor {
         &self,
         app: &App,
         wiring: &mut Wiring,
-        part: &'static str,
+        place: VoicePlace,
     ) -> Vec<TabColumn> {
-        let target = VoicePartRef { instrument: self.name.clone(), part };
+        let target = VoicePartRef { instrument: self.name.clone(), place };
         let context = TargetContext { app, target: &target };
         let mut columns = Vec::new();
         for column in target.columns(&app.document) {
@@ -162,9 +222,9 @@ impl InstrumentEditor {
         &self,
         app: &App,
         wiring: &mut Wiring,
-        part: &'static str,
+        place: VoicePlace,
     ) -> Vec<Field> {
-        let target = VoicePartRef { instrument: self.name.clone(), part };
+        let target = VoicePartRef { instrument: self.name.clone(), place };
         let context = TargetContext { app, target: &target };
         let mut fields = Vec::new();
         for column in target.columns(&app.document) {
@@ -179,7 +239,7 @@ impl InstrumentEditor {
         context: &TargetContext<'_, VoicePartRef>,
         wiring: &mut Wiring,
     ) -> Vec<Field> {
-        let reset = Write::PartType(context.target.part);
+        let reset = context.target.place.reset();
         column
             .rows
             .iter()

@@ -9,15 +9,17 @@ use super::*;
 use crate::constants::spec;
 use crate::dsp::testing::{HALF_SECOND, RATE};
 use crate::synth::matrix::rate_routes;
+use crate::synth::speeds as speed;
 
 /// A fast LFO's rate in hertz; and how near two counts of cycles or two cycles' places agree.
 const FAST_HERTZ: f64 = 10.0;
 const EXACT: f64 = 1e-6;
 
-/// An LFO's settings that run it at a rate in hertz: a Speed and a Rate across its span.
+/// An LFO's settings that run it at about a rate in hertz: a Speed and a Rate across its span, in the whole percent a
+/// set holds.
 fn at_hertz(hertz: f64) -> Vec<(&'static str, Data)> {
     let (speed, percent) = speed::rate_at(hertz);
-    vec![(spec::SPEED, speed.into()), (spec::RATE_PERCENT, percent.into())]
+    vec![(spec::SPEED, speed.into()), (spec::RATE_PERCENT, Data::whole(percent.round() as i64))]
 }
 
 /// An LFO's settings as a spec, pairs of a key and a value.
@@ -154,7 +156,8 @@ fn fade_in_eases_from_nothing_to_full() {
     assert_eq!(faded_in(halfway, fade), half_risen);
     assert_eq!(faded_in(fade, fade), 1.0);
     assert_eq!(faded_in(0.0, 0.0), 1.0);
-    assert!(bank(&[(spec::FADE_IN, fade.into())]).fades()[0] == fade);
+    let fade_milliseconds = 2000;
+    assert!(bank(&[(spec::FADE_IN, Data::whole(fade_milliseconds))]).fades()[0] == fade);
 }
 
 /// A Mod Matrix route from an LFO to a Snail's Slow weighting moves the path Slow takes, leaning it the whole time

@@ -7,6 +7,7 @@ use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
+use super::voice_part_settings::VoicePlace;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::document::settings::named_in;
@@ -20,8 +21,9 @@ impl InstrumentEditor {
         top.extend(Self::voices_field(sound, wiring));
         top.extend(Self::glide_fields(sound, wiring));
         let mut columns = Self::kit_columns(app, sound, wiring);
-        if Self::is_edited(sound, spec::OSCILLATORS) {
-            columns.extend(self.edited_columns(app, wiring, spec::OSCILLATORS));
+        let place = VoicePlace::Part(spec::OSCILLATORS);
+        if Self::is_edited(sound, place) {
+            columns.extend(self.edited_columns(app, wiring, place));
         } else {
             columns.extend(Self::described_oscillators(sound, wiring));
         }

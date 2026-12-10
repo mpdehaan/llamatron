@@ -101,7 +101,7 @@ fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
         ("synth/envelopes", part_names(envelopes::REGISTRY)),
         ("synth/amp", part_names(amp::REGISTRY)),
         (tests::test_names::EFFECTS_FOLDER, part_names(effects::REGISTRY)),
-        ("synth/modulators", modulators::REGISTRY.iter().map(|part| part.name).collect()),
+        ("synth/modulators", part_names(modulators::REGISTRY)),
     ]
 }
 
@@ -116,7 +116,7 @@ fn every_part() -> Vec<&'static Part> {
     parts.extend(envelopes::REGISTRY.iter().filter_map(Registered::part));
     parts.extend(amp::REGISTRY.iter().filter_map(Registered::part));
     parts.extend(effects::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(modulators::REGISTRY.iter().copied());
+    parts.extend(modulators::REGISTRY.iter().filter_map(Registered::part));
     parts
 }
 

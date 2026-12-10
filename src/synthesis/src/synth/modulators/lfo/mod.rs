@@ -5,6 +5,9 @@
 //! audio rate following the key at a ratio to the note; its depth fading in after a note, its cycle restarting as its
 //! Restart says.
 
+mod settings;
+
+pub use self::settings::LfoModulator;
 use super::{constants, text, ON};
 use crate::constants::file_format::{LFO_RESTARTS, LFO_SHAPES};
 use crate::constants::spec;

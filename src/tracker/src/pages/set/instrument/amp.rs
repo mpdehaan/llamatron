@@ -8,6 +8,7 @@ use llamatron_model::schema::tables::limits::MAX_VOLUME_PERCENT;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::{AMP, VOLUME};
 
+use super::voice_part_settings::VoicePlace;
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::Field;
@@ -35,8 +36,8 @@ impl InstrumentEditor {
     pub(super) fn amp_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
         let top = vec![Self::type_field(sound, AMP, wiring)];
         let mut fields = vec![Self::volume_field(sound, wiring)];
-        if Self::is_edited(sound, AMP) {
-            fields.extend(self.edited_part_fields(app, wiring, AMP));
+        if Self::is_edited(sound, VoicePlace::Part(AMP)) {
+            fields.extend(self.edited_part_fields(app, wiring, VoicePlace::Part(AMP)));
         }
         let mut tab = Tab::new(synths::MSG_AMP_TAB, vec![TabColumn::new(None, fields)]);
         tab.top = top;

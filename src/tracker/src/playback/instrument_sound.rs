@@ -426,6 +426,27 @@ impl Sound {
 
     /// The sound with settings of an item of one of its lists changed at once, as one edit, the items before it made
     /// empty.
+    /// An item of one of the sound's lists, by its number from 1, as the sound holds it: an empty mapping for one it
+    /// does not hold.
+    pub(crate) fn item(&self, list: &str, number: usize) -> Data {
+        let items = self.value(list);
+        let held = items.as_list().and_then(|items| items.get(number.checked_sub(1)?));
+        held.cloned().unwrap_or_else(|| Data::Map(Vec::new()))
+    }
+
+    /// The sound with an item of one of its lists replaced whole, by its number from 1, the list grown with empty
+    /// items to reach it.
+    pub(crate) fn with_item(&self, list: &str, number: usize, item: Data) -> Data {
+        let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
+        while items.len() < number {
+            items.push(Data::Map(Vec::new()));
+        }
+        if let Some(place) = number.checked_sub(1) {
+            items[place] = item;
+        }
+        self.with_value(list, Data::List(items))
+    }
+
     pub fn with_item_values(&self, list: &str, number: usize, values: &[(&str, Data)]) -> Data {
         let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
         while items.len() < number {

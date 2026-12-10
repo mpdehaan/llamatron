@@ -601,12 +601,12 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
 #[test]
 fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
     let fields_of = |lfo: &[(&str, Data)]| {
-        let instrument = instrument_of(&built_in_fish(sound_of(
-            spec::BASIC,
-            &[(LFOS, Data::List(vec![map(lfo)]))],
-        )));
-        let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
-        let tab = InstrumentEditor::lfos_tab(&Sound::of(&instrument), &mut wiring);
+        let app =
+            engine_app(built_in_fish(sound_of(spec::BASIC, &[(LFOS, Data::List(vec![map(lfo)]))])));
+        let editor = InstrumentEditor { name: fish_key() };
+        let mut wiring = Wiring::of(&editor);
+        let instrument = app.document.setlist().instrument(&fish_key()).expect("the instrument");
+        let tab = editor.lfos_tab(&app, &Sound::of(instrument), &mut wiring);
         tab.columns[0].fields.clone()
     };
     let labeled = |fields: &[Field], label: &str| {

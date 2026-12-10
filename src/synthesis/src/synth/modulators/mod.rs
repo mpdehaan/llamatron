@@ -18,15 +18,20 @@ pub mod text;
 use std::f64::consts::PI;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::row::Row;
+use llamatron_core::editing::tab::Tab;
+use llamatron_strings::synths;
 
-use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
+use self::lfo::LfoModulator;
+use self::snail::{Snail, SnailModulator, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::constants::spec;
 use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
-use crate::registry::{self, Named};
+use crate::registry::{self, Named, Registered};
 use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
-use crate::synth::speeds as speed;
-use crate::values::{is_on, number, word};
+use crate::synth::one_column_tab;
+use crate::values::word;
 use crate::{Part, Setting};
 
 /// Smoothstep's coefficients, 3x² - 2x³; and half a cycle, where the square falls.
@@ -40,7 +45,7 @@ const HELD_VALUES: usize = 4096;
 const MOST_KEY_STEP: f64 = 0.45;
 const HELD_SEED: u64 = 224;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Shape {
     Sine,
     Triangle,
@@ -54,8 +59,8 @@ pub enum Shape {
 
 /// When an LFO's cycle starts again: at each note, at each scene, when playback starts from silence, or never, standing
 /// still while playback is stopped and going on from there when it starts again.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Restart {
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Restart {
     EachNote,
     EachScene,
     OnPlay,
@@ -117,17 +122,68 @@ pub struct LfoBank {
 pub static ON: Setting =
     Setting { shown: Some(text::MSG_SHORT_ON), ..Setting::on(spec::ON, text::MSG_ON) };
 
+/// Which type a Modulators slot holds, each building its type's object.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ModulatorKind {
+    Lfo,
+    Snail,
+}
+
+impl ModulatorKind {
+    /// The editor of this type's object, for its page.
+    fn editor(self) -> Editor {
+        match self {
+            ModulatorKind::Lfo => Editor::of::<LfoModulator>(),
+            ModulatorKind::Snail => Editor::of::<SnailModulator>(),
+        }
+    }
+}
+
+/// One type a Modulators slot may hold: its description, and which type it is.
+pub struct Entry {
+    pub part: &'static Part,
+    pub kind: ModulatorKind,
+}
+
+impl Registered for Entry {
+    fn name(&self) -> &'static str {
+        self.part.name
+    }
+
+    fn part(&self) -> Option<&'static Part> {
+        Some(self.part)
+    }
+
+    fn shown_name(&self) -> &'static str {
+        self.part.shown_name
+    }
+}
+
 /// Every type a Modulators slot may hold, the one list of them, in the order its picker offers them.
-pub static REGISTRY: &[&Part] = &[&lfo::LFO, &snail::SNAIL];
+pub static REGISTRY: &[Entry] = &[
+    Entry { part: &lfo::LFO, kind: ModulatorKind::Lfo },
+    Entry { part: &snail::SNAIL, kind: ModulatorKind::Snail },
+];
 
 /// Every type a Modulators slot offers, each its name and its name on the picker.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
-    REGISTRY.iter().map(|part| (part.name, part.shown_name)).collect()
+    registry::offered(REGISTRY)
 }
 
 /// The description of the slot type of a name, where one is registered.
 pub fn modulator(name: &str) -> Option<&'static Part> {
-    REGISTRY.iter().copied().find(|part| part.name == name)
+    registry::part(REGISTRY, name)
+}
+
+/// The editor of the slot type of a name, for its page; None for a name no registry holds.
+pub fn editor(name: &str) -> Option<Editor> {
+    Some(registry::entry(REGISTRY, name)?.kind.editor())
+}
+
+/// A slot type's settings: one tab, its settings in one column, which the page shows under the type in its slot's
+/// column of the Modulators tab.
+pub(crate) fn slot_tab<O>(rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
+    one_column_tab(synths::MSG_LFOS_TAB, rows)
 }
 
 /// The names a slot type gives the Mod Matrix in a slot, by its number from 1, each after the slot's own name: `lfo1`
@@ -144,12 +200,6 @@ pub fn slot_read(name: &str) -> Option<usize> {
     number.parse::<usize>().ok()
 }
 
-/// The hertz an LFO's settings run it at, free: its Rate across its Speed's span.
-pub fn hertz_of(spec: &Data) -> f64 {
-    let speed = word(spec, spec::SPEED, speed::DEFAULT_SPEED);
-    speed::hertz(speed, number(spec, spec::RATE_PERCENT, 0.0))
-}
-
 /// Where a slot's Snail leaves its outputs for a chunk, empty with no Snail.
 fn snail_outputs(snail: &Option<Snail>) -> Vec<[f64; OUTPUT_COUNT]> {
     match snail {
@@ -158,41 +208,49 @@ fn snail_outputs(snail: &Option<Snail>) -> Vec<[f64; OUTPUT_COUNT]> {
     }
 }
 
-/// A slot's LFO, if its spec names one.
-fn lfo_of(spec: &Data, rate: f64) -> Option<Lfo> {
-    if spec.is_null() || word(spec, spec::TYPE, spec::LFO) == spec::SNAIL {
-        return None;
-    }
-    let shape = registry::named(SHAPES, word(spec, spec::SHAPE, spec::SINE)).unwrap_or(Shape::Sine);
-    // Synced, the LFO's cycle is a division of the beat, timed by the song's tempo.
-    let quarters = is_on(spec, spec::SYNC)
-        .then(|| speed::quarters_of(word(spec, spec::DIVISION, speed::DEFAULT_DIVISION)));
-    let step = match quarters {
-        Some(quarters) => tempo_step(FIRST_TEMPO, quarters, rate),
-        None => hertz_of(spec) / rate,
-    };
-    // At audio rate an LFO may follow the key, running at its ratio times each note's frequency.
-    let at_audio_rate = word(spec, spec::SPEED, speed::DEFAULT_SPEED) == speed::AUDIO_SPEED;
-    let ratio = (at_audio_rate && is_on(spec, spec::KEY))
-        .then(|| speed::ratio_multiple(word(spec, spec::RATIO, speed::DEFAULT_RATIO)));
-    Some(Lfo {
-        shape,
-        step,
-        fade: number(spec, spec::FADE_IN, 0.0).max(0.0),
-        quarters,
-        ratio,
-        restart: match word(spec, spec::RESTART, spec::ON_PLAY) {
-            spec::EACH_NOTE => Restart::EachNote,
-            spec::EACH_SCENE => Restart::EachScene,
-            spec::NEVER => Restart::Never,
-            _ => Restart::OnPlay,
-        },
-        cycles: 0.0,
-    })
+/// An LFO's settings as its sound reads them, from its object (`lfo/settings.rs`): its Shape; its cycle as quarter
+/// notes where it is synced, else its hertz free; the multiple of the note's frequency it runs at where it follows the
+/// key; how long it fades in, in seconds; and when its cycle starts again.
+#[derive(Clone, Copy, Debug)]
+pub struct LfoSettings {
+    pub shape: Shape,
+    pub quarters: Option<f64>,
+    pub hertz: f64,
+    pub ratio: Option<f64>,
+    pub fade: f64,
+    pub restart: Restart,
 }
 
-/// The settings of a Snail's weightings, Slow's and Slower's, each a fraction from -1 to 1.
-const WEIGHTINGS: [&str; WEIGHTED_COUNT] = [spec::SLOW, spec::SLOWER];
+impl Lfo {
+    /// An LFO from its settings as its sound reads them, at a sample rate: synced, its cycle a division of the beat
+    /// timed by the song's tempo.
+    fn of(settings: LfoSettings, rate: f64) -> Lfo {
+        let step = match settings.quarters {
+            Some(quarters) => tempo_step(FIRST_TEMPO, quarters, rate),
+            None => settings.hertz / rate,
+        };
+        Lfo {
+            shape: settings.shape,
+            step,
+            fade: settings.fade.max(0.0),
+            quarters: settings.quarters,
+            ratio: settings.ratio,
+            restart: settings.restart,
+            cycles: 0.0,
+        }
+    }
+}
+
+/// The modulator type a slot's spec names, by its registry's name; None for an empty slot.
+fn slot_type(spec: &Data) -> Option<&str> {
+    (!spec.is_null()).then(|| word(spec, spec::TYPE, spec::LFO))
+}
+
+/// A slot's LFO, if its spec names one.
+fn lfo_of(spec: &Data, rate: f64) -> Option<Lfo> {
+    slot_type(spec).filter(|named| *named != spec::SNAIL)?;
+    Some(Lfo::of(LfoModulator::from_data(spec).settings(), rate))
+}
 
 /// The seed of a slot's Snail, from its instrument's number and its slot's place, so that two Snails differ.
 fn snail_seed(instrument: u64, place: usize) -> u64 {
@@ -201,13 +259,9 @@ fn snail_seed(instrument: u64, place: usize) -> u64 {
 
 /// A slot's Snail where its spec names one, seeded by an instrument's number.
 fn snail_of(spec: &Data, instrument: u64, place: usize) -> Option<Snail> {
-    if spec.is_null() || word(spec, spec::TYPE, spec::LFO) != spec::SNAIL {
-        return None;
-    }
-    let weightings =
-        std::array::from_fn(|circuit| number(spec, WEIGHTINGS[circuit], 0.0).clamp(-1.0, 1.0));
-    let trips = std::array::from_fn(|lane| Some(snail::lane_seconds(spec, lane)));
-    Some(Snail::seeded(snail_seed(instrument, place), weightings, trips))
+    slot_type(spec).filter(|named| *named == spec::SNAIL)?;
+    let settings = SnailModulator::from_data(spec).settings();
+    Some(Snail::seeded(snail_seed(instrument, place), settings.weightings, settings.trips))
 }
 
 impl LfoBank {

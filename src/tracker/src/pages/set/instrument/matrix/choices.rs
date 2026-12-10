@@ -55,7 +55,8 @@ impl MatrixChoices {
         }
         for number in 1..=LFO_COUNT as usize {
             let held = text(&sound.lfo_setting(number, TYPE));
-            for part in modulators::REGISTRY {
+            for entry in modulators::REGISTRY {
+                let part = entry.part;
                 let names = modulators::in_slot(&every_static(part.offers), number);
                 if part.name == held {
                     given.slots.of_current_types.extend(names.clone());
@@ -117,8 +118,7 @@ fn slot_types(sound: &Sound) -> Vec<String> {
 
 fn slot_type(sound: &Sound, number: usize) -> String {
     let held = text(&sound.lfo_setting(number, TYPE));
-    let part = modulators::REGISTRY.iter().find(|part| part.name == held);
-    part.map_or(held.clone(), |part| part.shown_name.to_string())
+    modulators::modulator(&held).map_or(held.clone(), |part| part.shown_name.to_string())
 }
 
 fn envelope_types(sound: &Sound) -> Vec<(&'static str, Option<&'static str>)> {

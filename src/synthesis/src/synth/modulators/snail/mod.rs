@@ -4,10 +4,12 @@
 //! The Snail: slow chaotic circuits, two weighted against each other, A and B, whose paths wander over seconds to an
 //! hour, each lane's speed about how long one trip of it from side to side takes.
 
+mod settings;
 mod sound;
 
 use llamatron_strings::synths;
 
+pub use self::settings::{SnailModulator, SnailSettings};
 pub use self::sound::*;
 use super::{constants, text, ON};
 use crate::constants::spec;
@@ -79,15 +81,8 @@ pub static SLOWEST_SPEED: Setting = Setting {
 
 /// Each lane's speed and the seconds one of its units lasts: Slow's in seconds, Slower's in tenths of a minute and
 /// Slowest's in minutes.
-const LANES: [(&Setting, f64); 3] =
+const LANES: [(&Setting, f64); CIRCUIT_COUNT] =
     [(&SLOW_SPEED, 1.0), (&SLOWER_SPEED, 6.0), (&SLOWEST_SPEED, 60.0)];
-
-/// About how long a trip of one of the Snail's lanes takes, in seconds, by its place, as its speed sets it.
-pub fn lane_seconds(spec: &llamatron_core::data::Data, lane: usize) -> f64 {
-    let (setting, seconds_a_unit) = LANES[lane];
-    let held = crate::values::number(spec, setting.key, setting.default_read().unwrap_or(0.0));
-    held * seconds_a_unit
-}
 
 pub static SNAIL: Part = Part {
     name: spec::SNAIL,

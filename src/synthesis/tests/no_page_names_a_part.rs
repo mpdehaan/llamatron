@@ -50,7 +50,7 @@ fn every_type() -> Vec<&'static Part> {
     parts.extend(filters::REGISTRY.iter().filter_map(|entry| entry.part));
     parts.extend(amp::REGISTRY.iter().map(|entry| entry.part));
     parts.extend(envelopes::REGISTRY.iter().filter_map(|entry| entry.part));
-    parts.extend(modulators::REGISTRY.iter().copied());
+    parts.extend(modulators::REGISTRY.iter().map(|entry| entry.part));
     parts.extend(effects::REGISTRY.iter().map(|entry| entry.part));
     parts.extend(SHARED.iter().copied());
     parts

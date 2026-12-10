@@ -21,7 +21,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, synths};
 
 use crate::synth::speeds as lfo_speed;
-use crate::{Control, Preset, Setting, FULL_PERCENT};
+use crate::{Control, Preset, Setting, Unit, FULL_PERCENT};
 
 /// A closed set of values a choice holds, each written in the file as its word, in the order of its table.
 pub trait Word: Copy + PartialEq + 'static {
@@ -120,6 +120,11 @@ impl Setting {
     }
 
     /// A word the setting offers, or the refusal of one it does not.
+    /// The setting's own copy of a word it offers; None for a word it does not.
+    fn offered_word(&self, word: &str) -> Option<&'static str> {
+        self.words().iter().find(|offered| **offered == word).copied()
+    }
+
     fn checked_word(&self, word: &str) -> Result<(), Refusal> {
         let offered = self.words();
         if offered.contains(&word) {
@@ -178,7 +183,13 @@ impl Setting {
             Control::Gauge { unit, .. } => {
                 Hint::Gauge(Gauge { growth: unit.growth(), strides: unit.strides() })
             }
-            Control::Bounded { unit, .. } => Hint::Gauge(Gauge::even(bounded_strides(unit))),
+            Control::Bounded { unit, .. } | Control::Scaled { unit, .. } => {
+                Hint::Gauge(Gauge::even(bounded_strides(unit)))
+            }
+            Control::TimeOrOff { .. } => {
+                let time = Unit::Milliseconds;
+                Hint::Gauge(Gauge { growth: time.growth(), strides: time.strides() })
+            }
             Control::Zoned { .. } | Control::Rate { .. } => Hint::Gauge(Gauge::even(Strides::ONES)),
             Control::Choice { .. } | Control::Named { .. } | Control::Steps { .. } => Hint::Chosen,
             Control::Toggle => Hint::Toggle,
@@ -195,6 +206,12 @@ impl Setting {
             }
             Control::Bounded { unit, zero, .. } => {
                 Format::filled(unit, fill::NUMBER).with_zero(zero)
+            }
+            Control::Scaled { unit, divisor, .. } => {
+                Format::filled(unit, fill::NUMBER).divided_by(divisor)
+            }
+            Control::TimeOrOff { off, .. } => {
+                Format::filled(Unit::Milliseconds.template(), fill::NUMBER).with_zero(Some(off))
             }
             Control::Zoned { zones, .. } => Format::zoned(zones, fill::NUMBER),
             Control::Rate { .. } => Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
@@ -406,6 +423,64 @@ impl<W: Word> Chosen<W> {
             move |object: &O| get(object).own().map(|value| value.word().to_string()),
             move |object: &mut O, word: Option<String>| set(object, setting.chosen(word)?),
             move |object: &O| played(object).played().word().to_string(),
+        );
+        self.setting.row(value)
+    }
+}
+
+/// A choice among the words of a table its setting offers, as its object holds it, for a table whose entries carry
+/// more than a word, which the sound looks up by its word, such as an LFO's Speeds with their spans of hertz.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Listed {
+    setting: &'static Setting,
+    own: Option<&'static str>,
+}
+
+impl Listed {
+    /// The setting as the data holds it; nothing where it is left out or holds a word the setting does not offer.
+    pub fn read(setting: &'static Setting, data: &Data) -> Listed {
+        let word = data.get(setting.key).and_then(Data::as_str);
+        Listed { setting, own: word.and_then(|word| setting.offered_word(word)) }
+    }
+
+    pub fn own(&self) -> Option<&'static str> {
+        self.own
+    }
+
+    /// What the object holds, else the setting's default.
+    pub fn played(&self) -> &'static str {
+        self.own.or(self.setting.default.text()).unwrap_or_default()
+    }
+
+    /// Stores a word, refused where the setting does not offer it; None leaves the setting out.
+    pub fn set(&mut self, word: Option<&str>) -> Result<(), Refusal> {
+        let Some(word) = word else {
+            self.own = None;
+            return Ok(());
+        };
+        self.setting.checked_word(word)?;
+        self.own = self.setting.offered_word(word);
+        Ok(())
+    }
+
+    /// Adds the setting to the data where the object holds anything but its default.
+    pub fn write(&self, written: &mut Written) {
+        let held = self.own.filter(|word| Some(*word) != self.setting.default.text());
+        written.extend(held.map(|word| (self.setting.key, Data::text(word))));
+    }
+
+    /// The setting's row, its values by their words, reading it in the object through `get` and storing it through the
+    /// object's setter.
+    pub fn row<O: 'static>(
+        &self,
+        get: impl Fn(&O) -> &Listed + Clone + 'static,
+        set: impl Fn(&mut O, Option<&str>) -> Result<(), Refusal> + 'static,
+    ) -> Row<O, ()> {
+        let played = get.clone();
+        let value = Value::of(
+            move |object: &O| get(object).own().map(str::to_string),
+            move |object: &mut O, word: Option<String>| set(object, word.as_deref()),
+            move |object: &O| played(object).played().to_string(),
         );
         self.setting.row(value)
     }

@@ -92,7 +92,7 @@ fn converts_own(part: &str, kind: &str) -> bool {
 
 /// The modulators in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads,
 /// so that the matrix finds each by its number and the engine works out only what something hears; each other slot
-/// its type and every setting of its type's description, as the description says the backend reads it.
+/// its type and every setting of its type's description, as the set holds them, its type's object converting them.
 fn lfos(sound: &Sound) -> Data {
     let read = lfos_read(sound);
     let mut lfos = Vec::new();
@@ -106,7 +106,7 @@ fn lfos(sound: &Sound) -> Data {
             lfos.push(Data::Null);
             continue;
         };
-        lfos.push(described_settings(described, &setting));
+        lfos.push(written_settings(described, &setting));
     }
     Data::List(lfos)
 }

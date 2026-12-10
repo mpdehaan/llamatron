@@ -8,6 +8,7 @@ use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
+use super::voice_part_settings::VoicePlace;
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::document::settings::named_in;
@@ -22,8 +23,8 @@ impl InstrumentEditor {
         let mut columns = Vec::new();
         for part in ENVELOPE_PARTS {
             let mut fields = vec![Self::type_field(sound, part, wiring)];
-            if Self::is_edited(sound, part) {
-                fields.extend(self.edited_part_fields(app, wiring, part));
+            if Self::is_edited(sound, VoicePlace::Part(part)) {
+                fields.extend(self.edited_part_fields(app, wiring, VoicePlace::Part(part)));
             }
             if let Some((key, label)) = Self::envelope_connection(sound, part) {
                 fields.push(wiring.connected(

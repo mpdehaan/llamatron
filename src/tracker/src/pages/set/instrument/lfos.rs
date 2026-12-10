@@ -8,10 +8,9 @@ use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::synth::modulators;
-use llamatron_synthesis::Layout;
 
-use super::slots::Slot;
 use super::values::{sorted_by_name, text, type_choice};
+use super::voice_part_settings::VoicePlace;
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::Field;
@@ -30,23 +29,14 @@ impl InstrumentEditor {
         )
     }
 
-    pub(super) fn lfos_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
+    /// The Modulators tab: a boxed column for each slot, its type above the settings its type's object describes.
+    pub(super) fn lfos_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
         let mut columns = Vec::new();
         for number in 1..=LFO_COUNT as usize {
-            let slot = Slot { list: LFOS, number, value: Sound::lfo_setting };
             let mut fields = vec![Self::slot_type_field(sound, wiring, number)];
-            let kind = text(&sound.lfo_setting(number, spec::TYPE));
-            if let Some(part) = modulators::modulator(&kind) {
-                let own = match part.layout {
-                    Layout::Items(items) => Self::layout_fields(items, sound, slot, wiring),
-                    Layout::InOrder => Self::described_fields(part, sound, slot, wiring),
-                    Layout::Columns(columns) => columns
-                        .iter()
-                        .flat_map(|column| Self::layout_fields(column.items, sound, slot, wiring))
-                        .collect(),
-                    Layout::OneOfList(_) | Layout::Object => Vec::new(),
-                };
-                fields.extend(own);
+            let place = VoicePlace::Item { list: LFOS, number };
+            if Self::is_edited(sound, place) {
+                fields.extend(self.edited_part_fields(app, wiring, place));
             }
             let heading = named(synths::MSG_LFO_LABEL, &[(fill::NUMBER, number.into())]);
             let mut column = TabColumn::new(Some(&heading), fields);
@@ -58,6 +48,5 @@ impl InstrumentEditor {
 }
 
 pub(super) fn modulator_types() -> Vec<(&'static str, String)> {
-    let offered = modulators::REGISTRY.iter().map(|part| (part.name, part.shown_name));
-    sorted_by_name(offered.collect())
+    sorted_by_name(modulators::offered())
 }
