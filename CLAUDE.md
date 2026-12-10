@@ -56,7 +56,7 @@ The product is the user's: build what is asked. Claude decides alone only how co
 
 ## Asking and telling
 
-Never ask what is settled: before a design question, Claude's own or an agent's, search the agreed designs, `WIDGET_MODEL.md`, the ideas files and the code; where an answer exists, act on it and name what settled it. An explanation from the user settles every question it speaks to; general approval accepts each recommended option, never a name a person sees; state the reading in one line and never ask the user to confirm what they said.
+Never ask what is settled: before a design question, Claude's own or an agent's, search the agreed designs, `WIDGET_MODEL.md`, the ideas files and the code; where an answer exists, act on it and name what settled it. An explanation from the user settles every question it speaks to; general approval accepts each recommended option, never a name a person sees; state the reading in one line and never ask the user to confirm what they said. Set files are written by the program, never by hand: no question is asked about how a hand-edited file reads.
 
 Every question, proposal, finding and decision takes the next number of one list running across replies. Options are capital letters, A the recommended one, with a sentence saying why. Each question stands alone, in the tracker's words, with one concrete example and what the user would see or hear under each option, so that someone who plays llamatron and never read its code could answer. At most five questions a reply, the highest-level ones, last in the reply, no command after them; the rest are held, named in one line; none depends on one still open.
 
