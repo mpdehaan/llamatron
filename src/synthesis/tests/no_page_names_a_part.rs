@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! No part names another: every type a part's registry holds is named only in its own folder and in its kind's own
-//! files, which register it, and nowhere in the tracker but its tables of ready-made sounds; so that changing a type
-//! changes its folder alone, and no part or page decides by another part's name. A type is named by the constant its
-//! description names it with, or by any constant of the parts' word files holding its name that is no setting's key, as
-//! Drive is both a setting and an effect. Tests are left out: a test names the types it plays.
+//! No page of the tracker names a part's type (CLAUDE.md, S21): a type a part's registry holds is named in the tracker
+//! only in its tables of ready-made sounds, so that no page decides by a part's name. Parts may name each other. A type
+//! is named by the constant its description names it with, or by any constant of the synthesis crate's word files
+//! holding its name that is no setting's key, as Drive is both a setting and an effect. Tests are left out: a test
+//! names the types it plays.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -20,11 +20,10 @@ const PARTS_FOLDER: &str = "synthesis/src";
 const TRACKER_FOLDER: &str = "tracker/src";
 /// The tracker's tables of ready-made sounds, which name the types each combines.
 const READY_MADE: &str = "tracker/src/tables";
-/// Where a file's tests begin, after which nothing is read; a file of tests alone; a kind's own file; a type's
-/// folder's file of its own names; and a Rust file's suffix.
+/// Where a file's tests begin, after which nothing is read; a file of tests alone; a type's folder's file of its own
+/// names; and a Rust file's suffix.
 const TESTS_BEGIN: &str = "#[cfg(test)]";
 const TESTS_FILE: &str = "tests.rs";
-const KIND_FILE: &str = "mod.rs";
 const OWN_NAMES_FILE: &str = "names.rs";
 const RUST_SUFFIX: &str = ".rs";
 /// How a path's parts are joined.
@@ -206,27 +205,8 @@ fn list_items(part: &Part) -> Vec<&'static LayoutItem> {
     }
 }
 
-/// Whether a type is one several kinds share, which each kind registers from its own folder beside the kinds'.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Shared {
-    Yes,
-    No,
-}
-
-/// Whether a file of the parts may name a type: one in the type's own folder, or its kind's own file, which registers
-/// it; a type several kinds share, any kind's own file beside its folder.
-fn may_name(file: &Path, owner: &Path, shared: Shared) -> bool {
-    let in_own_folder = file.starts_with(owner);
-    let is_kind_file = file.file_name().is_some_and(|name| name == KIND_FILE);
-    let kind_file = is_kind_file && owner.parent().is_some_and(|kind| file.parent() == Some(kind));
-    let shared_in_kind = shared == Shared::Yes
-        && is_kind_file
-        && owner.parent() == file.parent().and_then(Path::parent);
-    in_own_folder || kind_file || shared_in_kind
-}
-
 #[test]
-fn no_part_or_page_names_another_part() {
+fn no_tracker_page_names_a_part() {
     let types = every_type();
     let mut paths = part_words();
     let (owners, naming) = owners(&types, &paths);
@@ -235,20 +215,13 @@ fn no_part_or_page_names_another_part() {
     paths.retain(|path, text| naming.contains_key(path) || !keys.contains(&text.as_str()));
     paths.extend(naming);
     let mut files = Vec::new();
-    rust_files(&source().join(PARTS_FOLDER), &mut files);
     rust_files(&source().join(TRACKER_FOLDER), &mut files);
     let ready_made = source().join(READY_MADE);
     let mut found = Vec::new();
     for file in files.iter().filter(|file| !file.starts_with(&ready_made)) {
         let text = read_before_tests(file);
         for path in named_paths(&text, &paths) {
-            let Some(owner) = owners.get(&paths[path]) else {
-                continue;
-            };
-            let text = paths[path].as_str();
-            let shared =
-                if SHARED.iter().any(|part| part.name == text) { Shared::Yes } else { Shared::No };
-            if !may_name(file, owner, shared) {
+            if owners.contains_key(&paths[path]) {
                 let shown = file.strip_prefix(source()).unwrap_or(file).display().to_string();
                 found.push(format!("{shown} names {path}"));
             }

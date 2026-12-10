@@ -3,11 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Puts the part of a sound under the cursor back as its Type starts.
 
-use llamatron_backend::constants::spec::{LFOS, VOLUME};
 use llamatron_core::data::Data;
 use llamatron_strings::{messages, synths};
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 

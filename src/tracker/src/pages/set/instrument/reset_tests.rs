@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests putting the part of a sound under the cursor back as it starts.
 
-use llamatron_backend::constants::spec::{FILTER, VOLUME};
 use llamatron_core::data::Data;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
+use llamatron_synthesis::synth::sound::{described, SOUND_DEFAULTS};
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 use llamatron_synthesis::Preset;
 
@@ -21,7 +22,7 @@ use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::playback::instrument_sound::Sound;
-use crate::tables::sounds::{described, offered_types, SOUND_DEFAULTS};
+use crate::tables::sounds::offered_types;
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 
@@ -107,17 +108,17 @@ fn reset_is_offered_on_the_parts_of_a_synth_alone() {
 fn a_part_reset_keeps_its_type_and_leaves_the_other_parts() {
     let cutoff = 333;
     let tracker = on_a_synth();
-    for (kind, _) in offered_types(FILTER) {
+    for (kind, _) in offered_types(SoundSetting::FILTER) {
         if !described(kind).is_some_and(|part| part.setting(spec::CUTOFF).is_some()) {
             continue;
         }
-        let chosen = sound(&tracker).with_part_type(FILTER, kind);
+        let chosen = sound(&tracker).with_part_type(SoundSetting::FILTER, kind);
         let chosen = changed(&tracker, chosen);
-        let moved = chosen.with_part_value(FILTER, spec::CUTOFF, Data::Whole(cutoff));
+        let moved = chosen.with_part_value(SoundSetting::FILTER, spec::CUTOFF, Data::Whole(cutoff));
         let moved = changed(&tracker, moved);
-        let reset = changed(&tracker, moved.with_part_reset(FILTER));
-        assert_ne!(moved.part(FILTER), chosen.part(FILTER));
-        assert_eq!(reset.part(FILTER), chosen.part(FILTER));
+        let reset = changed(&tracker, moved.with_part_reset(SoundSetting::FILTER));
+        assert_ne!(moved.part(SoundSetting::FILTER), chosen.part(SoundSetting::FILTER));
+        assert_eq!(reset.part(SoundSetting::FILTER), chosen.part(SoundSetting::FILTER));
         let oscillators = moved.part(OSCILLATORS);
         assert_eq!(reset.part(OSCILLATORS), oscillators);
     }

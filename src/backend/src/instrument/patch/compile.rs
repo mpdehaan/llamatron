@@ -4,9 +4,10 @@
 //! The step that compiles a patch from the sound the tracker sends, on the reader thread.
 
 use llamatron_core::data::Data;
+use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec::{
-    AMP, DETUNE, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FINE, GLIDES, MATRIX, OSCILLATORS,
-    RESONANCE, VOICES,
+    AMP, DETUNE, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FINE, GLIDES, LFOS, MATRIX,
+    OSCILLATORS, RESONANCE, VOICES, VOLUME,
 };
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
 use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES, TENTHS_A_CENT};
@@ -60,7 +61,7 @@ pub(super) fn modular(spec: &Data, oscillators: &Data, rate: f64) -> Modular {
     let tuning_cents = number(oscillators, DETUNE, 0.0)
         + number(oscillators, FINE, 0.0) / TENTHS_A_CENT
         + percussion_cents(spec, &oscillator);
-    let filter_spec = field(spec, spec::FILTER).unwrap_or(&empty);
+    let filter_spec = field(spec, SoundSetting::FILTER).unwrap_or(&empty);
     let resonance = number(filter_spec, RESONANCE, 0.0);
     let envelope_specs = list(spec, spec::ENVELOPES);
     let envelope =
@@ -195,14 +196,14 @@ impl Patch {
             placing: Placing {
                 submixer: submixer_of(field(spec, spec::MIXER)),
                 pan: number(spec, spec::PAN, CENTER),
-                volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
+                volume: number(spec, VOLUME, DEFAULT_VOLUME),
             },
             voices,
             glides: is_on(spec, GLIDES) && oscillators::offers_glide_of(oscillators),
             glide: Glide::compiled(spec, rate),
             effects,
             knob_routes,
-            lfos: LfoBank::compiled(list(spec, spec::LFOS), rate)
+            lfos: LfoBank::compiled(list(spec, LFOS), rate)
                 .with_rate_routes(matrix::rate_routes(list(spec, MATRIX)))
                 .with_weight_routes(matrix::weight_routes(list(spec, MATRIX)))
                 .hearing_only(&voices_read),

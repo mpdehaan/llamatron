@@ -5,7 +5,7 @@
 //! held and released, and played again with each of its settings moved across its range, the two compared sample for
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
 
-use llamatron_backend::constants::spec::{ENVELOPES, FILTER, GLIDE_SHAPE, LFOS, VOLUME};
+use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_backend::instrument::patch::voice::{Struck, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
@@ -17,20 +17,25 @@ use llamatron_model::file::constants::yaml_words;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_synthesis::constants::spec::{DRIFT, EFFECT, EFFECTS, GLIDES, OSCILLATORS};
+use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::spec::{
+    DRIFT, EFFECT, EFFECTS, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
+};
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::effects::rotary;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide};
+use llamatron_synthesis::synth::sound::VOICE_PARTS;
+use llamatron_synthesis::Control;
 use llamatron_tests::sounds::{
     built_in, list, modded_only, setting_control, settings, type_settings, DRUMS_FROM,
 };
 use llamatron_tests::{set_text, test_names};
-use llamatron_tracker::constants::spec::{BYPASS, ENGINE};
+use llamatron_tracker::constants::spec::BYPASS;
 use llamatron_tracker::playback::instrument_sound::Sound;
-use llamatron_tracker::tables::sounds::{offered_types, Control, VOICE_PARTS};
+use llamatron_tracker::tables::sounds::offered_types;
 
 /// The knobs a drum machine's voice has.
 const DRUM_KNOBS: usize = 5;
@@ -307,17 +312,21 @@ const FIFTH_UP: i128 = 7;
 fn tried_in(part: &str, part_type: &str) -> Data {
     let oscillators =
         if part == OSCILLATORS { oscillators_of(part_type) } else { one_saw_oscillator() };
-    let filter = if part == FILTER { a_filter_env2_moves(part_type) } else { a_resonant_ladder() };
+    let filter = if part == SoundSetting::FILTER {
+        a_filter_env2_moves(part_type)
+    } else {
+        a_resonant_ladder()
+    };
     let amp = if part == spec::AMP { typed(part_type) } else { typed(spec::CLEAN) };
     let engine = if part_type == spec::DRUM { spec::DRUM } else { spec::BASIC };
     let envelopes =
         [spec::ENV1, spec::ENV2, spec::ENV3].map(|place| envelope_at(place, part, part_type));
     let pitch_route = route(spec::ENV3, spec::PITCH, TRIED_PITCH_AMOUNT_PERCENT);
     sound(&[
-        (ENGINE, text(engine)),
+        (SoundSetting::ENGINE, text(engine)),
         (OSCILLATORS, oscillators),
         (ENVELOPES, list(envelopes.to_vec())),
-        (FILTER, filter),
+        (SoundSetting::FILTER, filter),
         (spec::AMP, amp),
         (spec::MATRIX, list(vec![pitch_route])),
     ])
@@ -527,7 +536,7 @@ fn unheard_trials() -> Vec<String> {
 /// LFO's restart, and a low pass gate's memory in the Filter's place and the Amp's.
 fn unheard_memories() -> Vec<String> {
     let mut unwired = Vec::new();
-    let basic = (ENGINE, text(spec::BASIC));
+    let basic = (SoundSetting::ENGINE, text(spec::BASIC));
     let (forgetting, most_memory) = (0, 100);
     let remembering = |memory: i128| {
         let vactrol = sound(&[(spec::TYPE, text(spec::VACTROL)), (spec::MEMORY, whole(memory))]);
@@ -566,7 +575,7 @@ fn unheard_memories() -> Vec<String> {
         played_notes(&instrument(sound(&[basic.clone(), (part, gate)])), &[PITCH, PITCH])
     };
     for (part, kind, control) in [
-        (FILTER, spec::LOW_PASS_GATE, "filter low_pass_gate memory"),
+        (SoundSetting::FILTER, spec::LOW_PASS_GATE, "filter low_pass_gate memory"),
         (spec::AMP, part_values::LOW_PASS_GATE_AMP, "amp low_pass_gate_amp memory"),
     ] {
         if !differs(
@@ -582,13 +591,13 @@ fn unheard_memories() -> Vec<String> {
 /// The voice's controls that change nothing: Oh3's glide time and switch, and the volume.
 fn unheard_voice_controls() -> Vec<String> {
     let mut unwired = Vec::new();
-    let basic = (ENGINE, text(spec::BASIC));
+    let basic = (SoundSetting::ENGINE, text(spec::BASIC));
     // Oh3's slide is heard where a note overlaps the next a fifth higher, as a glided step does: its Glide time at
     // two ends, and the Glide switch on against off.
     let (quick_glide_ms, slow_glide_ms, a_fifth) = (30, 300, 7.0);
     let sliding = |glide: i128, glides: bool| {
         let acid = sound(&[
-            (ENGINE, text(spec::OH3)),
+            (SoundSetting::ENGINE, text(spec::OH3)),
             (GLIDES, Data::Bool(glides)),
             (spec::GLIDE, whole(glide)),
             (OSCILLATORS, typed(spec::OH3)),
@@ -623,7 +632,7 @@ fn unheard_glide_shapes() -> Vec<String> {
     let a_fifth = 7.0;
     let shaped = |shape: &str| {
         let basic = sound(&[
-            (ENGINE, text(spec::BASIC)),
+            (SoundSetting::ENGINE, text(spec::BASIC)),
             (spec::VOICES, whole(1)),
             (GLIDES, Data::Bool(true)),
             (spec::GLIDE, whole(glide_ms)),
@@ -667,7 +676,7 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
             (FileLayout::NAME, text(test_names::TRIED)),
             (InstrumentSetting::KIND, text(InstrumentKind::BUILT_IN)),
             (InstrumentSetting::ROLE, text(InstrumentRole::NORMAL)),
-            (InstrumentSetting::SOUND, sound(&[(ENGINE, text(spec::BASIC))])),
+            (InstrumentSetting::SOUND, sound(&[(SoundSetting::ENGINE, text(spec::BASIC))])),
         ]);
         for (key, value) in pairs {
             instrument.set(key, value.clone());
@@ -694,7 +703,7 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
 fn every_effect_at_full_mix_sounds() {
     let after_the_note = HELD_SECONDS + TAIL_AFTER_SECONDS;
     let full_mix = 100;
-    let asheville = (ENGINE, text(spec::ASHEVILLE));
+    let asheville = (SoundSetting::ENGINE, text(spec::ASHEVILLE));
     let through = |effect: &str| {
         let block = sound(&[(EFFECT, text(effect)), (spec::MIX, whole(full_mix))]);
         played(&instrument(sound(&[asheville.clone(), (EFFECTS, list(vec![block]))])))
@@ -719,7 +728,7 @@ fn every_effect_at_full_mix_sounds() {
 #[test]
 fn every_effect_bypassed_leaves_the_sound_as_it_was() {
     let full_mix = 100;
-    let asheville = (ENGINE, text(spec::ASHEVILLE));
+    let asheville = (SoundSetting::ENGINE, text(spec::ASHEVILLE));
     let through = |effect: &str, bypass: Data| {
         let block =
             sound(&[(EFFECT, text(effect)), (spec::MIX, whole(full_mix)), (BYPASS, bypass)]);
@@ -780,7 +789,7 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
     let (cutoff_cc, other_cc, lowest, highest, amount) = (74, 20, 0.0, 127.0, 80);
     let control = format!("{}{cutoff_cc}", spec::CC);
     let instrument = instrument(sound(&[
-        (ENGINE, text(spec::BASIC)),
+        (SoundSetting::ENGINE, text(spec::BASIC)),
         (spec::MATRIX, list(vec![route(&control, spec::CUTOFF, amount)])),
     ]));
     let spec =
@@ -818,7 +827,7 @@ fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
     ]);
     let quick_lfo = sound(&[(spec::SHAPE, text(spec::SQUARE))]);
     instrument(sound(&[
-        (ENGINE, text(spec::BASIC)),
+        (SoundSetting::ENGINE, text(spec::BASIC)),
         (EFFECTS, list(vec![empty, rotary])),
         (LFOS, list(vec![quick_lfo])),
         (spec::MATRIX, list(vec![route(source, destination, whole_amount)])),
@@ -878,7 +887,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
     let engines = oscillators::offered();
     for (engine_name, _) in engines.iter().filter(|(name, _)| *name != TrackSetting::DRUM) {
         let one_voice_gliding = sound(&[
-            (ENGINE, text(engine_name)),
+            (SoundSetting::ENGINE, text(engine_name)),
             (spec::VOICES, whole(1)),
             (GLIDES, Data::Bool(true)),
             (spec::GLIDE, whole(glide_ms)),
@@ -942,9 +951,9 @@ fn oscillators_in_tune_mix_rather_than_lock() {
         ];
         oscillators.extend(waves.iter().cloned());
         let played_sound = sound(&[
-            (ENGINE, text(spec::ASHEVILLE)),
+            (SoundSetting::ENGINE, text(spec::ASHEVILLE)),
             (OSCILLATORS, sound(&oscillators)),
-            (FILTER, typed(spec::NONE)),
+            (SoundSetting::FILTER, typed(spec::NONE)),
         ]);
         let out = played_notes(&instrument(played_sound), &notes);
         let note = out.len() / notes.len();
@@ -1013,10 +1022,10 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
             (spec::RELEASE, whole(short_release_ms)),
         ]);
         sound(&[
-            (ENGINE, text(spec::ASHEVILLE)),
+            (SoundSetting::ENGINE, text(spec::ASHEVILLE)),
             (OSCILLATORS, sound(&oscillators)),
             (ENVELOPES, list(vec![held, typed(spec::NONE), typed(spec::NONE)])),
-            (FILTER, typed(spec::NONE)),
+            (SoundSetting::FILTER, typed(spec::NONE)),
         ])
     };
     let swing = |drift: i128| {
@@ -1047,7 +1056,7 @@ fn every_engine_plays_the_same_twice_within_its_headroom() {
         .filter(|(role, _)| *role == normal)
         .flat_map(|(_, engines)| engines.iter().copied());
     for engine in engines {
-        let plain = sound(&[(ENGINE, text(engine))]);
+        let plain = sound(&[(SoundSetting::ENGINE, text(engine))]);
         let first = played(&instrument(plain.clone()));
         assert_eq!(first, played(&instrument(plain)), "{engine} plays the same twice");
         let peak = first.iter().fold(0.0f32, |most, sample| most.max(sample.abs()));
@@ -1071,7 +1080,7 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
         (spec::SLOW_SPEED, Data::Whole(seconds.into())),
     ]);
     let sound = settings(&[
-        (file_format::SoundSetting::ENGINE, Data::text(engine)),
+        (SoundSetting::ENGINE, Data::text(engine)),
         (LFOS, Data::List(vec![snail_slot])),
         (spec::MATRIX, Data::List(routes.to_vec())),
     ]);
@@ -1176,7 +1185,7 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
     let asheville = |destination: &str, amount: i128| {
         let oscillator = |on: bool| settings(&[(file_format::LfoSetting::ON, Data::Bool(on))]);
         let sound = settings(&[
-            (file_format::SoundSetting::ENGINE, Data::text(spec::ASHEVILLE)),
+            (SoundSetting::ENGINE, Data::text(spec::ASHEVILLE)),
             (
                 OSCILLATORS,
                 settings(&[
@@ -1218,8 +1227,11 @@ fn envelope_heard(base: &Data, envelope: &str) -> bool {
 
 /// A sound of the basic engine with its Filter and Amp of the given types, and its connections as given.
 fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> Data {
-    let mut pairs =
-        vec![(ENGINE, text(spec::BASIC)), (FILTER, typed(filter)), (spec::AMP, typed(amp))];
+    let mut pairs = vec![
+        (SoundSetting::ENGINE, text(spec::BASIC)),
+        (SoundSetting::FILTER, typed(filter)),
+        (spec::AMP, typed(amp)),
+    ];
     pairs.extend(connections.iter().cloned());
     sound(&pairs)
 }

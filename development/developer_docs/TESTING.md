@@ -36,15 +36,15 @@ folder of its subject:
 | `src/tests/registries/` | Every part of a sound and every kind of generator, known to each layer that uses it. |
 | `src/tests/command_line/` | llamatron run as a person runs it. |
 | `src/tests/support/` | What the tests share: finding and reading a set, and making a sound. |
-| `src/tests/data/` | The sets, in folders by what reads them; the tracker's page tests start from those in `pages/`. |
+| `src/tests/data/` | The sets, in folders by what reads them; the tracker's page tests start from those in `src/tests/data/pages/`. |
 
 No test is built into llamatron. The tests check what the compiler can't: that
 a filter stays bounded at full resonance, that a note begins on its exact
 sample, that a random number is drawn exactly as before, that a set file reads
-back as it was written. One reads the code itself: `src/synthesis/tests/no_part_names_another.rs`
-fails where a part of a voice or an effect is named outside its own folder
-and its kind's files, or anywhere in the tracker but its tables of ready-made
-sounds, so that no part or page decides by another part's name.
+back as it was written. One reads the code itself:
+`src/synthesis/tests/no_page_names_a_part.rs` fails where a part of a voice or
+an effect is named anywhere in the tracker but its tables of ready-made sounds,
+so that no page decides by a part's name.
 
 ## The Comparisons
 

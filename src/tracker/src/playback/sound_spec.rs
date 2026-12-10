@@ -12,16 +12,17 @@ use llamatron_model::file::constants::file_format::MixerSetting;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
-use llamatron_synthesis::constants::file_format::MatrixSetting;
+use llamatron_synthesis::constants::file_format::{FilterSharing, MatrixSetting, SoundSetting};
 use llamatron_synthesis::constants::spec::{
-    AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, GLIDE, GLIDES, MATRIX, ON,
-    OSCILLATORS, TYPE, VOICES,
+    AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FILTER_SHARING, GLIDE, GLIDES,
+    GLIDE_SHAPE, LFOS, MATRIX, ON, OSCILLATORS, TYPE, VOICES, VOLUME,
 };
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
+use llamatron_synthesis::synth::sound::described;
 use llamatron_synthesis::synth::{self, amp, matrix, modulators};
 use llamatron_synthesis::{effects, Part, Preset};
 
-use crate::constants::spec::{ENGINE, FILTER_SHARING, KIND, PER_NOTE};
+use crate::constants::spec::KIND;
 use crate::playback::effect_blocks::blocks_spec;
 use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
 
@@ -30,15 +31,18 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
     let value = |name: &str| sound.value(name);
     let oscillators = part(sound, OSCILLATORS);
     let mut spec = vec![
-        (KIND, value(ENGINE)),
-        (spec::VOLUME, share(&value(spec::VOLUME), PERCENT)),
+        (KIND, value(SoundSetting::ENGINE)),
+        (VOLUME, share(&value(VOLUME), PERCENT)),
         (spec::MIXER, Data::whole(sound.mixer())),
         (spec::PAN, share(&Data::whole(sound.pan()), PERCENT)),
         (VOICES, value(VOICES)),
         (GLIDES, Data::Bool(value(GLIDES).is_true())),
         (GLIDE, glide(sound)),
-        (spec::GLIDE_SHAPE, value(spec::GLIDE_SHAPE)),
-        (spec::FILTER_PER_NOTE, Data::Bool(value(FILTER_SHARING).as_str() == Some(PER_NOTE))),
+        (GLIDE_SHAPE, value(GLIDE_SHAPE)),
+        (
+            spec::FILTER_PER_NOTE,
+            Data::Bool(value(FILTER_SHARING).as_str() == Some(FilterSharing::PER_NOTE)),
+        ),
         (DISCONNECT_FILTER, Data::Bool(sound.connection_off(DISCONNECT_FILTER))),
         (DISCONNECT_AMP, Data::Bool(sound.connection_off(DISCONNECT_AMP))),
         (OSCILLATORS, oscillators.clone()),
@@ -46,9 +50,9 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
             spec::ENVELOPES,
             Data::List(ENVELOPE_PARTS.iter().map(|slot| part(sound, slot)).collect()),
         ),
-        (spec::FILTER, part(sound, spec::FILTER)),
+        (SoundSetting::FILTER, part(sound, SoundSetting::FILTER)),
         (AMP, part(sound, AMP)),
-        (spec::LFOS, lfos(sound)),
+        (LFOS, lfos(sound)),
         (EFFECTS, effects(sound)),
         (MATRIX, matrix(sound)),
     ];
@@ -69,7 +73,7 @@ fn glide(sound: &Sound) -> Data {
 /// each of its settings as its description says the backend reads it.
 fn part(sound: &Sound, part: &str) -> Data {
     let kind = sound.part_type(part);
-    match crate::tables::sounds::described(&kind) {
+    match described(&kind) {
         Some(described) => described_part(described, sound, part),
         None => Data::map_of(vec![(TYPE, Data::text(&kind))]),
     }
@@ -150,7 +154,7 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
         None => Data::Map(Vec::new()),
     };
     Data::map_of(vec![
-        (spec::VOLUME, share(&volume, PERCENT)),
+        (VOLUME, share(&volume, PERCENT)),
         (CHARACTER, character_spec),
         (
             EFFECTS,

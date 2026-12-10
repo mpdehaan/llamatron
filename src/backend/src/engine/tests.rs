@@ -5,13 +5,14 @@
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
+use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
 
 use super::*;
-use crate::constants::spec::{ENVELOPES, FILTER, LFOS, MASTER, VOLUME};
+use crate::constants::spec::{ENVELOPES, MASTER};
 use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 
 /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;
@@ -90,7 +91,7 @@ fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Data>) -> Vec<f32
     let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators),
         (ENVELOPES.into(), Data::List(vec![envelope.clone(), envelope.clone(), envelope])),
-        (FILTER.into(), filter),
+        (SoundSetting::FILTER.into(), filter),
         (spec::DISCONNECT_FILTER.into(), disconnected.into()),
         (spec::MATRIX.into(), Data::List(routes)),
     ]);

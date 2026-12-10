@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the instrument page.
 
-use llamatron_backend::constants::spec::{FILTER, LFOS};
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, Section,
@@ -17,8 +16,9 @@ use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_model::schema::tables::limits::{MATRIX_SLOTS, MAX_VOICES};
 use llamatron_music_theory::constants::scales::ScaleKind;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
+use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, GLIDES, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, GLIDES, LFOS, OSCILLATORS};
 use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
 use llamatron_synthesis::effects::multitap::text::{
     MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
@@ -30,8 +30,9 @@ use llamatron_synthesis::synth::filters::text::MSG_CUTOFF;
 use llamatron_synthesis::synth::matrix::text::{
     MSG_DESTINATION, MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES, MSG_SOURCE,
 };
+use llamatron_synthesis::synth::sound::{described, VOICE_PARTS};
 use llamatron_synthesis::synth::{modulators, oscillators, speeds as lfo_speed};
-use llamatron_synthesis::{Condition, Layout, LayoutItem, Preset};
+use llamatron_synthesis::{Condition, Control, Layout, LayoutItem, Preset};
 
 use super::lfos::modulator_types;
 use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
@@ -40,7 +41,7 @@ use super::values::{glides_on, listed_types, part_label, sorted_by_name, text, N
 use super::wiring::Write;
 use super::*;
 use crate::constants::pages;
-use crate::constants::spec::{ENGINE, SONG, SOURCE_CC};
+use crate::constants::spec::{SONG, SOURCE_CC};
 use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::fields::field::Edit;
@@ -51,7 +52,7 @@ use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters;
-use crate::tables::sounds::{described, Control, ENGINES_OF_ROLE, VOICE_PARTS};
+use crate::tables::sounds::ENGINES_OF_ROLE;
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 use crate::testing::{test_names, LARGE_HEIGHT, LARGE_WIDTH};
@@ -76,7 +77,7 @@ fn map(pairs: &[(&str, Data)]) -> Data {
 }
 
 fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![(ENGINE, Data::text(engine))];
+    let mut pairs = vec![(SoundSetting::ENGINE, Data::text(engine))];
     pairs.extend(more.iter().cloned());
     map(&pairs)
 }
@@ -103,7 +104,7 @@ fn matrix_choices(engine: &str, slots: &[Data]) -> MatrixChoices {
 fn ladder_at(cutoff: i64) -> Instrument {
     let filter =
         map(&[(spec::TYPE, Data::text(spec::LADDER)), (spec::CUTOFF, Data::Whole(cutoff.into()))]);
-    instrument_of(&built_in_fish(sound_of(spec::BASIC, &[(FILTER, filter)])))
+    instrument_of(&built_in_fish(sound_of(spec::BASIC, &[(SoundSetting::FILTER, filter)])))
 }
 
 #[test]
@@ -111,8 +112,8 @@ fn a_filter_cutoff_shows_in_hertz() {
     let cutoff = 1200;
     let sound = Sound::of(&ladder_at(cutoff));
     let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
-    let cutoff_label = part_label(FILTER, MSG_CUTOFF);
-    let fields = InstrumentEditor::setting_fields(&sound, FILTER, &mut wiring);
+    let cutoff_label = part_label(SoundSetting::FILTER, MSG_CUTOFF);
+    let fields = InstrumentEditor::setting_fields(&sound, SoundSetting::FILTER, &mut wiring);
     let field = fields
         .into_iter()
         .find(|field| field.label == cutoff_label)
@@ -375,7 +376,7 @@ fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
     let own_attack = 7;
     let attack = Data::Whole(own_attack);
     let chosen = Sound::of(&instrument_of(&built_in_fish(oscillators_of(spec::BASIC, &[]))));
-    let mut sound = chosen.with_part_type(FILTER, spec::LADDER);
+    let mut sound = chosen.with_part_type(SoundSetting::FILTER, spec::LADDER);
     for envelope in [spec::ENV1, spec::ENV2, spec::ENV3] {
         let typed =
             Sound::of(&instrument_of(&built_in_fish(sound))).with_part_type(envelope, spec::ADSR);
@@ -389,7 +390,7 @@ fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
     for (kind, _) in oscillators::offered() {
         let after =
             Sound::of(&instrument_of(&built_in_fish(before.with_part_type(OSCILLATORS, kind))));
-        for part in [FILTER, spec::ENV1, spec::ENV2, spec::ENV3] {
+        for part in [SoundSetting::FILTER, spec::ENV1, spec::ENV2, spec::ENV3] {
             assert_eq!(after.part(part), before.part(part), "choosing {kind} keeps {part}");
         }
     }
@@ -951,12 +952,12 @@ fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     let editor = InstrumentEditor { name: fish_key() };
     let to_filter = spec::DISCONNECT_FILTER;
-    let filter_type = Write::PartType(FILTER);
+    let filter_type = Write::PartType(SoundSetting::FILTER);
     let in_filter = low_pass_gate::IN_FILTER.name.to_string();
     edit_field(&editor, &mut app, filter_type, Edit::Choice(in_filter));
     assert!(!connection_drawn(&app, to_filter), "nothing for To Filter to reach");
     let ladder = filters::ladder::LADDER.name.to_string();
-    let filter_type = Write::PartType(FILTER);
+    let filter_type = Write::PartType(SoundSetting::FILTER);
     edit_field(&editor, &mut app, filter_type, Edit::Choice(ladder));
     assert!(is_connection_visible(&app, to_filter), "back with a filter, on again");
     let amp_type = Write::PartType(spec::AMP);

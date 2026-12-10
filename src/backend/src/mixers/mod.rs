@@ -173,10 +173,10 @@ fn add_into(from: &[f32], into: &mut [f32]) {
 #[cfg(test)]
 mod tests {
     use llamatron_synthesis::constants::spec;
+    use llamatron_synthesis::constants::spec::VOLUME;
     use llamatron_synthesis::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
 
     use super::*;
-    use crate::constants::spec::VOLUME;
 
     const NOTE: f64 = 220.0;
     const LEVEL: f64 = 0.5;

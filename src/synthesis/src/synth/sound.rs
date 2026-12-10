@@ -1,0 +1,35 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a whole sound shares: its defaults, the parts of its voice, and the lookups of a part type's description and
+//! default.
+
+use crate::constants::file_format::{GlideShape, SoundSetting};
+use crate::constants::spec::{self, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME};
+use crate::synth::{amp, envelopes, filters, oscillators};
+use crate::{Part, Preset};
+
+/// The settings of a sound that no engine's preset gives, at the values a sound plays when it leaves them out.
+pub static SOUND_DEFAULTS: Preset = Preset::Map(&[
+    (SoundSetting::ENGINE, Preset::Text(spec::BASIC)),
+    (VOLUME, Preset::Whole(90)),
+    (GLIDE_SHAPE, Preset::Text(GlideShape::FIXED_LOG)),
+    (LFOS, Preset::List(&[])),
+]);
+
+/// The parts of a voice whose types a person chooses, in the Instrument page's order.
+pub const VOICE_PARTS: [&str; 6] =
+    [OSCILLATORS, spec::AMP, SoundSetting::FILTER, spec::ENV1, spec::ENV2, spec::ENV3];
+
+/// The description of a type of a voice's part, from its kind's registry.
+pub fn described(kind: &str) -> Option<&'static Part> {
+    oscillators::oscillator(kind)
+        .or_else(|| filters::filter(kind))
+        .or_else(|| amp::amp_type(kind))
+        .or_else(|| envelopes::envelope(kind))
+}
+
+/// The default of one of a type's settings.
+pub fn type_default(kind: &str, name: &str) -> Option<Preset> {
+    described(kind)?.default_of(name)
+}

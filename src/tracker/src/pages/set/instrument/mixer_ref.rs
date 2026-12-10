@@ -6,12 +6,11 @@
 
 use std::rc::Rc;
 
-use llamatron_backend::constants::spec::VOLUME;
 use llamatron_backend::mixers::SUBMIXERS;
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::MixerSetting;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::AMP;
+use llamatron_synthesis::constants::spec::{AMP, VOLUME};
 
 use super::wiring::Write;
 use super::writing::{change_sound, value_to_write};

@@ -13,7 +13,9 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
 use llamatron_strings::errors;
+use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec::{ARPEGGIO, EFFECTS, MATRIX, OFF, RATE, SOURCE, VIA};
+use llamatron_synthesis::synth::sound::described;
 
 use super::effects::starting_point;
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
@@ -26,7 +28,7 @@ use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
 use crate::playback::instrument_sound::{ListItem, ListItemEntry, PartEntry, Sound};
 use crate::prelude::*;
-use crate::tables::sounds::{described, KIT_ENGINE};
+use crate::tables::sounds::KIT_ENGINE;
 
 struct FieldWrite {
     write: Write,
@@ -272,7 +274,7 @@ impl InstrumentEditor {
         };
         let kit = (engine == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
             && self.lacks_kit(app))
-        .then(|| Data::map_of(vec![(spec::ENGINE, Data::text(KIT_ENGINE))]));
+        .then(|| Data::map_of(vec![(SoundSetting::ENGINE, Data::text(KIT_ENGINE))]));
         let piano = (engine == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
             && self.lacks_gm_sound(app))
         .then_some(STARTING_GM_SOUND);

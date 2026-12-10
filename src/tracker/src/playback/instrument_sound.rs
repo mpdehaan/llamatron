@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
 
-use llamatron_backend::constants::spec::{ENVELOPES, LFOS, VOLUME};
+use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::MixerSetting;
 use llamatron_model::objects::instrument::Instrument;
@@ -11,18 +11,16 @@ use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
-use llamatron_strings::utils::pairs::lookup;
+use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{EFFECTS, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::{Condition, Setting};
+use llamatron_synthesis::synth::sound::{described, type_default, SOUND_DEFAULTS, VOICE_PARTS};
+use llamatron_synthesis::{Condition, Preset, Setting};
 
-use crate::constants::spec::{ENGINE, MUTE, PERCUSSION};
+use crate::constants::spec::{MUTE, PERCUSSION};
 use crate::playback::effect_blocks::block_setting;
 use crate::playback::realtime::transport::is_built_in;
-use crate::tables::sounds::{
-    described, type_default, Preset, ENGINE_PRESETS, SOUND_DEFAULTS, VOICE_PARTS,
-};
 
 /// The envelopes' parts, in the order a sound's list of envelopes holds them.
 pub const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
@@ -42,10 +40,6 @@ pub fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> b
             conditions.iter().any(|condition| condition_holds(condition, value))
         }
     }
-}
-
-fn found(table: &[(&str, Preset)], name: &str) -> Option<Preset> {
-    lookup(table, &name).copied()
 }
 
 /// An instrument's sound as it holds it.
@@ -132,24 +126,15 @@ impl Sound {
         self.written.as_ref().and_then(|sound| sound.get(name)).cloned()
     }
 
-    /// The preset of the engine whose oscillators are of the sound's oscillators' Type, such as Oh3's for the acid
-    /// oscillators, found by the Type its preset gives them, since a Type's name and its engine's need not agree.
+    /// The preset of the sound's oscillators' Type, such as Oh3's for the acid oscillators, which the oscillators'
+    /// registry keeps beside each Type.
     fn oscillators_preset(&self) -> Option<Preset> {
-        let kind = self.part_type(OSCILLATORS);
-        ENGINE_PRESETS
-            .iter()
-            .find(|(_, preset)| {
-                preset
-                    .get(OSCILLATORS)
-                    .and_then(|oscillators| oscillators.get(spec::TYPE))
-                    .is_some_and(|found| Preset::to_data(found).as_str() == Some(kind.as_str()))
-            })
-            .map(|(_, preset)| *preset)
+        oscillators::preset(&self.part_type(OSCILLATORS)).copied()
     }
 
     fn engine_preset(&self) -> Option<Preset> {
-        let engine = self.value(ENGINE);
-        found(ENGINE_PRESETS, engine.as_str().unwrap_or(""))
+        let engine = self.value(SoundSetting::ENGINE);
+        oscillators::preset(engine.as_str().unwrap_or("")).copied()
     }
 
     /// One of the sound's own settings: its own, the default, or its engine's preset's. Voices the sound does not

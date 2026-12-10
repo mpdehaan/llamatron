@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Envelopes tab.
 
-use llamatron_backend::constants::spec::FILTER;
 use llamatron_strings::synths;
+use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
@@ -45,6 +45,6 @@ impl InstrumentEditor {
     }
 
     fn filter_unhooks_env2(sound: &Sound) -> bool {
-        sound.part_unhooks(FILTER, spec::DISCONNECT_FILTER)
+        sound.part_unhooks(SoundSetting::FILTER, spec::DISCONNECT_FILTER)
     }
 }

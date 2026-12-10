@@ -4,6 +4,7 @@
 //! Asheville: three oscillators of the classic monosynth's panel, each at a footage or an LFO's speed, mixed with
 //! noise, ring modulation and feedback, and drifting as its circuit warms.
 
+pub mod preset;
 mod sound;
 
 pub use self::sound::*;

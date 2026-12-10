@@ -4,10 +4,7 @@
 //! The names of a sound as the tracker writes it and the backend reads it: its parts, settings and their values.
 
 pub const ENVELOPES: &str = "envelopes";
-pub const FILTER: &str = "filter";
 pub const FILTER_PER_NOTE: &str = "filter_per_note";
-pub const GLIDE_SHAPE: &str = "glide_shape";
-pub const LFOS: &str = "lfos";
 
 /// The main mixer in the mixers' spec, which the submixers feed.
 pub const MASTER: &str = "master";
@@ -19,7 +16,6 @@ pub const MIXERS: &str = "mixers";
 /// Where an instrument stands between the speakers, 0 left, 0.5 the middle, 1 right.
 pub const PAN: &str = "pan";
 pub const TUNED_FROM: &str = "tuned_from";
-pub const VOLUME: &str = "volume";
 
 /// The submixer each FluidSynth channel plays into, counted from 1, a list by channel.
 pub const FLUID_EFFECTS: &str = "fluid_effects";

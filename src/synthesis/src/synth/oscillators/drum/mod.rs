@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum: a drum machine of its own sounds in place of the oscillators, its machine's knobs drawn by the tab.
 
+pub mod preset;
+
 use super::drum_voice::{
     CHOKE, CLAP_MODEL, KICK_MODEL, KNOBS, MACHINE, OVERLAP, RIM_MODEL, SNARE_MODEL, TOM_MODEL,
 };

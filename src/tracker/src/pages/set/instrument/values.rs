@@ -6,6 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_strings::{shown, synths};
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::sound::described;
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 use llamatron_synthesis::{Layout, LayoutItem};
 
@@ -132,7 +133,7 @@ pub(super) fn arpeggio_field(value: &Data) -> Field {
 }
 
 pub(super) fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {
-    let described = crate::tables::sounds::described(&sound.part_type(part))?;
+    let described = described(&sound.part_type(part))?;
     let (key, items) = match described.layout {
         Layout::List(list) => (list.key, list.items),
         Layout::OneOfList(list) => (list.key, list.columns.first()?.items),

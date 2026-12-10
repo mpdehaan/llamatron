@@ -42,7 +42,7 @@ says which, and a reply says which too. The rows where the user's word differs m
 | chain | a chain of generators a clip runs | `Chain` |
 | groove, swing | Grooves, with the factory grooves first | `Groove`, `FACTORY_GROOVES` |
 | kind, of a scale | Kind on the Scale page, and scale type in a message | `ScaleType` |
-| export, render | export, always. Render is the code's word for playing a song into clips | `SongRealizer` renders, and each module of `exporters/` writes its file, such as `live::live_set` |
+| export, render | export, always. Render is the code's word for playing a song into clips | `SongRealizer` renders, and each module of `src/exporters/src/` writes its file, such as `live::live_set` |
 | Live, Ableton | Ableton Live set, in the export dialog | `live::live_set` |
 | the legend, the footer | the keys listed at the bottom of a page | the keys a page offers, each class's `IN_LEGEND` in `src/tracker/src/keys/bindings/` |
 | a key binding, a hotkey | a key with its name in the legend and what the key does | a `Binding` in the page's class of `src/tracker/src/keys/bindings/` |

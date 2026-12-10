@@ -260,7 +260,8 @@ pub enum Range {
     Kit,
 }
 
-/// One oscillator type: its name, its description, how it is built, what it plays and where it sounds best.
+/// One oscillator type: its name, its description, how it is built, what it plays, where it sounds best, whether it
+/// offers Glide, and the whole sound an instrument starts with when it plays the type, where it has one.
 pub struct Entry {
     pub name: &'static str,
     pub part: &'static Part,
@@ -268,6 +269,7 @@ pub struct Entry {
     pub plays: Plays,
     pub range: Range,
     pub glide: GlideSupport,
+    pub preset: Option<&'static Preset>,
 }
 
 /// Whether a type offers Glide, sliding from one note into the next when it plays one note at a time.
@@ -306,6 +308,11 @@ pub fn range(name: &str) -> Range {
     registry::entry(REGISTRY, name).map_or(Range::Any, |entry| entry.range)
 }
 
+/// The whole sound an instrument starts with when it plays the type of a name, where the type has one.
+pub fn preset(name: &str) -> Option<&'static Preset> {
+    registry::entry(REGISTRY, name).and_then(|entry| entry.preset)
+}
+
 /// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
 pub fn offers_glide_of(spec: &Data) -> bool {
     offers_glide(word(spec, spec::TYPE, spec::BASIC))
@@ -325,6 +332,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Offered,
+        preset: Some(&basic::preset::PRESET),
     },
     Entry {
         name: asheville::ASHEVILLE.name,
@@ -333,6 +341,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::OneVoice,
         range: Range::Any,
         glide: GlideSupport::Offered,
+        preset: Some(&asheville::preset::PRESET),
     },
     Entry {
         name: sid::SID.name,
@@ -341,6 +350,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
+        preset: Some(&sid::preset::PRESET),
     },
     Entry {
         name: pocket::POCKET.name,
@@ -349,6 +359,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
+        preset: Some(&pocket::preset::PRESET),
     },
     Entry {
         name: oh3::ACID.name,
@@ -357,6 +368,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::OneVoice,
         range: Range::Bass,
         glide: GlideSupport::Offered,
+        preset: Some(&oh3::preset::PRESET),
     },
     Entry {
         name: drum::DRUM.name,
@@ -365,6 +377,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Hits,
         range: Range::Drum,
         glide: GlideSupport::Never,
+        preset: Some(&drum::preset::PRESET),
     },
     Entry {
         name: kit::KIT.name,
@@ -373,6 +386,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Kit,
         range: Range::Kit,
         glide: GlideSupport::Never,
+        preset: Some(&kit::preset::PRESET),
     },
     Entry {
         name: glitch_computer::GLITCH_COMPUTER.name,
@@ -381,6 +395,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
+        preset: None,
     },
     Entry {
         name: glitch_drum::GLITCH_DRUM.name,
@@ -389,6 +404,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Voices,
         range: Range::Drum,
         glide: GlideSupport::Never,
+        preset: None,
     },
     Entry {
         name: ultrasawrus::ULTRASAWRUS.name,
@@ -397,6 +413,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Voices,
         range: Range::Chords,
         glide: GlideSupport::Offered,
+        preset: None,
     },
     Entry {
         name: power_cart::POWER_CART.name,
@@ -405,6 +422,7 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
+        preset: None,
     },
 ];
 

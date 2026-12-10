@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Amp tab.
 
-use llamatron_backend::constants::spec;
 use llamatron_model::schema::tables::limits::MAX_VOLUME_PERCENT;
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::spec::AMP;
+use llamatron_synthesis::constants::spec::{AMP, VOLUME};
 
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
@@ -19,14 +18,14 @@ use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge};
 impl InstrumentEditor {
     pub(super) fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
         let volume = HorizontalGauge {
-            number: sound.value(spec::VOLUME).as_i64().unwrap_or(0),
+            number: sound.value(VOLUME).as_i64().unwrap_or(0),
             lowest: 0,
             highest: MAX_VOLUME_PERCENT,
             unit: synths::MSG_SOUND_PERCENT_SHOWN,
             growth: Growth::Even,
             divisor: 1,
         };
-        wiring.connected(Write::Sound(spec::VOLUME), gauge(synths::MSG_VOLUME_LABEL, &volume))
+        wiring.connected(Write::Sound(VOLUME), gauge(synths::MSG_VOLUME_LABEL, &volume))
     }
 
     pub(super) fn amp_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {

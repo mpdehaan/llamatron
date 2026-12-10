@@ -9,8 +9,8 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::synth::constants::part_values;
+use llamatron_synthesis::synth::sound::described;
 use llamatron_synthesis::{Condition, Control, Layout, LayoutItem};
-use llamatron_tracker::tables::sounds::described;
 
 /// Where the drums sound from, which a spec needs and these tests do not.
 pub const DRUMS_FROM: i64 = 36;

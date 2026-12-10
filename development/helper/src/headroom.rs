@@ -10,7 +10,6 @@
 
 use std::time::Instant;
 
-use llamatron_backend::constants::spec::LFOS;
 use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
@@ -24,7 +23,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
 use llamatron_synthesis::constants::file_format::{LfoSetting, SoundSetting};
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{EFFECT, LFOS, OSCILLATORS};
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
 use llamatron_synthesis::synth::oscillators;

@@ -166,7 +166,7 @@ flowchart TD
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `constants`, `mersenne_twister`, `number`, `rational` |
 | midi | `src/midi/` | MIDI's numbers. | `control`, `drums`, `midi_file` |
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next. | `constants`, `hook_measures`, `numeral`, `tune` |
-| strings | `src/strings/` | Every message llamatron shows or raises, in `text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `generator_texts`, `shown`, `spoken`, `template`, `text`, `utils` |
+| strings | `src/strings/` | Every message llamatron shows or raises, in `src/strings/src/text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `generator_texts`, `shown`, `spoken`, `template`, `text`, `utils` |
 | core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from. | `data` |
 | screen-reader | `src/screen_reader/` | Reads a drawn screen and moves its cursor by what is drawn, as a person does. | `interface`, `reader` |
 | synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its settings, each with its kind on the instrument page, its default, its label and how its sound reads it, its layout, its own keys, limits and texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `registry`, `synth`, `values` |
@@ -325,7 +325,7 @@ The tracker starts the backend in one of two ways, on a thread of its own,
 and sends it requests through a channel:
 
 - **`send`** plays in real time, through MIDI ports, the built-in synths and
-  FluidSynth (`sender/`, `daemon/sending.rs`).
+  FluidSynth (`src/backend/src/sender/`, `src/backend/src/daemon/sending.rs`).
 - **`render`** plays a WAV export's built-in tracks into a file, as fast as
   possible, with no sound card.
 
@@ -354,7 +354,7 @@ the engine share (`audio/clock.rs`).
 
 ### The Sender
 
-The sender (`sender/`) sends each event at its moment. An event has its time,
+The sender (`src/backend/src/sender/`) sends each event at its moment. An event has its time,
 its play's tag (a scene and a track), its port and its MIDI bytes.
 
 On macOS, each event is given to CoreMIDI, the system's MIDI service, a tenth
@@ -401,41 +401,48 @@ heard together.
 
 | Folder | What it contains |
 | --- | --- |
-| `protocol/` | The requests and answers, as typed values, and turning a sound's settings into what the compiler reads |
-| `daemon/` | The two ways of running, and the drum hits rendered as notes arrive |
-| `sender/` | The real-time sender, and on macOS its use of CoreMIDI |
-| `audio/` | The sound card's stream and callback, the clock, and WAV files |
-| `engine/` | Notes and MIDI at exact samples, the mix, and the safety guard |
-| `instrument/` | The patch that plays an instrument's parts together |
-| `synthesis/` | Each part in a folder, with its settings, texts and sound. Effects are in `synthesis/effects/`, and the parts of a voice are in `synthesis/synth/`. |
-| `registry.rs` | The registries, the one place each part is built from by its name |
-| `drums/` | MechaDrum's drums |
-| `fluid/` | FluidSynth, loaded at run time |
-| `dsp/` | Filter building blocks and a seeded random source, which every part shares |
+| `src/backend/src/protocol/` | The tracker's requests and the backend's answers, as typed values |
+| `src/backend/src/daemon/` | The two ways of running, live and offline, and the drum hits rendered as notes arrive |
+| `src/backend/src/sender/` | The real-time sender, and on macOS its use of CoreMIDI |
+| `src/backend/src/audio/` | The sound card's stream and callback, the clock, and WAV files |
+| `src/backend/src/engine/` | Notes and MIDI at exact samples, the mix, and the safety guard |
+| `src/backend/src/instrument/` | The patch that plays an instrument's parts together |
+| `src/backend/src/mixers/` | The submixers and the master |
+| `src/backend/src/fluid/` | FluidSynth, loaded at run time |
+
+The parts themselves are the synthesis crate's:
+
+| Folder | What it contains |
+| --- | --- |
+| `src/synthesis/src/synth/` | The parts of a voice, each in a folder with its settings, texts and sound, and the sound's defaults (`sound.rs`) |
+| `src/synthesis/src/effects/` | The effects, each in a folder |
+| `src/synthesis/src/drums/` | MechaDrum's drums |
+| `src/synthesis/src/dsp/` | Filter building blocks and a seeded random source, which every part shares |
+| `src/synthesis/src/registry.rs` | The registries, the one place each part is built from by its name |
 
 ### The Voice
 
 | Part | Files |
 | --- | --- |
-| Oscillators | `synthesis/synth/oscillators/`, a folder each, and `tables.rs` |
-| Env 1 to Env 3 | `synthesis/synth/envelopes/`, a folder each |
-| Mod 1 to Mod 4 | `synthesis/synth/modulators/`, a folder each |
-| Filter | `synthesis/synth/filters/`, a folder each |
-| Low-pass gate | `synthesis/synth/low_pass_gate/`, used by the Filter and the Amp |
-| Mod Matrix | `synthesis/synth/matrix/`, with a slot's description in `slot.rs` |
-| FX 1 to FX 4 | `synthesis/effects/`, a folder each |
+| Oscillators | `src/synthesis/src/synth/oscillators/`, a folder each with its engine's preset, and `tables.rs` |
+| Env 1 to Env 3 | `src/synthesis/src/synth/envelopes/`, a folder each |
+| Mod 1 to Mod 4 | `src/synthesis/src/synth/modulators/`, a folder each |
+| Filter | `src/synthesis/src/synth/filters/`, a folder each |
+| Low-pass gate | `src/synthesis/src/synth/low_pass_gate/`, used by the Filter and the Amp |
+| Mod Matrix | `src/synthesis/src/synth/matrix/`, with a slot's description in `slot.rs` |
+| FX 1 to FX 4 | `src/synthesis/src/effects/`, a folder each |
 
-`instrument/patch/` joins the parts into an instrument and plays its notes one
+`src/backend/src/instrument/patch/` joins the parts into an instrument and plays its notes one
 sample at a time. The filters solve their feedback loop exactly for each
 sample, so a fast cutoff sweep does not step or become unstable.
 
-MechaDrum (`drums/`) renders each hit when its note first arrives, and replays
+MechaDrum (`src/synthesis/src/drums/`) renders each hit when its note first arrives, and replays
 it after that.
 
 ### FluidSynth
 
 If FluidSynth is installed, the engine plays it in the same audio callback
-(`fluid/`). The tracker gives the engine the path of FluidSynth's library and
+(`src/backend/src/fluid/`). The tracker gives the engine the path of FluidSynth's library and
 of the SoundFont. The engine loads the library at run time, so building the
 engine does not need FluidSynth.
 

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! SID: the home computer chip's voice, its four waves, ring modulation and sync, and an arpeggio of its own.
 
+pub mod preset;
 mod sound;
 
 use llamatron_strings::marks;

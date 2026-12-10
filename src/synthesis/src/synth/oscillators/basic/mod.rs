@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic: one plain wave, its Wave, Detune, Fine and Level in a column of its own.
 
+pub mod preset;
 mod sound;
 
 pub use self::sound::*;

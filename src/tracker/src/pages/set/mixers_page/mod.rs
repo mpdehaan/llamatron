@@ -7,11 +7,10 @@
 #[cfg(test)]
 mod tests;
 
-use llamatron_backend::constants::spec;
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::spec::AMP;
+use llamatron_synthesis::constants::spec::{AMP, VOLUME};
 use llamatron_synthesis::synth::amp;
 
 use crate::constants::spec::MUTE;
@@ -72,14 +71,14 @@ fn mixer_tab(app: &App, mixer: MixerRef) -> Tab {
 /// The mixer's Volume, from silent to as loud as what reaches it.
 fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
     let volume = HorizontalGauge {
-        number: sound.value(spec::VOLUME).as_i64().unwrap_or(MAX_PERCENT),
+        number: sound.value(VOLUME).as_i64().unwrap_or(MAX_PERCENT),
         lowest: 0,
         highest: MAX_PERCENT,
         unit: synths::MSG_SOUND_PERCENT_SHOWN,
         growth: Growth::Even,
         divisor: 1,
     };
-    wiring.connected(Write::Sound(spec::VOLUME), gauge(synths::MSG_VOLUME_LABEL, &volume))
+    wiring.connected(Write::Sound(VOLUME), gauge(synths::MSG_VOLUME_LABEL, &volume))
 }
 
 /// A submixer's Mute, which silences everything that plays into it; off by default.

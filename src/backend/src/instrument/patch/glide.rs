@@ -5,11 +5,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::GlideShape;
-use llamatron_synthesis::constants::spec::GLIDE;
+use llamatron_synthesis::constants::spec::{GLIDE, GLIDE_SHAPE};
 use llamatron_synthesis::dsp::SEMITONES_AN_OCTAVE;
 use llamatron_synthesis::values::{number, word};
-
-use crate::constants::spec;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Shape {
@@ -30,7 +28,7 @@ pub(crate) struct Glide {
 
 impl Glide {
     pub(crate) fn compiled(spec: &Data, rate: f64) -> Self {
-        let shape = match word(spec, spec::GLIDE_SHAPE, GlideShape::FIXED_LOG) {
+        let shape = match word(spec, GLIDE_SHAPE, GlideShape::FIXED_LOG) {
             GlideShape::FIXED_LINEAR => Shape::FixedLinear,
             GlideShape::LINEAR => Shape::Linear,
             _ => Shape::FixedLog,
@@ -72,7 +70,7 @@ mod tests {
     fn left_after(shape: &str, distance: f64, share: f64) -> f64 {
         let spec = Data::Map(vec![
             (GLIDE.into(), GLIDE_SECONDS.into()),
-            (spec::GLIDE_SHAPE.into(), shape.into()),
+            (GLIDE_SHAPE.into(), shape.into()),
         ]);
         Glide::compiled(&spec, RATE).remaining(distance, share * GLIDE_SECONDS * RATE)
     }

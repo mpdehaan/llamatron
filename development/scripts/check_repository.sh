@@ -64,6 +64,25 @@ done
             [ -f "$path" ] || echo "$document: names $path, which does not exist"
         done
 done >> "$problems"
+# Every folder a rule, note or developer document names in backticks is named from the top folder, not in a short form
+# that is a folder somewhere below it (CLAUDE.md, RW10). A crate's tests/ folder and a tables/ folder are meant for
+# every such folder, and stand alone.
+generic_folders='tests tables'
+folders=$(git ls-files | grep -v '^development/py_legacy/' | sed -n 's#/[^/]*$##p' | sort -u)
+{
+    echo CLAUDE.md
+    find .claude -name '*.md' ! -path '*/synthesis/*' ! -path '*/worktrees/*' ! -path '*/research/*'
+    find development/developer_docs -name '*.md'
+} | while read -r document; do
+    grep -oE '`[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*/`' "$document" | tr -d '`' | sort -u | while read -r named; do
+        trimmed=${named%/}
+        [ -d "$trimmed" ] && continue
+        case " $generic_folders " in *" $trimmed "*) continue ;; esac
+        if printf '%s\n' "$folders" | grep -q "/$trimmed\$"; then
+            echo "$document: names the folder $named in a short form: name it from the top folder"
+        fi
+    done
+done >> "$problems"
 if ! grep -qE '`(src|development)/[A-Za-z0-9_./-]+\.(rs|sh|md)`' CLAUDE.md; then
     echo 'CLAUDE.md: names no path, so the paths check would check nothing' >> "$problems"
 fi

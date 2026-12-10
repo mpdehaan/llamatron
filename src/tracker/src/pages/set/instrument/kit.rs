@@ -7,6 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::{messages, shown};
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::sound::described;
 use llamatron_synthesis::{Column, Condition, Control, Layout, LayoutItem, OneOfList, Setting};
 
 use super::controls::{bounded_text, ControlContext};
@@ -35,7 +36,7 @@ struct ChosenVoice<'a> {
 
 /// The layout of a sound's oscillators if it shows one item of a list at a time.
 fn one_of_list(sound: &Sound) -> Option<OneOfList> {
-    let described = crate::tables::sounds::described(&sound.part_type(spec::OSCILLATORS))?;
+    let described = described(&sound.part_type(spec::OSCILLATORS))?;
     match described.layout {
         Layout::OneOfList(list) => Some(list),
         Layout::InOrder | Layout::Items(_) | Layout::Columns(_) | Layout::List(_) => None,
