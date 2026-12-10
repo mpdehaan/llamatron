@@ -5,7 +5,7 @@
 
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_2};
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::waves::{Source, SourceWaves, Span};
 use super::{
@@ -98,7 +98,7 @@ pub struct GlitchDrumState {
     residue: f64,
 }
 
-pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
+pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
     let mode = match word(spec, spec::MODE, spec::BENT) {
         spec::NORMAL => Mode::Normal,
         spec::METAL => Mode::Metal,

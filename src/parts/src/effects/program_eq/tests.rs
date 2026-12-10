@@ -4,7 +4,7 @@
 //! The Program EQ's sound measured: flat at rest, the low boost and cut at one frequency, the high peak on its step and
 //! its width, the shelf, and knobs that glide when moved.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::steps::HIGH_STEPS;
 use super::*;
@@ -17,21 +17,21 @@ const QUIET: f64 = 0.01;
 const FULL: f64 = 1.0;
 
 /// A Program EQ from pairs of its spec's keys and values.
-fn program_eq(pairs: &[(&str, Value)]) -> ProgramEq {
+fn program_eq(pairs: &[(&str, Data)]) -> ProgramEq {
     let spec =
-        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
+        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
     ProgramEq::compiled(&spec, RATE)
 }
 
 /// The level in decibels of a quiet steady sine at some hertz through a Program EQ, once it has settled, against the
 /// sine's own.
-fn level_through(pairs: &[(&str, Value)], hertz: f64) -> f64 {
+fn level_through(pairs: &[(&str, Data)], hertz: f64) -> f64 {
     level_moved(pairs, &[0.0; KNOB_COUNT], hertz)
 }
 
 /// The level in decibels of a quiet steady sine at some hertz through a Program EQ with its knobs moved by the Mod
 /// Matrix, once it has settled, against the sine's own.
-fn level_moved(pairs: &[(&str, Value)], moved: &[f64; KNOB_COUNT], hertz: f64) -> f64 {
+fn level_moved(pairs: &[(&str, Data)], moved: &[f64; KNOB_COUNT], hertz: f64) -> f64 {
     let mut eq = program_eq(pairs);
     eq.move_knobs(moved);
     let input: Vec<f64> = (0..SECOND).map(|place| sine(hertz, QUIET, place)).collect();
@@ -172,7 +172,7 @@ fn sharpest(sound: &[f64]) -> f64 {
 }
 
 /// The sharpest bend of a steady low tone through a Program EQ set by some pairs, once it has settled.
-fn steady_bend(pairs: &[(&str, Value)], tone: &dyn Fn(usize) -> f64) -> f64 {
+fn steady_bend(pairs: &[(&str, Data)], tone: &dyn Fn(usize) -> f64) -> f64 {
     let mut eq = program_eq(pairs);
     let sound: Vec<f64> = (0..HALF_SECOND).map(|place| eq.process(tone(place))).collect();
     sharpest(&sound[TENTH_SECOND..])
@@ -186,7 +186,7 @@ fn a_knob_moved_at_once_glides_without_a_click() {
     let level = 0.25;
     let tone = |place: usize| sine(hertz, level, place);
     let settle = HALF_SECOND;
-    let boosted = [(constants::LOW_BOOST, Value::from(FULL))];
+    let boosted = [(constants::LOW_BOOST, Data::from(FULL))];
     let steady = steady_bend(&[], &tone).max(steady_bend(&boosted, &tone));
     let allowed = 1.2;
     let mut moved = program_eq(&[]);

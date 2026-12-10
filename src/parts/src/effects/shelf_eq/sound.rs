@@ -10,7 +10,7 @@
 //! the low, its corner moved up by as much.
 // After Andrew Simper, "Linear Trap Integrated SVF" (Cytomic technical paper, 2013); our own implementation.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::gentle::{End, GentleShelf, ShelfLevel};
 use super::{
@@ -117,7 +117,7 @@ struct Shelf {
 }
 
 impl Shelf {
-    fn compiled(spec: &Value, settings: &ShelfSettings, rate: f64) -> Shelf {
+    fn compiled(spec: &Data, settings: &ShelfSettings, rate: f64) -> Shelf {
         let firm = number(spec, settings.slope_key, SLOPE_START as f64) as i64 == FIRM_SLOPE;
         Shelf {
             end: settings.end,
@@ -166,7 +166,7 @@ pub struct ShelfEq {
 
 impl ShelfEq {
     /// The Shelf EQ from its spec, at a sample rate: each shelf's frequency, its gain in its steps and its slope.
-    pub fn compiled(spec: &Value, rate: f64) -> ShelfEq {
+    pub fn compiled(spec: &Data, rate: f64) -> ShelfEq {
         let mut set = [0.0; KNOB_COUNT];
         for settings in [&LOW, &HIGH] {
             let steps = settings.steps;

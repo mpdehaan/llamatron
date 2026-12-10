@@ -5,7 +5,7 @@
 //! for 24 dB, its frequency, its slope and whether it is on each gliding when an edit changes them, so that nothing
 //! clicks.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::{constants, HIGH_SLOPE_START, HIGH_STEPS, LOW_SLOPE_START, LOW_STEPS};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
@@ -61,7 +61,7 @@ const STEEP_SLOPE: i64 = 24;
 const STEEP_SECTIONS: usize = BUTTERWORTH_FOUR_Q.len();
 
 impl CutSide {
-    fn compiled(spec: &Value, settings: &SideSettings, rate: f64) -> CutSide {
+    fn compiled(spec: &Data, settings: &SideSettings, rate: f64) -> CutSide {
         let steps = settings.steps;
         let hertz = steps.hertz_of(number(spec, settings.frequency_key, steps.start as f64) as i64);
         let start = steps.hertz_of(steps.start).unwrap_or(0.0);
@@ -141,7 +141,7 @@ pub struct CutFilter {
 
 impl CutFilter {
     /// The Cut Filter from its spec, at a sample rate.
-    pub fn compiled(spec: &Value, rate: f64) -> CutFilter {
+    pub fn compiled(spec: &Data, rate: f64) -> CutFilter {
         let low = SideSettings {
             steps: LOW_STEPS,
             keeps: Keeps::Over,

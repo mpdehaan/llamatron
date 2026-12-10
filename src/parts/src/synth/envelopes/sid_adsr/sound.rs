@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The SID chip's ADSR: its rate table, its sixteen-level sustain and its counter's bugs.
 
+use llamatron_core::data::Data;
 use llamatron_math::constants::units::PAIR;
 
 use crate::constants::spec;
 use crate::synth::envelopes::{
-    number, EnvelopePart, EnvelopeState, NoteTime, Value, SID_CLOCK, SID_DIVISIONS, SID_PERIODS,
+    number, EnvelopePart, EnvelopeState, NoteTime, SID_CLOCK, SID_DIVISIONS, SID_PERIODS,
     SID_SUSTAIN_STEP, SID_TOP,
 };
 
@@ -20,7 +21,7 @@ const DEFAULT_SUSTAIN_STEP: f64 = 10.0;
 const TOP_SUSTAIN_STEP: f64 = 15.0;
 const DEFAULT_RATE_STEP: f64 = 9.0;
 
-pub fn sid_adsr(spec: &Value) -> EnvelopePart {
+pub fn sid_adsr(spec: &Data) -> EnvelopePart {
     let rate = |name: &str, default: f64| {
         SID_PERIODS[(number(spec, name, default) as usize).min(SID_PERIODS.len() - 1)] / SID_CLOCK
     };

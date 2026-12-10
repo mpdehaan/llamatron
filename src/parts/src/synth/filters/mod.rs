@@ -19,8 +19,8 @@ pub mod ladder;
 pub mod multimode;
 pub mod text;
 
+use llamatron_core::data::Data;
 use llamatron_strings::{marks, synths};
-use rmpv::Value;
 
 use self::diode::AcidFilterState;
 use self::ladder::{LadderSettings, LadderState};
@@ -184,7 +184,7 @@ pub(crate) struct OwnSettings {
 pub(crate) struct FilterRules {
     pub modes: &'static [FilterMode],
     pub push: f64,
-    pub own_settings: fn(&Value, &mut OwnSettings),
+    pub own_settings: fn(&Data, &mut OwnSettings),
 }
 
 impl FilterRules {
@@ -195,7 +195,7 @@ impl FilterRules {
 }
 
 /// The settings of a type that reads none of its own.
-pub(crate) fn no_own_settings(_spec: &Value, _own: &mut OwnSettings) {}
+pub(crate) fn no_own_settings(_spec: &Data, _own: &mut OwnSettings) {}
 
 /// A filter's settings, shared by every note that has its own.
 #[derive(Clone, Copy, Debug)]
@@ -292,7 +292,7 @@ impl FilterPart {
     }
 
     /// The filter a spec describes, or None for none or the low-pass gate.
-    pub fn compiled(spec: &Value, rate: f64) -> Option<FilterPart> {
+    pub fn compiled(spec: &Data, rate: f64) -> Option<FilterPart> {
         // No filter, the low-pass gate (its own part), or a name no registry holds builds no filter here.
         let named = word(spec, spec::TYPE, NO_FILTER);
         let entry = registry::entry(REGISTRY, named)?;
@@ -378,7 +378,7 @@ mod tests {
 
     /// A filter of a kind at a Resonance, at the tried cutoff.
     fn part(kind: &str, resonance: f64) -> FilterPart {
-        let spec = Value::Map(vec![
+        let spec = Data::Map(vec![
             (spec::TYPE.into(), kind.into()),
             (spec::CUTOFF.into(), TRIED_CUTOFF.into()),
             (spec::RESONANCE.into(), resonance.into()),
@@ -388,7 +388,7 @@ mod tests {
 
     /// A filter of a kind at a Resonance, a Drive and a cutoff.
     fn part_at(kind: &str, resonance: f64, drive: f64, cutoff: f64) -> FilterPart {
-        let spec = Value::Map(vec![
+        let spec = Data::Map(vec![
             (spec::TYPE.into(), kind.into()),
             (spec::CUTOFF.into(), cutoff.into()),
             (spec::RESONANCE.into(), resonance.into()),
@@ -606,7 +606,7 @@ mod tests {
 
     /// A Ladder's level in decibels for a quiet sine at a frequency, at a Resonance and a Bass compensation.
     fn ladder_level(frequency: f64, resonance: f64, compensation: f64) -> f64 {
-        let spec = Value::Map(vec![
+        let spec = Data::Map(vec![
             (spec::TYPE.into(), spec::LADDER.into()),
             (spec::CUTOFF.into(), TRIED_CUTOFF.into()),
             (spec::RESONANCE.into(), resonance.into()),

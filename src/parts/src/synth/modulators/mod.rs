@@ -17,7 +17,7 @@ pub mod text;
 
 use std::f64::consts::PI;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::constants::spec;
@@ -145,7 +145,7 @@ pub fn slot_read(name: &str) -> Option<usize> {
 }
 
 /// The hertz an LFO's settings run it at, free: its Rate across its Speed's span.
-pub fn hertz_of(spec: &Value) -> f64 {
+pub fn hertz_of(spec: &Data) -> f64 {
     let speed = word(spec, spec::SPEED, speed::DEFAULT_SPEED);
     speed::hertz(speed, number(spec, spec::RATE_PERCENT, 0.0))
 }
@@ -159,8 +159,8 @@ fn snail_outputs(snail: &Option<Snail>) -> Vec<[f64; OUTPUT_COUNT]> {
 }
 
 /// A slot's LFO, if its spec names one.
-fn lfo_of(spec: &Value, rate: f64) -> Option<Lfo> {
-    if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) == spec::SNAIL {
+fn lfo_of(spec: &Data, rate: f64) -> Option<Lfo> {
+    if spec.is_null() || word(spec, spec::TYPE, spec::LFO) == spec::SNAIL {
         return None;
     }
     let shape = registry::named(SHAPES, word(spec, spec::SHAPE, spec::SINE)).unwrap_or(Shape::Sine);
@@ -200,8 +200,8 @@ fn snail_seed(instrument: u64, place: usize) -> u64 {
 }
 
 /// A slot's Snail where its spec names one, seeded by an instrument's number.
-fn snail_of(spec: &Value, instrument: u64, place: usize) -> Option<Snail> {
-    if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) != spec::SNAIL {
+fn snail_of(spec: &Data, instrument: u64, place: usize) -> Option<Snail> {
+    if spec.is_null() || word(spec, spec::TYPE, spec::LFO) != spec::SNAIL {
         return None;
     }
     let weightings =
@@ -212,11 +212,11 @@ fn snail_of(spec: &Value, instrument: u64, place: usize) -> Option<Snail> {
 
 impl LfoBank {
     /// The bank a spec's list of slots describes, at a sample rate.
-    pub fn compiled(specs: &[Value], rate: f64) -> LfoBank {
+    pub fn compiled(specs: &[Data], rate: f64) -> LfoBank {
         let mut random = Random::new(HELD_SEED);
         let held = (0..HELD_VALUES).map(|_| random.between(-1.0, 1.0)).collect();
         let lfos = (0..LFO_COUNT).map(|place| lfo_of(specs.get(place)?, rate)).collect();
-        let no_spec = Value::Nil;
+        let no_spec = Data::Null;
         let snails: Vec<Option<Snail>> = (0..LFO_COUNT)
             .map(|place| snail_of(specs.get(place).unwrap_or(&no_spec), 0, place))
             .collect();

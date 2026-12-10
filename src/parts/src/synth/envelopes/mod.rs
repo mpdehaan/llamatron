@@ -26,13 +26,13 @@ pub const ENV1_PLACE: usize = 0;
 pub const ENV2_PLACE: usize = 1;
 pub const ENV3_PLACE: usize = 2;
 
+use llamatron_core::data::Data;
 use llamatron_strings::marks;
-use rmpv::Value;
 
 use crate::constants::spec;
 use crate::registry::{self, Registered};
 use crate::synth::photocell::Cell;
-use crate::values::{number, word};
+use crate::values::{as_number, field, number, word};
 use crate::{Control, Part, Preset, Setting};
 
 /// A level too quiet to hear, below which an envelope is done.
@@ -151,7 +151,7 @@ pub const OFF: &str = spec::NONE;
 
 /// An envelope part from its spec, built by its registry's entry; resonance is the filter's, which the acid gate's
 /// capacitor is fed through. A type no entry holds is no envelope.
-pub fn compiled(spec: &Value, resonance: f64) -> EnvelopePart {
+pub fn compiled(spec: &Data, resonance: f64) -> EnvelopePart {
     let named = word(spec, spec::TYPE, spec::ADSR);
     match registry::entry(REGISTRY, named) {
         Some(entry) => (entry.build)(spec, resonance),
@@ -160,7 +160,7 @@ pub fn compiled(spec: &Value, resonance: f64) -> EnvelopePart {
 }
 
 /// How an envelope type is built: from its spec and the filter's resonance.
-pub type Build = fn(&Value, f64) -> EnvelopePart;
+pub type Build = fn(&Data, f64) -> EnvelopePart;
 
 pub static ATTACK_CURVE: Setting = Setting::new(
     spec::ATTACK_CURVE,
@@ -248,11 +248,8 @@ pub fn envelope(name: &str) -> Option<&'static Part> {
 }
 
 /// A number the spec holds, or None where it holds none.
-fn spec_number(spec: &Value, key: &str) -> Option<f64> {
-    spec.as_map()?
-        .iter()
-        .find(|(name, _)| name.as_str() == Some(key))
-        .and_then(|(_, value)| value.as_f64().or_else(|| value.as_i64().map(|whole| whole as f64)))
+fn spec_number(spec: &Data, key: &str) -> Option<f64> {
+    field(spec, key).and_then(as_number)
 }
 
 impl EnvelopePart {

@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A drum instrument: its machine and knobs, its choke group, and the pitch its recipes are played at.
 
+use llamatron_core::data::Data;
 use llamatron_parts::constants::spec;
 use llamatron_parts::drums::machines::machine;
 use llamatron_parts::values::{as_number, field, is_on, numbers, word};
-use rmpv::Value;
 
 const RECIPES_TUNED_AT: f64 = 60.0;
 
@@ -22,7 +22,7 @@ pub struct Drum {
 }
 
 /// The recipe of the machine and the model a spec names, or none for a machine there is not.
-fn recipe(spec: &Value) -> &'static str {
+fn recipe(spec: &Data) -> &'static str {
     let Some(machine) = machine(word(spec, spec::MACHINE, spec::KICK)) else {
         return "";
     };
@@ -32,7 +32,7 @@ fn recipe(spec: &Value) -> &'static str {
 
 impl Drum {
     /// The drum a spec describes, playing at its own pitch on a note.
-    pub(super) fn compiled(spec: &Value, tuned_from: f64) -> Drum {
+    pub(super) fn compiled(spec: &Data, tuned_from: f64) -> Drum {
         // A Choke of 0 chokes nothing; any other group is choked by the drums of its own number.
         let choke = field(spec, spec::CHOKE)
             .and_then(as_number)

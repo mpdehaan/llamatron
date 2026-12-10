@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a voice slides from one pitch to the next: the glide's shape and its time.
 
+use llamatron_core::data::Data;
 use llamatron_parts::constants::file_format::GlideShape;
 use llamatron_parts::constants::spec::GLIDE;
 use llamatron_parts::dsp::SEMITONES_AN_OCTAVE;
 use llamatron_parts::values::{number, word};
-use rmpv::Value;
 
 use crate::constants::spec;
 
@@ -29,7 +29,7 @@ pub(crate) struct Glide {
 }
 
 impl Glide {
-    pub(crate) fn compiled(spec: &Value, rate: f64) -> Self {
+    pub(crate) fn compiled(spec: &Data, rate: f64) -> Self {
         let shape = match word(spec, spec::GLIDE_SHAPE, GlideShape::FIXED_LOG) {
             GlideShape::FIXED_LINEAR => Shape::FixedLinear,
             GlideShape::LINEAR => Shape::Linear,
@@ -70,7 +70,7 @@ mod tests {
 
     /// How far from its note a slide of a shape is after a share of the glide's time.
     fn left_after(shape: &str, distance: f64, share: f64) -> f64 {
-        let spec = Value::Map(vec![
+        let spec = Data::Map(vec![
             (GLIDE.into(), GLIDE_SECONDS.into()),
             (spec::GLIDE_SHAPE.into(), shape.into()),
         ]);

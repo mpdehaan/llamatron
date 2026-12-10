@@ -16,7 +16,7 @@
 
 use std::f64::consts::LN_10;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use crate::constants::spec;
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
@@ -116,7 +116,7 @@ pub struct GatePart {
 
 impl GatePart {
     /// A gate from its spec, or None for a spec of another type.
-    pub fn compiled(spec: &Value, rate: f64) -> Option<GatePart> {
+    pub fn compiled(spec: &Data, rate: f64) -> Option<GatePart> {
         // The gate stands in the Filter's place under its own name, and in the Amp's under the Amp's.
         let named = word(spec, spec::TYPE, spec::NONE);
         if named != super::IN_FILTER.name && named != super::IN_AMP.name {
@@ -275,10 +275,10 @@ mod tests {
     const ENV1_FULL: [f64; ENVELOPE_COUNT] = [1.0, 0.0, 0.0];
     const OPENED: f64 = 0.5;
 
-    fn gate(pairs: &[(&str, Value)]) -> GatePart {
+    fn gate(pairs: &[(&str, Data)]) -> GatePart {
         let mut all = vec![(spec::TYPE.into(), crate::synth::low_pass_gate::IN_FILTER.name.into())];
-        all.extend(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())));
-        GatePart::compiled(&Value::Map(all), RATE).expect("a low-pass gate")
+        all.extend(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())));
+        GatePart::compiled(&Data::Map(all), RATE).expect("a low-pass gate")
     }
 
     /// A gate on its own Trigger flashes its cell at the note, opens, then closes for good by itself, with no envelope.

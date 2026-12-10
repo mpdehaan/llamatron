@@ -199,7 +199,7 @@ pub fn amp_type(name: &str) -> Option<&'static Part> {
 }
 
 /// An Amp from its spec: its type, Response, Drive and Bleed as fractions; Clean for none or one it does not know.
-pub fn compiled(spec: &rmpv::Value) -> AmpPart {
+pub fn compiled(spec: &llamatron_core::data::Data) -> AmpPart {
     let named = word(spec, spec::TYPE, spec::CLEAN);
     let kind = registry::entry(REGISTRY, named).map_or(AmpKind::Clean, |entry| entry.kind);
     AmpPart {
@@ -260,7 +260,7 @@ mod tests {
     use crate::dsp::testing::{sine, EIGHTH_SECOND, QUARTER_SECOND, SECOND, TWO_SECONDS};
 
     fn amp(kind: &str, response: f64, drive: f64) -> AmpPart {
-        compiled(&rmpv::Value::Map(vec![
+        compiled(&llamatron_core::data::Data::Map(vec![
             (spec::TYPE.into(), kind.into()),
             (spec::RESPONSE.into(), response.into()),
             (spec::DRIVE.into(), drive.into()),
@@ -285,7 +285,7 @@ mod tests {
     /// A Clean amp's Character rounds off a loud note and leaves a quiet one nearly as it was.
     #[test]
     fn a_clean_amps_character_rounds_off_loud_notes() {
-        let warm = compiled(&rmpv::Value::Map(vec![
+        let warm = compiled(&llamatron_core::data::Data::Map(vec![
             (spec::TYPE.into(), spec::CLEAN.into()),
             (spec::AMP_CHARACTER.into(), 1.0.into()),
         ]));

@@ -5,7 +5,7 @@
 
 use std::f64::consts::TAU;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use crate::constants::{file_format, spec};
 use crate::dsp::blep::pulse;
@@ -119,7 +119,7 @@ pub struct PowerCartState {
     low: f64,
 }
 
-pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
+pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
     let voice = match word(spec, spec::CHIP_VOICE, spec::PULSE) {
         spec::TRIANGLE => ChipVoice::Triangle { tables: triangle_tables(rate) },
         spec::NOISE => ChipVoice::Noise {
@@ -142,7 +142,7 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
     }))
 }
 
-fn compiled_sweep(spec: &Value) -> ChipSweep {
+fn compiled_sweep(spec: &Data) -> ChipSweep {
     ChipSweep {
         pace: number(spec, spec::SWEEP_PACE, 0.0) as i64,
         direction: match word(spec, spec::SWEEP_DIRECTION, file_format::ChipDirection::DOWN) {
@@ -353,12 +353,12 @@ mod tests {
     use crate::dsp::testing::{RATE, SECOND};
     use crate::synth::oscillators;
 
-    fn played(pairs: &[(&str, Value)], pitch: f64) -> Vec<f32> {
-        let mut spec = vec![(Value::from(spec::TYPE), spec::POWER_CART.into())];
+    fn played(pairs: &[(&str, Data)], pitch: f64) -> Vec<f32> {
+        let mut spec = vec![(Data::from(spec::TYPE), spec::POWER_CART.into())];
         for (key, value) in pairs {
             spec.push(((*key).into(), value.clone()));
         }
-        let part = oscillators::compiled(&Value::Map(spec), RATE);
+        let part = oscillators::compiled(&Data::Map(spec), RATE);
         let mut state = OscillatorState::default();
         part.begin(&mut state, pitch);
         let no_reach = 0.0;
@@ -408,8 +408,8 @@ mod tests {
         let (slowest, step) = (8.0, 5.0);
         let swept = |direction: &str| {
             let pairs = [
-                (spec::SWEEP_PACE, Value::from(slowest)),
-                (spec::SWEEP_STEP, Value::from(step)),
+                (spec::SWEEP_PACE, Data::from(slowest)),
+                (spec::SWEEP_STEP, Data::from(step)),
                 (spec::SWEEP_DIRECTION, direction.into()),
             ];
             rises(&played(&pairs, pitch))

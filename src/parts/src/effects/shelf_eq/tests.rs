@@ -4,7 +4,7 @@
 //! The Shelf EQ's sound measured: at its defaults the tone control's shelves follow the circuit across the band, the
 //! firm slope is steeper, its frequencies step and sweep, and a changed slope glides.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::gentle::{circuit_power, End};
 use super::*;
@@ -20,19 +20,19 @@ const SHELF_DECIBELS: [f64; 4] = [15.0, 6.0, -6.0, -15.0];
 const HIGH_HEARD_HERTZ: [f64; 6] = [200.0, 2_000.0, 5_000.0, 10_000.0, 15_000.0, 20_000.0];
 const LOW_HEARD_HERTZ: [f64; 4] = [30.0, 100.0, 400.0, 2_000.0];
 
-fn shelf_eq(pairs: &[(&str, Value)]) -> ShelfEq {
+fn shelf_eq(pairs: &[(&str, Data)]) -> ShelfEq {
     let spec =
-        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
+        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
     ShelfEq::compiled(&spec, RATE)
 }
 
 /// A gain as the set file writes it, in steps of half a decibel.
-fn steps_of(decibels: f64) -> Value {
-    Value::from((decibels * STEPS_A_DECIBEL as f64).round() as i64)
+fn steps_of(decibels: f64) -> Data {
+    Data::from((decibels * STEPS_A_DECIBEL as f64).round() as i64)
 }
 
 /// The level in decibels of a steady sine through a Shelf EQ with its knobs moved, once it has settled.
-fn level_moved(pairs: &[(&str, Value)], moved: &[f64; KNOB_COUNT], hertz: f64) -> f64 {
+fn level_moved(pairs: &[(&str, Data)], moved: &[f64; KNOB_COUNT], hertz: f64) -> f64 {
     let mut eq = shelf_eq(pairs);
     eq.move_knobs(moved);
     let level = 0.5;
@@ -48,7 +48,7 @@ fn level_moved(pairs: &[(&str, Value)], moved: &[f64; KNOB_COUNT], hertz: f64) -
     DECIBELS_A_POWER_DECADE * (after / before).log10()
 }
 
-fn level_through(pairs: &[(&str, Value)], hertz: f64) -> f64 {
+fn level_through(pairs: &[(&str, Data)], hertz: f64) -> f64 {
     level_moved(pairs, &[0.0; KNOB_COUNT], hertz)
 }
 
@@ -101,7 +101,7 @@ fn the_firm_slope_is_steeper_than_the_gentle() {
     let gentle = [(constants::LOW_GAIN, steps_of(lift))];
     let firm_slope = 12;
     let firm =
-        [(constants::LOW_GAIN, steps_of(lift)), (constants::LOW_SLOPE, Value::from(firm_slope))];
+        [(constants::LOW_GAIN, steps_of(lift)), (constants::LOW_SLOPE, Data::from(firm_slope))];
     assert!(level_through(&firm, octave_under) > level_through(&gentle, octave_under));
     let nearly = 1.5;
     assert!((level_through(&firm, far_under) - lift).abs() < nearly);
@@ -116,7 +116,7 @@ fn the_shelf_frequency_steps_and_sweeps() {
     let (from, to) = (100.0, 300.0);
     let at_100 = [(constants::LOW_GAIN, steps_of(lift))];
     let at_300 =
-        [(constants::LOW_GAIN, steps_of(lift)), (constants::LOW_FREQ, Value::from(to as i64))];
+        [(constants::LOW_GAIN, steps_of(lift)), (constants::LOW_FREQ, Data::from(to as i64))];
     let stepped = level_through(&at_300, heard);
     assert!(stepped > level_through(&at_100, heard));
     let mut moved = [0.0; KNOB_COUNT];
@@ -134,7 +134,7 @@ fn a_changed_slope_glides() {
     let gentle = [(constants::LOW_GAIN, steps_of(lift))];
     let firm_slope = 12;
     let firm =
-        [(constants::LOW_GAIN, steps_of(lift)), (constants::LOW_SLOPE, Value::from(firm_slope))];
+        [(constants::LOW_GAIN, steps_of(lift)), (constants::LOW_SLOPE, Data::from(firm_slope))];
     let mut old = shelf_eq(&gentle);
     let mut last = 0.0;
     for place in 0..HALF_SECOND {

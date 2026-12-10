@@ -6,7 +6,7 @@
 
 use std::f64::consts::TAU;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::constants;
 use super::programs::{
@@ -120,7 +120,7 @@ struct Line {
 }
 
 impl Tuning {
-    fn compiled(spec: &Value) -> Tuning {
+    fn compiled(spec: &Data) -> Tuning {
         let of = |key: &str| number(spec, key, 0.0);
         let position = |key: &str, most: f64| ((of(key) - 1.0) / most).clamp(0.0, 1.0);
         let placed = |back: f64| (1.0 - EARLY_FADE * back, LATE_FRONT + (1.0 - LATE_FRONT) * back);
@@ -190,7 +190,7 @@ fn diffusion_of(name: &str) -> f64 {
 }
 
 impl Reverb2 {
-    pub fn compiled(spec: &Value, rate: f64) -> Reverb2 {
+    pub fn compiled(spec: &Data, rate: f64) -> Reverb2 {
         let tuning = Tuning::compiled(spec);
         let decay_seconds = longest_decay(&tuning) + tuning.pre_delay;
         Reverb2 {
@@ -440,7 +440,7 @@ mod tests {
         [constants::STEREO_ROOM, constants::ROOM, constants::PLATE, constants::DENSE_PLATE];
 
     fn reverb(program: &str, decay: f64) -> Reverb2 {
-        let mut spec = vec![(Value::from(constants::PROGRAM), Value::from(program))];
+        let mut spec = vec![(Data::from(constants::PROGRAM), Data::from(program))];
         for key in [constants::HALL_DECAY, constants::DECAY, constants::DENSE_DECAY] {
             spec.push((key.into(), (decay * TENTHS).into()));
         }
@@ -454,7 +454,7 @@ mod tests {
         ] {
             spec.push((key.into(), value.into()));
         }
-        Reverb2::compiled(&Value::Map(spec), RATE)
+        Reverb2::compiled(&Data::Map(spec), RATE)
     }
 
     /// What it plays after a click, on each side.

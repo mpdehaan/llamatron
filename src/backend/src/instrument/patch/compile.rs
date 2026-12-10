@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The step that compiles a patch from the sound the tracker sends, on the reader thread.
 
+use llamatron_core::data::Data;
 use llamatron_parts::constants::spec::{
     AMP, DETUNE, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FINE, GLIDES, MATRIX, OSCILLATORS,
     RESONANCE, VOICES,
@@ -23,7 +24,6 @@ use llamatron_parts::synth::modulators::{LfoBank, LFO_COUNT};
 use llamatron_parts::synth::oscillators::OscillatorPart;
 use llamatron_parts::synth::{amp, oscillators};
 use llamatron_parts::values::{as_number, field, is_not_off, is_on, list, number};
-use rmpv::Value;
 
 use crate::constants::spec;
 use crate::instrument::patch::drum::Drum;
@@ -44,7 +44,7 @@ const RANDOM_SEED: u64 = 101;
 const CENTS_A_SEMITONE: f64 = 100.0;
 
 /// How far a percussion instrument's notes are moved, so that its middle note plays the oscillator's own pitch.
-fn percussion_cents(spec: &Value, oscillator: &OscillatorPart) -> f64 {
+fn percussion_cents(spec: &Data, oscillator: &OscillatorPart) -> f64 {
     let tuned_from = field(spec, spec::TUNED_FROM).and_then(as_number);
     match (tuned_from, oscillator.percussion_pitch()) {
         (Some(tuned_from), Some(pitch)) => (pitch - tuned_from) * CENTS_A_SEMITONE,
@@ -52,8 +52,8 @@ fn percussion_cents(spec: &Value, oscillator: &OscillatorPart) -> f64 {
     }
 }
 
-pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
-    let empty = Value::Nil;
+pub(super) fn modular(spec: &Data, oscillators: &Data, rate: f64) -> Modular {
+    let empty = Data::Null;
     let oscillator = oscillators::compiled(oscillators, rate);
     // An engine of one oscillator, such as the SID's, is tuned by its Detune in cents and its Fine in tenths of one;
     // the engines of several tune each oscillator their own way and have neither.
@@ -123,7 +123,7 @@ enum DrumPath {
 
 /// The voice of parts a drum's hits play through. Env 1 opens the Amp only where an envelope stands in its slot, so
 /// that a hit with no envelope plays whole at its velocity, as it rings out on its own.
-fn drum_voice(spec: &Value, oscillators: &Value, rate: f64, path: DrumPath) -> Modular {
+fn drum_voice(spec: &Data, oscillators: &Data, rate: f64, path: DrumPath) -> Modular {
     let mut voice = modular(spec, oscillators, rate);
     if path == DrumPath::WholeKit {
         voice.envelopes = std::array::from_fn(|_| EnvelopePart::Off);
@@ -157,8 +157,8 @@ fn right_channel(sound: &Sound, effects: &EffectChain, rate: f64) -> Option<Box<
 
 impl Patch {
     /// The instrument a spec describes, as the tracker writes it (src/tracker/src/playback/sound_spec.rs).
-    pub fn compiled(spec: &Value, rate: f64) -> Patch {
-        let empty = Value::Nil;
+    pub fn compiled(spec: &Data, rate: f64) -> Patch {
+        let empty = Data::Null;
         let oscillators = field(spec, OSCILLATORS).unwrap_or(&empty);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
         let plays = oscillators::plays_of(oscillators);

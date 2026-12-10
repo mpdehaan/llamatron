@@ -4,7 +4,7 @@
 //! The Tilt EQ's sound measured: flat at rest, both ends tipped by the Tilt and the pivot left alone, the pivot moved
 //! by its steps and by the Mod Matrix, and a Tilt that glides.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
@@ -14,14 +14,14 @@ use crate::effects::knobs::{Knob, KNOB_COUNT};
 /// The Tilt as the set file writes it, in half decibels: +6 dB, the most.
 const MOST_LIFT: i64 = 12;
 
-fn tilt_eq(pairs: &[(&str, Value)]) -> TiltEq {
+fn tilt_eq(pairs: &[(&str, Data)]) -> TiltEq {
     let spec =
-        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
+        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
     TiltEq::compiled(&spec, RATE)
 }
 
 /// The level in decibels of a steady sine through a Tilt EQ with its knobs moved, once it has settled.
-fn level_moved(pairs: &[(&str, Value)], moved: &[f64; KNOB_COUNT], hertz: f64) -> f64 {
+fn level_moved(pairs: &[(&str, Data)], moved: &[f64; KNOB_COUNT], hertz: f64) -> f64 {
     let mut eq = tilt_eq(pairs);
     eq.move_knobs(moved);
     let (mut before, mut after) = (0.0, 0.0);
@@ -36,7 +36,7 @@ fn level_moved(pairs: &[(&str, Value)], moved: &[f64; KNOB_COUNT], hertz: f64) -
     DECIBELS_A_POWER_DECADE * (after / before).log10()
 }
 
-fn level_through(pairs: &[(&str, Value)], hertz: f64) -> f64 {
+fn level_through(pairs: &[(&str, Data)], hertz: f64) -> f64 {
     level_moved(pairs, &[0.0; KNOB_COUNT], hertz)
 }
 
@@ -49,7 +49,7 @@ fn the_tilt_tips_both_ends_around_the_pivot() {
     for hertz in [bottom, pivot, top] {
         assert!(level_through(&[], hertz).abs() < near, "{hertz} Hz at rest");
     }
-    let tipped = [(constants::TILT, Value::from(MOST_LIFT))];
+    let tipped = [(constants::TILT, Data::from(MOST_LIFT))];
     let (most, nearly) = (6.0, 1.0);
     assert!(level_through(&tipped, pivot).abs() < near);
     assert!(level_through(&tipped, top) > most - nearly);
@@ -63,7 +63,7 @@ fn the_pivot_moves_by_its_step_and_by_the_mod_matrix() {
     let (low, middle) = (250.0, 1_000.0);
     let near = 0.05;
     let low_pivot =
-        [(constants::TILT, Value::from(MOST_LIFT)), (constants::PIVOT, Value::from(low as i64))];
+        [(constants::TILT, Data::from(MOST_LIFT)), (constants::PIVOT, Data::from(low as i64))];
     assert!(level_through(&low_pivot, low).abs() < near);
     assert!(level_through(&low_pivot, middle) > near);
     let mut moved = [0.0; KNOB_COUNT];

@@ -4,7 +4,7 @@
 //! The sound of Reverb 1 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.8): a small tank of sixteen-bit words at 20 kHz,
 //! behind steep filters and ranging converters.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::chorus::Chorus;
 use super::converter::{to_sample, to_word};
@@ -73,7 +73,7 @@ fn program_of(name: &str) -> Option<&'static Program> {
 }
 
 impl Reverb1 {
-    pub fn compiled(spec: &Value, rate: f64) -> Reverb1 {
+    pub fn compiled(spec: &Data, rate: f64) -> Reverb1 {
         let settings = Settings::compiled(spec);
         let program = program_of(word(spec, constants::PROGRAM, constants::SMALL_HALL));
         let heard = program.map_or(CHORUS_HEARD, |program| {
@@ -153,7 +153,7 @@ mod tests {
     fn reverb(program: &str, seconds: f64) -> Reverb1 {
         let (crossover, treble, depth, diffusion) = (500.0, 8_000.0, 35.0, 40.0);
         let spec = vec![
-            (Value::from(constants::PROGRAM), Value::from(program)),
+            (Data::from(constants::PROGRAM), Data::from(program)),
             (constants::BASS.into(), (seconds * TENTHS).into()),
             (constants::MID.into(), (seconds * TENTHS).into()),
             (constants::CROSSOVER.into(), crossover.into()),
@@ -161,7 +161,7 @@ mod tests {
             (constants::DEPTH.into(), depth.into()),
             (constants::DIFFUSION.into(), diffusion.into()),
         ];
-        Reverb1::compiled(&Value::Map(spec), RATE)
+        Reverb1::compiled(&Data::Map(spec), RATE)
     }
 
     /// What it plays of a short tone, on each side.

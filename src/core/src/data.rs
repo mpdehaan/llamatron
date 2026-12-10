@@ -66,6 +66,14 @@ impl Data {
         }
     }
 
+    /// True or false, or None for any other value.
+    pub fn as_bool(&self) -> Option<bool> {
+        match self {
+            Data::Bool(flag) => Some(*flag),
+            _ => None,
+        }
+    }
+
     pub fn is_null(&self) -> bool {
         matches!(self, Data::Null)
     }
@@ -209,6 +217,30 @@ impl Data {
                     .join(reprs::REPR_ITEMS_JOIN)
             ),
         }
+    }
+}
+
+impl From<bool> for Data {
+    fn from(flag: bool) -> Data {
+        Data::Bool(flag)
+    }
+}
+
+impl From<i64> for Data {
+    fn from(whole: i64) -> Data {
+        Data::whole(whole)
+    }
+}
+
+impl From<f64> for Data {
+    fn from(float: f64) -> Data {
+        Data::Float(float)
+    }
+}
+
+impl From<&str> for Data {
+    fn from(text: &str) -> Data {
+        Data::text(text)
     }
 }
 

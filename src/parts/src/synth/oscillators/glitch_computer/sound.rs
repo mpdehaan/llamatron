@@ -6,7 +6,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
@@ -162,7 +162,7 @@ pub struct GlitchComputerState {
     grain: GrainState,
 }
 
-pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
+pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
     let index_of = |names: &[&str], name: &str| {
         let found = names.iter().position(|each| *each == name);
         found.unwrap_or(0)
@@ -270,7 +270,7 @@ mod tests {
     const HIGH_PITCH: f64 = 105.0;
 
     fn played(tone: &str, driver: &str, pitch: f64) -> Vec<f32> {
-        let spec = Value::Map(vec![
+        let spec = Data::Map(vec![
             (spec::TYPE.into(), spec::GLITCH_COMPUTER.into()),
             (spec::TONE.into(), tone.into()),
             (spec::DRIVEN_BY.into(), driver.into()),

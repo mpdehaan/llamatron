@@ -19,7 +19,7 @@
 
 use std::f64::consts::TAU;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::LOW_RANGE;
 use crate::constants::spec;
@@ -246,7 +246,7 @@ const NOTE_FOOTAGE: f64 = 8.0;
 
 /// One oscillator as its settings set it: its footage in half steps from the note, or the hertz of its Rate at an LFO's
 /// Speed; its wave or shape; its Tune with its Fine; its level in the mix; its sub; and whether it sounds.
-fn oscillator(spec: &Value, keys: &OscillatorKeys) -> Oscillator {
+fn oscillator(spec: &Data, keys: &OscillatorKeys) -> Oscillator {
     let footage = number(spec, keys.range, NOTE_FOOTAGE) as i64;
     let range = FOOTAGE_HALF_STEPS
         .iter()
@@ -273,7 +273,7 @@ fn oscillator(spec: &Value, keys: &OscillatorKeys) -> Oscillator {
 
 /// Asheville from its settings as the page writes them: its three oscillators, its Model and Character, and its
 /// panel's Noise, Ring, Snap, Drift and Feedback, the knobs as shares, Feedback none while it is off.
-pub fn compiled(spec: &Value) -> Asheville {
+pub fn compiled(spec: &Data) -> Asheville {
     let oscillators = std::array::from_fn(|place| oscillator(spec, &OSCILLATOR_KEYS[place]));
     let feedback =
         if is_on(spec, spec::FEEDBACK_ON) { number(spec, spec::FEEDBACK, 0.0) } else { 0.0 };
@@ -485,12 +485,12 @@ mod tests {
     const OSC3: usize = 2;
 
     /// Asheville's settings as the page writes them.
-    fn panel(settings: &[(&str, Value)]) -> Value {
-        Value::Map(settings.iter().map(|(key, value)| ((*key).into(), value.clone())).collect())
+    fn panel(settings: &[(&str, Data)]) -> Data {
+        Data::Map(settings.iter().map(|(key, value)| ((*key).into(), value.clone())).collect())
     }
 
     /// Every oscillator switched off, each at a footage.
-    fn all_off(footage: i64) -> Vec<(&'static str, Value)> {
+    fn all_off(footage: i64) -> Vec<(&'static str, Data)> {
         OSCILLATOR_KEYS
             .iter()
             .flat_map(|keys| [(keys.on, false.into()), (keys.range, footage.into())])
@@ -585,7 +585,7 @@ mod tests {
     #[test]
     fn a_sub_starts_locked_to_its_oscillator() {
         let subs = [1, 2, 0];
-        let settings: Vec<(&str, Value)> = OSCILLATOR_KEYS
+        let settings: Vec<(&str, Data)> = OSCILLATOR_KEYS
             .iter()
             .zip(subs)
             .flat_map(|(keys, sub)| {

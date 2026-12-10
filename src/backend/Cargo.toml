@@ -22,7 +22,6 @@ llamatron-midi = { path = "../midi" }
 llamatron-strings = { path = "../strings" }
 cpal = "0.18"
 rtrb = "0.3"
-rmpv = "1"
 log = "0.4"
 libc = "0.2"
 thiserror = "1"

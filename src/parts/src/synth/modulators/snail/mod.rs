@@ -83,7 +83,7 @@ const LANES: [(&Setting, f64); 3] =
     [(&SLOW_SPEED, 1.0), (&SLOWER_SPEED, 6.0), (&SLOWEST_SPEED, 60.0)];
 
 /// About how long a trip of one of the Snail's lanes takes, in seconds, by its place, as its speed sets it.
-pub fn lane_seconds(spec: &rmpv::Value, lane: usize) -> f64 {
+pub fn lane_seconds(spec: &llamatron_core::data::Data, lane: usize) -> f64 {
     let (setting, seconds_a_unit) = LANES[lane];
     let held = crate::values::number(spec, setting.key, setting.default_read().unwrap_or(0.0));
     held * seconds_a_unit

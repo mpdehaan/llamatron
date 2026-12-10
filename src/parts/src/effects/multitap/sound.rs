@@ -12,9 +12,9 @@
 
 use std::f64::consts::PI;
 
+use llamatron_core::data::Data;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use rmpv::Value;
 
 use super::bucket_brigade::{BucketBrigade, Design};
 use super::DELAY_DIVISIONS;
@@ -136,7 +136,7 @@ pub struct MultiTap {
 
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number, else the
 /// last.
-fn feedback_tap(spec: &Value) -> usize {
+fn feedback_tap(spec: &Data) -> usize {
     let named_tap =
         word(spec, crate::effects::multitap::constants::FEEDBACK_FROM, "").parse::<usize>().ok();
     let tap = named_tap.unwrap_or_else(|| {
@@ -147,7 +147,7 @@ fn feedback_tap(spec: &Value) -> usize {
 
 /// A tap's time, level and whether it is on, from the spec's settings of the tap at a place; a synced tap's time is a
 /// division of the beat, any other's in milliseconds.
-fn read_tap(tap: &mut Tap, spec: &Value, place: usize, synced: bool) {
+fn read_tap(tap: &mut Tap, spec: &Data, place: usize, synced: bool) {
     let key = |name: &str| {
         named(
             crate::constants::name_templates::TAP_SETTING,
@@ -174,7 +174,7 @@ fn read_tap(tap: &mut Tap, spec: &Value, place: usize, synced: bool) {
 impl MultiTap {
     /// MultiTap from its spec: its taps, its feedback and where from, its tone and low cut in hertz, and how a time
     /// changes, at the song's tempo until told another.
-    pub fn compiled(spec: &Value, rate: f64) -> MultiTap {
+    pub fn compiled(spec: &Data, rate: f64) -> MultiTap {
         let mut taps = [Tap {
             time: TapTime::Seconds(0.0),
             on: true,
@@ -237,7 +237,7 @@ impl MultiTap {
 
     /// The Analog mode's device: every tap's time a share of the longest, as taps along one chain on one clock are, a
     /// tap switched off silent, and the device's own settings.
-    fn bucket_brigade(&self, spec: &Value) -> BucketBrigade {
+    fn bucket_brigade(&self, spec: &Data) -> BucketBrigade {
         let longest = self.taps.iter().map(|tap| tap.target).fold(SHORTEST_DELAY, f64::max);
         let design = Design {
             shares: self.taps.map(|tap| tap.target / longest),
@@ -460,7 +460,7 @@ mod tests {
                 crate::effects::multitap::constants::TAP4_ON,
             ),
         ];
-        let mut pairs: Vec<(Value, Value)> = Vec::new();
+        let mut pairs: Vec<(Data, Data)> = Vec::new();
         for (place, (division, level, switch)) in keys.into_iter().enumerate() {
             pairs.push((division.into(), TAP_DIVISIONS[place].into()));
             pairs.push((level.into(), TAP_LEVELS[place].into()));
@@ -473,7 +473,7 @@ mod tests {
             (crate::effects::multitap::constants::LOW_CUT.into(), LOWEST_CUT_HERTZ.into()),
             (crate::effects::multitap::constants::TIME_CHANGE.into(), change.into()),
         ]);
-        MultiTap::compiled(&Value::Map(pairs), RATE)
+        MultiTap::compiled(&Data::Map(pairs), RATE)
     }
 
     /// The echoes of a click, each loud sample after the click's own and where it falls.

@@ -24,7 +24,7 @@ pub mod tape;
 pub mod text;
 pub mod tilt_eq;
 pub mod wow_flutter;
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use self::bitcrush::Bitcrush;
 use self::cut_filter::CutFilter;
@@ -70,7 +70,7 @@ pub struct Effect {
 }
 
 /// An instrument's effects in order, from their specs.
-pub fn compiled(specs: &[Value], rate: f64) -> Vec<Effect> {
+pub fn compiled(specs: &[Data], rate: f64) -> Vec<Effect> {
     let mut effects = Vec::new();
     for spec in specs {
         // An empty block, or a name no registry holds, adds no effect.
@@ -91,7 +91,7 @@ pub fn compiled(specs: &[Value], rate: f64) -> Vec<Effect> {
 }
 
 /// How an effect is built: from its spec, at a sample rate.
-pub type Build = fn(&Value, f64) -> Kind;
+pub type Build = fn(&Data, f64) -> Kind;
 
 /// An effect block's name when it holds none.
 pub const EMPTY: &str = spec::NONE;
@@ -469,19 +469,19 @@ pub(crate) const REVERB_NOTES_NEAR: f64 = 2.0;
 /// An effect's spec as a new one of it stands, each setting at its default as the backend reads it, with one setting
 /// chosen, such as a reverb's program.
 #[cfg(test)]
-pub(crate) fn new_effect_spec(part: &Part, chosen_key: &str, chosen: &str) -> Value {
+pub(crate) fn new_effect_spec(part: &Part, chosen_key: &str, chosen: &str) -> Data {
     let mut pairs = Vec::new();
     for setting in part.settings {
         let value = match setting.default {
-            Preset::Text(_) if setting.key == chosen_key => Value::from(chosen),
-            Preset::Text(text) => Value::from(text),
-            Preset::Flag(on) => Value::from(on),
-            Preset::Whole(_) => Value::from(setting.default_read().unwrap_or(0.0)),
+            Preset::Text(_) if setting.key == chosen_key => Data::from(chosen),
+            Preset::Text(text) => Data::from(text),
+            Preset::Flag(on) => Data::from(on),
+            Preset::Whole(_) => Data::from(setting.default_read().unwrap_or(0.0)),
             _ => continue,
         };
-        pairs.push((Value::from(setting.key), value));
+        pairs.push((Data::from(setting.key), value));
     }
-    Value::Map(pairs)
+    Data::Map(pairs)
 }
 
 #[cfg(test)]
@@ -498,10 +498,9 @@ mod tests {
     const ECHO_QUARTERS: f64 = 0.5;
     const EXACT: f64 = 1e-6;
 
-    fn effect(pairs: &[(&str, Value)]) -> Effect {
-        let spec = Value::Map(
-            pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect(),
-        );
+    fn effect(pairs: &[(&str, Data)]) -> Effect {
+        let spec =
+            Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
         compiled(&[spec], testing::RATE).remove(0)
     }
 

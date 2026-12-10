@@ -31,7 +31,7 @@ pub mod ultrasawrus;
 
 use std::sync::Arc;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use self::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
 use crate::constants::spec;
@@ -201,7 +201,7 @@ pub enum ChipVoice {
 }
 
 /// The oscillators a spec describes, built by their registry's entry; a type no entry holds sounds nothing.
-pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
+pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
     let named = word(spec, spec::TYPE, spec::BASIC);
     match registry::entry(REGISTRY, named) {
         Some(entry) => (entry.build)(spec, rate),
@@ -210,7 +210,7 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
 }
 
 /// How an oscillator type is built: from its spec, at a sample rate.
-pub type Build = fn(&Value, f64) -> OscillatorPart;
+pub type Build = fn(&Data, f64) -> OscillatorPart;
 
 pub static DETUNE: Setting = Setting::new(
     spec::DETUNE,
@@ -307,12 +307,12 @@ pub fn range(name: &str) -> Range {
 }
 
 /// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
-pub fn offers_glide_of(spec: &Value) -> bool {
+pub fn offers_glide_of(spec: &Data) -> bool {
     offers_glide(word(spec, spec::TYPE, spec::BASIC))
 }
 
 /// What the oscillators a spec describes play, their type the one a spec that names none plays unless given.
-pub fn plays_of(spec: &Value) -> Plays {
+pub fn plays_of(spec: &Data) -> Plays {
     plays(word(spec, spec::TYPE, spec::BASIC))
 }
 
@@ -725,7 +725,7 @@ mod tests {
     /// FM does not fold harmonics back down; a note bent nowhere reads its own pitch's table.
     #[test]
     fn a_note_bent_up_reads_the_table_of_its_highest_pitch() {
-        let spec = Value::Map(vec![(spec::TYPE.into(), spec::OH3.into())]);
+        let spec = Data::Map(vec![(spec::TYPE.into(), spec::OH3.into())]);
         let part = compiled(&spec, RATE);
         let mut state = OscillatorState::default();
         let (pitch, two_octaves) = (60.0, 24.0);
@@ -753,9 +753,9 @@ mod tests {
     }
 
     /// A note of an oscillator part from its spec, a second of it at a pitch.
-    fn played(pairs: Vec<(&str, Value)>, pitch: f64) -> Vec<f64> {
+    fn played(pairs: Vec<(&str, Data)>, pitch: f64) -> Vec<f64> {
         let spec =
-            Value::Map(pairs.into_iter().map(|(key, value)| (Value::from(key), value)).collect());
+            Data::Map(pairs.into_iter().map(|(key, value)| (Data::from(key), value)).collect());
         let part = compiled(&spec, RATE);
         let mut state = OscillatorState::default();
         part.begin(&mut state, pitch);
@@ -784,11 +784,11 @@ mod tests {
     fn every_basic_waveform_plays_at_its_pitch() {
         let (pitch, hertz) = (57.0, 220.0);
         for waveform in [spec::SINE, spec::SAW, spec::SQUARE, spec::TRIANGLE, spec::PULSE] {
-            let oscillator = Value::Map(vec![(spec::WAVEFORM.into(), waveform.into())]);
+            let oscillator = Data::Map(vec![(spec::WAVEFORM.into(), waveform.into())]);
             let samples = played(
                 vec![
                     (spec::TYPE, spec::BASIC.into()),
-                    (spec::OSCILLATORS, Value::Array(vec![oscillator])),
+                    (spec::OSCILLATORS, Data::List(vec![oscillator])),
                 ],
                 pitch,
             );
@@ -852,10 +852,10 @@ mod tests {
         let a_fifth = 7.0;
         let (pitch, hertz) = (57.0, 220usize);
         let pairs = vec![
-            (spec::TYPE, Value::from(spec::SID)),
-            (spec::WAVE, Value::from(spec::SAW)),
-            (spec::SYNC_ON, Value::from(true)),
-            (spec::INTERVAL, Value::from(a_fifth)),
+            (spec::TYPE, Data::from(spec::SID)),
+            (spec::WAVE, Data::from(spec::SAW)),
+            (spec::SYNC_ON, Data::from(true)),
+            (spec::INTERVAL, Data::from(a_fifth)),
         ];
         let out: Vec<f64> = played(pairs, pitch);
         let mut bins: Vec<rustfft::num_complex::Complex<f64>> =

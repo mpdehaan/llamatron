@@ -5,7 +5,7 @@
 
 mod sound;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 pub use self::sound::*;
 use super::{
@@ -29,7 +29,7 @@ pub(crate) static RULES: FilterRules =
 
 /// The Slope sets how many of its poles it runs, 6 dB a pole; and only the Ladder gives back the bass its Resonance
 /// thins.
-fn own_settings(spec: &Value, own: &mut OwnSettings) {
+fn own_settings(spec: &Data, own: &mut OwnSettings) {
     let slope = word(spec, spec::SLOPE, "")
         .parse::<f64>()
         .unwrap_or_else(|_| number(spec, spec::SLOPE, FULL_SLOPE_DB));

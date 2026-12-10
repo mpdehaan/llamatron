@@ -6,7 +6,7 @@
 
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::constants;
 use crate::dsp::delay_line::DelayLine;
@@ -553,7 +553,7 @@ impl Cabinet {
 }
 
 impl Rotary {
-    pub fn compiled(spec: &Value, rate: f64) -> Rotary {
+    pub fn compiled(spec: &Data, rate: f64) -> Rotary {
         let share = |key: &str| number(spec, key, 0.0);
         let distance_share = share(constants::DISTANCE).clamp(0.0, 1.0);
         let distance = NEAREST_METERS * (FARTHEST_METERS / NEAREST_METERS).powf(distance_share);
@@ -1163,19 +1163,19 @@ mod tests {
     const TONE_HERTZ: f64 = 2_000.0;
     const TONES: [f64; 6] = [300.0, 440.0, 600.0, 1_200.0, 2_000.0, 3_000.0];
 
-    fn rotary(pairs: &[(&str, Value)]) -> Rotary {
+    fn rotary(pairs: &[(&str, Data)]) -> Rotary {
         let (distance, width) = (0.4, 0.7);
         let drive = 0.1;
         let mut spec = vec![
-            (Value::from(constants::DRIVE), Value::from(drive)),
-            (constants::DISTANCE.into(), Value::from(distance)),
-            (constants::WIDTH.into(), Value::from(width)),
+            (Data::from(constants::DRIVE), Data::from(drive)),
+            (constants::DISTANCE.into(), Data::from(distance)),
+            (constants::WIDTH.into(), Data::from(width)),
         ];
         for (key, value) in pairs {
             spec.retain(|(name, _)| name.as_str() != Some(*key));
             spec.push(((*key).into(), value.clone()));
         }
-        Rotary::compiled(&Value::Map(spec), RATE)
+        Rotary::compiled(&Data::Map(spec), RATE)
     }
 
     fn played(rotary: &mut Rotary, seconds: usize) -> (Vec<f32>, Vec<f32>) {
@@ -1542,7 +1542,7 @@ mod tests {
 
     /// The value a setting takes one step from its default, as `]` moves it, or `[` at its top: the next choice, the
     /// next speed, or a gauge's next 5%, as the sound reads it.
-    fn stepped(setting: &Setting) -> Value {
+    fn stepped(setting: &Setting) -> Data {
         let gauge_step = 5;
         match setting.control {
             Control::Named { choices, .. } => {
@@ -1550,16 +1550,16 @@ mod tests {
                     .iter()
                     .position(|choice| Some(*choice) == setting.default.text())
                     .unwrap_or(0);
-                Value::from(choices[(place + 1) % choices.len()])
+                Data::from(choices[(place + 1) % choices.len()])
             }
             Control::Zoned { highest, .. } => {
                 let at = setting.default.whole().unwrap_or(0);
-                Value::from(if at < highest { at + 1 } else { at - 1 })
+                Data::from(if at < highest { at + 1 } else { at - 1 })
             }
             _ => {
                 let at = setting.default.whole().unwrap_or(0);
                 let divisor = setting.read.divisor().unwrap_or(1.0);
-                Value::from((at + gauge_step) as f64 / divisor)
+                Data::from((at + gauge_step) as f64 / divisor)
             }
         }
     }

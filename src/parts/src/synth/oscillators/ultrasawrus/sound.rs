@@ -5,7 +5,7 @@
 
 use std::f64::consts::{PI, SQRT_2};
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::stack::{
     classic_cents, even_cents, lanes, strayed_cents, LaneState, Lanes, StereoWidth, LANES,
@@ -135,7 +135,7 @@ impl Layers {
     }
 }
 
-pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
+pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
     let of = |setting: &Setting| number(spec, setting.key, setting.default_read().unwrap_or(0.0));
     let (width, stereo) = match word(spec, WIDTH.key, spec::WIDE) {
         spec::MONO => (0.0, Stereo::Mono),
@@ -339,12 +339,12 @@ mod tests {
         right: Vec<f32>,
     }
 
-    fn played(pairs: &[(&str, Value)], pitch: f64) -> Played {
-        let mut spec = vec![(Value::from(spec::TYPE), spec::ULTRASAWRUS.into())];
+    fn played(pairs: &[(&str, Data)], pitch: f64) -> Played {
+        let mut spec = vec![(Data::from(spec::TYPE), spec::ULTRASAWRUS.into())];
         for (key, value) in pairs {
             spec.push(((*key).into(), value.clone()));
         }
-        let part = oscillators::compiled(&Value::Map(spec), RATE);
+        let part = oscillators::compiled(&Data::Map(spec), RATE);
         let mut state = OscillatorState::default();
         let (random, seconds) = (0.0, 0.0);
         part.begin(&mut state, pitch);
@@ -383,9 +383,9 @@ mod tests {
         let sound = played(
             &[
                 (spec::SAWS, spec::SEVEN.into()),
-                (spec::SPREAD, Value::from(0.0)),
+                (spec::SPREAD, Data::from(0.0)),
                 (spec::STEREO_WIDTH, spec::MONO.into()),
-                (spec::DRIVE, Value::from(1.0)),
+                (spec::DRIVE, Data::from(1.0)),
             ],
             pitch,
         );
@@ -402,7 +402,7 @@ mod tests {
             levels.push(decibels(rms(&sound.left)));
         }
         for layer in [spec::OCTAVE_UP, spec::OCTAVE_DOWN, spec::SUB] {
-            let sound = played(&[(layer, Value::from(1.0))], MIDDLE_PITCH);
+            let sound = played(&[(layer, Data::from(1.0))], MIDDLE_PITCH);
             levels.push(decibels(rms(&sound.left)));
         }
         let quietest = levels.iter().copied().fold(f64::MAX, f64::min);

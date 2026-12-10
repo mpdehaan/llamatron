@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Chip steps: the handheld chip's volume envelope, sixteen levels stepped at its pace, up or down.
 
+use llamatron_core::data::Data;
+
 use crate::constants::{file_format, spec};
 use crate::synth::envelopes::{
-    number, word, EnvelopePart, EnvelopeState, NoteTime, Value, CHIP_FADE, CHIP_LEVELS, CHIP_TICKS,
+    number, word, EnvelopePart, EnvelopeState, NoteTime, CHIP_FADE, CHIP_LEVELS, CHIP_TICKS,
     SHORTEST_ATTACK,
 };
 
@@ -21,7 +23,7 @@ pub struct ChipSteps {
     up: bool,
 }
 
-pub fn compiled(spec: &Value) -> EnvelopePart {
+pub fn compiled(spec: &Data) -> EnvelopePart {
     EnvelopePart::ChipSteps(ChipSteps {
         start_level: number(spec, spec::START_LEVEL, DEFAULT_START_LEVEL),
         pace: number(spec, spec::LEVEL_PACE, 0.0),

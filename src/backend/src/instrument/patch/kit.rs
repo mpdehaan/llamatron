@@ -5,13 +5,13 @@
 
 use std::f64::consts::{FRAC_PI_4, SQRT_2};
 
+use llamatron_core::data::Data;
 use llamatron_parts::constants::file_format::KitVoiceSetting;
 use llamatron_parts::constants::spec;
 use llamatron_parts::constants::spec::LEVEL;
 use llamatron_parts::dsp::PERCENT;
 use llamatron_parts::synth::oscillators::kit::{DEFAULT_LEVEL, MOST_PAN};
 use llamatron_parts::values::{list, number};
-use rmpv::Value;
 
 use crate::instrument::patch::drum::Drum;
 
@@ -48,7 +48,7 @@ fn sides(level: f64, pan: f64) -> Sides {
 }
 
 impl KitVoice {
-    fn compiled(spec: &Value) -> KitVoice {
+    fn compiled(spec: &Data) -> KitVoice {
         let note = number(spec, KitVoiceSetting::NOTE, 0.0);
         let level = number(spec, LEVEL, DEFAULT_LEVEL as f64) / PERCENT;
         KitVoice {
@@ -61,7 +61,7 @@ impl KitVoice {
 }
 
 impl Drums {
-    pub(super) fn kit(oscillators: &Value) -> Drums {
+    pub(super) fn kit(oscillators: &Data) -> Drums {
         let voices = list(oscillators, spec::KIT_VOICES);
         Drums::Kit(voices.iter().map(KitVoice::compiled).collect())
     }

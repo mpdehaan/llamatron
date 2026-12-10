@@ -6,7 +6,7 @@
 
 use std::f64::consts::TAU;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::bump::Bump;
 use super::constants;
@@ -125,7 +125,7 @@ struct Asperity {
 }
 
 impl TapeSide {
-    pub(super) fn compiled(spec: &Value, rate: f64) -> TapeSide {
+    pub(super) fn compiled(spec: &Data, rate: f64) -> TapeSide {
         let machine = match word(spec, constants::SPEED, constants::IPS_15) {
             constants::IPS_7 => &SLOW,
             constants::IPS_30 => &FAST,

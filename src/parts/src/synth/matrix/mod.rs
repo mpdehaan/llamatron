@@ -10,7 +10,7 @@ pub mod slot;
 mod tests;
 pub mod text;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use crate::constants::spec;
 use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
@@ -180,7 +180,7 @@ impl KnobRoute {
 }
 
 /// Where a slot's destination is a Snail's weighting, the Snail's place and the circuit's.
-fn weight_destination(slot: &Value) -> Option<(usize, usize)> {
+fn weight_destination(slot: &Data) -> Option<(usize, usize)> {
     let destination = word(slot, spec::DESTINATION, spec::NONE);
     WEIGHT_DESTINATIONS.iter().enumerate().find_map(|(place, names)| {
         names.iter().position(|name| *name == destination).map(|circuit| (place, circuit))
@@ -189,19 +189,19 @@ fn weight_destination(slot: &Value) -> Option<(usize, usize)> {
 
 /// Whether a slot reads only the whole instrument's sources, as its source and its via, so that the bank moves its
 /// destination itself rather than through a note.
-fn reads_only_bank_sources(slot: &Value) -> bool {
+fn reads_only_bank_sources(slot: &Data) -> bool {
     let via = word(slot, spec::VIA, spec::NONE);
     bank_source(word(slot, spec::SOURCE, spec::NONE)).is_some()
         && (via == spec::NONE || bank_source(via).is_some())
 }
 
 /// Where a slot's destination is a knob of an effect block's effect, the block's place and the knob.
-fn knob_of_slot(slot: &Value) -> Option<(usize, Knob)> {
+fn knob_of_slot(slot: &Data) -> Option<(usize, Knob)> {
     knob_destination(word(slot, spec::DESTINATION, spec::NONE))
 }
 
 /// A slot's route, if it reads only the whole instrument's sources.
-fn bank_route(slot: &Value) -> Option<BankRoute> {
+fn bank_route(slot: &Data) -> Option<BankRoute> {
     let amount = number(slot, spec::AMOUNT, 0.0);
     if amount == 0.0 || !reads_only_bank_sources(slot) {
         return None;
@@ -224,7 +224,7 @@ fn bank_route(slot: &Value) -> Option<BankRoute> {
 
 /// The matrix's routes that move a Snail's weighting from the whole instrument's sources; one reading a note's source
 /// moves it through the newest note instead (ModMatrix, Destination::Weight).
-pub fn weight_routes(slots: &[Value]) -> Vec<WeightRoute> {
+pub fn weight_routes(slots: &[Data]) -> Vec<WeightRoute> {
     let mut routes = Vec::new();
     for slot in slots {
         let (Some((place, circuit)), Some(route)) = (weight_destination(slot), bank_route(slot))
@@ -238,7 +238,7 @@ pub fn weight_routes(slots: &[Value]) -> Vec<WeightRoute> {
 
 /// The matrix's routes that move a knob of an effect block's effect from the whole instrument's sources; one reading a
 /// note's source moves it through the newest note instead (ModMatrix, Destination::Knob).
-pub fn knob_routes(slots: &[Value]) -> Vec<KnobRoute> {
+pub fn knob_routes(slots: &[Data]) -> Vec<KnobRoute> {
     let mut routes = Vec::new();
     for slot in slots {
         let (Some((block, knob)), Some(route)) = (knob_of_slot(slot), bank_route(slot)) else {
@@ -262,7 +262,7 @@ pub struct RateRoute {
 }
 
 /// The matrix's routes that move an LFO's rate, from its slots; a route whose source or via is not an LFO moves none.
-pub fn rate_routes(slots: &[Value]) -> Vec<RateRoute> {
+pub fn rate_routes(slots: &[Data]) -> Vec<RateRoute> {
     let lfo_place = |name: &str| LFO_SOURCES.iter().position(|each| *each == name);
     let mut routes = Vec::new();
     for slot in slots {
@@ -513,7 +513,7 @@ pub struct ModMatrix {
 }
 
 impl ModMatrix {
-    pub fn compiled(slots: &[Value]) -> ModMatrix {
+    pub fn compiled(slots: &[Data]) -> ModMatrix {
         let mut routes = Vec::new();
         let mut controls: Vec<u8> = Vec::new();
         // A CC source takes the place of its number among the CCs read, added the first time a route reads it.

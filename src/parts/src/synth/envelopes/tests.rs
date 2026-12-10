@@ -7,7 +7,7 @@
 /// Env3 bends no pitch.
 #[test]
 fn an_envelope_set_off_holds_at_nothing() {
-    let spec = Value::Map(vec![(Value::from(spec::TYPE), Value::from(OFF))]);
+    let spec = Data::Map(vec![(Data::from(spec::TYPE), Data::from(OFF))]);
     let off = compiled(&spec, 0.0);
     let mut state = EnvelopeState::default();
     let (held, released) = (0.3, 0.5);
@@ -18,7 +18,7 @@ fn an_envelope_set_off_holds_at_nothing() {
     );
 }
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::*;
 use crate::constants::spec;
@@ -92,7 +92,7 @@ fn every_envelope_is_snappy_without_clicking() {
 }
 
 /// Each envelope type at its snappiest settings: every time at its shortest.
-fn snappiest_settings() -> Vec<Value> {
+fn snappiest_settings() -> Vec<Data> {
     vec![
         spec(&[
             (spec::TYPE, spec::ADSR.into()),
@@ -154,8 +154,8 @@ fn a_chip_fall_ends_once_and_loops_for_ever() {
     assert!(!done && last_second.contains(&1.0) && last_second.contains(&0.0));
 }
 
-fn spec(pairs: &[(&str, Value)]) -> Value {
-    Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect())
+fn spec(pairs: &[(&str, Data)]) -> Data {
+    Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect())
 }
 
 fn play(part: &EnvelopePart, released: Option<f64>, seconds: f64) -> (Vec<f64>, bool) {

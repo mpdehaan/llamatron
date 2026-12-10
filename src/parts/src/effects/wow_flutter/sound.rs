@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Wow & Flutter: a tape transport moved by the settings.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::constants;
 use crate::dsp::resample::Sides;
@@ -18,7 +18,7 @@ pub struct WowFlutter {
 }
 
 impl WowFlutter {
-    pub fn compiled(spec: &Value, rate: f64) -> WowFlutter {
+    pub fn compiled(spec: &Data, rate: f64) -> WowFlutter {
         let share = |key: &str| number(spec, key, 0.0).clamp(0.0, 1.0);
         let machine = match word(spec, constants::MACHINE, constants::CASSETTE) {
             constants::STUDIO_REEL => &STUDIO_REEL,
@@ -75,11 +75,11 @@ mod tests {
 
     /// The most the pitch is bent, as a share of it.
     fn bend(pairs: &[(&str, f64)], machine: &str) -> f64 {
-        let mut spec = vec![(Value::from(constants::MACHINE), Value::from(machine))];
+        let mut spec = vec![(Data::from(constants::MACHINE), Data::from(machine))];
         for (key, value) in pairs {
             spec.push(((*key).into(), (*value).into()));
         }
-        let mut effect = WowFlutter::compiled(&Value::Map(spec), RATE);
+        let mut effect = WowFlutter::compiled(&Data::Map(spec), RATE);
         effect.seed(0);
         let samples: Vec<f64> = (0..HEARD_SECONDS * SECOND)
             .map(|place| effect.process(sine(TONE_HERTZ, 1.0, place)))
@@ -116,13 +116,13 @@ mod tests {
     fn the_two_sides_of_a_stereo_tape_move_mostly_together() {
         let half = 0.5;
         let spec = vec![
-            (Value::from(constants::WOW), half.into()),
+            (Data::from(constants::WOW), half.into()),
             (constants::FLUTTER.into(), half.into()),
             (constants::UNEVEN.into(), half.into()),
             (constants::CATCHES.into(), half.into()),
             (constants::STEREO.into(), true.into()),
         ];
-        let mut effect = WowFlutter::compiled(&Value::Map(spec), RATE);
+        let mut effect = WowFlutter::compiled(&Data::Map(spec), RATE);
         effect.seed(0);
         let mut apart: f64 = 0.0;
         let mut delays: Vec<f64> = Vec::new();

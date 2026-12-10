@@ -14,7 +14,6 @@ use llamatron_backend::constants::spec::LFOS;
 use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_backend::protocol::spec_value::value_of;
 use llamatron_core::data::Data;
 use llamatron_engine::units;
 use llamatron_model::file::constants::file_format::{
@@ -258,7 +257,7 @@ fn sound_of(sound: &Data) -> Result<Sound, String> {
 /// The compiled patch of a sound, as the tracker sends it to the backend, or why the sound is no instrument.
 fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
     let spec = llamatron_tracker::playback::sound_spec::synth_spec(&sound_of(sound)?, DRUMS_FROM);
-    Ok(Patch::compiled(&value_of(&spec), rate))
+    Ok(Patch::compiled(&spec, rate))
 }
 
 /// How many voices a sound plays at once: its Voices, its oscillators' own where it sets none, and one for a type that

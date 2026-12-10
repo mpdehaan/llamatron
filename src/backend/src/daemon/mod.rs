@@ -36,7 +36,6 @@ use crate::protocol::answers::{
     BackendAnswer, Failure, FailureKind, LoadReport, PlayStatistics, RenderReport,
 };
 use crate::protocol::offline::{RenderRequest, ScheduledMidi, ScheduledNote};
-use crate::protocol::spec_value::value_of;
 use crate::protocol::FluidSettings;
 
 const REPORT_EVERY: Duration = Duration::from_millis(500);
@@ -102,12 +101,12 @@ impl HitStore {
 
 /// An instrument's sound, sent as the set's data, compiled for a rate.
 pub(crate) fn compiled_patch(sound: &Data, rate: f64) -> Box<Patch> {
-    Box::new(Patch::compiled(&value_of(sound), rate))
+    Box::new(Patch::compiled(sound, rate))
 }
 
 /// The song's mixers, sent as the set's data, compiled for a rate.
 pub(crate) fn compiled_mixers(mixers: &Data, rate: f64) -> Box<Mixers> {
-    Box::new(Mixers::compiled(&value_of(mixers), rate))
+    Box::new(Mixers::compiled(mixers, rate))
 }
 
 /// FluidSynth loaded as the tracker asks, for a rate.

@@ -5,7 +5,7 @@
 
 use std::f64::consts::TAU;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::arithmetic::{thirty_seconds, ONE};
 use super::{constants, INNER_RATE, LONGEST_PRE_DELAY};
@@ -34,7 +34,7 @@ pub(super) struct Settings {
 }
 
 impl Settings {
-    pub(super) fn compiled(spec: &Value) -> Settings {
+    pub(super) fn compiled(spec: &Data) -> Settings {
         let of = |key: &str| number(spec, key, 0.0);
         let seconds = |key: &str| (of(key) / TENTHS).max(SHORTEST_SECONDS);
         let pre_delay = of(constants::PRE_DELAY) / MILLISECONDS_A_SECOND * INNER_RATE;
@@ -58,7 +58,7 @@ impl Settings {
 
     #[cfg(test)]
     pub(super) fn for_a_test() -> Settings {
-        Settings::compiled(&Value::Nil)
+        Settings::compiled(&Data::Null)
     }
 }
 

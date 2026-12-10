@@ -7,7 +7,7 @@
 
 use std::f64::consts::{PI, TAU};
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::constants;
 use super::network::{Circuit, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
@@ -144,7 +144,7 @@ pub struct ProgramEq {
 
 impl ProgramEq {
     /// The Program EQ from its spec, at a sample rate: its knobs from 0 to 1 and its frequency steps.
-    pub fn compiled(spec: &Value, rate: f64) -> ProgramEq {
+    pub fn compiled(spec: &Data, rate: f64) -> ProgramEq {
         let mut set = [0.0; KNOB_COUNT];
         for each in &EQ_KNOBS {
             set[each.knob.index()] = number(spec, each.key, each.start).clamp(0.0, 1.0);

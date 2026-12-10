@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The vactrol: one photoresistor cell (`photocell.rs`), struck by a flash or lit while the key is held.
 
+use llamatron_core::data::Data;
+
 use crate::constants::spec;
-use crate::synth::envelopes::{number, spec_number, word, EnvelopePart, Value};
+use crate::synth::envelopes::{number, spec_number, word, EnvelopePart};
 use crate::synth::photocell::{self, Cell, CellSettings, Lit};
 
 /// What a vactrol takes where its spec names none: its cell's rise and fall and a strike's width, in seconds, and its
@@ -16,7 +18,7 @@ const DEFAULT_MEMORY: f64 = 0.3;
 
 /// The vactrol from its settings: one photoresistor cell, its Response its rise and fall, struck by a flash as long as
 /// its Trigger time, or lit while the key is held on a Trigger of Gate.
-pub fn vactrol(spec: &Value) -> EnvelopePart {
+pub fn vactrol(spec: &Data) -> EnvelopePart {
     let (rise, fall) = match spec_number(spec, spec::RESPONSE) {
         Some(response) => photocell::rested_times(response),
         None => (number(spec, spec::RISE, DEFAULT_RISE), number(spec, spec::FALL, DEFAULT_FALL)),

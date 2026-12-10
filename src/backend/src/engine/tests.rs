@@ -4,11 +4,11 @@
 //! The engine's tests.
 use std::sync::Arc;
 
+use llamatron_core::data::Data;
 use llamatron_parts::constants::spec;
 use llamatron_parts::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_parts::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_parts::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
-use rmpv::Value;
 
 use super::*;
 use crate::constants::spec::{ENVELOPES, FILTER, LFOS, MASTER, VOLUME};
@@ -27,12 +27,12 @@ const CHUNK: usize = 128;
 /// Forty chunks, long enough for a note to sound and be released.
 const FORTY_CHUNKS: usize = 40;
 
-fn one_saw() -> Value {
-    Value::Map(vec![
+fn one_saw() -> Data {
+    Data::Map(vec![
         (spec::TYPE.into(), spec::BASIC.into()),
         (
             OSCILLATORS.into(),
-            Value::Array(vec![Value::Map(vec![(spec::WAVEFORM.into(), spec::SAW.into())])]),
+            Data::List(vec![Data::Map(vec![(spec::WAVEFORM.into(), spec::SAW.into())])]),
         ),
     ])
 }
@@ -43,14 +43,14 @@ fn basic() -> Box<Patch> {
 
 fn basic_with_voices(voices: i64) -> Box<Patch> {
     let oscillators = one_saw();
-    let envelope = Value::Map(vec![
+    let envelope = Data::Map(vec![
         (spec::TYPE.into(), spec::ADSR.into()),
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
         (spec::RELEASE.into(), SHORT_RELEASE.into()),
     ]);
-    let spec = Value::Map(vec![
+    let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators),
-        (ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
+        (ENVELOPES.into(), Data::List(vec![envelope.clone(), envelope.clone(), envelope])),
         (spec::VOICES.into(), voices.into()),
         (spec::GLIDE.into(), GLIDE_SECONDS.into()),
     ]);
@@ -74,25 +74,25 @@ fn swept(env_amount: f64, disconnected: bool) -> Vec<f32> {
 }
 
 /// The same, with Mod Matrix routes.
-fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Value>) -> Vec<f32> {
+fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Data>) -> Vec<f32> {
     let oscillators = one_saw();
-    let envelope = Value::Map(vec![
+    let envelope = Data::Map(vec![
         (spec::TYPE.into(), spec::ADSR.into()),
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
         (spec::RELEASE.into(), SHORT_RELEASE.into()),
     ]);
     let low_cutoff = 200.0;
-    let filter = Value::Map(vec![
+    let filter = Data::Map(vec![
         (spec::TYPE.into(), spec::LADDER.into()),
         (spec::CUTOFF.into(), low_cutoff.into()),
         (spec::ENV_AMOUNT.into(), env_amount.into()),
     ]);
-    let spec = Value::Map(vec![
+    let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators),
-        (ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
+        (ENVELOPES.into(), Data::List(vec![envelope.clone(), envelope.clone(), envelope])),
         (FILTER.into(), filter),
         (spec::DISCONNECT_FILTER.into(), disconnected.into()),
-        (spec::MATRIX.into(), Value::Array(routes)),
+        (spec::MATRIX.into(), Data::List(routes)),
     ]);
     let mut engine = Engine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
@@ -108,7 +108,7 @@ fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Value>) -> Vec<f3
 #[test]
 fn an_env2_nothing_hears_is_skipped_without_changing_the_sound() {
     let skipped = swept_with(0.0, false, Vec::new());
-    let route = Value::Map(vec![
+    let route = Data::Map(vec![
         (spec::SOURCE.into(), spec::ENV2.into()),
         (spec::VIA.into(), spec::NONE.into()),
         (spec::DESTINATION.into(), spec::PITCH.into()),
@@ -132,17 +132,17 @@ fn disconnect_filter_leaves_the_cutoff_where_the_filter_sets_it() {
 /// second later, when no voice plays any more.
 #[test]
 fn a_delays_echoes_ring_out_after_the_last_note() {
-    let mut spec = Value::Map(Vec::new());
+    let mut spec = Data::Map(Vec::new());
     let oscillators = one_saw();
     let (quickest_release, echo_seconds, feedback, note_seconds, echo_ends, heard) =
         (0.01, 0.5, 0.5, 0.1, 0.6, 0.01);
-    let envelope = Value::Map(vec![
+    let envelope = Data::Map(vec![
         (spec::TYPE.into(), spec::ADSR.into()),
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
         (spec::RELEASE.into(), quickest_release.into()),
     ]);
     let milliseconds = 1000.0;
-    let delay = Value::Map(vec![
+    let delay = Data::Map(vec![
         (EFFECT.into(), llamatron_parts::effects::multitap::constants::NAME.into()),
         (spec::SYNC.into(), false.into()),
         (
@@ -157,13 +157,13 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
         (spec::FEEDBACK.into(), feedback.into()),
         (spec::MIX.into(), 1.0.into()),
     ]);
-    if let Value::Map(pairs) = &mut spec {
+    if let Data::Map(pairs) = &mut spec {
         pairs.push((OSCILLATORS.into(), oscillators));
         pairs.push((
             ENVELOPES.into(),
-            Value::Array(vec![envelope.clone(), envelope.clone(), envelope]),
+            Data::List(vec![envelope.clone(), envelope.clone(), envelope]),
         ));
-        pairs.push((EFFECTS.into(), Value::Array(vec![delay])));
+        pairs.push((EFFECTS.into(), Data::List(vec![delay])));
     }
     let rate = 48000.0;
     let mut engine = Engine::new(rate, None);
@@ -191,7 +191,7 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
 /// their plain settings let it through as before.
 #[test]
 fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
-    let played = |mixers: Option<Value>| {
+    let played = |mixers: Option<Data>| {
         let mut engine = Engine::new(RATE, None);
         engine.set_instrument(0, basic());
         if let Some(spec) = mixers {
@@ -202,9 +202,9 @@ fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
         engine.render(0, &mut left, &mut right);
         left
     };
-    let shut = Value::Map(vec![(MASTER.into(), Value::Map(vec![(VOLUME.into(), 0.0.into())]))]);
+    let shut = Data::Map(vec![(MASTER.into(), Data::Map(vec![(VOLUME.into(), 0.0.into())]))]);
     assert!(played(Some(shut)).iter().all(|sample| *sample == 0.0));
-    assert_eq!(played(Some(Value::Nil)), played(None));
+    assert_eq!(played(Some(Data::Null)), played(None));
     assert!(played(None).iter().any(|sample| *sample != 0.0));
 }
 
@@ -369,22 +369,22 @@ fn a_busy_instrument_restarts_its_oldest_voice_in_place() {
 /// A two-voice saw whose level an LFO that each note restarts moves, with a silent second note or without one.
 fn tremolo(second_note: Option<f64>) -> Vec<f32> {
     let hertz_share = 0.5;
-    let lfo = Value::Map(vec![
+    let lfo = Data::Map(vec![
         (spec::SHAPE.into(), spec::SINE.into()),
         (spec::RATE_PERCENT.into(), hertz_share.into()),
         (spec::RESTART.into(), spec::EACH_NOTE.into()),
     ]);
     let amount = 1.0;
-    let route = Value::Map(vec![
-        (spec::SOURCE.into(), format!("{}1", spec::LFO).into()),
+    let route = Data::Map(vec![
+        (spec::SOURCE.into(), Data::Text(format!("{}1", spec::LFO))),
         (spec::DESTINATION.into(), spec::AMP.into()),
         (spec::AMOUNT.into(), amount.into()),
     ]);
     let voices = 2;
-    let spec = Value::Map(vec![
+    let spec = Data::Map(vec![
         (OSCILLATORS.into(), one_saw()),
-        (LFOS.into(), Value::Array(vec![lfo])),
-        (spec::MATRIX.into(), Value::Array(vec![route])),
+        (LFOS.into(), Data::List(vec![lfo])),
+        (spec::MATRIX.into(), Data::List(vec![route])),
         (spec::VOICES.into(), voices.into()),
     ]);
     let mut engine = Engine::new(RATE, None);
@@ -431,11 +431,11 @@ fn key_tracking_follows_a_glide() {
 
 /// A drum whose hits overlap, struck by flat hits of some levels together and stopped a while after.
 fn stopped_hits(levels: &[f32]) -> Vec<f32> {
-    let oscillators = Value::Map(vec![
+    let oscillators = Data::Map(vec![
         (spec::TYPE.into(), spec::DRUM.into()),
         (spec::OVERLAP.into(), true.into()),
     ]);
-    let spec = Value::Map(vec![(OSCILLATORS.into(), oscillators)]);
+    let spec = Data::Map(vec![(OSCILLATORS.into(), oscillators)]);
     let mut engine = Engine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
     for level in levels {
@@ -502,32 +502,32 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
 
 /// A spec of a type of part, each of its description's settings at its default as the backend reads it, a list's items
 /// as their own defaults.
-fn spec_of_defaults(part: &llamatron_parts::Part) -> Value {
-    let mut pairs: Vec<(Value, Value)> = vec![(spec::TYPE.into(), part.name.into())];
+fn spec_of_defaults(part: &llamatron_parts::Part) -> Data {
+    let mut pairs: Vec<(Data, Data)> = vec![(spec::TYPE.into(), part.name.into())];
     for setting in part.settings {
         if let Some(value) = preset_value(setting.default, setting.read.divisor()) {
             pairs.push((setting.key.into(), value));
         }
     }
-    Value::Map(pairs)
+    Data::Map(pairs)
 }
 
 /// A default as the backend reads it, a number divided by its reading's divisor where it has one.
-fn preset_value(preset: llamatron_parts::Preset, divisor: Option<f64>) -> Option<Value> {
+fn preset_value(preset: llamatron_parts::Preset, divisor: Option<f64>) -> Option<Data> {
     use llamatron_parts::Preset;
     Some(match (preset, divisor) {
         (Preset::Whole(whole), Some(divisor)) => (whole as f64 / divisor).into(),
         (Preset::Whole(whole), None) => whole.into(),
         (Preset::Text(text), _) => text.into(),
         (Preset::Flag(flag), _) => flag.into(),
-        (Preset::Map(pairs), _) => Value::Map(
+        (Preset::Map(pairs), _) => Data::Map(
             pairs
                 .iter()
                 .filter_map(|(key, item)| Some(((*key).into(), preset_value(*item, None)?)))
                 .collect(),
         ),
         (Preset::List(items), _) => {
-            Value::Array(items.iter().filter_map(|item| preset_value(*item, None)).collect())
+            Data::List(items.iter().filter_map(|item| preset_value(*item, None)).collect())
         }
         (Preset::Null, _) => return None,
     })
@@ -535,11 +535,11 @@ fn preset_value(preset: llamatron_parts::Preset, divisor: Option<f64>) -> Option
 
 /// A one-voice patch of an oscillator type's defaults, through an ADSR and no filter, sliding into overlapping notes
 /// or striking each afresh.
-fn one_voice_of(oscillators: &Value, glides: bool) -> Box<Patch> {
+fn one_voice_of(oscillators: &Data, glides: bool) -> Box<Patch> {
     let adsr = spec_of_defaults(&llamatron_parts::synth::envelopes::adsr::ADSR);
-    let spec = Value::Map(vec![
+    let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators.clone()),
-        (ENVELOPES.into(), Value::Array(vec![adsr.clone(), adsr.clone(), adsr])),
+        (ENVELOPES.into(), Data::List(vec![adsr.clone(), adsr.clone(), adsr])),
         (spec::VOICES.into(), 1.into()),
     ]);
     let mut patch = Box::new(Patch::compiled(&spec, RATE));
@@ -565,7 +565,7 @@ fn loudest_and_rises(engine: &mut Engine, first_chunk: usize, chunks: usize) -> 
 }
 
 /// Every oscillator type playing voices, by its defaults, or at settings whose every cycle is alike.
-fn every_voiced_oscillator() -> Vec<(&'static str, Value)> {
+fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
     use llamatron_parts::synth::oscillators;
     oscillators::REGISTRY
         .iter()
@@ -574,9 +574,9 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Value)> {
         .collect()
 }
 
-fn steady_spec(part: &llamatron_parts::Part) -> Value {
+fn steady_spec(part: &llamatron_parts::Part) -> Data {
     let mut spec = spec_of_defaults(part);
-    if let Value::Map(pairs) = &mut spec {
+    if let Data::Map(pairs) = &mut spec {
         for (key, value) in pairs.iter_mut() {
             *value = match key.as_str() {
                 Some(spec::TONE) => spec::TONE_A.into(),
@@ -682,15 +682,15 @@ fn a_route_to_an_oscillators_level_moves_it_unrounded() {
     ];
     for (oscillators, destination) in oscillator_levels {
         let loudness = |amount: f64| {
-            let route = Value::Map(vec![
+            let route = Data::Map(vec![
                 (spec::SOURCE.into(), spec::VELOCITY.into()),
                 (spec::DESTINATION.into(), destination.into()),
                 (spec::AMOUNT.into(), amount.into()),
                 (spec::POLARITY.into(), spec::UNIPOLAR.into()),
             ]);
-            let spec = Value::Map(vec![
+            let spec = Data::Map(vec![
                 (OSCILLATORS.into(), oscillators.clone()),
-                (spec::MATRIX.into(), Value::Array(vec![route])),
+                (spec::MATRIX.into(), Data::List(vec![route])),
             ]);
             let mut engine = Engine::new(RATE, None);
             engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));

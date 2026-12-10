@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Tape: its machine for each side, and the tape's movement.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::constants;
 use super::hiss::TAIL_SECONDS;
@@ -38,7 +38,7 @@ pub struct TapeStereo {
 }
 
 impl Tape {
-    pub fn compiled(spec: &Value, rate: f64) -> Tape {
+    pub fn compiled(spec: &Data, rate: f64) -> Tape {
         let of = |key: &str| number(spec, key, 0.0);
         let movement = Movement {
             wow: of(constants::WOW).clamp(0.0, 1.0),
@@ -133,7 +133,7 @@ mod tests {
     const HEARD_SECONDS: usize = 5;
 
     fn tape(drive: f64, bump: f64, speed: &str) -> Tape {
-        let spec = Value::Map(vec![
+        let spec = Data::Map(vec![
             (constants::DRIVE.into(), drive.into()),
             (constants::BUMP.into(), bump.into()),
             (constants::SPEED.into(), speed.into()),
@@ -201,7 +201,7 @@ mod tests {
 
     #[test]
     fn each_side_has_noise_of_its_own_and_silence_has_none() {
-        let spec = Value::Map(vec![
+        let spec = Data::Map(vec![
             (constants::ASPERITY.into(), 1.0.into()),
             (constants::HISS.into(), 1.0.into()),
             (constants::STEREO.into(), true.into()),
@@ -228,7 +228,7 @@ mod tests {
     #[test]
     fn a_tape_is_stereo_only_with_its_stereo_switch() {
         let noisy = |stereo: bool| {
-            let spec = Value::Map(vec![
+            let spec = Data::Map(vec![
                 (constants::ASPERITY.into(), 1.0.into()),
                 (constants::HISS.into(), 1.0.into()),
                 (constants::STEREO.into(), stereo.into()),

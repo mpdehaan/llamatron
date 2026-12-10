@@ -9,7 +9,6 @@ use llamatron_backend::constants::wire::event;
 use llamatron_backend::daemon::{HitStore, Struck};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_backend::protocol::spec_value::value_of;
 use llamatron_core::data::Data;
 use llamatron_midi::drums::GmDrum;
 use llamatron_parts::constants::file_format::KitVoiceSetting;
@@ -77,7 +76,7 @@ fn with_setting(sound: &Data, voice: usize, key: &str, value: Data) -> Data {
 /// What a kit plays of notes, each a moment and a MIDI note.
 fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
     let written = synth_spec(&Sound::of(&built_in(sound.clone())), DRUMS_FROM);
-    let patch = Box::new(Patch::compiled(&value_of(&written), RATE));
+    let patch = Box::new(Patch::compiled(&written, RATE));
     let mut hits = HitStore::default();
     let instrument = 0;
     hits.set_instrument(instrument, &patch);

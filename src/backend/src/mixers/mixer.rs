@@ -2,13 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One mixer: the stereo sum of what plays into it, through its Character, its effects and its Volume.
+use llamatron_core::data::Data;
 use llamatron_parts::constants::spec;
 use llamatron_parts::constants::spec::CHARACTER;
 use llamatron_parts::dsp::MOST_FRAMES;
 use llamatron_parts::effects::chain::{ChainInput, EffectChain};
 use llamatron_parts::synth::amp::{self, AmpPart, AmpState, Opening};
 use llamatron_parts::values::{field, list, number};
-use rmpv::Value;
 
 use crate::constants::spec::VOLUME;
 use crate::constants::wav::STEREO;
@@ -28,8 +28,8 @@ pub struct Mixer {
 impl Mixer {
     /// A mixer from its spec: its Volume from 0 to 1, its Character as an Amp's spec, and its effects; a missing spec is
     /// a mixer that changes nothing.
-    pub fn compiled(spec: Option<&Value>, rate: f64) -> Mixer {
-        let empty = Value::Nil;
+    pub fn compiled(spec: Option<&Data>, rate: f64) -> Mixer {
+        let empty = Data::Null;
         let spec = spec.unwrap_or(&empty);
         let character = field(spec, CHARACTER).unwrap_or(&empty);
         Mixer {

@@ -15,19 +15,19 @@ const FAST_HERTZ: f64 = 10.0;
 const EXACT: f64 = 1e-6;
 
 /// An LFO's settings that run it at a rate in hertz: a Speed and a Rate across its span.
-fn at_hertz(hertz: f64) -> Vec<(&'static str, Value)> {
+fn at_hertz(hertz: f64) -> Vec<(&'static str, Data)> {
     let (speed, percent) = speed::rate_at(hertz);
     vec![(spec::SPEED, speed.into()), (spec::RATE_PERCENT, percent.into())]
 }
 
 /// An LFO's settings as a spec, pairs of a key and a value.
-fn settings(pairs: &[(&str, Value)]) -> Value {
-    Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect())
+fn settings(pairs: &[(&str, Data)]) -> Data {
+    Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect())
 }
 
-fn bank(pairs: &[(&str, Value)]) -> LfoBank {
+fn bank(pairs: &[(&str, Data)]) -> LfoBank {
     let spec =
-        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
+        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
     LfoBank::compiled(&[spec], RATE)
 }
 
@@ -41,18 +41,18 @@ fn rises(values: &[f64]) -> usize {
 #[test]
 fn an_lfo_moves_another_lfos_rate() {
     let lfo = |shape: &str, hertz: f64| {
-        let mut pairs = vec![(spec::SHAPE, Value::from(shape))];
+        let mut pairs = vec![(spec::SHAPE, Data::from(shape))];
         pairs.extend(at_hertz(hertz));
         settings(&pairs)
     };
     let slot = |source: &str, amount: f64| {
-        Value::Map(vec![
+        Data::Map(vec![
             (spec::SOURCE.into(), source.into()),
             (spec::DESTINATION.into(), spec::LFO1_RATE.into()),
             (spec::AMOUNT.into(), amount.into()),
         ])
     };
-    let cycles = |slots: Vec<Value>| {
+    let cycles = |slots: Vec<Data>| {
         // The square at half a hertz holds at its top for its first second, the whole of the half second read.
         let half_hertz = 0.5;
         let specs = [lfo(spec::SINE, FAST_HERTZ), lfo(spec::SQUARE, half_hertz)];
@@ -81,7 +81,7 @@ fn an_lfo_moves_another_lfos_rate() {
 #[test]
 fn smooth_random_glides_where_sample_and_hold_steps() {
     let most_jump = |shape: &str| {
-        let mut pairs = vec![(spec::SHAPE, Value::from(shape))];
+        let mut pairs = vec![(spec::SHAPE, Data::from(shape))];
         pairs.extend(at_hertz(FAST_HERTZ));
         let mut lfos = bank(&pairs);
         lfos.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
@@ -126,7 +126,7 @@ fn a_tempo_lfo_follows_the_song_tempo() {
 fn on_play_starts_from_zero_and_never_goes_on() {
     let one_hertz = 1.0;
     let restarting = |restart: &str| {
-        let mut pairs = vec![(spec::RESTART, Value::from(restart))];
+        let mut pairs = vec![(spec::RESTART, Data::from(restart))];
         pairs.extend(at_hertz(one_hertz));
         settings(&pairs)
     };
@@ -163,17 +163,15 @@ fn fade_in_eases_from_nothing_to_full() {
 fn an_lfo_routed_to_a_snails_weighting_moves_its_path() {
     let heard_seconds = 60.0;
     let half_hertz = 0.5;
-    let specs = [
-        Value::Map(vec![(spec::TYPE.into(), spec::SNAIL.into())]),
-        settings(&at_hertz(half_hertz)),
-    ];
-    let route = Value::Map(vec![
+    let specs =
+        [Data::Map(vec![(spec::TYPE.into(), spec::SNAIL.into())]), settings(&at_hertz(half_hertz))];
+    let route = Data::Map(vec![
         (spec::SOURCE.into(), spec::LFO2.into()),
         (spec::DESTINATION.into(), spec::LFO1_SLOW.into()),
         (spec::AMOUNT.into(), 1.0.into()),
         (spec::POLARITY.into(), spec::UNIPOLAR.into()),
     ]);
-    let slow_y = |slots: &[Value]| {
+    let slow_y = |slots: &[Data]| {
         let mut bank = LfoBank::compiled(&specs, RATE)
             .with_weight_routes(crate::synth::matrix::weight_routes(slots));
         let mut path = Vec::new();

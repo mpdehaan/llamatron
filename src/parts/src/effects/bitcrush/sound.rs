@@ -5,7 +5,7 @@
 //! its step smoothed, then rounded to a converter's codes for its Bits, with triangular dither before the rounding when
 //! asked.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use crate::constants::spec;
 use crate::dsp::{blep, OCTAVE, SHARE_BITS, SHARE_SHIFT, XORSHIFT_SHIFTS};
@@ -52,7 +52,7 @@ pub struct Bitcrush {
 
 impl Bitcrush {
     /// Bitcrush from its spec: its Bits, Dither and Rate in hertz, at a sample rate.
-    pub fn compiled(spec: &Value, rate: f64) -> Bitcrush {
+    pub fn compiled(spec: &Data, rate: f64) -> Bitcrush {
         let bits = number(spec, crate::effects::bitcrush::constants::BITS, DEFAULT_BITS);
         let hold_rate = number(spec, spec::RATE, 0.0);
         Bitcrush {

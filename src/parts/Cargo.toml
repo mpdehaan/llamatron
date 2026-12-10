@@ -17,7 +17,6 @@ path = "src/lib.rs"
 [dependencies]
 llamatron-midi = { path = "../midi" }
 llamatron-strings = { path = "../strings" }
-rmpv = "1"
 rustfft = "6"
 llamatron-math = { path = "../math" }
 llamatron-core = { path = "../core" }

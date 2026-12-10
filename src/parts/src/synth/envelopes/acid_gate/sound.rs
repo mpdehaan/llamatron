@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The acid gate: the acid bass's envelopes, its accent swelling the amp and sweeping the filter through a capacitor.
 
+use llamatron_core::data::Data;
+
 use crate::constants::spec;
 use crate::dsp::MAX_VELOCITY;
 use crate::synth::constants::part_values;
 use crate::synth::envelopes::{
-    number, word, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, Setting, Value,
-    ACCENT_ATTACK, ACCENT_DEEPER, ACCENT_LOUDER, CHARGE_SECONDS, CHARGE_STEP, END_FADE,
-    ENV_MOD_SHARE, SHORTEST_ATTACK, SHORTEST_TIME, T60,
+    number, word, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, Setting, ACCENT_ATTACK,
+    ACCENT_DEEPER, ACCENT_LOUDER, CHARGE_SECONDS, CHARGE_STEP, END_FADE, ENV_MOD_SHARE,
+    SHORTEST_ATTACK, SHORTEST_TIME, T60,
 };
 
 /// What an Acid gate takes where its spec names none: the accent's share and the velocity from which a note is
@@ -36,7 +38,7 @@ pub struct AcidGate {
     resonance: f64,
 }
 
-pub fn compiled(spec: &Value, resonance: f64) -> EnvelopePart {
+pub fn compiled(spec: &Data, resonance: f64) -> EnvelopePart {
     // On Stock the classic modifications play the circuit's own values, their defaults, whatever is written.
     let modded = word(spec, part_values::CIRCUIT, spec::STOCK) == part_values::MODDED;
     let modification = |setting: &Setting, otherwise: f64| {

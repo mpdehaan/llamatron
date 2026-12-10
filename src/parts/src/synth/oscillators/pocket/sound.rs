@@ -4,12 +4,14 @@
 //! The handheld chip's oscillator: its pulse of four duties, its wave channel, its noise from a shift register, and
 //! its frequency sweep.
 
+use llamatron_core::data::Data;
+
 use crate::constants::{file_format, spec};
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::{
     frequency_of, number, read, tables, word, wrapped, ChipVoice, OscillatorPart, OscillatorState,
-    SampledNote, Value, CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH,
-    NOISE_STEPS_PER_CYCLE, PERIODS, SWEEP_TICKS, TABLE_SIZE,
+    SampledNote, CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH, NOISE_STEPS_PER_CYCLE,
+    PERIODS, SWEEP_TICKS, TABLE_SIZE,
 };
 
 /// What the chip's voice takes where its spec names none: its sweep's step.
@@ -25,7 +27,7 @@ const DUTY_SHARES: [(&str, f64); 4] = [
 const UNKNOWN_DUTY: f64 = 0.5;
 
 /// The handheld chip's oscillator from its spec.
-pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
+pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
     let voice = match word(spec, spec::CHIP_VOICE, spec::PULSE) {
         spec::WAVE => ChipVoice::Wave,
         spec::NOISE => ChipVoice::Noise,

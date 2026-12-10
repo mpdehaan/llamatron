@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic's oscillator: one plain wave, made every sample from its phase, its jumps smoothed by polyBLEPs.
 
+use llamatron_core::data::Data;
+
 use crate::constants::spec;
 use crate::constants::spec::OSCILLATORS;
 use crate::dsp::{OCTAVE, PERCENT, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
 use crate::synth::oscillators::{
     blep, frequency_of, list, number, word, OscillatorPart, OscillatorState, Partial, SampledNote,
-    Value, Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS,
-    MOST_STEP, NARROWEST, PULSE_MIDDLE, WIDEST,
+    Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS, MOST_STEP,
+    NARROWEST, PULSE_MIDDLE, WIDEST,
 };
 use crate::Setting;
 /// The cents of an octave.
@@ -17,7 +19,7 @@ const CENTS_AN_OCTAVE: f64 = 1200.0;
 
 /// Basic's oscillator from its spec: each oscillator its Wave, Detune, Fine and Level as the page writes them, one off
 /// sounding nothing.
-pub fn compiled(spec: &Value) -> OscillatorPart {
+pub fn compiled(spec: &Data) -> OscillatorPart {
     let mut partials = Vec::new();
     // Each oscillator's settings fall back on their own defaults where it leaves them out.
     let default = |setting: &Setting| setting.default_read().unwrap_or(0.0);

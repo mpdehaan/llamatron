@@ -4,10 +4,12 @@
 //! The SID chip's oscillator: its triangle, saw, pulse and noise through the chip's own converter, Ring and Sync from a
 //! second oscillator, each a switch of its own as on the chip, and its arpeggio.
 
+use llamatron_core::data::Data;
+
 use crate::constants::spec;
 use crate::synth::oscillators::{
     blep, frequency_of, is_on, number, numbers, read, tables, word, wrapped, OscillatorPart,
-    OscillatorState, SampledNote, SidWave, Value, FRAMES_PER_SECOND, MOST_STEP, NARROWEST,
+    OscillatorState, SampledNote, SidWave, FRAMES_PER_SECOND, MOST_STEP, NARROWEST,
     SID_NOISE_STEPS_PER_CYCLE, TABLE_SIZE, WIDEST,
 };
 
@@ -20,7 +22,7 @@ const DEFAULT_PULSE_WIDTH: f64 = 0.5;
 const DEFAULT_INTERVAL: f64 = 7.0;
 
 /// The SID's oscillator from its spec.
-pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
+pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
     let wave = match word(spec, spec::WAVE, spec::PULSE) {
         spec::TRIANGLE => SidWave::Triangle,
         spec::SAW => SidWave::Saw,

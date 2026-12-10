@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The snappy ADSR, and the AR and ASR it reads as: attack, hold, decay, sustain and release, with its curves.
 
+use llamatron_core::data::Data;
+
 use crate::constants::spec;
 use crate::dsp::PERCENT;
 use crate::synth::envelopes::{
-    number, EnvelopePart, EnvelopeState, NoteTime, Value, CURVE_POWER, SHORTEST_ATTACK,
-    SHORTEST_TIME, SILENT, SNAP_SPEED, STRAIGHT, SWELL_BEND, T60, TIMER_CURVE,
+    number, EnvelopePart, EnvelopeState, NoteTime, CURVE_POWER, SHORTEST_ATTACK, SHORTEST_TIME,
+    SILENT, SNAP_SPEED, STRAIGHT, SWELL_BEND, T60, TIMER_CURVE,
 };
 
 /// How far above full a timer's target stands, as a share, at the curve's timing; and a curve's percent.
@@ -29,7 +31,7 @@ pub enum Shape {
 }
 
 /// An envelope of the ADSR's sound from its spec, shaped as its type is.
-pub fn compiled(spec: &Value, shape: Shape) -> EnvelopePart {
+pub fn compiled(spec: &Data, shape: Shape) -> EnvelopePart {
     let struck = shape == Shape::Struck;
     let release = number(spec, spec::RELEASE, DEFAULT_RELEASE).max(SHORTEST_TIME) / T60;
     let mut sustain = number(spec, spec::SUSTAIN, DEFAULT_SUSTAIN);

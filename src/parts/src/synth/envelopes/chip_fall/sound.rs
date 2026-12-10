@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The level of the chip's falling envelope.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use crate::constants::spec;
 use crate::synth::envelopes::{
@@ -26,7 +26,7 @@ enum Repeat {
     Loop,
 }
 
-pub fn compiled(spec: &Value) -> EnvelopePart {
+pub fn compiled(spec: &Data) -> EnvelopePart {
     EnvelopePart::ChipFall(ChipFall {
         pace: number(spec, spec::LEVEL_PACE, DEFAULT_PACE),
         repeat: if is_on(spec, spec::LOOP) { Repeat::Loop } else { Repeat::Once },

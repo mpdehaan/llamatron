@@ -5,7 +5,7 @@
 
 mod sound;
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 pub use self::sound::*;
 use super::{
@@ -31,7 +31,7 @@ pub(crate) static RULES: FilterRules =
 /// The acid bass's measured mapping: the Env amount sets how far the envelope sweeps, and lowers where the sweep starts,
 /// by the cutoff's place in the circuit's range; an amount below zero closes the filter instead. The Filter FM, the
 /// oscillator moving the cutoff for growl, is a modification: none on Stock.
-fn own_settings(spec: &Value, own: &mut OwnSettings) {
+fn own_settings(spec: &Data, own: &mut OwnSettings) {
     if own.amount >= 0.0 {
         let (scale, offset) = envelope_mapping(own.cutoff, own.amount);
         own.cutoff *= OCTAVE.powf(-scale * offset);

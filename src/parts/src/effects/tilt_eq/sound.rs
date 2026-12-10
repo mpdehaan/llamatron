@@ -7,7 +7,7 @@
 //! With G the Tilt's gain and the split's corner at the pivot times G, the filter is G s / (s + w0 G) + (1 / G) w0 G /
 //! (s + w0 G) = (G s + w0) / (s + w0 G): 1 / G at the bottom, G at the top, and exactly 1 in size at the pivot w0.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::{constants, MOST_DECIBELS, PIVOT_STEPS, STEPS_A_DECIBEL};
 use crate::dsp::svf::{integrator_gain, OnePoleSplit};
@@ -37,7 +37,7 @@ fn decibels_at(place: f64) -> f64 {
 
 impl TiltEq {
     /// The Tilt EQ from its spec, at a sample rate.
-    pub fn compiled(spec: &Value, rate: f64) -> TiltEq {
+    pub fn compiled(spec: &Data, rate: f64) -> TiltEq {
         let most = MOST_DECIBELS as f64;
         let decibels = number(spec, constants::TILT, 0.0) / STEPS_A_DECIBEL as f64;
         let pivot =

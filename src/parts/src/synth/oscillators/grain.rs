@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Grain: holds a sound for a number of steps in each cycle of the note, so that what it adds is in tune.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::text;
 use crate::constants::spec;
@@ -33,7 +33,7 @@ pub struct GrainState {
 }
 
 /// The index of the choice that a spec names.
-pub fn choice_in(spec: &Value) -> usize {
+pub fn choice_in(spec: &Data) -> usize {
     let chosen = number(spec, spec::GRAIN, 0.0) as i64;
     let found = CHOICES.iter().position(|choice| *choice == chosen);
     found.unwrap_or(0)

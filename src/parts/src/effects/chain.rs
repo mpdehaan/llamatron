@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's effects in order. A mono sound stays mono until the first effect that is stereo.
 
-use rmpv::Value;
+use llamatron_core::data::Data;
 
 use super::{compiled, Effect};
 use crate::effects::knobs::KnobMoves;
@@ -25,7 +25,7 @@ pub struct EffectChain {
 }
 
 impl EffectChain {
-    pub fn compiled(specs: &[Value], input: ChainInput, rate: f64) -> EffectChain {
+    pub fn compiled(specs: &[Data], input: ChainInput, rate: f64) -> EffectChain {
         let mut left = compiled(specs, rate);
         let stereo_from = match input {
             ChainInput::Stereo => Some(0),
@@ -133,13 +133,13 @@ mod tests {
     const TONE_HERTZ: f64 = 3_000.0;
     const LEVEL: f64 = 0.5;
 
-    fn spec_of(pairs: &[(&str, Value)]) -> Value {
-        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect())
+    fn spec_of(pairs: &[(&str, Data)]) -> Data {
+        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect())
     }
 
     /// The analog effects, each set so that its parts or its noise are heard: a worn, hissing tape, MultiTap's
     /// Analog mode with its chip noise, Bitcrush with dither, and a Shelf EQ lifting its treble.
-    fn analog_effects() -> Vec<Value> {
+    fn analog_effects() -> Vec<Data> {
         let crushed_bits = 8.0;
         let lift = 12;
         let boost_turned = 0.6;
@@ -167,12 +167,12 @@ mod tests {
     }
 
     /// A new MultiTap in its Analog mode, its chip noise turned all the way up.
-    fn analog_multitap() -> Value {
+    fn analog_multitap() -> Data {
         let new = new_effect_spec(&multitap::MULTITAP, spec::MODE, spec::ANALOG);
-        let mut pairs = new.as_map().cloned().unwrap_or_default();
+        let mut pairs = new.as_map().map(<[_]>::to_vec).unwrap_or_default();
         pairs.push((EFFECT.into(), multitap::constants::NAME.into()));
         pairs.push((spec::NOISE.into(), 1.0.into()));
-        Value::Map(pairs)
+        Data::Map(pairs)
     }
 
     /// Half a second of a tone played into both sides of a chain, as each side came out.
@@ -189,7 +189,7 @@ mod tests {
     #[test]
     fn an_analog_effect_reached_by_stereo_plays_each_side_with_its_own_parts() {
         for effect in analog_effects() {
-            let name = effect.as_map().map(|pairs| pairs[0].1.to_string()).unwrap_or_default();
+            let name = effect.as_map().map(|pairs| pairs[0].1.single_quoted()).unwrap_or_default();
             let mut stereo =
                 EffectChain::compiled(std::slice::from_ref(&effect), ChainInput::Stereo, RATE);
             stereo.seed(SEED);
@@ -224,7 +224,7 @@ mod tests {
         from_the_page: f64,
     }
 
-    fn sides_apart(effect: &Value) -> SidesApart {
+    fn sides_apart(effect: &Data) -> SidesApart {
         let mut stereo =
             EffectChain::compiled(std::slice::from_ref(effect), ChainInput::Stereo, RATE);
         let (left, right) = played_stereo(&mut stereo);
