@@ -178,3 +178,37 @@ pub(crate) fn sid_synced(state: &mut OscillatorState, synced: SyncedWave, rate: 
     state.sync_next = next;
     this
 }
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use crate::constants::spec;
+    use crate::dsp::testing::SECOND;
+    use crate::synth::oscillators::testing::played;
+
+    /// A synced SID wave sounds at the note played: its master runs at the note, so that its lowest strong partial is the
+    /// note's, whatever the Interval tunes the synced wave to.
+    #[test]
+    fn a_synced_sid_wave_sounds_at_its_note() {
+        let a_fifth = 7;
+        let (pitch, hertz) = (57.0, 220usize);
+        let pairs = vec![
+            (spec::TYPE, Data::from(spec::SID)),
+            (spec::WAVE, Data::from(spec::SAW)),
+            (spec::SYNC_ON, Data::from(true)),
+            (spec::INTERVAL, Data::whole(a_fifth)),
+        ];
+        let out: Vec<f64> = played(pairs, pitch);
+        let mut bins: Vec<rustfft::num_complex::Complex<f64>> =
+            out.iter().map(|sample| rustfft::num_complex::Complex::new(*sample, 0.0)).collect();
+        rustfft::FftPlanner::new().plan_fft_forward(SECOND).process(&mut bins);
+        let (strong_share, half, lowest_read, highest_read, near) = (0.05, 2.0, 20, 2000, 2);
+        let strong = strong_share * SECOND as f64 / half;
+        let lowest = (lowest_read..highest_read).find(|bin| bins[*bin].norm() > strong);
+        assert!(
+            lowest.is_some_and(|bin| bin.abs_diff(hertz) <= near),
+            "lowest strong partial {lowest:?} Hz"
+        );
+    }
+}

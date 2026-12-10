@@ -28,6 +28,8 @@ pub mod pocket;
 pub mod power_cart;
 pub mod sid;
 pub mod tables;
+#[cfg(test)]
+pub(crate) mod testing;
 pub mod text;
 pub mod ultrasawrus;
 
@@ -805,9 +807,9 @@ impl OscillatorSample {
 
 #[cfg(test)]
 mod tests {
-
     use super::*;
-    use crate::dsp::testing::{RATE, SECOND, TENTH_SECOND};
+    use crate::dsp::testing::{RATE, TENTH_SECOND};
+    use crate::synth::oscillators::testing::{crossings, played};
 
     /// The most a wave's crossings may stray from its pitch's frequency.
     const CROSSINGS_STRAY: f64 = 2.0;
@@ -856,121 +858,56 @@ mod tests {
         assert!(values.iter().all(|value| value.abs() < bound));
     }
 
-    /// A note of an oscillator part from its spec, a second of it at a pitch.
-    fn played(pairs: Vec<(&str, Data)>, pitch: f64) -> Vec<f64> {
-        let spec =
-            Data::Map(pairs.into_iter().map(|(key, value)| (Data::from(key), value)).collect());
-        let part = compiled(&spec, RATE);
-        let mut state = OscillatorState::default();
-        part.begin(&mut state, pitch);
-        part.choose_band(&mut state, pitch, 0.0);
-        (0..SECOND)
-            .map(|place| {
-                let note = SampledNote {
-                    pitch,
-                    seconds: place as f64 / RATE,
-                    moves: Moves::default(),
-                    rate: RATE,
-                };
-                part.sample(&mut state, note).left
-            })
-            .collect()
+    /// A plain wave of a type, as a spec of its settings, the pitch it is played at, the frequency it plays, how far
+    /// above full scale it may peak, and how far its crossings may stray from that frequency.
+    struct PlainWave {
+        spec: Vec<(&'static str, Data)>,
+        pitch: f64,
+        hertz: f64,
+        bound: f64,
+        stray: f64,
     }
 
-    /// How many times a second a wave crosses zero upward, which for a plain wave is its pitch's frequency.
-    fn crossings(samples: &[f64]) -> usize {
-        let pair = 2;
-        samples.windows(pair).filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0).count()
-    }
-
-    /// Each of Basic's waveforms plays at its note's frequency and within full scale.
-    #[test]
-    fn every_basic_waveform_plays_at_its_pitch() {
-        let (pitch, hertz) = (57.0, 220.0);
-        for waveform in [spec::SINE, spec::SAW, spec::SQUARE, spec::TRIANGLE, spec::PULSE] {
-            let oscillator = Data::Map(vec![(spec::WAVEFORM.into(), waveform.into())]);
-            let samples = played(
-                vec![
+    /// Every type's plain waves: Basic's five waveforms; the Pocket's pulse and wave channels, whose chip period rounds
+    /// a note to a hair; and Oh3's saw and square, the saw through its coupling high-pass.
+    fn plain_waves() -> Vec<PlainWave> {
+        let (a3, a3_hertz, a2, a2_hertz) = (57.0, 220.0, 45.0, 110.0);
+        let (full, oh3_bound, rounded_stray) = (1.1, 1.5, 3.0);
+        let basic =
+            [spec::SINE, spec::SAW, spec::SQUARE, spec::TRIANGLE, spec::PULSE].map(|wave| {
+                let oscillator = Data::Map(vec![(spec::WAVEFORM.into(), wave.into())]);
+                let spec = vec![
                     (spec::TYPE, spec::BASIC.into()),
                     (spec::OSCILLATORS, Data::List(vec![oscillator])),
-                ],
-                pitch,
-            );
-            let bound = 1.1;
-            assert!(samples.iter().all(|sample| sample.abs() <= bound), "{waveform}");
-            assert!(
-                (crossings(&samples) as f64 - hertz).abs() <= CROSSINGS_STRAY,
-                "{waveform} {}",
-                crossings(&samples)
-            );
-        }
+                ];
+                PlainWave { spec, pitch: a3, hertz: a3_hertz, bound: full, stray: CROSSINGS_STRAY }
+            });
+        let pocket = [spec::PULSE, spec::WAVE].map(|voice| PlainWave {
+            spec: vec![(spec::TYPE, spec::POCKET.into()), (spec::CHIP_VOICE, voice.into())],
+            pitch: a3,
+            hertz: a3_hertz,
+            bound: full,
+            stray: rounded_stray,
+        });
+        let oh3 = [spec::SAW, spec::SQUARE].map(|wave| PlainWave {
+            spec: vec![(spec::TYPE, spec::OH3.into()), (spec::ACID_WAVE, wave.into())],
+            pitch: a2,
+            hertz: a2_hertz,
+            bound: oh3_bound,
+            stray: CROSSINGS_STRAY,
+        });
+        basic.into_iter().chain(pocket).chain(oh3).collect()
     }
 
-    /// The Pocket's pulse and wave channels play at the note's frequency, the chip's period rounding it to a hair, and
-    /// its noise channel is noise, pitched by the note: far more crossings than its pitch.
+    /// Every type's plain waves play at their note's frequency and within their bounds.
     #[test]
-    fn the_pockets_channels_play_their_notes() {
-        let (pitch, hertz) = (57.0, 220.0);
-        for voice in [spec::PULSE, spec::WAVE] {
-            let samples = played(
-                vec![(spec::TYPE, spec::POCKET.into()), (spec::CHIP_VOICE, voice.into())],
-                pitch,
-            );
-            let (bound, rounded_stray) = (1.1, 3.0);
-            assert!(samples.iter().all(|sample| sample.abs() <= bound), "{voice}");
-            assert!(
-                (crossings(&samples) as f64 - hertz).abs() <= rounded_stray,
-                "{voice} {}",
-                crossings(&samples)
-            );
+    fn every_plain_wave_plays_at_its_pitch() {
+        for wave in plain_waves() {
+            let named = format!("{:?}", wave.spec);
+            let samples = played(wave.spec, wave.pitch);
+            assert!(samples.iter().all(|sample| sample.abs() <= wave.bound), "{named}");
+            let heard = crossings(&samples);
+            assert!((heard as f64 - wave.hertz).abs() <= wave.stray, "{named}: {heard}");
         }
-        let noise = played(
-            vec![(spec::TYPE, spec::POCKET.into()), (spec::CHIP_VOICE, spec::NOISE.into())],
-            pitch,
-        );
-        let far_more = 2;
-        assert!(crossings(&noise) > far_more * hertz as usize, "{}", crossings(&noise));
-    }
-
-    /// Oh3's saw and square play at the note's frequency, the saw through its coupling high-pass, within bounds.
-    #[test]
-    fn oh3s_waves_play_at_their_pitch() {
-        let (pitch, hertz) = (45.0, 110.0);
-        for wave in [spec::SAW, spec::SQUARE] {
-            let samples =
-                played(vec![(spec::TYPE, spec::OH3.into()), (spec::ACID_WAVE, wave.into())], pitch);
-            let bound = 1.5;
-            assert!(samples.iter().all(|sample| sample.abs() <= bound), "{wave}");
-            assert!(
-                (crossings(&samples) as f64 - hertz).abs() <= CROSSINGS_STRAY,
-                "{wave} {}",
-                crossings(&samples)
-            );
-        }
-    }
-
-    /// A synced SID wave sounds at the note played: its master runs at the note, so that its lowest strong partial is the
-    /// note's, whatever the Interval tunes the synced wave to.
-    #[test]
-    fn a_synced_sid_wave_sounds_at_its_note() {
-        let a_fifth = 7;
-        let (pitch, hertz) = (57.0, 220usize);
-        let pairs = vec![
-            (spec::TYPE, Data::from(spec::SID)),
-            (spec::WAVE, Data::from(spec::SAW)),
-            (spec::SYNC_ON, Data::from(true)),
-            (spec::INTERVAL, Data::whole(a_fifth)),
-        ];
-        let out: Vec<f64> = played(pairs, pitch);
-        let mut bins: Vec<rustfft::num_complex::Complex<f64>> =
-            out.iter().map(|sample| rustfft::num_complex::Complex::new(*sample, 0.0)).collect();
-        rustfft::FftPlanner::new().plan_fft_forward(SECOND).process(&mut bins);
-        let (strong_share, half, lowest_read, highest_read, near) = (0.05, 2.0, 20, 2000, 2);
-        let strong = strong_share * SECOND as f64 / half;
-        let lowest = (lowest_read..highest_read).find(|bin| bins[*bin].norm() > strong);
-        assert!(
-            lowest.is_some_and(|bin| bin.abs_diff(hertz) <= near),
-            "lowest strong partial {lowest:?} Hz"
-        );
     }
 }

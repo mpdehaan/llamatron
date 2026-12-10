@@ -73,3 +73,20 @@ impl OscillatorPart {
         (read(&tables[state.band], position), silent)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::constants::spec;
+    use crate::synth::oscillators::testing::{crossings, played};
+
+    /// The Pocket's noise channel is noise, pitched by the note: far more crossings than its pitch.
+    #[test]
+    fn the_pockets_noise_crosses_far_more_often_than_its_pitch() {
+        let (pitch, hertz, far_more) = (57.0, 220, 2);
+        let noise = played(
+            vec![(spec::TYPE, spec::POCKET.into()), (spec::CHIP_VOICE, spec::NOISE.into())],
+            pitch,
+        );
+        assert!(crossings(&noise) > far_more * hertz, "{}", crossings(&noise));
+    }
+}
