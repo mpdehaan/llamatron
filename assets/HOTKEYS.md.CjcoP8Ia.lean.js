@@ -1,0 +1,1 @@
+import{_ as t,o,c as d,a2 as a}from"./chunks/framework.hw3Av5Vn.js";const g=JSON.parse('{"title":"Hotkeys","description":"","frontmatter":{},"headers":[],"relativePath":"HOTKEYS.md","filePath":"HOTKEYS.md"}'),s={name:"HOTKEYS.md"};function c(n,e,r,i,h,l){return o(),d("div",null,[...e[0]||(e[0]=[a("",20)])])}const u=t(s,[["render",c]]);export{g as __pageData,u as default};

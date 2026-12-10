@@ -1,0 +1,1 @@
+import{_ as e,o as a,c as r,a2 as d}from"./chunks/framework.hw3Av5Vn.js";const m=JSON.parse('{"title":"llamatron","description":"","frontmatter":{},"headers":[],"relativePath":"index.md","filePath":"index.md"}'),s={name:"index.md"};function o(n,t,h,l,i,c){return a(),r("div",null,[...t[0]||(t[0]=[d("",48)])])}const b=e(s,[["render",o]]);export{m as __pageData,b as default};

@@ -1,0 +1,1 @@
+import{_ as e,o as a,c as d,a2 as r}from"./chunks/framework.hw3Av5Vn.js";const w=JSON.parse('{"title":"Draws","description":"","frontmatter":{},"headers":[],"relativePath":"DRAWS.md","filePath":"DRAWS.md"}'),o={name:"DRAWS.md"};function s(n,t,h,i,c,l){return a(),d("div",null,[...t[0]||(t[0]=[r("",30)])])}const b=e(o,[["render",s]]);export{w as __pageData,b as default};
