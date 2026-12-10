@@ -18,6 +18,8 @@ pub mod common;
 pub mod diode;
 pub mod ladder;
 pub mod multimode;
+#[cfg(test)]
+pub(crate) mod testing;
 pub mod text;
 
 use llamatron_core::data::Data;
@@ -374,76 +376,12 @@ mod tests {
     use super::*;
     use crate::dsp::cutoff::exactly;
     use crate::dsp::testing::{
-        decibels, difference_decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, RATE, SECOND,
-        TWO_SECONDS,
+        decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, SECOND, TWO_SECONDS,
     };
-    use crate::dsp::{OCTAVE, PERCENT};
-
-    /// The cutoff the tests' filters stand at where a test names none, in hertz, and the level of the quiet sine a
-    /// filter's loudness is read by.
-    const TRIED_CUTOFF: f64 = 1000.0;
-    const QUIET_LEVEL: f64 = 0.1;
-    /// The level of the tones the tests' spectra are read from, half of full scale.
-    const TONE_LEVEL: f64 = 0.5;
-    /// The second and third harmonics, by their numbers.
-    const SECOND_HARMONIC: usize = 2;
-    const THIRD_HARMONIC: usize = 3;
-
-    fn moved(octaves: f64) -> FilterMoves {
-        FilterMoves { octaves, ..FilterMoves::default() }
-    }
-
-    /// A filter of a kind as a set holds it, at a cutoff in hertz with shares given as their percentages, its envelope
-    /// and key tracking turned off so that a test hears only what it sets.
-    fn filter_data(kind: &str, cutoff: f64, shares: &[(&str, f64)]) -> Data {
-        let mut settings = vec![
-            (spec::TYPE, Data::text(kind)),
-            (spec::CUTOFF, Data::whole(cutoff.round() as i64)),
-            (spec::ENV_AMOUNT, Data::whole(0)),
-            (spec::KEY_TRACK, Data::whole(0)),
-        ];
-        let percents =
-            shares.iter().map(|(key, share)| (*key, Data::whole((share * PERCENT).round() as i64)));
-        settings.extend(percents);
-        Data::map_of(settings)
-    }
-
-    /// A filter of a kind at a Resonance, at the tried cutoff.
-    fn part(kind: &str, resonance: f64) -> FilterPart {
-        let data = filter_data(kind, TRIED_CUTOFF, &[(spec::RESONANCE, resonance)]);
-        FilterPart::compiled(&data, RATE).unwrap()
-    }
-
-    /// A filter of a kind at a Resonance, a Drive and a cutoff.
-    fn part_at(kind: &str, resonance: f64, drive: f64, cutoff: f64) -> FilterPart {
-        let shares = [(spec::RESONANCE, resonance), (spec::DRIVE, drive)];
-        FilterPart::compiled(&filter_data(kind, cutoff, &shares), RATE).unwrap()
-    }
-
-    /// How loud a quiet sine at a frequency comes out of a filter once it has settled, as a share of how loud it went in.
-    fn loudness(filter: &FilterPart, frequency: f64) -> f64 {
-        let mut state = FilterState::default();
-        let mut peak: f64 = 0.0;
-        for place in 0..SECOND {
-            let out = filter.process(
-                &mut state,
-                sine(frequency, QUIET_LEVEL, place),
-                FilterMoves::default(),
-            );
-            if place > HALF_SECOND {
-                peak = peak.max(out.abs());
-            }
-        }
-        peak / QUIET_LEVEL
-    }
-
-    #[test]
-    fn a_ladder_passes_the_bass_and_cuts_four_poles_an_octave_above() {
-        let ladder = part(spec::LADDER, 0.0);
-        let (bass, passed, treble, cut) = (100.0, 0.9, 8000.0, 0.01);
-        assert!(loudness(&ladder, bass) > passed);
-        assert!(loudness(&ladder, treble) < cut);
-    }
+    use crate::synth::filters::testing::{
+        largest_difference, moved, part, part_at, swept_saw, MEASURED_NOTE, TONE_LEVEL,
+        TRIED_CUTOFF,
+    };
 
     /// No filter self-oscillates at any setting: at full Resonance and full Drive an impulse's ringing dies away, and
     /// silence stays silent (`.claude/rules/SYNTHS.md`).
@@ -526,54 +464,6 @@ mod tests {
         }
     }
 
-    /// A ladder's stages saturate: a sine near the cutoff loud comes out less than ten times as loud as it quiet.
-    #[test]
-    fn a_ladder_squashes_a_loud_sine() {
-        let (resonance, near_cutoff, squashed) = (0.5, 900.0, 9.5);
-        let ladder = part(spec::LADDER, resonance);
-        let level = |amplitude: f64| {
-            let mut state = FilterState::default();
-            (0..SECOND)
-                .map(|place| {
-                    ladder
-                        .process(
-                            &mut state,
-                            sine(near_cutoff, amplitude, place),
-                            FilterMoves::default(),
-                        )
-                        .abs()
-                })
-                .skip(HALF_SECOND)
-                .fold(0.0_f64, f64::max)
-        };
-        let (quiet, loud) = (0.05, 0.5);
-        assert!(level(loud) < squashed * level(quiet), "{} against {}", level(loud), level(quiet));
-    }
-
-    /// The state-variable filter's band integrator saturates: at full resonance a loud sine at its cutoff stays within a
-    /// few times full scale, while a quiet one still rings up its peak.
-    #[test]
-    fn a_multimode_peak_is_held_round_when_loud() {
-        let multimode = part(spec::MULTIMODE, 1.0);
-        let peak = |amplitude: f64| {
-            let mut state = FilterState::default();
-            (0..SECOND)
-                .map(|place| {
-                    multimode
-                        .process(
-                            &mut state,
-                            sine(TRIED_CUTOFF, amplitude, place),
-                            FilterMoves::default(),
-                        )
-                        .abs()
-                })
-                .fold(0.0_f64, f64::max)
-        };
-        let (quiet, loud, rung_up, held) = (0.01, 1.0, 2.0, 4.0);
-        assert!(peak(quiet) / quiet > rung_up, "a quiet sine still rings up");
-        assert!(peak(loud) < held, "{}", peak(loud));
-    }
-
     /// Drive's curve runs inside each filter's oversampling and is anti-aliased: a loud 5 kHz sine through a fully driven
     /// filter comes out with its stray tones well under its harmonics.
     #[test]
@@ -625,184 +515,6 @@ mod tests {
                 assert!(lost < most_lost, "{kind} at {resonance}: {lost:.1} dB");
             }
         }
-    }
-
-    /// A Ladder's level in decibels for a quiet sine at a frequency, at a Resonance and a Bass compensation.
-    fn ladder_level(frequency: f64, resonance: f64, compensation: f64) -> f64 {
-        let shares = [(spec::RESONANCE, resonance), (spec::BASS_COMPENSATION, compensation)];
-        let data = filter_data(spec::LADDER, TRIED_CUTOFF, &shares);
-        let filter = FilterPart::compiled(&data, RATE).expect("a ladder");
-        decibels(loudness(&filter, frequency))
-    }
-
-    /// Resonance thins the Ladder's bass as the circuit's does, by 1/(1 + k), and full Bass compensation gives it back.
-    #[test]
-    fn bass_compensation_gives_back_the_bass_resonance_thins() {
-        let (bass, resonance, kept_within, thinned_below) = (100.0, 0.9, 1.5, -9.0);
-        let kept = ladder_level(bass, resonance, 1.0);
-        let thinned = ladder_level(bass, resonance, 0.0);
-        assert!(kept.abs() < kept_within, "kept at {kept:.1} dB");
-        assert!(thinned < thinned_below, "thinned to {thinned:.1} dB");
-    }
-
-    /// A Ladder's even harmonics come from its unit's offsets: a sine through a driven Ladder of a seeded unit has a second
-    /// harmonic, and one through a perfectly matched unit has none.
-    #[test]
-    fn a_ladders_unit_gives_it_even_harmonics() {
-        use crate::dsp::spectrum::harmonic_decibels;
-        let (hertz, heard, none) = (200, -70.0, -100.0);
-        let second = |unit: StageUnit| {
-            let (resonance, drive, cutoff) = (0.3, 0.5, 4000.0);
-            let mut filter = part_at(spec::LADDER, resonance, drive, cutoff);
-            filter.ladder.unit = unit;
-            let mut state = FilterState::default();
-            let out: Vec<f32> = (0..TWO_SECONDS)
-                .map(|place| {
-                    filter.process(
-                        &mut state,
-                        sine(hertz as f64, TONE_LEVEL, place),
-                        FilterMoves::default(),
-                    ) as f32
-                })
-                .collect();
-            harmonic_decibels(&out, SECOND, hertz, SECOND_HARMONIC)
-        };
-        let matched = StageUnit::matched();
-        assert!(
-            second(StageUnit::seeded(1, &ladder::SPREAD)) > heard,
-            "a unit's own second harmonic"
-        );
-        assert!(second(matched) < none, "a matched unit has none");
-    }
-
-    /// A sine's third harmonic through an undriven-to-driven Ladder, in decibels under the sine.
-    fn ladder_grit(drive: f64) -> f64 {
-        use crate::dsp::spectrum::harmonic_decibels;
-        let (hertz, cutoff) = (100, 6000.0);
-        let filter = part_at(spec::LADDER, 0.0, drive, cutoff);
-        let mut state = FilterState::default();
-        let out: Vec<f32> = (0..TWO_SECONDS)
-            .map(|place| {
-                filter.process(
-                    &mut state,
-                    sine(hertz as f64, TONE_LEVEL, place),
-                    FilterMoves::default(),
-                ) as f32
-            })
-            .collect();
-        harmonic_decibels(&out, SECOND, hertz, THIRD_HARMONIC)
-    }
-
-    /// The Ladder's grit rises with Drive at every quarter turn of the knob.
-    #[test]
-    fn ladder_grit_rises_with_drive() {
-        let quarter_turns = [0.0, 0.25, 0.5, 0.75, 1.0];
-        let grits: Vec<f64> = quarter_turns.iter().map(|drive| ladder_grit(*drive)).collect();
-        assert!(grits.windows(SECOND_HARMONIC).all(|pair| pair[1] > pair[0]), "{grits:?}");
-    }
-
-    /// The Ladder's resonant peak stands out at a moderate level, not only a quiet one: through full Resonance the
-    /// harmonic of a saw at half of full scale nearest the cutoff stands well above the note itself.
-    #[test]
-    fn a_ladders_peak_stands_out_at_a_moderate_level() {
-        use crate::dsp::spectrum::harmonic_decibels;
-        let (hertz, near_cutoff, stands_out) = (110, 9, 8.0);
-        let filter = part_at(spec::LADDER, 1.0, 0.0, TRIED_CUTOFF);
-        let mut state = FilterState::default();
-        let saw = |place: usize| {
-            TONE_LEVEL * (OCTAVE * ((place as f64 * hertz as f64 / RATE).fract()) - 1.0)
-        };
-        let out: Vec<f32> = (0..TWO_SECONDS)
-            .map(|place| filter.process(&mut state, saw(place), FilterMoves::default()) as f32)
-            .collect();
-        let peak = harmonic_decibels(&out, SECOND, hertz, near_cutoff);
-        assert!(peak > stands_out, "{peak:.1} dB over the note");
-    }
-
-    /// The settings a speed-up is measured over: cutoffs from the bass to the treble, Resonance from none to full,
-    /// Drive from none to full, and a quiet and a loud input.
-    const MEASURED_CUTOFFS: [f64; 4] = [80.0, 300.0, 1000.0, 9000.0];
-    const MEASURED_RESONANCES: [f64; 4] = [0.0, 0.5, 0.9, 1.0];
-    const MEASURED_DRIVES: [f64; 3] = [0.0, 0.5, 1.0];
-    const MEASURED_LEVELS: [f64; 2] = [0.1, 0.9];
-    /// The measured saw's note, and the cutoff's sweep: slowly by an octave and a half, as an envelope or an LFO moves
-    /// it, and at audio rate by most of an octave, as Filter FM does.
-    const MEASURED_NOTE: f64 = 110.0;
-    const SLOW_SWEEP: (f64, f64) = (3.0, 1.5);
-    const AUDIO_SWEEP: (f64, f64) = (220.0, 0.7);
-
-    /// A saw at a level through a filter for a quarter of a second, its cutoff swept slowly and at audio rate.
-    fn swept_saw(filter: &FilterPart, level: f64) -> Vec<f64> {
-        let mut state = FilterState::default();
-        let (slow_hertz, slow_octaves) = SLOW_SWEEP;
-        let (audio_hertz, audio_octaves) = AUDIO_SWEEP;
-        (0..QUARTER_SECOND)
-            .map(|place| {
-                let octaves = slow_octaves * sine(slow_hertz, 1.0, place)
-                    + audio_octaves * sine(audio_hertz, 1.0, place);
-                filter.process(&mut state, saw(MEASURED_NOTE, level, place), moved(octaves))
-            })
-            .collect()
-    }
-
-    /// A filter of a kind at every measured setting.
-    fn measured_filters(kind: &str) -> Vec<FilterPart> {
-        let mut filters = Vec::new();
-        for cutoff in MEASURED_CUTOFFS {
-            for resonance in MEASURED_RESONANCES {
-                for drive in MEASURED_DRIVES {
-                    filters.push(part_at(kind, resonance, drive, cutoff));
-                }
-            }
-        }
-        filters
-    }
-
-    /// The largest a filter of a kind strays from a reference render of it, over the measured settings and levels, in
-    /// decibels under the sound's level: the reference the swept saw at a level through the filter, as a test
-    /// renders it more exactly. The settings are rendered side by side, one thread a setting.
-    fn largest_difference(
-        kind: &str,
-        reference: impl Fn(&FilterPart, f64) -> Vec<f64> + Sync,
-    ) -> f64 {
-        let filters = measured_filters(kind);
-        let reference = &reference;
-        std::thread::scope(|scope| {
-            let running: Vec<_> = filters
-                .iter()
-                .map(|filter| scope.spawn(move || largest_at(filter, reference)))
-                .collect();
-            running
-                .into_iter()
-                .map(|thread| thread.join().expect("a setting renders to its end"))
-                .fold(f64::NEG_INFINITY, f64::max)
-        })
-    }
-
-    /// The largest a filter at one setting strays from its reference render, over the measured levels.
-    fn largest_at(filter: &FilterPart, reference: &impl Fn(&FilterPart, f64) -> Vec<f64>) -> f64 {
-        let mut largest = f64::NEG_INFINITY;
-        for level in MEASURED_LEVELS {
-            let moved = difference_decibels(&swept_saw(filter, level), &reference(filter, level));
-            largest = largest.max(moved);
-        }
-        largest
-    }
-
-    /// The Ladder's Newton's method stops at CLOSE_ENOUGH rather than solving each step to a sample's precision, and
-    /// sounds the same: at every measured setting its sound strays from the closely solved one's by under -120 dB of
-    /// its level.
-    #[test]
-    fn a_ladder_solved_closely_sounds_the_same() {
-        let (closest, most_passes, unheard) = (1e-13, 12, -120.0);
-        let largest = largest_difference(spec::LADDER, |filter, level| {
-            let closely = FilterPart {
-                ladder: filter.ladder.solved_closely(closest, most_passes),
-                ..*filter
-            };
-            swept_saw(&closely, level)
-        });
-        assert!(largest < unheard, "{largest:.1} dB");
     }
 
     /// Every filter's coefficients are worked out by the quick prewarped tangent and exp2 rather than the library's

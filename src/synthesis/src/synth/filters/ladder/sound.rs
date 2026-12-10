@@ -250,3 +250,158 @@ impl LadderState {
             .moves()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::constants::spec;
+    use crate::dsp::testing::{decibels, sine, HALF_SECOND, RATE, SECOND, TWO_SECONDS};
+    use crate::dsp::OCTAVE;
+    use crate::synth::filters::testing::{
+        filter_data, largest_difference, loudness, part, part_at, swept_saw, TONE_LEVEL,
+        TRIED_CUTOFF,
+    };
+    use crate::synth::filters::{FilterMoves, FilterPart, FilterState};
+
+    /// The second and third harmonics, by their numbers.
+    const SECOND_HARMONIC: usize = 2;
+
+    const THIRD_HARMONIC: usize = 3;
+
+    #[test]
+    fn a_ladder_passes_the_bass_and_cuts_four_poles_an_octave_above() {
+        let ladder = part(spec::LADDER, 0.0);
+        let (bass, passed, treble, cut) = (100.0, 0.9, 8000.0, 0.01);
+        assert!(loudness(&ladder, bass) > passed);
+        assert!(loudness(&ladder, treble) < cut);
+    }
+
+    /// A ladder's stages saturate: a sine near the cutoff loud comes out less than ten times as loud as it quiet.
+    #[test]
+    fn a_ladder_squashes_a_loud_sine() {
+        let (resonance, near_cutoff, squashed) = (0.5, 900.0, 9.5);
+        let ladder = part(spec::LADDER, resonance);
+        let level = |amplitude: f64| {
+            let mut state = FilterState::default();
+            (0..SECOND)
+                .map(|place| {
+                    ladder
+                        .process(
+                            &mut state,
+                            sine(near_cutoff, amplitude, place),
+                            FilterMoves::default(),
+                        )
+                        .abs()
+                })
+                .skip(HALF_SECOND)
+                .fold(0.0_f64, f64::max)
+        };
+        let (quiet, loud) = (0.05, 0.5);
+        assert!(level(loud) < squashed * level(quiet), "{} against {}", level(loud), level(quiet));
+    }
+
+    /// A Ladder's level in decibels for a quiet sine at a frequency, at a Resonance and a Bass compensation.
+    fn ladder_level(frequency: f64, resonance: f64, compensation: f64) -> f64 {
+        let shares = [(spec::RESONANCE, resonance), (spec::BASS_COMPENSATION, compensation)];
+        let data = filter_data(spec::LADDER, TRIED_CUTOFF, &shares);
+        let filter = FilterPart::compiled(&data, RATE).expect("a ladder");
+        decibels(loudness(&filter, frequency))
+    }
+
+    /// Resonance thins the Ladder's bass as the circuit's does, by 1/(1 + k), and full Bass compensation gives it back.
+    #[test]
+    fn bass_compensation_gives_back_the_bass_resonance_thins() {
+        let (bass, resonance, kept_within, thinned_below) = (100.0, 0.9, 1.5, -9.0);
+        let kept = ladder_level(bass, resonance, 1.0);
+        let thinned = ladder_level(bass, resonance, 0.0);
+        assert!(kept.abs() < kept_within, "kept at {kept:.1} dB");
+        assert!(thinned < thinned_below, "thinned to {thinned:.1} dB");
+    }
+
+    /// A Ladder's even harmonics come from its unit's offsets: a sine through a driven Ladder of a seeded unit has a second
+    /// harmonic, and one through a perfectly matched unit has none.
+    #[test]
+    fn a_ladders_unit_gives_it_even_harmonics() {
+        use crate::dsp::spectrum::harmonic_decibels;
+        let (hertz, heard, none) = (200, -70.0, -100.0);
+        let second = |unit: StageUnit| {
+            let (resonance, drive, cutoff) = (0.3, 0.5, 4000.0);
+            let mut filter = part_at(spec::LADDER, resonance, drive, cutoff);
+            filter.ladder.unit = unit;
+            let mut state = FilterState::default();
+            let out: Vec<f32> = (0..TWO_SECONDS)
+                .map(|place| {
+                    filter.process(
+                        &mut state,
+                        sine(hertz as f64, TONE_LEVEL, place),
+                        FilterMoves::default(),
+                    ) as f32
+                })
+                .collect();
+            harmonic_decibels(&out, SECOND, hertz, SECOND_HARMONIC)
+        };
+        let matched = StageUnit::matched();
+        assert!(second(StageUnit::seeded(1, &SPREAD)) > heard, "a unit's own second harmonic");
+        assert!(second(matched) < none, "a matched unit has none");
+    }
+
+    /// A sine's third harmonic through an undriven-to-driven Ladder, in decibels under the sine.
+    fn ladder_grit(drive: f64) -> f64 {
+        use crate::dsp::spectrum::harmonic_decibels;
+        let (hertz, cutoff) = (100, 6000.0);
+        let filter = part_at(spec::LADDER, 0.0, drive, cutoff);
+        let mut state = FilterState::default();
+        let out: Vec<f32> = (0..TWO_SECONDS)
+            .map(|place| {
+                filter.process(
+                    &mut state,
+                    sine(hertz as f64, TONE_LEVEL, place),
+                    FilterMoves::default(),
+                ) as f32
+            })
+            .collect();
+        harmonic_decibels(&out, SECOND, hertz, THIRD_HARMONIC)
+    }
+
+    /// The Ladder's grit rises with Drive at every quarter turn of the knob.
+    #[test]
+    fn ladder_grit_rises_with_drive() {
+        let quarter_turns = [0.0, 0.25, 0.5, 0.75, 1.0];
+        let grits: Vec<f64> = quarter_turns.iter().map(|drive| ladder_grit(*drive)).collect();
+        assert!(grits.windows(SECOND_HARMONIC).all(|pair| pair[1] > pair[0]), "{grits:?}");
+    }
+
+    /// The Ladder's resonant peak stands out at a moderate level, not only a quiet one: through full Resonance the
+    /// harmonic of a saw at half of full scale nearest the cutoff stands well above the note itself.
+    #[test]
+    fn a_ladders_peak_stands_out_at_a_moderate_level() {
+        use crate::dsp::spectrum::harmonic_decibels;
+        let (hertz, near_cutoff, stands_out) = (110, 9, 8.0);
+        let filter = part_at(spec::LADDER, 1.0, 0.0, TRIED_CUTOFF);
+        let mut state = FilterState::default();
+        let saw = |place: usize| {
+            TONE_LEVEL * (OCTAVE * ((place as f64 * hertz as f64 / RATE).fract()) - 1.0)
+        };
+        let out: Vec<f32> = (0..TWO_SECONDS)
+            .map(|place| filter.process(&mut state, saw(place), FilterMoves::default()) as f32)
+            .collect();
+        let peak = harmonic_decibels(&out, SECOND, hertz, near_cutoff);
+        assert!(peak > stands_out, "{peak:.1} dB over the note");
+    }
+
+    /// The Ladder's Newton's method stops at CLOSE_ENOUGH rather than solving each step to a sample's precision, and
+    /// sounds the same: at every measured setting its sound strays from the closely solved one's by under -120 dB of
+    /// its level.
+    #[test]
+    fn a_ladder_solved_closely_sounds_the_same() {
+        let (closest, most_passes, unheard) = (1e-13, 12, -120.0);
+        let largest = largest_difference(spec::LADDER, |filter, level| {
+            let closely = FilterPart {
+                ladder: filter.ladder.solved_closely(closest, most_passes),
+                ..*filter
+            };
+            swept_saw(&closely, level)
+        });
+        assert!(largest < unheard, "{largest:.1} dB");
+    }
+}

@@ -95,3 +95,35 @@ impl Circuit {
         band
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::constants::spec;
+    use crate::dsp::testing::{sine, SECOND};
+    use crate::synth::filters::testing::{part, TRIED_CUTOFF};
+    use crate::synth::filters::{FilterMoves, FilterState};
+
+    /// The state-variable filter's band integrator saturates: at full resonance a loud sine at its cutoff stays within a
+    /// few times full scale, while a quiet one still rings up its peak.
+    #[test]
+    fn a_multimode_peak_is_held_round_when_loud() {
+        let multimode = part(spec::MULTIMODE, 1.0);
+        let peak = |amplitude: f64| {
+            let mut state = FilterState::default();
+            (0..SECOND)
+                .map(|place| {
+                    multimode
+                        .process(
+                            &mut state,
+                            sine(TRIED_CUTOFF, amplitude, place),
+                            FilterMoves::default(),
+                        )
+                        .abs()
+                })
+                .fold(0.0_f64, f64::max)
+        };
+        let (quiet, loud, rung_up, held) = (0.01, 1.0, 2.0, 4.0);
+        assert!(peak(quiet) / quiet > rung_up, "a quiet sine still rings up");
+        assert!(peak(loud) < held, "{}", peak(loud));
+    }
+}
