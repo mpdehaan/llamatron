@@ -186,7 +186,8 @@ impl VoicePartRef {
     pub(super) fn row_key(&self, document: &Document, key: &str) -> Option<RowKey> {
         let sound = Sound::of(document.setlist().instrument(&self.instrument)?);
         let setting = self.place.setting(&sound, key)?;
-        self.row_key_labeled(document, setting.label)
+        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
+        rows.into_iter().find(|row| row.facts.setting == Some(setting.key)).map(|row| row.key)
     }
 
     /// The key of the row of a label, such as one knob of a drum voice's.

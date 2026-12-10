@@ -242,6 +242,7 @@ impl Setting {
         Row {
             label: self.label,
             short_label: self.shown,
+            setting: Some(self.key),
             number: None,
             value,
             allowed: self.allowed(),

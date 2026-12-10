@@ -71,6 +71,7 @@ mod tests {
             Row {
                 label: COUNT_LABEL,
                 short_label: None,
+                setting: None,
                 number: None,
                 value: Value::of(Panel::own_count, Panel::set_count, Panel::count),
                 allowed: Allowed::Text,
@@ -88,6 +89,7 @@ mod tests {
             Row {
                 label: ON_LABEL,
                 short_label: None,
+                setting: None,
                 number: None,
                 value: Value::of(Panel::own_on, Panel::set_on, Panel::is_on),
                 allowed: Allowed::YesOrNo,

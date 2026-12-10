@@ -19,7 +19,7 @@ use llamatron_screen_reader::reader::{go_to, press, Screen};
 use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, GLIDES, LFOS, OSCILLATORS};
-use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
+use llamatron_synthesis::effects::multitap::constants::{NAME, TAP1_LEVEL, TAP2_ON, TAP3_LEVEL};
 use llamatron_synthesis::effects::multitap::text::{
     MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
 };
@@ -551,6 +551,27 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
         Data::text(tilt),
         "a saved set keeps it"
     );
+}
+
+/// The Effects tab stores each of MultiTap's taps in its own setting, although the four taps' rows share one label.
+#[test]
+fn each_multitap_tap_stores_its_own_level() {
+    let multitap = map(&[(EFFECT, Data::text(NAME))]);
+    let mut app = engine_app(built_in_fish(sound_of(
+        spec::ASHEVILLE,
+        &[(EFFECTS, Data::List(vec![multitap]))],
+    )));
+    let editor = InstrumentEditor { name: fish_key() };
+    let sound_of_fish = |app: &App| match app.document.setlist().instrument(&fish_key()) {
+        Some(instrument) => Sound::of(instrument),
+        _ => panic!("the instrument"),
+    };
+    let first_tap = sound_of_fish(&app).effect_setting(1, TAP1_LEVEL);
+    let typed = 33;
+    edit_field(&editor, &mut app, Write::Item(EFFECTS, 1, TAP3_LEVEL), Edit::Number(typed));
+    let sound = sound_of_fish(&app);
+    assert_eq!(sound.effect_setting(1, TAP3_LEVEL), Data::whole(typed));
+    assert_eq!(sound.effect_setting(1, TAP1_LEVEL), first_tap, "tap 1 stays as it was");
 }
 
 #[test]

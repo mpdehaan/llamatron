@@ -72,6 +72,7 @@ impl ClipField {
         Some(Row {
             label,
             short_label: None,
+            setting: None,
             number: None,
             value: self.value(),
             allowed,

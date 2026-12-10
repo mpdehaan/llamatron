@@ -15,6 +15,7 @@ use crate::editing::row::Row;
 pub struct Facts {
     pub label: &'static str,
     pub short_label: Option<&'static str>,
+    pub setting: Option<&'static str>,
     /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
     pub number: Option<usize>,
     /// What the object itself holds; nothing where it leaves the setting out.
@@ -52,6 +53,7 @@ impl Facts {
         Facts {
             label: row.label,
             short_label: row.short_label,
+            setting: row.setting,
             number: row.number,
             own: row.value.own(object),
             choices,

@@ -20,6 +20,9 @@ pub struct Row<O, C> {
     pub label: &'static str,
     /// The shorter label its column shows beside the value, where it has one.
     pub short_label: Option<&'static str>,
+    /// The file key of the setting the row holds, by which a write finds it, since rows of several items can share one
+    /// label; None for a row a page finds only by its place.
+    pub setting: Option<&'static str>,
     /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
     pub number: Option<usize>,
     pub value: Value<O>,
