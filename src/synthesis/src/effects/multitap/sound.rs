@@ -384,6 +384,8 @@ mod tests {
     use super::*;
     use crate::constants::spec;
     use crate::dsp::testing::RATE;
+    use crate::dsp::{FIRST_TEMPO, PERCENT, SECONDS_A_MINUTE};
+    use crate::effects::compiled_effect;
 
     /// The four taps' levels and lengths in quarter notes, a falling figure on the eighth, quarter, dotted quarter and
     /// half; the loop's tone and low cut held open; how loud a sample is to count as an echo; and how long the tests
@@ -555,5 +557,33 @@ mod tests {
             let steepest = TAP_LEVELS[0] * TAU * hertz / RATE;
             assert!(largest_step < steepest * margin, "{change}: {largest_step}");
         }
+    }
+
+    /// A click's echo's length in quarter notes, and how near a level counts as exact.
+    const ECHO_QUARTERS: f64 = 0.5;
+    const EXACT: f64 = 1e-6;
+
+    /// MultiTap keeps the sound whole and adds its echoes by Mix: a click comes through at full level, and its first echo
+    /// at the tap's level times the Mix.
+    #[test]
+    fn multitap_adds_its_echoes_under_the_whole_sound() {
+        let (mix_percent, level_percent) = (35, 70);
+        let (mix, level) = (mix_percent as f64 / PERCENT, level_percent as f64 / PERCENT);
+        let eighth = "1/8";
+        let mut delay = compiled_effect(&[
+            (spec::EFFECT, crate::effects::multitap::constants::NAME.into()),
+            (crate::effects::multitap::constants::TAP1_DIVISION, eighth.into()),
+            (crate::effects::multitap::constants::TAP1_LEVEL, Data::whole(level_percent)),
+            (crate::effects::multitap::constants::TAP2_ON, false.into()),
+            (crate::effects::multitap::constants::TAP3_ON, false.into()),
+            (crate::effects::multitap::constants::TAP4_ON, false.into()),
+            (spec::MIX, Data::whole(mix_percent)),
+        ]);
+        let mut buffer = vec![0.0f32; RATE as usize];
+        buffer[0] = 1.0;
+        delay.apply(&mut buffer);
+        let echo = (ECHO_QUARTERS * SECONDS_A_MINUTE / FIRST_TEMPO * RATE).round() as usize;
+        assert_eq!(buffer[0], 1.0);
+        assert!((buffer[echo] as f64 - level * mix).abs() < EXACT, "{}", buffer[echo]);
     }
 }

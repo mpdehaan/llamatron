@@ -120,3 +120,149 @@ impl Bitcrush {
         self.noise = DITHER_SEED.wrapping_add(side.seed_offset());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_math::constants::units::PAIR;
+
+    use crate::constants::spec;
+    use crate::dsp::testing::{self, SECOND, TENTH_SECOND};
+    use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
+    use crate::effects::{bitcrush, compiled_effect};
+
+    /// The tone the tests crush, in hertz, and how near a level counts as exact.
+    const TONE_HERTZ: f64 = 220.0;
+    const EXACT: f64 = 1e-6;
+
+    /// A tenth of a second of the tests' tone at an amplitude.
+    fn sine(amplitude: f64) -> Vec<f32> {
+        (0..TENTH_SECOND).map(|place| testing::sine(TONE_HERTZ, amplitude, place) as f32).collect()
+    }
+
+    /// Bitcrush's Bits gives a converter's codes, two to the bits: one bit gives two levels, three bits eight.
+    #[test]
+    fn bitcrush_bits_give_two_to_the_bits_levels() {
+        let one_bit_and_three = [(1, 2), (3, 8)];
+        for (bits, codes) in one_bit_and_three {
+            let mut crush = compiled_effect(&[
+                (spec::EFFECT, bitcrush::constants::NAME.into()),
+                (bitcrush::constants::BITS, Data::whole(bits)),
+            ]);
+            let mut buffer = sine(1.0);
+            crush.apply(&mut buffer);
+            let mut levels: Vec<i64> =
+                buffer.iter().map(|sample| (*sample as f64 / EXACT).round() as i64).collect();
+            levels.sort();
+            levels.dedup();
+            assert_eq!(levels.len(), codes, "{bits} bits");
+        }
+    }
+
+    /// Whether the crush dithers.
+    #[derive(Clone, Copy)]
+    enum Dither {
+        Off,
+        On,
+    }
+
+    /// Dither keeps a quiet sound: at 8 bits a sine 56 dB down rounds to silence without it, and with it comes through
+    /// under a hiss, its shape still there when the hiss is averaged away against the sine.
+    #[test]
+    fn bitcrush_dither_keeps_a_quiet_sound() {
+        let (quiet_decibels, bits) = (-56.0, 8.0);
+        let quiet = DECIBEL_BASE.powf(quiet_decibels / DECIBELS_A_DECADE);
+        let heard = |dither: Dither| {
+            let mut crush = compiled_effect(&[
+                (spec::EFFECT, bitcrush::constants::NAME.into()),
+                (bitcrush::constants::BITS, bits.into()),
+                (bitcrush::constants::DITHER, matches!(dither, Dither::On).into()),
+            ]);
+            let mut buffer = sine(quiet);
+            let original = buffer.clone();
+            crush.apply(&mut buffer);
+            let along: f64 =
+                buffer.iter().zip(&original).map(|(out, sine)| *out as f64 * *sine as f64).sum();
+            let energy: f64 = original.iter().map(|sine| *sine as f64 * *sine as f64).sum();
+            along / energy
+        };
+        assert_eq!(heard(Dither::Off), 0.0, "rounded to silence");
+        let kept = heard(Dither::On);
+        let near = 0.2;
+        assert!((kept - 1.0).abs() < near, "the sine comes through: {kept}");
+    }
+
+    /// Bitcrush rounds at its clock's tick, before the hold's step is smoothed: at 4 bits with a Rate, the smoothed steps
+    /// keep values between the codes, which a rounding after the hold would snap back onto them, bringing the aliasing
+    /// back at low Bits.
+    #[test]
+    fn bitcrush_rounds_at_the_tick_and_keeps_its_smoothed_steps() {
+        let (bits, hold_rate) = (4.0, 7_000.0);
+        let codes_each_way = 8.0;
+        let mut crush = compiled_effect(&[
+            (spec::EFFECT, bitcrush::constants::NAME.into()),
+            (bitcrush::constants::BITS, bits.into()),
+            (spec::RATE, hold_rate.into()),
+        ]);
+        let mut buffer = sine(1.0);
+        crush.apply(&mut buffer);
+        let off_the_codes = buffer
+            .iter()
+            .filter(|sample| {
+                let code = f64::from(**sample) * codes_each_way;
+                (code - code.round()).abs() > EXACT
+            })
+            .count();
+        assert!(off_the_codes > 0, "the smoothing is snapped back onto the codes");
+    }
+
+    /// Bitcrush's Rate holds at its own rate even where it does not divide the sample rate: a ramp held at 7000 Hz
+    /// changes very nearly 7000 times a second, its holds evenly spread, not jumping between whole samples.
+    #[test]
+    fn bitcrush_rate_holds_at_its_own_rate() {
+        let hold_rate = 7_000;
+        let uncrushed_bits = 16;
+        let mut crush = compiled_effect(&[
+            (spec::EFFECT, bitcrush::constants::NAME.into()),
+            (bitcrush::constants::BITS, Data::whole(uncrushed_bits)),
+            (spec::RATE, Data::whole(hold_rate)),
+        ]);
+        let hold_rate = hold_rate as f64;
+        let mut buffer: Vec<f32> = (0..SECOND).map(|place| place as f32 / SECOND as f32).collect();
+        crush.apply(&mut buffer);
+        // Each hold is a step up, smoothed over two samples: count each run of rising samples once.
+        let flat = 1e-7;
+        let rises: Vec<bool> =
+            buffer.windows(PAIR).map(|pair| (pair[1] - pair[0]) as f64 > flat).collect();
+        let steps = rises.windows(PAIR).filter(|pair| pair[1] && !pair[0]).count();
+        let share_off = 0.02;
+        assert!((steps as f64 - hold_rate).abs() < hold_rate * share_off, "{steps}");
+        // And each step of the ramp is as high as the next, as a hold every 1/7000 s makes it; holds landing only on
+        // whole samples, six or seven apart, would make steps a seventh apart.
+        // A step is smoothed over two samples, one of which may be nearly flat, so rises fewer than two flat samples apart
+        // are one step.
+        let mut heights = Vec::new();
+        let (mut height, mut flats) = (0.0, 0);
+        let (settled, stretch) = (TENTH_SECOND, SECOND - TENTH_SECOND - TENTH_SECOND);
+        for pair in buffer.windows(PAIR).skip(settled).take(stretch) {
+            let rise = (pair[1] - pair[0]) as f64;
+            if rise > flat {
+                height += rise;
+                flats = 0;
+            } else {
+                flats += 1;
+                if flats >= PAIR && height > 0.0 {
+                    heights.push(height);
+                    height = 0.0;
+                }
+            }
+        }
+        // The first and last steps are cut by the stretch's ends.
+        let whole = &heights[1..heights.len() - 1];
+        let (lowest, highest) = whole
+            .iter()
+            .fold((f64::MAX, f64::MIN), |(low, high), each| (low.min(*each), high.max(*each)));
+        let even = 1.05;
+        assert!(highest / lowest < even, "{highest} against {lowest}");
+    }
+}

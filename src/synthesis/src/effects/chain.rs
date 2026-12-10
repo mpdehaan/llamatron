@@ -241,37 +241,32 @@ mod tests {
         }
     }
 
-    /// A Shelf EQ's two sides differ only by a well-matched unit's tolerance: their lifts at a tone in the treble are
-    /// apart, by less than half a decibel, and their average is the page's.
-    #[test]
-    fn a_shelf_eqs_two_sides_differ_by_a_matched_units_tolerance() {
-        let lift = 24;
-        let effect = spec_of(&[
-            (EFFECT, shelf_eq::constants::NAME.into()),
-            (shelf_eq::constants::HIGH_GAIN, lift.into()),
-        ]);
-        let sides = sides_apart(&effect);
-        let (least, most) = (0.001, 0.5);
-        let apart = sides.apart;
-        assert!(apart > least && apart < most, "{apart} dB apart");
-        let near = 0.01;
-        assert!(sides.from_the_page < near, "{} dB from the page's", sides.from_the_page);
+    /// The equalizers, each turned up in the treble: a Shelf EQ lifting its high shelf, a Program EQ boosting its highs.
+    fn equalizers() -> Vec<Data> {
+        let (lift, boost_turned) = (24, 0.6);
+        vec![
+            spec_of(&[
+                (EFFECT, shelf_eq::constants::NAME.into()),
+                (shelf_eq::constants::HIGH_GAIN, lift.into()),
+            ]),
+            spec_of(&[
+                (EFFECT, program_eq::constants::NAME.into()),
+                (program_eq::constants::HIGH_BOOST, boost_turned.into()),
+            ]),
+        ]
     }
 
-    /// A Program EQ's two sides differ only by a well-matched unit's tolerance: with its high boost turned up, they
-    /// play a tone apart, by less than half a decibel, and their average is the page's.
+    /// An equalizer's two sides differ only by a well-matched unit's tolerance: turned up in the treble, they play a
+    /// tone apart, by less than half a decibel, and their average is the page's.
     #[test]
-    fn a_program_eqs_two_sides_differ_by_a_matched_units_tolerance() {
-        let boost_turned = 0.6;
-        let effect = spec_of(&[
-            (EFFECT, program_eq::constants::NAME.into()),
-            (program_eq::constants::HIGH_BOOST, boost_turned.into()),
-        ]);
-        let sides = sides_apart(&effect);
-        let (least, most) = (0.001, 0.5);
-        let apart = sides.apart;
-        assert!(apart > least && apart < most, "{apart} dB apart");
-        let near = 0.01;
-        assert!(sides.from_the_page < near, "{} dB from the page's", sides.from_the_page);
+    fn an_equalizers_two_sides_differ_by_a_matched_units_tolerance() {
+        let (least, most, near) = (0.001, 0.5, 0.01);
+        for effect in equalizers() {
+            let sides = sides_apart(&effect);
+            let apart = sides.apart;
+            assert!(apart > least && apart < most, "{effect:?}: {apart} dB apart");
+            let from_the_page = sides.from_the_page;
+            assert!(from_the_page < near, "{effect:?}: {from_the_page} dB from the page's");
+        }
     }
 }
