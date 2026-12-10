@@ -102,6 +102,8 @@ mod tests {
     use crate::constants::spec;
     use crate::synth::envelopes::ar::Ar;
     use crate::synth::envelopes::asr::Asr;
+    use crate::synth::envelopes::compiled;
+    use crate::synth::envelopes::testing::{play, spec};
     use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
 
     #[test]
@@ -120,5 +122,35 @@ mod tests {
         assert!(ar.set_attack_curve(Some(full_punch)).is_ok());
         assert!(ar.set_attack_curve(Some(past_it)).is_err());
         assert_eq!(ar.attack_curve(), full_punch);
+    }
+
+    /// An AR rises over its attack and falls over its release at once, held or not, and ends; an ASR holds full while
+    /// its note is held, whatever sustain its spec carries.
+    #[test]
+    fn an_ar_falls_after_its_attack_and_an_asr_holds_full() {
+        let (attack, release, sustain) = (10, 100, 30);
+        let shaped = |kind: &str| {
+            compiled(
+                &spec(&[
+                    (spec::TYPE, Data::text(kind)),
+                    (spec::ATTACK, Data::whole(attack)),
+                    (spec::RELEASE, Data::whole(release)),
+                    (spec::SUSTAIN, Data::whole(sustain)),
+                ]),
+                0.0,
+            )
+        };
+        let (ar_levels, ar_done) = play(&shaped(spec::AR), None, 1.0);
+        let peak = ar_levels.iter().cloned().fold(0.0_f64, f64::max);
+        let (half_a_second, near_top, near_silent, full) = (500, 0.95, 0.01, 0.99);
+        assert!(
+            peak > near_top && ar_levels[half_a_second] < near_silent && ar_done,
+            "an AR falls while held and ends"
+        );
+        let (asr_levels, _) = play(&shaped(spec::ASR), None, 1.0);
+        assert!(
+            asr_levels[half_a_second] > full,
+            "an ASR holds full while held, not at the sustain set"
+        );
     }
 }

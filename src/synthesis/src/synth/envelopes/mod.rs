@@ -16,6 +16,8 @@ pub mod chip_fall;
 pub mod chip_steps;
 pub mod sid_adsr;
 #[cfg(test)]
+pub(crate) mod testing;
+#[cfg(test)]
 mod tests;
 pub mod text;
 pub mod two_stage;

@@ -95,3 +95,35 @@ pub(crate) fn sid_level(
     }
     counter.floor() / SID_TOP
 }
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use super::*;
+    use crate::constants::spec;
+    use crate::synth::envelopes::compiled;
+    use crate::synth::envelopes::testing::{play, spec};
+
+    #[test]
+    fn the_sid_adsr_holds_its_sixteen_level_sustain() {
+        let (rate_step, sustain_step) = (9, 8);
+        let part = compiled(
+            &spec(&[
+                (spec::TYPE, Data::text(spec::SID_ADSR)),
+                (spec::ATTACK, Data::whole(0)),
+                (spec::DECAY, Data::whole(rate_step)),
+                (spec::SUSTAIN, Data::whole(sustain_step)),
+                (spec::RELEASE, Data::whole(rate_step)),
+            ]),
+            0.0,
+        );
+        let (heard_seconds, released, before_release) = (3.0, 0.5, 499);
+        let (levels, done) = play(&part, Some(released), heard_seconds);
+        assert!(
+            (levels[before_release] * SID_TOP - sustain_step as f64 * SID_SUSTAIN_STEP).abs()
+                <= 1.0
+        );
+        assert!(done);
+    }
+}

@@ -43,3 +43,34 @@ impl ChipFall {
         out
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use crate::constants::spec;
+    use crate::synth::envelopes::compiled;
+    use crate::synth::envelopes::testing::{play, spec};
+
+    #[test]
+    fn a_chip_fall_ends_once_and_loops_for_ever() {
+        let (pace, heard_seconds) = (1, 2.0);
+        let played = |repeats: bool| {
+            let part = compiled(
+                &spec(&[
+                    (spec::TYPE, Data::text(spec::CHIP_FALL)),
+                    (spec::LEVEL_PACE, Data::whole(pace)),
+                    (spec::LOOP, Data::Bool(repeats)),
+                ]),
+                0.0,
+            );
+            play(&part, None, heard_seconds)
+        };
+        let (once, looped) = (false, true);
+        let (levels, done) = played(once);
+        assert!(levels[1] == 1.0 && *levels.last().expect("a last level") == 0.0 && done);
+        let (levels, done) = played(looped);
+        let last_second = &levels[levels.len() / 2..];
+        assert!(!done && last_second.contains(&1.0) && last_second.contains(&0.0));
+    }
+}

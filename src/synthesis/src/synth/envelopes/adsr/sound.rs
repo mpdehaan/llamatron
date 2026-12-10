@@ -133,3 +133,35 @@ impl EnvelopePart {
         sustain + (1.0 - sustain) * fall
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use crate::constants::spec;
+    use crate::dsp::PERCENT;
+    use crate::synth::envelopes::compiled;
+    use crate::synth::envelopes::testing::{play, spec, HALF_PERCENT};
+
+    #[test]
+    fn an_adsr_peaks_at_its_attack_holds_its_sustain_and_releases_to_silence() {
+        let (attack, decay, release) = (10, 200, 100);
+        let part = compiled(
+            &spec(&[
+                (spec::TYPE, Data::text(spec::ADSR)),
+                (spec::ATTACK, Data::whole(attack)),
+                (spec::DECAY, Data::whole(decay)),
+                (spec::SUSTAIN, Data::whole(HALF_PERCENT)),
+                (spec::RELEASE, Data::whole(release)),
+            ]),
+            0.0,
+        );
+        let released = 0.5;
+        let half = HALF_PERCENT as f64 / PERCENT;
+        let (levels, done) = play(&part, Some(released), 1.0);
+        let (after_attack, before_release, near_top, near_sustain) = (10, 499, 0.05, 0.01);
+        assert!((levels[after_attack] - 1.0).abs() < near_top);
+        assert!((levels[before_release] - half).abs() < near_sustain);
+        assert!(done);
+    }
+}

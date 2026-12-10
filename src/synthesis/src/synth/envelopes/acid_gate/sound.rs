@@ -65,3 +65,49 @@ impl AcidGate {
         level
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use super::*;
+    use crate::constants::spec;
+    use crate::dsp::{MAX_VELOCITY, MILLISECONDS_A_SECOND};
+    use crate::synth::envelopes::compiled;
+    use crate::synth::envelopes::testing::spec;
+
+    /// An acid gate's accented note swells above an unaccented one, and both decay over the amp decay.
+    #[test]
+    fn an_accented_acid_note_swells_above_an_unaccented_one() {
+        let (accented_from, resonance) = (110, 0.5);
+        let part = compiled(
+            &spec(&[
+                (spec::TYPE, Data::text(spec::ACID_GATE)),
+                (spec::ACCENT_THRESHOLD, Data::whole(accented_from)),
+            ]),
+            resonance,
+        );
+        let peak_of = |velocity: f64| {
+            let mut memory = EnvelopeMemory::default();
+            let (mut state, _, _) = part.start(&mut memory, velocity / MAX_VELOCITY, 0.0);
+            let fifth_of_a_second = 200;
+            (0..fifth_of_a_second)
+                .map(|ms| {
+                    part.level(
+                        &mut state,
+                        NoteTime { age: ms as f64 / MILLISECONDS_A_SECOND, released: None },
+                        None,
+                    )
+                })
+                .fold(0.0_f64, f64::max)
+        };
+        let (soft, accented) = (90.0, 120.0);
+        let swells = 1.1;
+        assert!(
+            peak_of(accented) > peak_of(soft) * swells,
+            "{} against {}",
+            peak_of(accented),
+            peak_of(soft)
+        );
+    }
+}

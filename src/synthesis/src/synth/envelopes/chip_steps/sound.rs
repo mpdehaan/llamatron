@@ -41,3 +41,36 @@ impl ChipSteps {
         out
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use super::*;
+    use crate::constants::spec;
+    use crate::synth::envelopes::compiled;
+    use crate::synth::envelopes::testing::{play, spec, CHIP_TOP_LEVEL};
+
+    /// Chip steps fall a sixteenth of the way at each tick of their pace, never between, and end at nothing.
+    #[test]
+    fn chip_steps_fall_in_sixteen_steps() {
+        let (pace, heard_seconds, tolerance) = (2, 2.0, 1e-9);
+        let part = compiled(
+            &spec(&[
+                (spec::TYPE, Data::text(spec::CHIP_STEPS)),
+                (spec::START_LEVEL, Data::whole(CHIP_TOP_LEVEL)),
+                (spec::LEVEL_PACE, Data::whole(pace)),
+            ]),
+            0.0,
+        );
+        let (levels, done) = play(&part, None, heard_seconds);
+        assert!(
+            levels.iter().all(
+                |level| ((level * CHIP_LEVELS).round() - level * CHIP_LEVELS).abs() < tolerance
+            ),
+            "steps only"
+        );
+        // Its first level is eased in over the shortest attack, so the millisecond after the start holds it.
+        assert!(levels[1] == 1.0 && *levels.last().expect("a last level") == 0.0 && done);
+    }
+}
