@@ -4,6 +4,7 @@
 //! Every test of the model crate's tests/ folder, one program, each file a module.
 
 mod defaults_left_out;
+mod generator_kinds;
 mod generator_saving;
 mod set_items;
 mod yaml_scalars;

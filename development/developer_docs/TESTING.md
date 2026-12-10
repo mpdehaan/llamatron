@@ -39,7 +39,7 @@ subject:
 | `src/tests/playing/` | Sets played into clips: every set and demo, every setting, and songs made to hold one thing each. |
 | `src/tests/synths/` | The built-in synths, played as the tracker writes their sounds. |
 | `src/tests/wizard/` | Songs the song wizard makes, played through the engine or made from the wizard's page. |
-| `src/tests/registries/` | Every part of a sound and every kind of generator, known to each layer that uses it. |
+| `src/tests/registries/` | Every part of a sound, known to each layer that uses it. |
 | `src/tests/command_line/` | llamatron run as a person runs it. |
 | `src/tests/support/` | What the tests share: finding and reading a set, and making a sound. |
 | `src/tests/data/` | The sets, in folders by what reads them; the tracker's page tests start from those in `src/tests/data/pages/`. |
