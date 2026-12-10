@@ -188,8 +188,7 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
     read
 }
 
-/// The matrix's slots, each setting as the slot's description says the backend reads it, the amount a fraction either
-/// way.
+/// The matrix's slots, each as the set holds it, its route's object converting its amount.
 fn matrix(sound: &Sound) -> Data {
     let count = sound.value(MATRIX).as_list().map_or(0, <[Data]>::len);
     Data::List((1..=count).map(|number| matrix_slot(sound, number)).collect())
@@ -197,7 +196,7 @@ fn matrix(sound: &Sound) -> Data {
 
 /// One Mod Matrix slot as the backend reads it, by its number from 1.
 fn matrix_slot(sound: &Sound, number: usize) -> Data {
-    described_values(&matrix::slot::SLOT, &|key| sound.matrix_setting(number, key))
+    written_settings(&matrix::slot::SLOT, &|key| sound.matrix_setting(number, key))
 }
 
 /// A number as a fraction of a whole, such as a percentage of 100, always a float as the backend reads one.
@@ -236,11 +235,6 @@ fn described_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data
     let mut pairs = vec![(TYPE, Data::text(described.name))];
     pairs.extend(read_values(described, value_of));
     Data::map_of(pairs)
-}
-
-/// A described item, such as a Mod Matrix slot, as the backend reads it: each setting as its description says.
-fn described_values(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
-    Data::map_of(read_values(described, value_of))
 }
 
 /// Each of a description's settings by its key, as its Read says the backend reads it.

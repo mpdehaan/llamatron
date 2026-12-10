@@ -43,6 +43,8 @@ pub const ERR_EXPECTED_NUMBER_LIKE: &str = "expected a number such as 2 or 1/8, 
 pub const ERR_BAD_TIME: &str = "expected a length such as 1/8 or a count of bars such as 2 bars, got {value!r}";
 pub const ERR_LENGTH_NOT_POSITIVE: &str = "a length must be more than zero, got {value!r}";
 pub const ERR_NOT_A_CHOICE: &str = "{name} must be one of: {choices}, got {value!r}";
+/// A Mod Matrix route's source, via or destination that the matrix cannot read.
+pub const ERR_NOT_READ_BY_MATRIX: &str = "{name} must be something the Mod Matrix reads, got {value!r}";
 pub const ERR_GENERATOR_BAD_OFFSETS: &str = "{problem}";
 pub const ERR_DRIFT_BAD_SCALE: &str = "must be the name of a scale, got {value!r}";
 pub const ERR_DRIFT_BAD_ROOT: &str = "must be one of: {roots}, got {value!r}";

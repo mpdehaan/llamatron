@@ -71,13 +71,21 @@ fn note(sample: i64, kind: i64, pitch: f64) -> Event {
     Event { sample, order: 0, kind, instrument: 0, pitch, velocity: VELOCITY, hit: None }
 }
 
+/// Whether Env 2 reaches the filter's cutoff, as the sound's Disconnect filter says.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Env2ToFilter {
+    Connected,
+    Disconnected,
+}
+
 /// A ladder-filtered saw whose Env 2 sweeps a low cutoff through an Env amount, with Disconnect filter on or off.
-fn swept(env_amount: f64, disconnected: bool) -> Vec<f32> {
-    swept_with(env_amount, disconnected, Vec::new())
+fn swept(env_amount: f64, env2: Env2ToFilter) -> Vec<f32> {
+    swept_with(env_amount, env2, Vec::new())
 }
 
 /// The same, with Mod Matrix routes.
-fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Data>) -> Vec<f32> {
+fn swept_with(env_amount: f64, env2: Env2ToFilter, routes: Vec<Data>) -> Vec<f32> {
+    let disconnected = env2 == Env2ToFilter::Disconnected;
     let oscillators = one_saw();
     let envelope = Data::Map(vec![
         (spec::TYPE.into(), spec::ADSR.into()),
@@ -115,14 +123,14 @@ fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Data>) -> Vec<f32
 /// work Env2 out, here a Mod Matrix route of nothing: the skipped path and the worked one are the same.
 #[test]
 fn an_env2_nothing_hears_is_skipped_without_changing_the_sound() {
-    let skipped = swept_with(0.0, false, Vec::new());
+    let skipped = swept_with(0.0, Env2ToFilter::Connected, Vec::new());
     let route = Data::Map(vec![
         (spec::SOURCE.into(), spec::ENV2.into()),
         (spec::VIA.into(), spec::NONE.into()),
         (spec::DESTINATION.into(), spec::PITCH.into()),
-        (spec::AMOUNT.into(), 0.0.into()),
+        (spec::AMOUNT.into(), Data::whole(0)),
     ]);
-    let worked = swept_with(0.0, false, vec![route]);
+    let worked = swept_with(0.0, Env2ToFilter::Connected, vec![route]);
     assert_eq!(skipped, worked);
 }
 
@@ -131,9 +139,9 @@ fn an_env2_nothing_hears_is_skipped_without_changing_the_sound() {
 #[test]
 fn disconnect_filter_leaves_the_cutoff_where_the_filter_sets_it() {
     let full_amount = 1.0;
-    let disconnected = swept(full_amount, true);
-    assert_eq!(disconnected, swept(0.0, false));
-    assert_ne!(disconnected, swept(full_amount, false));
+    let disconnected = swept(full_amount, Env2ToFilter::Disconnected);
+    assert_eq!(disconnected, swept(0.0, Env2ToFilter::Connected));
+    assert_ne!(disconnected, swept(full_amount, Env2ToFilter::Connected));
 }
 
 /// A delay's echoes ring out after the last note ends: a short note through a half-second echo is heard again half a
@@ -376,17 +384,17 @@ fn a_busy_instrument_restarts_its_oldest_voice_in_place() {
 
 /// A two-voice saw whose level an LFO that each note restarts moves, with a silent second note or without one.
 fn tremolo(second_note: Option<f64>) -> Vec<f32> {
-    let hertz_share = 0.5;
+    let slowest_rate = 1;
     let lfo = Data::Map(vec![
         (spec::SHAPE.into(), spec::SINE.into()),
-        (spec::RATE_PERCENT.into(), hertz_share.into()),
+        (spec::RATE_PERCENT.into(), Data::whole(slowest_rate)),
         (spec::RESTART.into(), spec::EACH_NOTE.into()),
     ]);
-    let amount = 1.0;
+    let full_amount = 100;
     let route = Data::Map(vec![
         (spec::SOURCE.into(), Data::Text(format!("{}1", spec::LFO))),
         (spec::DESTINATION.into(), spec::AMP.into()),
-        (spec::AMOUNT.into(), amount.into()),
+        (spec::AMOUNT.into(), Data::whole(full_amount)),
     ]);
     let voices = 2;
     let spec = Data::Map(vec![
@@ -669,11 +677,11 @@ fn a_route_to_an_oscillators_level_moves_it_unrounded() {
         (part_of_defaults(&basic::BASIC), spec::LEVEL),
     ];
     for (oscillators, destination) in oscillator_levels {
-        let loudness = |amount: f64| {
+        let loudness = |percent: i64| {
             let route = Data::Map(vec![
                 (spec::SOURCE.into(), spec::VELOCITY.into()),
                 (spec::DESTINATION.into(), destination.into()),
-                (spec::AMOUNT.into(), amount.into()),
+                (spec::AMOUNT.into(), Data::whole(percent)),
                 (spec::POLARITY.into(), spec::UNIPOLAR.into()),
             ]);
             let spec = Data::Map(vec![
@@ -694,7 +702,7 @@ fn a_route_to_an_oscillators_level_moves_it_unrounded() {
             }
             energy
         };
-        let (none, lowered, lowered_further) = (0.0, -0.30, -0.31);
+        let (none, lowered, lowered_further) = (0, -30, -31);
         let (full, less, lesser) = (loudness(none), loudness(lowered), loudness(lowered_further));
         assert!(less < full, "{destination}: {less} against {full}");
         assert!(lesser < less, "{destination} moved by a hundredth: {lesser} against {less}");

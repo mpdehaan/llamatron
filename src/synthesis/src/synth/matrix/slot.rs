@@ -46,7 +46,12 @@ pub static POLARITY: Setting = Setting {
 pub static AMOUNT: Setting = Setting {
     shown: Some(text::MSG_SHORT_AMOUNT),
     read: Read::Fraction,
-    ..Setting::new(spec::AMOUNT, text::MSG_AMOUNT, Control::ByTab, Preset::Whole(0))
+    ..Setting::new(
+        spec::AMOUNT,
+        text::MSG_AMOUNT,
+        Control::Number { lowest: -MOST_AMOUNT, highest: MOST_AMOUNT },
+        Preset::Whole(0),
+    )
 };
 
 /// A Mod Matrix slot, every one alike.

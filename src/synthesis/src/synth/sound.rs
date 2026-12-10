@@ -8,7 +8,7 @@ use llamatron_core::editing::edited::Editor;
 
 use crate::constants::file_format::{GlideShape, SoundSetting};
 use crate::constants::spec::{self, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME};
-use crate::synth::{amp, envelopes, filters, modulators, oscillators};
+use crate::synth::{amp, envelopes, filters, matrix, modulators, oscillators};
 use crate::{Part, Preset};
 
 /// The settings of a sound that no engine's preset gives, at the values a sound plays when it leaves them out.
@@ -44,6 +44,7 @@ pub fn editor(part: &str, kind: &str) -> Option<Editor> {
         SoundSetting::FILTER => filters::editor(kind),
         spec::AMP => amp::editor(kind),
         LFOS => modulators::editor(kind),
+        spec::MATRIX => Some(matrix::editor()),
         spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::editor(kind),
         _ => None,
     }

@@ -20,6 +20,7 @@ use llamatron_synthesis::synth::sound::described;
 use super::effects::starting_point;
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
 use super::values::{flag, part_list, text};
+use super::voice_part_settings::{VoicePartRef, VoicePlace};
 use super::wiring::Write;
 use super::InstrumentEditor;
 use crate::constants::{pages, spec};
@@ -189,11 +190,24 @@ impl InstrumentEditor {
                 let device = self.instrument(app).and_then(Instrument::device);
                 self.choose_engine(app, device, &engine);
             }
-            _ => {
-                if let Some(changed) = change_sound(sound, write, value) {
-                    self.target().write_sound(app, Some(changed));
+            Write::Item(list, number, name) => {
+                // An item whose type's object shows the setting stores it through the object's setter, which refuses
+                // what it does not take.
+                let place = VoicePlace::Item { list, number };
+                let target = VoicePartRef { instrument: self.name.clone(), place };
+                match target.row_key(&app.document, name) {
+                    Some(key) => target.write(app, key, value),
+                    None => self.write_changed(app, change_sound(sound, write, value)),
                 }
             }
+            _ => self.write_changed(app, change_sound(sound, write, value)),
+        }
+    }
+
+    /// Stores a changed sound, where a write changed it.
+    fn write_changed(&self, app: &mut App, changed: Option<Data>) {
+        if let Some(changed) = changed {
+            self.target().write_sound(app, Some(changed));
         }
     }
 

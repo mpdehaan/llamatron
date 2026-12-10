@@ -5,13 +5,16 @@
 //! routes live outside it (Env1 to the amp, Env2 to the cutoff through the Env amount, the key through Key track), so
 //! that its slots stay free. Empty slots and those of no amount are left out when it is compiled.
 
+pub mod settings;
 pub mod slot;
 #[cfg(test)]
 mod tests;
 pub mod text;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::{Edited, Editor};
 
+use self::settings::MatrixRoute;
 use crate::constants::spec;
 use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
 use crate::effects::knobs::{knob_destination, Knob, KnobMoves};
@@ -20,7 +23,11 @@ use crate::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
 use crate::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::synth::modulators::LFO_COUNT;
 use crate::synth::oscillators::{type_move, OWN_OSCILLATORS};
-use crate::values::{number, word};
+
+/// The editor of a Mod Matrix route's object, for its page.
+pub fn editor() -> Editor {
+    Editor::of::<MatrixRoute>()
+}
 
 /// What a matrix slot reads.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -179,44 +186,54 @@ impl KnobRoute {
     }
 }
 
-/// Where a slot's destination is a Snail's weighting, the Snail's place and the circuit's.
-fn weight_destination(slot: &Data) -> Option<(usize, usize)> {
-    let destination = word(slot, spec::DESTINATION, spec::NONE);
+/// Where a Snail's weighting of a name is, the Snail's place and the circuit's.
+fn weight_named(destination: &str) -> Option<(usize, usize)> {
     WEIGHT_DESTINATIONS.iter().enumerate().find_map(|(place, names)| {
         names.iter().position(|name| *name == destination).map(|circuit| (place, circuit))
     })
 }
 
-/// Whether a slot reads only the whole instrument's sources, as its source and its via, so that the bank moves its
+/// Whether the matrix reads a source of a name: one of its sources, or a CC by its number.
+pub(crate) fn reads_source(name: &str) -> bool {
+    control_named(name).is_some() || source_named(name).is_some()
+}
+
+/// Whether the matrix moves a destination of a name: one of its destinations, an LFO's rate, a Snail's weighting, or a
+/// knob of an effect block's effect.
+pub(crate) fn reads_destination(name: &str) -> bool {
+    destination_named(name).is_some()
+        || RATE_DESTINATIONS.contains(&name)
+        || weight_named(name).is_some()
+        || knob_destination(name).is_some()
+}
+
+/// Each route of a matrix's slots, as its object reads it.
+fn routes_of(slots: &[Data]) -> Vec<MatrixRoute> {
+    slots.iter().map(MatrixRoute::from_data).collect()
+}
+
+/// Whether a route reads only the whole instrument's sources, as its source and its via, so that the bank moves its
 /// destination itself rather than through a note.
-fn reads_only_bank_sources(slot: &Data) -> bool {
-    let via = word(slot, spec::VIA, spec::NONE);
-    bank_source(word(slot, spec::SOURCE, spec::NONE)).is_some()
-        && (via == spec::NONE || bank_source(via).is_some())
+fn reads_only_bank_sources(route: &MatrixRoute) -> bool {
+    let via = route.via();
+    bank_source(route.source()).is_some() && (via == spec::NONE || bank_source(via).is_some())
 }
 
-/// Where a slot's destination is a knob of an effect block's effect, the block's place and the knob.
-fn knob_of_slot(slot: &Data) -> Option<(usize, Knob)> {
-    knob_destination(word(slot, spec::DESTINATION, spec::NONE))
-}
-
-/// A slot's route, if it reads only the whole instrument's sources.
-fn bank_route(slot: &Data) -> Option<BankRoute> {
-    let amount = number(slot, spec::AMOUNT, 0.0);
-    if amount == 0.0 || !reads_only_bank_sources(slot) {
+/// A route of the bank's, if it reads only the whole instrument's sources.
+fn bank_route(route: &MatrixRoute) -> Option<BankRoute> {
+    let amount = route.amount_share();
+    if amount == 0.0 || !reads_only_bank_sources(route) {
         return None;
     }
-    let source_name = word(slot, spec::SOURCE, spec::NONE);
-    let unipolar = word(slot, spec::POLARITY, spec::BIPOLAR) == spec::UNIPOLAR
-        && control_named(source_name).is_none();
+    let unipolar = route.is_unipolar() && control_named(route.source()).is_none();
     let (reach, offset) = if unipolar {
         (amount / UNIPOLAR_HALVING, amount / UNIPOLAR_HALVING)
     } else {
         (amount, 0.0)
     };
     Some(BankRoute {
-        source: bank_source(source_name)?,
-        via: bank_source(word(slot, spec::VIA, spec::NONE)),
+        source: bank_source(route.source())?,
+        via: bank_source(route.via()),
         reach,
         offset,
     })
@@ -226,8 +243,9 @@ fn bank_route(slot: &Data) -> Option<BankRoute> {
 /// moves it through the newest note instead (ModMatrix, Destination::Weight).
 pub fn weight_routes(slots: &[Data]) -> Vec<WeightRoute> {
     let mut routes = Vec::new();
-    for slot in slots {
-        let (Some((place, circuit)), Some(route)) = (weight_destination(slot), bank_route(slot))
+    for route in routes_of(slots) {
+        let (Some((place, circuit)), Some(route)) =
+            (weight_named(route.destination()), bank_route(&route))
         else {
             continue;
         };
@@ -240,8 +258,10 @@ pub fn weight_routes(slots: &[Data]) -> Vec<WeightRoute> {
 /// note's source moves it through the newest note instead (ModMatrix, Destination::Knob).
 pub fn knob_routes(slots: &[Data]) -> Vec<KnobRoute> {
     let mut routes = Vec::new();
-    for slot in slots {
-        let (Some((block, knob)), Some(route)) = (knob_of_slot(slot), bank_route(slot)) else {
+    for route in routes_of(slots) {
+        let (Some((block, knob)), Some(route)) =
+            (knob_destination(route.destination()), bank_route(&route))
+        else {
             continue;
         };
         routes.push(KnobRoute { route, block, knob });
@@ -265,18 +285,16 @@ pub struct RateRoute {
 pub fn rate_routes(slots: &[Data]) -> Vec<RateRoute> {
     let lfo_place = |name: &str| LFO_SOURCES.iter().position(|each| *each == name);
     let mut routes = Vec::new();
-    for slot in slots {
-        let amount = number(slot, spec::AMOUNT, 0.0);
-        let Some(target) = RATE_DESTINATIONS
-            .iter()
-            .position(|each| *each == word(slot, spec::DESTINATION, spec::NONE))
+    for route in routes_of(slots) {
+        let amount = route.amount_share();
+        let Some(target) = RATE_DESTINATIONS.iter().position(|each| *each == route.destination())
         else {
             continue;
         };
-        let Some(source) = lfo_place(word(slot, spec::SOURCE, spec::NONE)) else {
+        let Some(source) = lfo_place(route.source()) else {
             continue;
         };
-        let via = match word(slot, spec::VIA, spec::NONE) {
+        let via = match route.via() {
             spec::NONE => None,
             name => match lfo_place(name) {
                 Some(place) => Some(place),
@@ -288,7 +306,7 @@ pub fn rate_routes(slots: &[Data]) -> Vec<RateRoute> {
         }
         // A Unipolar route moves the rate from its own to the amount's octaves, never below, as a matrix route does.
         let reach = amount * RATE_OCTAVES;
-        let unipolar = word(slot, spec::POLARITY, spec::BIPOLAR) == spec::UNIPOLAR;
+        let unipolar = route.is_unipolar();
         let (reach, offset) = if unipolar {
             (reach / UNIPOLAR_HALVING, reach / UNIPOLAR_HALVING)
         } else {
@@ -531,29 +549,29 @@ impl ModMatrix {
             };
             Some(Source::Control(place))
         };
-        for slot in slots {
-            let amount = number(slot, spec::AMOUNT, 0.0);
+        for route in routes_of(slots) {
+            let amount = route.amount_share();
             if amount == 0.0 {
                 continue;
             }
-            let Some(source) = named(word(slot, spec::SOURCE, spec::NONE)) else {
+            let Some(source) = named(route.source()) else {
                 continue;
             };
             // A Snail's weighting read from a note's source is moved by the newest note; from the instrument's own
             // sources, by the bank (weight_routes).
-            let weighting = weight_destination(slot).filter(|_| !reads_only_bank_sources(slot));
-            let knob = knob_of_slot(slot).filter(|_| !reads_only_bank_sources(slot));
+            let by_a_note = !reads_only_bank_sources(&route);
+            let weighting = weight_named(route.destination()).filter(|_| by_a_note);
+            let knob = knob_destination(route.destination()).filter(|_| by_a_note);
             let Some((destination, range)) = weighting
                 .map(|(place, circuit)| (Destination::Weight(place, circuit), 1.0))
                 .or_else(|| knob.map(|(block, knob)| (Destination::Knob(block, knob), 1.0)))
-                .or_else(|| destination_named(word(slot, spec::DESTINATION, spec::NONE)))
+                .or_else(|| destination_named(route.destination()))
             else {
                 continue;
             };
-            let via = named(word(slot, spec::VIA, spec::NONE));
+            let via = named(route.via());
             // A Unipolar route moves its destination from 0 to the amount: a source of -1 to 1 is halved and lifted.
-            let unipolar =
-                word(slot, spec::POLARITY, spec::BIPOLAR) == spec::UNIPOLAR && source.is_bipolar();
+            let unipolar = route.is_unipolar() && source.is_bipolar();
             let reach = amount * range;
             let (reach, offset) = if unipolar {
                 (reach / UNIPOLAR_HALVING, reach / UNIPOLAR_HALVING)

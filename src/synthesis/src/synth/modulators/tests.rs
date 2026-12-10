@@ -47,11 +47,11 @@ fn an_lfo_moves_another_lfos_rate() {
         pairs.extend(at_hertz(hertz));
         settings(&pairs)
     };
-    let slot = |source: &str, amount: f64| {
+    let slot = |source: &str, percent: i64| {
         Data::Map(vec![
             (spec::SOURCE.into(), source.into()),
             (spec::DESTINATION.into(), spec::LFO1_RATE.into()),
-            (spec::AMOUNT.into(), amount.into()),
+            (spec::AMOUNT.into(), Data::whole(percent)),
         ])
     };
     let cycles = |slots: Vec<Data>| {
@@ -70,7 +70,7 @@ fn an_lfo_moves_another_lfos_rate() {
         }
         rises_seen
     };
-    let one_octave = 0.5;
+    let one_octave = 50;
     let cycles_of_10_hertz_in_half_a_second = 5;
     let still = cycles(Vec::new());
     let doubled = cycles(vec![slot(spec::LFO2, one_octave)]);
@@ -165,13 +165,13 @@ fn fade_in_eases_from_nothing_to_full() {
 #[test]
 fn an_lfo_routed_to_a_snails_weighting_moves_its_path() {
     let heard_seconds = 60.0;
-    let half_hertz = 0.5;
+    let (half_hertz, full_amount) = (0.5, 100);
     let specs =
         [Data::Map(vec![(spec::TYPE.into(), spec::SNAIL.into())]), settings(&at_hertz(half_hertz))];
     let route = Data::Map(vec![
         (spec::SOURCE.into(), spec::LFO2.into()),
         (spec::DESTINATION.into(), spec::LFO1_SLOW.into()),
-        (spec::AMOUNT.into(), 1.0.into()),
+        (spec::AMOUNT.into(), Data::whole(full_amount)),
         (spec::POLARITY.into(), spec::UNIPOLAR.into()),
     ]);
     let slow_y = |slots: &[Data]| {

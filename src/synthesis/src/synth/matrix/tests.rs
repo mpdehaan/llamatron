@@ -10,12 +10,12 @@ use crate::constants::spec;
 /// lowest moves a Unipolar route's pitch not at all.
 #[test]
 fn a_unipolar_route_moves_from_nothing_to_its_amount() {
-    let half_amount = 50.0;
+    let half_amount = 50;
     let route = |polarity: &str| {
         ModMatrix::compiled(&[Data::Map(vec![
             (spec::SOURCE.into(), spec::LFO1.into()),
             (spec::DESTINATION.into(), spec::PITCH.into()),
-            (spec::AMOUNT.into(), half_amount.into()),
+            (spec::AMOUNT.into(), Data::whole(half_amount)),
             (spec::POLARITY.into(), polarity.into()),
         ])])
     };

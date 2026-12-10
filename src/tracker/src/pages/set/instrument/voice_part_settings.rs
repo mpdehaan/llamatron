@@ -11,8 +11,9 @@ use llamatron_core::editing::facts::Facts;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::settings::Described;
-use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::synth::sound;
+use llamatron_synthesis::constants::spec::{self, LFOS, MATRIX};
+use llamatron_synthesis::synth::{matrix, modulators, sound};
+use llamatron_synthesis::Part;
 
 use super::values::{part_label, text};
 use super::wiring::{Wiring, Write};
@@ -37,11 +38,22 @@ pub(super) enum VoicePlace {
 }
 
 impl VoicePlace {
-    /// The type the sound holds in this place.
+    /// The type the sound holds in this place: a Modulators slot's, an LFO unless set; another list's item has one kind.
     fn kind(self, sound: &Sound) -> String {
         match self {
             VoicePlace::Part(part) => sound.part_type(part),
-            VoicePlace::Item { number, .. } => text(&sound.lfo_setting(number, spec::TYPE)),
+            VoicePlace::Item { list: LFOS, number } => text(&sound.lfo_setting(number, spec::TYPE)),
+            VoicePlace::Item { list, .. } => list.to_string(),
+        }
+    }
+
+    /// The description of the type the sound holds in this place, which names each of its settings by its key.
+    fn described(self, sound: &Sound) -> Option<&'static Part> {
+        match self {
+            VoicePlace::Part(_) => sound::described(&self.kind(sound)),
+            VoicePlace::Item { list: LFOS, .. } => modulators::modulator(&self.kind(sound)),
+            VoicePlace::Item { list: MATRIX, .. } => Some(&matrix::slot::SLOT),
+            VoicePlace::Item { .. } => None,
         }
     }
 
@@ -115,6 +127,14 @@ impl VoicePartRef {
     pub(super) fn columns(&self, document: &Document) -> Vec<ShownColumn> {
         let edited = self.edited(document.setlist());
         edited.map_or_else(Vec::new, |edited| (edited.editor.columns)(&edited.part))
+    }
+
+    /// The key of the row that shows the part's setting of a file key, where its type's object shows one.
+    pub(super) fn row_key(&self, document: &Document, key: &str) -> Option<RowKey> {
+        let sound = Sound::of(document.setlist().instrument(&self.instrument)?);
+        let setting = self.place.described(&sound)?.setting(key)?;
+        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
+        rows.into_iter().find(|row| row.facts.label == setting.label).map(|row| row.key)
     }
 
     fn facts(&self, document: &Document, key: RowKey) -> Option<Facts> {
