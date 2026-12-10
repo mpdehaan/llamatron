@@ -12,7 +12,7 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::{errors, messages};
 
 use crate::document::settings::{mode_name, sorted_names};
-use crate::fields::field::{ChoiceField, Edit, Field, Steps};
+use crate::fields::field::{ChoiceField, Clearing, Edit, Field, Steps};
 use crate::fields::question::Question;
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
@@ -114,7 +114,7 @@ fn entry_size_field(app: &App, _song: &CurrentSong) -> Field {
     let value = app.document.song().entry_size();
     let shown = value.unwrap_or_else(|| marks::MSG_ONE_STEP_SHOWN.to_string());
     Field::stepped_picker(facts_of(app, SongField::EntrySize).label, &shown)
-        .with_clear(marks::MSG_ONE_STEP_SHOWN)
+        .with_clear(Clearing::Reset)
         .with_stepped_question(entry_size_question)
 }
 
@@ -139,7 +139,7 @@ fn scale_field(app: &App, _song: &CurrentSong) -> Field {
     let scale = app.document.song().scale_name();
     let shown = scale.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
     Field::stepped_picker(facts_of(app, SongField::Scale).label, &shown)
-        .with_clear(marks::MSG_NONE_SHOWN)
+        .with_clear(Clearing::Clear)
         .with_steps(scale_steps)
         .with_question_unless(scale_question)
 }
@@ -204,7 +204,7 @@ fn style_field(app: &App, style: Style) -> Field {
         ..ChoiceField::default()
     };
     Field::choice(made)
-        .with_clear(marks::MSG_NONE_SHOWN)
+        .with_clear(Clearing::Clear)
         .on_change(move |app, change| change_style(app, style, change))
         .on_clear(move |app| write_style(app, style, None))
 }
@@ -255,7 +255,7 @@ fn preview_field(app: &App, _song: &CurrentSong) -> Field {
     let value = app.document.song().preview_instrument();
     let shown = value.unwrap_or_else(|| labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string());
     Field::stepped_picker(facts_of(app, SongField::PreviewInstrument).label, &shown)
-        .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET)
+        .with_clear(Clearing::Clear)
         .with_stepped_question(preview_question)
 }
 

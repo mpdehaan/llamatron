@@ -5,7 +5,7 @@
 
 use llamatron_core::editing::control::Strides;
 
-use super::Field;
+use super::{Clearing, Field};
 use crate::fields::controls::button::{ButtonControl, ButtonForm};
 use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::choice::Choice;
@@ -176,7 +176,7 @@ impl Field {
         let typed = TypedText { current: current.to_string(), blank: blank.to_string() };
         let value = typed.shown().to_string();
         let mut field = Field::of_control(label, &value, typed);
-        field.clear = Some(marks::MSG_NONE_SHOWN.to_string());
+        field.clear = Some(Clearing::Clear);
         field
     }
 

@@ -11,7 +11,6 @@ use llamatron_song_writing::energy::{
     ARCS, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST, MOST_ENERGY,
 };
 use llamatron_song_writing::form::{FEWEST_BARS, MOST_BARS};
-use llamatron_strings::legends;
 
 use super::chords_row::chords_field;
 use super::entry_field::{entry_field, fade_field};
@@ -23,7 +22,7 @@ use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
 use super::verse_change_fields::verse_change_fields;
 use super::SharedState;
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::page_core::page::clock_from_rational;
@@ -179,7 +178,7 @@ fn contrast_field(state: &SharedState) -> Field {
     .on_change(move |_, edit| choose_contrast(&changed, edit))
     .on_clear(move |_| cleared.borrow_mut().set_contrast(None));
     match contrast {
-        Some(_) => field.with_clear(legends::MSG_FROM_SUBGENRE_WHAT),
+        Some(_) => field.with_clear(Clearing::Reset),
         None => field,
     }
 }
@@ -257,7 +256,7 @@ fn energy_field(section: &SectionPlace, energy: i64, is_own: bool) -> Field {
     .on_change(move |_, edit| changed.choose_energy(edit))
     .on_clear(move |_| cleared.set_energy(None));
     if is_own {
-        field.with_clear(legends::MSG_FROM_ARC_WHAT)
+        field.with_clear(Clearing::Reset)
     } else {
         field
     }
@@ -277,7 +276,7 @@ fn player_toggle(section: &SectionPlace, player: &PlayerInSection<'_>) -> Field 
         .on_press(move |_| pressed.set_plays(slot, turned))
         .on_clear(move |_| cleared.set_plays(slot, None));
     if player.chosen.is_some() {
-        field.with_clear(legends::MSG_FROM_ENERGY_WHAT)
+        field.with_clear(Clearing::Reset)
     } else {
         field
     }

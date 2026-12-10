@@ -20,10 +20,10 @@ use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
 };
-use llamatron_strings::{legends, messages, shown};
+use llamatron_strings::{messages, shown};
 
 use crate::document::Document;
-use crate::fields::field::{Field, NumberField};
+use crate::fields::field::{Clearing, Field, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::settings_target::{GeneratorHolder, SceneRef, SettingsTarget};
 use crate::fields::tab_box::{columns_of_sections, Tab, TabColumn};
@@ -101,7 +101,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             shown: Some(shown::percent(level.unwrap_or(AS_WRITTEN))),
             ..NumberField::default()
         })
-        .with_clear(&shown::percent(AS_WRITTEN));
+        .with_clear(Clearing::Reset);
         self.stored(field, None)
     }
 
@@ -127,11 +127,6 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             }
             (None, None) => shown::percent(AS_WRITTEN),
         };
-        let cleared = if taken.is_some() {
-            legends::MSG_FROM_SCENE_WHAT.to_string()
-        } else {
-            shown::percent(AS_WRITTEN)
-        };
         let field = Field::number(NumberField {
             label: find_for_ramp(MSG_VELOCITY_RAMP_LABELS, way, part),
             number: own,
@@ -141,7 +136,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             shown: Some(shown),
             ..NumberField::default()
         })
-        .with_clear(&cleared)
+        .with_clear(Clearing::Reset)
         .with_label_override(shown_name_or_word::<RampPart>(part));
         self.stored(field, ramp)
     }
@@ -158,8 +153,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             }
             (None, None) => marks::MSG_NONE_SHOWN.to_string(),
         };
-        let cleared =
-            if taken.is_some() { legends::MSG_FROM_SCENE_WHAT } else { marks::MSG_NONE_SHOWN };
+        let cleared = if taken.is_some() { Clearing::Reset } else { Clearing::Clear };
         let field = Field::number(NumberField {
             label: find_for_ramp(MSG_VELOCITY_RAMP_LABELS, way, part),
             number: own,
@@ -246,7 +240,7 @@ pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<St
     let opened = holder.clone();
     let cleared = holder.clone();
     let field = Field::opener(labels::MSG_GENERATORS_FIELD_LABEL, &shown)
-        .with_clear(marks::MSG_NONE_SHOWN)
+        .with_clear(Clearing::Clear)
         .on_open(move |app| open_generators(app, &opened, &opener_crumbs))
         .on_clear(move |app| cleared.set_chains(app, None));
     Tab::new(labels::MSG_USER_TAB, vec![TabColumn::new(None, vec![field])])

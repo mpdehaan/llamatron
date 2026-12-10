@@ -190,7 +190,7 @@ fn a_stepped_key_is_given_back_to_the_subgenre_by_bksp_or_by_picking_the_marked_
     assert!(drawn.ends_with(&mark), "{drawn}");
     press(&mut tracker, &Keys::MORE);
     assert!(!shown(&tracker, label).ends_with(&mark));
-    assert!(Screen::of(&tracker).has_key_labeled(&Keys::CLEAR, legends::MSG_FROM_SUBGENRE_WHAT));
+    assert!(Screen::of(&tracker).has_key_labeled(&Keys::CLEAR, legends::What::RESET));
     press(&mut tracker, &Keys::CLEAR);
     assert_eq!(shown(&tracker, label), drawn);
     press(&mut tracker, &Keys::MORE);
@@ -381,7 +381,7 @@ fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
     let chosen = shown(&tracker, activity);
     assert_ne!(chosen, before);
     assert!(!chosen.ends_with(&mark));
-    assert!(Screen::of(&tracker).has_key_labeled(&Keys::CLEAR, legends::MSG_FROM_TYPE_WHAT));
+    assert!(Screen::of(&tracker).has_key_labeled(&Keys::CLEAR, legends::What::RESET));
     let song = applied(&mut tracker);
     let musician = song
         .track(player)
@@ -440,7 +440,7 @@ fn a_line_plan_chosen_on_the_chorus_is_shown_as_chosen_and_bksp_gives_it_back() 
     press(&mut tracker, &Keys::MORE);
     let chosen = shown(&tracker, labels::MSG_WIZARD_LINE_PLAN_LABEL);
     assert!(!chosen.ends_with(&mark), "{chosen}");
-    assert!(Screen::of(&tracker).has_key_labeled(&Keys::CLEAR, legends::MSG_FROM_SUBGENRE_WHAT));
+    assert!(Screen::of(&tracker).has_key_labeled(&Keys::CLEAR, legends::What::RESET));
     press(&mut tracker, &Keys::CLEAR);
     assert_eq!(shown(&tracker, labels::MSG_WIZARD_LINE_PLAN_LABEL), given);
 }
@@ -563,7 +563,7 @@ fn a_verses_chord_stepped_plays_in_every_verse_until_bksp_gives_it_back() {
     let chosen = first_cell(&tracker, labels::MSG_WIZARD_CHORDS_LABEL);
     assert_ne!(chosen, drawn);
     let screen = Screen::of(&tracker);
-    assert!(screen.has_key_labeled(&Keys::CLEAR, legends::MSG_FROM_SUBGENRE_WHAT));
+    assert!(screen.has_key_labeled(&Keys::CLEAR, legends::What::RESET));
     press(&mut tracker, &Keys::ESCAPE_TO_LIST);
     let second = 2;
     let second_verse = numbered(SectionKind::VERSE, second);

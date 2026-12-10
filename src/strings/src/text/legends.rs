@@ -98,7 +98,6 @@ pub const MSG_ONE_STEP_WHAT: &str = "one step";
 pub const MSG_FROM_SET_WHAT: &str = "from set";
 pub const MSG_FROM_SONG_WHAT: &str = "from song";
 pub const MSG_FROM_SCENE_WHAT: &str = "from scene";
-pub const MSG_FROM_SCENE_OR_SONG_WHAT: &str = "from scene or song";
 pub const MSG_FROM_PATTERN_WHAT: &str = "from pattern";
 pub const MSG_FROM_INSTRUMENT_WHAT: &str = "from instrument";
 pub const MSG_FROM_SUBGENRE_WHAT: &str = "from subgenre";
@@ -144,6 +143,7 @@ impl What {
     pub const COMPLETE: &'static str = "complete";
     pub const KEEP: &'static str = "keep";
     pub const CLEAR: &'static str = "clear";
+    pub const RESET: &'static str = "reset";
     pub const DEFAULT: &'static str = "default";
     pub const NEXT: &'static str = "next";
     pub const SETTINGS: &'static str = "settings";

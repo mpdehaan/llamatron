@@ -1,0 +1,74 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! `Bksp` on a field returns its setting to what it plays when left out, on every page drawn from an object's rows: a
+//! walk down each page's fields, on the pages each step brings to the shared builder.
+
+use llamatron_model::file::constants::file_format::SectionKind;
+use llamatron_screen_reader::interface::LegendKey;
+use llamatron_screen_reader::reader::{go_down_to, press, Screen};
+use llamatron_synthesis::constants::spec::DRUMS;
+
+use crate::keybindings::{KitGrid, ValueField};
+use crate::keys::constants::keys;
+use crate::main::tracker::Tracker;
+use crate::prelude::*;
+use crate::testing::scenarios::Scenario;
+use crate::testing::test_names::{LEAD, ONE};
+
+/// Whether the footer shows `Bksp`, whatever word it gives beside it.
+fn shows_bksp(tracker: &Tracker) -> bool {
+    let label = ValueField::CLEAR.label();
+    Screen::of(tracker).legend().iter().any(|line| line.contains(label))
+}
+
+/// The row the cursor is on, as drawn: its label and its value.
+fn cursor_row(tracker: &Tracker) -> Option<String> {
+    Screen::of(tracker).cursor_row().map(str::to_string)
+}
+
+/// Walks down a page's fields; on each whose footer shows `Bksp`, the value `Bksp` gives is shown again after a step
+/// moves it away and `Bksp` is pressed once more. Gives how many fields it checked.
+fn checked_fields(mut tracker: Tracker) -> usize {
+    let mut seen = Vec::new();
+    let mut checked = 0;
+    if cursor_row(&tracker).is_none() {
+        tracker.press(keys::DOWN);
+    }
+    while let Some(row) = cursor_row(&tracker).filter(|row| !seen.contains(row)) {
+        seen.push(row);
+        if shows_bksp(&tracker) {
+            press(&mut tracker, &ValueField::CLEAR);
+            let left_out = cursor_row(&tracker);
+            press(&mut tracker, &ValueField::MORE);
+            if cursor_row(&tracker) != left_out {
+                press(&mut tracker, &ValueField::CLEAR);
+                assert_eq!(cursor_row(&tracker), left_out);
+                checked += 1;
+            }
+            seen.extend(cursor_row(&tracker));
+        }
+        tracker.press(keys::DOWN);
+    }
+    checked
+}
+
+/// The instrument page's Kit tab, opened from a kit pattern, the cursor on its first voice's settings.
+fn kit_tab() -> Tracker {
+    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKind::VERSE, DRUMS);
+    press(&mut tracker, &KitGrid::INSTRUMENT);
+    tracker.process_requests();
+    let first_voice = labels::MSG_KIT_VOICE_NAMES[0];
+    go_down_to(&mut tracker, first_voice);
+    tracker.press(keys::RIGHT);
+    tracker
+}
+
+#[test]
+fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_rows() {
+    let pages = [Scenario::FOUR_SCALES.on_scene(ONE), Scenario::ONE_CLIP.on_track(LEAD), kit_tab()];
+    for tracker in pages {
+        let page = Screen::of(&tracker).header();
+        assert!(checked_fields(tracker) > 0, "{page}: no field Bksp returns");
+    }
+}

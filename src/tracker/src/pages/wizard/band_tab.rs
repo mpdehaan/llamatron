@@ -13,7 +13,7 @@ use llamatron_song_writing::writing::drummer::tracks_needed;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
 };
-use llamatron_strings::{legends, messages, synths};
+use llamatron_strings::{messages, synths};
 
 use super::double_field::double_field;
 use super::drummer_fields::drummer_fields;
@@ -23,7 +23,7 @@ use super::state::TreeTab;
 use super::touch::PlayerTouch;
 use super::tree::{NodeEntry, TreeRows};
 use super::SharedState;
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::pages::set::instrument::gm_sounds::{gm_sound_text, sound_families};
@@ -90,7 +90,7 @@ fn plays_field(state: &SharedState, player: usize, member: &BandMember) -> Field
         .on_press(move |_| pressed.borrow_mut().set_plays(player, turned))
         .on_clear(move |_| cleared.borrow_mut().set_plays(player, None));
     match chosen {
-        Some(_) => field.with_clear(legends::MSG_FROM_SUBGENRE_WHAT),
+        Some(_) => field.with_clear(Clearing::Reset),
         None => field,
     }
 }
@@ -153,7 +153,7 @@ fn sound_field(state: &SharedState, player: usize, member: &BandMember) -> Field
         .on_change(move |_, edit| choose_sound(&changed, player, edit))
         .on_clear(move |_| cleared.borrow_mut().set_sound(player, None));
     match chosen {
-        Some(_) => field.with_clear(legends::MSG_FROM_SUBGENRE_WHAT),
+        Some(_) => field.with_clear(Clearing::Reset),
         None => field,
     }
 }

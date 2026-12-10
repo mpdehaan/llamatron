@@ -11,12 +11,11 @@ use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
-use llamatron_strings::legends;
 
 use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::data_text;
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
-use crate::fields::field::{ChoiceField, Field, NumberField};
+use crate::fields::field::{ChoiceField, Clearing, Field, NumberField};
 use crate::fields::settings_target::SettingsTarget;
 use crate::prelude::*;
 use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_KINDS};
@@ -100,7 +99,7 @@ fn shape_end_field(shape: &str, part: &str, stored: Option<&Data>) -> Field {
         shown: Some(shown),
         ..NumberField::default()
     })
-    .with_clear(legends::What::CLEAR)
+    .with_clear(Clearing::Reset)
 }
 
 /// A shape's Then field, showing what it does after its length as written.

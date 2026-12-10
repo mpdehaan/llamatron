@@ -13,7 +13,7 @@ use llamatron_song_writing::own_chords::CHORD_CHOICES;
 use llamatron_strings::legends;
 
 use super::SharedState;
-use crate::fields::field::{ChoiceField, Edit, Field};
+use crate::fields::field::{ChoiceField, Clearing, Edit, Field};
 use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::music::numerals::wizard_numeral;
 use crate::prelude::*;
@@ -113,7 +113,7 @@ fn chord_cell(bar: &ChordBar, texts: &ChordTexts, chord: Numeral, is_own: bool) 
     .on_change(move |_, edit| chosen.choose(edit, &numerals))
     .on_clear(move |_| cleared.give_back());
     if is_own {
-        field.with_clear(legends::MSG_FROM_SUBGENRE_WHAT)
+        field.with_clear(Clearing::Reset)
     } else {
         field.with_remark(legends::MSG_FROM_SUBGENRE_WHAT)
     }

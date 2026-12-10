@@ -26,7 +26,7 @@ use crate::constants::pages;
 use crate::constants::spec::{SOURCE_CC, VIA_CC};
 use crate::document::settings::named_in;
 use crate::fields::controls::table_row::TableRowControl;
-use crate::fields::field::{Field, NumberField};
+use crate::fields::field::{Clearing, Field, NumberField};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::pages::set::instrument::values::{named_choice, names_in, text};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
@@ -197,6 +197,6 @@ impl InstrumentEditor {
             prompt: Some(messages::MSG_MIDI_CC_TITLE.to_string()),
             ..NumberField::default()
         })
-        .with_clear(&Self::cc_text(DEFAULT_CC))
+        .with_clear(Clearing::Reset)
     }
 }

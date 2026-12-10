@@ -7,11 +7,10 @@
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
-use llamatron_strings::legends;
 
 use crate::fields::controls::listed::ListedControl;
 use crate::fields::declared_page::SettingsPage;
-use crate::fields::field::Field;
+use crate::fields::field::{Clearing, Field};
 use crate::fields::field_builder::TargetContext;
 use crate::fields::field_page::FormKeyPress;
 use crate::fields::settings_target::SettingsTarget;
@@ -46,7 +45,7 @@ pub fn write_names<T: SettingsTarget>(
 fn row<T: SettingsTarget>(list: &NameList<T>, target: &T, index: usize, name: &str) -> Field {
     let label = if index == 0 { list.label } else { "" };
     let mut field = Field::of_control(label, name, ListedControl::Name(index));
-    field.clear = Some(legends::What::REMOVE.to_string());
+    field.clear = Some(Clearing::Remove);
     let open = list.open;
     let open_target = target.clone();
     field.handlers.open = Some(Rc::new(move |app| open(app, &open_target, index)));

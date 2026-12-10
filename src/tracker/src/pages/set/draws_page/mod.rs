@@ -9,11 +9,11 @@ use llamatron_model::objects::song::Draw;
 use llamatron_model::schema::tables::limits::{
     MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE,
 };
-use llamatron_strings::{legends, messages};
+use llamatron_strings::messages;
 
 use crate::fields::controls::number::TypedWith;
 use crate::fields::controls::strip::StripControl;
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
 use crate::fields::field_page::{Form, FormKeyEntry, Node};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::page_core::page::{Identity, Named};
@@ -65,7 +65,7 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
         strides: None,
         divisor: None,
     })
-    .with_clear(legends::What::CLEAR)
+    .with_clear(Clearing::Clear)
     .on_change(move |app, change| change_slot(app, &changed, slot, change))
     .on_clear(move |app| write_slot(app, &cleared, slot, None))
 }
@@ -221,7 +221,7 @@ fn bound_field(fields: &DrawFields<'_>, bound: Bound, value: i64) -> Field {
         highest: Some(MAX_DRAW_VALUE),
         ..NumberField::default()
     })
-    .with_clear(&bound.default_value().to_string())
+    .with_clear(Clearing::Reset)
     .on_change(move |app, change| change_bound(app, &changed, bound, change))
     .on_clear(move |app| change_draw(app, &cleared, Box::new(move |held| bound.store(held, None))))
 }

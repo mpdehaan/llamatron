@@ -17,7 +17,7 @@ use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
 use llamatron_strings::generator_texts::arp;
-use llamatron_strings::{errors, synths};
+use llamatron_strings::{errors, legends, synths};
 
 use super::*;
 use crate::document::settings::sorted_names;
@@ -364,7 +364,7 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
         FromAbove { value: &instruments.to_string(), above: Above::Instrument }.shown();
     let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
     assert_eq!(shown(&tracker), Some(from_instrument.clone()));
-    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, Above::Instrument.legend()));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::What::RESET));
     press(&mut tracker, &ValueKeys::LESS);
     let own = |tracker: &Tracker| track_written(&tracker.app, bass, TrackField::DefaultVelocity);
     assert_eq!(own(&tracker), Some(Data::whole(instruments - 1)));
@@ -408,7 +408,7 @@ fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
     press(&mut tracker, &ValueKeys::MORE);
     let own = |tracker: &Tracker| track_written(&tracker.app, kit_track, TrackField::Accent);
     assert_eq!(own(&tracker), Some(Data::whole(DEFAULT_TRACK_ACCENT + 1)));
-    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, &accent(DEFAULT_TRACK_ACCENT)));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::What::RESET));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(own(&tracker), None);
 }

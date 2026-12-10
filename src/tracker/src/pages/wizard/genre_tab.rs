@@ -10,12 +10,11 @@ use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_song_writing::chart::Frame;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
-use llamatron_strings::legends;
 
 use super::marked_choice::MarkedChoice;
 use super::names::from;
 use super::SharedState;
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
@@ -178,7 +177,7 @@ fn tempo_field(view: &GenreView<'_>) -> Field {
         shown,
         ..NumberField::default()
     })
-    .with_clear(legends::MSG_FROM_SUBGENRE_WHAT)
+    .with_clear(Clearing::Reset)
     .with_remark(&range)
     .on_change(move |_, edit| choose_tempo(&changed, edit))
     .on_clear(move |_| cleared.borrow_mut().set_tempo(None))

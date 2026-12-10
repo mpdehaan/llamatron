@@ -7,7 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::document::settings::shown_octave;
-use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::field::{Clearing, Edit, Field, NumberField};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::octave_edit::OctaveLimit;
@@ -47,7 +47,7 @@ impl View for OctaveView {
             shown: None,
             ..NumberField::default()
         });
-        vec![field.with_clear(&default.to_string())]
+        vec![field.with_clear(Clearing::Reset)]
     }
 
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {

@@ -6,7 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 
-use crate::fields::field::{ChoiceField, Edit, Field};
+use crate::fields::field::{ChoiceField, Clearing, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
@@ -35,7 +35,7 @@ impl View for InheritedChoiceView {
             shown: Some(shown),
             ..ChoiceField::default()
         });
-        vec![field.with_clear(self.inherited_what)]
+        vec![field.with_clear(Clearing::Reset)]
     }
 
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {

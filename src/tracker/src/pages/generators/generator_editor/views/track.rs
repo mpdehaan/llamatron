@@ -7,7 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::document::settings::sorted_names;
-use crate::fields::field::{ChoiceField, Edit, Field};
+use crate::fields::field::{ChoiceField, Clearing, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::data_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
@@ -39,7 +39,7 @@ impl View for TrackView {
             leaves_out: Some(none),
             ..ChoiceField::default()
         });
-        vec![field.with_clear(none)]
+        vec![field.with_clear(Clearing::Clear)]
     }
 
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {

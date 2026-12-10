@@ -17,7 +17,7 @@ use llamatron_model::schema::validation::plain_data;
 use crate::dialogs::rename::{ask_new_name, ask_rename, SongRename};
 use crate::document::settings::sorted_names;
 use crate::fields::controls::number::TypedWith;
-use crate::fields::field::{self, ChoiceField, Edit, NumberField, Steps};
+use crate::fields::field::{self, ChoiceField, Clearing, Edit, NumberField, Steps};
 use crate::fields::field_page::Node;
 use crate::fields::handlers::{OnEdit, OnEvent};
 use crate::fields::layout::{
@@ -255,10 +255,22 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn attach_reset(&self, field: &mut field::Field) {
-        let Some(reset) = self.spec().reset else {
+        if self.spec().reset.is_none() {
             return;
-        };
-        field.clear = Some(reset.legend.to_string());
+        }
+        field.clear = Some(Clearing::Reset);
+        field.handlers.clear = Some(self.writer.on_event(None));
+    }
+
+    /// `Bksp` returns the setting to what it plays when left out, its value from above or its default, wherever it has
+    /// one and its spec gives no reset of its own; the legend shows the source's word, else the plain word.
+    fn attach_default_clear(&self, field: &mut field::Field) {
+        let has_default = self.default_value().is_some() || self.writer.omitted_default.is_some();
+        let returns = has_default || self.above_value().is_some();
+        if self.spec().reset.is_some() || field.handlers.clear.is_some() || !returns {
+            return;
+        }
+        field.clear = Some(Clearing::Reset);
         field.handlers.clear = Some(self.writer.on_event(None));
     }
 
@@ -272,6 +284,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let mut field = field::Field::toggle(self.label(), on);
         let toggled = self.writer.unless_default(Data::Bool(!on));
         field.handlers.press = Some(self.writer.on_event(toggled));
+        self.attach_default_clear(&mut field);
         field
     }
 
@@ -307,13 +320,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
-        let cleared = match (above, default) {
-            (Some((source, _)), _) => Some(source.legend().to_string()),
-            (None, Some(default)) => shown_value(&format, &default, setlist),
-            (None, None) => None,
-        };
-        if let Some(cleared) = cleared.filter(|_| self.spec().reset.is_none()) {
-            field.clear = Some(cleared);
+        if (above.is_some() || default.is_some()) && self.spec().reset.is_none() {
+            field.clear = Some(Clearing::Reset);
             field.handlers.clear = Some(self.writer.on_event(None));
         }
         field
@@ -353,6 +361,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
+        self.attach_default_clear(&mut field);
         field
     }
 
@@ -360,7 +369,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn prompted_field(&self, facts: &RowFacts) -> field::Field {
         let typed = plain_text(&facts.played);
         let shown = if typed.is_empty() { marks::MSG_NONE_SHOWN } else { typed.as_str() };
-        let mut field = field::Field::opener(self.label(), shown).with_clear(marks::MSG_NONE_SHOWN);
+        let mut field = field::Field::opener(self.label(), shown).with_clear(Clearing::Clear);
         let title = facts.prompt.clone().unwrap_or_default();
         Self::attach_question(&mut field, Question::Text { title, value: typed });
         field.handlers.change = Some(self.writer.on_change());
@@ -427,6 +436,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             ..ChoiceField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
+        self.attach_default_clear(&mut field);
         field
     }
 

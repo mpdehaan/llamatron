@@ -14,7 +14,7 @@ use llamatron_model::schema::validation::number;
 use llamatron_strings::template::shortest_float;
 use llamatron_strings::{legends, messages, names, shown};
 
-use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::field::{Clearing, Edit, Field, NumberField};
 use crate::fields::pickers::{groove_answer, groove_question, AS_WRITTEN};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
@@ -101,7 +101,7 @@ fn groove_field(app: &App, scene: &SceneRef) -> Field {
     let scene = *scene;
     let label = scene::GROOVE.label();
     Field::stepped_picker(label, &shown.unwrap_or_default())
-        .with_clear(legends::MSG_FROM_SONG_WHAT)
+        .with_clear(Clearing::Reset)
         .with_stepped_question(move |app| scene_groove_question(app, &scene))
         .on_change(move |app, change| change_groove(app, &scene, change))
         .on_clear(move |app| scene.write(app, scene::GROOVE.id(), None))
@@ -178,7 +178,7 @@ fn tempo_field(app: &App, scene: &SceneRef) -> Field {
         ..NumberField::default()
     };
     Field::number(made)
-        .with_clear(legends::MSG_FROM_SONG_WHAT)
+        .with_clear(Clearing::Reset)
         .on_change(move |app, change| change_tempo(app, &scene, change))
         .on_clear(move |app| scene.write(app, scene::TEMPO.id(), None))
 }

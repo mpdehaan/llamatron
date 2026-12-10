@@ -11,9 +11,9 @@ use llamatron_model::objects::scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_strings::{errors, legends, messages};
+use llamatron_strings::{errors, messages};
 
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::pickers::{groove_answer, groove_question};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
@@ -112,15 +112,10 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
     let held = track.track_in(song);
     let shown = held.map(|held| groove_text(song, held));
-    let reset_label = if scenes_choose_grooves(song) {
-        legends::MSG_FROM_SCENE_OR_SONG_WHAT
-    } else {
-        legends::MSG_FROM_SONG_WHAT
-    };
     let asking = track.clone();
     let changing = track.clone();
     Field::stepped_picker(labels::MSG_GROOVE_LABEL, &shown.unwrap_or_default())
-        .with_clear(reset_label)
+        .with_clear(Clearing::Reset)
         .with_stepped_question(move |app| track_groove_question(app, &asking))
         .on_change(move |app, change| change_groove(app, &changing, change))
 }

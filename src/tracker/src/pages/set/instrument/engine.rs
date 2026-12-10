@@ -9,7 +9,6 @@ use llamatron_model::file::constants::file_format::{InstrumentKind, FLUIDSYNTH_D
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
-use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{
     FIRST_SUBMIXER, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_INSTRUMENT_LATENCY,
     MIN_KEYSWITCH_LEAD, MIN_PAN, SUBMIXERS,
@@ -22,7 +21,7 @@ use super::values::{chosen, named_choice};
 use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
 use crate::constants::spec;
-use crate::fields::field::{ChoiceField, Field, NumberField};
+use crate::fields::field::{ChoiceField, Clearing, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, gauge, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::prelude::*;
@@ -216,13 +215,13 @@ impl InstrumentEditor {
                     synths::MSG_DEVICE_LABEL,
                     device.as_deref().unwrap_or(marks::MSG_NONE_SHOWN),
                 )
-                .with_clear(marks::MSG_NONE_SHOWN),
+                .with_clear(Clearing::Clear),
             ),
             channel,
             wiring.connected(
                 Write::GmSound,
                 Field::stepped_picker(synths::MSG_GM_SOUND_LABEL, &sound_shown)
-                    .with_clear(marks::MSG_NONE_SHOWN),
+                    .with_clear(Clearing::Clear),
             ),
             Self::pan_field(instrument, wiring),
             wiring.connected(
@@ -298,7 +297,6 @@ impl InstrumentEditor {
     }
 
     pub(super) fn pan_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
-        let center = named(synths::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, DEFAULT_PAN.into())]);
         let measured = HorizontalGauge {
             number: instrument.pan(),
             lowest: MIN_PAN,
@@ -309,7 +307,7 @@ impl InstrumentEditor {
         };
         wiring.connected(
             Write::Setting(InstrumentField::Pan),
-            gauge(synths::MSG_PAN_LABEL, &measured).with_clear(&center),
+            gauge(synths::MSG_PAN_LABEL, &measured).with_clear(Clearing::Reset),
         )
     }
 }

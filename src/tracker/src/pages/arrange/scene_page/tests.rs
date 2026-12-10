@@ -143,7 +143,7 @@ fn bksp_on_repeat_brings_back_the_default_and_its_legend_says_which() {
     let repeat = |tracker: &Tracker| tracker.app.document.song().scenes()[0].own(&scene::REPEAT);
     assert_eq!(repeat(&tracker), Some(DEFAULT_REPEAT + 1));
     let default = DEFAULT_REPEAT.to_string();
-    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, &default));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::What::RESET));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(repeat(&tracker), None);
     let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_REPEAT_LABEL);

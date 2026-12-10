@@ -5,6 +5,8 @@
 
 pub mod controls;
 pub mod declared_page;
+#[cfg(test)]
+mod default_clear_tests;
 pub mod field;
 pub(crate) mod field_builder;
 pub mod field_column;

@@ -67,13 +67,33 @@ impl Enter {
     }
 }
 
+/// What `Bksp` does to a field, which its legend says in one word, never the value it gives: puts the setting back to
+/// its default or its value from above, empties it, or removes an item from a list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Clearing {
+    Reset,
+    Clear,
+    Remove,
+}
+
+impl Clearing {
+    /// The word the legend says beside `Bksp`.
+    pub fn word(self) -> &'static str {
+        match self {
+            Clearing::Reset => legends::What::RESET,
+            Clearing::Clear => legends::What::CLEAR,
+            Clearing::Remove => legends::What::REMOVE,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Field {
     pub label: String,
     pub label_override: Option<String>,
     value: String,
     pub(crate) control: Box<dyn Control>,
-    pub(crate) clear: Option<String>,
+    pub(crate) clear: Option<Clearing>,
     pub(crate) handlers: Handlers,
     /// Whether a blank line stands above it in its column, setting it apart from the fields before it.
     pub(crate) gap_above: bool,
@@ -108,8 +128,8 @@ impl Field {
         self.control.is_table_row()
     }
 
-    pub fn with_clear(mut self, what: &str) -> Field {
-        self.clear = Some(what.to_string());
+    pub fn with_clear(mut self, clearing: Clearing) -> Field {
+        self.clear = Some(clearing);
         self
     }
 

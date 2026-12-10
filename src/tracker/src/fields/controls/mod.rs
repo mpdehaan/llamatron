@@ -225,8 +225,7 @@ pub(crate) fn setting_lines(row: &Field, drawing: RowDrawing) -> Vec<Text> {
 }
 
 pub(crate) fn clear_key(row: &Field, context: &KeyContext) -> Option<KeyItem> {
-    let what = row.clear.as_deref()?;
-    Some(context.bind(&Keys::CLEAR).saying(what))
+    Some(context.bind(&Keys::CLEAR).saying(row.clear?.word()))
 }
 
 pub(crate) fn cells_keys(cells: &[Field], context: &KeyContext) -> Vec<KeyItem> {

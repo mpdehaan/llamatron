@@ -4,8 +4,8 @@
 //! Tests the Song page.
 
 use llamatron_math::rational::Rational;
-use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
+use llamatron_strings::legends;
 
 use super::*;
 use crate::keybindings::{FieldPage as FieldKeys, ValueField as ValueKeys};
@@ -53,7 +53,7 @@ fn tempo_shows_beats_a_minute_steps_by_a_beat_and_bksp_brings_back_the_default()
     press(&mut tracker, &ValueKeys::MORE);
     let stepped = Rational::whole(i128::from(tempo + 1));
     assert_eq!(tracker.app.document.song().own_tempo(), Some(stepped));
-    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, &in_bpm(DEFAULT_TEMPO)));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::What::RESET));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(tracker.app.document.song().own_tempo(), None);
 }

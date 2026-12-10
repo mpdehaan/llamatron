@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_strings::{messages, names};
 
 use crate::document::history::Renames;
-use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::field::{Clearing, Edit, Field, NumberField};
 use crate::fields::field_page::{FormKeyEntry, Sides};
 use crate::fields::settings_target::{GeneratorHolder, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
@@ -55,7 +55,7 @@ impl TrackEditor {
                     shown: Some(shown),
                     ..NumberField::default()
                 })
-                .with_clear(marks::MSG_NONE_SHOWN);
+                .with_clear(Clearing::Clear);
                 with_cc_handlers(field, &self.name, lane)
             })
             .collect();

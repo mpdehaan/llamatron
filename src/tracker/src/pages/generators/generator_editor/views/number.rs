@@ -7,7 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::validation::plain_data;
 
-use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::field::{Clearing, Edit, Field, NumberField};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
@@ -44,12 +44,9 @@ impl View for NumberView {
         let start = if written.is_none() { default.unwrap_or(first) } else { first };
         let shown = match number {
             Some(number) => self.number_text(number),
-            None => Some(none.clone()),
+            None => Some(none),
         };
-        let cleared = match default {
-            Some(default) => self.number_text(default).unwrap_or(default.to_string()),
-            None => none,
-        };
+        let cleared = if default.is_some() { Clearing::Reset } else { Clearing::Clear };
         let field = Field::number(NumberField {
             label: label_of(self.setting),
             number,
@@ -59,7 +56,7 @@ impl View for NumberView {
             shown,
             ..NumberField::default()
         });
-        vec![field.with_clear(&cleared)]
+        vec![field.with_clear(cleared)]
     }
 
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {

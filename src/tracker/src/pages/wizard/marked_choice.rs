@@ -4,10 +4,8 @@
 //! A choice of the song wizard's whose value comes from above until a person chooses: its first entry gives the field
 //! back, marked with what it gives, such as `E (from subgenre)`.
 
-use llamatron_strings::legends;
-
 use super::names::from;
-use crate::fields::field::{ChoiceField, Field};
+use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::pickers::FROM_ABOVE;
 use crate::widgets::controls::from_above::Above;
 
@@ -20,19 +18,6 @@ pub(super) struct MarkedChoice<'a> {
     pub(super) given_name: String,
     pub(super) chosen: Option<String>,
     pub(super) values: Vec<(String, String)>,
-}
-
-fn clear_legend(above: Above) -> &'static str {
-    match above {
-        Above::Arc => legends::MSG_FROM_ARC_WHAT,
-        Above::Energy => legends::MSG_FROM_ENERGY_WHAT,
-        Above::Type => legends::MSG_FROM_TYPE_WHAT,
-        Above::Pattern => legends::MSG_FROM_PATTERN_WHAT,
-        Above::Instrument => legends::MSG_FROM_INSTRUMENT_WHAT,
-        Above::Scene => legends::MSG_FROM_SCENE_WHAT,
-        Above::Song => legends::MSG_FROM_SONG_WHAT,
-        Above::Set | Above::Subgenre => legends::MSG_FROM_SUBGENRE_WHAT,
-    }
 }
 
 impl MarkedChoice<'_> {
@@ -60,7 +45,7 @@ impl MarkedChoice<'_> {
             ..ChoiceField::default()
         });
         match self.chosen {
-            Some(_) => field.with_clear(clear_legend(self.above)),
+            Some(_) => field.with_clear(Clearing::Reset),
             None => field,
         }
     }

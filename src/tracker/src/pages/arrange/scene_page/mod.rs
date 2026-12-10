@@ -19,7 +19,7 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_strings::{messages, shown};
 
 use crate::document::history::Renames;
-use crate::fields::field::{self, NumberField};
+use crate::fields::field::{self, Clearing, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::setting_specs::scene::{
     percent_and_tempo, percent_text, played_tempo, scene_name,
@@ -113,7 +113,7 @@ impl TempoRamps<'_> {
         let number = self.percent(way, part);
         let blank = percent_and_tempo(&shown::percent(AS_WRITTEN), self.played);
         let shown = match number {
-            None => blank.clone(),
+            None => blank,
             Some(percent) => {
                 percent_and_tempo(&percent_text(percent), percent_of(self.played, percent))
             }
@@ -127,7 +127,7 @@ impl TempoRamps<'_> {
             shown: Some(shown),
             ..NumberField::default()
         })
-        .with_clear(&blank)
+        .with_clear(Clearing::Reset)
         .with_label_override(shown_name_or_word::<RampPart>(part));
         self.stored(field, way, part)
     }
@@ -143,7 +143,7 @@ impl TempoRamps<'_> {
             shown: Some(over.map_or(marks::MSG_NONE_SHOWN.to_string(), bars_text)),
             ..NumberField::default()
         })
-        .with_clear(marks::MSG_NONE_SHOWN)
+        .with_clear(Clearing::Clear)
         .with_label_override(shown_name_or_word::<RampPart>(part));
         self.stored(field, way, part)
     }

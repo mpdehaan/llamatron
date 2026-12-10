@@ -5,7 +5,7 @@
 
 use llamatron_model::objects::generators::arp::ArpSettings;
 
-use crate::fields::field::Field;
+use crate::fields::field::{Clearing, Field};
 use crate::page_core::page::Page;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::{add_missing_offsets, GeneratorFieldBuilder};
@@ -30,7 +30,7 @@ impl View for OffsetsView {
         let shown =
             offsets.map_or(marks::MSG_NONE_SHOWN.to_string(), |offsets| offsets_text(&offsets));
         let field = Field::opener(self.label, &shown);
-        vec![field.with_clear(marks::MSG_NONE_SHOWN)]
+        vec![field.with_clear(Clearing::Clear)]
     }
 
     fn clear(&self, app: &mut App, generator_ref: &GeneratorRef) -> bool {

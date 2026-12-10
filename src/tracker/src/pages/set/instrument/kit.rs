@@ -10,7 +10,7 @@ use llamatron_synthesis::synth::oscillators::kit::KitVoiceSettings;
 use super::voice_part_settings::{kit_of, plays_a_kit, VoicePlace};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
-use crate::fields::field::{Chosen, Field};
+use crate::fields::field::{Chosen, Clearing, Field};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
@@ -32,9 +32,8 @@ fn name_field(
     let words = [(fill::NAME, voice.name.as_str().into())];
     let title = named(messages::MSG_RENAME_VOICE_PROMPT, &words);
     let is_chosen = if number == chosen { Chosen::Yes } else { Chosen::No };
-    let starting = labels::MSG_KIT_VOICE_NAMES.get(number - 1).copied().unwrap_or_default();
     let field = Field::list_item(&voice.name, &title, is_chosen)
-        .with_clear(starting)
+        .with_clear(Clearing::Reset)
         .on_focus(move |app| app.session.kit_voice = number - 1);
     wiring.connected(Write::VoiceName(number), field)
 }

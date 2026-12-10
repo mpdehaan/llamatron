@@ -13,14 +13,13 @@ use llamatron_strings::{shown, synths};
 
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
-use crate::fields::field::Field;
+use crate::fields::field::{Clearing, Field};
 use crate::fields::gauges::{bounded_gauge, strided_bounded_gauge, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 const MAX_INSTRUMENT_ACCENT: i64 = 127;
-const DEFAULT_ACCENT: i64 = 0;
 
 fn accent_text(accent: i64) -> String {
     named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())])
@@ -35,8 +34,7 @@ fn default_velocity_field(instrument: &Instrument) -> Field {
         value: &in_effect.to_string(),
         layout: GaugeLayout::Field,
     };
-    bounded_gauge(labels::MSG_DEFAULT_VELOCITY_LABEL, &velocity)
-        .with_clear(&DEFAULT_VELOCITY.to_string())
+    bounded_gauge(labels::MSG_DEFAULT_VELOCITY_LABEL, &velocity).with_clear(Clearing::Reset)
 }
 
 fn accent_field(instrument: &Instrument) -> Field {
@@ -48,7 +46,7 @@ fn accent_field(instrument: &Instrument) -> Field {
         value: &accent_text(accent),
         layout: GaugeLayout::Field,
     };
-    bounded_gauge(labels::MSG_ACCENT_LABEL, &lift).with_clear(&accent_text(DEFAULT_ACCENT))
+    bounded_gauge(labels::MSG_ACCENT_LABEL, &lift).with_clear(Clearing::Reset)
 }
 
 fn velocity_field(instrument: &Instrument) -> Field {
@@ -61,7 +59,7 @@ fn velocity_field(instrument: &Instrument) -> Field {
         layout: GaugeLayout::Field,
     };
     strided_bounded_gauge(labels::MSG_VELOCITY_PERCENT_LABEL, &scaled, Strides::PERCENT)
-        .with_clear(&shown::percent(UNCHANGED_PERCENT))
+        .with_clear(Clearing::Reset)
 }
 
 impl InstrumentEditor {

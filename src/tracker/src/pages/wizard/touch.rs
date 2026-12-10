@@ -12,12 +12,11 @@ use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_model::schema::validation::plain_data;
 use llamatron_song_writing::band_choices::{PlayerChoice, TouchSetting};
-use llamatron_strings::legends;
 
 use super::marked_choice::MarkedChoice;
 use super::names::from;
 use super::SharedState;
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
 use crate::tables::generator_views::{label_of, view_of, SettingView};
 use crate::widgets::controls::from_above::Above;
@@ -46,16 +45,6 @@ struct GaugeValues {
     lowest: i64,
     highest: i64,
     default: i64,
-}
-
-impl TouchValues {
-    /// What Bksp brings back where the type does not set the setting: the Musician's own value.
-    fn default_text(&self) -> String {
-        match self {
-            TouchValues::Choices(values) => values.default.clone(),
-            TouchValues::Gauge(values) => values.default.to_string(),
-        }
-    }
 }
 
 /// The touch view of a setting of the Musician's page, or None for a setting the wizard sets itself.
@@ -146,8 +135,8 @@ impl PlayerTouch<'_> {
             return field;
         }
         match typed {
-            Some(_) => field.with_clear(legends::MSG_FROM_TYPE_WHAT),
-            None => field.with_clear(&view.values.default_text()),
+            Some(_) => field.with_clear(Clearing::Reset),
+            None => field.with_clear(Clearing::Reset),
         }
     }
 

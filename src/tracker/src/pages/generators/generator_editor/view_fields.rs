@@ -8,7 +8,7 @@ use llamatron_model::file::constants::file_format::{TimeLength, TIME_CHOICES};
 
 use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::data_text;
-use crate::fields::field::{ChoiceField, Field};
+use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::pages::generators::view_edit::switch_enabled;
 use crate::prelude::*;
 
@@ -48,7 +48,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
             shown: Some(name(&current)),
             ..ChoiceField::default()
         })
-        .with_clear(&name(first))
+        .with_clear(Clearing::Reset)
     }
 
     pub(super) fn enabled_field(&mut self) -> Field {
