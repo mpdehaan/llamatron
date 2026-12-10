@@ -22,6 +22,7 @@ pub mod timing;
 pub mod tune;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::Section as SetSection;
 use llamatron_model::objects::clip::ClipSlot;
@@ -33,6 +34,7 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{NewTrack, Song};
@@ -194,7 +196,9 @@ impl SongWriter<'_> {
         let Some(scene) = song.scene_mut(index) else {
             return Ok(index);
         };
-        scene.set_section(Some(kind.to_string())).map_err(Refusal::into_message)?;
+        let section = scene::SECTION.taken(&Data::text(kind));
+        let section = section.map_err(|refused| refused.refusal.into_message())?;
+        scene.set(&scene::SECTION, Some(section)).map_err(Refusal::into_message)?;
         Ok(index)
     }
 
@@ -283,7 +287,7 @@ impl SongWriter<'_> {
         let Some(scene) = self.scene_mut(index) else {
             return Ok(());
         };
-        scene.set_scale(Some(raised)).map_err(Refusal::into_message)
+        scene.set(&scene::SCALE, Some(raised)).map_err(Refusal::into_message)
     }
 
     /// A fading section's scene: its loudness ramped from quiet to full over its bars, or from full to quiet.
@@ -914,16 +918,16 @@ const FADED_LOUDNESS: i64 = 15;
 
 /// A scene's fade-in, from quiet to full over its bars.
 fn fade_in(scene: &mut Scene, bars: Option<i64>) -> Result<(), Refusal> {
-    scene.set_velocity_in_start(Some(FADED_LOUDNESS))?;
-    scene.set_velocity_in_end(Some(FULL_LOUDNESS))?;
-    scene.set_velocity_in_over(bars)
+    scene.set(&scene::VELOCITY_IN.start, Some(FADED_LOUDNESS))?;
+    scene.set(&scene::VELOCITY_IN.end, Some(FULL_LOUDNESS))?;
+    scene.set(&scene::VELOCITY_IN.over, bars)
 }
 
 /// A scene's fade-out, from full to quiet over its bars.
 fn fade_out(scene: &mut Scene, bars: Option<i64>) -> Result<(), Refusal> {
-    scene.set_velocity_out_start(Some(FULL_LOUDNESS))?;
-    scene.set_velocity_out_end(Some(FADED_LOUDNESS))?;
-    scene.set_velocity_out_over(bars)
+    scene.set(&scene::VELOCITY_OUT.start, Some(FULL_LOUDNESS))?;
+    scene.set(&scene::VELOCITY_OUT.end, Some(FADED_LOUDNESS))?;
+    scene.set(&scene::VELOCITY_OUT.over, bars)
 }
 
 /// The drummer's bars through the section at a place, in its shape, building through its last bars where the next

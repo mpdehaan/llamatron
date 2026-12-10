@@ -2,12 +2,48 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The one declaration of a setting: its word in the file, its labels, its kind with its limits, the value it starts
-//! on, and how a front end is hinted to draw it. Every crate reads and writes the setting through its key.
+//! on, the text it refuses a value with, and how a front end is hinted to draw it. Every crate reads and writes the
+//! setting through its key.
 
+use crate::data::Data;
 use crate::editing::control::Control;
 use crate::editing::format::Format;
 use crate::editing::kind::Kind;
-use crate::editing::refusal::Refusal;
+use crate::editing::refusal::{Refusal, Refused};
+
+/// How a setting's refusals name it: its word in the file, and the text it refuses a value with, where it has its own;
+/// otherwise its kind's.
+#[derive(Clone, Copy, Debug)]
+pub struct Wording {
+    pub name: &'static str,
+    pub text: Option<&'static str>,
+}
+
+impl Wording {
+    /// The setting's own text, else the kind's.
+    pub fn text_or(&self, kind_text: &'static str) -> &'static str {
+        self.text.unwrap_or(kind_text)
+    }
+}
+
+/// A key named with its kind set aside, so that settings of several kinds stand in one list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct KeyId(&'static str);
+
+impl KeyId {
+    /// The setting's word in the file.
+    pub fn name(self) -> &'static str {
+        self.0
+    }
+}
+
+/// Whether a setting plays a start of its own when left out, or nothing of its own, such as a scene's tempo, which
+/// plays its song's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LeftOut {
+    PlaysItsStart,
+    PlaysNothing,
+}
 
 #[derive(Clone, Copy)]
 pub struct Key<K: Kind> {
@@ -16,6 +52,8 @@ pub struct Key<K: Kind> {
     short_label: Option<&'static str>,
     kind: K,
     start: Option<K::Start>,
+    left_out: LeftOut,
+    refusal: Option<&'static str>,
     control: Option<Control>,
     format: Format,
 }
@@ -28,9 +66,16 @@ impl<K: Kind> Key<K> {
             short_label: None,
             kind,
             start: None,
+            left_out: LeftOut::PlaysItsStart,
+            refusal: None,
             control: None,
             format: Format::plain(),
         }
+    }
+
+    /// A setting that plays nothing of its own when left out: it is written whenever it is set, whatever it holds.
+    pub const fn optional(name: &'static str, label: &'static str, kind: K) -> Key<K> {
+        Key { left_out: LeftOut::PlaysNothing, ..Key::new(name, label, kind) }
     }
 
     pub const fn starting(self, start: K::Start) -> Key<K> {
@@ -40,6 +85,11 @@ impl<K: Kind> Key<K> {
     /// The shorter label a column shows beside the value.
     pub const fn short(self, short_label: &'static str) -> Key<K> {
         Key { short_label: Some(short_label), ..self }
+    }
+
+    /// The text the setting refuses a value with, in place of its kind's.
+    pub const fn refused_with(self, text: &'static str) -> Key<K> {
+        Key { refusal: Some(text), ..self }
     }
 
     /// A control other than the kind's own, such as a gauge.
@@ -53,6 +103,10 @@ impl<K: Kind> Key<K> {
 
     pub fn name(&self) -> &'static str {
         self.name
+    }
+
+    pub const fn id(&self) -> KeyId {
+        KeyId(self.name)
     }
 
     pub fn label(&self) -> &'static str {
@@ -75,14 +129,28 @@ impl<K: Kind> Key<K> {
         self.format
     }
 
-    /// The value the setting plays where it is left out.
+    pub fn wording(&self) -> Wording {
+        Wording { name: self.name, text: self.refusal }
+    }
+
+    /// Whether the setting plays nothing of its own when left out.
+    pub fn is_optional(&self) -> bool {
+        self.left_out == LeftOut::PlaysNothing
+    }
+
+    /// The value the setting plays where it is left out; an optional setting's kind's unset, which a caller of an
+    /// optional setting reads through its own value instead.
     pub fn start(&self) -> K::Value {
         self.start.map_or_else(|| self.kind.unset(), |start| self.kind.started(start))
     }
 
+    /// The value some data gives, where the key takes it; otherwise its refusal, with the nearest value it takes.
+    pub fn taken(&self, data: &Data) -> Result<K::Value, Refused> {
+        self.kind.taken(&self.wording(), data)
+    }
+
     /// The value, where the key takes it; otherwise its refusal.
-    pub fn checked(&self, value: K::Value) -> Result<K::Value, Refusal> {
-        self.kind.checked(self.name, &value)?;
-        Ok(value)
+    pub fn checked(&self, value: &K::Value) -> Result<K::Value, Refusal> {
+        self.taken(&self.kind.written(value)).map_err(|refused| refused.refusal)
     }
 }

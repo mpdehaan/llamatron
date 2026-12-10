@@ -7,6 +7,7 @@
 pub mod rows;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::value::Value;
 use llamatron_math::rational::Rational;
@@ -26,7 +27,7 @@ use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::rename::{rename_named, Rename};
-use crate::objects::scene::Scene;
+use crate::objects::scene::{self, Scene};
 use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -377,7 +378,7 @@ impl Song {
             return;
         };
         // A scene takes any name.
-        let _ = copy.set_name(Some(name.to_string()));
+        let _ = copy.set(&scene::NAME, Some(name.to_string()));
         scenes.insert(index + 1, copy);
     }
 

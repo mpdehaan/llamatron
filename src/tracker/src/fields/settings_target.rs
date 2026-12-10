@@ -4,6 +4,7 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::key::KeyId;
 use llamatron_core::editing::plain::Plain;
 use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::clip::rows::ClipSurroundings;
@@ -11,8 +12,7 @@ use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::named::ScaleField;
-use llamatron_model::objects::scene::rows::SceneSurroundings;
-use llamatron_model::objects::scene::{Scene, SceneField};
+use llamatron_model::objects::scene::{self, Scene, SceneSurroundings};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::rows::SongSurroundings;
 use llamatron_model::objects::song::{Song, SongField};
@@ -58,7 +58,10 @@ pub trait SettingsTarget: Clone + 'static {
 
     fn exists(&self, document: &Document) -> bool;
 
-    fn described(&self, setting: Self::Key) -> Option<&'static Described>;
+    /// What the schema says of a setting; None where the object's own rows say it all.
+    fn described(&self, _setting: Self::Key) -> Option<&'static Described> {
+        None
+    }
 
     /// What the object's own row says of a setting where the object stands; None for an object that does not yet
     /// describe the setting, whose page keeps its facts in the setting's spec.
@@ -367,43 +370,40 @@ impl SettingsTarget for TrackRef {
 }
 
 impl SettingsTarget for SceneRef {
-    type Key = SceneField;
+    type Key = KeyId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<SceneRef>] {
         setting_specs::scene::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SceneField) -> Option<Data> {
+    fn stored_value(&self, document: &Document, setting: KeyId) -> Option<Data> {
         let scene = self.scene_in(document.song())?;
-        setting.value().own(scene).into_data()
+        Scene::row(setting)?.value.own(scene).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: SceneField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: KeyId, value: Option<Data>) {
         let Some(scene) = edited.song().and_then(|song| song.scene_mut(self.index)) else {
             return;
         };
+        let Some(row) = Scene::row(setting) else { return };
         // A page's controls offer only values the setting holds, so the scene's check passes them.
-        let _ = setting.value().store(scene, &Plain::of(value.as_ref()));
+        let _ = row.value.store(scene, &Plain::of(value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
         self.scene_in(document.song()).is_some()
     }
 
-    fn described(&self, setting: SceneField) -> Option<&'static Described> {
-        Some(setting.described())
+    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<KeyId> {
+        scene::loudness_key(ramp)
     }
 
-    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<SceneField> {
-        SceneField::loudness(ramp)
+    fn shape_key(&self, shape: &str, part: &str) -> Option<KeyId> {
+        scene::shape_key(shape, part)
     }
 
-    fn shape_key(&self, shape: &str, part: &str) -> Option<SceneField> {
-        SceneField::shape(shape, part)
-    }
-
-    fn row_facts(&self, document: &Document, setting: SceneField) -> Option<RowFacts> {
-        let row = setting.row()?;
+    fn row_facts(&self, document: &Document, setting: KeyId) -> Option<RowFacts> {
+        let row = Scene::row(setting)?;
         let song = document.song();
         let scene = self.scene_in(song)?;
         let around = SceneSurroundings { set: document.setlist(), song };
@@ -495,7 +495,7 @@ impl GeneratorHolder {
     pub fn chains(&self, document: &Document) -> Option<Data> {
         match self {
             GeneratorHolder::Track(track) => track.stored_value(document, TrackField::Chains),
-            GeneratorHolder::Scene(scene) => scene.stored_value(document, SceneField::Chains),
+            GeneratorHolder::Scene(scene) => scene.stored_value(document, scene::CHAINS.id()),
             GeneratorHolder::Clip(clip) => clip.stored_value(document, ClipField::Chains),
         }
     }
@@ -503,7 +503,7 @@ impl GeneratorHolder {
     pub fn set_chains(&self, app: &mut App, chains: Option<Data>) {
         match self {
             GeneratorHolder::Track(track) => track.write(app, TrackField::Chains, chains),
-            GeneratorHolder::Scene(scene) => scene.write(app, SceneField::Chains, chains),
+            GeneratorHolder::Scene(scene) => scene.write(app, scene::CHAINS.id(), chains),
             GeneratorHolder::Clip(clip) => clip.write(app, ClipField::Chains, chains),
         }
     }
@@ -512,7 +512,7 @@ impl GeneratorHolder {
     pub fn draws_reset(&self, document: &Document) -> Option<Data> {
         match self {
             GeneratorHolder::Track(_) => None,
-            GeneratorHolder::Scene(scene) => scene.stored_value(document, SceneField::ResetDraws),
+            GeneratorHolder::Scene(held) => held.stored_value(document, scene::RESET_DRAWS.id()),
             GeneratorHolder::Clip(clip) => clip.stored_value(document, ClipField::ResetDraws),
         }
     }
@@ -525,7 +525,7 @@ impl GeneratorHolder {
     pub fn set_draws_reset(&self, app: &mut App, draws: Option<Data>) {
         match self {
             GeneratorHolder::Track(_) => {}
-            GeneratorHolder::Scene(scene) => scene.write(app, SceneField::ResetDraws, draws),
+            GeneratorHolder::Scene(held) => held.write(app, scene::RESET_DRAWS.id(), draws),
             GeneratorHolder::Clip(clip) => clip.write(app, ClipField::ResetDraws, draws),
         }
     }

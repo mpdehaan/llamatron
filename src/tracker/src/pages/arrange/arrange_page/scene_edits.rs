@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Inserts, copies and deletes scenes on Arrange.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::objects::naming::new_name;
-use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::scene;
 use llamatron_strings::{errors, messages, names};
 
 use super::grid_cursor::{GridCursor, GridRow};
@@ -15,8 +16,13 @@ use crate::prelude::*;
 
 impl ArrangePage {
     fn new_scene_name(app: &App) -> String {
-        let taken: Vec<String> =
-            app.document.song().scenes().iter().filter_map(Scene::name).collect();
+        let taken: Vec<String> = app
+            .document
+            .song()
+            .scenes()
+            .iter()
+            .filter_map(|scene| scene.own(&scene::NAME))
+            .collect();
         new_name(names::MSG_NEW_SCENE_WORD, &taken)
     }
 

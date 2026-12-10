@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a track.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_model::file::constants::file_format::{Section, CC_ROWS};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named_choice::NamedChoice;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_strings::{messages, names};
@@ -75,7 +77,7 @@ impl TrackEditor {
                 continue;
             };
             if arrange_tabs::is_built_in_on(clip.built_in(kind)) {
-                let name = scene.name().unwrap_or_else(|| {
+                let name = scene.own(&scene::NAME).unwrap_or_else(|| {
                     named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())])
                 });
                 overriding.push(named(

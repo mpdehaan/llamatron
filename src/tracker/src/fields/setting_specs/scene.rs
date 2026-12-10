@@ -4,10 +4,11 @@
 //! Specs for the settings of a scene.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::groove_choice::GrooveChoice;
-use llamatron_model::objects::scene::{Scene, SceneField};
+use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::validation::number;
 use llamatron_strings::template::shortest_float;
@@ -26,14 +27,14 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
         title: Some(messages::MSG_RENAME_SCENE_PROMPT),
         taken_names: Some(other_scene_names),
         prompt_initial: Some(scene_name),
-        ..SettingSpec::hints(SceneField::Name)
+        ..SettingSpec::hints(scene::NAME.id())
     },
     SettingSpec {
         none_label: Some(marks::MSG_NONE_SHOWN),
-        ..SettingSpec::hints(SceneField::Section)
+        ..SettingSpec::hints(scene::SECTION.id())
     },
-    SettingSpec::hints(SceneField::Repeat),
-    SettingSpec::hints(SceneField::LaunchTogether),
+    SettingSpec::hints(scene::REPEAT.id()),
+    SettingSpec::hints(scene::LAUNCH_TOGETHER.id()),
     SettingSpec {
         title: Some(messages::MSG_SCENE_SCALE_TITLE),
         reset: Some(ResetOption {
@@ -41,14 +42,14 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
             option: labels::MSG_SONG_OPTION,
             description: "",
         }),
-        ..SettingSpec::hints(SceneField::Scale)
+        ..SettingSpec::hints(scene::SCALE.id())
     },
-    SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(SceneField::Groove) },
-    SettingSpec { build_with: Some(tempo_field), ..SettingSpec::hints(SceneField::Tempo) },
+    SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(scene::GROOVE.id()) },
+    SettingSpec { build_with: Some(tempo_field), ..SettingSpec::hints(scene::TEMPO.id()) },
 ];
 
 pub(crate) fn scene_name(app: &App, scene: &SceneRef) -> String {
-    let own = scene.scene_in(app.document.song()).and_then(Scene::name);
+    let own = scene.scene_in(app.document.song()).and_then(|scene| scene.own(&scene::NAME));
     own.unwrap_or_else(|| {
         let number = scene.index + 1;
         named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, number.into())])
@@ -59,14 +60,14 @@ fn other_scene_names(app: &App, scene: &SceneRef) -> Vec<String> {
     let mut names = Vec::new();
     for (index, other) in app.document.song().scenes().iter().enumerate() {
         if index != scene.index {
-            names.extend(other.name());
+            names.extend(other.own(&scene::NAME));
         }
     }
     names
 }
 
 fn groove_text(song: &Song, scene: &Scene) -> String {
-    match scene.groove() {
+    match scene.own(&scene::GROOVE) {
         None => {
             let song_groove = song.groove();
             let from_song = FromAbove { value: &song_groove, above: Above::Song };
@@ -78,7 +79,7 @@ fn groove_text(song: &Song, scene: &Scene) -> String {
 }
 
 fn scene_groove_question(app: &App, scene: &SceneRef) -> Question {
-    let current = scene.stored_value(&app.document, SceneField::Groove);
+    let current = scene.stored_value(&app.document, scene::GROOVE.id());
     groove_question(
         app,
         messages::MSG_SCENE_GROOVE_TITLE,
@@ -89,7 +90,7 @@ fn scene_groove_question(app: &App, scene: &SceneRef) -> Question {
 
 fn change_groove(app: &mut App, scene: &SceneRef, change: &Edit) {
     if let Edit::Choice(chosen) = change {
-        scene.write(app, SceneField::Groove, groove_answer(chosen));
+        scene.write(app, scene::GROOVE.id(), groove_answer(chosen));
     }
 }
 
@@ -98,12 +99,12 @@ fn groove_field(app: &App, scene: &SceneRef) -> Field {
     let held = scene.scene_in(song);
     let shown = held.map(|held| groove_text(song, held));
     let scene = *scene;
-    let label = SceneField::Groove.row().map_or("", |row| row.label);
+    let label = scene::GROOVE.label();
     Field::stepped_picker(label, &shown.unwrap_or_default())
         .with_clear(legends::MSG_FROM_SONG_WHAT)
         .with_stepped_question(move |app| scene_groove_question(app, &scene))
         .on_change(move |app, change| change_groove(app, &scene, change))
-        .on_clear(move |app| scene.write(app, SceneField::Groove, None))
+        .on_clear(move |app| scene.write(app, scene::GROOVE.id(), None))
 }
 
 pub(crate) fn tempo_text(tempo: Rational) -> String {
@@ -133,7 +134,7 @@ fn song_tempo(app: &App) -> Rational {
 
 pub(crate) fn played_tempo(app: &App, scene: &Scene) -> Rational {
     let song = song_tempo(app);
-    let percent = scene.tempo_percent();
+    let percent = scene.own(&scene::TEMPO);
     percent.map_or(song, |percent| percent_of(song, percent))
 }
 
@@ -156,15 +157,15 @@ fn scene_tempo_text(app: &App, percent: Option<Rational>) -> String {
 
 fn change_tempo(app: &mut App, scene: &SceneRef, change: &Edit) {
     if let Edit::Number(percent) = change {
-        scene.write(app, SceneField::Tempo, Some(Data::whole(*percent)));
+        scene.write(app, scene::TEMPO.id(), Some(Data::whole(*percent)));
     }
 }
 
 fn tempo_field(app: &App, scene: &SceneRef) -> Field {
-    let Some(facts) = scene.row_facts(&app.document, SceneField::Tempo) else {
+    let Some(facts) = scene.row_facts(&app.document, scene::TEMPO.id()) else {
         return Field::fixed("", "");
     };
-    let value = scene.stored_value(&app.document, SceneField::Tempo);
+    let value = scene.stored_value(&app.document, scene::TEMPO.id());
     let percent = rational(value.as_ref());
     let scene = *scene;
     let made = NumberField {
@@ -179,5 +180,5 @@ fn tempo_field(app: &App, scene: &SceneRef) -> Field {
     Field::number(made)
         .with_clear(legends::MSG_FROM_SONG_WHAT)
         .on_change(move |app, change| change_tempo(app, &scene, change))
-        .on_clear(move |app| scene.write(app, SceneField::Tempo, None))
+        .on_clear(move |app| scene.write(app, scene::TEMPO.id(), None))
 }

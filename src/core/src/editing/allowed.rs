@@ -28,6 +28,27 @@ pub enum Allowed<O, C> {
     Listed(Vec<Choice>),
 }
 
+/// What a kind of setting offers, the same wherever its object stands: any text, yes or no, the whole numbers between
+/// two bounds, or one of a list.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Offered {
+    Text,
+    YesOrNo,
+    Between(i64, i64),
+    Listed(Vec<Choice>),
+}
+
+impl<O, C> From<Offered> for Allowed<O, C> {
+    fn from(offered: Offered) -> Allowed<O, C> {
+        match offered {
+            Offered::Text => Allowed::Text,
+            Offered::YesOrNo => Allowed::YesOrNo,
+            Offered::Between(lowest, highest) => Allowed::Between(lowest, highest),
+            Offered::Listed(choices) => Allowed::Listed(choices),
+        }
+    }
+}
+
 impl<O, C> Allowed<O, C> {
     /// The whole numbers allowed, where the setting is a range.
     pub fn range(&self, object: &O, context: &C) -> Option<RangeInclusive<i64>> {

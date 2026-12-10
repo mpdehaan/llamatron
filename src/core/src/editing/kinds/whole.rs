@@ -4,12 +4,13 @@
 //! A whole number between two limits.
 
 use crate::data::Data;
-use crate::editing::allowed::Allowed;
+use crate::editing::allowed::Offered;
 use crate::editing::control::Control;
+use crate::editing::key::Wording;
 use crate::editing::kind::Kind;
 use crate::editing::kinds::out_of_range;
 use crate::editing::plain::{AsPlain, Plain};
-use crate::editing::refusal::Refusal;
+use crate::editing::refusal::Refused;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Whole {
@@ -35,8 +36,10 @@ impl Kind for Whole {
         0
     }
 
-    fn read(&self, data: &Data) -> Option<i64> {
-        data.as_i64()
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, Refused> {
+        let bounds = (self.lowest, self.highest);
+        let fits = data.as_i64().filter(|value| (self.lowest..=self.highest).contains(value));
+        fits.ok_or_else(|| out_of_range(wording, data, bounds))
     }
 
     fn written(&self, value: &i64) -> Data {
@@ -51,15 +54,8 @@ impl Kind for Whole {
         i64::from_plain(plain)
     }
 
-    fn checked(&self, name: &str, value: &i64) -> Result<(), Refusal> {
-        if (self.lowest..=self.highest).contains(value) {
-            return Ok(());
-        }
-        Err(out_of_range(name, self.lowest, self.highest, *value))
-    }
-
-    fn allowed<O>(&self) -> Allowed<O, ()> {
-        Allowed::Between(self.lowest, self.highest)
+    fn offered(&self) -> Offered {
+        Offered::Between(self.lowest, self.highest)
     }
 
     fn control(&self) -> Control {

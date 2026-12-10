@@ -1,0 +1,93 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A value held to one of the model's own checks (`validation.rs`), such as a scale's name, a groove, a list of chains
+//! or a shape's length, refused in the check's own words; a check that looks a name up in the set is asked again with
+//! the set once the object is read.
+
+use std::marker::PhantomData;
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::Offered;
+use llamatron_core::editing::control::Control;
+use llamatron_core::editing::key::{Key, Wording};
+use llamatron_core::editing::kind::Kind;
+use llamatron_core::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::refusal::{Refusal, Refused};
+
+use super::refused_by;
+use crate::schema::tables::settings::Check;
+use crate::schema::validation::{checked, Context};
+
+/// A value of a typed kind, held to one of the model's checks.
+pub struct Checked<V> {
+    check: Check,
+    value: PhantomData<fn() -> V>,
+}
+
+impl<V> Clone for Checked<V> {
+    fn clone(&self) -> Checked<V> {
+        *self
+    }
+}
+
+impl<V> Copy for Checked<V> {}
+
+impl<V> Checked<V> {
+    pub const fn by(check: Check) -> Checked<V> {
+        Checked { check, value: PhantomData }
+    }
+}
+
+impl<V: AsPlain + Clone + PartialEq + Default + 'static> Kind for Checked<V> {
+    type Value = V;
+    type Start = ();
+
+    fn started(&self, _start: ()) -> V {
+        V::default()
+    }
+
+    fn unset(&self) -> V {
+        V::default()
+    }
+
+    fn taken(&self, _wording: &Wording, data: &Data) -> Result<V, Refused> {
+        checked(self.check, &[], data, None).map_err(refused_by)?;
+        let value = V::from_plain(&Plain::of(Some(data)));
+        value.ok_or_else(|| Refused::without_nearest(Refusal::wrong_kind()))
+    }
+
+    fn written(&self, value: &V) -> Data {
+        value.to_plain().into_data().unwrap_or(Data::Null)
+    }
+
+    fn to_plain(&self, value: &V) -> Plain {
+        value.to_plain()
+    }
+
+    fn value_of(&self, plain: &Plain) -> Option<V> {
+        V::from_plain(plain)
+    }
+
+    fn offered(&self) -> Offered {
+        Offered::Text
+    }
+
+    fn control(&self) -> Control {
+        Control::Typed
+    }
+}
+
+/// A checked setting's value, as the data writes it, asked again with the set it is read in, for a check that looks a
+/// name up there; nothing where the setting is left out.
+pub fn checked_in<V>(
+    key: &Key<Checked<V>>,
+    data: Option<&Data>,
+    set: &dyn Context,
+) -> Result<(), Refused>
+where
+    V: AsPlain + Clone + PartialEq + Default + 'static,
+{
+    let Some(data) = data else { return Ok(()) };
+    checked(key.kind().check, &[], data, Some(set)).map_err(refused_by)
+}

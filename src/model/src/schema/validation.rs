@@ -258,14 +258,6 @@ fn nearest_whole(value: &Data, lowest: Option<i64>, highest: Option<i64>) -> Nea
 
 fn nearest_of(kind: Nearest, value: &Data) -> NearestValue {
     match kind {
-        Nearest::TempoPercent => match number(value) {
-            Ok(percent) => {
-                let lowest = Rational::whole(limits::MIN_TEMPO_PERCENT as i128);
-                let highest = Rational::whole(limits::MAX_TEMPO_PERCENT as i128);
-                NearestValue::Value(fraction_data(percent.clamp(lowest, highest)))
-            }
-            Err(_) => NearestValue::None,
-        },
         Nearest::ArpOffsets => NearestValue::None,
         Nearest::GrooveCells => match groove_amounts(value) {
             Some(amounts) => NearestValue::Value(Data::List(
@@ -429,7 +421,7 @@ fn named_in(context: Option<&dyn Context>, test: impl Fn(&dyn Context) -> bool) 
 
 /// A setting's own check, named by its description: each check a line, the longer ones
 /// functions of their own below.
-fn checked(
+pub(crate) fn checked(
     function: Check,
     arguments: &[Plain],
     value: &Data,
@@ -447,13 +439,9 @@ fn checked(
         Check::Number | Check::Glide => number(value).map(|_| ()),
         Check::TimeLength => time_length(value).map(|_| ()),
         Check::TimeSignature => time_signature(value).map(|_| ()),
-        Check::SceneName => {
-            refused_unless(value.as_str().is_some(), errors::ERR_SCENE_NAME_NOT_TEXT, as_value)
-        }
         Check::SceneScaleName => SCENE_SCALE.check(value, context),
         Check::SongScaleName => SONG_SCALE.check(value, context),
         Check::ClipScaleName => CLIP_SCALE.check(value, context),
-        Check::TempoPercent => tempo_percent(value),
         Check::PatternName => CLIP_PATTERN.check(value, context),
         Check::PatternNames => pattern_names(value, context),
         Check::GrabTrackName => GRAB_TRACK.check(value, context),
@@ -623,20 +611,6 @@ fn sound(value: &Data) -> Result<(), InvalidValue> {
             (file_format::StatementPart::VALUE, (filled.listed as i64).into()),
         ],
     )
-}
-
-/// A scene's tempo as a percent of the song's, within its bounds.
-fn tempo_percent(value: &Data) -> Result<(), InvalidValue> {
-    let percent = number(value)?;
-    let fits = Rational::whole(limits::MIN_TEMPO_PERCENT as i128) <= percent
-        && percent <= Rational::whole(limits::MAX_TEMPO_PERCENT as i128);
-    refused_unless(fits, errors::ERR_BAD_TEMPO_PERCENT, || {
-        vec![
-            (fill::LOWEST, limits::MIN_TEMPO_PERCENT.into()),
-            (fill::HIGHEST, limits::MAX_TEMPO_PERCENT.into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
-        ]
-    })
 }
 
 /// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.

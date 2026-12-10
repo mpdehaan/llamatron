@@ -147,8 +147,6 @@ pub enum Check {
     ScaleKind,
     ScaleRoot,
     SceneScaleName,
-    SceneName,
-    TempoPercent,
     Version,
     Anything,
     SongGrooveName,
@@ -168,7 +166,6 @@ pub enum Check {
 pub enum Nearest {
     ArpOffsets,
     GrooveCells,
-    TempoPercent,
 }
 
 pub static CHAIN: &[Setting] = &[];
@@ -499,189 +496,6 @@ pub static PATTERN: &[Setting] = &[
 
 /// The description of a plain text setting, for a key whose own description is not found.
 pub static TEXT_DESCRIBED: Described = Described::Text { error: errors::ERR_NOT_TEXT };
-
-pub static SCENE: &[Setting] = &[
-    Setting::checked(file_format::SceneSetting::NAME, Check::SceneName),
-    Setting::choice(
-        file_format::SceneSetting::SECTION,
-        &[
-            Plain::Text(file_format::SectionKind::INTRO),
-            Plain::Text(file_format::SectionKind::VERSE),
-            Plain::Text(file_format::SectionKind::PRE_CHORUS),
-            Plain::Text(file_format::SectionKind::CHORUS),
-            Plain::Text(file_format::SectionKind::POST_CHORUS),
-            Plain::Text(file_format::SectionKind::BRIDGE),
-            Plain::Text(file_format::SectionKind::SOLO),
-            Plain::Text(file_format::SectionKind::BREAKDOWN),
-            Plain::Text(file_format::SectionKind::BUILD),
-            Plain::Text(file_format::SectionKind::DROP),
-            Plain::Text(file_format::SectionKind::GROOVE),
-            Plain::Text(file_format::SectionKind::INTERLUDE),
-            Plain::Text(file_format::SectionKind::THEME),
-            Plain::Text(file_format::SectionKind::VARIATION),
-            Plain::Text(file_format::SectionKind::DEVELOPMENT),
-            Plain::Text(file_format::SectionKind::ENDING),
-        ],
-        errors::ERR_BAD_SECTION,
-    ),
-    Setting::whole(
-        file_format::SceneSetting::REPEAT,
-        1,
-        limits::MAX_SCENE_REPEAT,
-        errors::ERR_BAD_REPEAT,
-    ),
-    Setting::checked_in_song(file_format::SceneSetting::SCALE, Check::SceneScaleName),
-    Setting {
-        name: file_format::SceneSetting::TEMPO,
-        described: Described::Checked {
-            check: Check::TempoPercent,
-            arguments: &[],
-            needs_song: false,
-            nearest: Some(Nearest::TempoPercent),
-        },
-    },
-    Setting {
-        name: file_format::SceneSetting::TEMPO_IN_START,
-        described: Described::Checked {
-            check: Check::TempoPercent,
-            arguments: &[],
-            needs_song: false,
-            nearest: Some(Nearest::TempoPercent),
-        },
-    },
-    Setting {
-        name: file_format::SceneSetting::TEMPO_IN_END,
-        described: Described::Checked {
-            check: Check::TempoPercent,
-            arguments: &[],
-            needs_song: false,
-            nearest: Some(Nearest::TempoPercent),
-        },
-    },
-    Setting::whole(
-        file_format::SceneSetting::TEMPO_IN_OVER,
-        limits::MIN_RAMP_BARS,
-        limits::MAX_RAMP_BARS,
-        errors::ERR_BAD_RAMP_BARS,
-    ),
-    Setting {
-        name: file_format::SceneSetting::TEMPO_OUT_START,
-        described: Described::Checked {
-            check: Check::TempoPercent,
-            arguments: &[],
-            needs_song: false,
-            nearest: Some(Nearest::TempoPercent),
-        },
-    },
-    Setting {
-        name: file_format::SceneSetting::TEMPO_OUT_END,
-        described: Described::Checked {
-            check: Check::TempoPercent,
-            arguments: &[],
-            needs_song: false,
-            nearest: Some(Nearest::TempoPercent),
-        },
-    },
-    Setting::whole(
-        file_format::SceneSetting::TEMPO_OUT_OVER,
-        limits::MIN_RAMP_BARS,
-        limits::MAX_RAMP_BARS,
-        errors::ERR_BAD_RAMP_BARS,
-    ),
-    Setting::checked(file_format::SceneSetting::RESET_DRAWS, Check::ResetDraws),
-    Setting::checked_in_song(file_format::SceneSetting::GROOVE, Check::GrooveChoice),
-    Setting::flag(
-        file_format::SceneSetting::LAUNCH_TOGETHER,
-        errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE,
-    ),
-    Setting::checked_in_song(file_format::SceneSetting::CHAINS, Check::ChainNames),
-    Setting::whole(
-        file_format::TrackSetting::VELOCITY,
-        limits::MIN_VELOCITY_PERCENT,
-        limits::MAX_VELOCITY_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::VelocitySetting::IN_START,
-        limits::MIN_VELOCITY_PERCENT,
-        limits::MAX_VELOCITY_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::VelocitySetting::IN_END,
-        limits::MIN_VELOCITY_PERCENT,
-        limits::MAX_VELOCITY_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::VelocitySetting::IN_OVER,
-        limits::MIN_RAMP_BARS,
-        limits::MAX_RAMP_BARS,
-        errors::ERR_BAD_RAMP_BARS,
-    ),
-    Setting::whole(
-        file_format::VelocitySetting::OUT_START,
-        limits::MIN_VELOCITY_PERCENT,
-        limits::MAX_VELOCITY_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::VelocitySetting::OUT_END,
-        limits::MIN_VELOCITY_PERCENT,
-        limits::MAX_VELOCITY_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::VelocitySetting::OUT_OVER,
-        limits::MIN_RAMP_BARS,
-        limits::MAX_RAMP_BARS,
-        errors::ERR_BAD_RAMP_BARS,
-    ),
-    Setting::whole(
-        file_format::SceneSetting::DENSITY_START,
-        0,
-        limits::MAX_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::SceneSetting::DENSITY_END,
-        0,
-        limits::MAX_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(file_format::SceneSetting::DENSITY_OVER, Check::TimeLength),
-    Setting::choice(
-        file_format::SceneSetting::DENSITY_THEN,
-        &[
-            Plain::Text(file_format::ShapeThen::HOLD),
-            Plain::Text(file_format::ShapeThen::REPEAT),
-            Plain::Text(file_format::ShapeThen::BOUNCE),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::whole(
-        file_format::SceneSetting::ARTICULATE_START,
-        limits::MIN_ARTICULATE,
-        limits::MAX_ARTICULATE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::SceneSetting::ARTICULATE_END,
-        limits::MIN_ARTICULATE,
-        limits::MAX_ARTICULATE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(file_format::SceneSetting::ARTICULATE_OVER, Check::TimeLength),
-    Setting::choice(
-        file_format::SceneSetting::ARTICULATE_THEN,
-        &[
-            Plain::Text(file_format::ShapeThen::HOLD),
-            Plain::Text(file_format::ShapeThen::REPEAT),
-            Plain::Text(file_format::ShapeThen::BOUNCE),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-];
 
 pub static SETLIST: &[Setting] = &[
     Setting::checked(file_format::SetlistSetting::VERSION, Check::Version),

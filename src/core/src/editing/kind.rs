@@ -1,15 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a setting's value is: a kind reads the value from a set's data, writes it back, turns it into the plain value a
-//! front end shows and takes, checks it against its own limits, and says what a page offers and how it is drawn. Each
-//! kind is written once for every setting of its kind.
+//! What a setting's value is: a kind takes the value from a set's data, checking it against its own limits and refusing
+//! it in its key's wording, writes it back, turns it into the plain value a front end shows and takes, and says what a
+//! page offers and how it is drawn. Each kind is written once for every setting of its kind.
 
 use crate::data::Data;
-use crate::editing::allowed::Allowed;
+use crate::editing::allowed::Offered;
 use crate::editing::control::Control;
+use crate::editing::key::Wording;
 use crate::editing::plain::Plain;
-use crate::editing::refusal::Refusal;
+use crate::editing::refusal::Refused;
 
 pub trait Kind: Copy + 'static {
     /// The typed value a caller gets and gives.
@@ -22,8 +23,8 @@ pub trait Kind: Copy + 'static {
     /// What plays where the key names no start: zero, off, or the first of a set.
     fn unset(&self) -> Self::Value;
 
-    /// The value some data gives; None where the data gives another kind of value.
-    fn read(&self, data: &Data) -> Option<Self::Value>;
+    /// The value some data gives, where the kind takes it; otherwise its refusal in the key's wording.
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<Self::Value, Refused>;
 
     fn written(&self, value: &Self::Value) -> Data;
 
@@ -32,10 +33,7 @@ pub trait Kind: Copy + 'static {
     /// The value a plain value stands for; None where it is of another kind.
     fn value_of(&self, plain: &Plain) -> Option<Self::Value>;
 
-    /// Nothing where the kind takes the value; otherwise its refusal, naming the setting.
-    fn checked(&self, name: &str, value: &Self::Value) -> Result<(), Refusal>;
-
-    fn allowed<O>(&self) -> Allowed<O, ()>;
+    fn offered(&self) -> Offered;
 
     /// The control that suits the kind where its key names none.
     fn control(&self) -> Control;

@@ -4,12 +4,13 @@
 //! One of a list of whole numbers, each shown by a text of its own, such as a sample rate.
 
 use crate::data::Data;
-use crate::editing::allowed::{Allowed, Choice};
+use crate::editing::allowed::{Choice, Offered};
 use crate::editing::control::Control;
+use crate::editing::key::Wording;
 use crate::editing::kind::Kind;
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::{AsPlain, Plain};
-use crate::editing::refusal::Refusal;
+use crate::editing::refusal::Refused;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Step {
@@ -35,8 +36,10 @@ impl Kind for Step {
         self.values.first().copied().unwrap_or_default()
     }
 
-    fn read(&self, data: &Data) -> Option<i64> {
-        data.as_i64()
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, Refused> {
+        let found = data.as_i64().filter(|value| self.values.contains(value));
+        let written = || self.values.iter().map(i64::to_string).collect::<Vec<_>>();
+        found.ok_or_else(|| not_a_choice(wording, &written(), data))
     }
 
     fn written(&self, value: &i64) -> Data {
@@ -51,20 +54,12 @@ impl Kind for Step {
         i64::from_plain(plain)
     }
 
-    fn checked(&self, name: &str, value: &i64) -> Result<(), Refusal> {
-        if self.values.contains(value) {
-            return Ok(());
-        }
-        let written: Vec<String> = self.values.iter().map(i64::to_string).collect();
-        Err(not_a_choice(name, &written, (*value).into()))
-    }
-
-    fn allowed<O>(&self) -> Allowed<O, ()> {
+    fn offered(&self) -> Offered {
         let offered = self
             .values
             .iter()
             .map(|number| Choice { value: number.to_plain(), shown: (self.shown)(*number) });
-        Allowed::Listed(offered.collect())
+        Offered::Listed(offered.collect())
     }
 
     fn control(&self) -> Control {
@@ -91,13 +86,14 @@ mod tests {
     #[test]
     fn a_step_offers_each_value_shown_by_its_text_and_refuses_any_other() {
         let step = Step::shown_by(&RATES, rate_shown);
-        let Allowed::<(), ()>::Listed(offered) = step.allowed() else {
+        let Offered::Listed(offered) = step.offered() else {
             panic!("a step offers a list");
         };
         let shown: Vec<String> = offered.into_iter().map(|choice| choice.shown).collect();
         assert_eq!(shown, [OFF_SHOWN.to_string(), RATES[1].to_string()]);
-        assert!(step.checked(OFF_SHOWN, &RATES[1]).is_ok());
-        assert!(step.checked(OFF_SHOWN, &(RATES[1] + 1)).is_err());
+        let wording = Wording { name: OFF_SHOWN, text: None };
+        assert!(step.taken(&wording, &Data::whole(RATES[1])).is_ok());
+        assert!(step.taken(&wording, &Data::whole(RATES[1] + 1)).is_err());
         assert_eq!(step.unset(), RATES[0]);
     }
 }

@@ -4,6 +4,7 @@
 //! Collects the notes, tempo, scale and groove that Scene View shows for a scene.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_engine::realizer::tempo::{ramps_tempo, tempo_in};
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::timed_events;
@@ -14,6 +15,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_strings::template::shortest_float;
@@ -248,7 +250,7 @@ fn tempo_text(tempo: Rational) -> String {
 pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     let scene = song.scenes().get(index)?;
     let mut tempo = tempo_text(tempo_in(scene, song));
-    let mut tempo_source = if scene.tempo_percent().is_some() {
+    let mut tempo_source = if scene.own(&scene::TEMPO).is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
     } else {
         marks::MSG_SCENE_VIEW_FROM_SONG
@@ -257,14 +259,14 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
         tempo = named(marks::MSG_SCENE_VIEW_TEMPO_RAMPS, &[(fill::TEMPO, tempo.as_str().into())]);
         tempo_source = marks::MSG_SCENE_VIEW_FROM_SCENE;
     }
-    let own_scale = scene.scale_name();
+    let own_scale = scene.own(&scene::SCALE);
     let scale = own_scale.clone().or_else(|| song.scale_name());
     let scale_source = if own_scale.is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
     } else {
         marks::MSG_SCENE_VIEW_FROM_SONG
     };
-    let (groove, groove_source) = match scene.groove() {
+    let (groove, groove_source) = match scene.own(&scene::GROOVE) {
         None => (song.groove(), marks::MSG_SCENE_VIEW_FROM_SONG),
         Some(GrooveChoice::Without) => {
             (marks::MSG_SCENE_VIEW_NO_GROOVE.to_string(), marks::MSG_SCENE_VIEW_FROM_SCENE)

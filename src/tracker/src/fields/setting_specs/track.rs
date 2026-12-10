@@ -4,8 +4,10 @@
 //! Specs for the settings of a track.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::groove_choice::GrooveChoice;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
@@ -71,7 +73,7 @@ pub(crate) fn kind_name(kind: TrackKind) -> &'static str {
 fn scenes_choose_grooves(song: &Song) -> bool {
     let mut any = false;
     for scene in song.scenes() {
-        any = any || scene.groove().is_some();
+        any = any || scene.own(&scene::GROOVE).is_some();
     }
     any
 }

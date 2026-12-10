@@ -20,9 +20,11 @@ mod track_edits;
 mod visualizer;
 
 pub use edits::new_pattern_steps;
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -150,7 +152,7 @@ pub fn shown_name(name: &str) -> String {
 
 pub fn scene_name(scene: &Scene, index: usize) -> String {
     scene
-        .name()
+        .own(&scene::NAME)
         .unwrap_or_else(|| named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())]))
 }
 

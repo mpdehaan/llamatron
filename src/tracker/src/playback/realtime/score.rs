@@ -10,13 +10,14 @@
 
 use std::collections::HashMap;
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::FollowAction;
-use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 
@@ -109,7 +110,7 @@ impl Score {
         };
         let mut song_start = 0.0;
         for (index, scene) in song.scenes().iter().enumerate() {
-            score.launches_together.push(scene.launches_together());
+            score.launches_together.push(scene.get(&scene::LAUNCH_TOGETHER));
             score.scene_starts.push(song_start);
             score.rows.push(Vec::new());
             score.draw_lights.push(Vec::new());

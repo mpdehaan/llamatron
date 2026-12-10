@@ -8,10 +8,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{Section, DRAW_NAMES};
+use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::pattern_rows::ROW_DESCRIPTIONS;
@@ -95,7 +97,7 @@ fn reset_on_first_play(draws: &mut DrawPlay, written: &WrittenScene<'_>) {
     if !written.first_play {
         return;
     }
-    let named = draw_places(&written.scene.draws_reset());
+    let named = draw_places(&written.scene.get(&scene::RESET_DRAWS));
     for name in named {
         draws.reset(name);
     }

@@ -1,0 +1,249 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The scene's settings, each declared once as a key, and where they stand: in the file's order, and on the scene
+//! page's Settings tab, with the choices the set offers and the scale the song gives where the scene leaves it out.
+
+use llamatron_core::editing::above::Source;
+use llamatron_core::editing::allowed::Choice;
+use llamatron_core::editing::control::Control;
+use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::key::{Key, KeyId};
+use llamatron_core::editing::kinds::flag::Flag;
+use llamatron_core::editing::kinds::one_of::OneOf;
+use llamatron_core::editing::kinds::text::Text;
+use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::settings::Settings;
+use llamatron_strings::{errors, labels, messages};
+
+use super::Scene;
+use crate::file::constants::file_format::{
+    RampWay, SceneSetting, Section, Shape, TrackSetting, VelocitySetting, SECTION_KINDS,
+    SHAPE_THENS,
+};
+use crate::kinds::checked::Checked;
+use crate::kinds::exact::Exact;
+use crate::objects::choices::ramp::RampKeys;
+use crate::objects::choices::shape::ShapeKeys;
+use crate::objects::groove_choice::GrooveChoice;
+use crate::objects::row_choices::plain_choices;
+use crate::objects::setlist::Setlist;
+use crate::objects::song::Song;
+use crate::schema::tables::defaults::DEFAULT_REPEAT;
+use crate::schema::tables::limits::{
+    MAX_ARTICULATE, MAX_PERCENT, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT,
+    MAX_VELOCITY_PERCENT, MIN_ARTICULATE, MIN_RAMP_BARS, MIN_TEMPO_PERCENT, MIN_VELOCITY_PERCENT,
+};
+use crate::schema::tables::settings::Check;
+use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
+
+/// Where a scene stands: its set and its song.
+pub struct SceneSurroundings<'a> {
+    pub set: &'a Setlist,
+    pub song: &'a Song,
+}
+
+/// The fewest times a scene plays.
+const FEWEST_PLAYS: i64 = 1;
+
+const TEMPO_PERCENT: Exact = Exact::between(MIN_TEMPO_PERCENT, MAX_TEMPO_PERCENT);
+const RAMP_BARS: Whole = Whole::between(MIN_RAMP_BARS, MAX_RAMP_BARS);
+const VELOCITY_PERCENT: Whole = Whole::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT);
+
+pub static NAME: Key<Text> = Key::optional(SceneSetting::NAME, labels::MSG_NAME_LABEL, Text)
+    .refused_with(errors::ERR_SCENE_NAME_NOT_TEXT);
+pub static SECTION: Key<OneOf> = Key::optional(
+    SceneSetting::SECTION,
+    labels::MSG_SCENE_SECTION_LABEL,
+    OneOf::as_written(SECTION_KINDS),
+)
+.refused_with(errors::ERR_BAD_SECTION);
+pub static REPEAT: Key<Whole> = Key::new(
+    SceneSetting::REPEAT,
+    labels::MSG_REPEAT_LABEL,
+    Whole::between(FEWEST_PLAYS, MAX_SCENE_REPEAT),
+)
+.starting(DEFAULT_REPEAT)
+.refused_with(errors::ERR_BAD_REPEAT);
+pub static LAUNCH_TOGETHER: Key<Flag> =
+    Key::new(SceneSetting::LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, Flag)
+        .starting(true)
+        .refused_with(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
+pub static SCALE: Key<Checked<String>> =
+    Key::optional(SceneSetting::SCALE, labels::MSG_SCALE_LABEL, Checked::by(Check::SceneScaleName))
+        .drawn(Control::Picked);
+pub static GROOVE: Key<Checked<GrooveChoice>> =
+    Key::optional(SceneSetting::GROOVE, labels::MSG_GROOVE_LABEL, Checked::by(Check::GrooveChoice))
+        .drawn(Control::Chosen);
+pub static TEMPO: Key<Exact> =
+    Key::optional(SceneSetting::TEMPO, labels::MSG_TEMPO_LABEL, TEMPO_PERCENT)
+        .refused_with(errors::ERR_BAD_TEMPO_PERCENT);
+pub static TEMPO_IN: RampKeys<Exact> = RampKeys {
+    start: tempo(SceneSetting::TEMPO_IN_START, labels::MSG_TEMPO_IN_START_LABEL),
+    end: tempo(SceneSetting::TEMPO_IN_END, labels::MSG_TEMPO_IN_END_LABEL),
+    over: bars(SceneSetting::TEMPO_IN_OVER, labels::MSG_TEMPO_IN_OVER_LABEL),
+};
+pub static TEMPO_OUT: RampKeys<Exact> = RampKeys {
+    start: tempo(SceneSetting::TEMPO_OUT_START, labels::MSG_TEMPO_OUT_START_LABEL),
+    end: tempo(SceneSetting::TEMPO_OUT_END, labels::MSG_TEMPO_OUT_END_LABEL),
+    over: bars(SceneSetting::TEMPO_OUT_OVER, labels::MSG_TEMPO_OUT_OVER_LABEL),
+};
+pub static RESET_DRAWS: Key<Checked<Vec<String>>> = Key::optional(
+    SceneSetting::RESET_DRAWS,
+    labels::MSG_RESET_DRAWS_TAB,
+    Checked::by(Check::ResetDraws),
+);
+pub static CHAINS: Key<Checked<Vec<String>>> = Key::optional(
+    SceneSetting::CHAINS,
+    labels::MSG_GENERATORS_FIELD_LABEL,
+    Checked::by(Check::ChainNames),
+);
+pub static VELOCITY: Key<Whole> =
+    Key::optional(TrackSetting::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL, VELOCITY_PERCENT);
+pub static VELOCITY_IN: RampKeys<Whole> = RampKeys {
+    start: velocity(VelocitySetting::IN_START, labels::MSG_VELOCITY_IN_START_LABEL),
+    end: velocity(VelocitySetting::IN_END, labels::MSG_VELOCITY_IN_END_LABEL),
+    over: bars(VelocitySetting::IN_OVER, labels::MSG_VELOCITY_IN_OVER_LABEL),
+};
+pub static VELOCITY_OUT: RampKeys<Whole> = RampKeys {
+    start: velocity(VelocitySetting::OUT_START, labels::MSG_VELOCITY_OUT_START_LABEL),
+    end: velocity(VelocitySetting::OUT_END, labels::MSG_VELOCITY_OUT_END_LABEL),
+    over: bars(VelocitySetting::OUT_OVER, labels::MSG_VELOCITY_OUT_OVER_LABEL),
+};
+pub static DENSITY: ShapeKeys = shape(
+    [
+        SceneSetting::DENSITY_START,
+        SceneSetting::DENSITY_END,
+        SceneSetting::DENSITY_OVER,
+        SceneSetting::DENSITY_THEN,
+    ],
+    Whole::between(0, MAX_PERCENT),
+);
+pub static ARTICULATE: ShapeKeys = shape(
+    [
+        SceneSetting::ARTICULATE_START,
+        SceneSetting::ARTICULATE_END,
+        SceneSetting::ARTICULATE_OVER,
+        SceneSetting::ARTICULATE_THEN,
+    ],
+    Whole::between(MIN_ARTICULATE, MAX_ARTICULATE),
+);
+
+/// A part of a tempo ramp, as a percentage of the song's tempo.
+const fn tempo(name: &'static str, label: &'static str) -> Key<Exact> {
+    Key::optional(name, label, TEMPO_PERCENT).refused_with(errors::ERR_BAD_TEMPO_PERCENT)
+}
+
+/// The bars a ramp takes.
+const fn bars(name: &'static str, label: &'static str) -> Key<Whole> {
+    Key::optional(name, label, RAMP_BARS).refused_with(errors::ERR_BAD_RAMP_BARS)
+}
+
+/// A part of a velocity ramp, as a percentage of the scene's loudness.
+const fn velocity(name: &'static str, label: &'static str) -> Key<Whole> {
+    Key::optional(name, label, VELOCITY_PERCENT)
+}
+
+/// How many parts a shape is set by: its start, end, length and what it does after.
+const PARTS_A_SHAPE: usize = 4;
+
+/// A shape's keys, by its four file words, its start and end held within a range of its own.
+const fn shape(
+    [start, end, over, then]: [&'static str; PARTS_A_SHAPE],
+    percent: Whole,
+) -> ShapeKeys {
+    ShapeKeys {
+        start: Key::optional(start, labels::MSG_START_SHAPE_PART, percent),
+        end: Key::optional(end, labels::MSG_END_SHAPE_PART, percent),
+        over: Key::optional(over, labels::MSG_OVER_SHAPE_PART, Checked::by(Check::TimeLength)),
+        then: Key::optional(then, labels::MSG_THEN_SHAPE_PART, OneOf::as_written(SHAPE_THENS)),
+    }
+}
+
+impl<'a> Described<SceneSurroundings<'a>> for Scene {
+    fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+
+    /// A scene of these settings and no clips, as a scene's settings alone are worked out on.
+    fn of(settings: Settings) -> Scene {
+        Scene { settings, clip_slots: None }
+    }
+
+    /// The scene's settings in the file's order, and its page's Settings tab.
+    fn layout() -> Layout<Scene, SceneSurroundings<'a>> {
+        let mut entries = vec![Entry::of(&NAME), Entry::of(&SECTION), Entry::of(&REPEAT)];
+        entries.push(Entry::of(&SCALE).offering(scales).from_above(Source::Song, song_scale));
+        entries.push(Entry::of(&TEMPO));
+        entries.extend(TEMPO_IN.entries());
+        entries.extend(TEMPO_OUT.entries());
+        entries.push(Entry::of(&RESET_DRAWS));
+        entries.push(Entry::of(&GROOVE).offering(grooves));
+        entries.push(Entry::of(&LAUNCH_TOGETHER));
+        entries.push(Entry::of(&CHAINS));
+        entries.push(Entry::of(&VELOCITY));
+        entries.extend(VELOCITY_IN.entries());
+        entries.extend(VELOCITY_OUT.entries());
+        entries.extend(DENSITY.entries());
+        entries.extend(ARTICULATE.entries());
+        let playing =
+            [SECTION.id(), REPEAT.id(), LAUNCH_TOGETHER.id(), SCALE.id(), GROOVE.id(), TEMPO.id()];
+        Layout::filed(entries).tab(
+            labels::MSG_SETTINGS_TAB,
+            vec![(Some(labels::MSG_PLAYING_HEADING), playing.to_vec())],
+        )
+    }
+}
+
+/// The key of the scene's loudness level, or of one part of its ramp in or out, by the file's way and part.
+pub fn loudness_key(ramp: Option<(&str, &str)>) -> Option<KeyId> {
+    let Some((way, part)) = ramp else { return Some(VELOCITY.id()) };
+    match way {
+        RampWay::IN => VELOCITY_IN.id_of(part),
+        RampWay::OUT => VELOCITY_OUT.id_of(part),
+        _ => None,
+    }
+}
+
+/// The key of one part of the scene's tempo ramp in or out, by the file's way and part.
+pub fn tempo_ramp_key(way: &str, part: &str) -> Option<KeyId> {
+    match way {
+        RampWay::IN => TEMPO_IN.id_of(part),
+        RampWay::OUT => TEMPO_OUT.id_of(part),
+        _ => None,
+    }
+}
+
+/// The key of one part of one of the scene's shapes, by the file's shape and part.
+pub fn shape_key(shape: &str, part: &str) -> Option<KeyId> {
+    match shape {
+        Shape::DENSITY => DENSITY.id_of(part),
+        Shape::ARTICULATE => ARTICULATE.id_of(part),
+        _ => None,
+    }
+}
+
+/// The set's scales, by name.
+fn scales(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<Choice> {
+    let names: Vec<String> =
+        around.set.items(Section::SCALES).iter().map(|(name, _)| name.clone()).collect();
+    plain_choices(&names)
+}
+
+/// The factory grooves, then the set's own.
+fn grooves(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<Choice> {
+    let mut names: Vec<String> = FACTORY_GROOVE_NAMES.iter().map(|name| name.to_string()).collect();
+    names.extend(around.set.items(Section::GROOVES).iter().map(|(name, _)| name.clone()));
+    plain_choices(&names)
+}
+
+/// The song's scale, else no scale.
+fn song_scale(_scene: &Scene, around: &SceneSurroundings<'_>) -> Plain {
+    let scale = around.song.scale_name();
+    Plain::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
+}

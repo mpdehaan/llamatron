@@ -1,11 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The shapes a Shapes generator draws, and the parts each is set by.
+//! The shapes a Shapes generator draws, the parts each is set by, and a shape's keys.
 
+use llamatron_core::editing::described::{Described, Entry};
+use llamatron_core::editing::key::{Key, KeyId};
+use llamatron_core::editing::kinds::one_of::OneOf;
+use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
+use crate::kinds::checked::Checked;
+use crate::kinds::written_length::WrittenLength;
 use crate::objects::named_choice::NamedChoice;
 
 /// A shape a Shapes generator draws over a clip: how many notes play, how loud, how long.
@@ -91,5 +97,33 @@ impl ShapePart {
             ShapePart::Over => labels::MSG_OVER_SHAPE_FIELD,
             ShapePart::Then => labels::MSG_THEN_SHAPE_FIELD,
         }
+    }
+}
+
+/// A shape's four keys: the percent it starts and ends at, how long it takes as written, and what it does after.
+pub struct ShapeKeys {
+    pub start: Key<Whole>,
+    pub end: Key<Whole>,
+    pub over: Key<Checked<WrittenLength>>,
+    pub then: Key<OneOf>,
+}
+
+impl ShapeKeys {
+    /// The key of a part, by the file's word for it.
+    pub fn id_of(&self, part: &str) -> Option<KeyId> {
+        let parts = [
+            (file_format::RampPart::START, self.start.id()),
+            (file_format::RampPart::END, self.end.id()),
+            (file_format::RampPart::OVER, self.over.id()),
+            (file_format::ShapePart::THEN, self.then.id()),
+        ];
+        parts.into_iter().find(|(word, _)| *word == part).map(|(_, id)| id)
+    }
+
+    /// The shape's entries, in the file's order.
+    pub fn entries<O: Described<C>, C>(&'static self) -> Vec<Entry<O, C>> {
+        let start_and_end = [Entry::of(&self.start), Entry::of(&self.end)];
+        let over_and_then = [Entry::of(&self.over), Entry::of(&self.then)];
+        start_and_end.into_iter().chain(over_and_then).collect()
     }
 }

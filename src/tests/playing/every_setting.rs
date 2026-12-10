@@ -6,14 +6,17 @@
 //! cannot hold, a name of something or a list of cells, is checked where its own feature is tested.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::Allowed;
+use llamatron_core::editing::row::Row;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentSetting, AccompanimentStyle};
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::scene::{Scene, SceneSurroundings};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{
-    Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK,
+    Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SONG, TRACK,
 };
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_tests::test_names;
@@ -190,7 +193,6 @@ fn tables() -> Vec<(Place, &'static [Setting])> {
     let mut tables = vec![
         (Place::Song, SONG),
         (Place::Track, TRACK),
-        (Place::Scene, SCENE),
         (Place::Clip, CLIP_SLOT),
         (Place::Pattern, PATTERN),
         (Place::Instrument, INSTRUMENT),
@@ -205,38 +207,58 @@ fn tables() -> Vec<(Place, &'static [Setting])> {
     tables
 }
 
+/// A value a scene's row offers, as the test writes it: a number at its lowest (held to 1 where that fits), its first
+/// choice, or on; None for a setting of text.
+fn row_sample(row: &Row<Scene, SceneSurroundings<'_>>) -> Option<Data> {
+    match &row.allowed {
+        Allowed::Between(lowest, highest) => Some(Data::whole((*lowest).max((*highest).min(1)))),
+        Allowed::Listed(choices) => {
+            choices.first().and_then(|choice| choice.value.clone().into_data())
+        }
+        Allowed::YesOrNo => Some(Data::Bool(true)),
+        _ => None,
+    }
+}
+
+/// Every setting the test writes alone, by where it is written: each table's, and each of the scene's keys, with the
+/// value it is written at.
+fn samples() -> Vec<(Place, &'static str, Data)> {
+    let mut samples = Vec::new();
+    for (place, table) in tables() {
+        samples.extend(
+            table.iter().filter_map(|setting| Some((place, setting.name, sample(setting)?))),
+        );
+    }
+    let scene_rows = Scene::rows();
+    samples.extend(
+        scene_rows.iter().filter_map(|row| Some((Place::Scene, row.setting?, row_sample(row)?))),
+    );
+    samples
+}
+
+/// Why a setting written alone does not play: the set does not read, or its song does not render; None where it plays.
+fn unplayed(place: Place, name: &'static str, value: &Data) -> Option<String> {
+    let setlist = match Setlist::read_data(set_with(place, name, value)) {
+        Ok(setlist) => setlist,
+        Err(problem) => {
+            return Some(format!("{place:?} {name}: the set does not read: {}", problem.message))
+        }
+    };
+    let song = setlist.song(spec::SONG)?;
+    let rendered = SongRealizer::new(&setlist, song, Some(SEED)).render();
+    rendered.err().map(|problem| format!("{place:?} {name}: {problem:?}"))
+}
+
 /// Each setting written alone into the small set plays: the set reads and its song renders.
 #[test]
 fn every_setting_plays() {
-    let mut refused = Vec::new();
-    for (place, table) in tables() {
-        for setting in table {
-            let Some(value) = sample(setting) else {
-                continue;
-            };
-            let place_name = format!("{place:?}");
-            if REFUSED_BY_THE_SMALL_SET.contains(&(place_name.as_str(), setting.name)) {
-                continue;
-            }
-            let data = set_with(place, setting.name, &value);
-            let setlist = match Setlist::read_data(data) {
-                Ok(setlist) => setlist,
-                Err(problem) => {
-                    refused.push(format!(
-                        "{place:?} {}: the set does not read: {}",
-                        setting.name, problem.message
-                    ));
-                    continue;
-                }
-            };
-            let Some(song) = setlist.song(spec::SONG) else {
-                continue;
-            };
-            if let Err(problem) = SongRealizer::new(&setlist, song, Some(SEED)).render() {
-                refused.push(format!("{place:?} {}: {problem:?}", setting.name));
-            }
-        }
-    }
+    let refused: Vec<String> = samples()
+        .into_iter()
+        .filter(|(place, name, _)| {
+            !REFUSED_BY_THE_SMALL_SET.contains(&(format!("{place:?}").as_str(), *name))
+        })
+        .filter_map(|(place, name, value)| unplayed(place, name, &value))
+        .collect();
     assert!(refused.is_empty(), "settings that do not play:\n{}", refused.join("\n"));
 }
 

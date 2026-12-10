@@ -5,6 +5,8 @@
 //! scene after it to a scale a whole step above the song's, and the scenes before keep the song's; a style that never
 //! changes key keeps its scale; and the lead plays its own pattern in the last chorus.
 
+use llamatron_core::editing::described::Described as _;
+use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, BLUES, ROCK, SHUFFLE};
 use llamatron_song_writing::chart::{Chart, Part};
 use llamatron_song_writing::genres::presets_of;
@@ -16,7 +18,7 @@ const SEEDS: std::ops::Range<i64> = 1..13;
 
 /// Each scene's own scale's name, in order.
 fn scene_scales(made: &MadeSong) -> Vec<Option<String>> {
-    made.song().scenes().iter().map(|scene| scene.scale_name()).collect()
+    made.song().scenes().iter().map(|scene| scene.own(&scene::SCALE)).collect()
 }
 
 /// The place of a song's last chorus, where its chorus returns.

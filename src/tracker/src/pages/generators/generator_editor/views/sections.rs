@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The table of what a musician plays in each kind of song section.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::file::constants::file_format::SECTION_KINDS;
 use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::scene;
 
 use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::{ChoiceField, Edit, Field};
@@ -19,7 +21,7 @@ use crate::widgets::panels::table::{widths, TableColumn};
 fn used_kinds(app: &App) -> Vec<String> {
     let mut kinds = Vec::new();
     for scene in app.document.song().scenes() {
-        kinds.extend(scene.section_kind());
+        kinds.extend(scene.own(&scene::SECTION).map(str::to_string));
     }
     kinds
 }

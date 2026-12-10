@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Estimates how many seconds each scene and clip of the current song lasts.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_engine::realizer::estimates::SceneEstimate;
 use llamatron_engine::realizer::SongRealizer;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_strings::messages;
@@ -21,7 +23,7 @@ impl Lengths {
         let mut play_ranges = Vec::new();
         let mut start = 0;
         for scene in song.scenes() {
-            let repeat = scene.repeat().max(0) as usize;
+            let repeat = scene.get(&scene::REPEAT).max(0) as usize;
             play_ranges.push(start..start + repeat);
             start += repeat;
         }

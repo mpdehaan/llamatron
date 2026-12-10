@@ -1,8 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The ramps a clip's velocity and a scene's tempo take in and out, and the parts each is set by.
+//! The ramps a clip's velocity and a scene's tempo take in and out, the parts each is set by, and a ramp's keys.
 
+use llamatron_core::editing::described::{Described, Entry};
+use llamatron_core::editing::key::{Key, KeyId};
+use llamatron_core::editing::kind::Kind;
+use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format;
@@ -62,5 +66,29 @@ impl NamedChoice for RampPart {
             RampPart::End => labels::MSG_END_RAMP_PART,
             RampPart::Over => labels::MSG_OVER_RAMP_PART,
         }
+    }
+}
+
+/// A ramp's three keys: the percent it starts and ends at, of a kind of its own, and the bars it takes.
+pub struct RampKeys<K: Kind> {
+    pub start: Key<K>,
+    pub end: Key<K>,
+    pub over: Key<Whole>,
+}
+
+impl<K: Kind> RampKeys<K> {
+    /// The key of a part, by the file's word for it.
+    pub fn id_of(&self, part: &str) -> Option<KeyId> {
+        let parts = [
+            (file_format::RampPart::START, self.start.id()),
+            (file_format::RampPart::END, self.end.id()),
+            (file_format::RampPart::OVER, self.over.id()),
+        ];
+        parts.into_iter().find(|(word, _)| *word == part).map(|(_, id)| id)
+    }
+
+    /// The ramp's entries, in the file's order.
+    pub fn entries<O: Described<C>, C>(&'static self) -> Vec<Entry<O, C>> {
+        vec![Entry::of(&self.start), Entry::of(&self.end), Entry::of(&self.over)]
     }
 }

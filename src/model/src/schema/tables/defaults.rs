@@ -11,7 +11,6 @@ pub const DEFAULT_OCTAVE: i64 = 5;
 pub const DEFAULT_DRUM_OCTAVE: i64 = 3;
 pub const DEFAULT_OCTAVE_LABELS: &str = file_format::OctaveLabels::LIVE;
 pub const DEFAULT_FOLLOW_ACTION: &str = file_format::FollowAction::WITH_SCENE;
-pub const DEFAULT_LAUNCH_TOGETHER: bool = true;
 pub const DEFAULT_KEYSWITCH_LEAD: i64 = 0;
 pub const KEYSWITCH_VELOCITY: i64 = 100;
 pub const DEFAULT_VELOCITY: i64 = 127;

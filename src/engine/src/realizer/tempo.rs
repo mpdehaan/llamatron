@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tempo a scene plays at: its own or the song's, and the ramps into and out of it across its whole play.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_math::Rational;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
@@ -14,7 +16,7 @@ use crate::units::{percent_of, DEFAULT_TEMPO};
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
 pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
-    scaled_tempo(song.tempo(), scene.tempo_percent()?)
+    scaled_tempo(song.tempo(), scene.own(&scene::TEMPO)?)
 }
 
 /// A tempo scaled by a percentage, held to the tempos a set may hold.
@@ -59,17 +61,17 @@ struct WrittenRamp {
 impl WrittenRamp {
     fn coming_in(scene: &Scene) -> WrittenRamp {
         WrittenRamp {
-            start: scene.tempo_in_start(),
-            end: scene.tempo_in_end(),
-            over: scene.tempo_in_over(),
+            start: scene.own(&scene::TEMPO_IN.start),
+            end: scene.own(&scene::TEMPO_IN.end),
+            over: scene.own(&scene::TEMPO_IN.over),
         }
     }
 
     fn going_out(scene: &Scene) -> WrittenRamp {
         WrittenRamp {
-            start: scene.tempo_out_start(),
-            end: scene.tempo_out_end(),
-            over: scene.tempo_out_over(),
+            start: scene.own(&scene::TEMPO_OUT.start),
+            end: scene.own(&scene::TEMPO_OUT.end),
+            over: scene.own(&scene::TEMPO_OUT.over),
         }
     }
 }

@@ -5,6 +5,8 @@
 
 use llamatron_strings::errors;
 
+use crate::data::Data;
+
 /// Why an object refused a value, as the text a person reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refusal {
@@ -25,5 +27,20 @@ impl Refusal {
     /// The refusal's text, taken out of it.
     pub fn into_message(self) -> String {
         self.message
+    }
+}
+
+/// A value of a set's data refused, and the value nearest it the setting takes, which a correction puts in its place;
+/// None where the setting is best left out.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Refused {
+    pub refusal: Refusal,
+    pub nearest: Option<Data>,
+}
+
+impl Refused {
+    /// A refusal with no value near enough to put in its place.
+    pub fn without_nearest(refusal: Refusal) -> Refused {
+        Refused { refusal, nearest: None }
     }
 }

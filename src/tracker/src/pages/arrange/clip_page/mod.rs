@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a clip.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{messages, names};
 
@@ -244,7 +246,7 @@ fn grabs_without_grab_steps(app: &App, clip: &ClipSlot) -> bool {
 
 fn scene_name(app: &App, index: usize) -> String {
     let scene = app.document.song().scenes().get(index);
-    let own = scene.and_then(|scene| scene.name());
+    let own = scene.and_then(|scene| scene.own(&scene::NAME));
     own.unwrap_or_else(|| named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())]))
 }
 

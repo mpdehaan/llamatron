@@ -10,24 +10,37 @@ use crate::editing::kind::Kind;
 use crate::editing::refusal::Refusal;
 
 /// The values an object is set to, each under its key's word in the file, as the set's data writes it.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default)]
 pub struct Settings {
     values: Vec<(&'static str, Data)>,
 }
 
+/// Two stores are equal where they hold the same values, whatever order the values were set in.
+impl PartialEq for Settings {
+    fn eq(&self, other: &Settings) -> bool {
+        let holds_all = |one: &Settings, two: &Settings| {
+            one.values.iter().all(|(name, data)| two.held(name) == Some(data))
+        };
+        self.values.len() == other.values.len() && holds_all(self, other)
+    }
+}
+
 impl Settings {
-    /// The values some data gives the settings of the words named, each as the data writes it.
+    /// The values some data gives the settings of the words named, each as the data writes it; a value written as
+    /// nothing is left out.
     pub fn read(data: &Data, names: impl Iterator<Item = &'static str>) -> Settings {
-        let values = names.filter_map(|name| Some((name, data.get(name)?.clone()))).collect();
-        Settings { values }
+        let given = |name| Some((name, data.get(name).filter(|value| !value.is_null())?.clone()));
+        Settings { values: names.filter_map(given).collect() }
+    }
+
+    /// The value as the data writes it, under a setting's word; None where the setting is left out.
+    pub fn held(&self, name: &str) -> Option<&Data> {
+        self.values.iter().find(|(held, _)| *held == name).map(|(_, data)| data)
     }
 
     /// The value the object is set to; None where the setting is left out, or set to what its key does not take.
     pub fn own<K: Kind>(&self, key: &Key<K>) -> Option<K::Value> {
-        let data =
-            self.values.iter().find(|(name, _)| *name == key.name()).map(|(_, data)| data)?;
-        let value = key.kind().read(data)?;
-        key.checked(value).ok()
+        key.taken(self.held(key.name())?).ok()
     }
 
     /// What plays: the value the object is set to, else the key's start.
@@ -37,11 +50,19 @@ impl Settings {
 
     /// Sets a value the key takes; None takes the setting out.
     pub fn set<K: Kind>(&mut self, key: &Key<K>, value: Option<K::Value>) -> Result<(), Refusal> {
-        let checked = value.map(|value| key.checked(value)).transpose()?;
+        let checked = value.map(|value| key.checked(&value)).transpose()?;
         self.values.retain(|(name, _)| *name != key.name());
         if let Some(value) = checked {
             self.values.push((key.name(), key.kind().written(&value)));
         }
         Ok(())
+    }
+
+    /// Changes a setting's value as the data writes it, in place, where the object holds one, such as a name renamed
+    /// wherever it stands in the value.
+    pub fn change<K: Kind>(&mut self, key: &Key<K>, change: impl FnOnce(&mut Data)) {
+        if let Some((_, data)) = self.values.iter_mut().find(|(held, _)| *held == key.name()) {
+            change(data);
+        }
     }
 }

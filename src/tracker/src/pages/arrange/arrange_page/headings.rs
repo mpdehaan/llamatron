@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the headings of Arrange's tracks and scenes.
 
+use llamatron_core::editing::described::Described as _;
+use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_strings::shown;
 
@@ -32,11 +34,11 @@ impl ArrangePage {
     fn scene_label(&self, app: &App, lengths: &Lengths, index: usize) -> String {
         let scene = &app.document.song().scenes()[index];
         let mut name = scene_name(scene, index);
-        if scene.repeat() > DEFAULT_REPEAT {
+        if scene.get(&scene::REPEAT) > DEFAULT_REPEAT {
             name.push(' ');
-            name.push_str(&shown::repeat_mark(scene.repeat()));
+            name.push_str(&shown::repeat_mark(scene.get(&scene::REPEAT)));
         }
-        if !scene.launches_together() {
+        if !scene.get(&scene::LAUNCH_TOGETHER) {
             name.push(' ');
             name.push_str(marks::MSG_LAUNCH_APART_MARK);
         }

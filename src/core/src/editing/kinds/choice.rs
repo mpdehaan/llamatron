@@ -6,11 +6,13 @@
 use std::marker::PhantomData;
 
 use crate::data::Data;
-use crate::editing::allowed::{Allowed, Choice as Offered};
+use crate::editing::allowed::{Choice as Offering, Offered};
 use crate::editing::control::Control;
+use crate::editing::key::Wording;
 use crate::editing::kind::Kind;
+use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::Plain;
-use crate::editing::refusal::Refusal;
+use crate::editing::refusal::Refused;
 use crate::editing::word::Word;
 
 /// One value of a closed set, each shown by the name its table gives its word.
@@ -43,8 +45,9 @@ impl<W: Word> Kind for Choice<W> {
         W::ALL[0]
     }
 
-    fn read(&self, data: &Data) -> Option<W> {
-        W::from_word(data.as_str()?)
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<W, Refused> {
+        let found = data.as_str().and_then(W::from_word);
+        found.ok_or_else(|| not_a_choice(wording, W::WORDS, data))
     }
 
     fn written(&self, value: &W) -> Data {
@@ -62,16 +65,12 @@ impl<W: Word> Kind for Choice<W> {
         }
     }
 
-    fn checked(&self, _name: &str, _value: &W) -> Result<(), Refusal> {
-        Ok(())
-    }
-
-    fn allowed<O>(&self) -> Allowed<O, ()> {
-        let offered = W::WORDS.iter().map(|word| Offered {
+    fn offered(&self) -> Offered {
+        let offered = W::WORDS.iter().map(|word| Offering {
             value: Plain::Text(word.to_string()),
             shown: self.shown(word).to_string(),
         });
-        Allowed::Listed(offered.collect())
+        Offered::Listed(offered.collect())
     }
 
     fn control(&self) -> Control {

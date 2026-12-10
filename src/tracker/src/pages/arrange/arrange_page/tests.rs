@@ -6,6 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_math::constants::units;
 use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::track::Track;
 use llamatron_screen_reader::reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
@@ -145,8 +146,11 @@ fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_last() {
     let song = tracker.app.document.song();
     assert_eq!(song.scenes().len(), scenes_after);
     let (made, moved) = (1, 2);
-    let made_name = song.scenes()[made].name().expect("the new scene's name");
-    assert_eq!(song.scenes()[moved].name().as_deref(), Some(file_format::SectionKind::CHORUS));
+    let made_name = song.scenes()[made].own(&scene::NAME).expect("the new scene's name");
+    assert_eq!(
+        song.scenes()[moved].own(&scene::NAME).as_deref(),
+        Some(file_format::SectionKind::CHORUS)
+    );
     assert!(Screen::of(&tracker).boxes_line_of(&made_name));
 }
 
@@ -416,7 +420,14 @@ fn one_track_is_soloed_at_a_time() {
 }
 
 fn scene_names(tracker: &Tracker) -> Vec<String> {
-    tracker.app.document.song().scenes().iter().filter_map(Scene::name).collect()
+    tracker
+        .app
+        .document
+        .song()
+        .scenes()
+        .iter()
+        .filter_map(|scene| scene.own(&scene::NAME))
+        .collect()
 }
 
 #[test]

@@ -5,11 +5,13 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::file::constants::file_format::{Row, SectionKind};
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::pattern_rows::row_label;
@@ -607,7 +609,7 @@ fn a_grid_chosen_on_the_drums_panel_steps_the_made_songs_drums_until_bksp_gives_
 
 /// Whether any scene of a made song is in a key of its own, as the scenes from a last chorus that rises are.
 fn changes_key(song: &Song) -> bool {
-    song.scenes().iter().any(|scene| scene.scale_name().is_some())
+    song.scenes().iter().any(|scene| scene.own(&scene::SCALE).is_some())
 }
 
 #[test]
@@ -652,7 +654,7 @@ fn drums_picked_out_then_building_leave_the_first_verses_first_half_without_a_ki
     let verse = song
         .scenes()
         .iter()
-        .find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))
+        .find(|scene| scene.own(&scene::NAME).as_deref() == Some(scene_name.as_str()))
         .expect("the first verse's scene");
     let clip = verse.clip_slot(kick).expect("the kick plays in the first verse");
     let pattern = setlist.pattern(&clip.first_pattern_name()).expect("the kick's pattern");
@@ -664,7 +666,7 @@ fn drums_picked_out_then_building_leave_the_first_verses_first_half_without_a_ki
 
 /// Whether a made song's scene is a chorus, by the name the wizard gives it.
 fn is_a_chorus(scene: &&Scene) -> bool {
-    let name = scene.name().unwrap_or_default();
+    let name = scene.own(&scene::NAME).unwrap_or_default();
     name.starts_with(SectionKind::CHORUS)
 }
 
@@ -711,8 +713,10 @@ fn second_verse_tune(tracker: &Tracker, song: &Song) -> Option<Pattern> {
         llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
         &[(fill::PART, SectionKind::VERSE.into()), (fill::NUMBER, SECOND_VERSE.into())],
     );
-    let verse =
-        song.scenes().iter().find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))?;
+    let verse = song
+        .scenes()
+        .iter()
+        .find(|scene| scene.own(&scene::NAME).as_deref() == Some(scene_name.as_str()))?;
     let clip = verse.clip_slot(tune)?;
     let setlist = tracker.app.document.setlist();
     setlist.pattern(&clip.first_pattern_name()).cloned()
@@ -783,7 +787,7 @@ fn a_chorus_entered_on_a_stop_leaves_the_kick_alone_on_the_last_bars_first_beat_
     let chorus = song
         .scenes()
         .iter()
-        .position(|scene| scene.name().as_deref() == Some(scene_name.as_str()))
+        .position(|scene| scene.own(&scene::NAME).as_deref() == Some(scene_name.as_str()))
         .expect("the first chorus's scene");
     let before = &song.scenes()[chorus - 1];
     let kick = llamatron_strings::song_wizard::MSG_WIZARD_KICK_TRACK;
@@ -811,15 +815,15 @@ fn a_section_picked_to_fade_out_ramps_its_scene_to_quiet_over_its_bars() {
     let verse = song
         .scenes()
         .iter()
-        .find(|scene| scene.name().as_deref() == Some(scene_name.as_str()))
+        .find(|scene| scene.own(&scene::NAME).as_deref() == Some(scene_name.as_str()))
         .expect("the first verse's scene");
-    let start = verse.velocity_out_start();
-    let end = verse.velocity_out_end();
+    let start = verse.own(&scene::VELOCITY_OUT.start);
+    let end = verse.own(&scene::VELOCITY_OUT.end);
     assert!(start > end, "{start:?} falls to {end:?}");
     let other = song
         .scenes()
         .iter()
-        .find(|scene| scene.name().as_deref() != Some(scene_name.as_str()))
+        .find(|scene| scene.own(&scene::NAME).as_deref() != Some(scene_name.as_str()))
         .expect("another scene");
-    assert_eq!(other.velocity_out_start(), None);
+    assert_eq!(other.own(&scene::VELOCITY_OUT.start), None);
 }

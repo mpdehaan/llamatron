@@ -12,7 +12,7 @@ use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::shown_name_or_word;
-use llamatron_model::objects::scene::SceneField;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -68,7 +68,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
 
     /// The scene's loudness part a clip takes where it holds none of its own.
     fn inherited(&self, ramp: Option<(&str, &str)>) -> Option<i64> {
-        let key = SceneField::loudness(ramp)?;
+        let key = scene::loudness_key(ramp)?;
         self.above?.stored_value(self.document, key)?.as_i64()
     }
 

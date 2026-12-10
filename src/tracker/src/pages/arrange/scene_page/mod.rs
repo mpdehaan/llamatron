@@ -3,14 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a scene.
 
+use llamatron_core::editing::key::KeyId;
 use llamatron_core::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::row::Row;
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::RAMP_WAYS;
 use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
 use llamatron_model::objects::named_choice::shown_name_or_word;
-use llamatron_model::objects::scene::{Scene, SceneField};
+use llamatron_model::objects::scene::{self, Scene, SceneSurroundings};
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_TEMPO_PERCENT, MIN_RAMP_BARS, MIN_TEMPO_PERCENT,
 };
@@ -24,12 +26,11 @@ use crate::fields::setting_specs::scene::{
 };
 use crate::fields::settings_target::{GeneratorHolder, SceneRef};
 use crate::fields::tab_box::{self, columns_of_sections};
-use crate::fields::{ColumnLayout, FieldLayout, NameLayout, PageLayout, SettingsPage, TabLayout};
+use crate::fields::{NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::page_core::page::{clock, editing_caption, Duration, Identity, Named};
-use crate::pages::arrange::arrange_tabs::{self, bars_text, find_for_ramp, VelocityTab};
-use crate::pages::arrange::text::MSG_TEMPO_RAMP_LABELS;
+use crate::pages::arrange::arrange_tabs::{self, bars_text, VelocityTab};
 use crate::prelude::*;
 use crate::screen::drawing::Style;
 use crate::screen::themes::{self, Color};
@@ -77,10 +78,19 @@ impl TempoRamps<'_> {
         ]
     }
 
+    /// The row of one part of the scene's tempo ramp.
+    fn row(&self, way: &str, part: &str) -> Option<Row<Scene, SceneSurroundings<'static>>> {
+        Scene::row(scene::tempo_ramp_key(way, part)?)
+    }
+
     /// One part of the scene's tempo ramp, as the scene holds it.
     fn own(&self, way: &str, part: &str) -> Plain {
-        SceneField::tempo_ramp(way, part)
-            .map_or(Plain::Nothing, |field| field.value().own(self.scene))
+        self.row(way, part).map_or(Plain::Nothing, |row| row.value.own(self.scene))
+    }
+
+    /// The label of one part of the scene's tempo ramp.
+    fn label(&self, way: &str, part: &str) -> &'static str {
+        self.row(way, part).map_or("", |row| row.label)
     }
 
     fn percent(&self, way: &str, part: &str) -> Option<Rational> {
@@ -93,7 +103,7 @@ impl TempoRamps<'_> {
 
     /// A tempo ramp's field stored through the scene's own key for its part.
     fn stored(&self, field: field::Field, way: &str, part: &str) -> field::Field {
-        match SceneField::tempo_ramp(way, part) {
+        match scene::tempo_ramp_key(way, part) {
             Some(key) => field.store_in_setting(&self.target, key),
             None => field,
         }
@@ -109,7 +119,7 @@ impl TempoRamps<'_> {
             }
         };
         let field = field::Field::number(NumberField {
-            label: find_for_ramp(MSG_TEMPO_RAMP_LABELS, way, part),
+            label: self.label(way, part),
             number: number.map(|percent| percent.to_float().round() as i64),
             lowest: Some(MIN_TEMPO_PERCENT),
             highest: Some(MAX_TEMPO_PERCENT),
@@ -125,7 +135,7 @@ impl TempoRamps<'_> {
     fn bars_field(&self, way: &str, over: Option<i64>) -> field::Field {
         let part = file_format::RampPart::OVER;
         let field = field::Field::number(NumberField {
-            label: find_for_ramp(MSG_TEMPO_RAMP_LABELS, way, part),
+            label: self.label(way, part),
             number: over,
             lowest: Some(MIN_RAMP_BARS),
             highest: Some(MAX_RAMP_BARS),
@@ -192,19 +202,18 @@ impl SettingsPage for ScenePage {
         let target = self.target();
         let velocity = VelocityTab { document: &app.document, target: &target, above: None };
         let holder = GeneratorHolder::Scene(target);
-        let settings =
-            TabLayout::Columns { label: labels::MSG_SETTINGS_TAB, columns: vec![playing_column()] };
         let crumbs = self.crumbs(app);
-        let tabs = vec![
-            settings,
+        let mut tabs: Vec<TabLayout<KeyId>> =
+            Scene::placed().into_iter().map(TabLayout::placed).collect();
+        tabs.extend([
             TabLayout::Custom(velocity.build()),
             TabLayout::Custom(self.tempo_ramps_tab(app, scene)),
             TabLayout::Custom(arrange_tabs::shapes_tab(app, &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
             TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)),
-        ];
+        ]);
         PageLayout {
-            name: Some(NameLayout::Setting(SceneField::Name)),
+            name: Some(NameLayout::Setting(scene::NAME.id())),
             tabs,
             ..PageLayout::default()
         }
@@ -219,18 +228,6 @@ impl SettingsPage for ScenePage {
         lines.extend(problem_line(&lengths, self.index, width));
         lines
     }
-}
-
-fn playing_column() -> ColumnLayout<SceneField> {
-    let fields = vec![
-        FieldLayout::new(SceneField::Section),
-        FieldLayout::new(SceneField::Repeat),
-        FieldLayout::new(SceneField::LaunchTogether),
-        FieldLayout::new(SceneField::Scale),
-        FieldLayout::new(SceneField::Groove),
-        FieldLayout::new(SceneField::Tempo),
-    ];
-    ColumnLayout { heading: Some(labels::MSG_PLAYING_HEADING), fields }
 }
 
 #[cfg(test)]

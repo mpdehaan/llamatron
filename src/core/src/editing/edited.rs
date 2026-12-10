@@ -31,7 +31,7 @@ impl<O: Described> Edited for O {
     }
 
     fn to_data(&self) -> Data {
-        O::layout().written(self)
+        O::layout().data_of(self)
     }
 
     fn tabs(&self) -> Vec<Tab<O, ()>> {

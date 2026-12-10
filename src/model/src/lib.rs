@@ -7,6 +7,7 @@
 pub mod constants;
 pub mod file;
 pub mod fundamentals;
+pub mod kinds;
 pub mod objects;
 pub mod schema;
 pub mod values;

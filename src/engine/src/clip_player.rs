@@ -7,6 +7,7 @@
 use std::cell::OnceCell;
 use std::collections::HashMap;
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorKind, Restart, Shape, CC_ROWS};
@@ -17,6 +18,7 @@ use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
@@ -363,7 +365,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             )?,
         };
         let surroundings = Surroundings {
-            section: self.scene.scene.section_kind(),
+            section: self.scene.scene.own(&scene::SECTION).map(str::to_string),
             chords,
             tune: self.realizer.tune_heard(self.scene, self.track_name, tune_from.as_deref())?,
         };

@@ -4,7 +4,9 @@
 //! Tests the scene page.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
 use llamatron_strings::legends;
@@ -32,7 +34,7 @@ fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
 }
 
 fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
-    tracker.app.document.song().scenes().iter().map(Scene::name).collect()
+    tracker.app.document.song().scenes().iter().map(|scene| scene.own(&scene::NAME)).collect()
 }
 
 #[test]
@@ -136,7 +138,7 @@ fn the_velocity_tab_stores_its_level_in_the_scene() {
     press(&mut tracker, &ValueKeys::MORE);
     let stepped = AS_WRITTEN + 1;
     let scene_velocity =
-        |tracker: &Tracker| tracker.app.document.song().scenes()[0].velocity_percent();
+        |tracker: &Tracker| tracker.app.document.song().scenes()[0].own(&scene::VELOCITY);
     assert_eq!(scene_velocity(&tracker), Some(stepped));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(scene_velocity(&tracker), None);
@@ -149,7 +151,7 @@ fn bksp_on_repeat_brings_back_the_default_and_its_legend_says_which() {
     tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_REPEAT_LABEL]);
     press(&mut tracker, &ValueKeys::MORE);
-    let repeat = |tracker: &Tracker| tracker.app.document.song().scenes()[0].own_repeat();
+    let repeat = |tracker: &Tracker| tracker.app.document.song().scenes()[0].own(&scene::REPEAT);
     assert_eq!(repeat(&tracker), Some(DEFAULT_REPEAT + 1));
     let default = DEFAULT_REPEAT.to_string();
     assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, &default));

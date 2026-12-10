@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_engine::shapes::{ShapeParts, WrittenRampParts, WrittenVelocity};
 use llamatron_engine::units::percent_of;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
@@ -17,7 +18,7 @@ use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
-use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
@@ -245,10 +246,10 @@ fn tempo_text(tempo: Rational) -> String {
 }
 
 fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
-    let mut lines = chain_names_lines(scene.chains());
-    lines.extend(scale_lines(song, scene.scale_name()));
+    let mut lines = chain_names_lines(scene.get(&scene::CHAINS));
+    lines.extend(scale_lines(song, scene.own(&scene::SCALE)));
     let song_tempo = song.tempo();
-    let own = scene.tempo_percent();
+    let own = scene.own(&scene::TEMPO);
     let tempo = tempo_text(own.map_or(song_tempo, |percent| percent_of(song_tempo, percent)));
     let ramps = ramps_tempo_in(scene) || ramps_tempo_out(scene);
     if ramps {
@@ -259,7 +260,7 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
     } else if own.is_some() {
         lines.push(plain(named(marks::MSG_DETAILS_TEMPO, &[(fill::TEMPO, tempo.as_str().into())])));
     }
-    lines.extend(choice_groove_lines(scene.groove()));
+    lines.extend(choice_groove_lines(scene.own(&scene::GROOVE)));
     lines.extend(velocity_lines(&WrittenVelocity::of_scene(scene)));
     let shapes: Vec<(&str, ShapeParts)> =
         PLACED_SHAPES.iter().map(|shape| (*shape, ShapeParts::of_scene(scene, shape))).collect();
@@ -269,14 +270,16 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
 
 /// Whether the scene's tempo ramp in has its bars and an end.
 fn ramps_tempo_in(scene: &Scene) -> bool {
-    scene.tempo_in_over().is_some()
-        && (scene.tempo_in_start().is_some() || scene.tempo_in_end().is_some())
+    scene.own(&scene::TEMPO_IN.over).is_some()
+        && (scene.own(&scene::TEMPO_IN.start).is_some()
+            || scene.own(&scene::TEMPO_IN.end).is_some())
 }
 
 /// Whether the scene's tempo ramp out has its bars and an end.
 fn ramps_tempo_out(scene: &Scene) -> bool {
-    scene.tempo_out_over().is_some()
-        && (scene.tempo_out_start().is_some() || scene.tempo_out_end().is_some())
+    scene.own(&scene::TEMPO_OUT.over).is_some()
+        && (scene.own(&scene::TEMPO_OUT.start).is_some()
+            || scene.own(&scene::TEMPO_OUT.end).is_some())
 }
 
 pub fn track_lines(track: &Track) -> Vec<DetailLine> {

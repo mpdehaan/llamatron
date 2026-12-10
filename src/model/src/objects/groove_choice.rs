@@ -8,9 +8,10 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::plain::{AsPlain, Plain};
 
 /// A scene's or a track's choice of groove: one of the set's grooves by its name, or no groove at all.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum GrooveChoice {
     Named(String),
+    #[default]
     Without,
 }
 

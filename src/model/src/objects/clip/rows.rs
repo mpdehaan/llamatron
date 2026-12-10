@@ -7,6 +7,7 @@
 use llamatron_core::editing::above::{Above, Source};
 use llamatron_core::editing::allowed::{Allowed, Choice};
 use llamatron_core::editing::control::Control;
+use llamatron_core::editing::described::Described as _;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain::Plain;
 use llamatron_core::editing::row::Row;
@@ -19,6 +20,7 @@ use crate::objects::choices::follow_action::FollowAction;
 use crate::objects::choices::pattern_order::PatternOrder;
 use crate::objects::named_choice::shown_name_of;
 use crate::objects::row_choices::{described_choices, described_range, plain_choices, Names};
+use crate::objects::scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 use crate::objects::track_kind::TrackKind;
@@ -174,6 +176,7 @@ fn default_follow_action(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Pla
 /// The scene's scale, else the song's, else no scale.
 fn scale_above(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Plain {
     let scene = around.song.scenes().get(around.scene);
-    let scale = scene.and_then(|scene| scene.scale_name()).or_else(|| around.song.scale_name());
+    let scale =
+        scene.and_then(|scene| scene.own(&scene::SCALE)).or_else(|| around.song.scale_name());
     Plain::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
 }

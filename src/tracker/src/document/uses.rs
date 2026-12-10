@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds what uses an item of the set, and describes it.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::groove_choice::GrooveChoice;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
@@ -31,9 +34,14 @@ fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
 /// chains.
 fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
     match section {
-        Section::SCALES => scene.names_scale(name),
-        Section::GROOVES => scene.names_groove(name),
-        _ => is_generator_section(section) && scene.names_in_chains(name),
+        Section::SCALES => scene.own(&scene::SCALE).as_deref() == Some(name),
+        Section::GROOVES => {
+            scene.own(&scene::GROOVE) == Some(GrooveChoice::Named(name.to_string()))
+        }
+        _ => {
+            is_generator_section(section)
+                && scene.get(&scene::CHAINS).iter().any(|chain| chain == name)
+        }
     }
 }
 
@@ -57,7 +65,8 @@ fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
 }
 
 pub fn scene_label(number: usize, scene: &Scene) -> String {
-    let scene_name = scene.name().unwrap_or_else(|| names::MSG_DOCUMENT_UNNAMED_SCENE.to_string());
+    let scene_name =
+        scene.own(&scene::NAME).unwrap_or_else(|| names::MSG_DOCUMENT_UNNAMED_SCENE.to_string());
     named(
         messages::MSG_USE_SCENE,
         &[(fill::NUMBER, number.into()), (fill::NAME, scene_name.as_str().into())],

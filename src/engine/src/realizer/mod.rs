@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
@@ -26,7 +27,7 @@ use llamatron_model::objects::generators::hocket::HocketSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
@@ -72,11 +73,11 @@ impl WrittenScene<'_> {
     pub fn write_out(song: &Song) -> Vec<WrittenScene<'_>> {
         let mut written = Vec::new();
         for scene in song.scenes() {
-            let scale_name = scene.scale_name().or_else(|| song.scale_name());
-            let repeat = scene.repeat();
+            let scale_name = scene.own(&scene::SCALE).or_else(|| song.scale_name());
+            let repeat = scene.get(&scene::REPEAT);
             for place in 0..repeat {
                 let number = written.len() as i64 + 1;
-                let mut name = match scene.name() {
+                let mut name = match scene.own(&scene::NAME) {
                     Some(name) => name,
                     None => named(names::MSG_UNNAMED_SCENE, &[(fill::NUMBER, number.into())]),
                 };
@@ -317,7 +318,7 @@ impl<'a> SongRealizer<'a> {
     fn groove_at(&self, scene: &WrittenScene<'_>, track: &str) -> Rendered<Option<Groove>> {
         let song_groove = Data::text(&self.song.groove());
         let track_groove = self.track(track)?.groove().map(choice_data);
-        let scene_groove = scene.scene.groove().map(choice_data);
+        let scene_groove = scene.scene.own(&scene::GROOVE).map(choice_data);
         let choices = [track_groove.as_ref(), scene_groove.as_ref(), Some(&song_groove)];
         groove_for(self.setlist, &choices)
     }

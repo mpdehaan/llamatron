@@ -14,6 +14,7 @@
 //! line to show before anything opens. Nothing here changes a file.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Fault;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named, names};
 use llamatron_synthesis::constants::spec;
@@ -26,11 +27,11 @@ use crate::file::constants::yaml_words;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::generators::generator_setting_table;
 use crate::objects::instrument::kit_voices_filled;
+use crate::objects::scene::Scene;
 use crate::objects::step_checks::{check_step, nearest_step};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::settings::{
-    Setting, CHAIN, CLIP_SLOT, DRAW, GROOVE, INSTRUMENT, NAMED_SCALE, PATTERN, SCENE, SETLIST,
-    SONG, TRACK,
+    Setting, CHAIN, CLIP_SLOT, DRAW, GROOVE, INSTRUMENT, NAMED_SCALE, PATTERN, SETLIST, SONG, TRACK,
 };
 use crate::schema::validation::{check, NearestValue};
 
@@ -186,7 +187,8 @@ fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<CorrectedVal
     for scene in scenes.iter_mut() {
         let name = scene.get(FileLayout::NAME).map(Data::as_written).unwrap_or_default();
         let scene_place = within(place, &placed(Section::SCENES, &name));
-        correct_settings(scene, SCENE, &scene_place, corrections);
+        let faults = Scene::faults(scene);
+        correct_faults(scene, faults, &scene_place, corrections);
         each_named(scene, OBJECT_SCENE_TRACKS, |track, clip| {
             correct_settings(
                 clip,
@@ -228,43 +230,60 @@ fn fill_kit_voices(instrument: &mut Data, place: &str, corrections: &mut Vec<Cor
     instrument.set(InstrumentSetting::SOUND, filled.sound);
 }
 
-/// The settings of one part of the data with each that cannot be used changed to its nearest allowed value, or taken out
-/// for its default.
+/// The settings of one part of the data, read by its table, with each that cannot be used changed to its nearest allowed
+/// value, or taken out for its default.
 fn correct_settings(
     item: &mut Data,
     table: &'static [Setting],
     place: &str,
     corrections: &mut Vec<CorrectedValue>,
 ) {
-    let Data::Map(pairs) = item else { return };
-    let mut left_out = Vec::new();
-    for (key, value) in pairs.iter_mut() {
-        let Some(setting) = table.iter().find(|setting| key.as_str() == Some(setting.name)) else {
-            continue;
-        };
-        if value.is_null() {
-            continue;
-        }
-        let Err(refusal) = check(setting, value, None) else {
-            continue;
-        };
-        let used = match refusal.nearest {
+    let faults = table_faults(item, table);
+    correct_faults(item, faults, place, corrections);
+}
+
+/// Every value of one part of the data its table's check refuses, in the data's order, with the value nearest it the
+/// check allows.
+fn table_faults(item: &Data, table: &'static [Setting]) -> Vec<Fault> {
+    let mut faults = Vec::new();
+    for (key, value) in item.as_map().unwrap_or(&[]) {
+        let setting = table.iter().find(|setting| key.as_str() == Some(setting.name));
+        let Some(setting) = setting.filter(|_| !value.is_null()) else { continue };
+        let Err(refusal) = check(setting, value, None) else { continue };
+        let nearest = match refusal.nearest {
             NearestValue::None | NearestValue::LeftOut => None,
             NearestValue::Value(nearest) => Some(nearest),
         };
+        faults.push(Fault { name: setting.name, found: value.clone(), nearest });
+    }
+    faults
+}
+
+/// One part of the data with each fault changed to its nearest allowed value, or taken out for its default, and each
+/// recorded.
+fn correct_faults(
+    item: &mut Data,
+    faults: Vec<Fault>,
+    place: &str,
+    corrections: &mut Vec<CorrectedValue>,
+) {
+    let mut left_out = Vec::new();
+    for Fault { name, found, nearest } in faults {
         corrections.push(CorrectedValue {
             place: place.to_string(),
-            name: setting.name.to_string(),
-            found: value.clone(),
-            used: used.clone(),
+            name: name.to_string(),
+            found,
+            used: nearest.clone(),
             count: None,
         });
-        match used {
-            Some(nearest) => *value = nearest,
-            None => left_out.push(setting.name),
+        match nearest {
+            Some(nearest) => item.set(name, nearest),
+            None => left_out.push(name),
         }
     }
-    pairs.retain(|(key, _)| !key.as_str().is_some_and(|name| left_out.contains(&name)));
+    if let Data::Map(pairs) = item {
+        pairs.retain(|(key, _)| !key.as_str().is_some_and(|name| left_out.contains(&name)));
+    }
 }
 
 /// A pattern's rows with each step that cannot be used brought within its row's limits, a row at once; a row holding a

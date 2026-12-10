@@ -8,6 +8,7 @@
 //! note. How loud the clip plays, its velocity stacked on its scene's, track's and instrument's, with a ramp in and out,
 //! scales every note besides.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
@@ -15,6 +16,7 @@ use llamatron_model::file::constants::file_format::Shape;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::validation::TimeLength;
@@ -113,16 +115,18 @@ impl ShapeParts {
     pub fn of_scene(scene: &Scene, shape: &str) -> ShapeParts {
         match shape {
             Shape::DENSITY => ShapeParts {
-                start: scene.density_start(),
-                end: scene.density_end(),
-                over: scene.density_over(),
-                then: scene.density_then(),
+                start: scene.own(&scene::DENSITY.start).map(|start| Rational::whole(start.into())),
+                end: scene.own(&scene::DENSITY.end).map(|end| Rational::whole(end.into())),
+                over: scene.own(&scene::DENSITY.over).and_then(|over| over.length()),
+                then: scene.own(&scene::DENSITY.then).map(str::to_string),
             },
             Shape::ARTICULATE => ShapeParts {
-                start: scene.articulate_start(),
-                end: scene.articulate_end(),
-                over: scene.articulate_over(),
-                then: scene.articulate_then(),
+                start: scene
+                    .own(&scene::ARTICULATE.start)
+                    .map(|start| Rational::whole(start.into())),
+                end: scene.own(&scene::ARTICULATE.end).map(|end| Rational::whole(end.into())),
+                over: scene.own(&scene::ARTICULATE.over).and_then(|over| over.length()),
+                then: scene.own(&scene::ARTICULATE.then).map(str::to_string),
             },
             _ => ShapeParts::default(),
         }
@@ -258,17 +262,17 @@ impl WrittenVelocity {
     pub fn of_scene(scene: &Scene) -> WrittenVelocity {
         let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
         WrittenVelocity {
-            level: percent(scene.velocity_percent()),
+            level: percent(scene.own(&scene::VELOCITY)),
             ramp_in: WrittenRampParts {
-                start: percent(scene.velocity_in_start()),
-                end: percent(scene.velocity_in_end()),
-                over: percent(scene.velocity_in_over()),
+                start: percent(scene.own(&scene::VELOCITY_IN.start)),
+                end: percent(scene.own(&scene::VELOCITY_IN.end)),
+                over: percent(scene.own(&scene::VELOCITY_IN.over)),
                 of_clip: false,
             },
             ramp_out: WrittenRampParts {
-                start: percent(scene.velocity_out_start()),
-                end: percent(scene.velocity_out_end()),
-                over: percent(scene.velocity_out_over()),
+                start: percent(scene.own(&scene::VELOCITY_OUT.start)),
+                end: percent(scene.own(&scene::VELOCITY_OUT.end)),
+                over: percent(scene.own(&scene::VELOCITY_OUT.over)),
                 of_clip: false,
             },
         }

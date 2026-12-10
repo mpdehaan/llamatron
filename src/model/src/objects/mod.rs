@@ -6,6 +6,8 @@
 pub mod built_ins;
 pub mod choices;
 pub mod clip;
+#[cfg(test)]
+mod described_walk;
 pub mod fluidsynth_tracks;
 pub mod fracturing;
 pub mod generators;

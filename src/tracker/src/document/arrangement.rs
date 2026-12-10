@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Changes the scenes, tracks and clips of the current song.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::file::constants::file_format::InstrumentKind;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::copy_name;
-use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::song::NewTrack;
 use llamatron_strings::names;
 
@@ -37,12 +38,13 @@ impl Document {
 
     pub fn copy_scene(&mut self, index: usize) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        let taken: Vec<String> = self.song().scenes().iter().filter_map(Scene::name).collect();
+        let taken: Vec<String> =
+            self.song().scenes().iter().filter_map(|scene| scene.own(&scene::NAME)).collect();
         let name = self
             .song()
             .scenes()
             .get(index)
-            .and_then(Scene::name)
+            .and_then(|scene| scene.own(&scene::NAME))
             .unwrap_or(names::MSG_SCENE_WITHOUT_A_NAME.to_string());
         let new = copy_name(&name, &taken);
         self.change_set(|setlist| {

@@ -6,16 +6,17 @@
 use std::collections::BTreeMap;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::Described as _;
 use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{Accidental, Row, Section};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::instrument_label;
-use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::{instrument_previews, scene};
 use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::scale::ScaleType;
@@ -118,7 +119,7 @@ fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
                 continue;
             }
             let from_song = || song.scale_name();
-            let from_above = || scene.scale_name().or_else(from_song);
+            let from_above = || scene.own(&scene::SCALE).or_else(from_song);
             names.extend(clip.scale_name().or_else(from_above));
         }
     }

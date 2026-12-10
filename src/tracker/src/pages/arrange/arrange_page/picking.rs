@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picks a line of a cell's details on Arrange, and opens, adds or removes what it names.
 
+use llamatron_core::editing::described::Described as _;
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::track::Track;
 
 use super::{ArrangePage, CELL_PADDING};
@@ -100,7 +101,9 @@ impl ArrangePage {
     /// Takes a chain out of a scene's chains, by its place, through the scene's own setter.
     fn remove_scene_chain(&self, app: &mut App, index: usize, place: usize) {
         let song_name = app.document.current_song_name().to_string();
-        let Some(mut names) = app.document.song().scenes().get(index).map(Scene::chains) else {
+        let Some(mut names) =
+            app.document.song().scenes().get(index).map(|scene| scene.get(&scene::CHAINS))
+        else {
             return;
         };
         if place >= names.len() {
@@ -111,7 +114,7 @@ impl ArrangePage {
             let scene = setlist.song_mut(&song_name).and_then(|song| song.scene_mut(index));
             if let Some(scene) = scene {
                 // The chains kept are names the scene held, so the scene's check passes them.
-                let _ = scene.set_chains(Some(names));
+                let _ = scene.set(&scene::CHAINS, Some(names));
             }
         });
     }
