@@ -4,9 +4,9 @@
 //! A whole number as its row's format shows it: numbered as the set numbers octaves where it is an octave, filled into
 //! the row's text, or with its sign.
 
+use llamatron_core::editing::format::{Format, Numbering, Sign};
+use llamatron_core::editing::plain::Plain;
 use llamatron_math::rational::Rational;
-use llamatron_model::editing::format::{Format, Numbering, Sign};
-use llamatron_model::editing::plain::Plain;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::shown;
 

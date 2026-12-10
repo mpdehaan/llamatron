@@ -10,6 +10,7 @@
 //! shape alone for now, as far as the comparisons need.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
@@ -18,7 +19,6 @@ use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::problem_keys;
-use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format;
 use crate::objects::generators::constants::generators;
 use crate::objects::instrument::kit_voices_filled;

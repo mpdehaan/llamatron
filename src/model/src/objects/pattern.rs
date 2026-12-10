@@ -8,6 +8,7 @@
 #[path = "pattern_munges.rs"]
 mod munges;
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
@@ -15,7 +16,6 @@ use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
 use crate::constants::problem_keys;
-use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
     PatternSetting, Row, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,

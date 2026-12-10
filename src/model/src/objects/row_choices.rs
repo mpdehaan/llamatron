@@ -4,10 +4,10 @@
 //! The choices and ranges an object's rows offer, made from its schema's description of a setting or from names the
 //! set holds, each choice shown by its name.
 
+use llamatron_core::editing::allowed::{Allowed, Choice};
+use llamatron_core::editing::plain::Plain;
 use llamatron_strings::spoken::as_words;
 
-use crate::editing::allowed::{Allowed, Choice};
-use crate::editing::plain::Plain;
 use crate::schema::tables::settings::{self as tables, Described};
 
 /// How a choice of the file's words shows on a page.

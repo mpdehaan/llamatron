@@ -5,10 +5,10 @@
 //! strings, capo, tuning, hand and strum. Each getter gives the setting's default where the generator leaves it out.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_strings::generator_texts::accompaniment;
 
-use crate::editing::plain::{AsPlain, Plain};
-use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
     AccompanimentSetting, AccompanimentStyle, Approach, ChordColor, SingleNotes, Stroke,

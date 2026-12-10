@@ -5,8 +5,7 @@
 //! writes as false.
 
 use llamatron_core::data::Data;
-
-use crate::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::plain::{AsPlain, Plain};
 
 /// A scene's or a track's choice of groove: one of the set's grooves by its name, or no groove at all.
 #[derive(Clone, Debug, PartialEq, Eq)]

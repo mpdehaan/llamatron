@@ -5,6 +5,8 @@
 //! for whoever plays it, its pan, its keyswitches and what it plays through.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value::Value;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -13,8 +15,6 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators::kit;
 use llamatron_synthesis::Preset;
 
-use crate::editing::refusal::Refusal;
-use crate::editing::value::Value;
 use crate::file::constants::file_format::{
     InstrumentKind, InstrumentSetting, KeyswitchSetting, Section, FLUIDSYNTH_DEVICE,
 };

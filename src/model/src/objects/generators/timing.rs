@@ -6,9 +6,9 @@
 //! leaves it out.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::Rational;
 
-use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format::Row;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;

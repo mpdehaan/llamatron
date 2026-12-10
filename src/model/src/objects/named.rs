@@ -4,16 +4,16 @@
 //! The small things a set names: a scale, a groove and a chain of generators.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::{Allowed, Choice};
+use llamatron_core::editing::control::Control;
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::row::Row;
+use llamatron_core::editing::shown::Shown;
+use llamatron_core::editing::value::Value;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, named};
 
-use crate::editing::allowed::{Allowed, Choice};
-use crate::editing::control::Control;
-use crate::editing::format::Format;
-use crate::editing::refusal::Refusal;
-use crate::editing::row::Row;
-use crate::editing::shown::Shown;
-use crate::editing::value::Value;
 use crate::file::constants::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;

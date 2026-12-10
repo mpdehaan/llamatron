@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Reconfigure dialog and its edits, which change a pattern's settings or load another pattern over it.
 
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::Rational;
-use llamatron_model::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::{Section, DIRECTIONS};
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::Pattern;

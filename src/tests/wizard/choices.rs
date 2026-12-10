@@ -7,8 +7,8 @@
 
 use std::thread::{spawn, JoinHandle};
 
+use llamatron_core::editing::plain::Plain;
 use llamatron_math::Rational;
-use llamatron_model::editing::plain::Plain;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};

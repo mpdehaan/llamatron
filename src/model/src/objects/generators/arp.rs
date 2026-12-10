@@ -6,10 +6,10 @@
 //! the generator leaves it out.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_strings::generator_texts::arp;
 
-use crate::editing::plain::{AsPlain, Plain};
-use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format::{Direction, StrumDirection};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;

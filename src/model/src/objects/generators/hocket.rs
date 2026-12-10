@@ -4,8 +4,8 @@
 //! The Hocket generator's settings: the track whose notes it deals out among the tracks that play it.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::Refusal;
 
-use crate::editing::refusal::Refusal;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 

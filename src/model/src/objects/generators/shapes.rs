@@ -5,9 +5,9 @@
 //! long it takes and what it does after, and the Swell's accent. A shape is named by its word, such as density.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::Rational;
 
-use crate::editing::refusal::Refusal;
 use crate::file::constants::file_format::{RampPart, ShapePart};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;

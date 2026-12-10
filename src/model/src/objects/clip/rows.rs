@@ -4,16 +4,16 @@
 //! The clip's description as its page shows it: each setting's row, with its label, its value, the values it allows
 //! and where its value comes from when the clip leaves it out, worked out where the clip stands.
 
+use llamatron_core::editing::above::{Above, Source};
+use llamatron_core::editing::allowed::{Allowed, Choice};
+use llamatron_core::editing::control::Control;
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::row::Row;
+use llamatron_core::editing::shown::Shown;
 use llamatron_strings::{labels, messages};
 
 use super::{ClipField, ClipSlot};
-use crate::editing::above::{Above, Source};
-use crate::editing::allowed::{Allowed, Choice};
-use crate::editing::control::Control;
-use crate::editing::format::Format;
-use crate::editing::plain::Plain;
-use crate::editing::row::Row;
-use crate::editing::shown::Shown;
 use crate::file::constants::file_format::{Direction, Section};
 use crate::objects::choices::follow_action::FollowAction;
 use crate::objects::choices::pattern_order::PatternOrder;

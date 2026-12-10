@@ -4,14 +4,14 @@
 //! The set's description as its page shows it: each setting's row, with its label, its value and the values it
 //! allows. The set stands on its own, so its rows need nothing around it.
 
+use llamatron_core::editing::allowed::{Allowed, Choice};
+use llamatron_core::editing::control::Control;
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::row::Row;
+use llamatron_core::editing::shown::Shown;
 use llamatron_strings::labels;
 
 use super::{SetField, Setlist};
-use crate::editing::allowed::{Allowed, Choice};
-use crate::editing::control::Control;
-use crate::editing::format::Format;
-use crate::editing::row::Row;
-use crate::editing::shown::Shown;
 use crate::file::constants::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use crate::objects::choices::follow_action::FollowAction;
 use crate::objects::choices::octave_labels::OctaveLabels;
