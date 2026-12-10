@@ -11,6 +11,21 @@ them; `user_scripts/` is for anyone using llamatron, and `development/scripts/` 
 folder) for developing it. No tool needs Python; `development/py_legacy/frozen_test_data/`
 holds the retired Python program's frozen answers, read-only; the program itself is in git history before the commit that removed it (`git log --grep "The retired Python program's code is removed"`).
 
+User scripts live in `user_scripts/`, development scripts in `development/scripts/`. The top folder holds only `llamatron.sh`, `setup.sh` (dependencies, then the build), `build.sh`, `Makefile` and `Makefile.dev`. `Makefile` holds what a person who plays llamatron runs: setting up, building and opening it, recording a set, the documentation website. `Makefile.dev` holds development's commands, run by Claude and the development tools, and takes in `Makefile`. Each target is short; a task made of other tasks lists them as its prerequisites. Documents, rules and Claude's own work use the makefiles' targets, a development target as `make -f Makefile.dev TARGET`.
+
+## Testing an Area
+
+While working on an area, run only its tests, and the check once before committing. Before the check, run `cargo fmt` and `cargo clippy` on the workspace and the area's tests, each as its own call, so that the check passes on its first run.
+
+| Area | Its tests |
+| --- | --- |
+| the song wizard's writing | `cargo test -p llamatron-tests wizard::`, `cargo test -p llamatron-song-writing` |
+| a generator | its crate's tests, `cargo test -p llamatron-tests playing::` |
+| a page | `cargo test -p llamatron-tracker` with the page's name |
+| a built-in synth | `cargo test -p llamatron-tests synths::` |
+| the model or a file | `cargo test -p llamatron-model`, `cargo test -p llamatron-tests reading::` |
+| a development tool | its own crate's tests |
+
 ## The Top Folder
 
 ```
@@ -83,10 +98,10 @@ src/target/release/llamatron-helper check-retired-names [FILE ...]             #
 src/target/release/llamatron-helper check-lint-limits [OLDER NEWER]             # each crate's clippy.toml limits raised above the last commit's, or the second file's above the first's; the commit check runs it
 src/target/release/llamatron-helper check-touched-functions [FILE ...]          # each function the change touches, or every function of each file, with more than four parameters, a bare true or false passed, or more than three blocks deep; the commit check runs it
 src/target/release/llamatron-helper check-shared-keys [FILE]                    # each binding of the key table, or of the file, that repeats another class's keys, legend name and word; the commit check runs it
-src/target/release/llamatron-helper check-unused-items [FILE ...]               # each public constant, static, function, type or trait of the Rust, or of the files named, that no code names, macros and format strings counted; only the program's own code and the development tools keep a program's item in use, a test's names counting only for the tests' own helpers (S36); the commit check runs it
+src/target/release/llamatron-helper check-unused-items [FILE ...]               # each public constant, static, function, type or trait of the Rust, or of the files named, that no code names, macros and format strings counted; only the program's own code and the development tools keep a program's item in use, a test's names counting only for the tests' own helpers; the commit check runs it
 src/target/release/llamatron-helper check-object-privacy [FILE ...]             # each public door of a model object that reads or writes a setting by its name, and each use of such a door outside the model, outside the objects and files it lists as not yet moved, from each file's syntax tree; the commit check runs it
-src/target/release/llamatron-helper check-shell-command   # BLD9 before every shell command Claude runs, from .claude/settings.json's hook, the command handed as JSON on standard input: refuses a build, check, format, fix or commit followed by ; or ||, the check piped, a write into the repository from the shell, an edit in place of its files, and an inline script that writes files; runs on any build
-src/target/release/llamatron-helper check-stale-build     # CHK4 as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
+src/target/release/llamatron-helper check-shell-command   # before every shell command Claude runs, from .claude/settings.json's hook, the command handed as JSON on standard input: refuses a build, check, format, fix or commit followed by ; or ||, the check piped, a write into the repository from the shell, an edit in place of its files, and an inline script that writes files; runs on any build
+src/target/release/llamatron-helper check-stale-build     # as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
 make -f Makefile.dev keymap                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself (llamatron-helper generate-keymap), after make -f Makefile.dev helper
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes

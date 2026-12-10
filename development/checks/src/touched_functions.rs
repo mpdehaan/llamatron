@@ -6,7 +6,7 @@
 //! does not track yet, is read from the file's syntax tree and held to what S4, S5, S6 and S8 can be counted by: at most four parameters,
 //! `self` among them; no `true` or `false` passed to a call bare or labelled by a `let`; three blocks deep at most; at
 //! most three steps of one chain given a closure; and no `let` holding a half-finished chain. A function exempted
-//! from one by an `#[expect]` of the matching lint, with its reason, as a timing path's allowance is written (S3), is
+//! from one by an `#[expect]` of the matching lint, with its reason, as a timing path's allowance is written, is
 //! passed over for that one.
 //!
 //! Run with no arguments, it reads the change; with files named, every function of each, as its tests do. It prints
@@ -37,16 +37,16 @@ const STORING_METHODS: [&str; 4] = [
 const VALUE_HOLDERS: [&str; 3] = ["Atomic", "Cell", "RefCell"];
 /// What the check prints for each breakage.
 const TOO_MANY_PARAMETERS: &str =
-    "takes more than four parameters: the values of the thing are one type, and what is done to it another (S8)";
+    "takes more than four parameters: the values of the thing are one type, and what is done to it another";
 const BARE_YES_OR_NO: &str =
-    "passes a bare true or false: a two-value enum or a named field says what it means (S8)";
+    "passes a bare true or false: a two-value enum or a named field says what it means";
 const LABELLED_YES_OR_NO: &str =
-    "labels a true or false with a let: a two-value enum or a named field says what it means (S8)";
+    "labels a true or false with a let: a two-value enum or a named field says what it means";
 const TOO_DEEP: &str =
-    "goes more than three blocks deep: a turn of a loop or a block is a function of its own (S4)";
+    "goes more than three blocks deep: a turn of a loop or a block is a function of its own";
 const TOO_MANY_WORKING_STEPS: &str =
-    "chains more than three steps that take a closure: a function named for what it gets holds them (S6)";
-const UNFINISHED_LET: &str = "holds a half-finished chain in a let: a let names a result (S5)";
+    "chains more than three steps that take a closure: a function named for what it gets holds them";
+const UNFINISHED_LET: &str = "holds a half-finished chain in a let: a let names a result";
 /// The most steps of one chain that take a closure.
 const MOST_WORKING_STEPS: usize = 3;
 

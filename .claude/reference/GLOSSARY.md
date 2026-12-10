@@ -2,8 +2,17 @@
 
 What the user says, what the tracker shows for it, and what the code calls it, read when a word is unclear.
 Explanations to the user use the middle column, the words on screen. Where one word could mean two things, the row
-says which, and a reply says which too. The rows where the user's word differs most stand in
-`CLAUDE.md`, "The user's words".
+says which, and a reply says which too.
+
+In the code, these words keep one sense each: `move_cursor` (an arrow moves a cursor), `pick_up` (the row under the
+cursor enters Move mode), `carry` (moves the row), `put_down` (leaves it), `advance` (time moves on), `remove_step` and
+`insert_step`, `step_count` (a count) and `steps` (the steps), `remarks` (a settings page's lines under its settings),
+`notes` (only music, or the set's Notes), `toggle` (a true or false changes). A refusal is a text or nothing.
+
+The user's words that differ most from what to say: accumulators, draws → Draws (`AD` to `HD`; rows `Note+=`, `Vel+=`,
+`Reset`) · the setlist, the file → the set, named by its file in the header · render → export, always (render is only
+the code's word for playing a song into clips) · the rows, the editor, the grid → the pattern editor's rows view · a
+branch of the wizard → a wizard panel · the support folder → `development/scripts/`.
 
 | The user says | The tracker shows | The code calls it |
 | --- | --- | --- |
@@ -46,7 +55,7 @@ says which, and a reply says which too. The rows where the user's word differs m
 | Live, Ableton | Ableton Live set, in the export dialog | `live::live_set` |
 | the legend, the footer | the keys listed at the bottom of a page | the keys a page offers, each class's `IN_LEGEND` in `src/tracker/src/keys/bindings/` |
 | a key binding, a hotkey | a key with its name in the legend and what the key does | a `Binding` in the page's class of `src/tracker/src/keys/bindings/` |
-| the everywhere keys | the Ctrl+ and function keys every page answers to (`CLAUDE.md`, `K1`) | `everywhere_keys`, `EVERYWHERE_KEYS` in `src/tracker/src/main/tracker.rs` |
+| the everywhere keys | the Ctrl+ and function keys every page answers to (`.claude/rules/TRACKER.md`) | `everywhere_keys`, `EVERYWHERE_KEYS` in `src/tracker/src/main/tracker.rs` |
 | the status line | the dim line above the legend | `StatusLine`, `Page::say` |
 | the crumbs | the path at the left of every header | `Crumb`, `crumbs` |
 | a picker | a dialog with a list of choices | `ChoiceDialog`, `GridChoiceDialog` |

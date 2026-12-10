@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The hook Claude Code runs before every shell command Claude issues (`.claude/settings.json`), handed the command as
-//! JSON on standard input: it refuses what BLD9 forbids, answering as Claude Code reads a hook's denial, and lets every
+//! JSON on standard input: it refuses what the shell rule of `CLAUDE.md` forbids, answering as Claude Code reads a hook's denial, and lets every
 //! other command run. A saved script run by its path, such as one in `/tmp/claude/llamatron/scripts/`, passes.
 
 use std::io::Read;
@@ -21,12 +21,9 @@ use crate::constants::shell_command::{
     IN_PLACE_OPTION, NOT_FILES, OUTPUT, PIPE, PRE_TOOL_USE, REASON, REDIRECT, SHELL, SINGLE_QUOTE,
     TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WRITES,
 };
-use crate::text::{
-    MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_REFUSED_BY, MSG_SHELL_RULE,
-    MSG_WRITES_INTO,
-};
+use crate::text::{MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_WRITES_INTO};
 
-/// Read the command Claude Code hands over and answer with a denial where BLD9 refuses it; anything unreadable passes,
+/// Read the command Claude Code hands over and answer with a denial where the shell rule refuses it; anything unreadable passes,
 /// since a hook must never stop work it cannot judge.
 pub(crate) fn run(_arguments: &[String]) -> ExitCode {
     let mut asked = String::new();
@@ -50,22 +47,15 @@ pub(crate) fn run(_arguments: &[String]) -> ExitCode {
 
 /// The answer that refuses a command, saying why.
 fn denial(why: &str) -> Data {
-    let reason = named(
-        MSG_REFUSED_BY,
-        &[
-            (fill::RULE, MSG_SHELL_RULE.into()),
-            (fill::PROBLEM, why.into()),
-        ],
-    );
     let output = Data::map_of(vec![
         (EVENT, Data::text(PRE_TOOL_USE)),
         (DECISION, Data::text(DENY)),
-        (REASON, Data::text(&reason)),
+        (REASON, Data::text(why)),
     ]);
     Data::map_of(vec![(OUTPUT, output)])
 }
 
-/// Why BLD9 refuses a command run from a folder, or None where it passes.
+/// Why the shell rule refuses a command run from a folder, or None where it passes.
 pub(crate) fn refusal(command: &str, folder: &Path) -> Option<String> {
     let line = first_line(command);
     followed(line)
