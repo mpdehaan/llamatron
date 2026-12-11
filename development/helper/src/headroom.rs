@@ -14,19 +14,21 @@ use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentWords,
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
+use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS};
 use llamatron_synthesis::constants::file_format::{LfoWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, LFOS, OSCILLATORS};
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
 use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
@@ -265,7 +267,7 @@ fn voices_of(sound: &Data) -> Result<usize, String> {
     if oscillators::plays(&kind) == oscillators::Polyphony::OneVoice {
         return Ok(1);
     }
-    let voices = played.value(SoundWords::VOICES).as_i64().unwrap_or(1);
+    let voices = played.synth().get(&VOICES);
     Ok(voices.clamp(1, MAX_VOICES) as usize)
 }
 

@@ -16,7 +16,13 @@ use crate::editing::tab::Tab;
 /// An object kept as data: read from it, written back to it, and described as tabs of rows.
 pub trait SavedObject: Clone + 'static {
     /// The object the data holds; a setting the data leaves out, or holds as something unreadable, plays its default.
-    fn from_data(data: &Data) -> Self;
+    fn from_data(data: &Data) -> Self {
+        Self::from_data_over(data, &Data::Null)
+    }
+
+    /// The object the data holds, standing on the values other data gives, such as a part's in its engine's preset: a
+    /// setting the data leaves out plays the value given, else its default.
+    fn from_data_over(data: &Data, starts: &Data) -> Self;
 
     /// The object as data, a setting held at what it plays when left out left out.
     fn to_data(&self) -> Data;
@@ -26,8 +32,8 @@ pub trait SavedObject: Clone + 'static {
 
 /// An object that lists its keys is edited through that one list.
 impl<O: HasLayout> SavedObject for O {
-    fn from_data(data: &Data) -> O {
-        O::layout().read(data)
+    fn from_data_over(data: &Data, starts: &Data) -> O {
+        O::layout().read(data, starts)
     }
 
     fn to_data(&self) -> Data {
@@ -54,12 +60,13 @@ pub struct ShownRow {
     pub facts: ResolvedRow,
 }
 
-/// How a front end edits an object kept as data, whatever the object's type: the columns it shows, and a value stored
-/// through a row, giving the data back or why the object refused it.
+/// How a front end edits an object kept as data, whatever the object's type, the object standing on the values other
+/// data gives (nothing for none): the columns it shows, and a value stored through a row, giving the data back or why
+/// the object refused it.
 #[derive(Clone, Copy)]
 pub struct SavedObjectAccess {
-    pub columns: fn(&Data) -> Vec<ShownColumn>,
-    pub store: fn(&Data, RowIndex, &PlainValue) -> Result<Data, Refusal>,
+    pub columns: fn(&Data, &Data) -> Vec<ShownColumn>,
+    pub store: fn(&Data, &Data, RowIndex, &PlainValue) -> Result<Data, Refusal>,
 }
 
 impl SavedObjectAccess {
@@ -69,9 +76,9 @@ impl SavedObjectAccess {
     }
 }
 
-/// The columns of the object some data holds, each with the rows it shows as the object stands.
-fn shown_columns<O: SavedObject>(data: &Data) -> Vec<ShownColumn> {
-    let object = O::from_data(data);
+/// The columns of the object some data holds over its starts, each with the rows it shows as the object stands.
+fn shown_columns<O: SavedObject>(data: &Data, starts: &Data) -> Vec<ShownColumn> {
+    let object = O::from_data_over(data, starts);
     let mut first = 0;
     let mut columns = Vec::new();
     let every_column =
@@ -93,10 +100,15 @@ fn shown_rows<O: SavedObject>(column: &Column<O, ()>, object: &O, first: usize) 
         .collect()
 }
 
-/// The data of an object some data holds, with a value stored through the row of a key; refused where the object
-/// refuses it or holds no such row.
-fn stored<O: SavedObject>(data: &Data, key: RowIndex, plain: &PlainValue) -> Result<Data, Refusal> {
-    let mut object = O::from_data(data);
+/// The data of an object some data holds over its starts, with a value stored through the row of a key; refused where
+/// the object refuses it or holds no such row.
+fn stored<O: SavedObject>(
+    data: &Data,
+    starts: &Data,
+    key: RowIndex,
+    plain: &PlainValue,
+) -> Result<Data, Refusal> {
+    let mut object = O::from_data_over(data, starts);
     let tabs = object.tabs();
     let row = tabs.iter().flat_map(Tab::rows).nth(key.0).ok_or_else(Refusal::wrong_kind)?;
     row.value.store(&mut object, plain)?;

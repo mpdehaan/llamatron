@@ -100,7 +100,6 @@ impl Setting {
 /// What a setting's value is checked for, each named for what it checks; Anything is never refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Check {
-    Sound,
     BuiltIns,
     ChainNames,
     Name,

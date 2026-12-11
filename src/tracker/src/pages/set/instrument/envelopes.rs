@@ -6,6 +6,7 @@
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::sound::ENVELOPE_PARTS;
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use super::voice_part_settings::VoicePlace;
@@ -14,7 +15,7 @@ use super::InstrumentEditor;
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{FieldTab, TabColumn};
-use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 impl InstrumentEditor {
@@ -29,7 +30,7 @@ impl InstrumentEditor {
             if let Some((key, label)) = Self::envelope_connection(sound, part) {
                 fields.push(wiring.connected(
                     Write::Connection(key),
-                    Field::toggle(label, !sound.connection_off(key)),
+                    Field::toggle(label, !sound.synth().connection_off(key)),
                 ));
             }
             columns.push(TabColumn::new(Some(&named_in(MSG_PART_HEADINGS, part)), fields));
@@ -52,6 +53,6 @@ impl InstrumentEditor {
     }
 
     fn filter_unhooks_env2(sound: &Sound) -> bool {
-        sound.part_unhooks(SoundWords::FILTER, spec::DISCONNECT_FILTER)
+        sound.synth().part_unhooks(SoundWords::FILTER, spec::DISCONNECT_FILTER)
     }
 }

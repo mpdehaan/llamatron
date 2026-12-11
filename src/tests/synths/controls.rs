@@ -5,7 +5,6 @@
 //! held and released, and played again with each of its settings moved across its range, the two compared sample for
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
 
-use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
@@ -17,7 +16,7 @@ use llamatron_model::file::data::loading::load;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
-    DRIFT, EFFECT, EFFECTS, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
+    DRIFT, EFFECT, EFFECTS, ENVELOPES, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
 };
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
@@ -366,7 +365,7 @@ fn unwired_control(part: &str, part_type: &str, setting: &str) -> Option<String>
     let modded = modded_only(&editor, part_type, setting)
         .then_some((part_values::CIRCUIT, part_values::MODDED));
     for (name, value) in company(part_type, setting).iter().chain(&modded) {
-        base = with_sound(&base, Sound::of(&base).with_part_value(part, name, written(value)));
+        base = with_sound(&base, &Sound::of(&base).with_part_value(part, name, written(value)));
     }
     let sound = Sound::of(&base);
     let held = sound.part(part);
@@ -376,8 +375,8 @@ fn unwired_control(part: &str, part_type: &str, setting: &str) -> Option<String>
     };
     let playings: Vec<Vec<f32>> = moved(&row.facts)
         .into_iter()
-        .filter_map(|value| (editor.store)(&held, row.key, &value).ok())
-        .map(|changed| played(&with_sound(&base, sound.with_part(part, changed))))
+        .filter_map(|value| (editor.store)(&held, &Data::Null, row.key, &value).ok())
+        .map(|changed| played(&with_sound(&base, &sound.with_part(part, changed))))
         .collect();
     let any_differ = playings.iter().skip(1).any(|playing| differs(&playings[0], playing));
     (!any_differ).then(|| format!("{part} {part_type} {setting}"))

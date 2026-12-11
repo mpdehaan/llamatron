@@ -8,13 +8,12 @@
 
 use std::collections::BTreeSet;
 
-use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::{
     SoundWords, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, ENVELOPES, OSCILLATORS};
 use llamatron_synthesis::drums::machines::MACHINES;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::knobs::KNOB_DESTINATIONS;
@@ -177,7 +176,7 @@ fn offered_by_mechadrum(machine: &str, key: &str) -> Vec<String> {
     let editor = oscillators::editor(spec::DRUM).expect("MechaDrum's editor");
     let drum =
         settings(&[(spec::TYPE, Data::text(spec::DRUM)), (spec::MACHINE, Data::text(machine))]);
-    let rows = (editor.columns)(&drum).into_iter().flat_map(|column| column.rows);
+    let rows = (editor.columns)(&drum, &Data::Null).into_iter().flat_map(|column| column.rows);
     let row = rows.into_iter().find(|row| row.facts.setting == Some(key));
     let choices = row.and_then(|row| row.facts.choices).unwrap_or_default();
     choices

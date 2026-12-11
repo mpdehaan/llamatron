@@ -20,7 +20,6 @@ use llamatron_strings::{errors, messages, named, reprs, TemplateValue};
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
-use crate::objects::instrument::kit_voices_filled;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::constants::genres;
 use crate::schema::tables::limits;
@@ -392,7 +391,6 @@ pub(crate) fn checked(
             errors::ERR_MIXERS_NOT_LIST,
             as_value,
         ),
-        Check::Sound => sound(value),
         Check::BuiltIns | Check::MusicianBySection | Check::Mixer => {
             refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, as_value)
         }
@@ -506,23 +504,6 @@ const PREVIEW_INSTRUMENT: Lookup = Lookup {
 /// A value as the only field of a refusal.
 fn as_value_of(value: &Data) -> Vec<(&'static str, TemplateValue)> {
     vec![(file_format::StatementPart::VALUE, TemplateValue::from(value))]
-}
-
-/// A built-in synth's sound: settings by name, whose kit, where it has one, lists a voice for every slot. A shorter
-/// list is refused, with the list filled as its nearest (`kit_voices_filled`).
-fn sound(value: &Data) -> Result<(), RefusalWithNearest> {
-    refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, || as_value_of(value))?;
-    let Some(filled) = kit_voices_filled(value) else {
-        return Ok(());
-    };
-    let message = named(
-        errors::ERR_KIT_VOICES_SHORT,
-        &[
-            (problem_keys::COUNT, (filled.slots as i64).into()),
-            (file_format::StatementPart::VALUE, (filled.listed as i64).into()),
-        ],
-    );
-    Err(RefusalWithNearest { nearest: Some(filled.sound), ..RefusalWithNearest::new(message) })
 }
 
 /// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.

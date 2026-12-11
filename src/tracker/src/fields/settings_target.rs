@@ -19,6 +19,7 @@ use llamatron_model::objects::song::{Draw, Song, SongContext};
 use llamatron_model::objects::track::{self, Track, TrackContext};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::Described;
+use llamatron_synthesis::synth::sound::SynthSound;
 
 use crate::document::history::Renames;
 use crate::document::Document;
@@ -327,10 +328,10 @@ impl InstrumentRef {
     }
 
     /// Stores the instrument's built-in sound whole, as the sound's fields change it.
-    pub fn write_sound(&self, app: &mut App, sound: Option<Data>) {
+    pub fn write_sound(&self, app: &mut App, sound: &Data) {
         self.change(app, |instrument| {
             // The sound is changed by its fields, which offer only what it holds.
-            let _ = instrument.set(&SOUND, sound);
+            let _ = instrument.set(&SOUND, Some(SynthSound::from_data(sound)));
         });
     }
 }

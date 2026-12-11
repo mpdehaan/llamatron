@@ -20,6 +20,7 @@ use llamatron_model::schema::tables::settings::Described;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{self, Polyphony};
+use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, sound};
 
 use super::mixer_ref::MixerRef;
@@ -179,11 +180,13 @@ pub(in crate::pages::set) struct VoicePartRef {
     pub place: VoicePlace,
 }
 
-/// A voice part as its type's editor edits it: the owner's sound, the editor, and the part's data.
+/// A voice part as its type's editor edits it: the owner's sound, the editor, the part's data, and what the part stands
+/// on, its engine's preset's part of its type.
 struct EditedVoicePart {
     sound: Sound,
     editor: SavedObjectAccess,
     part: Data,
+    starts: Data,
 }
 
 impl VoicePartRef {
@@ -192,13 +195,17 @@ impl VoicePartRef {
         let sound = sound?;
         let editor = self.place.editor(&sound)?;
         let part = self.place.data(&sound);
-        Some(EditedVoicePart { sound, editor, part })
+        let starts = match self.place {
+            VoicePlace::Part(slot) => sound.synth().part_starts(slot),
+            VoicePlace::Item { .. } | VoicePlace::KitVoice { .. } => Data::Null,
+        };
+        Some(EditedVoicePart { sound, editor, part, starts })
     }
 
     /// The columns the part's rows show in, as the part stands.
     pub(super) fn columns(&self, document: &Document) -> Vec<ShownColumn> {
         let edited = self.edited(self.owner.sound_in(document));
-        edited.map_or_else(Vec::new, |edited| (edited.editor.columns)(&edited.part))
+        edited.map_or_else(Vec::new, |edited| (edited.editor.columns)(&edited.part, &edited.starts))
     }
 
     /// The key of the row that shows the part's setting of a file key, where its type's object shows one.
@@ -228,8 +235,8 @@ impl VoicePartRef {
         key: RowIndex,
         value: Option<&Data>,
     ) -> Option<Result<Data, Refusal>> {
-        let EditedVoicePart { sound, editor, part } = self.edited(sound)?;
-        let stored = (editor.store)(&part, key, &PlainValue::of(value));
+        let EditedVoicePart { sound, editor, part, starts } = self.edited(sound)?;
+        let stored = (editor.store)(&part, &starts, key, &PlainValue::of(value));
         Some(stored.map(|part| self.place.with(&sound, part)))
     }
 }
@@ -254,7 +261,7 @@ impl SettingsTarget for VoicePartRef {
         match &self.owner {
             SoundOwner::Instrument(name) => {
                 if let Some(instrument) = edited.setlist.instrument_mut(name) {
-                    let _ = instrument.set(&SOUND, Some(sound));
+                    let _ = instrument.set(&SOUND, Some(SynthSound::from_data(&sound)));
                 }
             }
             SoundOwner::Mixer(mixer) => {
@@ -270,7 +277,7 @@ impl SettingsTarget for VoicePartRef {
         match self.stored(self.owner.sound_in(&app.document), setting, value.as_ref()) {
             Some(Ok(sound)) => match &self.owner {
                 SoundOwner::Instrument(name) => {
-                    InstrumentRef { name: name.clone() }.write_sound(app, Some(sound));
+                    InstrumentRef { name: name.clone() }.write_sound(app, &sound);
                 }
                 SoundOwner::Mixer(mixer) => mixer.store_sound(app, &sound),
             },

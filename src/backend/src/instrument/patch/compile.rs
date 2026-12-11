@@ -8,8 +8,8 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
-    AMP, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, GLIDES, LFOS, MATRIX, OSCILLATORS, RESONANCE,
-    VOICES, VOLUME,
+    AMP, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, ENVELOPES, GLIDES, LFOS, MATRIX, OSCILLATORS,
+    RESONANCE, VOICES, VOLUME,
 };
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
 use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES};
@@ -65,7 +65,7 @@ pub(super) fn modular(spec: &Data, oscillators: &Data, rate: f64) -> PartsVoice 
     let tuning_cents = oscillators::tuning_cents(oscillators) + percussion_cents(spec, &oscillator);
     let filter_spec = field(spec, SoundWords::FILTER).unwrap_or(&empty);
     let resonance = number(filter_spec, RESONANCE, 0.0);
-    let envelope_specs = list(spec, spec::ENVELOPES);
+    let envelope_specs = list(spec, ENVELOPES);
     let envelope =
         |place: usize| envelopes::compiled(envelope_specs.get(place).unwrap_or(&empty), resonance);
     let filter = CompiledFilter::compiled(filter_spec, rate);

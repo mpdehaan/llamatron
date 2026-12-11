@@ -16,42 +16,39 @@ use llamatron_model::objects::song::{self, Song};
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
 use llamatron_synthesis::constants::file_format::{FilterSharing, SoundWords};
 use llamatron_synthesis::constants::spec::{
-    AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FILTER_SHARING, GLIDE, GLIDES,
+    AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, ENVELOPES, GLIDE, GLIDES,
     GLIDE_SHAPE, LFOS, MATRIX, OSCILLATORS, TYPE, VOICES, VOLUME,
 };
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::effects;
-use llamatron_synthesis::synth::sound::{described, setting_names};
+use llamatron_synthesis::synth::sound::{described, setting_names, settings, ENVELOPE_PARTS};
 use llamatron_synthesis::synth::{self, amp, matrix, modulators};
 
 use crate::constants::spec::KIND;
 use crate::playback::effect_blocks::blocks_spec;
-use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::playback::instrument_sound::Sound;
 
 /// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
 pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
-    let value = |name: &str| sound.value(name);
+    let synth = sound.synth();
     let oscillators = part(sound, OSCILLATORS);
     let mut spec = vec![
-        (KIND, value(SoundWords::ENGINE)),
-        (VOLUME, share(&value(VOLUME), PERCENT)),
+        (KIND, Data::text(&synth.get(&settings::ENGINE))),
+        (VOLUME, share(&Data::whole(synth.get(&settings::VOLUME)), PERCENT)),
         (spec::MIXER, Data::whole(sound.mixer())),
         (spec::PAN, share(&Data::whole(sound.pan()), PERCENT)),
-        (VOICES, value(VOICES)),
-        (GLIDES, Data::Bool(value(GLIDES).is_true())),
+        (VOICES, Data::whole(synth.get(&settings::VOICES))),
+        (GLIDES, Data::Bool(synth.get(&settings::GLIDES))),
         (GLIDE, glide(sound)),
-        (GLIDE_SHAPE, value(GLIDE_SHAPE)),
+        (GLIDE_SHAPE, Data::text(synth.get(&settings::GLIDE_SHAPE))),
         (
             spec::FILTER_PER_NOTE,
-            Data::Bool(value(FILTER_SHARING).as_str() == Some(FilterSharing::PER_NOTE)),
+            Data::Bool(synth.get(&settings::FILTER_SHARING) == FilterSharing::PER_NOTE),
         ),
-        (DISCONNECT_FILTER, Data::Bool(sound.connection_off(DISCONNECT_FILTER))),
-        (DISCONNECT_AMP, Data::Bool(sound.connection_off(DISCONNECT_AMP))),
+        (DISCONNECT_FILTER, Data::Bool(synth.connection_off(DISCONNECT_FILTER))),
+        (DISCONNECT_AMP, Data::Bool(synth.connection_off(DISCONNECT_AMP))),
         (OSCILLATORS, oscillators.clone()),
-        (
-            spec::ENVELOPES,
-            Data::List(ENVELOPE_PARTS.iter().map(|slot| part(sound, slot)).collect()),
-        ),
+        (ENVELOPES, Data::List(ENVELOPE_PARTS.iter().map(|slot| part(sound, slot)).collect())),
         (SoundWords::FILTER, part(sound, SoundWords::FILTER)),
         (AMP, part(sound, AMP)),
         (LFOS, lfos(sound)),
@@ -68,7 +65,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
 
 /// The voice's Glide time, in seconds, the Voice column's on every engine, Oh3's included.
 fn glide(sound: &Sound) -> Data {
-    share(&sound.value(GLIDE), MILLISECONDS_A_SECOND)
+    share(&Data::whole(sound.synth().get(&settings::GLIDE)), MILLISECONDS_A_SECOND)
 }
 
 /// A part of the voice as the backend reads it: its type alone where its type is none or has no description, else
@@ -81,7 +78,7 @@ fn part(sound: &Sound, part: &str) -> Data {
     };
     // Every part's type converts its own settings as its object reads them.
     let names = setting_names(part, &kind);
-    written_settings(described.name, &names, &|key: &str| sound.part_value(part, key))
+    written_settings(described.name, &names, &|key: &str| sound.synth().part_value(part, key))
 }
 
 /// The modulators in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads,
@@ -160,7 +157,8 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
 /// The instrument's effect blocks in order, as many as it has, every setting given, shares as fractions, the empty
 /// ones left out.
 fn effects(sound: &Sound) -> Data {
-    blocks_spec(sound.value(EFFECTS).as_list(), effects::EFFECT_BLOCKS as usize)
+    let blocks = sound.synth().get(&settings::EFFECTS);
+    blocks_spec(blocks.as_list(), effects::EFFECT_BLOCKS as usize)
 }
 
 /// The Modulators slots a Mod Matrix route reads, by number, as its source or its via.
@@ -177,7 +175,7 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
 
 /// How many Mod Matrix slots the sound holds.
 fn matrix_slots(sound: &Sound) -> usize {
-    sound.value(MATRIX).as_list().map_or(0, <[Data]>::len)
+    sound.synth().items(MATRIX).len()
 }
 
 /// The matrix's slots, each as its route's object reads and writes it.

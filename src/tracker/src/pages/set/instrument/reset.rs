@@ -124,9 +124,8 @@ impl InstrumentEditor {
         let Some(instrument) = self.instrument(app) else {
             return;
         };
-        let changed = target.reset(&Sound::of(instrument));
-        if changed.is_some() {
-            self.target().write_sound(app, changed);
+        if let Some(changed) = target.reset(&Sound::of(instrument)) {
+            self.target().write_sound(app, &changed);
         }
     }
 }

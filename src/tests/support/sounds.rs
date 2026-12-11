@@ -40,7 +40,7 @@ pub fn built_in(sound: Data) -> Instrument {
 
 /// The rows an object's page shows for a part's data, as it stands, every column's one after another.
 pub fn shown_rows(editor: &SavedObjectAccess, data: &Data) -> Vec<ShownRow> {
-    (editor.columns)(data).into_iter().flat_map(|column| column.rows).collect()
+    (editor.columns)(data, &Data::Null).into_iter().flat_map(|column| column.rows).collect()
 }
 
 /// The values a row is moved to: each of its choices, the ends of its range, or a switch each way.

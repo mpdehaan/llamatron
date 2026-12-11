@@ -18,7 +18,7 @@ use llamatron_synthesis::constants::spec::{
     EFFECTS, KIT_VOICES, MATRIX, OFF, OSCILLATORS, RATE, SOURCE, VIA,
 };
 use llamatron_synthesis::synth::matrix;
-use llamatron_synthesis::synth::sound::described;
+use llamatron_synthesis::synth::sound::{described, SynthSound};
 
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
 use super::values::flag;
@@ -149,7 +149,7 @@ impl InstrumentEditor {
             let control = read.control.clamp(0, MAX_CC_NUMBER);
             let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
             let changed = sound.with_item_values(MATRIX, read.number, &[(read.name, value)]);
-            self.target().write_sound(app, Some(changed));
+            self.target().write_sound(app, &changed);
             return;
         }
         let gm_sound = instrument.own(&GM_SOUND).unwrap_or(0);
@@ -194,7 +194,7 @@ impl InstrumentEditor {
     /// Stores a changed sound, where a write changed it.
     fn write_changed(&self, app: &mut App, changed: Option<Data>) {
         if let Some(changed) = changed {
-            self.target().write_sound(app, Some(changed));
+            self.target().write_sound(app, &changed);
         }
     }
 
@@ -247,7 +247,9 @@ impl InstrumentEditor {
         };
         let kit = (engine == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
             && self.lacks_kit(app))
-        .then(|| Data::map_of(vec![(SoundWords::ENGINE, Data::text(KIT_ENGINE))]));
+        .then(|| {
+            SynthSound::from_data(&Data::map_of(vec![(SoundWords::ENGINE, Data::text(KIT_ENGINE))]))
+        });
         let piano = (engine == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
             && self.lacks_gm_sound(app))
         .then_some(STARTING_GM_SOUND);

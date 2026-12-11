@@ -178,8 +178,8 @@ fn a_new_tracks_instrument_starts_with_an_empty_mod_matrix() {
     let song = tracker.app.document.song();
     let instrument = song.track(&melodic).map(Track::own_instrument);
     let sound = Sound::of(instrument.expect("an instrument of its own"));
-    let routes = sound.value(spec::MATRIX);
-    assert!(routes.as_list().is_none_or(<[Data]>::is_empty), "{routes:?}");
+    let routes = sound.synth().items(spec::MATRIX);
+    assert!(routes.is_empty(), "{routes:?}");
 }
 
 #[test]

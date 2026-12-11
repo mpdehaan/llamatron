@@ -30,7 +30,7 @@ pub(crate) struct NudgedSetting {
 /// Each setting an effect's data shows, nudged from what it plays: the next choice, a twentieth of its range along
 /// (back, where that passes its end), or the other side of a switch.
 pub(crate) fn settings_nudged(editor: &SavedObjectAccess, data: &Data) -> Vec<NudgedSetting> {
-    let rows = (editor.columns)(data).into_iter().flat_map(|column| column.rows);
+    let rows = (editor.columns)(data, &Data::Null).into_iter().flat_map(|column| column.rows);
     let nudged = rows.filter_map(|row| {
         let facts = row.facts;
         let value = match (&facts.choices, facts.range, &facts.played) {
@@ -71,25 +71,27 @@ pub(crate) fn settings_keep_what_is_set_leave_their_start_out_and_refuse_past_th
     let nudged = settings_nudged(editor, &new);
     assert!(!nudged.is_empty(), "{part} has settings");
     for NudgedSetting { key, name, value } in nudged {
-        let stored = (editor.store)(&new, key, &value).expect("a nudged value is taken");
+        let stored =
+            (editor.store)(&new, &Data::Null, key, &value).expect("a nudged value is taken");
         let written = written_in(&stored, name);
         let expected = value.clone().into_data();
         let in_its_list = written
             .and_then(Data::as_list)
             .is_some_and(|items| expected.iter().any(|value| items.contains(value)));
         assert!(written == expected.as_ref() || in_its_list, "{part} {name}");
-        let rows = (editor.columns)(&stored).into_iter().flat_map(|column| column.rows);
+        let rows =
+            (editor.columns)(&stored, &Data::Null).into_iter().flat_map(|column| column.rows);
         let read = rows.into_iter().find(|row| row.key == key).map(|row| row.facts.played);
         assert_eq!(read, Some(value), "{part} {name} comes back");
     }
-    let rows = (editor.columns)(&new).into_iter().flat_map(|column| column.rows);
+    let rows = (editor.columns)(&new, &Data::Null).into_iter().flat_map(|column| column.rows);
     for row in rows {
         let name = row.facts.setting.unwrap_or_default();
-        let at_start =
-            (editor.store)(&new, row.key, &row.facts.played).expect("its start is taken");
+        let at_start = (editor.store)(&new, &Data::Null, row.key, &row.facts.played)
+            .expect("its start is taken");
         assert_eq!(written_in(&at_start, name), None, "{part} {name} at its start is left out");
         if let Some((_, highest)) = row.facts.range {
-            let past = (editor.store)(&new, row.key, &PlainValue::Whole(highest + 1));
+            let past = (editor.store)(&new, &Data::Null, row.key, &PlainValue::Whole(highest + 1));
             assert!(past.is_err(), "{part} {name} past its limits");
         }
     }

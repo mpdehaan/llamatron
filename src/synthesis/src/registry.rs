@@ -147,7 +147,7 @@ mod tests {
     #[test]
     fn every_parts_mode_lists_its_choices_by_name() {
         for (name, editor) in every_editor() {
-            let rows = (editor.columns)(&Data::map_of(Vec::new()));
+            let rows = (editor.columns)(&Data::map_of(Vec::new()), &Data::Null);
             let modes = rows.into_iter().flat_map(|column| column.rows);
             for facts in
                 modes.map(|row| row.facts).filter(|facts| facts.setting == Some(spec::MODE))

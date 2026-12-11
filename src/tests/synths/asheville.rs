@@ -4,14 +4,13 @@
 //! Asheville, played as the tracker writes its sound: its drift makes oscillators in tune beat, and its oscillators
 //! are moved one by one.
 
-use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentRole, InstrumentWords, ScaleWords, TrackWords,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
-use llamatron_synthesis::constants::spec::{DRIFT, LFOS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{DRIFT, ENVELOPES, LFOS, OSCILLATORS};
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_tests::sounds::{list, settings};
 use llamatron_tests::test_names;

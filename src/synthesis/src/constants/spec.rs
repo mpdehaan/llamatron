@@ -85,6 +85,7 @@ pub const DRUMS: &str = "drums";
 pub const DUTY: &str = "duty";
 pub const EACH_NOTE: &str = "each_note";
 pub const EACH_SCENE: &str = "each_scene";
+pub const ENVELOPES: &str = "envelopes";
 pub const ENV1: &str = "env1";
 pub const ENV2: &str = "env2";
 pub const ENV3: &str = "env3";

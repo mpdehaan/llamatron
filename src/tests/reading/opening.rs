@@ -99,6 +99,7 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
     let song = setlist.song(drums).expect("the song");
     let track = song.track(drums).expect("the track");
     let sound = song.instrument_of(track).and_then(|kit| kit.own(&SOUND)).expect("the kit's sound");
+    let sound = sound.to_data();
     let voices = sound
         .get(OSCILLATORS)
         .and_then(|oscillators| oscillators.get(KIT_VOICES))

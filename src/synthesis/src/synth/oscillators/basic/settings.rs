@@ -82,11 +82,12 @@ fn listed(oscillators: &[BasicOscillator]) -> Data {
     Data::List(items)
 }
 
-/// The page's columns of a part's data: the shown oscillator's, headed by its number.
-fn shown_columns(part: &Data) -> Vec<ShownColumn> {
+/// The page's columns of a part's data: the shown oscillator's, headed by its number. No engine's preset lists Basic's
+/// oscillators, so the part stands on nothing its preset gives.
+fn shown_columns(part: &Data, _starts: &Data) -> Vec<ShownColumn> {
     let shown = BasicOscillators::from_data(part).shown_mut().to_data();
     let heading = named(text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, SHOWN_NUMBER.into())]);
-    let mut columns = (OSCILLATOR_EDITOR.columns)(&shown);
+    let mut columns = (OSCILLATOR_EDITOR.columns)(&shown, &Data::Null);
     for column in &mut columns {
         column.heading = Some(heading.clone());
     }
@@ -94,10 +95,15 @@ fn shown_columns(part: &Data) -> Vec<ShownColumn> {
 }
 
 /// A part's data with a value stored through a row of the shown oscillator; refused where that oscillator refuses it.
-fn stored(part: &Data, key: RowIndex, plain: &PlainValue) -> Result<Data, Refusal> {
+fn stored(part: &Data, _starts: &Data, key: RowIndex, plain: &PlainValue) -> Result<Data, Refusal> {
     let mut oscillators = BasicOscillators::from_data(part);
     let shown = oscillators.shown_mut();
-    *shown = BasicOscillator::from_data(&(OSCILLATOR_EDITOR.store)(&shown.to_data(), key, plain)?);
+    *shown = BasicOscillator::from_data(&(OSCILLATOR_EDITOR.store)(
+        &shown.to_data(),
+        &Data::Null,
+        key,
+        plain,
+    )?);
     Ok(oscillators.to_data())
 }
 
@@ -149,11 +155,11 @@ mod tests {
         ]);
         let part =
             listed_part(vec![oscillator(vec![(spec::WAVEFORM, Data::text(spec::SINE))]), second]);
-        let rows = (EDITOR.columns)(&part).into_iter().flat_map(|column| column.rows);
+        let rows = (EDITOR.columns)(&part, &Data::Null).into_iter().flat_map(|column| column.rows);
         let level = rows.into_iter().find(|row| row.facts.setting == Some(spec::LEVEL));
         let key = level.expect("the shown oscillator has a Level").key;
-        let stored =
-            (EDITOR.store)(&part, key, &PlainValue::Whole(quieter)).expect("a Level is taken");
+        let stored = (EDITOR.store)(&part, &Data::Null, key, &PlainValue::Whole(quieter))
+            .expect("a Level is taken");
         let first = oscillator(vec![
             (spec::WAVEFORM, Data::text(spec::SINE)),
             (spec::LEVEL, Data::whole(quieter)),
@@ -170,7 +176,7 @@ mod tests {
     fn an_empty_list_plays_nothing_and_no_list_plays_the_starting_saw() {
         assert_eq!(played_waves(&listed_part(Vec::new())), 0);
         assert_eq!(played_waves(&part_of(spec::BASIC, &[])), PLAYED);
-        let shown = (EDITOR.columns)(&part_of(spec::BASIC, &[]));
+        let shown = (EDITOR.columns)(&part_of(spec::BASIC, &[]), &Data::Null);
         let wave = shown.into_iter().flat_map(|column| column.rows).next();
         let played = wave.map(|row| row.facts.played);
         assert_eq!(played, Some(PlainValue::Text(spec::SAW.to_string())));

@@ -109,7 +109,8 @@ fn played_settings(
     effect_editor: &SavedObjectAccess,
     block: &Data,
 ) -> Vec<(&'static str, PlainValue)> {
-    let rows = (effect_editor.columns)(block).into_iter().flat_map(|column| column.rows);
+    let rows =
+        (effect_editor.columns)(block, &Data::Null).into_iter().flat_map(|column| column.rows);
     rows.filter_map(|row| Some((row.facts.setting?, row.facts.played))).collect()
 }
 
@@ -121,7 +122,7 @@ fn every_effect_setting_written_on_the_effects_tab_lands_alone_and_keeps_its_blo
     for entry in REGISTRY {
         let name = entry.name;
         let effect_editor = effects::editor(name).expect("every effect has an object");
-        let rows: Vec<_> = (effect_editor.columns)(&effect_block(name, Bypass::Off))
+        let rows: Vec<_> = (effect_editor.columns)(&effect_block(name, Bypass::Off), &Data::Null)
             .into_iter()
             .flat_map(|column| column.rows)
             .collect();
@@ -196,8 +197,8 @@ impl WrittenEffectSetting {
         let name = self.entry.name;
         let effect_editor = effects::editor(name).expect("every effect has an object");
         let block = effect_block(name, Bypass::Off);
-        let stored =
-            (effect_editor.store)(&block, self.key, &self.plays).expect("the object takes it");
+        let stored = (effect_editor.store)(&block, &Data::Null, self.key, &self.plays)
+            .expect("the object takes it");
         let as_stored = played_settings(&effect_editor, &stored);
         let app = self.app_after(Bypass::Off);
         let editor = InstrumentEditor { name: fish_key() };

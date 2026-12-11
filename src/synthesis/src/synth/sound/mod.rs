@@ -1,0 +1,270 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A whole sound as an object: its own settings, reached through their declarations, each its own else its engine's
+//! preset's else its default; its parts, each its own else the preset's; and the lookups of a part type's description,
+//! the words of its settings and the editor of its object.
+
+mod kind;
+pub mod settings;
+#[cfg(test)]
+mod tests;
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::edited::SavedObjectAccess;
+use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::settings::Settings;
+
+pub use self::kind::{SoundPartKind, SynthSoundKind};
+use self::settings::{sound_layout, ENGINE, ENVELOPES, OSCILLATORS, PARTS, VOICES};
+use crate::constants::file_format::{SoundWords, MECHADRUM_SOUNDS};
+use crate::constants::spec::{self, KIT_VOICES, LFOS};
+use crate::synth::oscillators::kit::Kit;
+use crate::synth::{amp, envelopes, filters, matrix, modulators, oscillators};
+use crate::{effects, Part, Preset};
+
+/// The parts of a voice whose types a person chooses, in the Instrument page's order.
+pub const VOICE_PARTS: [&str; 6] =
+    [spec::OSCILLATORS, spec::AMP, SoundWords::FILTER, spec::ENV1, spec::ENV2, spec::ENV3];
+
+/// The envelopes' parts, in the order a sound's list of envelopes holds them.
+pub const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
+
+/// Where a sound's rows stand; nothing yet sets them apart.
+pub struct SoundContext;
+
+/// A built-in synth's sound: its settings and its parts as its data writes them, in the order they were written.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SynthSound {
+    settings: Settings,
+}
+
+impl SynthSound {
+    /// The sound some data holds, a kit listing fewer voices than its slots filled with each missing slot's starting
+    /// voice.
+    pub fn from_data(data: &Data) -> SynthSound {
+        let names = <SynthSound as HasLayout<SoundContext>>::names();
+        let mut sound = SynthSound { settings: Settings::read(data, names.into_iter()) };
+        if SynthSound::short_kit(data).is_some() {
+            let voices = Kit::of(&sound.part(spec::OSCILLATORS)).voices_data();
+            sound.settings.change(&OSCILLATORS, |oscillators| oscillators.set(KIT_VOICES, voices));
+        }
+        sound
+    }
+
+    /// The sound as its data writes it: what it holds, in the order it was written.
+    pub fn to_data(&self) -> Data {
+        self.settings.to_data()
+    }
+
+    /// How many voices the kit of a sound's data lists, where it lists fewer than its slots.
+    pub(super) fn short_kit(data: &Data) -> Option<usize> {
+        let oscillators = data.get(spec::OSCILLATORS)?;
+        let listed = oscillators.get(KIT_VOICES)?.as_list()?.len();
+        (listed < MECHADRUM_SOUNDS.len()).then_some(listed)
+    }
+
+    /// The preset of its engine, the whole sound it starts as; nothing for an engine with none. The engine is its own
+    /// or its default, since no preset gives it.
+    fn preset(&self) -> Option<Preset> {
+        oscillators::preset(&self.settings.get(&ENGINE)).copied()
+    }
+
+    /// What its engine's preset holds under a word.
+    fn in_preset(&self, name: &str) -> Option<Data> {
+        self.preset()?.get(name).map(Preset::to_data)
+    }
+
+    /// What plays where the sound leaves a setting out: its preset's, the Voices its oscillators' type plays on before
+    /// it.
+    fn start_of(&self, name: &str) -> Option<Data> {
+        let voices = (name == VOICES.name()).then(|| self.oscillators_voices()).flatten();
+        voices.or_else(|| self.in_preset(name))
+    }
+
+    /// The Voices its oscillators' type plays on, its own or its own preset's.
+    fn oscillators_voices(&self) -> Option<Data> {
+        let kind = self.part_type(spec::OSCILLATORS);
+        let own = oscillators::voices(&kind).map(Data::whole);
+        own.or_else(|| {
+            oscillators::preset(&kind)
+                .and_then(|preset| preset.get(spec::VOICES))
+                .map(Preset::to_data)
+        })
+    }
+
+    /// A part as its engine's preset holds it; an empty one where the preset holds none.
+    fn preset_part(&self, part: &str) -> Data {
+        self.in_preset(part).unwrap_or_else(|| Data::Map(Vec::new()))
+    }
+
+    /// The declaration of one of its parts or lists, by its word.
+    fn part_setting(word: &str) -> Option<&'static SettingDeclaration<SoundPartKind>> {
+        PARTS.iter().copied().find(|part| part.name() == word)
+    }
+
+    /// A part as the sound holds it: its own, else its engine's preset's.
+    pub fn part(&self, part: &str) -> Data {
+        let own = match ENVELOPE_PARTS.iter().position(|each| *each == part) {
+            Some(place) => {
+                self.own(&ENVELOPES).and_then(|list| list.as_list()?.get(place).cloned())
+            }
+            None => SynthSound::part_setting(part).and_then(|setting| self.own(setting)),
+        };
+        own.unwrap_or_else(|| self.preset_part(part))
+    }
+
+    /// The type of a part, nothing where it names none.
+    pub fn part_type(&self, part: &str) -> String {
+        self.part(part).get(spec::TYPE).and_then(Data::as_str).unwrap_or("").to_string()
+    }
+
+    /// What a part stands on: its preset's part, where that is of the part's type; nothing otherwise.
+    pub fn part_starts(&self, part: &str) -> Data {
+        let preset = self.preset_part(part);
+        let kind = preset.get(spec::TYPE).and_then(Data::as_str);
+        if kind != Some(self.part_type(part).as_str()) {
+            return Data::Null;
+        }
+        preset
+    }
+
+    /// One of a part's settings: its own, else its preset's where the type is the preset's; nothing where both leave it
+    /// out, for its type's object to play its default.
+    pub fn part_value(&self, part: &str, name: &str) -> Data {
+        let held = self.part(part).get(name).cloned();
+        held.or_else(|| self.part_starts(part).get(name).cloned()).unwrap_or(Data::Null)
+    }
+
+    /// Replaces a part whole.
+    pub fn set_part(&mut self, part: &str, value: Data) {
+        if ENVELOPE_PARTS.contains(&part) {
+            let envelopes = ENVELOPE_PARTS
+                .iter()
+                .map(|each| if *each == part { value.clone() } else { self.part(each) })
+                .collect();
+            // A list of envelopes is taken whole.
+            let _ = self.set(&ENVELOPES, Some(Data::List(envelopes)));
+        } else if let Some(setting) = SynthSound::part_setting(part) {
+            // A part is taken as its data.
+            let _ = self.set(setting, Some(value));
+        }
+    }
+
+    /// A part as it starts on a type: its engine's preset's part where that is the type, else the type alone.
+    pub fn starting_part(&self, part: &str, kind: &str) -> Data {
+        let preset = self.preset_part(part);
+        if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind) {
+            return preset;
+        }
+        Data::map_of(vec![(spec::TYPE, Data::text(kind))])
+    }
+
+    /// Swaps a part for a type, started again; a new type of oscillators plays its own Voices.
+    pub fn set_part_type(&mut self, part: &str, kind: &str) {
+        self.set_part(part, self.starting_part(part, kind));
+        if part == spec::OSCILLATORS {
+            // Taking a setting out is never refused.
+            let _ = self.set(&VOICES, None);
+        }
+    }
+
+    /// Whether one of the voice's connections, such as To Filter's, is off: as set by hand, else as a type standing in
+    /// its place switches it off, as the low-pass gate does.
+    pub fn connection_off(&self, connection: &str) -> bool {
+        if let Some(own) = self.settings.held(connection) {
+            return own.is_true();
+        }
+        VOICE_PARTS.iter().any(|part| self.part_unhooks(part, connection))
+    }
+
+    /// Whether a part's type switches a connection off.
+    pub fn part_unhooks(&self, part: &str, connection: &str) -> bool {
+        let Some(described) = described(&self.part_type(part)) else {
+            return false;
+        };
+        let held = self.part(part);
+        described
+            .unhooks
+            .iter()
+            .filter(|unhook| unhook.connection == connection)
+            .any(|unhook| unhook.is_off(&held))
+    }
+
+    /// The items of one of its lists, as it holds them or its engine's preset gives them.
+    pub fn items(&self, list: &str) -> Vec<Data> {
+        let items = SynthSound::part_setting(list).map_or(Data::Null, |setting| self.get(setting));
+        items.as_list().map(<[Data]>::to_vec).unwrap_or_default()
+    }
+
+    /// An item of one of its lists, by its number from 1, as the sound holds it: an empty mapping for one it does not
+    /// hold.
+    pub fn item(&self, list: &str, number: usize) -> Data {
+        let held = number.checked_sub(1).and_then(|place| self.items(list).get(place).cloned());
+        held.unwrap_or_else(|| Data::Map(Vec::new()))
+    }
+}
+
+impl HasSettings for SynthSound {
+    fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+
+    /// What plays: its own value, else its engine's preset's, else the key's default.
+    fn get<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
+        let start = || self.start_of(setting.name()).and_then(|data| setting.taken(&data).ok());
+        self.own(setting).or_else(start).unwrap_or_else(|| setting.default_value())
+    }
+}
+
+impl HasLayout<SoundContext> for SynthSound {
+    fn of(settings: Settings) -> SynthSound {
+        SynthSound { settings }
+    }
+
+    fn layout() -> ObjectLayout<SynthSound, SoundContext> {
+        sound_layout()
+    }
+}
+
+/// The description of a type of a voice's part, from its kind's registry.
+pub fn described(kind: &str) -> Option<&'static Part> {
+    oscillators::oscillator(kind)
+        .or_else(|| filters::filter(kind))
+        .or_else(|| amp::amp_type(kind))
+        .or_else(|| envelopes::envelope(kind))
+}
+
+/// The words of the settings a type of a part holds, in its file's order, as its object lists them; none for a type no
+/// registry of the part holds.
+pub fn setting_names(part: &str, kind: &str) -> Vec<&'static str> {
+    let listed = match part {
+        SoundWords::FILTER => filters::names(kind),
+        spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::names(kind),
+        spec::AMP => amp::names(kind),
+        spec::OSCILLATORS => oscillators::names(kind),
+        _ => None,
+    };
+    listed.unwrap_or_default()
+}
+
+/// The editor of the object a part of the voice is, by its slot and its type, for the page; None where that type is
+/// not yet an object of its own and is edited by its description.
+pub fn editor(part: &str, kind: &str) -> Option<SavedObjectAccess> {
+    match part {
+        spec::OSCILLATORS => oscillators::editor(kind),
+        SoundWords::FILTER => filters::editor(kind),
+        spec::AMP => amp::editor(kind),
+        LFOS => modulators::editor(kind),
+        spec::MATRIX => Some(matrix::editor()),
+        spec::EFFECTS => effects::editor(kind),
+        spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::editor(kind),
+        _ => None,
+    }
+}

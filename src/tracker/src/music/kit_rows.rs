@@ -11,8 +11,8 @@ use llamatron_model::objects::instrument::{Instrument, KIND, SOUND};
 use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
-use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators::kit::Kit;
+use llamatron_synthesis::synth::sound::settings;
 
 use crate::document::listened_instrument::ListenInstrument;
 use crate::document::Document;
@@ -42,7 +42,7 @@ fn gm_rows() -> Vec<KitRow> {
 /// A kit's voices by the names its object gives them: each its own, else its slot's.
 fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
     let sound = instrument.and_then(|instrument| instrument.own(&SOUND));
-    let oscillators = sound.and_then(|sound| sound.get(spec::OSCILLATORS).cloned());
+    let oscillators = sound.and_then(|sound| sound.own(&settings::OSCILLATORS));
     let voices = Kit::of(&oscillators.unwrap_or(Data::Null)).voices();
     let named = |(slot, sound): (usize, &i64)| {
         let name = voices.item(slot + 1).map(|voice| voice.name.clone());

@@ -4,8 +4,10 @@
 //! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::sound::settings::GLIDES;
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
 use crate::document::settings::named_in;
@@ -15,7 +17,7 @@ use crate::prelude::*;
 use crate::tables::sounds::offered_types;
 
 pub(super) fn glides_on(sound: &Sound) -> bool {
-    sound.value(spec::GLIDES).is_true()
+    sound.synth().get(&GLIDES)
 }
 
 pub(super) fn text(value: &Data) -> String {

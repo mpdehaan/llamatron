@@ -4,12 +4,13 @@
 //! Tests the Oscillators tab.
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::KindValues;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind;
-use llamatron_model::schema::tables::limits::MAX_VOICES;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
 
 use super::tests::{
     built_in_fish, engine_app, engine_tabs, fish_key, instrument_of, labels_of, map, sound_of,
@@ -67,7 +68,7 @@ fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
             assert_eq!(shown.value(), one, "{kind} starts on one voice");
         }
         let played = Sound::of(&instrument_of(&built_in_fish(oscillators_of(kind, &[]))));
-        assert_eq!(played.value(spec::VOICES), Data::Whole(1), "{kind} is sent as one voice");
+        assert_eq!(played.synth().get(&VOICES), 1, "{kind} is sent as one voice");
     }
     let basic =
         voices_field_of(oscillators_of(spec::BASIC, &[])).expect("Voices over Basic's oscillators");
@@ -84,10 +85,10 @@ fn a_new_type_of_oscillators_plays_its_own_voices() {
     ))));
     let asheville = sound.with_part_type(OSCILLATORS, spec::ASHEVILLE);
     let mono = Sound::of(&instrument_of(&built_in_fish(asheville)));
-    assert_eq!(mono.value(spec::VOICES), Data::Whole(1));
+    assert_eq!(mono.synth().get(&VOICES), 1);
     let raised_again =
         Sound::of(&instrument_of(&built_in_fish(mono.with_value(spec::VOICES, raised.clone()))));
-    assert_eq!(raised_again.value(spec::VOICES), raised);
+    assert_eq!(Data::whole(raised_again.synth().get(&VOICES)), raised);
 }
 
 #[test]

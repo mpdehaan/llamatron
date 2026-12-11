@@ -7,13 +7,13 @@ use std::sync::Arc;
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS, OSCILLATORS, VOLUME};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, ENVELOPES, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::FULL_PERCENT;
 
 use super::*;
-use crate::constants::spec::{ENVELOPES, MASTER};
+use crate::constants::spec::MASTER;
 use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 
 /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;

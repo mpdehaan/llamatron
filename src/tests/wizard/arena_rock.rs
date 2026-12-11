@@ -256,7 +256,7 @@ fn the_organ_plays_through_the_rotating_speaker() {
         .song(SONG)
         .and_then(|song| song.track(MSG_WIZARD_ORGAN_TRACK))
         .expect("the organ's track");
-    let sound = organ.own_instrument().own(&SOUND).unwrap_or(Data::Null);
+    let sound = organ.own_instrument().own(&SOUND).map_or(Data::Null, |sound| sound.to_data());
     let effects = sound.get(spec::EFFECTS).and_then(|effects| effects.as_list()).unwrap_or(&[]);
     let first = effects.first().and_then(|block| block.get(spec::EFFECT));
     assert_eq!(first.and_then(|effect| effect.as_str()), Some(ROTARY));

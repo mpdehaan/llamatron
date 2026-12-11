@@ -6,7 +6,6 @@
 
 use std::collections::HashSet;
 
-use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_backend::constants::wire::event;
 use llamatron_backend::daemon::{DrumHitRequest, HitStore};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
@@ -17,7 +16,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_midi::drums::GmDrum;
 use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{ENVELOPES, KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_tests::sounds::{built_in, moved, settings, shown_rows, DRUMS_FROM};
 use llamatron_tracker::playback::instrument_sound::Sound;
@@ -77,7 +76,7 @@ fn with_setting(sound: &Data, voice: usize, key: &str, value: Data) -> Data {
 
 /// A kit's sound with a value stored through a row of a voice; None where the voice refuses it.
 fn with_row(sound: &Data, voice: usize, key: RowIndex, value: &PlainValue) -> Option<Data> {
-    with_voice(sound, voice, |data| (VOICE.store)(&data, key, value).ok())
+    with_voice(sound, voice, |data| (VOICE.store)(&data, &Data::Null, key, value).ok())
 }
 
 /// The rows a voice of a kit's sound shows, as it stands.

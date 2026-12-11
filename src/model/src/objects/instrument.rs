@@ -14,7 +14,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_synthesis::constants::file_format::{KitVoiceWords, MECHADRUM_SOUNDS};
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::synth::oscillators::kit;
+use llamatron_synthesis::synth::sound::settings as sound_settings;
 
 use crate::file::constants::file_format::{
     InstrumentKind, InstrumentWords, SetSectionWords, FLUIDSYNTH_DEVICE,
@@ -173,10 +173,7 @@ impl Instrument {
         if self.get(&KIND) != InstrumentKind::BUILT_IN {
             return self.get(&GLIDES);
         }
-        let sound = self.own(&SOUND);
-        sound
-            .and_then(|sound| sound.get(spec::GLIDES).cloned())
-            .is_some_and(|glides| glides.is_true())
+        self.own(&SOUND).is_some_and(|sound| sound.get(&sound_settings::GLIDES))
     }
 
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
@@ -191,14 +188,14 @@ impl Instrument {
     }
 
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.
-    /// A voice list shorter than the kit's slots is read filled (`kit_voices_filled`).
+    /// A voice list shorter than the kit's slots is read filled, as its sound reads it.
     pub fn kit_notes(&self) -> Vec<(i64, i64)> {
         if self.get(&KIND) != InstrumentKind::BUILT_IN {
             return Vec::new();
         }
-        let sound = self.own(&SOUND).unwrap_or(Data::Null);
-        let oscillators = sound.get(spec::OSCILLATORS);
-        let voices = oscillators.and_then(|oscillators| oscillators.get(spec::KIT_VOICES));
+        let oscillators =
+            self.own(&SOUND).and_then(|sound| sound.own(&sound_settings::OSCILLATORS));
+        let voices = oscillators.as_ref().and_then(|oscillators| oscillators.get(spec::KIT_VOICES));
         let listed = voices.and_then(Data::as_list).unwrap_or(&[]);
         let mut notes = Vec::new();
         for (sound, voice) in MECHADRUM_SOUNDS.iter().zip(listed) {
@@ -256,36 +253,6 @@ impl HasLayout for Instrument {
     fn layout() -> ObjectLayout<Instrument> {
         instrument_layout()
     }
-}
-
-/// A sound whose kit lists fewer voices than the kit has slots, with its list filled: the sound as it opens, how many
-/// voices it listed, and how many slots the kit has.
-pub struct FilledVoices {
-    pub sound: Data,
-    pub listed: usize,
-    pub slots: usize,
-}
-
-/// A sound's kit voice list filled from where it ends with each slot's starting voice, where the list is shorter than
-/// the kit's slots; None where the sound has no list or a full one. A short list would put each voice it lists in its
-/// own slot and leave the rest silent, so the file is refused as it is read and opens filled.
-pub fn kit_voices_filled(sound: &Data) -> Option<FilledVoices> {
-    let oscillators = sound.get(spec::OSCILLATORS)?;
-    let listed = oscillators.get(spec::KIT_VOICES)?.as_list()?;
-    let slots = MECHADRUM_SOUNDS.len();
-    if listed.len() >= slots {
-        return None;
-    }
-    let Data::List(starting) = kit::starting_voices() else {
-        return None;
-    };
-    let mut voices = listed.to_vec();
-    voices.extend(starting.into_iter().skip(listed.len()));
-    let mut filled_oscillators = oscillators.clone();
-    filled_oscillators.set(spec::KIT_VOICES, Data::List(voices));
-    let mut filled = sound.clone();
-    filled.set(spec::OSCILLATORS, filled_oscillators);
-    Some(FilledVoices { sound: filled, listed: listed.len(), slots })
 }
 
 /// The pan CC's value for a Pan's percent, rounded to the nearest.

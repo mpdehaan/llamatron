@@ -9,11 +9,12 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::TYPE;
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::synth::matrix::text::MSG_MATRIX_SOURCE_NAMES;
+use llamatron_synthesis::synth::sound::ENVELOPE_PARTS;
 use llamatron_synthesis::synth::{envelopes, modulators, oscillators};
 
 use crate::document::settings::named_in;
 use crate::pages::set::instrument::values::text;
-use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// The names that every type of a part gives the Mod Matrix, and those that the instrument's current types give.

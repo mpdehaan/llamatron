@@ -4,15 +4,16 @@
 //! Builds the fields of a sound's parts, such as its oscillators, filter and envelopes.
 
 use llamatron_core::editing::control::{Growth, Strides};
-use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{FILTER_SHARING, GLIDE, GLIDE_SHAPE, VOICES};
 use llamatron_synthesis::synth::oscillators as oscillator_types;
+use llamatron_synthesis::synth::sound::settings::{self, MAX_GLIDE_MS, MAX_VOICES};
 use llamatron_synthesis::synth::text::{MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES};
 
-use super::values::{chosen, glides_on, names_in, part_label, sound_types, text, type_choice};
+use super::values::{chosen, glides_on, names_in, part_label, sound_types, type_choice};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::{Field, NumberField};
@@ -22,7 +23,7 @@ use crate::widgets::controls::horizontal_gauge::HorizontalGauge;
 
 /// Whether the synth plays one note at a time: a one-voice type, or a type of voices set to one.
 fn plays_one_note(sound: &Sound) -> bool {
-    let voices = sound.value(VOICES).as_i64().unwrap_or(0);
+    let voices = sound.synth().get(&settings::VOICES);
     match oscillator_types::plays(&sound.part_type(spec::OSCILLATORS)) {
         oscillator_types::Polyphony::OneVoice => true,
         oscillator_types::Polyphony::Voices => voices <= 1,
@@ -51,7 +52,7 @@ impl InstrumentEditor {
             synths::MSG_GLIDE_SHAPE_LABEL,
             GLIDE_SHAPES,
             &names_in(MSG_GLIDE_SHAPE_NAMES, GLIDE_SHAPES),
-            &text(&sound.value(GLIDE_SHAPE)),
+            sound.synth().get(&settings::GLIDE_SHAPE),
         )
     }
 
@@ -60,14 +61,14 @@ impl InstrumentEditor {
         if !plays_chords(sound) {
             return None;
         }
-        let sharing = text(&sound.value(FILTER_SHARING));
+        let sharing = sound.synth().get(&settings::FILTER_SHARING);
         Some(wiring.connected(
             Write::Sound(FILTER_SHARING),
             chosen(
                 synths::MSG_FILTER_SHARING_LABEL,
                 FILTER_SHARINGS,
                 &names_in(MSG_FILTER_SHARING_NAMES, FILTER_SHARINGS),
-                &sharing,
+                sharing,
             ),
         ))
     }
@@ -80,7 +81,7 @@ impl InstrumentEditor {
             return Vec::new();
         }
         let glide_time = HorizontalGauge {
-            number: sound.value(GLIDE).as_i64().unwrap_or(0),
+            number: sound.synth().get(&settings::GLIDE),
             lowest: 0,
             highest: MAX_GLIDE_MS,
             unit: synths::MSG_MILLISECONDS_SHOWN,
@@ -109,7 +110,7 @@ impl InstrumentEditor {
             Write::Sound(VOICES),
             Field::number(NumberField {
                 label: synths::MSG_VOICES_LABEL,
-                number: Some(sound.value(VOICES).as_i64().unwrap_or(0)),
+                number: Some(sound.synth().get(&settings::VOICES)),
                 lowest: Some(1),
                 highest: Some(MAX_VOICES),
                 start: 1,

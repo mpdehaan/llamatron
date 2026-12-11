@@ -18,11 +18,11 @@ use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, synths};
+use llamatron_synthesis::synth::sound::SynthSoundKind;
 
 use crate::file::constants::file_format::{
     InstrumentKind, InstrumentWords, INSTRUMENT_KINDS, INSTRUMENT_ROLES,
 };
-use crate::kinds::checked::CheckedDataKind;
 use crate::kinds::keyswitch_slots::KeyswitchSlotsKind;
 use crate::objects::instrument::Instrument;
 use crate::schema::tables::defaults;
@@ -31,7 +31,6 @@ use crate::schema::tables::limits::{
     MAX_VELOCITY_PERCENT, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
     MIN_VELOCITY_PERCENT, SUBMIXERS,
 };
-use crate::schema::tables::settings::Check;
 
 /// A gauge stepped one at a time.
 const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
@@ -151,12 +150,11 @@ pub static LATENCY: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .refused_with(errors::ERR_BAD_LATENCY)
 .drawn(GAUGE)
 .shown_as(MILLISECONDS);
-/// The built-in synth's sound, kept as its data until its parts are objects of their own; a kit listing fewer voices
-/// than its slots is read filled.
-pub static SOUND: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+/// The built-in synth's sound; a kit listing fewer voices than its slots is read filled.
+pub static SOUND: SettingDeclaration<SynthSoundKind> = SettingDeclaration::optional(
     InstrumentWords::SOUND,
     labels::MSG_INSTRUMENT_SOUND_LABEL,
-    CheckedDataKind::by(Check::Sound),
+    SynthSoundKind,
 );
 /// Whether it plays drums or notes; as its track does where it is left out.
 pub static ROLE: SettingDeclaration<WordListKind> = SettingDeclaration::optional(

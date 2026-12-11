@@ -4,9 +4,10 @@
 //! The Amp tab.
 
 use llamatron_core::editing::control::Growth;
-use llamatron_model::schema::tables::limits::MAX_VOLUME_PERCENT;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::{AMP, VOLUME};
+use llamatron_synthesis::synth::sound::settings::{self, MAX_VOLUME_PERCENT};
 
 use super::voice_part_settings::VoicePlace;
 use super::wiring::{Wiring, Write};
@@ -21,7 +22,7 @@ use crate::widgets::controls::horizontal_gauge::HorizontalGauge;
 impl InstrumentEditor {
     pub(super) fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
         let volume = HorizontalGauge {
-            number: sound.value(VOLUME).as_i64().unwrap_or(0),
+            number: sound.synth().get(&settings::VOLUME),
             lowest: 0,
             highest: MAX_VOLUME_PERCENT,
             unit: synths::MSG_SOUND_PERCENT_SHOWN,

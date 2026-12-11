@@ -289,15 +289,15 @@ fn typed_value<K: ValueKind>(
     setting.kind().value_of(plain).map(Some).ok_or_else(Refusal::wrong_kind)
 }
 
-/// A setting's value as the data writes it, where the object holds one the key takes; left out where it is the
-/// key's start, unless the key is optional and plays nothing of its own when left out.
+/// A setting's value as the data writes it, where the object holds one the key takes; left out where it is what plays
+/// with the setting left out, unless the key is optional and plays nothing of its own when left out.
 fn written_value<K: ValueKind>(
     settings: &Settings,
     setting: &SettingDeclaration<K>,
 ) -> Option<Data> {
     let held = settings.held(setting.name())?;
     let own = setting.taken(held).ok()?;
-    (setting.is_optional() || own != setting.default_value()).then(|| held.clone())
+    (setting.is_optional() || own != settings.start(setting)).then(|| held.clone())
 }
 
 /// A page's tab as its keys are placed: its label, and its columns, each headed or not, of the keys it shows.
@@ -416,9 +416,10 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
 }
 
 impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
-    /// The object read from its data.
-    pub(crate) fn read(&self, data: &Data) -> O {
-        O::of(self.settings_of(data))
+    /// The object read from its data, standing on the values other data gives, such as its engine's preset's; nothing
+    /// for none.
+    pub(crate) fn read(&self, data: &Data, starts: &Data) -> O {
+        O::of(self.settings_of(data).over(self.settings_of(starts)))
     }
 
     /// The object's data: its heading, then its settings in the file's order.
@@ -545,7 +546,7 @@ mod tests {
     }
 
     fn labels_shown(data: &Data) -> Vec<&'static str> {
-        let columns = (SavedObjectAccess::of::<LevelAndDepthPanel>().columns)(data);
+        let columns = (SavedObjectAccess::of::<LevelAndDepthPanel>().columns)(data, &Data::Null);
         columns.into_iter().flat_map(|column| column.rows).map(|row| row.facts.label).collect()
     }
 
@@ -665,11 +666,12 @@ mod tests {
     fn a_value_stored_through_a_row_is_checked_by_its_key() {
         let editor = SavedObjectAccess::of::<LevelAndDepthPanel>();
         let data = Data::map_of(Vec::new());
-        let columns = (editor.columns)(&data);
+        let columns = (editor.columns)(&data, &Data::Null);
         let level = columns.into_iter().flat_map(|column| column.rows).next();
         let level = level.map(|row| row.key).expect("a Level row first");
-        assert!((editor.store)(&data, level, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
-        let stored = (editor.store)(&data, level, &PlainValue::Whole(LEVEL_HIGHEST));
+        assert!((editor.store)(&data, &Data::Null, level, &PlainValue::Whole(LEVEL_HIGHEST + 1))
+            .is_err());
+        let stored = (editor.store)(&data, &Data::Null, level, &PlainValue::Whole(LEVEL_HIGHEST));
         let written = Data::map_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
         assert_eq!(stored.ok(), Some(written));
     }
