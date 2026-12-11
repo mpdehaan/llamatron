@@ -43,6 +43,9 @@ word; the files named, or else the whole key table.";
 pub(crate) const MSG_CHECK_TOUCHED_FUNCTIONS: &str =
     "Every function the working tree changes held whole to the counted \
 rules of a function's shape; the files named, or else the changed files.";
+pub(crate) const MSG_CHECK_TYPE_NAMES: &str =
+    "No two structs, enums or traits sharing a name, test code included; the \
+files named, or else every Rust file of src/ and development/.";
 pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
     "Every public item that nothing names; the files named, or else every \
 Rust file.";

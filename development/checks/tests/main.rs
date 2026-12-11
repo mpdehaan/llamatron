@@ -40,4 +40,5 @@ mod rename_only;
 mod retired_names;
 mod shared_keys;
 mod touched_functions;
+mod type_names;
 mod unused_items;

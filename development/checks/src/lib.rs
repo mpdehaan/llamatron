@@ -22,6 +22,7 @@ pub mod retired_names;
 pub mod rust_names;
 pub mod shared_keys;
 pub mod touched_functions;
+pub mod type_names;
 pub mod unused_items;
 
 /// The folders of Rust the checks read, and a change's lines are read in: the program's crates and the development
