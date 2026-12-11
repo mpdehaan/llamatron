@@ -5,7 +5,6 @@
 // reaches, times a key from its press to the frame that shows its change, and reads what is shown for the layout
 // rules.
 import { onDoorStep } from '../bridge';
-import { TABS_AWAITING_ICON } from '../icons';
 import { lastAnswer } from '../input';
 import { COLUMN_ROW, SCROLL_AREA, SCROLL_BOX } from '../widgets/scrolling';
 import { CUT, brokenRules, fieldBoxes, isInside, shownGlass } from './layout_rules';
@@ -181,8 +180,7 @@ function cursor(): object {
 /** The titles of the tabs drawn without an icon. */
 function tabsWithoutIcon(): string[] {
   const tabs = shownGlass()?.querySelectorAll<HTMLElement>('.tabs .tab') ?? [];
-  const titles = [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent ?? '');
-  return titles.filter((title) => !TABS_AWAITING_ICON.includes(title));
+  return [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent ?? '');
 }
 
 /** Arrange's grid scrolled to its far corner: how far it went down and across, and where the first track's header and

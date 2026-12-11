@@ -30,6 +30,7 @@ import {
   faFolderOpen,
   faFolderPlus,
   faGaugeHigh,
+  faGaugeSimpleHigh,
   faGear,
   faGears,
   faGuitar,
@@ -131,10 +132,8 @@ export const TAB_ICONS: Readonly<Record<string, Drawing>> = {
   'Mixer 3': faSliders,
   'Mixer 4': faSliders,
   Master: faSliders,
+  'Tempo Ramps': faGaugeSimpleHigh,
 };
-
-/** The tabs whose icon waits for the user's choice, drawn with their names alone until it is made. */
-export const TABS_AWAITING_ICON: readonly string[] = ['Tempo Ramps'];
 
 /** Each of the sidebar's modes' icon, by the mode's title: the only identity a mode's description carries. */
 export const MODE_ICONS: Readonly<Record<string, Drawing>> = {
