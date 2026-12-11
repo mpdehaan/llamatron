@@ -82,6 +82,36 @@ impl ResolvedRow {
             prompt: row.prompt.clone(),
         }
     }
+
+    /// The name a value shows by among the choices; None where no choice has the value.
+    pub fn shown_name(&self, value: &str) -> Option<String> {
+        Some(self.choice(value)?.shown.clone())
+    }
+
+    /// The name a value shows by in a narrow cell: its choice's shorter name, else its name; None where no choice has
+    /// the value.
+    pub fn cell_name(&self, value: &str) -> Option<String> {
+        let choice = self.choice(value)?;
+        Some(choice.short.clone().unwrap_or_else(|| choice.shown.clone()))
+    }
+
+    /// The choice that has a value, as a choice is written.
+    fn choice(&self, value: &str) -> Option<&ShownChoice> {
+        let choices = self.choices.as_ref()?;
+        choices.iter().find(|choice| choice.value.choice_text().as_deref() == Some(value))
+    }
+
+    /// The values of the choices, as a choice is written.
+    pub fn choice_values(&self) -> Option<Vec<String>> {
+        let choices = self.choices.as_ref()?;
+        Some(choices.iter().filter_map(|choice| choice.value.choice_text()).collect())
+    }
+
+    /// Whether the setting is one of a list of numbers, such as an organ's footages.
+    pub fn chooses_numbers(&self) -> bool {
+        let choices = self.choices.as_deref().unwrap_or_default();
+        choices.first().is_some_and(|choice| matches!(choice.value, PlainValue::Whole(_)))
+    }
 }
 
 /// The value an object plays with a row's setting left out; None where it then plays nothing of its own.

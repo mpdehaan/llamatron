@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Shows a value that a field takes from somewhere else, such as A Minor (from scene).
 
+use llamatron_core::editing::above::InheritedFrom;
 use llamatron_strings::legends;
 
 use crate::prelude::*;
@@ -51,6 +52,19 @@ impl Above {
             Above::Song => legends::MSG_FROM_SONG_WHAT,
             Above::Set => legends::MSG_FROM_SET_WHAT,
             Above::Subgenre => legends::MSG_FROM_SUBGENRE_WHAT,
+        }
+    }
+}
+
+/// The mark a page shows for the object a setting left out takes its value from.
+impl From<InheritedFrom> for Above {
+    fn from(source: InheritedFrom) -> Above {
+        match source {
+            InheritedFrom::Pattern => Above::Pattern,
+            InheritedFrom::Instrument => Above::Instrument,
+            InheritedFrom::Scene => Above::Scene,
+            InheritedFrom::Song => Above::Song,
+            InheritedFrom::Set => Above::Set,
         }
     }
 }

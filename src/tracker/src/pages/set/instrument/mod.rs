@@ -28,7 +28,6 @@ mod listening;
 mod matrix;
 #[cfg(test)]
 mod matrix_tests;
-pub(in crate::pages::set) mod mixer_ref;
 mod oscillators;
 #[cfg(test)]
 mod oscillators_tests;

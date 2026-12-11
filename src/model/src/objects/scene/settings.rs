@@ -20,7 +20,7 @@ use llamatron_strings::{errors, labels, messages};
 
 use super::Scene;
 use crate::file::constants::file_format::{
-    RampWayWords, SceneWords, ShapeWords, TrackWords, VelocityWords, SECTION_KINDS,
+    RampWayWords, SceneWords, TrackWords, VelocityWords, SECTION_KINDS,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
@@ -215,15 +215,6 @@ pub fn tempo_ramp_key(way: &str, part: &str) -> Option<SettingId> {
     match way {
         RampWayWords::IN => TEMPO_IN.id_of(part),
         RampWayWords::OUT => TEMPO_OUT.id_of(part),
-        _ => None,
-    }
-}
-
-/// The key of one part of one of the scene's shapes, by the file's shape and part.
-pub fn shape_key(shape: &str, part: &str) -> Option<SettingId> {
-    match shape {
-        ShapeWords::DENSITY => DENSITY.id_of(part),
-        ShapeWords::ARTICULATE => ARTICULATE.id_of(part),
         _ => None,
     }
 }

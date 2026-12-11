@@ -712,10 +712,4 @@ impl Setlist {
             .collect();
         self.set(&HIDDEN_VISUALIZERS, Some(kept).filter(|kept| !kept.is_empty()))
     }
-
-    /// A copy holding only the set's own settings, none of what it holds under it, for working out what
-    /// its settings play: no setting's default depends on what it holds.
-    pub fn with_settings_only(&self) -> Setlist {
-        Setlist::of(self.settings.clone())
-    }
 }

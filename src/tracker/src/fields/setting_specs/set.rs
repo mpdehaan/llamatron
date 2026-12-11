@@ -5,6 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::setlist;
@@ -13,7 +14,6 @@ use llamatron_strings::{characters, messages};
 use crate::document::settings::mode_name;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::fields::question::Question;
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SetRef, SettingsTarget};
 use crate::pages::set::notes_page::NotesPage;
@@ -118,5 +118,5 @@ fn hidden_visualizers(app: &App) -> Vec<String> {
 /// The values a setting of the set is chosen from, in its row's order.
 fn choice_values(app: &App, setting: SettingId) -> Vec<String> {
     let facts = SetRef.row_facts(&app.document, setting);
-    facts.as_ref().and_then(RowFacts::choice_values).unwrap_or_default()
+    facts.as_ref().and_then(ResolvedRow::choice_values).unwrap_or_default()
 }

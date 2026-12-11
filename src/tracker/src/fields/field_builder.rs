@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, Gauge};
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -30,7 +31,6 @@ use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
 };
 use crate::fields::question::Question;
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{FieldLabels, SettingsTarget};
 use crate::fields::tab_box::{self, TabBox, TabColumn};
@@ -118,7 +118,7 @@ struct BoundSetting<'a, T: SettingsTarget> {
     writer: SettingWriter<T>,
     current: Option<Data>,
     /// What the object's own row says of the setting, where it describes it.
-    facts: Option<RowFacts>,
+    facts: Option<ResolvedRow>,
 }
 
 fn cut_name(name: String) -> String {
@@ -145,7 +145,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             spec,
             omitted_default: default,
             format,
-            chooses_numbers: facts.as_ref().is_some_and(RowFacts::chooses_numbers),
+            chooses_numbers: facts.as_ref().is_some_and(ResolvedRow::chooses_numbers),
         };
         BoundSetting {
             context,
@@ -185,7 +185,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     /// Where the setting's value comes from when the object leaves it out, and the value there, as text.
     fn above_value(&self) -> Option<(Above, String)> {
         if let Some((above, value)) = self.facts.as_ref().and_then(|facts| facts.above.clone()) {
-            return Some((above, plain_text(&value)));
+            return Some((above.into(), value.choice_text().unwrap_or_default()));
         }
         let inherited = self.spec().inherited?;
         Some((inherited.source, (inherited.value)(self.context.app, self.context.target)))
@@ -196,7 +196,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn listed_names(&self) -> Option<Vec<String>> {
         let facts = self.facts.as_ref();
         let is_picked = facts.is_some_and(|facts| facts.control == ControlKind::Picked);
-        let from_row = facts.and_then(RowFacts::choice_values);
+        let from_row = facts.and_then(ResolvedRow::choice_values);
         if let Some(names) = from_row.filter(|_| is_picked) {
             return Some(names);
         }
@@ -359,8 +359,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     /// Text typed in a prompt that ENTER opens, titled as its row says, `(none)` shown where it is empty.
-    fn prompted_field(&self, facts: &RowFacts) -> field::Field {
-        let typed = plain_text(&facts.played);
+    fn prompted_field(&self, facts: &ResolvedRow) -> field::Field {
+        let typed = facts.played.choice_text().unwrap_or_default();
         let shown = if typed.is_empty() { marks::MSG_NONE_SHOWN } else { typed.as_str() };
         let mut field = field::Field::opener(self.label(), shown).with_clear(Clearing::Clear);
         let title = facts.prompt.clone().unwrap_or_default();
@@ -390,7 +390,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// Where a value the object leaves out comes from, and the value there; None where it plays its default.
     fn value_from_above(&self) -> Option<(Above, plain::PlainValue)> {
-        self.facts.as_ref()?.above.clone()
+        let (source, value) = self.facts.as_ref()?.above.clone()?;
+        Some((source.into(), value))
     }
 
     /// The title of the prompt a number is typed in, where its row names one; else its label titles it.
@@ -431,10 +432,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             names: Some(names),
             current: &current,
             shown: Some(shown),
-            unavailable: self
-                .facts
-                .as_ref()
-                .map_or_else(Vec::new, |facts| facts.unavailable.clone()),
+            unavailable: self.facts.as_ref().map_or_else(Vec::new, |facts| {
+                facts.unavailable.iter().filter_map(plain::PlainValue::choice_text).collect()
+            }),
             ..ChoiceField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
@@ -581,7 +581,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         if let Some(names) = self.listed_names() {
             return self.named_field(&names);
         }
-        if let Some(choices) = facts.and_then(RowFacts::choice_values) {
+        if let Some(choices) = facts.and_then(ResolvedRow::choice_values) {
             return match spec.reset {
                 Some(reset) => self.picker_field(&choices, reset),
                 None => self.choice_field(choices),
@@ -731,13 +731,4 @@ pub(crate) fn build_nodes<T: SettingsTarget>(
         nodes.push(node(build_button(button, context)));
     }
     nodes
-}
-
-/// A plain value as a field shows it: a word as it is, a number in digits.
-fn plain_text(value: &plain::PlainValue) -> String {
-    match value {
-        plain::PlainValue::Text(text) => text.clone(),
-        plain::PlainValue::Whole(whole) => whole.to_string(),
-        _ => String::new(),
-    }
 }

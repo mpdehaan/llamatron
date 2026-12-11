@@ -10,7 +10,7 @@ use llamatron_model::schema::tables::limits::{MAX_DRAW_SLOTS, MIN_DRAW_SLOTS};
 
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::DrawRef;
+use crate::fields::settings_target::{DrawRef, LayoutObjectTarget as _};
 use crate::prelude::*;
 
 /// How many empty slots a draw that holds none shows.

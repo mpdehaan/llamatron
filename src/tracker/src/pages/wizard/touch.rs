@@ -7,6 +7,7 @@
 //! wizard's own and are left out.
 
 use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
@@ -20,14 +21,13 @@ use super::SharedState;
 use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
 use crate::fields::marked_choice::MarkedChoice;
-use crate::fields::row_facts::RowFacts;
 use crate::widgets::controls::from_above::Above;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 /// One touch setting as a Musician's row describes it on a Musician with nothing set.
 struct TouchView {
     setting: SettingId,
-    facts: RowFacts,
+    facts: ResolvedRow,
 }
 
 impl TouchView {
@@ -63,7 +63,10 @@ fn touch_views() -> Vec<TouchView> {
     };
     let view = |setting: &SettingId| {
         let row = layout.row(*setting)?;
-        Some(TouchView { setting: *setting, facts: RowFacts::of(&row, &musician, &(), &musician) })
+        Some(TouchView {
+            setting: *setting,
+            facts: ResolvedRow::of(&row, &musician, &(), &musician),
+        })
     };
     TOUCH_SETTINGS.iter().filter_map(view).collect()
 }

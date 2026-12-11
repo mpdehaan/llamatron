@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::instrument::SOUND;
@@ -20,7 +21,6 @@ use super::InstrumentEditor;
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{EditScope, FieldLabels, SettingsTarget};
 use crate::playback::instrument_sound::Sound;
@@ -75,14 +75,14 @@ impl SettingsTarget for SoundRef {
         document.setlist().instrument(&self.instrument).is_some()
     }
 
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
         let row = SynthSound::row(setting)?;
         let sound = self.sound(document.setlist())?;
-        Some(RowFacts::of(&row, &sound, &self.context(), &sound))
+        Some(ResolvedRow::of(&row, &sound, &self.context(), &sound))
     }
 
     /// A part's type is labeled by its part, and its column shows its short label.
-    fn field_labels(&self, facts: &RowFacts) -> Option<FieldLabels> {
+    fn field_labels(&self, facts: &ResolvedRow) -> Option<FieldLabels> {
         let part = VOICE_PARTS.get(facts.number?.checked_sub(1)?)?;
         Some(FieldLabels { full: part_label(part, facts.label), shown: facts.label.to_string() })
     }

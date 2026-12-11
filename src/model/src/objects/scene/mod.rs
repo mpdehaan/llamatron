@@ -18,7 +18,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 pub use self::settings::{
-    loudness_key, shape_key, tempo_ramp_key, SceneContext, ARTICULATE, CHAINS, DENSITY, GROOVE,
+    loudness_key, tempo_ramp_key, SceneContext, ARTICULATE, CHAINS, DENSITY, GROOVE,
     LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT,
     VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
@@ -96,12 +96,6 @@ impl Scene {
     /// The tabs the scene's page places its keys on.
     pub fn placed() -> Vec<SettingsTab> {
         layout().placed()
-    }
-
-    /// A copy holding only the scene's own settings, none of what it holds under it, for working out what its
-    /// settings play: no setting's default depends on what it holds.
-    pub fn with_settings_only(&self) -> Scene {
-        Scene { settings: self.settings.clone(), clip_slots: None }
     }
 }
 

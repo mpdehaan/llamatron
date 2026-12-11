@@ -20,7 +20,7 @@ use crate::fields::field::{Clearing, Edit, Field, NumberField};
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node};
 use crate::fields::setting_specs::draw::slots_of;
-use crate::fields::settings_target::DrawRef;
+use crate::fields::settings_target::{DrawRef, LayoutObjectTarget as _};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::prelude::*;

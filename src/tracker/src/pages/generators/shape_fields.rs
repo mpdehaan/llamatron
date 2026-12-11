@@ -5,10 +5,12 @@
 //! and its start and end in percent, how long it takes and what it does after, each stored through its target's key.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_model::file::constants::file_format::SHAPE_THENS;
 use llamatron_model::objects::choices::shape::{Shape, ShapePart};
+use llamatron_model::objects::generators::shapes::shape_settings;
 
 use crate::fields::field::{ChoiceField, Clearing, Field, NumberField};
 use crate::fields::settings_target::SettingsTarget;
@@ -16,11 +18,12 @@ use crate::pages::generators::editors::time_field;
 use crate::prelude::*;
 
 /// A shape's heading, marked where one of its parts is set, and its four parts.
-pub fn shape_fields<T: SettingsTarget>(app: &App, shape: Shape, target: &T) -> Vec<Field> {
-    let stored = |part: &ShapePart| {
-        let key = target.shape_key(shape.word(), part.word())?;
-        target.stored_value(&app.document, key)
-    };
+pub fn shape_fields<T: SettingsTarget<SettingId = SettingId>>(
+    app: &App,
+    shape: Shape,
+    target: &T,
+) -> Vec<Field> {
+    let stored = |part: &ShapePart| target.stored_value(&app.document, part_key(shape, *part)?);
     let is_set = ShapePart::ALL.iter().any(|part| stored(part).is_some());
     let mut fields = vec![Field::heading(shape.shown_name(), is_set)];
     for part in ShapePart::ALL {
@@ -29,14 +32,19 @@ pub fn shape_fields<T: SettingsTarget>(app: &App, shape: Shape, target: &T) -> V
     fields
 }
 
+/// The declared setting of one part of a shape, a scene's, a clip's and a Shapes generator's alike.
+fn part_key(shape: Shape, part: ShapePart) -> Option<SettingId> {
+    shape_settings(shape.word())?.id_of(part.word())
+}
+
 /// One part of a shape, labeled by the part and stored through its target's key for it.
-pub(crate) fn shape_part_field<T: SettingsTarget>(
+pub(crate) fn shape_part_field<T: SettingsTarget<SettingId = SettingId>>(
     app: &App,
     target: &T,
     shape: Shape,
     part: ShapePart,
 ) -> Field {
-    let key = target.shape_key(shape.word(), part.word());
+    let key = part_key(shape, part);
     let stored = key.and_then(|key| target.stored_value(&app.document, key));
     let label = named(part.field_label(), &[(fill::SHAPE, shape.shown_name().into())]);
     let field = match part {

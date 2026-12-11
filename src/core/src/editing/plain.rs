@@ -51,6 +51,15 @@ impl PlainValue {
             }
         }
     }
+
+    /// The value as a choice is written: a word as it is, a number in its digits; None for any other value.
+    pub fn choice_text(&self) -> Option<String> {
+        match self {
+            PlainValue::Text(text) => Some(text.clone()),
+            PlainValue::Whole(whole) => Some(whole.to_string()),
+            _ => None,
+        }
+    }
 }
 
 /// A typed value an object's getter gives and its setter takes, and how it becomes a plain value and back.

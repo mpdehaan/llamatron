@@ -10,6 +10,7 @@ use llamatron_strings::messages;
 
 use super::InstrumentEditor;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
+use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::music::keyswitches::{instrument_keyswitches, Keyswitch};
 use crate::prelude::*;
 

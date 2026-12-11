@@ -697,12 +697,6 @@ impl Song {
     pub fn track_names(&self) -> Vec<&str> {
         self.tracks().iter().map(|(name, _)| name.as_str()).collect()
     }
-
-    /// A copy holding only the song's own settings, none of its draws, tracks or scenes, for working out what its
-    /// settings play: no setting's default depends on what it holds.
-    pub fn with_settings_only(&self) -> Song {
-        Song { settings: self.settings.clone(), draws: None, tracks: None, scenes: None }
-    }
 }
 
 impl Song {

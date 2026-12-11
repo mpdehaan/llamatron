@@ -5,6 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::word::ClosedSet as _;
@@ -17,7 +18,6 @@ use llamatron_strings::{errors, messages};
 use crate::document::settings::{mode_name, sorted_names};
 use crate::fields::field::{ChoiceField, ChoiceStepper, Clearing, Edit, Field};
 use crate::fields::question::Question;
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, SongRef};
 use crate::prelude::*;
@@ -210,7 +210,7 @@ fn change_response(app: &mut App, change: &Edit) {
 fn response_field(app: &App, _song: &SongRef) -> Field {
     let response = app.document.song().get(&song::LIVE_RESPONSIVENESS).word();
     let facts = SongRef.row_facts(&app.document, song::LIVE_RESPONSIVENESS.id());
-    let choices = facts.as_ref().and_then(RowFacts::choice_values).unwrap_or_default();
+    let choices = facts.as_ref().and_then(ResolvedRow::choice_values).unwrap_or_default();
     let names = choices.iter().map(|choice| shown_name(facts.as_ref(), choice)).collect();
     let made = ChoiceField {
         label: song::LIVE_RESPONSIVENESS.label(),
@@ -278,10 +278,10 @@ fn visualizer_field(app: &App, _song: &SongRef) -> Field {
 /// The values a setting of the song is chosen from, in its row's order.
 fn choice_values(app: &App, setting: SettingId) -> Vec<String> {
     let facts = SongRef.row_facts(&app.document, setting);
-    facts.as_ref().and_then(RowFacts::choice_values).unwrap_or_default()
+    facts.as_ref().and_then(ResolvedRow::choice_values).unwrap_or_default()
 }
 
 /// The name a value shows by among a row's choices, the value itself where no choice has it.
-fn shown_name(facts: Option<&RowFacts>, value: &str) -> String {
+fn shown_name(facts: Option<&ResolvedRow>, value: &str) -> String {
     facts.and_then(|facts| facts.shown_name(value)).unwrap_or_else(|| value.to_string())
 }

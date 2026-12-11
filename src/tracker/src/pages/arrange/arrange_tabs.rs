@@ -4,6 +4,7 @@
 //! The tabs that the scene, clip and track pages share.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
@@ -59,10 +60,10 @@ pub struct VelocityTab<'a, T> {
     pub above: Option<SceneRef>,
 }
 
-impl<T: SettingsTarget> VelocityTab<'_, T> {
+impl<T: SettingsTarget<SettingId = SettingId>> VelocityTab<'_, T> {
     /// The target's own loudness level, or one part of a ramp, where it holds one.
     fn own(&self, ramp: Option<(&str, &str)>) -> Option<i64> {
-        let key = self.target.loudness_key(ramp)?;
+        let key = scene::loudness_key(ramp)?;
         self.target.stored_value(self.document, key)?.as_i64()
     }
 
@@ -74,7 +75,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
 
     /// A loudness field stored through the target's own key for its part.
     fn stored(&self, field: Field, ramp: Option<(&str, &str)>) -> Field {
-        match self.target.loudness_key(ramp) {
+        match scene::loudness_key(ramp) {
             Some(key) => field.store_in_setting(self.target, key),
             None => field,
         }
@@ -169,7 +170,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
     }
 }
 
-pub fn shapes_tab<T: SettingsTarget>(app: &App, target: &T) -> FieldTab {
+pub fn shapes_tab<T: SettingsTarget<SettingId = SettingId>>(app: &App, target: &T) -> FieldTab {
     let mut fields = Vec::new();
     for shape in PLACED_SHAPES.iter().filter_map(|shape| Shape::from_word(shape)) {
         fields.extend(shape_fields(app, shape, target));

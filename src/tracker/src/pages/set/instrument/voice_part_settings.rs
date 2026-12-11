@@ -36,7 +36,6 @@ use super::InstrumentEditor;
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{EditScope, FieldLabels, InstrumentRef, SettingsTarget};
 use crate::fields::tab_box::TabColumn;
@@ -242,13 +241,13 @@ impl<I: SoundListItem + 'static> SettingsTarget for SoundItemRef<I> {
         self.owner.sound_in(document).is_some()
     }
 
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
         let item = self.item(document)?;
-        Some(RowFacts::of(&I::row(setting)?, &item, &self.context, &item))
+        Some(ResolvedRow::of(&I::row(setting)?, &item, &self.context, &item))
     }
 
     /// An item's field is labeled with the item's number, and shows its short label where it has one.
-    fn field_labels(&self, facts: &RowFacts) -> Option<FieldLabels> {
+    fn field_labels(&self, facts: &ResolvedRow) -> Option<FieldLabels> {
         let label = named(facts.label, &[(fill::NUMBER, self.number.into())]);
         let shown = facts.short_label.map_or_else(|| label.clone(), str::to_string);
         Some(FieldLabels { full: label, shown })
@@ -353,13 +352,13 @@ impl SettingsTarget for VoicePartRef {
         self.owner.sound_in(document).is_some()
     }
 
-    fn row_facts(&self, document: &Document, setting: RowIndex) -> Option<RowFacts> {
-        self.facts(document, setting).map(RowFacts::from)
+    fn row_facts(&self, document: &Document, setting: RowIndex) -> Option<ResolvedRow> {
+        self.facts(document, setting)
     }
 
     /// A field is labeled by its part, or by its item's number where it is one of several, and its column shows its
     /// short label.
-    fn field_labels(&self, facts: &RowFacts) -> Option<FieldLabels> {
+    fn field_labels(&self, facts: &ResolvedRow) -> Option<FieldLabels> {
         let full = match facts.number {
             Some(number) => named(facts.label, &[(fill::NUMBER, number.into())]),
             None => self.place.label_in(facts.label, facts.line),
@@ -368,7 +367,7 @@ impl SettingsTarget for VoicePartRef {
         Some(FieldLabels { full, shown })
     }
 
-    fn gauge_layout(&self, _facts: &RowFacts) -> Option<GaugeLayout> {
+    fn gauge_layout(&self, _facts: &ResolvedRow) -> Option<GaugeLayout> {
         let is_kit_voice = matches!(self.place, VoicePlace::KitVoice { .. });
         is_kit_voice.then_some(GaugeLayout::InARow(KIT_GAUGE_CELLS))
     }

@@ -5,11 +5,11 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::generators::shapes::shape_settings;
 use llamatron_model::objects::generators::{GeneratorSettings, ENABLED};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
@@ -18,7 +18,6 @@ use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{build_tab, setting_field, TargetContext};
 use crate::fields::layout::TabLayout;
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{EditScope, GeneratorOwner, SettingsTarget, TrackRef};
 use crate::fields::tab_box::FieldTab;
@@ -139,19 +138,14 @@ impl SettingsTarget for GeneratorRef {
         self.exists_in(document)
     }
 
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
         let settings = self.settings(document)?;
         let row = settings.layout()?.row(setting)?;
-        Some(RowFacts::of(&row, &settings, &(), &settings))
-    }
-
-    /// A Shapes generator's shapes, by their declarations.
-    fn shape_key(&self, shape: &str, part: &str) -> Option<SettingId> {
-        shape_settings(shape)?.id_of(part)
+        Some(ResolvedRow::of(&row, &settings, &(), &settings))
     }
 
     /// A generator's gauges are small, drawn bare, a cell for each step.
-    fn gauge_layout(&self, facts: &RowFacts) -> Option<GaugeLayout> {
+    fn gauge_layout(&self, facts: &ResolvedRow) -> Option<GaugeLayout> {
         let (lowest, highest) = facts.range?;
         Some(GaugeLayout::Bare((highest - lowest).max(0) as usize))
     }

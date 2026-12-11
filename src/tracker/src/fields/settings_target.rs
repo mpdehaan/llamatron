@@ -3,26 +3,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The things that settings belong to, and how their settings are read and written.
 
+use std::borrow::Cow;
+
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
+use llamatron_core::editing::described::{HasLayout, HasSettings as _};
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipContext, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::instrument::{Instrument, SOUND};
+use llamatron_model::objects::instrument::{Instrument, InstrumentContext, SOUND};
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Draw, Song, SongContext};
 use llamatron_model::objects::track::{self, Track, TrackContext};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::synth::sound::SynthSound;
 
 use crate::document::history::Renames;
 use crate::document::Document;
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
 use crate::page_core::page::follow_name;
@@ -58,40 +62,26 @@ pub trait SettingsTarget: Clone + 'static {
 
     fn exists(&self, document: &Document) -> bool;
 
-    /// What the object's own row says of a setting where the object stands; None for an object that does not yet
-    /// describe the setting, whose page keeps its facts in the setting's spec.
-    fn row_facts(&self, _document: &Document, _setting: Self::SettingId) -> Option<RowFacts> {
-        None
-    }
+    /// What the object's own row says of a setting where the object stands; None where the object is not there or has
+    /// no such row.
+    fn row_facts(&self, document: &Document, setting: Self::SettingId) -> Option<ResolvedRow>;
 
     /// The labels a setting's field shows, where its target names its fields its own way, such as a part of a sound's
     /// by the part; None for a field that shows its row's label.
-    fn field_labels(&self, _facts: &RowFacts) -> Option<FieldLabels> {
+    fn field_labels(&self, _facts: &ResolvedRow) -> Option<FieldLabels> {
         None
     }
 
     /// How the target draws a row's gauge, where its columns are narrow or its gauges small; None for a full field.
-    fn gauge_layout(&self, _facts: &RowFacts) -> Option<GaugeLayout> {
+    fn gauge_layout(&self, _facts: &ResolvedRow) -> Option<GaugeLayout> {
         None
     }
 
-    /// The key of the target's loudness level, or of one part of its loudness ramp in or out (by the file format's way
-    /// and part); None for a target with no loudness.
-    fn loudness_key(&self, _ramp: Option<(&str, &str)>) -> Option<Self::SettingId> {
-        None
-    }
-
-    /// The key of one part of one of the target's shapes, by the file format's shape and part; None for a target with
-    /// no shapes.
-    fn shape_key(&self, _shape: &str, _part: &str) -> Option<Self::SettingId> {
-        None
-    }
-
-    /// The description of how a setting is shown: its own, else a plain one labelled by its key's text.
+    /// The description of how a setting is shown: its own, else a plain one.
     fn setting_spec(&self, setting: Self::SettingId) -> SettingSpec<Self> {
         let entries = self.setting_specs().iter();
         let found = entries.copied().find(|each| each.setting == setting);
-        found.unwrap_or(SettingSpec::new(setting, ""))
+        found.unwrap_or(SettingSpec::hints(setting))
     }
 
     fn write(&self, app: &mut App, setting: Self::SettingId, value: Option<Data>) {
@@ -107,6 +97,109 @@ pub trait SettingsTarget: Clone + 'static {
             }
         });
     }
+}
+
+/// A target whose object lists its settings in its layout, so that its settings are read, written and described through
+/// the object's rows, written once below for every such target.
+pub trait LayoutObjectTarget: Clone + 'static {
+    type Object: for<'a> HasLayout<Self::Context<'a>>;
+    /// Where the object stands, which its rows read.
+    type Context<'a>;
+
+    /// How the target's page draws those of its settings it draws its own way.
+    fn setting_specs(&self) -> &'static [SettingSpec<Self>]
+    where
+        Self: SettingsTarget;
+
+    /// The object, and where it stands; None where the document holds no such object.
+    fn object<'a>(
+        &'a self,
+        document: &'a Document,
+    ) -> Option<(Cow<'a, Self::Object>, Self::Context<'a>)>;
+
+    /// Changes the object in the set being edited through its own setters, or says why it refused the change; nothing
+    /// where the set holds no such object.
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut Self::Object) -> Result<(), Refusal>,
+    ) -> Result<(), String>;
+
+    /// Changes the object in one step that undo takes back whole; a refusal is said on the status line, and nothing
+    /// changes.
+    fn change(&self, app: &mut App, change: impl FnOnce(&mut Self::Object) -> Result<(), Refusal>) {
+        let song = app.document.current_song_name().to_string();
+        let mut refused = None;
+        app.document.change_set_where(|setlist| {
+            let mut edited = EditScope { setlist, song: &song };
+            refused = self.change_in(&mut edited, change).err();
+            refused.is_none()
+        });
+        if let Some(refusal) = refused {
+            app.refuse(&refusal);
+        }
+    }
+}
+
+/// The object's row of a setting, its context standing wherever the caller's does.
+fn layout_row<'a, T: LayoutObjectTarget>(
+    setting: SettingId,
+) -> Option<SettingRow<T::Object, T::Context<'a>>> {
+    <T::Object as HasLayout<T::Context<'a>>>::layout().row(setting)
+}
+
+/// A change to an object storing a value through its row of a setting.
+fn stored_through<T: LayoutObjectTarget>(
+    setting: SettingId,
+    value: Option<Data>,
+) -> impl FnOnce(&mut T::Object) -> Result<(), Refusal> {
+    move |object| match layout_row::<T>(setting) {
+        Some(row) => row.value.store(object, &PlainValue::of(value.as_ref())),
+        None => Ok(()),
+    }
+}
+
+impl<T: LayoutObjectTarget> SettingsTarget for T {
+    type SettingId = SettingId;
+
+    fn setting_specs(&self) -> &'static [SettingSpec<T>] {
+        LayoutObjectTarget::setting_specs(self)
+    }
+
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
+        let (object, _) = self.object(document)?;
+        layout_row::<T>(setting)?.value.own(&object).into_data()
+    }
+
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+        // A page's controls offer only values the setting holds, so the object's check passes them.
+        let _ = self.change_in(edited, stored_through::<T>(setting, value));
+    }
+
+    /// Stores a value through the object's checks, a refusal said on the status line.
+    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
+        self.change(app, stored_through::<T>(setting, value));
+    }
+
+    fn exists(&self, document: &Document) -> bool {
+        self.object(document).is_some()
+    }
+
+    /// The row's facts, the object's default worked out on an object of its settings alone.
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
+        let (object, context) = self.object(document)?;
+        let row = layout_row::<T>(setting)?;
+        let settings_only = <T::Object as HasLayout<T::Context<'_>>>::of(object.settings().clone());
+        Some(ResolvedRow::of(&row, &object, &context, &settings_only))
+    }
+}
+
+/// A change in place to an object the set holds, its refusal as text.
+fn changed<O>(
+    object: Option<&mut O>,
+    change: impl FnOnce(&mut O) -> Result<(), Refusal>,
+) -> Result<(), String> {
+    object.map_or(Ok(()), |object| change(object).map_err(Refusal::into_message))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -190,78 +283,63 @@ impl ClipRef {
     }
 }
 
-impl SettingsTarget for SetRef {
-    type SettingId = SettingId;
+impl LayoutObjectTarget for SetRef {
+    type Object = Setlist;
+    type Context<'a> = ();
 
     fn setting_specs(&self) -> &'static [SettingSpec<SetRef>] {
         setting_specs::set::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        Setlist::layout().row(setting)?.value.own(document.setlist()).into_data()
+    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Setlist>, ())> {
+        Some((Cow::Borrowed(document.setlist()), ()))
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        let Some(row) = Setlist::layout().row(setting) else { return };
-        // A page's controls offer only values the setting holds, so the set's check passes them.
-        let _ = row.value.store(edited.setlist, &PlainValue::of(value.as_ref()));
-    }
-
-    fn exists(&self, _document: &Document) -> bool {
-        true
-    }
-
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
-        let set = document.setlist();
-        Some(RowFacts::of(&Setlist::layout().row(setting)?, set, &(), &set.with_settings_only()))
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut Setlist) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        changed(Some(&mut *edited.setlist), change)
     }
 }
 
-impl SettingsTarget for ScaleRef {
-    type SettingId = SettingId;
+impl LayoutObjectTarget for ScaleRef {
+    type Object = NamedScale;
+    type Context<'a> = ();
 
     fn setting_specs(&self) -> &'static [SettingSpec<ScaleRef>] {
         setting_specs::scale::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let scale = document.setlist().named_scale(&self.name)?;
-        NamedScale::row(setting)?.value.own(scale).into_data()
+    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, NamedScale>, ())> {
+        Some((Cow::Borrowed(document.setlist().named_scale(&self.name)?), ()))
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        let Some(scale) = edited.setlist.named_scale_mut(&self.name) else { return };
-        let Some(row) = NamedScale::row(setting) else { return };
-        // A page's controls offer only values the setting holds, so the scale's check passes them.
-        let _ = row.value.store(scale, &PlainValue::of(value.as_ref()));
-    }
-
-    fn exists(&self, document: &Document) -> bool {
-        document.setlist().named_scale(&self.name).is_some()
-    }
-
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
-        let scale = document.setlist().named_scale(&self.name)?;
-        Some(RowFacts::of(&NamedScale::row(setting)?, scale, &(), scale))
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut NamedScale) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        changed(edited.setlist.named_scale_mut(&self.name), change)
     }
 }
 
-impl DrawRef {
-    /// Changes the draw through its song in one step that undo takes back whole, its slots then held within its values;
-    /// a change leaving its values out of order is refused in its text.
-    pub fn change(&self, app: &mut App, change: impl FnOnce(&mut Draw) -> Result<(), Refusal>) {
-        let song = app.document.current_song_name().to_string();
-        let mut refusal = None;
-        app.document.change_set(|setlist| {
-            let mut edited = EditScope { setlist, song: &song };
-            refusal = self.changed_in(&mut edited, change).err();
-        });
-        if let Some(refusal) = refusal {
-            app.refuse(&refusal);
-        }
+impl LayoutObjectTarget for DrawRef {
+    type Object = Draw;
+    type Context<'a> = ();
+
+    fn setting_specs(&self) -> &'static [SettingSpec<DrawRef>] {
+        setting_specs::draw::SETTINGS
     }
 
-    fn changed_in(
+    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Draw>, ())> {
+        Some((Cow::Owned(document.song().draw(&self.name)), ()))
+    }
+
+    /// The draw changes through its song: its slots are then held within its values, and values left out of order are
+    /// refused.
+    fn change_in(
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Draw) -> Result<(), Refusal>,
@@ -270,79 +348,9 @@ impl DrawRef {
     }
 }
 
-/// A change to a draw storing a value through the row of one of its settings.
-fn stored_in_draw(
-    setting: SettingId,
-    value: Option<Data>,
-) -> impl FnOnce(&mut Draw) -> Result<(), Refusal> {
-    move |draw| match Draw::layout().row(setting) {
-        Some(row) => row.value.store(draw, &PlainValue::of(value.as_ref())),
-        None => Ok(()),
-    }
-}
-
-impl SettingsTarget for DrawRef {
-    type SettingId = SettingId;
-
-    fn setting_specs(&self) -> &'static [SettingSpec<DrawRef>] {
-        setting_specs::draw::SETTINGS
-    }
-
-    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let draw = document.song().draw(&self.name);
-        Draw::layout().row(setting)?.value.own(&draw).into_data()
-    }
-
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        // Values out of order are refused on the page, which stores through write.
-        let _ = self.changed_in(edited, stored_in_draw(setting, value));
-    }
-
-    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
-        self.change(app, stored_in_draw(setting, value));
-    }
-
-    fn exists(&self, _document: &Document) -> bool {
-        true
-    }
-
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
-        let draw = document.song().draw(&self.name);
-        Some(RowFacts::of(&Draw::layout().row(setting)?, &draw, &(), &draw))
-    }
-}
-
-/// A value stored through the instrument's row of a setting, which refuses what the setting does not take.
-fn stored_in_instrument(
-    setting: SettingId,
-    value: Option<Data>,
-) -> impl FnOnce(&mut Instrument) -> Result<(), Refusal> {
-    move |instrument| match Instrument::layout().row(setting) {
-        Some(row) => row.value.store(instrument, &PlainValue::of(value.as_ref())),
-        None => Ok(()),
-    }
-}
-
 impl InstrumentRef {
     pub fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
         app.document.setlist().instrument(&self.name)
-    }
-
-    /// Changes the instrument in one step that undo takes back whole, through its own setters and its song's checks; a
-    /// refusal is said on the status line, and nothing changes.
-    pub fn change(
-        &self,
-        app: &mut App,
-        change: impl FnOnce(&mut Instrument) -> Result<(), Refusal>,
-    ) {
-        let mut refused = None;
-        app.document.change_set_where(|setlist| {
-            refused = setlist.change_instrument(&self.name, change).err();
-            refused.is_none()
-        });
-        if let Some(refusal) = refused {
-            app.refuse(&refusal);
-        }
     }
 
     /// Stores the instrument's built-in sound whole, as the sound's fields change it.
@@ -351,195 +359,156 @@ impl InstrumentRef {
     }
 }
 
-impl SettingsTarget for InstrumentRef {
-    type SettingId = SettingId;
+impl LayoutObjectTarget for InstrumentRef {
+    type Object = Instrument;
+    type Context<'a> = InstrumentContext<'a>;
 
     fn setting_specs(&self) -> &'static [SettingSpec<InstrumentRef>] {
         setting_specs::instrument::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let instrument = document.setlist().instrument(&self.name)?;
-        Instrument::layout().row(setting)?.value.own(instrument).into_data()
-    }
-
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        // A page's controls offer only values the setting holds, so the instrument's check passes them.
-        let _ = edited.setlist.change_instrument(&self.name, stored_in_instrument(setting, value));
-    }
-
-    /// Stores a value through the song's checks, a refusal said on the status line.
-    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
-        self.change(app, stored_in_instrument(setting, value));
-    }
-
-    fn exists(&self, document: &Document) -> bool {
-        document.setlist().instrument(&self.name).is_some()
-    }
-
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+    fn object<'a>(
+        &'a self,
+        document: &'a Document,
+    ) -> Option<(Cow<'a, Instrument>, InstrumentContext<'a>)> {
         let setlist = document.setlist();
         let instrument = setlist.instrument(&self.name)?;
-        let around = setlist.instrument_context(&self.name)?;
-        Some(RowFacts::of(&Instrument::layout().row(setting)?, instrument, &around, instrument))
+        Some((Cow::Borrowed(instrument), setlist.instrument_context(&self.name)?))
+    }
+
+    /// The instrument changes through its song's checks.
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut Instrument) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        edited.setlist.change_instrument(&self.name, change)
     }
 }
 
-impl SettingsTarget for SongRef {
-    type SettingId = SettingId;
+impl LayoutObjectTarget for SongRef {
+    type Object = Song;
+    type Context<'a> = SongContext<'a>;
 
     fn setting_specs(&self) -> &'static [SettingSpec<SongRef>] {
         setting_specs::song::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        Song::row(setting)?.value.own(document.song()).into_data()
+    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Song>, SongContext<'a>)> {
+        Some((Cow::Borrowed(document.song()), SongContext { set: document.setlist() }))
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        let Some(row) = Song::row(setting) else { return };
-        if let Some(song) = edited.song() {
-            // A page's controls offer only values the setting holds, so the song's check passes them.
-            let _ = row.value.store(song, &PlainValue::of(value.as_ref()));
-        }
-    }
-
-    fn exists(&self, _document: &Document) -> bool {
-        true
-    }
-
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
-        let song = document.song();
-        let around = SongContext { set: document.setlist() };
-        Some(RowFacts::of(&Song::row(setting)?, song, &around, &song.with_settings_only()))
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut Song) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        changed(edited.song(), change)
     }
 }
 
-impl SettingsTarget for TrackRef {
-    type SettingId = SettingId;
+impl LayoutObjectTarget for TrackRef {
+    type Object = Track;
+    type Context<'a> = TrackContext<'a>;
 
     fn setting_specs(&self) -> &'static [SettingSpec<TrackRef>] {
         setting_specs::track::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let track = self.track_in(document.song())?;
-        Track::row(setting)?.value.own(track).into_data()
-    }
-
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        let Some(track) = edited.song().and_then(|song| song.track_mut(&self.name)) else {
-            return;
-        };
-        let Some(row) = Track::row(setting) else { return };
-        // A page's controls offer only values the setting holds, so the track's check passes them.
-        let _ = row.value.store(track, &PlainValue::of(value.as_ref()));
-    }
-
-    fn exists(&self, document: &Document) -> bool {
-        self.track_in(document.song()).is_some()
-    }
-
-    /// The track's loudness level; a track has no loudness ramps.
-    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<SettingId> {
-        ramp.is_none().then(|| track::VELOCITY.id())
-    }
-
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
-        let row = Track::row(setting)?;
+    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Track>, TrackContext<'a>)> {
         let song = document.song();
-        let track = self.track_in(song)?;
-        Some(RowFacts::of(&row, track, &TrackContext { song }, track))
+        Some((Cow::Borrowed(self.track_in(song)?), TrackContext { song }))
+    }
+
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut Track) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        changed(edited.song().and_then(|song| song.track_mut(&self.name)), change)
     }
 }
 
-impl SettingsTarget for SceneRef {
-    type SettingId = SettingId;
+impl LayoutObjectTarget for SceneRef {
+    type Object = Scene;
+    type Context<'a> = SceneContext<'a>;
 
     fn setting_specs(&self) -> &'static [SettingSpec<SceneRef>] {
         setting_specs::scene::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let scene = self.scene_in(document.song())?;
-        Scene::row(setting)?.value.own(scene).into_data()
-    }
-
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        let Some(scene) = edited.song().and_then(|song| song.scene_mut(self.index)) else {
-            return;
-        };
-        let Some(row) = Scene::row(setting) else { return };
-        // A page's controls offer only values the setting holds, so the scene's check passes them.
-        let _ = row.value.store(scene, &PlainValue::of(value.as_ref()));
-    }
-
-    fn exists(&self, document: &Document) -> bool {
-        self.scene_in(document.song()).is_some()
-    }
-
-    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<SettingId> {
-        scene::loudness_key(ramp)
-    }
-
-    fn shape_key(&self, shape: &str, part: &str) -> Option<SettingId> {
-        scene::shape_key(shape, part)
-    }
-
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
-        let row = Scene::row(setting)?;
+    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Scene>, SceneContext<'a>)> {
         let song = document.song();
-        let scene = self.scene_in(song)?;
         let around = SceneContext { set: document.setlist(), song };
-        Some(RowFacts::of(&row, scene, &around, &scene.with_settings_only()))
+        Some((Cow::Borrowed(self.scene_in(song)?), around))
+    }
+
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut Scene) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        changed(edited.song().and_then(|song| song.scene_mut(self.index)), change)
     }
 }
 
-impl SettingsTarget for ClipRef {
-    type SettingId = SettingId;
+impl LayoutObjectTarget for ClipRef {
+    type Object = ClipSlot;
+    type Context<'a> = ClipContext<'a>;
 
     fn setting_specs(&self) -> &'static [SettingSpec<ClipRef>] {
         setting_specs::clip::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let clip = self.clip_in(document.song())?;
-        ClipSlot::row(setting)?.value.own(clip).into_data()
+    fn object<'a>(
+        &'a self,
+        document: &'a Document,
+    ) -> Option<(Cow<'a, ClipSlot>, ClipContext<'a>)> {
+        let song = document.song();
+        let around =
+            ClipContext { set: document.setlist(), song, scene: self.scene, track: &self.track };
+        Some((Cow::Borrowed(self.clip_in(song)?), around))
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut ClipSlot) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
         let clip = edited
             .song()
             .and_then(|song| song.scene_mut(self.scene))
             .and_then(|scene| scene.clip_slot_mut(&self.track));
-        let Some(row) = ClipSlot::row(setting) else { return };
-        if let Some(clip) = clip {
-            // A page's controls offer only values the setting holds, so the clip's check passes them.
-            let _ = row.value.store(clip, &PlainValue::of(value.as_ref()));
-        }
+        changed(clip, change)
+    }
+}
+
+/// One of the current song's mixers as the mixers page edits it: its Volume, Mute and Character drawn from its rows,
+/// each stored through the mixer's object back into the song.
+impl LayoutObjectTarget for MixerPlace {
+    type Object = MixerChannel;
+    type Context<'a> = ();
+
+    fn setting_specs(&self) -> &'static [SettingSpec<MixerPlace>] {
+        &[]
     }
 
-    fn exists(&self, document: &Document) -> bool {
-        self.clip_in(document.song()).is_some()
+    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, MixerChannel>, ())> {
+        Some((Cow::Owned(document.song().mixer(*self)), ()))
     }
 
-    /// A clip's loudness is the scene's settings, written under the same words.
-    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<SettingId> {
-        scene::loudness_key(ramp)
-    }
-
-    /// A clip's shapes are the scene's settings, written under the same words.
-    fn shape_key(&self, shape: &str, part: &str) -> Option<SettingId> {
-        scene::shape_key(shape, part)
-    }
-
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
-        let row = ClipSlot::row(setting)?;
-        let song = document.song();
-        let clip = self.clip_in(song)?;
-        let around =
-            ClipContext { set: document.setlist(), song, scene: self.scene, track: &self.track };
-        Some(RowFacts::of(&row, clip, &around, clip))
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut MixerChannel) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        let Some(song) = edited.song() else {
+            return Ok(());
+        };
+        let mut mixer = song.mixer(*self);
+        change(&mut mixer).map_err(Refusal::into_message)?;
+        song.set_mixer(*self, &mixer);
+        Ok(())
     }
 }
 

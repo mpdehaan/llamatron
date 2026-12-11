@@ -8,6 +8,7 @@ use llamatron_model::objects::track_type::TrackType;
 
 use super::InstrumentEditor;
 use crate::fields::field::Field;
+use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::page_core::page::Identity;
 use crate::pages::listening::{listen_to_instrument, stop_listening_to_pattern, ListenKey};
 use crate::pages::pattern::open_preview_pattern;
