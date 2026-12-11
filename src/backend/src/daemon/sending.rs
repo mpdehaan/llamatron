@@ -24,16 +24,14 @@ use crate::daemon::{
     compiled_mixers, compiled_patch, fluid_failure, loaded_fluid, start_reporter, statistics_of,
     tell, DrumHitRequest, HitStore, OnBackendAnswer,
 };
-use crate::protocol::answers::{
-    BackendAnswer, BackendError, BackendErrorKind, ClosingReport, PlayStatistics, PortRecording,
-};
+use crate::protocol::answers::{BackendAnswer, BackendError, BackendErrorKind, ClosingReport};
 use crate::protocol::live::{
     LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
 };
 use crate::protocol::FluidSetup;
 use crate::sender::engine::{SenderLoop, TimedEvent};
 use crate::sender::outputs::{PortOutput, Shared};
-use crate::sender::{self, Closed, SenderCommand};
+use crate::sender::{self, SenderCommand};
 
 /// The sound card's chunk, in frames, that the sender's stream asks for.
 const BLOCK: usize = 128;
@@ -209,7 +207,8 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
     while let Ok(request) = requests.recv() {
         if matches!(request, LiveRequest::Close) {
             let (answered, answer_inbox) = mpsc::channel();
-            let _ = commands.send(SenderCommand::Close(answered));
+            let names = setup.ports.iter().map(|port| port.name.clone()).collect();
+            let _ = commands.send(SenderCommand::Close(names, answered));
             closed = answer_inbox.recv().ok();
             break;
         }
@@ -227,7 +226,7 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
     }
     drop(player);
     if let Some(closed) = closed {
-        tell(answers, BackendAnswer::Closed(closing_report(closed, &setup.ports, statistics)));
+        tell(answers, BackendAnswer::Closed(ClosingReport { statistics, ..closed }));
     }
     log::info!("the sender closed");
     0
@@ -318,18 +317,4 @@ fn set_sounds(sounds: &[PortSound], sender: &mut SenderSession<'_>) {
         }
         player.send(Command::Instrument { number, patch });
     }
-}
-
-/// What the sender hands back as it closes: when it started, what each recording port was given, and its timing.
-fn closing_report(
-    closed: Closed,
-    ports: &[OpenedPort],
-    statistics: Option<PlayStatistics>,
-) -> ClosingReport {
-    let recordings = ports
-        .iter()
-        .zip(closed.recordings)
-        .map(|(port, sent)| PortRecording { port: port.name.clone(), sent })
-        .collect();
-    ClosingReport { started: closed.started, recordings, statistics }
 }

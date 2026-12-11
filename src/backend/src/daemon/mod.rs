@@ -35,7 +35,7 @@ use crate::mixers::Mixers;
 use crate::protocol::answers::{
     BackendAnswer, BackendError, BackendErrorKind, LoadReport, PlayStatistics, RenderReport,
 };
-use crate::protocol::offline::{RenderRequest, ScheduledMidi, ScheduledNote};
+use crate::protocol::offline::{RenderRequest, ScheduledNote, TimedMidi};
 use crate::protocol::FluidSetup;
 
 const REPORT_EVERY: Duration = Duration::from_millis(500);
@@ -259,7 +259,7 @@ impl OfflineRenderer {
     }
 
     /// MIDI messages timed from zero, for the SoundFont player.
-    fn schedule_midi(&mut self, midi: &[ScheduledMidi]) {
+    fn schedule_midi(&mut self, midi: &[TimedMidi]) {
         for message in midi {
             self.engine.schedule_midi(FluidMidiEvent {
                 sample: (message.seconds * self.rate).round() as i64,

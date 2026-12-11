@@ -15,7 +15,7 @@ use llamatron_backend::constants::wire::event::{
 };
 use llamatron_backend::daemon::{render, OnBackendAnswer};
 use llamatron_backend::protocol::answers::{BackendAnswer, BackendError};
-use llamatron_backend::protocol::offline::{RenderRequest, ScheduledMidi, ScheduledNote};
+use llamatron_backend::protocol::offline::{RenderRequest, ScheduledNote, TimedMidi};
 use llamatron_backend::protocol::FluidSetup;
 use llamatron_core::data::Data;
 use llamatron_engine::error::RenderError;
@@ -281,7 +281,7 @@ struct OfflineSong {
 /// FluidSynth's library, which the renderer loads, and the MIDI its tracks send it, in the order it plays.
 struct FluidPart {
     library: PathBuf,
-    midi: Vec<ScheduledMidi>,
+    midi: Vec<TimedMidi>,
 }
 
 /// Why a WAV export with FluidSynth tracks cannot play them.
@@ -361,34 +361,15 @@ enum MidiOrder {
     NoteOn,
 }
 
-/// One MIDI message for FluidSynth, timed in seconds from the song's start.
-struct TimedMidi {
-    seconds: f64,
-    status: u8,
-    first: i64,
-    second: i64,
-}
-
-impl TimedMidi {
-    /// Where the message stands among the messages of its moment.
-    fn order(&self) -> MidiOrder {
-        match self.status & KIND_MASK {
+impl MidiOrder {
+    /// Where a message stands among the messages of its moment.
+    fn of(message: &TimedMidi) -> MidiOrder {
+        match message.status & KIND_MASK {
             NOTE_OFF_STATUS => MidiOrder::NoteOff,
             NOTE_ON_STATUS => MidiOrder::NoteOn,
             PROGRAM_CHANGE => MidiOrder::Program,
-            _ if self.first == i64::from(ALL_NOTES_OFF) => MidiOrder::Ending,
+            _ if message.first == ALL_NOTES_OFF => MidiOrder::Ending,
             _ => MidiOrder::Control,
-        }
-    }
-
-    /// The message as the renderer takes it: seconds, status and two data bytes, each held to a byte's range.
-    fn to_scheduled(&self) -> ScheduledMidi {
-        let byte = |value: i64| value.clamp(0, i64::from(u8::MAX)) as u8;
-        ScheduledMidi {
-            seconds: self.seconds,
-            status: self.status,
-            first: byte(self.first),
-            second: byte(self.second),
         }
     }
 }
@@ -398,7 +379,7 @@ fn fluid_midi(
     grid: &ExportedSong,
     tracks: &[String],
     routes: &[(String, TrackOutput)],
-) -> Result<Vec<ScheduledMidi>, String> {
+) -> Result<Vec<TimedMidi>, String> {
     let port = fluidsynth_port();
     let mut midi = Vec::new();
     for (track, route) in routes {
@@ -410,20 +391,22 @@ fn fluid_midi(
         }
     }
     midi.sort_by(|one, other| {
-        one.seconds.total_cmp(&other.seconds).then(one.order().cmp(&other.order()))
+        one.seconds.total_cmp(&other.seconds).then(MidiOrder::of(one).cmp(&MidiOrder::of(other)))
     });
-    Ok(midi.iter().map(TimedMidi::to_scheduled).collect())
+    Ok(midi)
 }
 
 /// One FluidSynth track's MIDI, as playing the song sends it: its program and pan at each clip's start, its notes and
 /// CCs, and every note ended where a clip ends.
 fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
     let channel = u8::try_from(route.channel).unwrap_or(0) & CHANNEL_MASK;
+    // Each data byte is held to a byte's range, as the renderer takes it.
+    let byte = |value: i64| value.clamp(0, i64::from(u8::MAX)) as u8;
     let at = |seconds: f64, kind: u8, first: i64, second: i64| TimedMidi {
         seconds,
         status: kind | channel,
-        first,
-        second,
+        first: byte(first),
+        second: byte(second),
     };
     let mut midi = Vec::new();
     for start in &timed.scene_starts {

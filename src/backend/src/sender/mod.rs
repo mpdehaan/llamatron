@@ -17,12 +17,14 @@ use std::time::Duration;
 use engine::{SenderLoop, TimedEvent};
 
 use crate::audio::clock;
+use crate::protocol::answers::{ClosingReport, PortRecording};
 
 /// How long before an event is due the immediate loop stops sleeping and spins, and how long it sleeps at a time until then.
 const SPIN_SECONDS: f64 = 0.0015;
 const SLEEP_SLICE_SECONDS: f64 = 0.0005;
 
-/// What the reader asks of the sender's thread.
+/// What the reader asks of the sender's thread; a close gives every port's name, in the order of the ports, for the
+/// report closing hands back.
 pub enum SenderCommand {
     Start(Option<f64>),
     Add(Vec<TimedEvent>),
@@ -30,13 +32,18 @@ pub enum SenderCommand {
     StopTag(u32),
     StopAll,
     Silence(Vec<(usize, u8)>),
-    Close(Sender<Closed>),
+    Close(Vec<String>, Sender<ClosingReport>),
 }
 
-/// What closing hands back: the moment the timeline was started at, and with recording what each port was given.
-pub struct Closed {
-    pub started: Option<f64>,
-    pub recordings: Vec<Vec<(f64, Vec<u8>)>>,
+/// What closing hands back: the moment the timeline was started at, and what each port was given, named in the order of
+/// the ports; the sound card's timing is the daemon's to add.
+fn closing_report(engine: &SenderLoop, started: Option<f64>, ports: Vec<String>) -> ClosingReport {
+    let recordings = ports
+        .into_iter()
+        .zip(engine.recordings())
+        .map(|(port, sent)| PortRecording { port, sent })
+        .collect();
+    ClosingReport { started, recordings, statistics: None }
 }
 
 /// Spin until the engine's clock reaches a time, for the last moments before an event is due, which a sleep would
@@ -48,30 +55,42 @@ fn spin_until(engine: &SenderLoop, due: f64) {
     }
 }
 
+/// What the sender's loop does next: send the events now due, or wait for the reader's next command, at most a time in
+/// seconds, or for as long as it takes where nothing is due.
+enum SenderNextStep {
+    Send,
+    Wait(Option<f64>),
+}
+
+/// What the sender's loop does next; an immediate loop spins through the last moments before an event is due.
+#[inline]
+fn next_step(engine: &SenderLoop) -> SenderNextStep {
+    let Some(due) = engine.next_action().filter(|_| engine.is_started()) else {
+        return SenderNextStep::Wait(None);
+    };
+    let left = due - engine.elapsed();
+    if !engine.spins() {
+        return if left <= 0.0 { SenderNextStep::Send } else { SenderNextStep::Wait(Some(left)) };
+    }
+    if left > SPIN_SECONDS {
+        return SenderNextStep::Wait(Some((left - SPIN_SECONDS).min(SLEEP_SLICE_SECONDS)));
+    }
+    spin_until(engine, due);
+    SenderNextStep::Send
+}
+
 /// The sender's thread: send each event when its time comes, taking the reader's commands as they arrive, until told to
 /// close or the reader goes, when every sounding note is stopped first, so that nothing is left stuck on a synthesizer.
 pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f64) {
     let mut started = None;
     loop {
-        let due = engine.next_action();
-        let mut wait = None;
-        if let (Some(due), true) = (due, engine.is_started()) {
-            let left = due - engine.elapsed();
-            if engine.spins() {
-                if left <= SPIN_SECONDS {
-                    spin_until(&engine, due);
-                    engine.send_due();
-                    continue;
-                }
-                wait = Some((left - SPIN_SECONDS).min(SLEEP_SLICE_SECONDS));
-            } else {
-                if left <= 0.0 {
-                    engine.send_due();
-                    continue;
-                }
-                wait = Some(left);
+        let wait = match next_step(&engine) {
+            SenderNextStep::Send => {
+                engine.send_due();
+                continue;
             }
-        }
+            SenderNextStep::Wait(wait) => wait,
+        };
         let command = match wait {
             None => commands.recv().ok(),
             Some(seconds) => match commands.recv_timeout(Duration::from_secs_f64(seconds)) {
@@ -96,9 +115,9 @@ pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f6
             SenderCommand::StopTag(tag) => engine.stop_tag(tag),
             SenderCommand::StopAll => engine.stop_all(),
             SenderCommand::Silence(channels) => engine.silence(&channels),
-            SenderCommand::Close(answer) => {
+            SenderCommand::Close(ports, answer) => {
                 engine.close();
-                let _ = answer.send(Closed { started, recordings: engine.recordings() });
+                let _ = answer.send(closing_report(&engine, started, ports));
                 return;
             }
         }

@@ -56,13 +56,6 @@ pub enum GateMode {
     Both,
 }
 
-/// What lights the gate: its own cell, struck or held, or an envelope's level by its place.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GateTrigger {
-    Cell,
-    Envelope(usize),
-}
-
 /// How hard a note starts on the gate, from 0 to 1, and when, in seconds on the voice clock.
 #[derive(Clone, Copy)]
 pub struct GateStart {
@@ -109,9 +102,10 @@ pub struct CompiledGate {
     fall_share: f64,
 }
 
-/// What lights a gate, as its Trigger names it: a flash at each note, the key held, or an envelope's level.
+/// What lights a gate, as its Trigger names it: its own cell, by a flash at each note or held while the key is, or an
+/// envelope's level.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GateLight {
+pub enum GateTrigger {
     Flash,
     Key,
     Env1,
@@ -119,21 +113,21 @@ pub enum GateLight {
     Env3,
 }
 
-impl GateLight {
-    /// What lights the gate as its sound reads it: its own cell, or an envelope by its place.
-    fn trigger(self) -> GateTrigger {
+impl GateTrigger {
+    /// The place of the envelope that lights the gate, or None where its own cell does.
+    fn envelope(self) -> Option<usize> {
         match self {
-            GateLight::Flash | GateLight::Key => GateTrigger::Cell,
-            GateLight::Env1 => GateTrigger::Envelope(ENV1_PLACE),
-            GateLight::Env2 => GateTrigger::Envelope(ENV2_PLACE),
-            GateLight::Env3 => GateTrigger::Envelope(ENV3_PLACE),
+            GateTrigger::Flash | GateTrigger::Key => None,
+            GateTrigger::Env1 => Some(ENV1_PLACE),
+            GateTrigger::Env2 => Some(ENV2_PLACE),
+            GateTrigger::Env3 => Some(ENV3_PLACE),
         }
     }
 
     /// How the gate's own cell is lit: held while the key is on Gate, else struck by a flash.
     fn lit(self) -> CellLighting {
         match self {
-            GateLight::Key => CellLighting::WhileHeld,
+            GateTrigger::Key => CellLighting::WhileHeld,
             _ => CellLighting::ByFlash,
         }
     }
@@ -152,7 +146,7 @@ pub enum GateSignal {
 /// its open cutoff in hertz with its key tracking as a share.
 #[derive(Clone, Copy, Debug)]
 pub struct GateValues {
-    pub light: GateLight,
+    pub trigger: GateTrigger,
     pub mode: GateMode,
     pub signal: GateSignal,
     pub resonance: f64,
@@ -191,12 +185,12 @@ impl CompiledGate {
             age: settings.age,
             stability: settings.stability,
             memory: settings.memory,
-            lit: settings.light.lit(),
+            lit: settings.trigger.lit(),
             flash: settings.flash,
         });
         CompiledGate {
             mode: settings.mode,
-            trigger: settings.light.trigger(),
+            trigger: settings.trigger,
             damping: 1.0 / (LEAST_GATE_Q + resonance * (MOST_GATE_Q - LEAST_GATE_Q)),
             open: settings.open,
             key_track: settings.key_track,
@@ -212,12 +206,12 @@ impl CompiledGate {
 
     /// Whether an envelope, by its place, lights this gate, so that the voice works it out.
     pub fn reads_envelope(&self, place: usize) -> bool {
-        self.trigger == GateTrigger::Envelope(place)
+        self.trigger.envelope() == Some(place)
     }
 
     /// Start a note on the gate: its cell struck from what the instrument's gate remembers, its filter left as it was.
     pub fn start(&self, state: &mut GateState, memory: &mut EnvelopeMemory, start: GateStart) {
-        if self.trigger == GateTrigger::Cell {
+        if self.trigger.envelope().is_none() {
             state.cell = self.cell.start(memory, start.velocity, start.seconds);
         }
         state.light = 0.0;
@@ -232,13 +226,13 @@ impl CompiledGate {
         note: NoteTime,
         envelopes: &[f64; ENVELOPE_COUNT],
     ) -> f64 {
-        match self.trigger {
-            GateTrigger::Cell => {
+        match self.trigger.envelope() {
+            None => {
                 let level = self.cell.level(&mut state.cell, note);
                 state.cell.last = level;
                 level
             }
-            GateTrigger::Envelope(place) => {
+            Some(place) => {
                 let target = envelopes[place];
                 let share = if target > state.light { self.rise_share } else { self.fall_share };
                 state.light += (target - state.light) * share;
@@ -249,9 +243,9 @@ impl CompiledGate {
 
     /// Whether the gate has closed for good: its own cell gone dark, or its envelope done and its light faded after it.
     pub fn is_done(&self, state: &GateState, envelopes_done: &[bool; ENVELOPE_COUNT]) -> bool {
-        match self.trigger {
-            GateTrigger::Cell => state.cell.done,
-            GateTrigger::Envelope(place) => envelopes_done[place] && state.light < DARK_LIGHT,
+        match self.trigger.envelope() {
+            None => state.cell.done,
+            Some(place) => envelopes_done[place] && state.light < DARK_LIGHT,
         }
     }
 

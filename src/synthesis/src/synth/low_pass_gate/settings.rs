@@ -18,16 +18,21 @@ use llamatron_core::units::{seconds_from_tenths, share};
 use llamatron_strings::synths;
 
 use super::{
-    CompiledGate, GateLight, GateMode, GateSignal, GateValues, AGE, GATE_KEY_TRACK, GATE_MODE,
+    CompiledGate, GateMode, GateSignal, GateTrigger, GateValues, AGE, GATE_KEY_TRACK, GATE_MODE,
     GATE_MODE_IN_AMP, GATE_RESONANCE, IN_AMP, IN_FILTER, MEMORY, OPEN, PING_TIME, RESPONSE, SIGNAL,
     STABILITY, TRIGGER, TRIGGER_IN_AMP, TRIGGER_TIME,
 };
 use crate::constants::spec;
 use crate::settings::part_heading;
 
-impl ClosedSet for GateLight {
-    const ALL: &'static [GateLight] =
-        &[GateLight::Flash, GateLight::Key, GateLight::Env1, GateLight::Env2, GateLight::Env3];
+impl ClosedSet for GateTrigger {
+    const ALL: &'static [GateTrigger] = &[
+        GateTrigger::Flash,
+        GateTrigger::Key,
+        GateTrigger::Env1,
+        GateTrigger::Env2,
+        GateTrigger::Env3,
+    ];
     const WORDS: &'static [&'static str] =
         &[spec::TRIGGER, spec::GATE, spec::ENV1, spec::ENV2, spec::ENV3];
 }
@@ -47,7 +52,7 @@ impl ClosedSet for GateSignal {
 /// settings are drawn on.
 pub trait GatePosition: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
-    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateLight>>;
+    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateTrigger>>;
     const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>>;
     const TAB: &'static str;
 }
@@ -58,7 +63,7 @@ pub struct InFilter;
 
 impl GatePosition for InFilter {
     const NAME: &'static str = IN_FILTER.name;
-    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateLight>> = &TRIGGER;
+    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateTrigger>> = &TRIGGER;
     const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>> = &GATE_MODE;
     const TAB: &'static str = synths::MSG_FILTER_TAB;
 }
@@ -69,7 +74,7 @@ pub struct InAmp;
 
 impl GatePosition for InAmp {
     const NAME: &'static str = IN_AMP.name;
-    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateLight>> = &TRIGGER_IN_AMP;
+    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateTrigger>> = &TRIGGER_IN_AMP;
     const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>> = &GATE_MODE_IN_AMP;
     const TAB: &'static str = synths::MSG_AMP_TAB;
 }
@@ -93,7 +98,7 @@ impl<P: GatePosition> LowPassGate<P> {
     /// The gate as the voice plays it, at a sample rate.
     pub fn compiled(&self, rate: f64) -> CompiledGate {
         let settings = GateValues {
-            light: self.get(P::TRIGGER),
+            trigger: self.get(P::TRIGGER),
             mode: self.get(P::GATE_MODE),
             signal: self.get(&SIGNAL),
             resonance: share(self.get(&GATE_RESONANCE)),
@@ -111,7 +116,7 @@ impl<P: GatePosition> LowPassGate<P> {
 
     /// Whether a flash lights it, so that a flash's length acts.
     fn is_flashed(&self) -> bool {
-        self.get(P::TRIGGER) == GateLight::Flash
+        self.get(P::TRIGGER) == GateTrigger::Flash
     }
 
     /// Whether a ping is in its Signal, so that a ping's length acts.

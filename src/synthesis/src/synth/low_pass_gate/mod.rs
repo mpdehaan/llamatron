@@ -33,12 +33,12 @@ const STARTING_MEMORY: i64 = 30;
 const STARTING_STABILITY: i64 = 100;
 
 /// What lights the gate in the Filter's place: a flash, the key, or any envelope.
-pub static TRIGGER: SettingDeclaration<ChoiceKind<GateLight>> = SettingDeclaration::new(
+pub static TRIGGER: SettingDeclaration<ChoiceKind<GateTrigger>> = SettingDeclaration::new(
     spec::TRIGGER,
     text::MSG_TRIGGER,
     ChoiceKind::only_named(text::MSG_TRIGGERS_IN_FILTER),
 )
-.defaulting_to(GateLight::Flash);
+.defaulting_to(GateTrigger::Flash);
 pub static TRIGGER_TIME: SettingDeclaration<WholeKind> = declared::gauge(
     spec::TRIGGER_TIME,
     text::MSG_TRIGGER_TIME,
@@ -87,12 +87,12 @@ pub static IN_FILTER: Part = Part {
 };
 
 /// What lights the gate in the Amp's place: a flash, the key, or Env 1, which opens the Amp.
-pub static TRIGGER_IN_AMP: SettingDeclaration<ChoiceKind<GateLight>> = SettingDeclaration::new(
+pub static TRIGGER_IN_AMP: SettingDeclaration<ChoiceKind<GateTrigger>> = SettingDeclaration::new(
     spec::TRIGGER,
     text::MSG_TRIGGER,
     ChoiceKind::only_named(text::MSG_TRIGGERS_IN_AMP),
 )
-.defaulting_to(GateLight::Flash);
+.defaulting_to(GateTrigger::Flash);
 /// What the gate in the Amp's place shuts: its VCA, its lowpass or both.
 pub static GATE_MODE_IN_AMP: SettingDeclaration<ChoiceKind<GateMode>> = SettingDeclaration::new(
     spec::GATE_MODE,

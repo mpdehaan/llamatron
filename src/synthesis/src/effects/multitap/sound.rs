@@ -61,13 +61,6 @@ enum TapTime {
     Seconds(f64),
 }
 
-/// How a changed time is reached: by crossfading to a new read head, or by sliding the read head there.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Change {
-    Fade,
-    Glide,
-}
-
 /// One tap: its time, whether it sounds, its level, where it reads now in samples behind the write head, and while a
 /// Fade runs, where it read before, how far the fade has come and how far a sample moves it, with a change that came
 /// while it ran.
@@ -119,7 +112,7 @@ pub struct MultiTap {
     feedback: f64,
     tone: OnePole,
     low_cut: OnePole,
-    change: Change,
+    change: TimeChange,
     glide_share: f64,
     rate: f64,
     analog: Option<Box<BucketBrigade>>,
@@ -169,10 +162,6 @@ impl MultiTap {
             read_tap(tap, effect, keys, synced);
         }
         let length = ((LONGEST_DELAY_SECONDS * rate) as usize + HERMITE_POINTS).next_power_of_two();
-        let change = match effect.get(&TIME_CHANGE) {
-            TimeChange::Glide => Change::Glide,
-            TimeChange::Fade => Change::Fade,
-        };
         let mut delay = MultiTap {
             line: vec![0.0; length],
             mask: length - 1,
@@ -182,7 +171,7 @@ impl MultiTap {
             feedback: (effect.get(&FEEDBACK) as f64 / PERCENT).clamp(0.0, MOST_FEEDBACK),
             tone: OnePole::new(effect.get(&TONE) as f64, rate),
             low_cut: OnePole::new(effect.get(&LOW_CUT) as f64, rate),
-            change,
+            change: effect.get(&TIME_CHANGE),
             glide_share: 1.0 - (-1.0 / (GLIDE_SECONDS * rate)).exp(),
             rate,
             analog: None,
@@ -245,9 +234,9 @@ impl MultiTap {
                 continue;
             }
             match change {
-                Change::Glide => tap.target = target,
-                Change::Fade if tap.fade < 1.0 => tap.waiting = Some(target),
-                Change::Fade => start_fade(tap, target, rate),
+                TimeChange::Glide => tap.target = target,
+                TimeChange::Fade if tap.fade < 1.0 => tap.waiting = Some(target),
+                TimeChange::Fade => start_fade(tap, target, rate),
             }
         }
     }
@@ -312,9 +301,9 @@ impl MultiTap {
         let (change, glide_share, rate) = (self.change, self.glide_share, self.rate);
         for tap in self.taps.iter_mut() {
             match change {
-                Change::Glide => tap.behind += (tap.target - tap.behind) * glide_share,
-                Change::Fade if tap.fade < 1.0 => fade_on(tap, rate),
-                Change::Fade => {}
+                TimeChange::Glide => tap.behind += (tap.target - tap.behind) * glide_share,
+                TimeChange::Fade if tap.fade < 1.0 => fade_on(tap, rate),
+                TimeChange::Fade => {}
             }
         }
         wet
