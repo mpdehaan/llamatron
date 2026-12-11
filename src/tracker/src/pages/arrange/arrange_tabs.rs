@@ -4,6 +4,7 @@
 //! The tabs that the scene, clip and track pages share.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
@@ -12,7 +13,6 @@ use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
 use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -107,7 +107,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
 
     fn ramp_fields(&self, way: &str) -> Vec<Field> {
         let is_set = RAMP_PARTS.iter().any(|part| self.own(Some((way, part))).is_some());
-        let heading = shown_name_or_word::<RampWay>(way);
+        let heading = RampWay::from_word(way).map_or(way, |value| value.shown_name());
         vec![
             Field::heading(heading, is_set),
             self.ramp_end_field(way, file_format::RampPartWords::START),
@@ -137,7 +137,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             ..NumberField::default()
         })
         .with_clear(Clearing::Reset)
-        .with_label_override(shown_name_or_word::<RampPart>(part));
+        .with_label_override(RampPart::from_word(part).map_or(part, |value| value.shown_name()));
         self.stored(field, ramp)
     }
 
@@ -164,14 +164,14 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             ..NumberField::default()
         })
         .with_clear(cleared)
-        .with_label_override(shown_name_or_word::<RampPart>(part));
+        .with_label_override(RampPart::from_word(part).map_or(part, |value| value.shown_name()));
         self.stored(field, ramp)
     }
 }
 
 pub fn shapes_tab<T: SettingsTarget>(app: &App, target: &T) -> FieldTab {
     let mut fields = Vec::new();
-    for shape in PLACED_SHAPES.iter().filter_map(|shape| Shape::named(shape)) {
+    for shape in PLACED_SHAPES.iter().filter_map(|shape| Shape::from_word(shape)) {
         fields.extend(shape_fields(app, shape, target));
     }
     FieldTab::new(labels::MSG_SHAPES_TAB, columns_of_sections(fields))

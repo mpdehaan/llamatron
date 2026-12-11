@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The chords a step writes by symbol, each with what it is called and the suffix its name takes.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format::ChordSymbol;
-use crate::objects::named_choice::NamedChoice;
 
 /// A chord a step writes by its symbol in the Chord cell: a triad, a seventh, an interval or a chord of the scale.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,100 +54,98 @@ pub enum StoredChord {
     MajorSixth,
 }
 
-impl NamedChoice for StoredChord {
-    fn every() -> &'static [StoredChord] {
-        &[
-            StoredChord::Major,
-            StoredChord::Minor,
-            StoredChord::Sus2,
-            StoredChord::Sus4,
-            StoredChord::Diminished,
-            StoredChord::Augmented,
-            StoredChord::Power,
-            StoredChord::Major6,
-            StoredChord::Minor6,
-            StoredChord::Dominant7,
-            StoredChord::Major7,
-            StoredChord::Minor7,
-            StoredChord::MinorMajor7,
-            StoredChord::Diminished7,
-            StoredChord::HalfDiminished7,
-            StoredChord::Augmented7,
-            StoredChord::AugmentedMajor7,
-            StoredChord::Dominant7Sus4,
-            StoredChord::Add9,
-            StoredChord::MinorAdd9,
-            StoredChord::Dominant9,
-            StoredChord::Major9,
-            StoredChord::Minor9,
-            StoredChord::Dominant11,
-            StoredChord::Major11,
-            StoredChord::Minor11,
-            StoredChord::Dominant13,
-            StoredChord::Major13,
-            StoredChord::Minor13,
-            StoredChord::ScaleFifth,
-            StoredChord::ScaleTriad,
-            StoredChord::ScaleSeventh,
-            StoredChord::ScaleNinth,
-            StoredChord::ScaleEleventh,
-            StoredChord::ScaleThirteenth,
-            StoredChord::Octave,
-            StoredChord::MinorThird,
-            StoredChord::MajorThird,
-            StoredChord::Fourth,
-            StoredChord::MinorSixth,
-            StoredChord::MajorSixth,
-        ]
-    }
+impl ClosedSet for StoredChord {
+    const ALL: &'static [StoredChord] = &[
+        StoredChord::Major,
+        StoredChord::Minor,
+        StoredChord::Sus2,
+        StoredChord::Sus4,
+        StoredChord::Diminished,
+        StoredChord::Augmented,
+        StoredChord::Power,
+        StoredChord::Major6,
+        StoredChord::Minor6,
+        StoredChord::Dominant7,
+        StoredChord::Major7,
+        StoredChord::Minor7,
+        StoredChord::MinorMajor7,
+        StoredChord::Diminished7,
+        StoredChord::HalfDiminished7,
+        StoredChord::Augmented7,
+        StoredChord::AugmentedMajor7,
+        StoredChord::Dominant7Sus4,
+        StoredChord::Add9,
+        StoredChord::MinorAdd9,
+        StoredChord::Dominant9,
+        StoredChord::Major9,
+        StoredChord::Minor9,
+        StoredChord::Dominant11,
+        StoredChord::Major11,
+        StoredChord::Minor11,
+        StoredChord::Dominant13,
+        StoredChord::Major13,
+        StoredChord::Minor13,
+        StoredChord::ScaleFifth,
+        StoredChord::ScaleTriad,
+        StoredChord::ScaleSeventh,
+        StoredChord::ScaleNinth,
+        StoredChord::ScaleEleventh,
+        StoredChord::ScaleThirteenth,
+        StoredChord::Octave,
+        StoredChord::MinorThird,
+        StoredChord::MajorThird,
+        StoredChord::Fourth,
+        StoredChord::MinorSixth,
+        StoredChord::MajorSixth,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        ChordSymbol::MAJOR,
+        ChordSymbol::MINOR,
+        ChordSymbol::SUS2,
+        ChordSymbol::SUS4,
+        ChordSymbol::DIMINISHED,
+        ChordSymbol::AUGMENTED,
+        ChordSymbol::POWER,
+        ChordSymbol::MAJOR6,
+        ChordSymbol::MINOR6,
+        ChordSymbol::DOMINANT7,
+        ChordSymbol::MAJOR7,
+        ChordSymbol::MINOR7,
+        ChordSymbol::MINOR_MAJOR7,
+        ChordSymbol::DIMINISHED7,
+        ChordSymbol::HALF_DIMINISHED7,
+        ChordSymbol::AUGMENTED7,
+        ChordSymbol::AUGMENTED_MAJOR7,
+        ChordSymbol::DOMINANT7_SUS4,
+        ChordSymbol::ADD9,
+        ChordSymbol::MINOR_ADD9,
+        ChordSymbol::DOMINANT9,
+        ChordSymbol::MAJOR9,
+        ChordSymbol::MINOR9,
+        ChordSymbol::DOMINANT11,
+        ChordSymbol::MAJOR11,
+        ChordSymbol::MINOR11,
+        ChordSymbol::DOMINANT13,
+        ChordSymbol::MAJOR13,
+        ChordSymbol::MINOR13,
+        ChordSymbol::SCALE_FIFTH,
+        ChordSymbol::SCALE_TRIAD,
+        ChordSymbol::SCALE_SEVENTH,
+        ChordSymbol::SCALE_NINTH,
+        ChordSymbol::SCALE_ELEVENTH,
+        ChordSymbol::SCALE_THIRTEENTH,
+        ChordSymbol::OCTAVE,
+        ChordSymbol::MINOR_THIRD,
+        ChordSymbol::MAJOR_THIRD,
+        ChordSymbol::FOURTH,
+        ChordSymbol::MINOR_SIXTH,
+        ChordSymbol::MAJOR_SIXTH,
+    ];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            StoredChord::Major => ChordSymbol::MAJOR,
-            StoredChord::Minor => ChordSymbol::MINOR,
-            StoredChord::Sus2 => ChordSymbol::SUS2,
-            StoredChord::Sus4 => ChordSymbol::SUS4,
-            StoredChord::Diminished => ChordSymbol::DIMINISHED,
-            StoredChord::Augmented => ChordSymbol::AUGMENTED,
-            StoredChord::Power => ChordSymbol::POWER,
-            StoredChord::Major6 => ChordSymbol::MAJOR6,
-            StoredChord::Minor6 => ChordSymbol::MINOR6,
-            StoredChord::Dominant7 => ChordSymbol::DOMINANT7,
-            StoredChord::Major7 => ChordSymbol::MAJOR7,
-            StoredChord::Minor7 => ChordSymbol::MINOR7,
-            StoredChord::MinorMajor7 => ChordSymbol::MINOR_MAJOR7,
-            StoredChord::Diminished7 => ChordSymbol::DIMINISHED7,
-            StoredChord::HalfDiminished7 => ChordSymbol::HALF_DIMINISHED7,
-            StoredChord::Augmented7 => ChordSymbol::AUGMENTED7,
-            StoredChord::AugmentedMajor7 => ChordSymbol::AUGMENTED_MAJOR7,
-            StoredChord::Dominant7Sus4 => ChordSymbol::DOMINANT7_SUS4,
-            StoredChord::Add9 => ChordSymbol::ADD9,
-            StoredChord::MinorAdd9 => ChordSymbol::MINOR_ADD9,
-            StoredChord::Dominant9 => ChordSymbol::DOMINANT9,
-            StoredChord::Major9 => ChordSymbol::MAJOR9,
-            StoredChord::Minor9 => ChordSymbol::MINOR9,
-            StoredChord::Dominant11 => ChordSymbol::DOMINANT11,
-            StoredChord::Major11 => ChordSymbol::MAJOR11,
-            StoredChord::Minor11 => ChordSymbol::MINOR11,
-            StoredChord::Dominant13 => ChordSymbol::DOMINANT13,
-            StoredChord::Major13 => ChordSymbol::MAJOR13,
-            StoredChord::Minor13 => ChordSymbol::MINOR13,
-            StoredChord::ScaleFifth => ChordSymbol::SCALE_FIFTH,
-            StoredChord::ScaleTriad => ChordSymbol::SCALE_TRIAD,
-            StoredChord::ScaleSeventh => ChordSymbol::SCALE_SEVENTH,
-            StoredChord::ScaleNinth => ChordSymbol::SCALE_NINTH,
-            StoredChord::ScaleEleventh => ChordSymbol::SCALE_ELEVENTH,
-            StoredChord::ScaleThirteenth => ChordSymbol::SCALE_THIRTEENTH,
-            StoredChord::Octave => ChordSymbol::OCTAVE,
-            StoredChord::MinorThird => ChordSymbol::MINOR_THIRD,
-            StoredChord::MajorThird => ChordSymbol::MAJOR_THIRD,
-            StoredChord::Fourth => ChordSymbol::FOURTH,
-            StoredChord::MinorSixth => ChordSymbol::MINOR_SIXTH,
-            StoredChord::MajorSixth => ChordSymbol::MAJOR_SIXTH,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl StoredChord {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             StoredChord::Major => labels::MSG_MAJOR_CHORD_SAID,
             StoredChord::Minor => labels::MSG_MINOR_CHORD_SAID,
@@ -192,9 +190,7 @@ impl NamedChoice for StoredChord {
             StoredChord::MajorSixth => labels::MSG_MAJOR_SIXTH_CHORD_SAID,
         }
     }
-}
 
-impl StoredChord {
     /// The mark written after the chord's root when the chord is named; nothing for a chord of the scale.
     pub fn suffix(self) -> &'static str {
         match self {
@@ -245,5 +241,5 @@ impl StoredChord {
 
 /// What a chord symbol is called, or nothing for a symbol no chord has.
 pub fn chord_said(symbol: &str) -> &'static str {
-    StoredChord::named(symbol).map_or("", StoredChord::shown_name)
+    StoredChord::from_word(symbol).map_or("", StoredChord::shown_name)
 }

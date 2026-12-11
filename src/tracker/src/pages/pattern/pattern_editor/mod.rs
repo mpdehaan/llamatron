@@ -18,7 +18,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::objects::{instrument_previews, song};

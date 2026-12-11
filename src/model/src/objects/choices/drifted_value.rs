@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The values a Drift moves, each with its word in the file and the label of its row in the Drift's table.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::{
     DriftValue, PatternRowWords, ScaleWords, SongWords, TrackWords,
 };
-use crate::objects::named_choice::NamedChoice;
 
 /// A value a Drift moves, one row of its table: a note's velocity, probability or degree, or the scale or root.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,34 +23,32 @@ pub enum DriftedValue {
     RootProbability,
 }
 
-impl NamedChoice for DriftedValue {
-    fn every() -> &'static [DriftedValue] {
-        &[
-            DriftedValue::Velocity,
-            DriftedValue::Probability,
-            DriftedValue::Degree,
-            DriftedValue::DegreeRandom,
-            DriftedValue::Scale,
-            DriftedValue::ScaleProbability,
-            DriftedValue::Root,
-            DriftedValue::RootProbability,
-        ]
-    }
+impl ClosedSet for DriftedValue {
+    const ALL: &'static [DriftedValue] = &[
+        DriftedValue::Velocity,
+        DriftedValue::Probability,
+        DriftedValue::Degree,
+        DriftedValue::DegreeRandom,
+        DriftedValue::Scale,
+        DriftedValue::ScaleProbability,
+        DriftedValue::Root,
+        DriftedValue::RootProbability,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        TrackWords::VELOCITY,
+        PatternRowWords::PROBABILITY,
+        PatternRowWords::DEGREE,
+        DriftValue::DEGREE_RANDOM,
+        SongWords::SCALE,
+        DriftValue::SCALE_PROBABILITY,
+        ScaleWords::ROOT,
+        DriftValue::ROOT_PROBABILITY,
+    ];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            DriftedValue::Velocity => TrackWords::VELOCITY,
-            DriftedValue::Probability => PatternRowWords::PROBABILITY,
-            DriftedValue::Degree => PatternRowWords::DEGREE,
-            DriftedValue::DegreeRandom => DriftValue::DEGREE_RANDOM,
-            DriftedValue::Scale => SongWords::SCALE,
-            DriftedValue::ScaleProbability => DriftValue::SCALE_PROBABILITY,
-            DriftedValue::Root => ScaleWords::ROOT,
-            DriftedValue::RootProbability => DriftValue::ROOT_PROBABILITY,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl DriftedValue {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             DriftedValue::Velocity => labels::MSG_DRIFT_VELOCITY_LABEL,
             DriftedValue::Probability => labels::MSG_DRIFT_PROBABILITY_LABEL,

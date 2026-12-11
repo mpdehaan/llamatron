@@ -7,7 +7,6 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Chain;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;

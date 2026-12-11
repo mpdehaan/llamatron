@@ -8,7 +8,6 @@ use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::generators::drift::versions_of;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_strings::messages;
 

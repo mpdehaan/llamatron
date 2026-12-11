@@ -4,12 +4,12 @@
 //! The Engine tab, which chooses what plays the instrument.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::instrument::{
     Instrument, CHANNEL, DEVICE, GLIDES, GM_SOUND, KEYSWITCH_LEAD, LATENCY, MIXER, PAN, TRACK,
 };
-use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
 use llamatron_strings::synths;
 use llamatron_synthesis::synth::sound::settings::FILTER_SHARING;
 
@@ -52,7 +52,7 @@ fn fields_labeled(sending: &[Field], labels: &[&str]) -> Vec<Field> {
 
 /// The name the Engine field shows an engine's word by.
 fn engine_name(word: &str) -> String {
-    let name = shown_name_of::<InstrumentEngine>(word);
+    let name = InstrumentEngine::from_word(word).map(InstrumentEngine::shown_name);
     name.unwrap_or(word).to_string()
 }
 
@@ -107,7 +107,7 @@ impl InstrumentEditor {
             }
             _ => Vec::new(),
         };
-        let heading = InstrumentEngine::named(engine).and_then(InstrumentEngine::heading);
+        let heading = InstrumentEngine::from_word(engine).and_then(InstrumentEngine::heading);
         let mut column = TabColumn::new(heading, fields);
         let longest = [
             MIDI_LABELS.len() + GLIDE_SWITCH,

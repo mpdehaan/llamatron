@@ -18,7 +18,6 @@ pub mod instrument_previews;
 pub mod instrument_settings;
 pub mod kit_hits;
 pub mod named;
-pub mod named_choice;
 pub mod named_keyswitch;
 pub mod named_keyswitch_settings;
 pub mod named_list;

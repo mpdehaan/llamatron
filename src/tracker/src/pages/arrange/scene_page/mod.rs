@@ -6,12 +6,12 @@
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::RAMP_WAYS;
 use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
-use llamatron_model::objects::named_choice::shown_name_or_word;
 use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_TEMPO_PERCENT, MIN_RAMP_BARS, MIN_TEMPO_PERCENT,
@@ -69,7 +69,7 @@ impl TempoRamps<'_> {
         let over = self.whole(way, file_format::RampPartWords::OVER);
         let ends = [file_format::RampPartWords::START, file_format::RampPartWords::END];
         let has_an_end = ends.iter().any(|part| self.percent(way, part).is_some());
-        let heading = shown_name_or_word::<RampWay>(way);
+        let heading = RampWay::from_word(way).map_or(way, |value| value.shown_name());
         vec![
             field::Field::heading(heading, over.is_some() && has_an_end),
             self.end_field(way, file_format::RampPartWords::START),
@@ -128,7 +128,7 @@ impl TempoRamps<'_> {
             ..NumberField::default()
         })
         .with_clear(Clearing::Reset)
-        .with_label_override(shown_name_or_word::<RampPart>(part));
+        .with_label_override(RampPart::from_word(part).map_or(part, |value| value.shown_name()));
         self.stored(field, way, part)
     }
 
@@ -144,7 +144,7 @@ impl TempoRamps<'_> {
             ..NumberField::default()
         })
         .with_clear(Clearing::Clear)
-        .with_label_override(shown_name_or_word::<RampPart>(part));
+        .with_label_override(RampPart::from_word(part).map_or(part, |value| value.shown_name()));
         self.stored(field, way, part)
     }
 }

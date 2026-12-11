@@ -5,11 +5,11 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::step_dot::StepDot;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::{setlist, song};
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::schema::validation::written_length;
@@ -90,7 +90,7 @@ impl PatternEditor {
             .unwrap_or(roll.step_size);
         let dot = value(roll.pattern, PatternRowWords::DOT, step)
             .and_then(Data::as_str)
-            .and_then(StepDot::named)
+            .and_then(StepDot::from_word)
             .map_or("", StepDot::shown_name);
         let mut gate = format!("{}{dot}", fraction(gate_now));
         let tied_after = step + 1 < roll.pattern.step_count() as usize

@@ -7,10 +7,10 @@ use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format;
-use crate::objects::named_choice::NamedChoice;
 
 /// Which end of a clip or scene a ramp works on: easing in or easing out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,19 +19,15 @@ pub enum RampWay {
     Out,
 }
 
-impl NamedChoice for RampWay {
-    fn every() -> &'static [RampWay] {
-        &[RampWay::In, RampWay::Out]
-    }
+impl ClosedSet for RampWay {
+    const ALL: &'static [RampWay] = &[RampWay::In, RampWay::Out];
+    const WORDS: &'static [&'static str] =
+        &[file_format::RampWayWords::IN, file_format::RampWayWords::OUT];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            RampWay::In => file_format::RampWayWords::IN,
-            RampWay::Out => file_format::RampWayWords::OUT,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl RampWay {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             RampWay::In => labels::MSG_RAMP_IN_HEADING,
             RampWay::Out => labels::MSG_RAMP_OUT_HEADING,
@@ -47,20 +43,18 @@ pub enum RampPart {
     Over,
 }
 
-impl NamedChoice for RampPart {
-    fn every() -> &'static [RampPart] {
-        &[RampPart::Start, RampPart::End, RampPart::Over]
-    }
+impl ClosedSet for RampPart {
+    const ALL: &'static [RampPart] = &[RampPart::Start, RampPart::End, RampPart::Over];
+    const WORDS: &'static [&'static str] = &[
+        file_format::RampPartWords::START,
+        file_format::RampPartWords::END,
+        file_format::RampPartWords::OVER,
+    ];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            RampPart::Start => file_format::RampPartWords::START,
-            RampPart::End => file_format::RampPartWords::END,
-            RampPart::Over => file_format::RampPartWords::OVER,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl RampPart {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             RampPart::Start => labels::MSG_START_RAMP_PART,
             RampPart::End => labels::MSG_END_RAMP_PART,

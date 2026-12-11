@@ -7,7 +7,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_model::file::constants::file_format::{SetSectionWords, CC_ROWS};
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{messages, names};

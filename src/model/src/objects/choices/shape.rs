@@ -7,13 +7,13 @@ use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::SHAPE_THENS;
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::written_length::WrittenLengthKind;
-use crate::objects::named_choice::NamedChoice;
 use crate::schema::tables::settings::Check;
 
 /// A shape a Shapes generator draws over a clip: how many notes play, how loud, how long.
@@ -24,29 +24,25 @@ pub enum Shape {
     Articulate,
 }
 
-impl NamedChoice for Shape {
-    fn every() -> &'static [Shape] {
-        &[Shape::Density, Shape::Swell, Shape::Articulate]
-    }
+impl ClosedSet for Shape {
+    const ALL: &'static [Shape] = &[Shape::Density, Shape::Swell, Shape::Articulate];
+    const WORDS: &'static [&'static str] = &[
+        file_format::ShapeWords::DENSITY,
+        file_format::ShapeWords::SWELL,
+        file_format::ShapeWords::ARTICULATE,
+    ];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            Shape::Density => file_format::ShapeWords::DENSITY,
-            Shape::Swell => file_format::ShapeWords::SWELL,
-            Shape::Articulate => file_format::ShapeWords::ARTICULATE,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl Shape {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             Shape::Density => labels::MSG_DENSITY_SHAPE,
             Shape::Swell => labels::MSG_SWELL_SHAPE,
             Shape::Articulate => labels::MSG_ARTICULATE_SHAPE,
         }
     }
-}
 
-impl Shape {
     /// The name the Arrange page's details give the shape by.
     pub fn details_name(self) -> &'static str {
         match self {
@@ -66,21 +62,20 @@ pub enum ShapePart {
     Then,
 }
 
-impl NamedChoice for ShapePart {
-    fn every() -> &'static [ShapePart] {
-        &[ShapePart::Start, ShapePart::End, ShapePart::Over, ShapePart::Then]
-    }
+impl ClosedSet for ShapePart {
+    const ALL: &'static [ShapePart] =
+        &[ShapePart::Start, ShapePart::End, ShapePart::Over, ShapePart::Then];
+    const WORDS: &'static [&'static str] = &[
+        file_format::RampPartWords::START,
+        file_format::RampPartWords::END,
+        file_format::RampPartWords::OVER,
+        file_format::ShapePartWords::THEN,
+    ];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            ShapePart::Start => file_format::RampPartWords::START,
-            ShapePart::End => file_format::RampPartWords::END,
-            ShapePart::Over => file_format::RampPartWords::OVER,
-            ShapePart::Then => file_format::ShapePartWords::THEN,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl ShapePart {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             ShapePart::Start => labels::MSG_START_SHAPE_PART,
             ShapePart::End => labels::MSG_END_SHAPE_PART,
@@ -88,9 +83,7 @@ impl NamedChoice for ShapePart {
             ShapePart::Then => labels::MSG_THEN_SHAPE_PART,
         }
     }
-}
 
-impl ShapePart {
     /// The label of the part's field, a template filled with the shape's name.
     pub fn field_label(self) -> &'static str {
         match self {

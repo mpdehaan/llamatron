@@ -5,10 +5,10 @@
 //! and its start and end in percent, how long it takes and what it does after, each stored through its target's key.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_model::file::constants::file_format::SHAPE_THENS;
 use llamatron_model::objects::choices::shape::{Shape, ShapePart};
-use llamatron_model::objects::named_choice::NamedChoice;
 
 use crate::fields::field::{ChoiceField, Clearing, Field, NumberField};
 use crate::fields::settings_target::SettingsTarget;
@@ -21,9 +21,9 @@ pub fn shape_fields<T: SettingsTarget>(app: &App, shape: Shape, target: &T) -> V
         let key = target.shape_key(shape.word(), part.word())?;
         target.stored_value(&app.document, key)
     };
-    let is_set = ShapePart::every().iter().any(|part| stored(part).is_some());
+    let is_set = ShapePart::ALL.iter().any(|part| stored(part).is_some());
     let mut fields = vec![Field::heading(shape.shown_name(), is_set)];
-    for part in ShapePart::every() {
+    for part in ShapePart::ALL {
         fields.push(shape_part_field(app, target, shape, *part));
     }
     fields

@@ -11,7 +11,6 @@ use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::shapes::shape_settings;
 use llamatron_model::objects::generators::{GeneratorSettings, ENABLED};
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 use crate::document::history::Renames;

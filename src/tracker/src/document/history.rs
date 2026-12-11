@@ -7,10 +7,10 @@ use std::collections::VecDeque;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -116,7 +116,7 @@ fn changed_word(section: &str) -> String {
     let generator = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section);
     let word = match generator {
         Some(entry) => entry.changed_word,
-        None => shown_name_or_word::<SetSection>(section),
+        None => SetSection::from_word(section).map_or(section, |value| value.shown_name()),
     };
     word.to_string()
 }

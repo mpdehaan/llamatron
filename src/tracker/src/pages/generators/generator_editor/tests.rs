@@ -16,7 +16,6 @@ use llamatron_model::objects::generators::musician::{
     own_played_in_section, own_plays_in_section, NOTES,
 };
 use llamatron_model::objects::generators::{drift, GeneratorSettings};
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene::DENSITY;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::MAX_LOUDNESS;

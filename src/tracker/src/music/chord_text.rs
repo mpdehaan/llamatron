@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Writes a chord's name and spells its notes.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::tables::FIXED_CHORDS;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
@@ -11,7 +12,6 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::choices::written_chord::{chord_said, StoredChord};
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
@@ -257,7 +257,7 @@ fn shown_tensions(added: &[(&str, i64)]) -> String {
 fn suffix_and_long_name(found_symbol: Option<&str>, root: &str) -> (String, String) {
     match found_symbol {
         Some(symbol) => {
-            let suffix = StoredChord::named(symbol).map_or("", StoredChord::suffix);
+            let suffix = StoredChord::from_word(symbol).map_or("", StoredChord::suffix);
             (suffix.to_string(), format!("{root} {}", first_chord_name(symbol)))
         }
         None => (marks::MSG_UNNAMED_CHORD_SUFFIX.to_string(), root.to_string()),
@@ -320,7 +320,8 @@ impl ChordInWords {
             .doubling
             .iter()
             .map(|doubling| {
-                let doubling_text = NoteDoubling::named(doubling).map_or("", NoteDoubling::said);
+                let doubling_text =
+                    NoteDoubling::from_word(doubling).map_or("", NoteDoubling::said);
                 named(messages::MSG_DOUBLED_SENTENCE, &[(fill::DOUBLED, doubling_text.into())])
             })
             .collect();

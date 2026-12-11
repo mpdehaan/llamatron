@@ -5,7 +5,6 @@
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::song::Song;
 use llamatron_strings::messages;
 

@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What makes an instrument's sound, as the Instrument page's Engine field offers it.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format;
-use crate::objects::named_choice::NamedChoice;
 
 /// What makes an instrument's sound: nothing, a MIDI port, the sampler, the built-in synth or another track's instrument.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,28 +18,26 @@ pub enum InstrumentEngine {
     OtherTrack,
 }
 
-impl NamedChoice for InstrumentEngine {
-    fn every() -> &'static [InstrumentEngine] {
-        &[
-            InstrumentEngine::Off,
-            InstrumentEngine::Midi,
-            InstrumentEngine::Fluidsynth,
-            InstrumentEngine::Synth,
-            InstrumentEngine::OtherTrack,
-        ]
-    }
+impl ClosedSet for InstrumentEngine {
+    const ALL: &'static [InstrumentEngine] = &[
+        InstrumentEngine::Off,
+        InstrumentEngine::Midi,
+        InstrumentEngine::Fluidsynth,
+        InstrumentEngine::Synth,
+        InstrumentEngine::OtherTrack,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        file_format::InstrumentKind::OFF,
+        file_format::InstrumentKind::MIDI,
+        crate::objects::choices::constants::pages::FLUIDSYNTH,
+        crate::objects::choices::constants::pages::BUILT_IN_SYNTH,
+        file_format::InstrumentKind::OTHER_TRACK,
+    ];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            InstrumentEngine::Off => file_format::InstrumentKind::OFF,
-            InstrumentEngine::Midi => file_format::InstrumentKind::MIDI,
-            InstrumentEngine::Fluidsynth => crate::objects::choices::constants::pages::FLUIDSYNTH,
-            InstrumentEngine::Synth => crate::objects::choices::constants::pages::BUILT_IN_SYNTH,
-            InstrumentEngine::OtherTrack => file_format::InstrumentKind::OTHER_TRACK,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl InstrumentEngine {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             InstrumentEngine::Off => labels::MSG_OFF_ENGINE,
             InstrumentEngine::Midi => labels::MSG_MIDI_ENGINE,
@@ -48,9 +46,7 @@ impl NamedChoice for InstrumentEngine {
             InstrumentEngine::OtherTrack => labels::MSG_OTHER_TRACK_ENGINE,
         }
     }
-}
 
-impl InstrumentEngine {
     /// The heading over the settings the engine adds; None for an engine that adds none.
     pub fn heading(self) -> Option<&'static str> {
         match self {

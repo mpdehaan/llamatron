@@ -6,12 +6,12 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::{StrokeWords, STROKES};
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{self, ACCENTS, BAR, CELL, CELL_LENGTHS};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_strings::messages;
 
 use crate::dialogs::{PickerDialog, PickerOption};
@@ -44,7 +44,7 @@ pub struct GuitarBar {
 
 /// A step's stroke shown one way, or its word where no stroke has it.
 fn stroke_text(word: &str, shown: fn(GuitarStroke) -> &'static str) -> String {
-    let stroke = GuitarStroke::named(word);
+    let stroke = GuitarStroke::from_word(word);
     stroke.map_or(word.to_string(), |stroke| shown(stroke).to_string())
 }
 

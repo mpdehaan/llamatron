@@ -18,7 +18,6 @@ use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::groove_choice::GrooveChoice;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
@@ -152,7 +151,7 @@ fn shape_lines(shapes: &[(&str, ShapeParts)]) -> Vec<DetailLine> {
         if parts.start.is_none() && parts.end.is_none() {
             continue;
         }
-        let shape_name = Shape::named(shape).map_or(*shape, |known| known.details_name());
+        let shape_name = Shape::from_word(shape).map_or(*shape, |known| known.details_name());
         lines.push(plain(named(
             marks::MSG_DETAILS_SHAPE,
             &[
