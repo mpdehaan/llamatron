@@ -4,12 +4,15 @@
 //! A person's choices about the drummer: the grid the band and drums play on, the swing, the drummer's feel and how the
 //! drummer fills, each left out where the subgenre's stands.
 
-use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::labels;
 
+use crate::choices::WizardChoicesContext;
 use crate::constants::wizard::ChoiceWord;
 use crate::drums::{DrumFeel, FillStyle};
 use crate::grid::RhythmGrid;
@@ -53,5 +56,32 @@ impl HasSettings for DrummerChoices {
 
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
+    }
+}
+
+impl<'a> HasLayout<WizardChoicesContext<'a>> for DrummerChoices {
+    fn of(settings: Settings) -> DrummerChoices {
+        DrummerChoices { settings }
+    }
+
+    /// The drummer's choices, as the Drums panel on the Band tab shows them, each the subgenre's where left out.
+    fn layout() -> ObjectLayout<DrummerChoices, WizardChoicesContext<'a>> {
+        ObjectLayout::column(
+            labels::MSG_WIZARD_BAND_TAB,
+            vec![
+                ObjectSetting::of(&GRID).from_above(InheritedFrom::Subgenre, |_, at| {
+                    GRID.kind().to_plain(&at.chart.subgenre.grid)
+                }),
+                ObjectSetting::of(&SWING).from_above(InheritedFrom::Subgenre, |_, at| {
+                    SWING.kind().to_plain(&at.chart.subgenre.swing)
+                }),
+                ObjectSetting::of(&FEEL).from_above(InheritedFrom::Subgenre, |_, at| {
+                    FEEL.kind().to_plain(&at.chart.subgenre.drums.feel)
+                }),
+                ObjectSetting::of(&FILLS).from_above(InheritedFrom::Subgenre, |_, at| {
+                    FILLS.kind().to_plain(&at.chart.subgenre.drums.fills)
+                }),
+            ],
+        )
     }
 }

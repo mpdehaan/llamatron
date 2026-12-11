@@ -6,12 +6,9 @@
 
 use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
-use llamatron_core::editing::word::ClosedSet;
 
-use crate::fields::field::{ChoiceField, Clearing, Edit, Field};
+use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::pickers::FROM_ABOVE;
 use crate::widgets::controls::from_above::InheritedLabel;
 
@@ -47,41 +44,6 @@ impl<'a> MarkedChoice<'a> {
             chosen,
             values: words.iter().map(|word| (word.clone(), name(word))).collect(),
         })
-    }
-
-    /// The choice of a setting's value among a closed set's values offered, each shown by its word: the value from
-    /// above, and the value a person chose where one was.
-    pub(crate) fn of_set<W: ClosedSet>(
-        setting: &'a SettingDeclaration<ChoiceKind<W>>,
-        above: InheritedFrom,
-        (given, chosen): (W, Option<W>),
-        offered: &[W],
-    ) -> MarkedChoice<'a> {
-        let named = |value: &W| (value.word().to_string(), value.word().to_string());
-        MarkedChoice {
-            label: setting.label(),
-            above,
-            given: given.word().to_string(),
-            given_name: given.word().to_string(),
-            chosen: chosen.map(|value| value.word().to_string()),
-            values: offered.iter().map(named).collect(),
-        }
-    }
-
-    /// The field, each value a person picks or clears handed to a writer: the value picked, or None to give the
-    /// field back to the level above.
-    pub(crate) fn writing<W: ClosedSet>(
-        self,
-        write: impl Fn(Option<W>) + Clone + 'static,
-    ) -> Field {
-        let cleared = write.clone();
-        self.field()
-            .on_change(move |_, edit| {
-                if let Edit::Choice(chosen) = edit {
-                    write(W::from_word(chosen));
-                }
-            })
-            .on_clear(move |_| cleared(None))
     }
 
     pub(crate) fn field(self) -> Field {

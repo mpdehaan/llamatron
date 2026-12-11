@@ -13,7 +13,7 @@ use super::chords_row::chords_field;
 use super::names::{from, section_name};
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
-use super::wizard_ref::WizardRef;
+use super::wizard_ref::{WizardPlace, WizardRef};
 use super::SharedState;
 use crate::fields::field::{Clearing, Field};
 use crate::fields::tab_box::{FieldTab, TabColumn};
@@ -103,14 +103,9 @@ fn song_summary(chart: &Chart) -> Vec<String> {
     lines
 }
 
-/// The fields a place's object places on the Form tab, as the shared builder draws them.
-fn placed_fields(app: &App, place: &WizardRef) -> Vec<Field> {
-    let tab = place.tab(app, labels::MSG_WIZARD_FORM_TAB).unwrap_or_default();
-    tab.columns.into_iter().flat_map(|column| column.fields).collect()
-}
-
 fn song_panel(app: &App, view: &FormTabInputs<'_>) -> TabColumn {
-    let fields = placed_fields(app, &WizardRef::song(view.state));
+    let song = WizardRef::at(view.state, WizardPlace::Song);
+    let fields = song.fields(app, labels::MSG_WIZARD_FORM_TAB);
     TabColumn::panel(labels::MSG_WIZARD_SONG_HEADING, fields).with_remarks(song_summary(view.chart))
 }
 
@@ -162,7 +157,8 @@ fn who_plays_fields(app: &App, view: &FormTabInputs<'_>, section: &SectionPlace)
 fn section_panel(app: &App, view: &FormTabInputs<'_>, place: usize) -> Option<TabColumn> {
     let chart = view.chart;
     let played = chart.sections.get(place)?;
-    let mut fields = placed_fields(app, &WizardRef::section(view.state, place));
+    let section = WizardRef::at(view.state, WizardPlace::Section(place));
+    let mut fields = section.fields(app, labels::MSG_WIZARD_FORM_TAB);
     let chords = chords_field(view.state, chart, place);
     let at = FIELDS_BEFORE_CHORDS.min(fields.len());
     fields.splice(at..at, chords);

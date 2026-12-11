@@ -4,7 +4,7 @@
 //! The song wizard's Genre tab: the genre and subgenre, the scale and key, the tempo and the song's name, in two
 //! columns, the choices drawn from the song's layout.
 
-use super::wizard_ref::WizardRef;
+use super::wizard_ref::{WizardPlace, WizardRef};
 use super::SharedState;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{FieldTab, TabColumn};
@@ -24,7 +24,7 @@ pub(super) struct GenreTabInputs<'a> {
 /// subgenre's range of tempos, and the song's name.
 pub(super) fn genre_tab(app: &App, view: &GenreTabInputs<'_>) -> FieldTab {
     let label = labels::MSG_WIZARD_GENRE_TAB;
-    let mut tab = WizardRef::song(view.state).tab(app, label).unwrap_or_default();
+    let mut tab = WizardRef::at(view.state, WizardPlace::Song).tab(app, label).unwrap_or_default();
     let band = &view.state.borrow().choices().subgenre().tempo;
     let range = named(
         labels::MSG_WIZARD_TEMPO_RANGE,

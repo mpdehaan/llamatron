@@ -80,7 +80,13 @@ impl ResolvedRow {
             resting: row.resting.clone(),
             played: row.value.played(object),
             range: row.allowed.range(object, context).map(|range| (*range.start(), *range.end())),
-            above: row.above.as_ref().map(|above| (above.source, above.value_for(object, context))),
+            // A source that gives nothing where the object stands, such as a player's type that sets none of a
+            // Musician's touch, is no source there.
+            above: row
+                .above
+                .as_ref()
+                .map(|above| (above.source, above.value_for(object, context)))
+                .filter(|(_, value)| *value != PlainValue::Nothing),
             format: row.format,
             control: row.control,
             is_shown: row.shown.is_shown(object, context),

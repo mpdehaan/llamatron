@@ -13,15 +13,12 @@ mod composition_listening;
 mod composition_names;
 mod composition_panels;
 mod composition_tab;
-mod double_field;
-mod drummer_fields;
 mod form_tab;
 mod genre_tab;
 mod names;
 mod state;
 #[cfg(test)]
 mod tests;
-mod touch;
 mod tree;
 mod wizard_ref;
 

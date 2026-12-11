@@ -17,7 +17,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
 use crate::chart::{Chart, Fade, Section, SectionKind};
-use crate::choices::{WizardChoicesContext, GAUGED};
+use crate::choices::{word_or_nothing, WizardChoicesContext, GAUGED};
 use crate::constants::wizard::ChoiceWord;
 use crate::energy::{LEAST_ENERGY, MOST_ENERGY};
 use crate::form::{FormSection, FEWEST_BARS, MOST_BARS};
@@ -172,11 +172,6 @@ fn drawn_change(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> PlainValue 
 fn drawn_second_change(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> PlainValue {
     let drawn = at.drawn_changes().get(1).copied();
     word_or_nothing(Some(drawn.map_or(SecondChange::Nothing, SecondChange::Also)))
-}
-
-/// A closed set's value as a row takes it, by its word; nothing for none.
-fn word_or_nothing<W: ClosedSet>(value: Option<W>) -> PlainValue {
-    value.map_or(PlainValue::Nothing, |value| PlainValue::Text(value.word().to_string()))
 }
 
 /// A closed set's value offered by its word, shown by it.

@@ -43,8 +43,8 @@ impl BandMember {
         let player_type = choice.own(&member::TYPE).unwrap_or(style.player_type);
         let mut touch = player_type.touch();
         for (setting, value) in choice.touch() {
-            touch.retain(|(each, _)| each != setting);
-            touch.push((*setting, value.clone()));
+            touch.retain(|(each, _)| *each != setting);
+            touch.push((setting, value));
         }
         BandMember {
             style,

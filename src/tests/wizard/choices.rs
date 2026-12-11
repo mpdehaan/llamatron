@@ -115,10 +115,9 @@ fn a_musician_setting_a_person_sets_comes_over_the_players_type() {
     let mut choices = choices_of(SEEDS[0]);
     let player = 0;
     if let Some(choice) = choices.player_mut(player) {
-        choice.set_touch(LOOSENESS.id(), Some(PlainValue::Whole(LOOSE)));
+        assert!(choice.set(&LOOSENESS, Some(LOOSE)).is_ok());
     }
-    let chosen = choices.players()[player].touch_of(LOOSENESS.id()).cloned();
-    assert_eq!(chosen, Some(PlainValue::Whole(LOOSE)));
+    assert_eq!(choices.players()[player].own(&LOOSENESS), Some(LOOSE));
     let chart = Chart::write(&choices);
     let played: Vec<&PlainValue> = chart.band[player]
         .touch

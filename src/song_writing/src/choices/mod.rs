@@ -305,6 +305,11 @@ fn subgenre_kinds(choices: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<
     kinds.map(|kind| ShownChoice::word(kind.word(), kind.word().to_string())).collect()
 }
 
+/// A closed set's value as a row takes it, by its word; nothing for none.
+fn word_or_nothing<W: ClosedSet>(value: Option<W>) -> PlainValue {
+    value.map_or(PlainValue::Nothing, |value| PlainValue::Text(value.word().to_string()))
+}
+
 fn drawn_scale(_: &WizardChoices, at: &WizardChoicesContext<'_>) -> PlainValue {
     PlainValue::Text(at.drawn_scale.frame.scale.kind().to_string())
 }

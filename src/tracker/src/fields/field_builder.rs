@@ -41,6 +41,7 @@ use crate::widgets::controls::from_above::InheritedLabel;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };
+use crate::widgets::controls::toggle_mark::toggle_mark;
 
 /// The cells of a gauge standing in a line of cells, narrow enough for the line to fit.
 const GAUGE_CELLS_IN_A_LINE: usize = 3;
@@ -144,7 +145,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let writer = SettingWriter {
             target: context.target.clone(),
             spec,
-            omitted_default: default,
+            // A value is left out at the default only where leaving it out plays the default, not a value from above.
+            omitted_default: default
+                .filter(|_| facts.as_ref().is_none_or(|facts| facts.above.is_none())),
             format,
             chooses_numbers: facts.as_ref().is_some_and(ResolvedRow::chooses_numbers),
         };
@@ -242,7 +245,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn attach_default_clear(&self, field: &mut field::Field) {
         let has_default = self.default_value().is_some() || self.writer.omitted_default.is_some();
         let offers_left_out = self.spec().none_label.is_some();
-        let returns = has_default || offers_left_out || self.above_value().is_some();
+        let has_left_out_text =
+            self.facts.as_ref().is_some_and(|facts| facts.left_out_text.is_some());
+        let returns =
+            has_default || offers_left_out || has_left_out_text || self.above_value().is_some();
         let can_clear = self.facts.as_ref().is_none_or(|facts| facts.can_clear);
         if self.spec().reset.is_some() || field.handlers.clear.is_some() || !returns || !can_clear {
             return;
@@ -257,8 +263,18 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn toggle_field(&self) -> field::Field {
         let on_by_default = self.writer.omitted_default == Some(Data::Bool(true));
-        let on = self.current.as_ref().map_or(on_by_default, Data::is_truthy);
-        let mut field = field::Field::toggle(self.label(), on);
+        let above = self.value_from_above().filter(|_| self.own_value().is_none());
+        let left_out_on = above
+            .as_ref()
+            .map_or(on_by_default, |(_, value)| *value == plain::PlainValue::Flag(true));
+        let on = self.current.as_ref().map_or(left_out_on, Data::is_truthy);
+        let mut field = match above {
+            Some((source, _)) => {
+                let shown = InheritedLabel { value: toggle_mark(on), above: source }.shown();
+                field::Field::toggle_from(self.label(), on, &shown)
+            }
+            None => field::Field::toggle(self.label(), on),
+        };
         let toggled = self.writer.unless_default(Data::Bool(!on));
         field.handlers.press = Some(self.writer.on_event(toggled));
         self.attach_default_clear(&mut field);
@@ -321,7 +337,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let facts = self.facts.as_ref();
         let above = self.value_from_above().filter(|_| self.own_value().is_none());
         let in_effect = facts.and_then(|facts| whole_part(&facts.played));
-        let number = in_effect.or_else(|| whole_part(&above.as_ref()?.1)).unwrap_or(lowest);
+        let from_above = above.as_ref().and_then(|(_, value)| whole_part(value));
+        let number = from_above.or(in_effect).unwrap_or(lowest);
         let measured = facts.and_then(|facts| facts.measured);
         let setlist = self.context.app.document.setlist();
         let value =
@@ -454,6 +471,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn unset_choice_label(&self) -> String {
+        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text) {
+            return text.to_string();
+        }
         let spec = self.spec();
         match spec.none_label {
             Some(none) => none.to_string(),

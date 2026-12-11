@@ -141,6 +141,40 @@ fn generator_pages() -> Vec<Tracker> {
     GENERATOR_REGISTRY.iter().map(|entry| page(entry.name)).collect()
 }
 
+/// The song wizard's tabs drawn from its choices: the Genre tab, and the panels of the song, a section, a player and
+/// the drums, each node's panel entered from its tree.
+fn wizard_tabs() -> Vec<Tracker> {
+    // A node of a tree, or the first under it (the first section under the song, the first player under the band),
+    // its panel entered as its tree enters it.
+    let node = |tab: &str, node: &str, steps: &[&str]| {
+        let mut tracker = Scenario::TWO_TRACKS.on_wizard();
+        turn_to_tab(&mut tracker, keys::PAGEDOWN, tab);
+        go_down_to(&mut tracker, node);
+        for key in steps {
+            tracker.press(key);
+        }
+        tracker
+    };
+    let (form, band) = (labels::MSG_WIZARD_FORM_TAB, labels::MSG_WIZARD_BAND_TAB);
+    vec![
+        Scenario::TWO_TRACKS.on_wizard(),
+        node(form, labels::MSG_WIZARD_SONG_NODE, &[keys::ENTER]),
+        node(form, labels::MSG_WIZARD_SONG_NODE, &[keys::DOWN, keys::ENTER]),
+        node(band, labels::MSG_WIZARD_BAND_NODE, &[keys::DOWN, keys::ENTER]),
+        drums_panel(),
+    ]
+}
+
+/// The song wizard's Drums panel, the drums' node drawn closed, its mark before its name.
+fn drums_panel() -> Tracker {
+    let mut tracker = Scenario::TWO_TRACKS.on_wizard();
+    turn_to_tab(&mut tracker, keys::PAGEDOWN, labels::MSG_WIZARD_BAND_TAB);
+    let drums = [marks::MSG_TREE_CLOSED_MARK, labels::MSG_WIZARD_DRUMS_NODE].concat();
+    go_down_to(&mut tracker, &drums);
+    tracker.press(keys::RIGHT);
+    tracker
+}
+
 #[test]
 fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_rows() {
     let mut pages = vec![
@@ -153,8 +187,10 @@ fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_
     ];
     pages.extend(synth_tabs());
     pages.extend(generator_pages());
+    pages.extend(wizard_tabs());
     for tracker in pages {
         let page = Screen::of(&tracker).header();
-        assert!(checked_fields(tracker) > 0, "{page}: no field Bksp returns");
+        let row = cursor_row(&tracker).unwrap_or_default();
+        assert!(checked_fields(tracker) > 0, "{page} at {row}: no field Bksp returns");
     }
 }
