@@ -86,7 +86,7 @@ its own; a song's `melody` adds habits too.
   with a running amount added: moved so many places up the ladder, going round at the top of the range, and begun so many
   notes later (the habit `evolve: {move, rotate}`, usually one place and none). A varied line begins one note later.
 
-What is agreed and to come is in `~/Devel/llamatron_designs/WIZARD_DESIGNS.md`.
+What is agreed and to come is in `../llamatron_designs/WIZARD_DESIGNS.md`.
 
 ## Players
 
