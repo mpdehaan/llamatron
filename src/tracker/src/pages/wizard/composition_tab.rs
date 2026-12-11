@@ -9,7 +9,7 @@ use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::chorus_methods::lines::LINES;
 
 use super::composition_panels::{
-    chords_panel, first_of_each_kind, line_panel, main_idea_panel, main_tune, main_tune_panel,
+    chords_panel, first_of_each_kind, line_panel, main_idea_panel, main_tune_panel,
     pre_chorus_panel, tune_panel, verse_panel, CompositionTabInputs, PlanLineReport,
 };
 use super::names::tune_node_name;
@@ -77,7 +77,7 @@ fn with_lines(
 
 /// The parts the chain's nodes stand for, which the other tune nodes leave out.
 fn chained_parts(chart: &Chart) -> Vec<SectionKind> {
-    let mut parts: Vec<SectionKind> = main_tune(chart).map(|tune| tune.part).into_iter().collect();
+    let mut parts: Vec<SectionKind> = chart.main_tune().map(|tune| tune.part).into_iter().collect();
     if chart.verse.is_some() {
         parts.push(SectionKind::Verse);
     }
@@ -93,7 +93,7 @@ fn composition_nodes(app: &App, chart: &Chart) -> Vec<(NodeEntry, CompositionNod
         (NodeEntry::leaf(labels::MSG_WIZARD_CHORDS_NODE), CompositionNode::Chords),
         (NodeEntry::leaf(labels::MSG_WIZARD_MAIN_IDEA_NODE), CompositionNode::MainIdea),
     ];
-    if let Some(tune) = main_tune(chart) {
+    if let Some(tune) = chart.main_tune() {
         let name = chain_node_name(tune.part);
         nodes.extend(with_lines(
             app,
@@ -119,20 +119,24 @@ fn composition_nodes(app: &App, chart: &Chart) -> Vec<(NodeEntry, CompositionNod
     nodes
 }
 
-fn panel_of(view: &CompositionTabInputs<'_>, node: CompositionNode) -> Option<TabColumn> {
+fn panel_of(
+    app: &App,
+    view: &CompositionTabInputs<'_>,
+    node: CompositionNode,
+) -> Option<TabColumn> {
     let chart = view.chart;
     match node {
         CompositionNode::Chords => Some(chords_panel(chart)),
-        CompositionNode::MainIdea => Some(main_idea_panel(view)),
-        CompositionNode::MainTune => main_tune_panel(view),
-        CompositionNode::MainTuneLine(place) => main_tune(chart).map(|tune| {
+        CompositionNode::MainIdea => Some(main_idea_panel(app, view)),
+        CompositionNode::MainTune => main_tune_panel(app, view),
+        CompositionNode::MainTuneLine(place) => chart.main_tune().map(|tune| {
             line_panel(&PlanLineReport { plan: tune.plan, operations: &tune.operations, place })
         }),
-        CompositionNode::Verse => verse_panel(view),
+        CompositionNode::Verse => verse_panel(app, view),
         CompositionNode::VerseLine(place) => chart.verse.as_ref().map(|verse| {
             line_panel(&PlanLineReport { plan: verse.plan, operations: &[None; LINES], place })
         }),
-        CompositionNode::PreChorus => pre_chorus_panel(view),
+        CompositionNode::PreChorus => pre_chorus_panel(app, view),
         CompositionNode::Tune(part) => tune_panel(view, part),
     }
 }
@@ -141,7 +145,7 @@ pub(super) fn composition_tab(app: &App, view: &CompositionTabInputs<'_>) -> Fie
     let rows = TreeRows { state: view.state, tab: TreeTab::Composition, carried: None };
     let nodes = composition_nodes(app, view.chart);
     let chosen = rows.chosen(nodes.len());
-    let panel = nodes.get(chosen).and_then(|(_, node)| panel_of(view, *node));
+    let panel = nodes.get(chosen).and_then(|(_, node)| panel_of(app, view, *node));
     let entries = nodes.into_iter().map(|(entry, _)| entry).collect();
     rows.tab(labels::MSG_WIZARD_COMPOSITION_TAB, entries, panel)
 }

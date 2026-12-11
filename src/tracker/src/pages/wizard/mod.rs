@@ -137,15 +137,11 @@ impl FieldPageContent for SongWizard {
 
     fn form(&self, app: &App) -> Vec<Node> {
         let name = self.song_name(app);
-        let (chart, drawn_composition) = {
-            let mut state = self.state.borrow_mut();
-            (state.chart(ChartPurpose::Chosen), state.chart(ChartPurpose::DrawnComposition))
-        };
+        let chart = self.state.borrow_mut().chart(ChartPurpose::Chosen);
         let genre = GenreTabInputs { state: &self.state, name: &name };
         let form = FormTabInputs { state: &self.state, chart: &chart };
         let band = BandTabInputs { state: &self.state, chart: &chart };
-        let composition =
-            CompositionTabInputs { state: &self.state, chart: &chart, drawn: &drawn_composition };
+        let composition = CompositionTabInputs { state: &self.state, chart: &chart };
         let apply = ApplyTabInputs { state: &self.state, chart: &chart, name: &name };
         let tabs = vec![
             genre_tab(app, &genre),

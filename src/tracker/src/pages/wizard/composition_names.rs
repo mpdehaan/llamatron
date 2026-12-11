@@ -4,18 +4,11 @@
 //! The names the song wizard's Composition tab shows for the wizard's line plans, the roles and endings of a plan's
 //! lines, and the operations that make a line from another.
 
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_song_writing::chorus_methods::lines::Ending;
 use llamatron_song_writing::chorus_methods::operations::Operation;
-use llamatron_song_writing::chorus_methods::plans::{LinePlan, LineRole, LINE_PLAN_NAMES};
-use llamatron_strings::utils::pairs::lookup;
+use llamatron_song_writing::chorus_methods::plans::LineRole;
 
 use crate::prelude::*;
-
-/// The name a person sees a line plan by.
-pub(super) fn plan_name(plan: LinePlan) -> &'static str {
-    lookup(LINE_PLAN_NAMES, &plan.word()).copied().unwrap_or_default()
-}
 
 pub(super) fn role_name(role: LineRole) -> &'static str {
     match role {

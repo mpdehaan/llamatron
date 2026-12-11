@@ -5,18 +5,22 @@
 //! player's of the band or the drummer's, read from the page's state where the songs written from them stand, and
 //! changed through the state's one door.
 
+use std::rc::Rc;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, SettingsTab};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_song_writing::choices::composition::{Composition, TuneNode};
 use llamatron_song_writing::choices::drummer::DrummerChoices;
 use llamatron_song_writing::choices::member::{MemberChoices, SOUND};
 use llamatron_song_writing::choices::section::ChosenSection;
 use llamatron_song_writing::choices::{WizardChoices, WizardChoicesContext};
 use llamatron_strings::messages;
 
+use super::composition_editing::change_rewriting;
 use super::state::ChartPurpose;
 use super::SharedState;
 use crate::document::Document;
@@ -36,13 +40,14 @@ use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 const SUBGENRE_SOUND: usize = 0;
 
 /// Whose choices a field changes: the song's own, the section's at a place in the form, the player's at a place in
-/// the band, or the drummer's.
+/// the band, the drummer's, or the composition's on the panel of a node of its chain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum WizardPlace {
     Song,
     Section(usize),
     Player(usize),
     Drummer,
+    Composition(TuneNode),
 }
 
 /// The wizard's choices of a place, in the page's state.
@@ -80,11 +85,11 @@ fn sound_field(_: &App, player: &WizardRef) -> Field {
             groups: sound_families(),
             current,
         })
-        .on_change(move |_, edit| choose_sound(&changed, edit))
+        .on_change(move |app, edit| choose_sound(app, &changed, edit))
         .with_clear(Clearing::Reset)
 }
 
-fn choose_sound(player: &WizardRef, edit: &Edit) {
+fn choose_sound(app: &mut App, player: &WizardRef, edit: &Edit) {
     let Edit::Choice(chosen) = edit else { return };
     let Ok(sound) = chosen.parse::<usize>() else {
         return;
@@ -93,7 +98,7 @@ fn choose_sound(player: &WizardRef, edit: &Edit) {
         SUBGENRE_SOUND => PlainValue::Nothing,
         sound => PlainValue::Whole(sound as i64),
     };
-    player.store(SOUND.id(), &sound);
+    player.store(app, SOUND.id(), &sound);
 }
 
 /// The object a row of the wizard's choices belongs to, as its layout describes it.
@@ -106,6 +111,8 @@ impl WizardObject for ChosenSection {}
 impl WizardObject for MemberChoices {}
 
 impl WizardObject for DrummerChoices {}
+
+impl WizardObject for Composition {}
 
 /// What an object's row of a setting says where the object stands; None where it has no such row.
 fn resolved<O: WizardObject>(
@@ -142,6 +149,7 @@ impl WizardRef {
             WizardPlace::Section(_) => placed_tabs::<ChosenSection>(),
             WizardPlace::Player(_) => placed_tabs::<MemberChoices>(),
             WizardPlace::Drummer => placed_tabs::<DrummerChoices>(),
+            WizardPlace::Composition(_) => placed_tabs::<Composition>(),
         };
         let tab = placed.into_iter().find(|tab| tab.label == label)?;
         let context = TargetContext { app, target: self };
@@ -160,15 +168,19 @@ impl WizardRef {
         let chart = state.chart(ChartPurpose::Chosen);
         let drawn_key = state.chart(ChartPurpose::DrawnKey);
         let drawn_scale = state.chart(ChartPurpose::DrawnScale);
-        let place = match self.place {
-            WizardPlace::Song | WizardPlace::Drummer => 0,
-            WizardPlace::Section(place) | WizardPlace::Player(place) => place,
+        let drawn_composition = state.chart(ChartPurpose::DrawnComposition);
+        let (place, node) = match self.place {
+            WizardPlace::Song | WizardPlace::Drummer => (0, None),
+            WizardPlace::Section(place) | WizardPlace::Player(place) => (place, None),
+            WizardPlace::Composition(node) => (0, Some(node)),
         };
         let context = WizardChoicesContext {
             chart: &chart,
             drawn_key: &drawn_key,
             drawn_scale: &drawn_scale,
+            drawn_composition: &drawn_composition,
             place,
+            node,
         };
         match self.place {
             WizardPlace::Song => resolved(state.choices(), &context, setting),
@@ -176,6 +188,9 @@ impl WizardRef {
                 resolved(state.choices().players().get(place)?, &context, setting)
             }
             WizardPlace::Drummer => resolved(state.choices().drummer(), &context, setting),
+            WizardPlace::Composition(_) => {
+                resolved(state.choices().composition(), &context, setting)
+            }
             WizardPlace::Section(place) => {
                 let form = state.own_form();
                 resolved(form.get(place)?, &context, setting)
@@ -183,8 +198,9 @@ impl WizardRef {
         }
     }
 
-    /// Stores a value of a setting of the place's object; nothing changes where the object refuses it.
-    fn store(&self, setting: SettingId, value: &PlainValue) {
+    /// Stores a value of a setting of the place's object; nothing changes where the object refuses it. A composition's
+    /// change that writes a node's notes again asks first where a person wrote them by hand.
+    fn store(&self, app: &mut App, setting: SettingId, value: &PlainValue) {
         let mut state = self.state.borrow_mut();
         match self.place {
             WizardPlace::Song => state.change(|choices| stored(choices, setting, value)),
@@ -196,6 +212,14 @@ impl WizardRef {
             }
             WizardPlace::Drummer => {
                 state.change(|choices| stored(choices.drummer_mut(), setting, value));
+            }
+            WizardPlace::Composition(_) => {
+                drop(state);
+                let value = value.clone();
+                let change = Rc::new(move |composition: &mut Composition| {
+                    stored(composition, setting, &value)
+                });
+                change_rewriting(app, &self.state, TuneNode::rewritten_by(setting), change);
             }
         }
     }
@@ -234,9 +258,9 @@ impl SettingsTarget for WizardRef {
     }
 
     /// Changes the page's state alone, which Apply makes a song of.
-    fn write_all(&self, _app: &mut App, written: Vec<(SettingId, Option<Data>)>) {
+    fn write_all(&self, app: &mut App, written: Vec<(SettingId, Option<Data>)>) {
         for (setting, value) in written {
-            self.store(setting, &PlainValue::of(value.as_ref()));
+            self.store(app, setting, &PlainValue::of(value.as_ref()));
         }
     }
 }

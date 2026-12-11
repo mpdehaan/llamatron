@@ -141,8 +141,8 @@ fn generator_pages() -> Vec<Tracker> {
     GENERATOR_REGISTRY.iter().map(|entry| page(entry.name)).collect()
 }
 
-/// The song wizard's tabs drawn from its choices: the Genre tab, and the panels of the song, a section, a player and
-/// the drums, each node's panel entered from its tree.
+/// The song wizard's tabs drawn from its choices: the Genre tab, and the panels of the song, a section, a player, the
+/// drums, the main idea, the chorus, the verse and the pre-chorus, each node's panel entered from its tree.
 fn wizard_tabs() -> Vec<Tracker> {
     // A node of a tree, or the first under it (the first section under the song, the first player under the band),
     // its panel entered as its tree enters it.
@@ -156,23 +156,20 @@ fn wizard_tabs() -> Vec<Tracker> {
         tracker
     };
     let (form, band) = (labels::MSG_WIZARD_FORM_TAB, labels::MSG_WIZARD_BAND_TAB);
+    let composition = labels::MSG_WIZARD_COMPOSITION_TAB;
+    // A node holding others, drawn closed, its mark before its name.
+    let closed = |holder: &str| [marks::MSG_TREE_CLOSED_MARK, holder].concat();
     vec![
         Scenario::TWO_TRACKS.on_wizard(),
         node(form, labels::MSG_WIZARD_SONG_NODE, &[keys::ENTER]),
         node(form, labels::MSG_WIZARD_SONG_NODE, &[keys::DOWN, keys::ENTER]),
         node(band, labels::MSG_WIZARD_BAND_NODE, &[keys::DOWN, keys::ENTER]),
-        drums_panel(),
+        node(band, &closed(labels::MSG_WIZARD_DRUMS_NODE), &[keys::RIGHT]),
+        node(composition, labels::MSG_WIZARD_MAIN_IDEA_NODE, &[keys::ENTER]),
+        node(composition, &closed(labels::MSG_WIZARD_CHORUS_NODE), &[keys::RIGHT]),
+        node(composition, &closed(labels::MSG_WIZARD_VERSE_NODE), &[keys::RIGHT, keys::UP]),
+        node(composition, labels::MSG_WIZARD_PRE_CHORUS_NODE, &[keys::ENTER]),
     ]
-}
-
-/// The song wizard's Drums panel, the drums' node drawn closed, its mark before its name.
-fn drums_panel() -> Tracker {
-    let mut tracker = Scenario::TWO_TRACKS.on_wizard();
-    turn_to_tab(&mut tracker, keys::PAGEDOWN, labels::MSG_WIZARD_BAND_TAB);
-    let drums = [marks::MSG_TREE_CLOSED_MARK, labels::MSG_WIZARD_DRUMS_NODE].concat();
-    go_down_to(&mut tracker, &drums);
-    tracker.press(keys::RIGHT);
-    tracker
 }
 
 #[test]

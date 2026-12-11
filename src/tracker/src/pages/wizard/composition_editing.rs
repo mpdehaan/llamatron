@@ -166,19 +166,19 @@ fn kept_notes(chart: &Chart, node: TuneNode, read: &[TuneNote]) -> Vec<TuneNote>
         .collect()
 }
 
-/// Makes a change of the Composition tab's choices that rewrites a node: at once where the node's notes are the
-/// wizard's; where they were written by hand, after a question, YES giving them up.
+/// Makes a change of the Composition tab's choices that rewrites a node, where it rewrites one: at once where the
+/// node's notes are the wizard's; where they were written by hand, after a question, YES giving them up.
 pub(super) fn change_rewriting(
     app: &mut App,
     state: &SharedState,
-    node: TuneNode,
+    node: Option<TuneNode>,
     change: CompositionChange,
 ) {
-    let by_hand = state.borrow().choices().composition().by_hand(node).is_some();
-    if !by_hand {
+    let by_hand = |node: &TuneNode| state.borrow().choices().composition().by_hand(*node).is_some();
+    let Some(node) = node.filter(by_hand) else {
         state.borrow_mut().change_composition(|composition| change(composition));
         return;
-    }
+    };
     let what = node_name(node);
     let question =
         named(messages::MSG_WIZARD_REWRITE_QUESTION, &[(fill::WHAT, what.as_str().into())]);

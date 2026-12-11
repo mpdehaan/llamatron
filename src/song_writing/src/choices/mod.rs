@@ -37,7 +37,7 @@ use llamatron_music_theory::numeral::Numeral;
 use llamatron_strings::labels;
 
 use crate::chart::{Chart, SectionKind};
-use crate::choices::composition::Composition;
+use crate::choices::composition::{Composition, TuneNode};
 use crate::choices::drummer::DrummerChoices;
 use crate::choices::member::MemberChoices;
 use crate::choices::section::ChosenSection;
@@ -143,12 +143,15 @@ pub static BAND: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::
 );
 
 /// Where the wizard's choices stand: the song as written from them, the songs the subgenre would write for the key and
-/// for the scale where a person leaves each to it, and the place of the section a row is of.
+/// for the scale where a person leaves each to it, the song it would write for the composition's writer and plans, the
+/// place of the section or player a row is of, and the node of the chain a composition's row is of.
 pub struct WizardChoicesContext<'a> {
     pub chart: &'a Chart,
     pub drawn_key: &'a Chart,
     pub drawn_scale: &'a Chart,
+    pub drawn_composition: &'a Chart,
     pub place: usize,
+    pub node: Option<TuneNode>,
 }
 
 /// What a person chose, or left to the subgenre: the subgenre, the seed, the song's own choices, and the choices of

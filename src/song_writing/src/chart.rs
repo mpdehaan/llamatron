@@ -15,11 +15,12 @@ use llamatron_music_theory::tune::TuneNote;
 use llamatron_strings::labels;
 
 use crate::band_choices::BandMember;
+use crate::choices::composition::TuneNode;
 use crate::choices::section::{self, ChosenSection};
 use crate::choices::{
     drummer, ChosenLift, WizardChoices, ARC, CONTRAST, KEY, KEY_CHANGE, KIND, TEMPO,
 };
-use crate::chorus_tune::ChorusTune;
+use crate::chorus_tune::{ChorusTune, CHORUS_TUNE_BARS};
 use crate::draws::{DrawSource, SeededPicks};
 use crate::drums::{DrumFeel, FillStyle};
 use crate::energy::EnergyInputs;
@@ -254,6 +255,19 @@ pub struct Chart {
 }
 
 impl Chart {
+    /// The song's main tune where it is a tune of four lines, as the chain's main tune node shows it.
+    pub fn main_tune(&self) -> Option<&ChorusTune> {
+        self.chorus.as_ref().filter(|tune| tune.bars == CHORUS_TUNE_BARS)
+    }
+
+    /// The node of the chain the main tune is: the verse's where the verse carries it, else the chorus's.
+    pub fn main_tune_node(&self) -> Option<TuneNode> {
+        self.main_tune().map(|tune| match tune.part {
+            SectionKind::Verse => TuneNode::Verse,
+            _ => TuneNode::Chorus,
+        })
+    }
+
     /// The chart of a song, written from the choices: the same choices give the same chart.
     pub fn write(choices: &WizardChoices) -> Chart {
         let draws = SeededPicks::new(choices.seed());
