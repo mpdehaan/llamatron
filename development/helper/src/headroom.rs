@@ -83,7 +83,7 @@ struct Timing {
 
 /// What a trial measured at a rate: its block times with one instrument, how many instruments fit, and how many voices
 /// each played.
-struct Measured {
+struct TrialMeasurement {
     one: Timing,
     fitting: usize,
     voices: usize,
@@ -341,7 +341,7 @@ fn run() -> impl Iterator<Item = f64> {
 /// How many instruments of a sound fit before the block slower than all but a hundredth passes the budget, so that one
 /// interruption of the operating system does not decide it, found by doubling and then halving, and its times with
 /// one instrument.
-fn measured(sound: &Data, rate: f64) -> Result<Measured, String> {
+fn measured(sound: &Data, rate: f64) -> Result<TrialMeasurement, String> {
     let budget = BLOCK_FRAMES as f64 / rate;
     let one = played(sound, 1, rate)?;
     let fits = |instruments: usize| -> Result<bool, String> {
@@ -365,7 +365,7 @@ fn measured(sound: &Data, rate: f64) -> Result<Measured, String> {
             failing = middle;
         }
     }
-    Ok(Measured {
+    Ok(TrialMeasurement {
         one,
         fitting: fitting.min(MOST_INSTRUMENTS),
         voices: voices_of(sound)?,
@@ -373,7 +373,7 @@ fn measured(sound: &Data, rate: f64) -> Result<Measured, String> {
 }
 
 /// The report's line for one sound.
-fn line(name: &str, held: &Measured, rate: f64) -> String {
+fn line(name: &str, held: &TrialMeasurement, rate: f64) -> String {
     let budget = BLOCK_FRAMES as f64 / rate;
     let per_voice = held.one.mean / held.voices as f64;
     let more = if held.fitting >= MOST_INSTRUMENTS {

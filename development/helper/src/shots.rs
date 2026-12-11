@@ -112,13 +112,13 @@ pub(super) struct Shot {
     set: &'static str,
     keys: Vec<String>,
     instrument: Option<String>,
-    reach: Vec<Reach>,
+    reach: Vec<ShotMove>,
 }
 
 /// A move a shot makes on its page, each found by a name the page shows and never by counting keys; the shared
 /// screen reader makes every move, as the tests' moves are made.
 #[derive(Clone, Copy, Debug)]
-pub(super) enum Reach {
+pub(super) enum ShotMove {
     /// From the row of tabs, Right to the tab of a drawn name, then Down to its first field.
     Tab(&'static str),
     /// From the row of tabs, Right to the tab of a drawn name, then Down to the field of a label on it.
@@ -168,26 +168,28 @@ fn reach_place(
 /// Make one move on a shot's page.
 fn make_move(
     tracker: &mut llamatron_tracker::main::tracker::Tracker,
-    reach: Reach,
+    reach: ShotMove,
 ) -> Result<(), String> {
     let arrived = match reach {
-        Reach::Tab(tab) => can_turn_to_tab(tracker, keys::RIGHT, tab) && go_into_tab(tracker, ""),
-        Reach::NamedTab(tab, field) => {
+        ShotMove::Tab(tab) => {
+            can_turn_to_tab(tracker, keys::RIGHT, tab) && go_into_tab(tracker, "")
+        }
+        ShotMove::NamedTab(tab, field) => {
             can_turn_to_tab(tracker, keys::RIGHT, tab) && go_into_tab(tracker, field)
         }
-        Reach::PageTo(tab) => can_turn_to_tab(tracker, keys::PAGEDOWN, tab),
-        Reach::Field(label) => can_go_down_to(tracker, label),
-        Reach::Row(name) => can_go_to(tracker, &[name]),
-        Reach::Label(label) => can_press_to_label(tracker, keys::DOWN, label),
-        Reach::Press(key) => {
+        ShotMove::PageTo(tab) => can_turn_to_tab(tracker, keys::PAGEDOWN, tab),
+        ShotMove::Field(label) => can_go_down_to(tracker, label),
+        ShotMove::Row(name) => can_go_to(tracker, &[name]),
+        ShotMove::Label(label) => can_press_to_label(tracker, keys::DOWN, label),
+        ShotMove::Press(key) => {
             press_and_draw(tracker, key);
             true
         }
-        Reach::Section(heading) => can_press_to_line(tracker, keys::PAGEDOWN, heading),
-        Reach::RightTo(text) => can_go_right_to(tracker, text),
-        Reach::Button(name) => can_go_down_to_button(tracker, name),
-        Reach::Track(name) => can_go_to_cell(tracker, name, name),
-        Reach::Cell(scene, track) => can_go_to_cell(tracker, scene, track),
+        ShotMove::Section(heading) => can_press_to_line(tracker, keys::PAGEDOWN, heading),
+        ShotMove::RightTo(text) => can_go_right_to(tracker, text),
+        ShotMove::Button(name) => can_go_down_to_button(tracker, name),
+        ShotMove::Track(name) => can_go_to_cell(tracker, name, name),
+        ShotMove::Cell(scene, track) => can_go_to_cell(tracker, scene, track),
     };
     reached(tracker, arrived, &format!("{reach:?}"))
 }
@@ -234,7 +236,7 @@ enum Leg {
 
 /// How a shot's screen is reached from the main screen: by steps, or by opening the Instrument side of a track of the
 /// synths' set.
-enum Route {
+enum ShotPath {
     Legs(&'static [Leg]),
     Instrument(&'static str),
 }
@@ -244,8 +246,8 @@ enum Route {
 struct ShotEntry {
     name: &'static str,
     set: &'static str,
-    route: Route,
-    reach: &'static [Reach],
+    route: ShotPath,
+    reach: &'static [ShotMove],
 }
 
 /// A shot reached by steps alone.
@@ -253,7 +255,7 @@ const fn shot(name: &'static str, set: &'static str, legs: &'static [Leg]) -> Sh
     ShotEntry {
         name,
         set,
-        route: Route::Legs(legs),
+        route: ShotPath::Legs(legs),
         reach: &[],
     }
 }
@@ -263,12 +265,12 @@ const fn moved_shot(
     name: &'static str,
     set: &'static str,
     legs: &'static [Leg],
-    reach: &'static [Reach],
+    reach: &'static [ShotMove],
 ) -> ShotEntry {
     ShotEntry {
         name,
         set,
-        route: Route::Legs(legs),
+        route: ShotPath::Legs(legs),
         reach,
     }
 }
@@ -276,17 +278,21 @@ const fn moved_shot(
 /// Arrange, where a move to a track or a cell by name starts.
 const ARRANGE_CORNER: &[Leg] = &[Leg::Keys(&[keys::A])];
 /// The bass line the pattern editor's shots show, found among the Patterns page's search and opened.
-const OPEN_BASS_LINE: &[Reach] = &[
-    Reach::Row(screen_names::BASS_LINE),
-    Reach::Press(keys::ENTER),
+const OPEN_BASS_LINE: &[ShotMove] = &[
+    ShotMove::Row(screen_names::BASS_LINE),
+    ShotMove::Press(keys::ENTER),
 ];
 
 /// A shot of an instrument of the synths' set, moved on its page, such as to the tab whose first field is named.
-const fn synth(name: &'static str, instrument: &'static str, reach: &'static [Reach]) -> ShotEntry {
+const fn synth(
+    name: &'static str,
+    instrument: &'static str,
+    reach: &'static [ShotMove],
+) -> ShotEntry {
     ShotEntry {
         name,
         set: SYNTH_SET,
-        route: Route::Instrument(instrument),
+        route: ShotPath::Instrument(instrument),
         reach,
     }
 }
@@ -396,9 +402,9 @@ const SHOTS: &[ShotEntry] = &[
         SHOT_SET,
         &[Leg::BassLine],
         &[
-            Reach::Row(screen_names::BASS_LINE),
-            Reach::Press(keys::ENTER),
-            Reach::Press(keys::TAB),
+            ShotMove::Row(screen_names::BASS_LINE),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::Press(keys::TAB),
         ],
     ),
     // The rows view's Advanced section, opened with Space, Down going to its first row.
@@ -407,12 +413,12 @@ const SHOTS: &[ShotEntry] = &[
         SHOT_SET,
         &[Leg::BassLine],
         &[
-            Reach::Row(screen_names::BASS_LINE),
-            Reach::Press(keys::ENTER),
-            Reach::Press(keys::TAB),
-            Reach::Section(labels::MSG_ADVANCED_SECTION_NAME),
-            Reach::Press(keys::SPACE),
-            Reach::Label(labels::MSG_PROBABILITY_PATTERN_ROW_LABEL),
+            ShotMove::Row(screen_names::BASS_LINE),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::Press(keys::TAB),
+            ShotMove::Section(labels::MSG_ADVANCED_SECTION_NAME),
+            ShotMove::Press(keys::SPACE),
+            ShotMove::Label(labels::MSG_PROBABILITY_PATTERN_ROW_LABEL),
         ],
     ),
     // The Chord section's Chord row opens the Chord Selector, whose list of Common scales opens over it.
@@ -421,16 +427,16 @@ const SHOTS: &[ShotEntry] = &[
         SHOT_SET,
         &[Leg::BassLine],
         &[
-            Reach::Row(screen_names::BASS_LINE),
-            Reach::Press(keys::ENTER),
-            Reach::Press(keys::TAB),
-            Reach::Section(labels::MSG_CHORD_SECTION_NAME),
-            Reach::Press(keys::SPACE),
-            Reach::Label(labels::MSG_CHORD_PATTERN_ROW_LABEL),
-            Reach::Press(keys::ENTER),
-            Reach::RightTo(messages::MSG_SCALE_NOT_BORROWED),
-            Reach::Button(screen_names::COMMON_SCALES),
-            Reach::Press(keys::ENTER),
+            ShotMove::Row(screen_names::BASS_LINE),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::Press(keys::TAB),
+            ShotMove::Section(labels::MSG_CHORD_SECTION_NAME),
+            ShotMove::Press(keys::SPACE),
+            ShotMove::Label(labels::MSG_CHORD_PATTERN_ROW_LABEL),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::RightTo(messages::MSG_SCALE_NOT_BORROWED),
+            ShotMove::Button(screen_names::COMMON_SCALES),
+            ShotMove::Press(keys::ENTER),
         ],
     ),
     moved_shot(
@@ -438,11 +444,11 @@ const SHOTS: &[ShotEntry] = &[
         SHOT_SET,
         &[Leg::BassLine],
         &[
-            Reach::Row(screen_names::BASS_LINE),
-            Reach::Press(keys::ENTER),
-            Reach::Press(keys::TAB),
-            Reach::Section(labels::MSG_CCS_SECTION_NAME),
-            Reach::Press(keys::SPACE),
+            ShotMove::Row(screen_names::BASS_LINE),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::Press(keys::TAB),
+            ShotMove::Section(labels::MSG_CCS_SECTION_NAME),
+            ShotMove::Press(keys::SPACE),
         ],
     ),
     moved_shot(
@@ -450,8 +456,8 @@ const SHOTS: &[ShotEntry] = &[
         SHOT_SET,
         ARRANGE_CORNER,
         &[
-            Reach::Track(screen_names::BASS_TRACK),
-            Reach::Press(keys::ENTER),
+            ShotMove::Track(screen_names::BASS_TRACK),
+            ShotMove::Press(keys::ENTER),
         ],
     ),
     shot(
@@ -464,8 +470,8 @@ const SHOTS: &[ShotEntry] = &[
         ARP_SET,
         &[Leg::Generator(screen_names::TRILL_IN_THIRDS)],
         &[
-            Reach::Row(screen_names::TRILL_IN_THIRDS),
-            Reach::Press(keys::ENTER),
+            ShotMove::Row(screen_names::TRILL_IN_THIRDS),
+            ShotMove::Press(keys::ENTER),
         ],
     ),
     // The arpeggiator's Offsets field opens the offsets editor.
@@ -474,17 +480,20 @@ const SHOTS: &[ShotEntry] = &[
         ARP_SET,
         &[Leg::Generator(screen_names::TRILL_IN_THIRDS)],
         &[
-            Reach::Row(screen_names::TRILL_IN_THIRDS),
-            Reach::Press(keys::ENTER),
-            Reach::Field(arp::MSG_OFFSETS_LABEL),
-            Reach::Press(keys::ENTER),
+            ShotMove::Row(screen_names::TRILL_IN_THIRDS),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::Field(arp::MSG_OFFSETS_LABEL),
+            ShotMove::Press(keys::ENTER),
         ],
     ),
     moved_shot(
         screen_names::CHAIN_EDITOR,
         ARP_SET,
         &[Leg::Generator(screen_names::SHRED)],
-        &[Reach::Row(screen_names::SHRED), Reach::Press(keys::ENTER)],
+        &[
+            ShotMove::Row(screen_names::SHRED),
+            ShotMove::Press(keys::ENTER),
+        ],
     ),
     shot(
         file_format::SetSectionWords::GROOVES,
@@ -496,8 +505,8 @@ const SHOTS: &[ShotEntry] = &[
         SHOT_SET,
         &[Leg::Keys(&[screen_names::V])],
         &[
-            Reach::Row(screen_names::SWING_GROOVE),
-            Reach::Press(keys::ENTER),
+            ShotMove::Row(screen_names::SWING_GROOVE),
+            ShotMove::Press(keys::ENTER),
         ],
     ),
     shot(screen_names::ARRANGE, SHOT_SET, &[Leg::Keys(&[keys::A])]),
@@ -512,9 +521,9 @@ const SHOTS: &[ShotEntry] = &[
         DRIFT_SET,
         ARRANGE_CORNER,
         &[
-            Reach::Cell(screen_names::PICKING_SCENE, screen_names::RHYTHM_TRACK),
-            Reach::Press(file_format::GateModifier::DOTTED),
-            Reach::Press(keys::TAB),
+            ShotMove::Cell(screen_names::PICKING_SCENE, screen_names::RHYTHM_TRACK),
+            ShotMove::Press(file_format::GateModifier::DOTTED),
+            ShotMove::Press(keys::TAB),
         ],
     ),
     shot(
@@ -537,8 +546,8 @@ const SHOTS: &[ShotEntry] = &[
         SHOT_SET,
         ARRANGE_CORNER,
         &[
-            Reach::Cell(screen_names::FLOOR_SCENE, screen_names::KICK_TRACK),
-            Reach::Press(keys::ENTER),
+            ShotMove::Cell(screen_names::FLOOR_SCENE, screen_names::KICK_TRACK),
+            ShotMove::Press(keys::ENTER),
         ],
     ),
     // The first scene's page, on its Velocity tab and its Shapes tab, found by their names.
@@ -546,29 +555,29 @@ const SHOTS: &[ShotEntry] = &[
         screen_names::SCENE_SWELL,
         SWELL_SET,
         &[Leg::Keys(&[keys::A, keys::ENTER, keys::TAB])],
-        &[Reach::PageTo(labels::MSG_VELOCITY_TAB)],
+        &[ShotMove::PageTo(labels::MSG_VELOCITY_TAB)],
     ),
     moved_shot(
         screen_names::SCENE_DENSITY,
         DENSITY_SET,
         &[Leg::Keys(&[keys::A, keys::ENTER, keys::TAB])],
-        &[Reach::PageTo(labels::MSG_SHAPES_TAB)],
+        &[ShotMove::PageTo(labels::MSG_SHAPES_TAB)],
     ),
     moved_shot(
         screen_names::INSTRUMENT_EDITOR,
         SHOT_SET,
         ARRANGE_CORNER,
         &[
-            Reach::Track(screen_names::BASS_TRACK),
-            Reach::Press(keys::ENTER),
-            Reach::Press(screen_names::I),
+            ShotMove::Track(screen_names::BASS_TRACK),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::Press(screen_names::I),
         ],
     ),
     // The instrument page with the cursor on Engine, the field that chooses a built-in synth, first on its tab.
     synth(
         screen_names::SYNTH_ENGINE_FIELD,
         screen_names::BASIC_TRACK,
-        &[Reach::NamedTab(
+        &[ShotMove::NamedTab(
             synths::MSG_INSTRUMENT_SETTINGS_TAB,
             synths::MSG_ENGINE_LABEL,
         )],
@@ -576,40 +585,40 @@ const SHOTS: &[ShotEntry] = &[
     synth(
         screen_names::SYNTH_OSCILLATORS,
         screen_names::LEAD,
-        &[Reach::Tab(synths::MSG_OSCILLATORS_TAB)],
+        &[ShotMove::Tab(synths::MSG_OSCILLATORS_TAB)],
     ),
     synth(
         screen_names::SYNTH_ENVELOPES,
         screen_names::LEAD,
-        &[Reach::Tab(synths::MSG_ENVELOPES_TAB)],
+        &[ShotMove::Tab(synths::MSG_ENVELOPES_TAB)],
     ),
     synth(
         screen_names::SYNTH_LFOS,
         screen_names::LEAD,
-        &[Reach::Tab(synths::MSG_LFOS_TAB)],
+        &[ShotMove::Tab(synths::MSG_LFOS_TAB)],
     ),
     synth(
         screen_names::SYNTH_FILTER,
         screen_names::LEAD,
-        &[Reach::Tab(synths::MSG_FILTER_TAB)],
+        &[ShotMove::Tab(synths::MSG_FILTER_TAB)],
     ),
     synth(
         screen_names::SYNTH_EFFECTS,
         screen_names::LEAD,
-        &[Reach::Tab(synths::MSG_FX_TAB)],
+        &[ShotMove::Tab(synths::MSG_FX_TAB)],
     ),
     synth(
         screen_names::SYNTH_MATRIX,
         screen_names::LEAD,
-        &[Reach::Tab(synths::MSG_MATRIX_TAB)],
+        &[ShotMove::Tab(synths::MSG_MATRIX_TAB)],
     ),
     moved_shot(
         screen_names::CHORDS_GENERATOR,
         PROGRESSION_SET,
         &[Leg::Generator(file_format::NamedProgressionWords::POP)],
         &[
-            Reach::Row(file_format::NamedProgressionWords::POP),
-            Reach::Press(keys::ENTER),
+            ShotMove::Row(file_format::NamedProgressionWords::POP),
+            ShotMove::Press(keys::ENTER),
         ],
     ),
     // The chords generator's Chords field opens the chords editor.
@@ -618,29 +627,38 @@ const SHOTS: &[ShotEntry] = &[
         PROGRESSION_SET,
         &[Leg::Generator(file_format::NamedProgressionWords::POP)],
         &[
-            Reach::Row(file_format::NamedProgressionWords::POP),
-            Reach::Press(keys::ENTER),
-            Reach::Field(chords::MSG_LABEL),
-            Reach::Press(keys::ENTER),
+            ShotMove::Row(file_format::NamedProgressionWords::POP),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::Field(chords::MSG_LABEL),
+            ShotMove::Press(keys::ENTER),
         ],
     ),
     moved_shot(
         screen_names::DRIFT_EDITOR,
         DRIFT_SET,
         &[Leg::Generator(screen_names::CLIMB)],
-        &[Reach::Row(screen_names::CLIMB), Reach::Press(keys::ENTER)],
+        &[
+            ShotMove::Row(screen_names::CLIMB),
+            ShotMove::Press(keys::ENTER),
+        ],
     ),
     moved_shot(
         screen_names::HOCKET_EDITOR,
         HOCKET_SET,
         &[Leg::Generator(screen_names::TRADE)],
-        &[Reach::Row(screen_names::TRADE), Reach::Press(keys::ENTER)],
+        &[
+            ShotMove::Row(screen_names::TRADE),
+            ShotMove::Press(keys::ENTER),
+        ],
     ),
     moved_shot(
         screen_names::SHAPES_EDITOR,
         SWELL_SET,
         &[Leg::Generator(generators::HITS)],
-        &[Reach::Row(generators::HITS), Reach::Press(keys::ENTER)],
+        &[
+            ShotMove::Row(generators::HITS),
+            ShotMove::Press(keys::ENTER),
+        ],
     ),
     // A clip's Timing tab: the acid track's clip in the scene "five steps", its row of tabs, and the tab named Timing.
     moved_shot(
@@ -648,10 +666,10 @@ const SHOTS: &[ShotEntry] = &[
         GLIDE_SET,
         ARRANGE_CORNER,
         &[
-            Reach::Cell(screen_names::FIVE_STEPS_SCENE, screen_names::ACID_TRACK),
-            Reach::Press(keys::ENTER),
-            Reach::Press(keys::TAB),
-            Reach::NamedTab(timing::MSG_TAB_LABEL, labels::MSG_ENABLED_LABEL),
+            ShotMove::Cell(screen_names::FIVE_STEPS_SCENE, screen_names::ACID_TRACK),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::Press(keys::TAB),
+            ShotMove::NamedTab(timing::MSG_TAB_LABEL, labels::MSG_ENABLED_LABEL),
         ],
     ),
     moved_shot(
@@ -659,13 +677,13 @@ const SHOTS: &[ShotEntry] = &[
         ARP_SET,
         ARRANGE_CORNER,
         &[
-            Reach::Cell(
+            ShotMove::Cell(
                 screen_names::OCTAVE_SPARKLE_SCENE,
                 screen_names::GIFTS_TRACK,
             ),
-            Reach::Press(keys::ENTER),
-            Reach::Press(keys::TAB),
-            Reach::NamedTab(labels::MSG_USER_TAB, labels::MSG_GENERATORS_FIELD_LABEL),
+            ShotMove::Press(keys::ENTER),
+            ShotMove::Press(keys::TAB),
+            ShotMove::NamedTab(labels::MSG_USER_TAB, labels::MSG_GENERATORS_FIELD_LABEL),
         ],
     ),
 ];
@@ -677,8 +695,8 @@ pub(super) fn shots() -> Vec<Shot> {
     let mut shots = Vec::new();
     for entry in SHOTS {
         let (keys, instrument) = match &entry.route {
-            Route::Legs(legs) => (legs.iter().flat_map(leg_keys).collect(), None),
-            Route::Instrument(track) => (to_arrange_corner(), Some(track.to_string())),
+            ShotPath::Legs(legs) => (legs.iter().flat_map(leg_keys).collect(), None),
+            ShotPath::Instrument(track) => (to_arrange_corner(), Some(track.to_string())),
         };
         shots.push(Shot {
             name: entry.name.to_string(),
@@ -698,12 +716,12 @@ pub(super) fn shots() -> Vec<Shot> {
 fn part_shots(kind: &PartKind) -> Vec<Shot> {
     let mut shots = Vec::new();
     for PartShot { name, track, shown } in part_shot_names(kind) {
-        let mut reach = vec![Reach::Tab(kind.tab)];
+        let mut reach = vec![ShotMove::Tab(kind.tab)];
         if let ShownOn::ChosenOn(_) = kind.shown_on {
             reach.extend([
-                Reach::Press(keys::ENTER),
-                Reach::Row(shown),
-                Reach::Press(keys::ENTER),
+                ShotMove::Press(keys::ENTER),
+                ShotMove::Row(shown),
+                ShotMove::Press(keys::ENTER),
             ]);
         }
         shots.push(Shot {

@@ -15,7 +15,7 @@ use crate::rename_only::NAME_MARK;
 use crate::rust_names::{self, KEYWORDS};
 
 /// One step of a chain: the method called, and the shape of the closure it is given, where it is given one.
-pub struct Step {
+pub struct IteratorStep {
     /// The method's name.
     pub name: String,
     /// The closure's shape: its tokens with every local name replaced by one mark.
@@ -23,16 +23,16 @@ pub struct Step {
 }
 
 /// One chain of iterator steps: the name it starts from, its steps from the one that starts the walk, and its line.
-pub struct Chain {
+pub struct IteratorChain {
     /// The last name of the expression the walk starts on: a table, a field, a variable or a method.
     pub start: String,
     /// The steps, from the one that starts the walk.
-    pub steps: Vec<Step>,
+    pub steps: Vec<IteratorStep>,
     /// The line the chain's last step is called on.
     pub line: usize,
 }
 
-impl Chain {
+impl IteratorChain {
     /// The question the chain asks: its first step that searches or tests, with its closure's shape.
     pub fn question(&self) -> Option<String> {
         let asking = self
@@ -48,7 +48,7 @@ impl Chain {
 #[derive(Default)]
 pub struct FileChains {
     /// Every chain of the file, in the order it is met.
-    pub chains: Vec<Chain>,
+    pub chains: Vec<IteratorChain>,
     /// The line of each `let` whose value is a chain that has walked nothing yet.
     pub unfinished_lets: Vec<usize>,
 }
@@ -117,12 +117,12 @@ fn calls_in_order(last: &ExprMethodCall) -> Vec<&ExprMethodCall> {
 }
 
 /// The chain that ends at a method call, where one of its calls starts a walk.
-fn read_chain(last: &ExprMethodCall) -> Option<Chain> {
+fn read_chain(last: &ExprMethodCall) -> Option<IteratorChain> {
     let calls = calls_in_order(last);
     let first = calls.iter().position(|call| starts_walk(call))?;
     let walking = calls.get(first..)?;
     let starter = walking.first()?;
-    Some(Chain {
+    Some(IteratorChain {
         start: last_name(&starter.receiver),
         steps: walking.iter().map(|call| read_step(call)).collect(),
         line: last.method.span().start().line,
@@ -135,12 +135,12 @@ fn starts_walk(call: &ExprMethodCall) -> bool {
 }
 
 /// One call of a chain as a step.
-fn read_step(call: &ExprMethodCall) -> Step {
+fn read_step(call: &ExprMethodCall) -> IteratorStep {
     let closure = call.args.iter().find_map(|argument| match argument {
         Expr::Closure(closure) => Some(shape_of(closure.to_token_stream())),
         _ => None,
     });
-    Step {
+    IteratorStep {
         name: call.method.to_string(),
         closure,
     }

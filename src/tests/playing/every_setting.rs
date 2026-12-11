@@ -45,7 +45,7 @@ const REFUSED_BY_THE_SMALL_SET: [(&str, &str); 4] = [
 /// Where a setting is written in the small set: on the song, its track, its scene, its clip, its pattern, its instrument, or
 /// a generator its clip runs.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Place {
+enum SettingLevel {
     Song,
     Track,
     Scene,
@@ -80,15 +80,15 @@ fn sample(setting: &Setting) -> Option<Data> {
 }
 
 /// The settings written at one place, in the small set.
-struct Written<'v> {
-    place: Place,
+struct PlacedSettings<'v> {
+    place: SettingLevel,
     settings: &'v [(&'static str, Data)],
 }
 
-impl Written<'_> {
+impl PlacedSettings<'_> {
     /// An object's settings as its file writes them, with the settings written among them where the object is their
     /// place.
-    fn in_part(&self, mut pairs: Vec<(&'static str, Data)>, part: Place) -> Data {
+    fn in_part(&self, mut pairs: Vec<(&'static str, Data)>, part: SettingLevel) -> Data {
         if self.place == part {
             pairs.extend(self.settings.iter().cloned());
         }
@@ -97,18 +97,18 @@ impl Written<'_> {
 }
 
 /// The small set as its file lays it out, with one setting written at a place.
-fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
+fn set_with(place: SettingLevel, name: &'static str, value: &Data) -> Data {
     set_with_all(place, &[(name, value.clone())])
 }
 
 /// The small set as its file lays it out, with settings written at a place.
-fn set_with_all(place: Place, settings: &[(&'static str, Data)]) -> Data {
-    let written = Written { place, settings };
+fn set_with_all(place: SettingLevel, settings: &[(&'static str, Data)]) -> Data {
+    let written = PlacedSettings { place, settings };
     let mut set = vec![
         (file_format::SetSectionWords::SCALES, Data::List(vec![a_major_scale()])),
         (file_format::SetSectionWords::PATTERNS, Data::List(vec![the_pattern(&written)])),
     ];
-    if let Place::Generator(kind) = place {
+    if let SettingLevel::Generator(kind) = place {
         let generator = written.in_part(the_generator(kind), place);
         set.push((file_format::FileLayout::GENERATORS, Data::List(vec![generator])));
     }
@@ -126,14 +126,14 @@ fn a_major_scale() -> Data {
 }
 
 /// The set's one pattern, of degrees.
-fn the_pattern(written: &Written<'_>) -> Data {
+fn the_pattern(written: &PlacedSettings<'_>) -> Data {
     let degrees = Data::List(DEGREES.iter().map(|degree| Data::Whole(*degree)).collect());
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(test_names::TUNE)),
         (file_format::PatternWords::STEPS, Data::Whole(STEPS)),
         (file_format::PatternRowWords::DEGREE, degrees),
     ];
-    written.in_part(pairs, Place::Pattern)
+    written.in_part(pairs, SettingLevel::Pattern)
 }
 
 /// A generator of a kind, by its name.
@@ -145,63 +145,63 @@ fn the_generator(kind: &'static str) -> Vec<(&'static str, Data)> {
 }
 
 /// The set's one song: its track, and its scene playing the track's clip.
-fn the_song(written: &Written<'_>) -> Data {
+fn the_song(written: &PlacedSettings<'_>) -> Data {
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(spec::SONG)),
         (file_format::SongWords::SCALE, Data::text(SCALE)),
         (file_format::SetSectionWords::TRACKS, Data::List(vec![the_track(written)])),
         (file_format::SetSectionWords::SCENES, Data::List(vec![the_scene(written)])),
     ];
-    written.in_part(pairs, Place::Song)
+    written.in_part(pairs, SettingLevel::Song)
 }
 
 /// The song's one track and its instrument.
-fn the_track(written: &Written<'_>) -> Data {
-    let instrument = written.in_part(Vec::new(), Place::Instrument);
+fn the_track(written: &PlacedSettings<'_>) -> Data {
+    let instrument = written.in_part(Vec::new(), SettingLevel::Instrument);
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(test_names::LEAD)),
         (file_format::TrackWords::INSTRUMENT, instrument),
     ];
-    written.in_part(pairs, Place::Track)
+    written.in_part(pairs, SettingLevel::Track)
 }
 
 /// The song's one scene, holding the track's clip.
-fn the_scene(written: &Written<'_>) -> Data {
+fn the_scene(written: &PlacedSettings<'_>) -> Data {
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(test_names::ONE)),
         (file_format::FileLayout::CLIPS, Data::List(vec![the_clip(written)])),
     ];
-    written.in_part(pairs, Place::Scene)
+    written.in_part(pairs, SettingLevel::Scene)
 }
 
 /// The scene's clip, playing the pattern on the track, and running the generator where the setting is a generator's.
-fn the_clip(written: &Written<'_>) -> Data {
+fn the_clip(written: &PlacedSettings<'_>) -> Data {
     let mut pairs = vec![
         (file_format::FileLayout::TRACK, Data::text(test_names::LEAD)),
         (file_format::ClipSlotWords::PATTERN, Data::text(test_names::TUNE)),
     ];
-    if let Place::Generator(_) = written.place {
+    if let SettingLevel::Generator(_) = written.place {
         let named =
             Data::map_of(vec![(file_format::FileLayout::NAME, Data::text(test_names::TRIED))]);
         pairs.push((file_format::FileLayout::GENERATORS, Data::List(vec![named])));
     }
-    written.in_part(pairs, Place::Clip)
+    written.in_part(pairs, SettingLevel::Clip)
 }
 
 /// The tables of every object and generator, by where their settings are written.
-fn tables() -> Vec<(Place, &'static [Setting])> {
+fn tables() -> Vec<(SettingLevel, &'static [Setting])> {
     let mut tables = vec![
-        (Place::Song, SONG),
-        (Place::Track, TRACK),
-        (Place::Clip, CLIP_SLOT),
-        (Place::Pattern, PATTERN),
-        (Place::Instrument, INSTRUMENT),
+        (SettingLevel::Song, SONG),
+        (SettingLevel::Track, TRACK),
+        (SettingLevel::Clip, CLIP_SLOT),
+        (SettingLevel::Pattern, PATTERN),
+        (SettingLevel::Instrument, INSTRUMENT),
     ];
     for entry in GENERATOR_REGISTRY {
         if let Some(table) =
             llamatron_model::objects::generators::generator_setting_table(entry.name)
         {
-            tables.push((Place::Generator(entry.name), table));
+            tables.push((SettingLevel::Generator(entry.name), table));
         }
     }
     tables
@@ -224,7 +224,7 @@ fn row_sample(row: &SettingRow<Scene, SceneContext<'_>>) -> Option<Data> {
 
 /// Every setting the test writes alone, by where it is written: each table's, and each of the scene's keys, with the
 /// value it is written at.
-fn samples() -> Vec<(Place, &'static str, Data)> {
+fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     let mut samples = Vec::new();
     for (place, table) in tables() {
         samples.extend(
@@ -233,13 +233,15 @@ fn samples() -> Vec<(Place, &'static str, Data)> {
     }
     let scene_rows = Scene::rows();
     samples.extend(
-        scene_rows.iter().filter_map(|row| Some((Place::Scene, row.setting?, row_sample(row)?))),
+        scene_rows
+            .iter()
+            .filter_map(|row| Some((SettingLevel::Scene, row.setting?, row_sample(row)?))),
     );
     samples
 }
 
 /// Why a setting written alone does not play: the set does not read, or its song does not render; None where it plays.
-fn unplayed(place: Place, name: &'static str, value: &Data) -> Option<String> {
+fn unplayed(place: SettingLevel, name: &'static str, value: &Data) -> Option<String> {
     let setlist = match Setlist::read_data(set_with(place, name, value)) {
         Ok(setlist) => setlist,
         Err(problem) => {
@@ -267,7 +269,7 @@ fn every_setting_plays() {
 /// Each Style an Accompaniment offers plays, written with the Mode that shows it: the set reads and its song renders.
 #[test]
 fn every_accompaniment_style_plays_in_keys_band_mode() {
-    let place = Place::Generator(generators::ACCOMPANIMENT);
+    let place = SettingLevel::Generator(generators::ACCOMPANIMENT);
     let mut refused = Vec::new();
     for style in AccompanimentStyle::ALL {
         let settings = [

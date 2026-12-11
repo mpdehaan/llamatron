@@ -241,7 +241,7 @@ fn is_plain(expression: &Expr) -> bool {
 }
 
 /// The literals of a file typed in place, each with its line.
-struct Finder {
+struct LiteralFinder {
     found: Vec<(usize, String)>,
     /// Whether the formats read are texts a person may see, which they are not in a test or the comparer.
     reads_formats: bool,
@@ -250,7 +250,7 @@ struct Finder {
     defining: bool,
 }
 
-impl Finder {
+impl LiteralFinder {
     /// Note a literal where it is typed in place.
     fn note(&mut self, literal: &Lit, span: Span) {
         let is_text = matches!(literal, Lit::Str(_) | Lit::ByteStr(_));
@@ -364,7 +364,7 @@ impl Finder {
     }
 }
 
-impl<'tree> Visit<'tree> for Finder {
+impl<'tree> Visit<'tree> for LiteralFinder {
     /// A literal in an expression.
     fn visit_expr_lit(&mut self, literal: &'tree ExprLit) {
         self.note(&literal.lit, literal.lit.span());
@@ -447,7 +447,7 @@ impl<'tree> Visit<'tree> for Finder {
     }
 }
 
-impl Finder {
+impl LiteralFinder {
     /// Note each text passed to a call that holds a space or a capital: a sentence a person may see, or a format's
     /// name, which belongs in the strings crate or a constants folder. A test's and the comparer's are passed over.
     fn read_arguments<'a>(&mut self, arguments: impl Iterator<Item = &'a Expr>) {
@@ -489,7 +489,7 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
     let tree =
         syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
-    let mut finder = Finder {
+    let mut finder = LiteralFinder {
         found: Vec::new(),
         reads_formats: !UNSEEN_PLACES.iter().any(|place| path.contains(place)),
         defining: false,

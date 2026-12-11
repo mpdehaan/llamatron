@@ -501,10 +501,10 @@ pub(super) struct EditedFrom<'p> {
 
 /// A pattern the comparison edits, and what an edit of it comes to: done, or why the pattern refused it.
 type Pattern = llamatron_model::objects::pattern::Pattern;
-type Edited = Result<(), InvalidValue>;
+type PatternEditResult = Result<(), InvalidValue>;
 
 /// One of the pattern edits the comparison runs: a change to a copy of the pattern.
-pub(super) type PatternEdit = fn(&mut Pattern, EditedFrom<'_>) -> Edited;
+pub(super) type PatternEdit = fn(&mut Pattern, EditedFrom<'_>) -> PatternEditResult;
 
 pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
     let mut results = Vec::new();
@@ -683,7 +683,7 @@ pub(super) fn edits_of_pattern(steps: usize) -> Vec<(&'static str, PatternEdit)>
 }
 
 /// The first step's degree changed: to a note letter in a drum pattern, whose degree is one, and a number otherwise.
-fn set_first_degree(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
+fn set_first_degree(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditResult {
     let degree = if from.original.is_drum() {
         Data::text(DRUM_DEGREE)
     } else {
@@ -693,25 +693,25 @@ fn set_first_degree(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
 }
 
 /// The last step's velocity changed.
-fn set_last_velocity(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
+fn set_last_velocity(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditResult {
     let velocity = Some(Data::Whole(EDITED_VELOCITY));
     pattern.set_value(file_format::TrackWords::VELOCITY, from.steps - 1, velocity)
 }
 
 /// The pattern's group changed.
-fn set_edited_group(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn set_edited_group(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.set_group(Some(EDITED_GROUP));
     Ok(())
 }
 
 /// The pattern's direction changed.
-fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.set_direction(EDITED_DIRECTION);
     Ok(())
 }
 
 /// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes.
-fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
+fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditResult {
     let pitches = PITCH_ROWS
         .iter()
         .filter(|row| **row != PatternRowWords::OCTAVE);
@@ -725,7 +725,7 @@ fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
 }
 
 /// The long notes divided into notes a part of a step long.
-fn divide_long_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn divide_long_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     let part = llamatron_math::Rational::new(1, DIVIDED_STEP_PARTS);
     let covering = llamatron_tracker::music::patterns::covering_notes(pattern, part);
     pattern.divide_long_notes(&covering);
@@ -733,43 +733,43 @@ fn divide_long_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
 }
 
 /// The pattern's clear all but pitch, an edit that cannot be refused.
-fn unchecked_clear_all_but_pitch(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_clear_all_but_pitch(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.clear_all_but_pitch();
     Ok(())
 }
 
 /// The pattern's clear chords, an edit that cannot be refused.
-fn unchecked_clear_chords(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_clear_chords(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.clear_chords();
     Ok(())
 }
 
 /// The pattern's clear statements, an edit that cannot be refused.
-fn unchecked_clear_statements(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_clear_statements(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.clear_statements();
     Ok(())
 }
 
 /// The pattern's smooth ccs, an edit that cannot be refused.
-fn unchecked_smooth_ccs(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_smooth_ccs(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.smooth_ccs();
     Ok(())
 }
 
 /// The pattern's smooth velocity, an edit that cannot be refused.
-fn unchecked_smooth_velocity(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_smooth_velocity(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.smooth_velocity();
     Ok(())
 }
 
 /// The pattern's join repeated notes, an edit that cannot be refused.
-fn unchecked_join_repeated_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_join_repeated_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.join_repeated_notes();
     Ok(())
 }
 
 /// The pattern's reverse pitches, an edit that cannot be refused.
-fn unchecked_reverse_pitches(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_reverse_pitches(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.reverse_pitches();
     Ok(())
 }

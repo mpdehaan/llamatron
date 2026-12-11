@@ -53,7 +53,7 @@ fn composed_from(screen: Vec<Text>, width: usize, height: usize) -> DrawnScreen 
 
 /// One place a walk of the program reached: the keys that reach it from the main screen, the page on top, its screen, and,
 /// where a key there panicked, what the panic said.
-pub(super) struct Explored {
+pub(super) struct ExploredPlace {
     pub(super) keys: Vec<String>,
     pub(super) page: String,
     /// What the cursor was on there, as the page says it.
@@ -75,7 +75,7 @@ pub(super) struct Explored {
 /// Every binding a place offered that did nothing there, each a line saying where: every key of it pressed left the
 /// screen as it was, status line and unsaved mark included, so that the legend offered a key that does nothing where the
 /// cursor is (`UX.md`'s `G2`).
-pub(super) fn inert_bindings(explored: &[Explored]) -> Vec<String> {
+pub(super) fn inert_bindings(explored: &[ExploredPlace]) -> Vec<String> {
     let screens: ScreensByPath<'_> = explored
         .iter()
         .filter(|place| place.panic.is_none())
@@ -162,7 +162,7 @@ pub(super) fn explore(
     folder: &std::path::Path,
     width: usize,
     height: usize,
-) -> Result<Vec<Explored>, String> {
+) -> Result<Vec<ExploredPlace>, String> {
     let text =
         std::fs::read_to_string(set).map_err(|problem| format!("{}: {problem}", set.display()))?;
     let name = set.file_name().unwrap_or_default().to_os_string();
@@ -173,7 +173,7 @@ pub(super) fn explore(
         name: &name,
         size: Size { width, height },
     };
-    let mut walked = Walked::default();
+    let mut walked = WalkResult::default();
     let mut level: Vec<Vec<String>> = vec![Vec::new()];
     while !level.is_empty() && walked.explored.len() < MOST_PLACES {
         let mut next = Vec::new();
@@ -196,7 +196,7 @@ struct Walker<'a> {
 impl Walker<'_> {
     /// Every place a step of the walk reaches, side by side, a thread for each core, each with a copy of the set of its
     /// own.
-    fn reach_level(&self, level: &[Vec<String>]) -> Vec<(Vec<String>, Reached)> {
+    fn reach_level(&self, level: &[Vec<String>]) -> Vec<(Vec<String>, ReachOutcome)> {
         let threads = std::thread::available_parallelism().map_or(1, |count| count.get());
         let chunk = level.len().div_ceil(threads);
         std::thread::scope(|scope| {
@@ -213,7 +213,7 @@ impl Walker<'_> {
     }
 
     /// The places one worker reaches, by the keys of each, in a copy of the set of its own.
-    fn reach_all(&self, worker: usize, paths: &[Vec<String>]) -> Vec<(Vec<String>, Reached)> {
+    fn reach_all(&self, worker: usize, paths: &[Vec<String>]) -> Vec<(Vec<String>, ReachOutcome)> {
         let folder = named(
             crate::constants::name_templates::TOUR_WALKER_FOLDER,
             &[(fill::NUMBER, worker.to_string().into())],
@@ -229,19 +229,23 @@ impl Walker<'_> {
 
 /// What a walk has found: every place, the kinds of place seen, each of which has its keys tried once.
 #[derive(Default)]
-struct Walked {
-    explored: Vec<Explored>,
+struct WalkResult {
+    explored: Vec<ExploredPlace>,
     seen: std::collections::HashSet<Vec<String>>,
 }
 
-impl Walked {
+impl WalkResult {
     /// Record what a place's keys came to, and give the places a step deeper to walk from it, if its kind is new; a set
     /// refused ends the walk.
-    fn record(&mut self, path: Vec<String>, place: Reached) -> Result<Vec<Vec<String>>, String> {
+    fn record(
+        &mut self,
+        path: Vec<String>,
+        place: ReachOutcome,
+    ) -> Result<Vec<Vec<String>>, String> {
         let place = match place {
-            Reached::Refused(problem) => return Err(problem),
-            Reached::Panicked(said) => {
-                self.explored.push(Explored {
+            ReachOutcome::Refused(problem) => return Err(problem),
+            ReachOutcome::Panicked(said) => {
+                self.explored.push(ExploredPlace {
                     keys: path,
                     page: String::new(),
                     kind: String::new(),
@@ -254,10 +258,10 @@ impl Walked {
                 });
                 return Ok(Vec::new());
             }
-            Reached::Place(place) => place,
+            ReachOutcome::Place(place) => place,
         };
         let is_new = !self.seen.contains(&place.kind);
-        self.explored.push(Explored {
+        self.explored.push(ExploredPlace {
             keys: path.clone(),
             page: place.page,
             kind: place.kind[1].clone(),
@@ -302,7 +306,7 @@ fn top_layer(tracker: &Tracker, screen: &[Vec<(String, String)>], width: usize) 
 
 /// What pressing a place's keys from the main screen came to: the place, with its page, screen, kind and the keys it offers;
 /// the set refused; or a panic, with what it said.
-enum Reached {
+enum ReachOutcome {
     Place(PlaceSeen),
     Refused(String),
     Panicked(String),
@@ -322,10 +326,10 @@ struct PlaceSeen {
 
 /// Rebuild a place at a screen's size: the set written afresh to its copy, opened, and the keys pressed from the main
 /// screen.
-fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Reached {
+fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> ReachOutcome {
     let Size { width, height } = size;
     let reached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(
-        || -> Result<Reached, String> {
+        || -> Result<ReachOutcome, String> {
             std::fs::write(copy, text).map_err(|problem| problem.to_string())?;
             let document = Document::open(copy)?;
             let mut tracker = Tracker::new(document);
@@ -367,7 +371,7 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
             } else {
                 screen
             };
-            Ok(Reached::Place(PlaceSeen {
+            Ok(ReachOutcome::Place(PlaceSeen {
                 page: tracker.top().name().to_string(),
                 screen,
                 layer,
@@ -381,8 +385,8 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
     ));
     match reached {
         Ok(Ok(place)) => place,
-        Ok(Err(problem)) => Reached::Refused(problem),
-        Err(panic) => Reached::Panicked(
+        Ok(Err(problem)) => ReachOutcome::Refused(problem),
+        Err(panic) => ReachOutcome::Panicked(
             panic
                 .downcast_ref::<String>()
                 .cloned()

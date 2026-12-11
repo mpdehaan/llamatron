@@ -42,7 +42,7 @@ const FIRST_SCENE: usize = 0;
 /// What the player's clip writes: one note held for both bars under another track's chords, or the chords
 /// themselves.
 #[derive(Clone, Copy, Debug)]
-pub enum Written {
+pub enum ClipContent {
     /// The key's root held for two bars, the Accompaniment's Chords from naming the chords track.
     HeldRootUnderChordsTrack,
     /// A triad on I for a bar and then on IV, the Accompaniment reading them as its chords.
@@ -73,9 +73,9 @@ pub fn strum(spread: i64) -> GeneratorSettings {
 
 /// A song in C major whose player's clip, written in an octave, plays through an Accompaniment in keys/band mode
 /// with a style; a chords track plays a bar of C and then a bar of F.
-pub fn keys_band_over_c_then_f(style: &str, written: Written, octave: i64) -> Setlist {
+pub fn keys_band_over_c_then_f(style: &str, written: ClipContent, octave: i64) -> Setlist {
     let mut accompaniment = keys_band(style);
-    if let Written::HeldRootUnderChordsTrack = written {
+    if let ClipContent::HeldRootUnderChordsTrack = written {
         accompaniment.set_chords_from(Some(CHORDS_TRACK.to_string())).expect("the chords track");
     }
     let step = AccompanimentStep { name: PLAYER_TRACK, settings: accompaniment };
@@ -86,7 +86,7 @@ pub fn keys_band_over_c_then_f(style: &str, written: Written, octave: i64) -> Se
 /// a chords track plays a bar of C and then a bar of F.
 pub fn accompanied_c_then_f(
     steps: Vec<AccompanimentStep>,
-    written: Written,
+    written: ClipContent,
     octave: i64,
 ) -> Setlist {
     let mut set = song_of_two_tracks(written, octave);
@@ -114,7 +114,7 @@ pub fn played_by_musician_c_then_f(
     musician: &GeneratorSettings,
     octave: i64,
 ) -> Setlist {
-    let mut set = song_of_two_tracks(Written::OwnChords, octave);
+    let mut set = song_of_two_tracks(ClipContent::OwnChords, octave);
     let song = the_song(&mut set);
     song.track_mut(PLAYER_TRACK)
         .expect("the player's track")
@@ -132,7 +132,7 @@ pub fn played_by_musician_c_then_f(
 
 /// A song in C major with a chords track playing a bar of C and then a bar of F, and the player's track and its
 /// pattern as the clip writes it, in an octave.
-fn song_of_two_tracks(written: Written, octave: i64) -> Setlist {
+fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
     let scale = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
@@ -147,8 +147,8 @@ fn song_of_two_tracks(written: Written, octave: i64) -> Setlist {
     let chords = Item::Pattern(chords_pattern(octave));
     set.add_item(SetSectionWords::PATTERNS, CHORDS_TRACK, chords).expect("the chords");
     let part = match written {
-        Written::HeldRootUnderChordsTrack => held_root(octave),
-        Written::OwnChords => chords_pattern(octave),
+        ClipContent::HeldRootUnderChordsTrack => held_root(octave),
+        ClipContent::OwnChords => chords_pattern(octave),
     };
     set.add_item(SetSectionWords::PATTERNS, PLAYER_TRACK, Item::Pattern(part)).expect("the part");
     set

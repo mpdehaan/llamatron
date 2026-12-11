@@ -7,7 +7,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 /// What a reader says of the files and options it is given: its report, a line a finding, and how it ends.
-pub(crate) struct Reading {
+pub(crate) struct ReaderOutput {
     pub(crate) printed: String,
     pub(crate) code: ExitCode,
 }
@@ -16,14 +16,14 @@ pub(crate) struct Reading {
 pub(crate) type Reader = fn(&[String], &mut Vec<String>) -> ExitCode;
 
 /// What a reader says of the files and options given, as llamatron-helper runs it.
-pub(crate) fn read_with<P: AsRef<Path>>(reader: Reader, arguments: &[P]) -> Reading {
+pub(crate) fn read_with<P: AsRef<Path>>(reader: Reader, arguments: &[P]) -> ReaderOutput {
     let arguments: Vec<String> = arguments
         .iter()
         .map(|argument| argument.as_ref().display().to_string())
         .collect();
     let mut report = Vec::new();
     let code = reader(&arguments, &mut report);
-    Reading {
+    ReaderOutput {
         printed: report.join("\n"),
         code,
     }

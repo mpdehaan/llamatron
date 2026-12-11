@@ -24,7 +24,7 @@ const CHECKSUMS: &str = "checksums.json";
 const SET_STEPS: [&str; 3] = [commands::LAYOUT, commands::MIGRATE, commands::SAVE];
 
 /// An answer held for a set: its whole text, or its checksum alone.
-pub(super) enum Held {
+pub(super) enum StoredAnswer {
     Text(String),
     Checksum(String),
 }
@@ -33,13 +33,13 @@ pub(super) enum Held {
 type Checksums = BTreeMap<String, BTreeMap<String, String>>;
 
 /// The approved answers under a folder.
-pub(super) struct Stored {
+pub(super) struct ApprovedAnswers {
     root: PathBuf,
 }
 
-impl Stored {
-    pub(super) fn at(root: PathBuf) -> Stored {
-        Stored { root }
+impl ApprovedAnswers {
+    pub(super) fn at(root: PathBuf) -> ApprovedAnswers {
+        ApprovedAnswers { root }
     }
 
     /// Where a set's notes are stored, from the set's place as the answers name it: the notes' suffix in place of a
@@ -74,20 +74,20 @@ impl Stored {
 
     /// The answer approved for a step on a set: its text, or its checksum where that alone is stored; none where no
     /// answer of any step was approved for the set.
-    pub(super) fn approved(&self, key: &str, step: &str, set_bytes: &[u8]) -> Option<Held> {
+    pub(super) fn approved(&self, key: &str, step: &str, set_bytes: &[u8]) -> Option<StoredAnswer> {
         let checksums = self.checksums();
         let steps = checksums.get(key)?;
         if step == commands::RENDER {
             let text = std::fs::read_to_string(self.notes_path(key)).ok()?;
-            return Some(Held::Text(
+            return Some(StoredAnswer::Text(
                 text.strip_suffix(NEWLINE).unwrap_or(&text).to_string(),
             ));
         }
         if let Some(digest) = steps.get(step) {
-            return Some(Held::Checksum(digest.clone()));
+            return Some(StoredAnswer::Checksum(digest.clone()));
         }
         if SET_STEPS.contains(&step) {
-            return set_as_answer(key, set_bytes).map(Held::Text);
+            return set_as_answer(key, set_bytes).map(StoredAnswer::Text);
         }
         None
     }

@@ -100,11 +100,11 @@ const DURING_THE_FIRST_SCENE: f64 = 0.25;
 
 /// A sender that keeps the scene of every event it is handed, and counts nothing else.
 #[derive(Default)]
-struct ScenesSent {
+struct SceneRecorder {
     scenes: Vec<usize>,
 }
 
-impl Sender for ScenesSent {
+impl Sender for SceneRecorder {
     fn add(&mut self, events: Vec<TimelineEvent>) {
         self.scenes.extend(events.iter().map(|event| event.tag.scene));
     }
@@ -126,7 +126,7 @@ fn scenario_player(file: &str) -> Player {
 }
 
 /// Step the player's clock from a moment on, and return the moment it reached.
-fn run(player: &mut Player, sender: &mut ScenesSent, from: f64) -> f64 {
+fn run(player: &mut Player, sender: &mut SceneRecorder, from: f64) -> f64 {
     let mut now = from;
     for _ in 0..TICKS {
         now += TICK_SECONDS;
@@ -138,7 +138,7 @@ fn run(player: &mut Player, sender: &mut ScenesSent, from: f64) -> f64 {
 #[test]
 fn the_song_played_stops_where_it_reaches_a_scene_with_no_clips() {
     let mut player = scenario_player(TUNE_AROUND_AN_EMPTY_SCENE);
-    let mut sender = ScenesSent::default();
+    let mut sender = SceneRecorder::default();
     let start = 0.0;
     player.play_song(&mut sender, start);
     let now = run(&mut player, &mut sender, start);
@@ -150,7 +150,7 @@ fn the_song_played_stops_where_it_reaches_a_scene_with_no_clips() {
 #[test]
 fn a_clip_looping_above_a_scene_with_no_clips_stops_with_the_song() {
     let mut player = scenario_player(LOOPING_ABOVE_AN_EMPTY_SCENE);
-    let mut sender = ScenesSent::default();
+    let mut sender = SceneRecorder::default();
     let start = 0.0;
     player.play_song(&mut sender, start);
     let now = run(&mut player, &mut sender, start);
@@ -161,7 +161,7 @@ fn a_clip_looping_above_a_scene_with_no_clips_stops_with_the_song() {
 #[test]
 fn a_scene_with_no_clips_launched_by_hand_stops_what_plays() {
     let mut player = scenario_player(TUNE_AROUND_AN_EMPTY_SCENE);
-    let mut sender = ScenesSent::default();
+    let mut sender = SceneRecorder::default();
     let start = 0.0;
     player.play_song(&mut sender, start);
     player.tick(&mut sender, DURING_THE_FIRST_SCENE);

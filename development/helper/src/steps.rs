@@ -40,12 +40,12 @@ pub(super) fn run_step(command: &str, path: &str, out: &mut String, err: &mut St
             out.push_str(&answer);
             0
         }
-        Err(StepProblem::Refused(problem)) => {
+        Err(StepError::Refused(problem)) => {
             let _ = writeln!(err, "{path}: {problem}");
             1
         }
-        Err(StepProblem::DoesNotApply) => DOES_NOT_APPLY,
-        Err(StepProblem::Unknown) => {
+        Err(StepError::DoesNotApply) => DOES_NOT_APPLY,
+        Err(StepError::Unknown) => {
             let _ = writeln!(err, "no step called ({command})");
             MISUSED
         }
@@ -53,16 +53,16 @@ pub(super) fn run_step(command: &str, path: &str, out: &mut String, err: &mut St
 }
 
 /// Why a step gave no answer: the set refused, or no step has the name.
-pub(super) enum StepProblem {
+pub(super) enum StepError {
     Refused(String),
     /// The step is not one for this set.
     DoesNotApply,
     Unknown,
 }
 
-impl From<String> for StepProblem {
-    fn from(problem: String) -> StepProblem {
-        StepProblem::Refused(problem)
+impl From<String> for StepError {
+    fn from(problem: String) -> StepError {
+        StepError::Refused(problem)
     }
 }
 
@@ -84,7 +84,7 @@ pub(super) fn line(text: &str) -> String {
 }
 
 /// What a step answers for a set's text, as the comparison reads it.
-pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String, StepProblem> {
+pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String, StepError> {
     use llamatron_model::file::writing::dump_file_layout;
     let loaded = || load(text).map_err(|problem| problem.0);
     match command {
@@ -127,17 +127,17 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
             &rendered_songs(&setlist_of(text)?).map_err(render_refusal)?,
         )),
         export_kinds::WAV => built_in_wav(path),
-        _ => Err(StepProblem::Unknown),
+        _ => Err(StepError::Unknown),
     }
 }
 /// The digest of the WAV export of a set's current song, where every track that sounds plays on the built-in synths,
 /// whose sound is the same on every computer; a song with a FluidSynth track, or none on the built-in synths, is not
 /// one for the step.
-pub(super) fn built_in_wav(path: &str) -> Result<String, StepProblem> {
+pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
     use llamatron_tracker::playback::wav;
     let document = llamatron_tracker::document::Document::open(std::path::Path::new(path))?;
     if !wav::fluidsynth_tracks(&document).is_empty() || wav::built_in_tracks(&document).is_empty() {
-        return Err(StepProblem::DoesNotApply);
+        return Err(StepError::DoesNotApply);
     }
     let grid = llamatron_engine::realizer::SongRealizer::new(
         document.setlist(),

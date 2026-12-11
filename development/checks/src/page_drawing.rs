@@ -78,7 +78,7 @@ fn aligns(format: &str) -> bool {
 /// What a file is held to: a page to every rule, a widget only to measuring in cells, since padding text and drawing
 /// boxes are a widget's own work.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-enum Reading {
+enum RuleScope {
     #[default]
     Page,
     Widget,
@@ -86,19 +86,19 @@ enum Reading {
 
 /// The places a page draws for itself, by line, as the walk of its syntax tree finds them.
 #[derive(Default)]
-struct Finder {
+struct PageDrawingFinder {
     found: Vec<(usize, &'static str)>,
-    reading: Reading,
+    reading: RuleScope,
 }
 
-impl Finder {
+impl PageDrawingFinder {
     /// Note a place, by the line its span starts on.
     fn note(&mut self, span: Span, why: &'static str) {
         self.found.push((span.start().line, why));
     }
 }
 
-impl<'tree> Visit<'tree> for Finder {
+impl<'tree> Visit<'tree> for PageDrawingFinder {
     fn visit_expr_method_call(&mut self, call: &'tree ExprMethodCall) {
         let counts = call.method == rust_names::COUNT
             && matches!(&*call.receiver, Expr::MethodCall(inner) if inner.method == rust_names::CHARS);
@@ -109,7 +109,7 @@ impl<'tree> Visit<'tree> for Finder {
     }
 
     fn visit_lit(&mut self, literal: &'tree Lit) {
-        if self.reading == Reading::Widget {
+        if self.reading == RuleScope::Widget {
             return;
         }
         let text = match literal {
@@ -124,7 +124,7 @@ impl<'tree> Visit<'tree> for Finder {
     }
 
     fn visit_macro(&mut self, called: &'tree Macro) {
-        if self.reading == Reading::Widget {
+        if self.reading == RuleScope::Widget {
             syn::visit::visit_macro(self, called);
             return;
         }
@@ -151,13 +151,13 @@ impl<'tree> Visit<'tree> for Finder {
 }
 
 /// Each place a page draws for itself, by line, or why the file cannot be read.
-fn places_of(path: &str, reading: Reading) -> Result<Vec<(usize, &'static str)>, String> {
+fn places_of(path: &str, reading: RuleScope) -> Result<Vec<(usize, &'static str)>, String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
     let tree =
         syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
-    let mut finder = Finder {
+    let mut finder = PageDrawingFinder {
         reading,
-        ..Finder::default()
+        ..PageDrawingFinder::default()
     };
     finder.visit_file(&tree);
     Ok(finder.found)
@@ -187,9 +187,9 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let (mut reported, mut unreadable) = (false, false);
     for path in files.iter().filter(|path| is_read(path)) {
         let reading = if named_widgets || path.starts_with(WIDGETS_FOLDER) {
-            Reading::Widget
+            RuleScope::Widget
         } else {
-            Reading::Page
+            RuleScope::Page
         };
         match places_of(path, reading) {
             Ok(found) => {

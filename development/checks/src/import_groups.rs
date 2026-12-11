@@ -68,18 +68,18 @@ fn block_of(tree: &UseTree) -> Block {
 
 /// Who may use what a `use` line names, which two lines of one module may differ in.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Reach {
+enum UseVisibility {
     Private,
     Public,
     Restricted,
 }
 
 /// Who may use what a `use` line names.
-fn reach_of(visibility: &Visibility) -> Reach {
+fn reach_of(visibility: &Visibility) -> UseVisibility {
     match visibility {
-        Visibility::Inherited => Reach::Private,
-        Visibility::Public(_) => Reach::Public,
-        Visibility::Restricted(_) => Reach::Restricted,
+        Visibility::Inherited => UseVisibility::Private,
+        Visibility::Public(_) => UseVisibility::Public,
+        Visibility::Restricted(_) => UseVisibility::Restricted,
     }
 }
 
@@ -98,7 +98,7 @@ fn module_of(tree: &UseTree) -> Option<String> {
 }
 
 /// The module a `use` line is held to one line of, with who may use its names; nothing for a line under an attribute.
-fn held_module(used: &ItemUse) -> Option<(Reach, String)> {
+fn held_module(used: &ItemUse) -> Option<(UseVisibility, String)> {
     if !used.attrs.is_empty() {
         return None;
     }
@@ -110,7 +110,7 @@ fn held_module(used: &ItemUse) -> Option<(Reach, String)> {
 /// ends on, its attributes included.
 struct UseLine {
     block: Block,
-    module: Option<(Reach, String)>,
+    module: Option<(UseVisibility, String)>,
     first: usize,
     last: usize,
 }
@@ -169,7 +169,7 @@ fn breaks_in_run(lines: &[UseLine], found: &mut Vec<(usize, &'static str)>) {
             found.push((after.first, NOT_APART));
         }
     }
-    let mut seen: Vec<&(Reach, String)> = Vec::new();
+    let mut seen: Vec<&(UseVisibility, String)> = Vec::new();
     for line in lines {
         let Some(module) = &line.module else { continue };
         if seen.contains(&module) {

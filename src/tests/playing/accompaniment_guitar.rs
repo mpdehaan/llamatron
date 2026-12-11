@@ -11,7 +11,7 @@ use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_tests::accompaniments::{
-    accompanied_c_then_f, AccompanimentStep, Written, CHORDS_TRACK, PLAYER_TRACK,
+    accompanied_c_then_f, AccompanimentStep, ClipContent, CHORDS_TRACK, PLAYER_TRACK,
 };
 use llamatron_tracker::constants::spec;
 
@@ -27,7 +27,8 @@ fn classes_in_bar(bar: i128) -> Vec<i64> {
     let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
     guitar.set_chords_from(Some(CHORDS_TRACK.to_string())).expect("the chords track");
     let step = AccompanimentStep { name: PLAYER_TRACK, settings: guitar };
-    let set = accompanied_c_then_f(vec![step], Written::HeldRootUnderChordsTrack, MIDDLE_OCTAVE);
+    let set =
+        accompanied_c_then_f(vec![step], ClipContent::HeldRootUnderChordsTrack, MIDDLE_OCTAVE);
     let song = set.song(spec::SONG).expect("the scenario's song");
     let grid = SongRealizer::new(&set, song, Some(SEED)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");

@@ -28,7 +28,10 @@ pub(super) enum Problem {
 
 /// The area a widget reported the cursor on, in a screen of styled pieces, where none of its cells shows the cursor,
 /// drawn reversed or as the cursor's block over a note, so that a widget's report and its drawing never part.
-pub(super) fn undrawn_cursor(screen: &[Vec<(String, String)>], cursor: Option<Area>) -> Vec<Found> {
+pub(super) fn undrawn_cursor(
+    screen: &[Vec<(String, String)>],
+    cursor: Option<Area>,
+) -> Vec<LocatedProblem> {
     let Some(area) = cursor else {
         return Vec::new();
     };
@@ -38,7 +41,7 @@ pub(super) fn undrawn_cursor(screen: &[Vec<(String, String)>], cursor: Option<Ar
     if cells.any(|cell| shown.get(cell) == Some(&true)) {
         return Vec::new();
     }
-    vec![Found {
+    vec![LocatedProblem {
         problem: Problem::CursorNotDrawn,
         line: area.top,
         cell: area.left,
@@ -60,7 +63,7 @@ fn cursor_cells(pieces: &[(String, String)]) -> Vec<bool> {
 }
 
 /// Every place past the first where a layer shows the cursor's mark, the marks of what an edge hides left out.
-pub(super) fn extra_cursors(lines: &[String]) -> Vec<Found> {
+pub(super) fn extra_cursors(lines: &[String]) -> Vec<LocatedProblem> {
     let hidden = named(
         marks::MSG_HIDDEN_RIGHT,
         &[(fill::COUNT, String::new().into())],
@@ -69,7 +72,7 @@ pub(super) fn extra_cursors(lines: &[String]) -> Vec<Found> {
     for (line, text) in lines.iter().enumerate() {
         let shown = text.replace(hidden.trim(), "");
         for (cell, _) in shown.match_indices(SELECTED_MARK) {
-            found.push(Found {
+            found.push(LocatedProblem {
                 problem: Problem::ManyCursors,
                 line,
                 cell,
@@ -81,7 +84,7 @@ pub(super) fn extra_cursors(lines: &[String]) -> Vec<Found> {
 
 /// A problem and where it is: its line, and its cell along the line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Found {
+pub(super) struct LocatedProblem {
     pub(super) problem: Problem,
     pub(super) line: usize,
     pub(super) cell: usize,
@@ -248,12 +251,12 @@ fn frames_text(row: &[String], space: usize, beyond: usize) -> bool {
 }
 
 /// Every line of a screen wider than its width.
-pub(super) fn overflows(lines: &[String], width: usize) -> Vec<Found> {
+pub(super) fn overflows(lines: &[String], width: usize) -> Vec<LocatedProblem> {
     let wide = lines
         .iter()
         .enumerate()
         .filter(|(_, text)| cell_width(text) > width);
-    wide.map(|(line, _)| Found {
+    wide.map(|(line, _)| LocatedProblem {
         problem: Problem::Overflows,
         line,
         cell: width,
@@ -262,13 +265,13 @@ pub(super) fn overflows(lines: &[String], width: usize) -> Vec<Found> {
 }
 
 /// Every box character of a layer of a width whose arm is not met.
-pub(super) fn broken_joints(lines: &[String], width: usize) -> Vec<Found> {
+pub(super) fn broken_joints(lines: &[String], width: usize) -> Vec<LocatedProblem> {
     let mut found = Vec::new();
     let cells = cells_of(lines);
     for (line, row) in cells.iter().enumerate() {
         for cell in 0..row.len() {
             if arms_of(&row[cell]).is_some() && !joint_holds(&cells, line, cell, width) {
-                found.push(Found {
+                found.push(LocatedProblem {
                     problem: Problem::BrokenJoint,
                     line,
                     cell,

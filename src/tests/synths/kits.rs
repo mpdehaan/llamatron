@@ -42,7 +42,7 @@ const SILENT: f32 = 1e-4;
 
 /// What is heard on each side.
 #[derive(PartialEq)]
-struct Heard {
+struct KitStereoSamples {
     left: Vec<f32>,
     right: Vec<f32>,
 }
@@ -90,7 +90,7 @@ fn voice_rows(sound: &Data, voice: usize) -> Vec<ShownRow> {
 }
 
 /// What a kit plays of notes, each a moment and a MIDI note.
-fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
+fn heard(sound: &Data, notes: &[(f64, i64)]) -> KitStereoSamples {
     let written = synth_spec(&Sound::of(&built_in(sound.clone())), DRUMS_FROM);
     let patch = Box::new(Patch::compiled(&written, RATE));
     let mut hits = HitStore::default();
@@ -112,7 +112,8 @@ fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
             hit: hits.hit(&struck, RATE),
         });
     }
-    let mut heard = Heard { left: vec![0.0; FRAMES * CHUNKS], right: vec![0.0; FRAMES * CHUNKS] };
+    let mut heard =
+        KitStereoSamples { left: vec![0.0; FRAMES * CHUNKS], right: vec![0.0; FRAMES * CHUNKS] };
     let chunks = heard.left.chunks_mut(FRAMES).zip(heard.right.chunks_mut(FRAMES));
     for (place, (left, right)) in chunks.enumerate() {
         engine.render((place * FRAMES) as i64, left, right);
@@ -121,7 +122,7 @@ fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
 }
 
 /// The kick twice and then the snare, which stops the kick where the two are of one choke group.
-fn kick_kick_snare(sound: &Data) -> Heard {
+fn kick_kick_snare(sound: &Data) -> KitStereoSamples {
     let notes = [(FIRST, GmDrum::KICK), (SECOND, GmDrum::KICK), (THIRD, GmDrum::SNARE)];
     heard(sound, &notes)
 }
@@ -213,7 +214,7 @@ fn a_closed_hat_stops_an_open_one_and_leaves_the_kick() {
     let open = heard(&kit, &[(FIRST, GmDrum::OPEN_HAT)]);
     let choked = heard(&kit, &[(FIRST, GmDrum::OPEN_HAT), closed]);
     let alone = heard(&kit, &[closed]);
-    let left_of_open_hat = |played: &Heard| {
+    let left_of_open_hat = |played: &KitStereoSamples| {
         let mut difference = Vec::new();
         for (sample, other) in played.left[after..].iter().zip(&alone.left[after..]) {
             difference.push(sample - other);

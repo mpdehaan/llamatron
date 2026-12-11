@@ -126,20 +126,20 @@ fn styles_held(subgenre: &'static Subgenre, seed: i64) -> usize {
 }
 
 /// A scene of a made song where a member plays a style: the scene's place, and the member's.
-struct Played {
+struct MemberScene {
     scene: usize,
     member: usize,
 }
 
 /// Every scene of a chart where a member plays one of some styles.
-fn scenes_playing(chart: &Chart, styles: &[AccompanimentStyle]) -> Vec<Played> {
+fn scenes_playing(chart: &Chart, styles: &[AccompanimentStyle]) -> Vec<MemberScene> {
     let mut found = Vec::new();
     for (scene, section) in chart.sections.iter().enumerate() {
         for (member, player) in chart.band.iter().enumerate() {
             let plays_one = style_in(player, section).is_some_and(|style| styles.contains(&style));
             let as_written = chart.plays_riff(member, section);
             if plays_one && chart.plays(member, section) && !as_written {
-                found.push(Played { scene, member });
+                found.push(MemberScene { scene, member });
             }
         }
     }
@@ -199,7 +199,7 @@ fn beats_of(bar: usize) -> Vec<Rational> {
 /// Holds that a bass line walks through a scene, bar by bar but the scene's last: a note on every beat, the first
 /// on the bar's chord root, and the last a half step from the next bar's root where the root changes; the number of
 /// bars that step into a new root.
-fn assert_walks(grid: &ExportedSong, played: &Played, chart: &Chart) -> usize {
+fn assert_walks(grid: &ExportedSong, played: &MemberScene, chart: &Chart) -> usize {
     let track = chart.band[played.member].style.track;
     let bars = chart.sections[played.scene].bars();
     let line = heard_in(grid, played.scene, track);
@@ -323,7 +323,7 @@ fn beat_chords_held(subgenre: &'static Subgenre, seed: i64) -> usize {
 
 /// Holds that a keyboard plays a chord style's onsets in every bar of a scene: a chord on each beat and nothing
 /// between, each as many notes as the style strikes there; the number of bars held.
-fn assert_strikes_the_beats(grid: &ExportedSong, played: &Played, chart: &Chart) -> usize {
+fn assert_strikes_the_beats(grid: &ExportedSong, played: &MemberScene, chart: &Chart) -> usize {
     let member = &chart.band[played.member];
     let section = &chart.sections[played.scene];
     let Some(counts) = style_in(member, section).and_then(notes_on_the_beats) else {

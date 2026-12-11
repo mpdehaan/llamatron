@@ -23,7 +23,7 @@ use llamatron_strings::text::fill;
 
 use self::constants::{MIDI_SUFFIX, SET_SUFFIX};
 use self::matching::{difference, is_same};
-use self::stored::Stored;
+use self::stored::ApprovedAnswers;
 use crate::constants::commands;
 use crate::steps::run_step;
 use crate::text::{
@@ -45,16 +45,16 @@ const PRINT_OPTION: &str = "--print";
 const SHOWN: usize = 120;
 
 /// How one comparison is asked for: its step and its options.
-struct Request {
+struct ComparisonRequest {
     step: &'static str,
     only: Option<String>,
     record: bool,
     printed: Option<PathBuf>,
 }
 
-impl Request {
-    fn read(step: &'static str, arguments: &[String]) -> Request {
-        Request {
+impl ComparisonRequest {
+    fn read(step: &'static str, arguments: &[String]) -> ComparisonRequest {
+        ComparisonRequest {
             step,
             only: option_value(arguments, ONLY_OPTION),
             record: arguments.iter().any(|argument| argument == RECORD_OPTION),
@@ -70,7 +70,7 @@ fn option_value(arguments: &[String], option: &str) -> Option<String> {
 }
 
 /// What llamatron made of a set at a step.
-enum Answer {
+enum ComparisonAnswer {
     Made(String),
     NotApplicable,
 }
@@ -103,7 +103,7 @@ fn top() -> PathBuf {
 /// goes unheld.
 pub(crate) fn compare(step: &'static str, arguments: &[String]) -> ExitCode {
     let top = top();
-    let request = Request::read(step, arguments);
+    let request = ComparisonRequest::read(step, arguments);
     if let Some(file) = &request.printed {
         return print_answer(step, &top, file);
     }
@@ -122,7 +122,7 @@ pub(crate) fn compare(step: &'static str, arguments: &[String]) -> ExitCode {
 
 /// The sets a step is held on: every example set, and for the import every example MIDI file, those whose path holds
 /// --only's text alone where it is given, in order.
-fn sets_for(top: &Path, request: &Request) -> Vec<PathBuf> {
+fn sets_for(top: &Path, request: &ComparisonRequest) -> Vec<PathBuf> {
     let mut found = Vec::new();
     files_under(&top.join(EXAMPLES), SET_SUFFIX, &mut found);
     if request.step == commands::IMPORT {
@@ -157,7 +157,11 @@ fn files_under(folder: &Path, suffix: &str, found: &mut Vec<PathBuf>) {
 }
 
 /// llamatron's answer for a step on each set, the sets shared among a thread for each core.
-fn answers_of<'set>(step: &str, top: &Path, sets: &[&'set Path]) -> HashMap<&'set Path, Answer> {
+fn answers_of<'set>(
+    step: &str,
+    top: &Path,
+    sets: &[&'set Path],
+) -> HashMap<&'set Path, ComparisonAnswer> {
     let work = SharedAnswers {
         step,
         top,
@@ -183,7 +187,7 @@ struct SharedAnswers<'run, 'set> {
     top: &'run Path,
     sets: &'run [&'set Path],
     next: AtomicUsize,
-    made: Mutex<HashMap<&'set Path, Answer>>,
+    made: Mutex<HashMap<&'set Path, ComparisonAnswer>>,
 }
 
 impl SharedAnswers<'_, '_> {
@@ -201,7 +205,7 @@ impl SharedAnswers<'_, '_> {
 /// What llamatron makes of one set at a step: what it printed, that the step is not one for the set, or what went
 /// wrong, every path inside the repository written from its top folder, so that an answer recorded on one computer
 /// holds on another.
-fn answer_of(step: &str, top: &Path, path: &Path) -> Answer {
+fn answer_of(step: &str, top: &Path, path: &Path) -> ComparisonAnswer {
     let (mut out, mut err) = (String::new(), String::new());
     let shown_path = path.to_string_lossy().to_string();
     let ran = catch_unwind(AssertUnwindSafe(|| {
@@ -215,24 +219,24 @@ fn answer_of(step: &str, top: &Path, path: &Path) -> Answer {
         1
     });
     if code == DOES_NOT_APPLY {
-        return Answer::NotApplicable;
+        return ComparisonAnswer::NotApplicable;
     }
     if code != 0 {
         let top_prefix = format!("{}/", top.to_string_lossy());
-        return Answer::Made(format!("{FAILED}{}", err.trim().replace(&top_prefix, "")));
+        return ComparisonAnswer::Made(format!("{FAILED}{}", err.trim().replace(&top_prefix, "")));
     }
-    Answer::Made(out.trim_end_matches(NEWLINE).to_string())
+    ComparisonAnswer::Made(out.trim_end_matches(NEWLINE).to_string())
 }
 
 /// Print llamatron's answer for a step on one file, failing where the step does not apply to it.
 fn print_answer(step: &str, top: &Path, file: &Path) -> ExitCode {
     let path = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
     match answer_of(step, top, &path) {
-        Answer::Made(text) => {
+        ComparisonAnswer::Made(text) => {
             println!("{text}");
             ExitCode::SUCCESS
         }
-        Answer::NotApplicable => ExitCode::FAILURE,
+        ComparisonAnswer::NotApplicable => ExitCode::FAILURE,
     }
 }
 
@@ -245,9 +249,9 @@ struct Approval {
 
 /// One comparison as it runs: what was asked, where, the answers it holds sets to, and the counts it reports.
 struct Comparison {
-    request: Request,
+    request: ComparisonRequest,
     top: PathBuf,
-    stored: Stored,
+    stored: ApprovedAnswers,
     differing: usize,
     skipped: usize,
     total: usize,
@@ -256,8 +260,8 @@ struct Comparison {
 }
 
 impl Comparison {
-    fn new(request: Request, top: PathBuf) -> Comparison {
-        let stored = Stored::at(top.join(OWN_ANSWERS));
+    fn new(request: ComparisonRequest, top: PathBuf) -> Comparison {
+        let stored = ApprovedAnswers::at(top.join(OWN_ANSWERS));
         Comparison {
             request,
             top,
@@ -272,9 +276,9 @@ impl Comparison {
 
     /// Count one set's answer against its approved one: skipped where the step is not one for the set, recorded where
     /// recording is asked for, and unheld where no answer is approved or a demo fails.
-    fn count(&mut self, set: &ComparedSet, answer: Option<&Answer>) {
+    fn count(&mut self, set: &ComparedSet, answer: Option<&ComparisonAnswer>) {
         self.total += 1;
-        let Some(Answer::Made(made)) = answer else {
+        let Some(ComparisonAnswer::Made(made)) = answer else {
             self.skipped += 1;
             return;
         };
