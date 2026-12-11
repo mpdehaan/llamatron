@@ -39,6 +39,11 @@ pub struct RefusalWithNearest {
 }
 
 impl RefusalWithNearest {
+    /// A refusal, as the text a person reads, with no value near enough to put in its place.
+    pub fn new(message: String) -> RefusalWithNearest {
+        RefusalWithNearest::without_nearest(Refusal::new(message))
+    }
+
     /// A refusal with no value near enough to put in its place.
     pub fn without_nearest(refusal: Refusal) -> RefusalWithNearest {
         RefusalWithNearest { refusal, nearest: None }

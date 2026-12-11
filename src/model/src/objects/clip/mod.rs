@@ -12,7 +12,7 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
@@ -33,7 +33,7 @@ use crate::objects::song::built_ins_passed_over;
 use crate::objects::track::Track;
 use crate::schema::tables::defaults::DEFAULT_MORPH_STYLE;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use crate::schema::validation::{InvalidValue, KnownNames};
+use crate::schema::validation::KnownNames;
 
 /// The fewest repeats a morph needs: its first pass all the clip's own pattern and its last all the target.
 pub const MIN_MORPH_REPEAT: i64 = 2;
@@ -50,12 +50,12 @@ fn layout<'a>() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
 }
 
 /// A clip's data with one pattern, as a file may name it, read as a list of one; refused where it names both.
-fn patterns_listed(data: &Data) -> Result<Data, InvalidValue> {
+fn patterns_listed(data: &Data) -> Result<Data, RefusalWithNearest> {
     let Some(pattern) = data.get(ClipSlotWords::PATTERN) else {
         return Ok(data.clone());
     };
     if data.get(ClipSlotWords::PATTERNS).is_some() {
-        return Err(InvalidValue::new(errors::ERR_PATTERN_AND_PATTERNS.to_string()));
+        return Err(RefusalWithNearest::new(errors::ERR_PATTERN_AND_PATTERNS.to_string()));
     }
     let listed = |(key, value): &(Data, Data)| match key.as_str() {
         Some(ClipSlotWords::PATTERN) => {
@@ -74,9 +74,9 @@ impl ClipSlot {
         data: &Data,
         names: &dyn KnownNames,
         track: &str,
-    ) -> Result<ClipSlot, InvalidValue> {
+    ) -> Result<ClipSlot, RefusalWithNearest> {
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_CLIP_SLOT_EXPECTED_SETTINGS,
                 &[(fill::DATA, data.into())],
             )));
@@ -91,7 +91,7 @@ impl ClipSlot {
         let mut clip = ClipSlot { settings };
         clip.forget_grab(track);
         if clip.own(&PATTERNS).is_none() {
-            return Err(InvalidValue::new(errors::ERR_NEEDS_PATTERN.to_string()));
+            return Err(RefusalWithNearest::new(errors::ERR_NEEDS_PATTERN.to_string()));
         }
         clip.leave_out_unplayable_morph();
         Ok(clip)

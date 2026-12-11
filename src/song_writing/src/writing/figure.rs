@@ -6,11 +6,11 @@
 //! pattern's own setters. A stroke may be held over the steps after it, or muted short.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{Accidental, Omission, PatternRowWords};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::numeral::TRIAD_NOTES;
 
 use crate::grid::RhythmGrid;
@@ -89,9 +89,10 @@ impl StepFigure {
     pub fn to_pattern(&self, group: &str, kind: TrackKind) -> Result<Pattern, String> {
         let count = self.steps.len() as i64;
         let mut pattern = Pattern::blank(count, Some(group), kind, self.step_size)
-            .map_err(|problem| problem.message)?;
+            .map_err(|problem| problem.refusal.into_message())?;
         for (place, stroke) in self.strokes() {
-            write_stroke(&mut pattern, place, stroke).map_err(|problem| problem.message)?;
+            write_stroke(&mut pattern, place, stroke)
+                .map_err(|problem| problem.refusal.into_message())?;
         }
         Ok(pattern)
     }
@@ -107,7 +108,11 @@ impl StepFigure {
 }
 
 /// Set one step's rows to a stroke, and tie the steps it is held over.
-fn write_stroke(pattern: &mut Pattern, place: usize, stroke: &Stroke) -> Result<(), InvalidValue> {
+fn write_stroke(
+    pattern: &mut Pattern,
+    place: usize,
+    stroke: &Stroke,
+) -> Result<(), RefusalWithNearest> {
     let mut rows: Vec<(&str, Data)> =
         vec![(PatternRowWords::VELOCITY, Data::whole(stroke.velocity))];
     rows.extend(sound_rows(stroke.sound));

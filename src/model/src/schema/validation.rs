@@ -6,11 +6,11 @@
 //! the song or the set it is read in, through `KnownNames`.
 //!
 //! The checks refuse what the recorded answers refuse, with their messages where they are at hand; the deepest
-//! ones (a built-in sound's own settings, keyswitches, statements, a musician's settings by section) check the value's
-//! shape alone for now, as far as the comparisons need.
+//! ones (a built-in sound's own settings, keyswitches, a musician's settings by section) check the value's shape alone
+//! for now, as far as the comparisons need.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_strings::shown::listed;
@@ -24,36 +24,9 @@ use crate::objects::instrument::kit_voices_filled;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::constants::genres;
 use crate::schema::tables::limits;
-use crate::schema::tables::settings::{Check, Described, Nearest, Plain, Setting};
+use crate::schema::tables::settings::{Check, Described, Plain, Setting};
 use crate::values::tables::note::ROOT_NAMES;
 use crate::values::time_signature::TimeSignature;
-
-/// A value refused, with what is wrong with it, and the value nearest it allowed, where there is one.
-#[derive(Clone, Debug, PartialEq)]
-pub struct InvalidValue {
-    pub message: String,
-    pub nearest: Option<Data>,
-    /// Where inside the thing being read the value was, such as a pattern's row, said after the thing's own place.
-    pub within: Option<String>,
-}
-
-/// A value refused by the schema's check, as the refusal an object's setter gives, its text kept.
-impl From<InvalidValue> for Refusal {
-    fn from(invalid: InvalidValue) -> Refusal {
-        Refusal::new(invalid.message)
-    }
-}
-
-impl InvalidValue {
-    pub fn new(message: String) -> InvalidValue {
-        InvalidValue { message, nearest: None, within: None }
-    }
-
-    /// The same refusal, found at a place inside the thing being read.
-    pub fn within(self, place: &str) -> InvalidValue {
-        InvalidValue { within: Some(place.to_string()), ..self }
-    }
-}
 
 /// What a check asks of the song or the set a value is read in.
 pub trait KnownNames {
@@ -65,8 +38,8 @@ pub trait KnownNames {
     fn has_generator_named(&self, name: &str) -> bool;
 }
 
-fn refused(template: &str, fields: &[(&str, TemplateValue)]) -> Result<(), InvalidValue> {
-    Err(InvalidValue::new(named(template, fields)))
+fn refused(template: &str, fields: &[(&str, TemplateValue)]) -> Result<(), RefusalWithNearest> {
+    Err(RefusalWithNearest::new(named(template, fields)))
 }
 
 fn plain_texts(choices: &[Plain]) -> Vec<String> {
@@ -77,7 +50,6 @@ fn plain_text(plain: &Plain) -> String {
     match plain {
         Plain::Text(text) => text.to_string(),
         Plain::Whole(whole) => whole.to_string(),
-        Plain::Float(float) => llamatron_math::number::shortest_float_text(*float),
         Plain::Flag(flag) => if *flag { "True" } else { "False" }.into(),
         Plain::Null => "None".into(),
         Plain::List(items) => format!(
@@ -95,7 +67,6 @@ fn is_choice(value: &Data, choice: &Plain) -> bool {
         (Data::Bool(flag), Plain::Flag(other)) => flag == other,
         (Data::Bool(flag), Plain::Whole(other)) => (*flag as i64) == *other,
         (Data::Whole(whole), Plain::Flag(other)) => *whole == *other as i128,
-        (Data::Float(float), Plain::Float(other)) => float == other,
         (Data::Float(float), Plain::Whole(other)) => *float == *other as f64,
         (Data::Null, Plain::Null) => true,
         _ => false,
@@ -107,7 +78,6 @@ pub fn plain_data(plain: &Plain) -> Data {
     match plain {
         Plain::Text(text) => Data::text(text),
         Plain::Whole(whole) => Data::whole(*whole),
-        Plain::Float(float) => Data::Float(*float),
         Plain::Flag(flag) => Data::Bool(*flag),
         Plain::Null => Data::Null,
         Plain::List(items) => Data::List(items.iter().map(plain_data).collect()),
@@ -120,7 +90,7 @@ fn whole_number(
     value: &Data,
     (lowest, highest): (Option<i64>, Option<i64>),
     error: &str,
-) -> Result<(), InvalidValue> {
+) -> Result<(), RefusalWithNearest> {
     let fits = value.as_whole().is_some_and(|whole| {
         lowest.is_none_or(|low| whole >= low as i128)
             && highest.is_none_or(|high| whole <= high as i128)
@@ -141,59 +111,44 @@ fn whole_number(
             (fill::MOST, bound(highest)),
         ],
     );
-    result.map_err(|refusal| InvalidValue {
+    result.map_err(|refusal| RefusalWithNearest {
         nearest: nearest_whole(value, lowest, highest),
         ..refusal
     })
 }
 
-/// What a setting offers: its choices, the one a wrong value is nearest to, where it has one, and what is said of a
-/// value that is none of them.
-#[derive(Clone, Copy)]
-struct ChoiceCheck<'c> {
-    choices: &'c [Plain],
-    default: Option<Plain>,
-    error: &'c str,
-}
-
-/// One of a setting's choices, refused with its default nearest, or with the setting left out where it has none.
-fn choice(name: &str, value: &Data, offered: &ChoiceCheck<'_>) -> Result<(), InvalidValue> {
-    let ChoiceCheck { choices, default, error } = *offered;
+/// One of a setting's choices, refused with the setting left out, with what is said of a value that is none of them.
+fn choice(
+    name: &str,
+    value: &Data,
+    choices: &[Plain],
+    error: &str,
+) -> Result<(), RefusalWithNearest> {
     if choices.iter().any(|choice| is_choice(value, choice)) {
         return Ok(());
     }
-    let nearest = default.map(|choice| Some(plain_data(&choice))).unwrap_or(None);
-    let result = refused(
+    refused(
         error,
         &[
             (file_format::FileLayout::NAME, name.into()),
             (file_format::StatementPart::VALUE, TemplateValue::from(value)),
             (problem_keys::CHOICES, listed(&plain_texts(choices)).into()),
         ],
-    );
-    result.map_err(|refusal| InvalidValue { nearest, ..refusal })
+    )
 }
 
 /// A value as a setting takes it from a file: as written where the check allows it, else the nearest value the setting
 /// allows; refused where it has none, for a setting that may be left out to play its default.
-pub fn taken(
-    setting: &Setting,
-    value: &Data,
-    context: Option<&dyn KnownNames>,
-) -> Result<Data, InvalidValue> {
-    match check(setting, value, context) {
+pub fn taken(setting: &Setting, value: &Data) -> Result<Data, RefusalWithNearest> {
+    match check(setting, value) {
         Ok(()) => Ok(value.clone()),
-        Err(InvalidValue { nearest: Some(nearest), .. }) => Ok(nearest),
+        Err(RefusalWithNearest { nearest: Some(nearest), .. }) => Ok(nearest),
         Err(refusal) => Err(refusal),
     }
 }
 
-/// Check a value against a setting's description, the song or set given for one that names something.
-pub fn check(
-    setting: &Setting,
-    value: &Data,
-    context: Option<&dyn KnownNames>,
-) -> Result<(), InvalidValue> {
+/// Check a value against a setting's description.
+pub fn check(setting: &Setting, value: &Data) -> Result<(), RefusalWithNearest> {
     let name = setting.name;
     let shown = || TemplateValue::from(value);
     match setting.described {
@@ -216,23 +171,9 @@ pub fn check(
         Described::WholeNumber { lowest, highest, error } => {
             whole_number(name, value, (lowest, highest), error)
         }
-        Described::Choice { choices, default, error } => {
-            let offered = ChoiceCheck { choices, default, error };
-            choice(name, value, &offered)
-        }
-        Described::TimeLength { most, blank_allowed } => {
-            if value.is_null() && blank_allowed {
-                return Ok(());
-            }
-            length_up_to(value, Rational::new(most.0 as i128, most.1 as i128)).map(|_| ())
-        }
-        Described::Checked { check: function, arguments, needs_song, nearest } => {
-            let context = if needs_song { context } else { None };
-            let result = checked(function, arguments, value, context);
-            result.map_err(|refusal| InvalidValue {
-                nearest: nearest.map(|kind| nearest_of(kind, value)).unwrap_or(None),
-                ..refusal
-            })
+        Described::Choice { choices, error } => choice(name, value, choices, error),
+        Described::Checked { check: function, arguments } => {
+            checked(function, arguments, value, None)
         }
     }
 }
@@ -248,12 +189,6 @@ fn nearest_whole(value: &Data, lowest: Option<i64>, highest: Option<i64>) -> Opt
     Some(value.clone())
 }
 
-fn nearest_of(kind: Nearest, _value: &Data) -> Option<Data> {
-    match kind {
-        Nearest::ArpOffsets => None,
-    }
-}
-
 /// An exact length as a file holds it: a whole number, or text like 3/16.
 pub fn fraction_data(value: Rational) -> Data {
     if value.is_whole() {
@@ -263,23 +198,26 @@ pub fn fraction_data(value: Rational) -> Data {
 }
 
 /// A number written like 2 or 1/8, as an exact fraction; true and false refused.
-pub fn number(value: &Data) -> Result<Rational, InvalidValue> {
+pub fn number(value: &Data) -> Result<Rational, RefusalWithNearest> {
     if matches!(value, Data::Bool(_)) {
-        return Err(InvalidValue::new(named(
+        return Err(RefusalWithNearest::new(named(
             errors::ERR_EXPECTED_NUMBER,
             &[(fill::VALUE, value.into())],
         )));
     }
     Rational::parse(&value.as_written()).map_err(|_| {
-        InvalidValue::new(named(errors::ERR_EXPECTED_NUMBER_LIKE, &[(fill::VALUE, value.into())]))
+        RefusalWithNearest::new(named(
+            errors::ERR_EXPECTED_NUMBER_LIKE,
+            &[(fill::VALUE, value.into())],
+        ))
     })
 }
 
 /// A length in whole notes, which has to be more than zero.
-pub fn positive_length(value: &Data) -> Result<Rational, InvalidValue> {
+pub fn positive_length(value: &Data) -> Result<Rational, RefusalWithNearest> {
     let length = number(value)?;
     if length <= Rational::ZERO {
-        return Err(InvalidValue::new(named(
+        return Err(RefusalWithNearest::new(named(
             errors::ERR_LENGTH_NOT_POSITIVE,
             &[(fill::VALUE, value.into())],
         )));
@@ -302,16 +240,16 @@ pub fn is_written_length(value: &Data) -> bool {
 }
 
 /// A length written as a whole number or a fraction, more than nothing and at most most; decimals refused.
-pub fn written_length(value: &Data, most: Rational) -> Result<Rational, InvalidValue> {
+pub fn written_length(value: &Data, most: Rational) -> Result<Rational, RefusalWithNearest> {
     if !is_written_length(value) {
-        return Err(InvalidValue::new(named(
+        return Err(RefusalWithNearest::new(named(
             errors::ERR_BAD_WRITTEN_LENGTH,
             &[(fill::VALUE, value.into())],
         )));
     }
     let length = positive_length(value)?;
     if length > most {
-        return Err(InvalidValue::new(named(
+        return Err(RefusalWithNearest::new(named(
             errors::ERR_LENGTH_TOO_LONG,
             &[
                 (fill::MOST, most.to_string().into()),
@@ -324,16 +262,17 @@ pub fn written_length(value: &Data, most: Rational) -> Result<Rational, InvalidV
 
 /// A length written as a whole number or a fraction, up to a longest; one too long has the longest nearest it, anything
 /// else that is not a length none.
-pub fn length_up_to(value: &Data, longest: Rational) -> Result<Rational, InvalidValue> {
+pub fn length_up_to(value: &Data, longest: Rational) -> Result<Rational, RefusalWithNearest> {
     written_length(value, longest).map_err(|refusal| {
         let too_long = positive_length(value).is_ok_and(|length| length > longest);
-        InvalidValue { nearest: too_long.then(|| fraction_data(longest)), ..refusal }
+        RefusalWithNearest { nearest: too_long.then(|| fraction_data(longest)), ..refusal }
     })
 }
 
 /// A time signature written like 6/8.
-pub fn time_signature(value: &Data) -> Result<TimeSignature, InvalidValue> {
-    TimeSignature::from_text(&value.as_written()).map_err(|problem| InvalidValue::new(problem.0))
+pub fn time_signature(value: &Data) -> Result<TimeSignature, RefusalWithNearest> {
+    TimeSignature::from_text(&value.as_written())
+        .map_err(|problem| RefusalWithNearest::new(problem.0))
 }
 
 /// A time setting: a count of bars, written like `2 bars`, or a length.
@@ -360,11 +299,12 @@ pub fn bars_written(value: &Data) -> Option<i64> {
 }
 
 /// A time setting as bars or a positive length.
-pub fn time_length(value: &Data) -> Result<BarsOrLength, InvalidValue> {
+pub fn time_length(value: &Data) -> Result<BarsOrLength, RefusalWithNearest> {
     if let Some(count) = bars_written(value) {
         return Ok(BarsOrLength::Bars(count));
     }
-    let refusal = || InvalidValue::new(named(errors::ERR_BAD_TIME, &[(fill::VALUE, value.into())]));
+    let refusal =
+        || RefusalWithNearest::new(named(errors::ERR_BAD_TIME, &[(fill::VALUE, value.into())]));
     let length = number(value).map_err(|_| refusal())?;
     if length <= Rational::ZERO {
         return Err(refusal());
@@ -402,7 +342,7 @@ pub(crate) fn checked(
     arguments: &[Plain],
     value: &Data,
     context: Option<&dyn KnownNames>,
-) -> Result<(), InvalidValue> {
+) -> Result<(), RefusalWithNearest> {
     let shown = || TemplateValue::from(value);
     let as_value = || vec![(file_format::StatementPart::VALUE, shown())];
     let named_as = |fill_name: &'static str| move || vec![(fill_name, shown())];
@@ -464,7 +404,6 @@ pub(crate) fn checked(
         Check::Keyswitches => keyswitches(value),
         Check::ScaleRoot => scale_root(value),
         Check::ScaleKind => scale_kind(value),
-        Check::Statements => statement_count(value),
     }
 }
 
@@ -480,7 +419,7 @@ fn refused_unless(
     fits: bool,
     template: &str,
     fields: impl FnOnce() -> Vec<(&'static str, TemplateValue)>,
-) -> Result<(), InvalidValue> {
+) -> Result<(), RefusalWithNearest> {
     if fits {
         return Ok(());
     }
@@ -499,7 +438,11 @@ struct Lookup {
 impl Lookup {
     /// Passed where the value names something the set or song has, or where there is nothing to ask; a blank value
     /// passed only where blank is allowed.
-    fn check(&self, value: &Data, context: Option<&dyn KnownNames>) -> Result<(), InvalidValue> {
+    fn check(
+        &self,
+        value: &Data,
+        context: Option<&dyn KnownNames>,
+    ) -> Result<(), RefusalWithNearest> {
         let fits = match value {
             Data::Null => self.blank == Blank::Allowed,
             Data::Text(name) => named_in(context, |song| (self.has)(song, name)),
@@ -572,7 +515,7 @@ fn as_value_of(value: &Data) -> Vec<(&'static str, TemplateValue)> {
 
 /// A built-in synth's sound: settings by name, whose kit, where it has one, lists a voice for every slot. A shorter
 /// list is refused, with the list filled as its nearest (`kit_voices_filled`).
-fn sound(value: &Data) -> Result<(), InvalidValue> {
+fn sound(value: &Data) -> Result<(), RefusalWithNearest> {
     refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, || as_value_of(value))?;
     let Some(filled) = kit_voices_filled(value) else {
         return Ok(());
@@ -584,11 +527,11 @@ fn sound(value: &Data) -> Result<(), InvalidValue> {
             (file_format::StatementPart::VALUE, (filled.listed as i64).into()),
         ],
     );
-    Err(InvalidValue { nearest: Some(filled.sound), ..InvalidValue::new(message) })
+    Err(RefusalWithNearest { nearest: Some(filled.sound), ..RefusalWithNearest::new(message) })
 }
 
 /// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.
-fn pattern_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), InvalidValue> {
+fn pattern_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
     let Some(names) = names_in(value).filter(|names| !names.is_empty()) else {
         return refused(errors::ERR_NOT_PATTERN_NAMES, &as_value_of(value));
     };
@@ -607,7 +550,7 @@ fn pattern_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), I
 }
 
 /// A chain's generators: names, each a generator the set has.
-fn chain_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), InvalidValue> {
+fn chain_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
     let Some(names) = names_in(value) else {
         return refused(errors::ERR_NOT_CHAIN_NAMES, &as_value_of(value));
     };
@@ -618,7 +561,7 @@ fn chain_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), Inv
 }
 
 /// A groove chosen: blank, off, or a groove the song has.
-fn groove_choice(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), InvalidValue> {
+fn groove_choice(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
     match value {
         Data::Null | Data::Bool(false) => Ok(()),
         Data::Text(name) if named_in(context, |song| song.has_groove(name)) => Ok(()),
@@ -630,7 +573,7 @@ fn groove_choice(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), I
 }
 
 /// The draws a pattern or clip resets: names of draws.
-fn reset_draws(value: &Data) -> Result<(), InvalidValue> {
+fn reset_draws(value: &Data) -> Result<(), RefusalWithNearest> {
     let fits = names_in(value)
         .is_some_and(|names| names.iter().all(|name| file_format::DRAW_NAMES.contains(name)));
     refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
@@ -642,7 +585,7 @@ fn reset_draws(value: &Data) -> Result<(), InvalidValue> {
 }
 
 /// A chord progression's chords: a count within its bounds, each a degree within its bounds.
-fn progression_chords(value: &Data) -> Result<(), InvalidValue> {
+fn progression_chords(value: &Data) -> Result<(), RefusalWithNearest> {
     let counts = limits::MIN_PROGRESSION_CHORDS as usize..=limits::MAX_PROGRESSION_CHORDS as usize;
     let degrees = limits::MIN_PROGRESSION_DEGREE as i128..=limits::MAX_PROGRESSION_DEGREE as i128;
     let is_degree = |degree: &Data| degree.as_whole().is_some_and(|whole| degrees.contains(&whole));
@@ -660,7 +603,7 @@ fn progression_chords(value: &Data) -> Result<(), InvalidValue> {
 }
 
 /// A chord progression's row: each value blank or one of those the row allows, given as the check's argument.
-fn progression_row(arguments: &[Plain], value: &Data) -> Result<(), InvalidValue> {
+fn progression_row(arguments: &[Plain], value: &Data) -> Result<(), RefusalWithNearest> {
     let allowed: Vec<Data> = match arguments.first() {
         Some(Plain::List(items)) => items.iter().map(plain_data).collect(),
         _ => Vec::new(),
@@ -690,7 +633,7 @@ fn is_tensions(item: &Data) -> bool {
 }
 
 /// A chord progression's tensions row: each value blank or a chord's tensions.
-fn progression_tensions(value: &Data) -> Result<(), InvalidValue> {
+fn progression_tensions(value: &Data) -> Result<(), RefusalWithNearest> {
     let fits = value
         .as_list()
         .is_some_and(|values| values.iter().all(|item| item.is_null() || is_tensions(item)));
@@ -698,7 +641,7 @@ fn progression_tensions(value: &Data) -> Result<(), InvalidValue> {
 }
 
 /// An Accompaniment's bar: at least one stroke, each a stroke known by name.
-fn guitar_bar(value: &Data) -> Result<(), InvalidValue> {
+fn guitar_bar(value: &Data) -> Result<(), RefusalWithNearest> {
     let is_stroke =
         |stroke: &Data| stroke.as_str().is_some_and(|name| file_format::STROKES.contains(&name));
     let fits =
@@ -707,7 +650,7 @@ fn guitar_bar(value: &Data) -> Result<(), InvalidValue> {
 }
 
 /// A row of steps on or off, of a count within its bounds.
-fn step_row(value: &Data) -> Result<(), InvalidValue> {
+fn step_row(value: &Data) -> Result<(), RefusalWithNearest> {
     let counts = limits::MIN_STEP_ROW as usize..=limits::MAX_STEP_ROW as usize;
     let fits = value.as_list().is_some_and(|steps| {
         counts.contains(&steps.len()) && steps.iter().all(|step| matches!(step, Data::Bool(_)))
@@ -716,7 +659,7 @@ fn step_row(value: &Data) -> Result<(), InvalidValue> {
 }
 
 /// An instrument's keyswitches: one a slot.
-fn keyswitches(value: &Data) -> Result<(), InvalidValue> {
+fn keyswitches(value: &Data) -> Result<(), RefusalWithNearest> {
     let fits = value
         .as_list()
         .is_some_and(|slots| slots.len() == file_format::KEYSWITCH_SLOT_COUNT as usize);
@@ -729,7 +672,7 @@ fn keyswitches(value: &Data) -> Result<(), InvalidValue> {
 }
 
 /// A scale's kind, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
-fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
+fn scale_kind(value: &Data) -> Result<(), RefusalWithNearest> {
     let member = value.as_written().trim().to_uppercase().replace(' ', "_");
     let fits = crate::values::scale::ScaleType::named(&member).is_some();
     refused_unless(fits, errors::ERR_UNKNOWN_SCALE_TYPE, || {
@@ -743,21 +686,8 @@ fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
     })
 }
 
-/// A step's statements: no more than its most.
-fn statement_count(value: &Data) -> Result<(), InvalidValue> {
-    let fits = value
-        .as_list()
-        .is_some_and(|statements| statements.len() <= limits::MAX_STATEMENTS as usize);
-    refused_unless(fits, errors::ERR_TOO_MANY_STATEMENTS, || {
-        vec![
-            (fill::MOST, limits::MAX_STATEMENTS.into()),
-            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-        ]
-    })
-}
-
 /// A Drift's root: a note's name.
-fn drift_root(value: &Data) -> Result<(), InvalidValue> {
+fn drift_root(value: &Data) -> Result<(), RefusalWithNearest> {
     refused_unless(
         value.as_str().is_some_and(|name| ROOT_NAMES.contains(&name)),
         errors::ERR_DRIFT_BAD_ROOT,
@@ -771,7 +701,7 @@ fn drift_root(value: &Data) -> Result<(), InvalidValue> {
 }
 
 /// An Accompaniment's accents: each on or off.
-fn guitar_accents(value: &Data) -> Result<(), InvalidValue> {
+fn guitar_accents(value: &Data) -> Result<(), RefusalWithNearest> {
     refused_unless(
         value
             .as_list()
@@ -782,7 +712,7 @@ fn guitar_accents(value: &Data) -> Result<(), InvalidValue> {
 }
 
 /// A scale's root: a note's name.
-fn scale_root(value: &Data) -> Result<(), InvalidValue> {
+fn scale_root(value: &Data) -> Result<(), RefusalWithNearest> {
     refused_unless(
         value.as_str().is_some_and(|root| crate::values::note::semitones_above_c(root).is_some()),
         errors::ERR_EXPECTED_ROOT_NOTE,

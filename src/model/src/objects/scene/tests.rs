@@ -47,7 +47,7 @@ impl KnownNames for SampleKnownNames {
     }
 }
 
-fn read(pairs: Vec<(&str, Data)>) -> Result<Scene, InvalidValue> {
+fn read(pairs: Vec<(&str, Data)>) -> Result<Scene, RefusalWithNearest> {
     Scene::from_data(&Data::map_of(pairs), &SampleKnownNames)
 }
 

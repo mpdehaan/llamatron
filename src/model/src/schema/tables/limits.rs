@@ -19,7 +19,6 @@ pub const MIN_DRAW_VALUE: i64 = -99;
 pub const MAX_DRAW_VALUE: i64 = 99;
 pub const MIN_DRAW_SLOTS: i64 = 1;
 pub const MAX_DRAW_SLOTS: i64 = 64;
-pub const MAX_STATEMENTS: i64 = 4;
 pub const MAX_STATEMENT_NUMBER: i64 = 9999;
 pub const MIN_PROGRESSION_CHORDS: i64 = 1;
 pub const MAX_PROGRESSION_CHORDS: i64 = 32;

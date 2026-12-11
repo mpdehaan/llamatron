@@ -5,6 +5,7 @@
 //! number, so that a pattern plays the same drums whatever kit its track has.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -13,7 +14,6 @@ use llamatron_synthesis::constants::file_format::KitVoiceWords;
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::step_checks::taken_step_at;
-use crate::schema::validation::InvalidValue;
 
 /// A sound's rows are checked as a drum pattern's are.
 const ON_DRUMS: bool = true;
@@ -44,7 +44,7 @@ fn taken_row(
     voice: &Data,
     row: &str,
     step_count: usize,
-) -> Result<Option<Vec<Data>>, InvalidValue> {
+) -> Result<Option<Vec<Data>>, RefusalWithNearest> {
     let Some(values) = voice.get(row).filter(|values| !values.is_null()) else {
         return Ok(None);
     };
@@ -54,7 +54,7 @@ fn taken_row(
             (fill::STEPS, (step_count as i64).into()),
             (fill::VALUE, values.into()),
         ];
-        return Err(InvalidValue::new(named(errors::ERR_ROW_WRONG_LENGTH, &words)));
+        return Err(RefusalWithNearest::new(named(errors::ERR_ROW_WRONG_LENGTH, &words)));
     };
     Ok(Some((0..step_count).map(|step| taken_step_at(row, steps, step, ON_DRUMS)).collect()))
 }
@@ -63,17 +63,17 @@ fn value_at(row: Option<&[Data]>, step: usize) -> Option<&Data> {
     row?.get(step).filter(|value| !value.is_null())
 }
 
-fn sound_of(voice: &Data) -> Result<i64, InvalidValue> {
+fn sound_of(voice: &Data) -> Result<i64, RefusalWithNearest> {
     let sound = voice.get(KitVoiceWords::SOUND).and_then(Data::as_i64);
     let sound = sound.filter(|sound| (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(sound));
     sound.ok_or_else(|| {
         let words = [(fill::DATA, voice.into())];
-        InvalidValue::new(named(errors::ERR_KIT_VOICE_EXPECTED, &words))
+        RefusalWithNearest::new(named(errors::ERR_KIT_VOICE_EXPECTED, &words))
     })
 }
 
 impl SoundHits {
-    fn from_data(voice: &Data, step_count: usize) -> Result<SoundHits, InvalidValue> {
+    fn from_data(voice: &Data, step_count: usize) -> Result<SoundHits, RefusalWithNearest> {
         let sound = sound_of(voice)?;
         let velocities = taken_row(voice, PatternRowWords::VELOCITY, step_count)?;
         let accents = taken_row(voice, PatternRowWords::ACCENT, step_count)?;
@@ -124,7 +124,10 @@ impl SoundHits {
 
 impl KitHits {
     /// The hits a file writes, every list as long as the pattern.
-    pub fn from_data(voices: Option<&Data>, step_count: usize) -> Result<KitHits, InvalidValue> {
+    pub fn from_data(
+        voices: Option<&Data>,
+        step_count: usize,
+    ) -> Result<KitHits, RefusalWithNearest> {
         let listed = voices.and_then(Data::as_list).unwrap_or(&[]);
         let mut sounds = Vec::with_capacity(listed.len());
         for voice in listed {

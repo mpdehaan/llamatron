@@ -15,7 +15,6 @@ use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, TemplateValue};
 
-use super::refused_by;
 use crate::schema::validation::{fraction_data, number};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,7 +44,7 @@ impl ValueKind for ExactKind {
     /// A number within the limits; a number past them is refused with the limit it passed nearest, anything that is no
     /// number in the number's own words.
     fn taken(&self, wording: &Wording, data: &Data) -> Result<Rational, RefusalWithNearest> {
-        let found = number(data).map_err(refused_by)?;
+        let found = number(data)?;
         let (lowest, highest) =
             (Rational::whole(self.lowest.into()), Rational::whole(self.highest.into()));
         if (lowest..=highest).contains(&found) {

@@ -73,7 +73,7 @@ impl Document {
     pub fn add_song(&mut self, name: &str) -> Result<(), String> {
         let scale = self.names_of(SetSectionWords::SCALES).first().cloned();
         let instrument = Instrument::from_data(&new_instrument(TrackKind::Normal))
-            .map_err(|problem| problem.message)?;
+            .map_err(|problem| problem.refusal.into_message())?;
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
         let mut song = Song::blank(DEFAULT_TEMPO, &scene);
         song.set(&song::SCALE, scale).map_err(Refusal::into_message)?;
@@ -94,7 +94,7 @@ impl Document {
 
     pub fn add_scale(&mut self, name: &str) -> Result<(), String> {
         let scale = NamedScale::of(NEW_SCALE_ROOT, ChordQualityWords::MAJOR)
-            .map_err(|problem| problem.message)?;
+            .map_err(|problem| problem.refusal.into_message())?;
         self.add_item(SetSectionWords::SCALES, name, Item::Scale(scale))
     }
 }

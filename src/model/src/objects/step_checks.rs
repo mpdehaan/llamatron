@@ -9,6 +9,7 @@
 //! except on an on or off row.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::Rational;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
@@ -23,7 +24,7 @@ use crate::file::constants::file_format::{
 };
 use crate::schema::tables::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use crate::schema::tables::pattern_rows::described;
-use crate::schema::validation::{plain_data, positive_length, written_length, InvalidValue};
+use crate::schema::validation::{plain_data, positive_length, written_length};
 use crate::values::scale::ScaleType;
 
 /// The part of a statement a row holds that is a number or a draw's name, rather than a choice.
@@ -141,11 +142,11 @@ fn is_a_choice(row: &str, value: &Data) -> bool {
 
 /// Refuse a value a step of a row cannot hold, saying which row and what the value has to be; a blank step is refused
 /// only on an on or off row, which a file never leaves blank.
-pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValue> {
+pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), RefusalWithNearest> {
     let check = check_of(row);
     if value.is_null() {
         if matches!(check, StepCheck::Toggle) {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_TOGGLE_IS_NULL,
                 &[(fill::ROW, row.into())],
             )));
@@ -159,7 +160,7 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
         return octave(value, row_bounds(row));
     }
     match problem_of(check, row, value, drum) {
-        Some(problem) => Err(InvalidValue::new(named(
+        Some(problem) => Err(RefusalWithNearest::new(named(
             errors::ERR_BAD_STEP_VALUE,
             &[
                 (problem_keys::ROW, row.into()),
@@ -172,7 +173,7 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
 }
 
 /// An octave within the bounds its row has.
-fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), InvalidValue> {
+fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), RefusalWithNearest> {
     let fits =
         value.as_whole().is_some_and(|octave| (lowest as i128..=highest as i128).contains(&octave));
     if fits {
@@ -186,7 +187,7 @@ fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), InvalidValu
             (file_format::StatementPart::VALUE, value.into()),
         ],
     );
-    Err(InvalidValue::new(message))
+    Err(RefusalWithNearest::new(message))
 }
 
 /// A row's lowest and highest number, as its description gives them.

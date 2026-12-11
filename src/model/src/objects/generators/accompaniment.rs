@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_strings::generator_texts::accompaniment;
 
 use crate::file::constants::file_format;
@@ -17,7 +17,7 @@ use crate::file::constants::file_format::{
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::named_choice::NamedChoice;
-use crate::schema::validation::{time_length, BarsOrLength, InvalidValue};
+use crate::schema::validation::{time_length, BarsOrLength};
 
 /// A guitar's strings, and how many the Accompaniment plays where it names none.
 pub const GUITAR_STRINGS: usize = 6;
@@ -372,7 +372,7 @@ pub trait AccompanimentSettings {
     /// Which of the bar's strokes are accented, one for each stroke.
     fn accents(&self) -> Vec<bool>;
     /// How long each stroke lasts, or why it cannot be read.
-    fn cell(&self) -> Result<BarsOrLength, InvalidValue>;
+    fn cell(&self) -> Result<BarsOrLength, RefusalWithNearest>;
     fn strings(&self) -> i64;
     fn capo(&self) -> i64;
     fn tuning(&self) -> String;
@@ -576,7 +576,7 @@ impl AccompanimentSettings for GeneratorSettings {
             .collect()
     }
 
-    fn cell(&self) -> Result<BarsOrLength, InvalidValue> {
+    fn cell(&self) -> Result<BarsOrLength, RefusalWithNearest> {
         let cell = written(self, AccompanimentWords::CELL)
             .filter(|cell| cell.as_str() != Some(""))
             .cloned()

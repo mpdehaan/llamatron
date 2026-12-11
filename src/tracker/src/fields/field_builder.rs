@@ -123,13 +123,6 @@ struct BoundSetting<'a, T: SettingsTarget> {
     facts: Option<RowFacts>,
 }
 
-fn schema_default(schema: Option<&Described>) -> Option<Plain> {
-    match schema {
-        Some(Described::Choice { default, .. }) => *default,
-        _ => None,
-    }
-}
-
 fn cut_name(name: String) -> String {
     let most = MAX_NAME_LENGTH as usize;
     if cell_width(&name) <= most {
@@ -159,9 +152,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let document = &context.app.document;
         let facts = context.target.row_facts(document, field.setting);
         let row_default = facts.as_ref().and_then(|facts| facts.default.clone());
-        let spec_default = spec.omitted_default.or(schema_default(schema));
         let default = row_default.map_or_else(
-            || spec_default.map(|plain| plain_data(&plain)),
+            || spec.omitted_default.map(|plain| plain_data(&plain)),
             plain::PlainValue::into_data,
         );
         let format = facts.as_ref().map_or(Format::plain(), |facts| facts.format);

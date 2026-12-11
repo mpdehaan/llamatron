@@ -5,11 +5,11 @@
 //! For example, from C major to F major, C stays, E moves to F and G moves to A.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{INVERSIONS, MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
-use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::music::chord_text::ChordScale;
@@ -77,7 +77,7 @@ fn chord_pitches(
     step: usize,
     scale: &ChordScale,
     default_octave: i64,
-) -> Result<Vec<i64>, InvalidValue> {
+) -> Result<Vec<i64>, RefusalWithNearest> {
     let octave = octave_at(pattern, step, default_octave);
     let degree =
         value(pattern, PatternRowWords::DEGREE, step).and_then(Data::as_whole).unwrap_or(1) as i64;
@@ -128,7 +128,7 @@ pub fn apply_voice_leading(
     scale: &ChordScale,
     default_octave: i64,
     can_move_octaves: bool,
-) -> Result<(), InvalidValue> {
+) -> Result<(), RefusalWithNearest> {
     let mut before: Option<Vec<i64>> = None;
     let steps: Vec<usize> = (0..pattern.step_count().max(0) as usize)
         .filter(|step| value(pattern, PatternRowWords::DEGREE, *step).is_some())

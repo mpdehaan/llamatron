@@ -98,7 +98,7 @@ pub fn ask_steps(app: &mut App, target: &PatternTarget) {
         let name = name.clone();
         let set = move |app: &mut App| {
             change_pattern(app, &name, |pattern| {
-                pattern.set_steps(steps as i128).map_err(|problem| problem.message)
+                pattern.set_steps(steps as i128).map_err(|problem| problem.refusal.into_message())
             });
         };
         if lost > 0 {

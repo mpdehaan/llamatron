@@ -11,7 +11,7 @@ mod tests;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
@@ -30,7 +30,7 @@ use crate::objects::instrument::Instrument;
 use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track_kind::TrackKind;
-use crate::schema::validation::{InvalidValue, KnownNames};
+use crate::schema::validation::KnownNames;
 
 /// A track's settings and its instrument.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,10 +47,10 @@ fn layout<'a>() -> ObjectLayout<Track, TrackContext<'a>> {
 impl Track {
     /// A track read from its data in the set its names are looked up in: every setting taken by its declaration, a
     /// groove or chain the set lacks left out, and both octaves where they cross; then its instrument.
-    pub fn from_data(data: &Data, names: &dyn KnownNames) -> Result<Track, InvalidValue> {
+    pub fn from_data(data: &Data, names: &dyn KnownNames) -> Result<Track, RefusalWithNearest> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_TRACK_EXPECTED_SETTINGS,
                 &[(fill::DATA, (&data).into())],
             )));

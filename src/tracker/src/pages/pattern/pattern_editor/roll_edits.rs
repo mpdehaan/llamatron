@@ -126,7 +126,9 @@ fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
             (PatternRowWords::CHORD_SCALE, kind),
             (PatternRowWords::DOUBLE, doubling),
         ] {
-            pattern.set_value(row, step, value).map_err(|problem| problem.message)?;
+            pattern
+                .set_value(row, step, value)
+                .map_err(|problem| problem.refusal.into_message())?;
         }
         Ok(())
     });
@@ -182,7 +184,7 @@ impl PatternEditor {
 
     fn clear_note(&self, app: &mut App, start: usize) {
         self.change_pattern(app, |pattern| {
-            pattern.clear_sound(start).map_err(|problem| problem.message)
+            pattern.clear_sound(start).map_err(|problem| problem.refusal.into_message())
         });
     }
 
@@ -237,7 +239,7 @@ impl PatternEditor {
         self.change_pattern(app, |pattern| {
             pattern
                 .set_value(PatternRowWords::GRAB, start, Some(Data::Bool(!grabs)))
-                .map_err(|problem| problem.message)
+                .map_err(|problem| problem.refusal.into_message())
         });
     }
 
@@ -371,7 +373,7 @@ impl PatternEditor {
             whole_pattern::change_pattern(app, &name, |pattern| {
                 pattern
                     .set_value(PatternRowWords::KEYSWITCH, step, written)
-                    .map_err(|problem| problem.message)
+                    .map_err(|problem| problem.refusal.into_message())
             });
         });
         let choice = KeyswitchChoice { title, instrument_text: said, names, notes, picked };

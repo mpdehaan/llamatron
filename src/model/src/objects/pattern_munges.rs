@@ -8,6 +8,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::text::fill;
@@ -17,7 +18,6 @@ use super::{blank, is_held_by_rest, Pattern};
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{PATTERN_ROWS, PITCH_ROWS};
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE, MIN_STEPS};
-use crate::schema::validation::InvalidValue;
 
 /// What says how long a note lasts, which a note made of another's steps takes none of.
 const LENGTH_ROWS: [&str; 3] = [
@@ -149,7 +149,10 @@ impl Pattern {
 
     /// Move the notes earlier and later among the rests, at random: the notes keep their order and their lengths, and every
     /// rest is still there, somewhere else.
-    pub fn randomize_rhythm(&mut self, random: &mut MersenneTwister) -> Result<(), InvalidValue> {
+    pub fn randomize_rhythm(
+        &mut self,
+        random: &mut MersenneTwister,
+    ) -> Result<(), RefusalWithNearest> {
         let (mut notes, mut rests) = (Vec::new(), Vec::new());
         let mut step = 0;
         while step < self.steps as usize {
@@ -189,9 +192,9 @@ impl Pattern {
     }
 
     /// Make a rest of every so many steps, counting from the first: with 4, the fourth, the eighth and on.
-    pub fn clear_every(&mut self, every: i64) -> Result<(), InvalidValue> {
+    pub fn clear_every(&mut self, every: i64) -> Result<(), RefusalWithNearest> {
         if !(MIN_STEPS..=self.steps as i64).contains(&every) {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE,
                 &[(fill::LOW, MIN_STEPS.into()), (fill::HIGH, (self.steps as i64).into())],
             )));
@@ -228,9 +231,9 @@ impl Pattern {
         step: usize,
         scale_size: i64,
         default_octave: i64,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         if self.is_drum() || self.held(file_format::PatternRowWords::DEGREE, step).is_null() {
-            return Err(InvalidValue::new(errors::ERR_INVERT_NEEDS_A_NOTE.to_string()));
+            return Err(RefusalWithNearest::new(errors::ERR_INVERT_NEEDS_A_NOTE.to_string()));
         }
         let octave_of = |pattern: &Pattern, note: usize| {
             pattern
@@ -249,7 +252,7 @@ impl Pattern {
             let moved = mirror + mirror - place(self, note) - octave_of(self, note) * scale_size;
             let (octaves, degree) = (moved.div_euclid(scale_size), moved.rem_euclid(scale_size));
             if !(MIN_OCTAVE..=MAX_OCTAVE).contains(&(octave_of(self, note) + octaves)) {
-                return Err(InvalidValue::new(errors::ERR_INVERT_OUT_OF_RANGE.to_string()));
+                return Err(RefusalWithNearest::new(errors::ERR_INVERT_OUT_OF_RANGE.to_string()));
             }
             mirrored.push((note, degree + MIN_DEGREE, octaves));
         }
@@ -264,7 +267,7 @@ impl Pattern {
     }
 
     /// Put the steps in a random order.
-    pub fn shuffle(&mut self, random: &mut MersenneTwister) -> Result<(), InvalidValue> {
+    pub fn shuffle(&mut self, random: &mut MersenneTwister) -> Result<(), RefusalWithNearest> {
         let mut order: Vec<usize> = (0..self.steps as usize).collect();
         random.shuffle(&mut order);
         self.rearrange(&order)
@@ -275,7 +278,7 @@ impl Pattern {
         &mut self,
         step: usize,
         random: &mut MersenneTwister,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         self.shuffle_part(step, self.steps as usize - 1, random)
     }
@@ -285,7 +288,7 @@ impl Pattern {
         &mut self,
         step: usize,
         random: &mut MersenneTwister,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         self.shuffle_part(0, step, random)
     }
@@ -296,7 +299,7 @@ impl Pattern {
         first: usize,
         last: usize,
         random: &mut MersenneTwister,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         let mut order: Vec<usize> = (0..self.steps as usize).collect();
         random.shuffle(&mut order[first..=last]);
         self.rearrange(&order)

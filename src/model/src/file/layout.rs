@@ -7,13 +7,13 @@
 //! named things by name, each kind of generator apart, and the chains apart.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::file::constants::{file_format, yaml_words};
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use crate::schema::validation::InvalidValue;
 
 /// The key under which a set written by objects holds its chains.
 pub const OBJECT_CHAINS: &str = SetSectionWords::CHAINS;
@@ -31,7 +31,7 @@ const LISTED_SECTIONS: &[&str] =
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayoutError {
     pub section: String,
-    pub problem: InvalidValue,
+    pub problem: RefusalWithNearest,
 }
 
 fn kind_of_section(section: &str) -> Option<&'static str> {
@@ -226,7 +226,7 @@ fn refusal(
 ) -> LayoutError {
     LayoutError {
         section: section.to_string(),
-        problem: InvalidValue::new(named(template, fields)),
+        problem: RefusalWithNearest::new(named(template, fields)),
     }
 }
 

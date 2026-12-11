@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What every setting of the set file may hold: a table an object, a line a setting, with how its value is checked
-//! and what is said of a wrong one.
+//! What every setting of a generator may hold: a table a kind of generator, a line a setting, with how its value is
+//! checked and what is said of a wrong one.
 
 use llamatron_midi::MAX_VELOCITY;
 use llamatron_music_theory::constants::scales;
@@ -18,7 +18,6 @@ use crate::schema::tables::limits;
 pub enum Plain {
     Text(&'static str),
     Whole(i64),
-    Float(f64),
     Flag(bool),
     Null,
     List(&'static [Plain]),
@@ -38,21 +37,14 @@ pub enum Described {
         highest: Option<i64>,
         error: &'static str,
     },
-    /// default None means LEFT_OUT, the setting left out of the file.
+    /// Left out of the file where nothing is chosen.
     Choice {
         choices: &'static [Plain],
-        default: Option<Plain>,
         error: &'static str,
-    },
-    TimeLength {
-        most: (i64, i64),
-        blank_allowed: bool,
     },
     Checked {
         check: Check,
         arguments: &'static [Plain],
-        needs_song: bool,
-        nearest: Option<Nearest>,
     },
 }
 
@@ -95,14 +87,13 @@ impl Setting {
         choices: &'static [Plain],
         error: &'static str,
     ) -> Setting {
-        let described = Described::Choice { choices, default: None, error };
+        let described = Described::Choice { choices, error };
         Setting { name, described }
     }
 
-    /// A setting held to a check of its own, which needs nothing of the song.
+    /// A setting held to a check of its own.
     pub const fn checked(name: &'static str, check: Check) -> Setting {
-        let described =
-            Described::Checked { check, arguments: &[], needs_song: false, nearest: None };
+        let described = Described::Checked { check, arguments: &[] };
         Setting { name, described }
     }
 }
@@ -125,7 +116,6 @@ pub enum Check {
     PatternName,
     PatternNames,
     ClipScaleName,
-    Statements,
     DriftRoot,
     DriftScaleName,
     GrooveChoice,
@@ -149,14 +139,6 @@ pub enum Check {
     Mixers,
 }
 
-/// Every function that finds a wrong value's nearest allowed one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Nearest {
-    ArpOffsets,
-}
-
-pub static CHAIN: &[Setting] = &[];
-
 pub static ARP_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::checked(generators::STEP, Check::TimeLength),
@@ -177,15 +159,7 @@ pub static ARP_SETTINGS: &[Setting] = &[
         &[Plain::Text(generators::AFTER_CHORD), Plain::Text(generators::AFTER_EACH_NOTE)],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting {
-        name: generators::OFFSETS,
-        described: Described::Checked {
-            check: Check::ArpOffsets,
-            arguments: &[],
-            needs_song: false,
-            nearest: Some(Nearest::ArpOffsets),
-        },
-    },
+    Setting::checked(generators::OFFSETS, Check::ArpOffsets),
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
@@ -222,8 +196,6 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
                 ]),
                 Plain::Text(generators::ACCIDENTALS),
             ],
-            needs_song: false,
-            nearest: None,
         },
     },
     Setting {
@@ -234,8 +206,6 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
                 Plain::List(&[Plain::Whole(1), Plain::Whole(2)]),
                 Plain::Text(generators::INVERSIONS),
             ],
-            needs_song: false,
-            nearest: None,
         },
     },
     Setting {
@@ -297,8 +267,6 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
                 ]),
                 Plain::Text(file_format::SetSectionWords::SCALES),
             ],
-            needs_song: false,
-            nearest: None,
         },
     },
     Setting {
@@ -339,8 +307,6 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
                 ]),
                 Plain::Text(generators::QUALITIES),
             ],
-            needs_song: false,
-            nearest: None,
         },
     },
     Setting::checked(generators::TENSIONS, Check::TensionsRow),

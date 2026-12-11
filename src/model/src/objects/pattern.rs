@@ -9,7 +9,7 @@
 mod munges;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
@@ -34,7 +34,7 @@ use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use crate::schema::tables::pattern_rows::{described, RowStorage};
 use crate::schema::tables::settings::Plain;
-use crate::schema::validation::{fraction_data, plain_data, InvalidValue};
+use crate::schema::validation::{fraction_data, plain_data};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pattern {
@@ -129,9 +129,9 @@ fn fill_line(values: &mut [Data], (start, end): (usize, usize), filled: impl Fn(
 
 impl Pattern {
     /// A pattern from a file's data, its steps checked and its settings, and each row a list of a value a step.
-    pub fn from_data(data: &Data) -> Result<Pattern, InvalidValue> {
+    pub fn from_data(data: &Data) -> Result<Pattern, RefusalWithNearest> {
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(errors::ERR_PATTERN_EXPECTED_SETTINGS.to_string()));
+            return Err(RefusalWithNearest::new(errors::ERR_PATTERN_EXPECTED_SETTINGS.to_string()));
         }
         let steps = data
             .get(PatternWords::STEPS)
@@ -139,7 +139,7 @@ impl Pattern {
             .filter(|steps| *steps >= MIN_STEPS as i128);
         let Some(steps) = steps else {
             let found = data.get(PatternWords::STEPS).cloned().unwrap_or(Data::Null);
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_BAD_STEPS,
                 &[
                     (fill::LOWEST, MIN_STEPS.into()),
@@ -166,7 +166,7 @@ impl Pattern {
                     Some(read_row(row, &taken))
                 }
                 Some(found) => {
-                    return Err(InvalidValue::new(named(
+                    return Err(RefusalWithNearest::new(named(
                         errors::ERR_ROW_WRONG_LENGTH,
                         &[
                             (problem_keys::ROW, (*row).into()),
@@ -225,7 +225,7 @@ impl Pattern {
         sound: i64,
         step: usize,
         hit: Option<KitHit>,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         let step_count = self.steps as usize;
         let place = HitPlace { sound, step, step_count };
@@ -306,9 +306,9 @@ impl Pattern {
     }
 
     /// Refuse a step the pattern does not have.
-    fn check_step(&self, step: i128) -> Result<(), InvalidValue> {
+    fn check_step(&self, step: i128) -> Result<(), RefusalWithNearest> {
         if step < 0 || step >= self.steps {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (generators::STEP, (step as i64).into()),
@@ -325,7 +325,7 @@ impl Pattern {
         row: &str,
         step: usize,
         value: Option<Data>,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         let kept = match value {
             None => blank(row),
@@ -342,7 +342,7 @@ impl Pattern {
 
     /// Empty a step of its note, keeping only what a rest can hold, and the ties on the steps right after it, which held
     /// that note.
-    pub fn clear_sound(&mut self, step: usize) -> Result<(), InvalidValue> {
+    pub fn clear_sound(&mut self, step: usize) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         self.hits.clear_step(step);
         for (row, values) in PATTERN_ROWS.iter().zip(self.rows.iter_mut()) {
@@ -363,9 +363,9 @@ impl Pattern {
     }
 
     /// Change how many steps it has, cutting steps off the end or adding empty ones.
-    pub fn set_steps(&mut self, steps: i128) -> Result<(), InvalidValue> {
+    pub fn set_steps(&mut self, steps: i128) -> Result<(), RefusalWithNearest> {
         if steps < MIN_STEPS as i128 {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_BAD_STEPS,
                 &[
                     (fill::LOWEST, MIN_STEPS.into()),
@@ -384,9 +384,9 @@ impl Pattern {
     }
 
     /// Put an empty step before a step, or at the end where step is the number of steps.
-    pub fn insert_step(&mut self, step: usize) -> Result<(), InvalidValue> {
+    pub fn insert_step(&mut self, step: usize) -> Result<(), RefusalWithNearest> {
         if step as i128 > self.steps {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (generators::STEP, (step as i64).into()),
@@ -405,10 +405,10 @@ impl Pattern {
     }
 
     /// Take a step out, which a pattern with only one step cannot do.
-    pub fn remove_step(&mut self, step: usize) -> Result<(), InvalidValue> {
+    pub fn remove_step(&mut self, step: usize) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         if self.steps <= MIN_STEPS as i128 {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_BAD_STEPS,
                 &[
                     (fill::LOWEST, MIN_STEPS.into()),
@@ -425,11 +425,11 @@ impl Pattern {
     }
 
     /// Put the steps in a new order, given as the old place of each new step, every value of a step moving together.
-    pub fn rearrange(&mut self, order: &[usize]) -> Result<(), InvalidValue> {
+    pub fn rearrange(&mut self, order: &[usize]) -> Result<(), RefusalWithNearest> {
         let mut sorted = order.to_vec();
         sorted.sort_unstable();
         if sorted != (0..self.steps as usize).collect::<Vec<_>>() {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_PATTERN_NOT_AN_ORDER,
                 &[(generators::ORDER, format!("{order:?}").as_str().into())],
             )));
@@ -439,12 +439,12 @@ impl Pattern {
 
     /// Make the pattern of its own steps in a new order, a step coming more than once where it is given more than once: the
     /// pattern is then as long as the order. The first step never starts the pattern over, since it would never get past it.
-    pub fn take_steps(&mut self, order: &[usize]) -> Result<(), InvalidValue> {
+    pub fn take_steps(&mut self, order: &[usize]) -> Result<(), RefusalWithNearest> {
         if order.is_empty()
             || order.len() > MAX_STEPS as usize
             || order.iter().any(|step| *step as i128 >= self.steps)
         {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_PATTERN_NOT_AN_ORDER,
                 &[(generators::ORDER, format!("{order:?}").as_str().into())],
             )));
@@ -479,9 +479,9 @@ impl Pattern {
 
     /// Put a step of another pattern after each of its own, so that it is twice as long, the other's steps read round and
     /// round; the other is not changed.
-    pub fn interleave(&mut self, other: &Pattern) -> Result<(), InvalidValue> {
+    pub fn interleave(&mut self, other: &Pattern) -> Result<(), RefusalWithNearest> {
         if self.steps * INTERLEAVED > MAX_STEPS as i128 || !self.mixes_with(other) {
-            return Err(InvalidValue::new(errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string()));
+            return Err(RefusalWithNearest::new(errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string()));
         }
         let steps = self.steps as usize;
         for (place, row) in PATTERN_ROWS.iter().enumerate() {
@@ -504,10 +504,10 @@ impl Pattern {
 
     /// Add another pattern's steps after its own last, or before the step at a place, 0 for before its first; the other is
     /// not changed.
-    pub fn splice(&mut self, other: &Pattern, at: Option<usize>) -> Result<(), InvalidValue> {
+    pub fn splice(&mut self, other: &Pattern, at: Option<usize>) -> Result<(), RefusalWithNearest> {
         let at = at.unwrap_or(self.steps as usize);
         if at as i128 > self.steps {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (generators::STEP, (at as i64).into()),
@@ -516,7 +516,7 @@ impl Pattern {
             )));
         }
         if self.steps + other.steps > MAX_STEPS as i128 || !self.mixes_with(other) {
-            return Err(InvalidValue::new(errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string()));
+            return Err(RefusalWithNearest::new(errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string()));
         }
         let steps = self.steps as usize;
         for (place, row) in PATTERN_ROWS.iter().enumerate() {
@@ -592,14 +592,14 @@ impl Pattern {
     }
 
     /// Add its steps again after the last, backwards, so that it plays forward and then back and is twice as long.
-    pub fn mirror(&mut self) -> Result<(), InvalidValue> {
+    pub fn mirror(&mut self) -> Result<(), RefusalWithNearest> {
         let mut order = self.every_step();
         order.extend(self.every_step().into_iter().rev());
         self.take_steps(&order)
     }
 
     /// Add a copy of the steps from first through last after the last step.
-    pub fn repeat_at_end(&mut self, first: usize, last: usize) -> Result<(), InvalidValue> {
+    pub fn repeat_at_end(&mut self, first: usize, last: usize) -> Result<(), RefusalWithNearest> {
         self.check_step(first as i128)?;
         self.check_step(last as i128)?;
         let mut order = self.every_step();
@@ -608,7 +608,7 @@ impl Pattern {
     }
 
     /// Put a copy of the steps from first through last before the first step.
-    pub fn repeat_at_start(&mut self, first: usize, last: usize) -> Result<(), InvalidValue> {
+    pub fn repeat_at_start(&mut self, first: usize, last: usize) -> Result<(), RefusalWithNearest> {
         self.check_step(first as i128)?;
         self.check_step(last as i128)?;
         let mut order: Vec<usize> = (first..=last).collect();
@@ -617,7 +617,7 @@ impl Pattern {
     }
 
     /// Turn the pattern so many steps to the left, or to the right when negative.
-    pub fn roll(&mut self, steps: i64) -> Result<(), InvalidValue> {
+    pub fn roll(&mut self, steps: i64) -> Result<(), RefusalWithNearest> {
         let count = self.steps as i64;
         let order: Vec<usize> =
             (0..count).map(|step| (step + steps).rem_euclid(count) as usize).collect();
@@ -625,7 +625,7 @@ impl Pattern {
     }
 
     /// Turn a step and every step before it one step to the left among themselves.
-    pub fn roll_through(&mut self, step: usize) -> Result<(), InvalidValue> {
+    pub fn roll_through(&mut self, step: usize) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         let order = self.every_step();
         let mut turned: Vec<usize> = order[1..=step].to_vec();
@@ -635,7 +635,7 @@ impl Pattern {
     }
 
     /// Turn a step and every step after it one step to the right among themselves.
-    pub fn roll_from(&mut self, step: usize) -> Result<(), InvalidValue> {
+    pub fn roll_from(&mut self, step: usize) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         let order = self.every_step();
         let last = order.len() - 1;
@@ -646,7 +646,7 @@ impl Pattern {
     }
 
     /// Reverse every step after a step.
-    pub fn reverse_after(&mut self, step: usize) -> Result<(), InvalidValue> {
+    pub fn reverse_after(&mut self, step: usize) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         let order = self.every_step();
         let mut turned: Vec<usize> = order[..=step].to_vec();
@@ -655,7 +655,7 @@ impl Pattern {
     }
 
     /// Reverse every step before a step.
-    pub fn reverse_before(&mut self, step: usize) -> Result<(), InvalidValue> {
+    pub fn reverse_before(&mut self, step: usize) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         let order = self.every_step();
         let mut turned: Vec<usize> = order[..step].iter().rev().copied().collect();
@@ -664,13 +664,13 @@ impl Pattern {
     }
 
     /// Reverse the whole pattern, so that its last step plays first.
-    pub fn reverse(&mut self) -> Result<(), InvalidValue> {
+    pub fn reverse(&mut self) -> Result<(), RefusalWithNearest> {
         let order: Vec<usize> = self.every_step().into_iter().rev().collect();
         self.rearrange(&order)
     }
 
     /// Swap what's before a step with what's after it, and return where the step ends up.
-    pub fn pivot_around(&mut self, step: usize) -> Result<usize, InvalidValue> {
+    pub fn pivot_around(&mut self, step: usize) -> Result<usize, RefusalWithNearest> {
         self.check_step(step as i128)?;
         let order = self.every_step();
         let after = &order[step + 1..];
@@ -718,10 +718,10 @@ impl Pattern {
         kind: &str,
         step: usize,
         statement: Option<&Data>,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         if statement.is_some() && kind == StepStatement::RESTART && step == 0 {
-            return Err(InvalidValue::new(errors::ERR_RESTART_ON_FIRST_STEP.to_string()));
+            return Err(RefusalWithNearest::new(errors::ERR_RESTART_ON_FIRST_STEP.to_string()));
         }
         let rows = lookup(STATEMENT_ROWS, &kind).copied().unwrap_or(&[]);
         let parts = file_format::STATEMENT_PARTS;
@@ -747,7 +747,7 @@ impl Pattern {
         group: Option<&str>,
         kind: TrackKind,
         scale_length: Option<i64>,
-    ) -> Result<Pattern, InvalidValue> {
+    ) -> Result<Pattern, RefusalWithNearest> {
         Pattern::from_data(&blank_data(steps, group, kind, scale_length))
     }
 
@@ -757,7 +757,7 @@ impl Pattern {
         group: Option<&str>,
         kind: TrackKind,
         step_size: Rational,
-    ) -> Result<Pattern, InvalidValue> {
+    ) -> Result<Pattern, RefusalWithNearest> {
         let mut data = blank_data(steps, group, kind, None);
         data.set(PatternWords::STEP_SIZE, fraction_data(step_size));
         Pattern::from_data(&data)

@@ -80,7 +80,6 @@ fn sample(setting: &Setting) -> Option<Data> {
             Plain::Whole(whole) => Some(Data::whole(*whole)),
             _ => None,
         }),
-        Described::TimeLength { .. } => Some(Data::text(A_QUARTER)),
         _ => None,
     }
 }

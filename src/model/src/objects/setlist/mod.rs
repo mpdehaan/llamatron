@@ -12,7 +12,7 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
@@ -24,6 +24,7 @@ pub use self::settings::{
     GENERATOR_ORDER, HIDDEN_VISUALIZERS, NOTES, OCTAVE_LABELS, PROTECTED, REAL_TIME, STEP_SIZE,
     TITLE, VERSION, VISUALIZER,
 };
+use crate::constants::problem_keys;
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
@@ -31,7 +32,6 @@ use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::{generator_setting_table, GeneratorSettings};
-use crate::objects::holder::SongFileError;
 use crate::objects::instrument::Instrument;
 use crate::objects::instrument_owner::InstrumentOwner;
 use crate::objects::instrument_previews::preview_scale_instrument;
@@ -43,7 +43,7 @@ use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::song::Song;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use crate::schema::validation::{InvalidValue, KnownNames};
+use crate::schema::validation::KnownNames;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// An item of one of the set's sections.
@@ -91,6 +91,25 @@ impl NamedItems {
 pub struct Setlist {
     settings: Settings,
     sections: Vec<NamedItems>,
+}
+
+/// A refusal of a set file's data, with where in the file it was.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SongFileError {
+    pub message: String,
+}
+
+impl SongFileError {
+    /// A value refused at a place in the file.
+    pub fn at(place: &str, problem: RefusalWithNearest) -> SongFileError {
+        let problem = problem.refusal.into_message();
+        let fields = [(problem_keys::WHERE, place.into()), (problem_keys::PROBLEM, problem.into())];
+        SongFileError { message: named(errors::ERR_AT, &fields) }
+    }
+
+    pub fn plain(message: String) -> SongFileError {
+        SongFileError { message }
+    }
 }
 
 /// The set's sections, in the order a file writes them.
@@ -204,7 +223,7 @@ impl Setlist {
         format!("{section} ({name})")
     }
 
-    fn read_item(&self, section: &str, data: &Data) -> Result<Item, InvalidValue> {
+    fn read_item(&self, section: &str, data: &Data) -> Result<Item, RefusalWithNearest> {
         Ok(match section {
             SetSectionWords::SCALES => Item::Scale(NamedScale::from_data(data)?),
             SetSectionWords::PATTERNS => Item::Pattern(Pattern::from_data(data)?),
@@ -530,7 +549,7 @@ impl Setlist {
 }
 
 /// Refuse a groove of the set's own named as a factory groove is, before any groove is read, with the name refused.
-fn checked_groove_names(grooves: &Data) -> Result<(), (String, InvalidValue)> {
+fn checked_groove_names(grooves: &Data) -> Result<(), (String, RefusalWithNearest)> {
     for (name, _) in grooves.as_map().unwrap_or(&[]) {
         let name = name.as_written();
         if FACTORY_GROOVE_NAMES.contains(&name.as_str()) {
@@ -539,7 +558,7 @@ fn checked_groove_names(grooves: &Data) -> Result<(), (String, InvalidValue)> {
                 errors::ERR_FACTORY_GROOVE_NAME,
                 &[(fill::NAME, name.as_str().into()), (fill::NAMES, names.into())],
             );
-            return Err((name, InvalidValue::new(problem)));
+            return Err((name, RefusalWithNearest::new(problem)));
         }
     }
     Ok(())

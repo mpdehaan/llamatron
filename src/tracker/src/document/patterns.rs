@@ -30,7 +30,7 @@ impl Document {
     pub fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), String> {
         let BlankPattern { name, steps, group, kind, scale_length } = *blank;
         let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)
-            .map_err(|problem| problem.message)?;
+            .map_err(|problem| problem.refusal.into_message())?;
         let mut changed = self.setlist().clone();
         changed
             .add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))
@@ -205,7 +205,7 @@ impl Document {
         for (part, start) in part_names.iter().zip(&starts) {
             let mut copy = pattern.clone();
             let order: Vec<usize> = (*start..(*start + steps).min(count)).collect();
-            copy.take_steps(&order).map_err(|problem| problem.message)?;
+            copy.take_steps(&order).map_err(|problem| problem.refusal.into_message())?;
             parts.push((part.clone(), Item::Pattern(copy)));
         }
         self.add_items(SetSectionWords::PATTERNS, parts)?;

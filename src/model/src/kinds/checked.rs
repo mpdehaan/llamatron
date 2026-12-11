@@ -16,7 +16,6 @@ use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, Wording};
 use llamatron_core::editing::settings::Settings;
 
-use super::refused_by;
 use crate::schema::tables::settings::Check;
 use crate::schema::validation::{checked, KnownNames};
 
@@ -54,7 +53,7 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
     }
 
     fn taken(&self, _wording: &Wording, data: &Data) -> Result<V, RefusalWithNearest> {
-        checked(self.check, &[], data, None).map_err(refused_by)?;
+        checked(self.check, &[], data, None)?;
         let value = V::from_plain(&PlainValue::of(Some(data)));
         value.ok_or_else(|| RefusalWithNearest::without_nearest(Refusal::wrong_kind()))
     }
@@ -107,7 +106,7 @@ impl ValueKind for CheckedDataKind {
 
     /// The data, where the check takes it; otherwise the check's refusal, with the nearest value the check names.
     fn taken(&self, _wording: &Wording, data: &Data) -> Result<Data, RefusalWithNearest> {
-        checked(self.check, &[], data, None).map_err(refused_by)?;
+        checked(self.check, &[], data, None)?;
         Ok(data.clone())
     }
 

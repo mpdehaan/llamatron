@@ -12,7 +12,6 @@ pub mod fluidsynth_tracks;
 pub mod fracturing;
 pub mod generators;
 pub mod groove_choice;
-pub mod holder;
 pub mod instrument;
 pub mod instrument_owner;
 pub mod instrument_previews;

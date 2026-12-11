@@ -13,7 +13,6 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting_declaration::Wording;
 
-use super::refused_by;
 use crate::objects::named_keyswitch::NamedKeyswitch;
 use crate::schema::tables::settings::Check;
 use crate::schema::validation::checked;
@@ -40,7 +39,7 @@ impl ValueKind for KeyswitchSlotsKind {
         _wording: &Wording,
         data: &Data,
     ) -> Result<Vec<NamedKeyswitch>, RefusalWithNearest> {
-        checked(Check::Keyswitches, &[], data, None).map_err(refused_by)?;
+        checked(Check::Keyswitches, &[], data, None)?;
         let slots = data.as_list().unwrap_or_default();
         Ok(slots.iter().map(NamedKeyswitch::from_data).collect())
     }

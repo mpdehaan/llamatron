@@ -235,7 +235,7 @@ fn set_step_value(
     step: usize,
     value: Option<Data>,
 ) -> EditResult {
-    pattern.set_value(row, step, value).map_err(|problem| problem.message)
+    pattern.set_value(row, step, value).map_err(|problem| problem.refusal.into_message())
 }
 
 fn round_down_to_steps(length: Rational, step_size: Rational) -> usize {
@@ -295,13 +295,13 @@ fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -
     if end < steps && value(pattern, PatternRowWords::TIE, end).is_some_and(|tie| tie.is_true()) {
         split_note(pattern, end)?;
     }
-    pattern.clear_sound(step).map_err(|problem| problem.message)?;
+    pattern.clear_sound(step).map_err(|problem| problem.refusal.into_message())?;
     set_step_value(pattern, PatternRowWords::DEGREE, step, Some(note.degree))?;
     set_step_value(pattern, PatternRowWords::OCTAVE, step, Some(Data::whole(note.octave)))?;
     set_step_value(pattern, PatternRowWords::GATE, step, gate.map(|gate| Data::text(&gate)))?;
     set_step_value(pattern, PatternRowWords::ACCIDENTAL, step, note.accidental.map(Data::text))?;
     for later in step + 1..(step + step_count).min(steps) {
-        pattern.clear_sound(later).map_err(|problem| problem.message)?;
+        pattern.clear_sound(later).map_err(|problem| problem.refusal.into_message())?;
         set_step_value(pattern, PatternRowWords::TIE, later, Some(Data::Bool(true)))?;
     }
     Ok(())

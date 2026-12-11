@@ -7,7 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
@@ -31,7 +31,6 @@ use crate::objects::named_keyswitch::NOTE;
 use crate::objects::pattern::Pattern;
 use crate::objects::rename::Rename;
 use crate::schema::tables::limits::MAX_PAN;
-use crate::schema::validation::InvalidValue;
 
 /// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]
@@ -43,9 +42,9 @@ pub struct Instrument {
 }
 
 impl Instrument {
-    pub fn from_data(data: &Data) -> Result<Instrument, InvalidValue> {
+    pub fn from_data(data: &Data) -> Result<Instrument, RefusalWithNearest> {
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_INSTRUMENT_EXPECTED_SETTINGS,
                 &[(fill::DATA, data.into())],
             )));

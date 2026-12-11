@@ -246,7 +246,8 @@ fn sound_of(sound: &Data) -> Result<Sound, String> {
         (InstrumentWords::ROLE, Data::text(InstrumentRole::NORMAL)),
         (InstrumentWords::SOUND, sound.clone()),
     ]);
-    let instrument = Instrument::from_data(&instrument).map_err(|problem| problem.message)?;
+    let instrument =
+        Instrument::from_data(&instrument).map_err(|problem| problem.refusal.into_message())?;
     Ok(Sound::of(&instrument))
 }
 

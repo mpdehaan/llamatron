@@ -10,6 +10,7 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout, SettingsTab};
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
@@ -27,7 +28,7 @@ use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::named_list::copy_named;
 use crate::objects::rename::{rename_named, Rename};
-use crate::schema::validation::{InvalidValue, KnownNames};
+use crate::schema::validation::KnownNames;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
@@ -43,9 +44,9 @@ fn layout<'a>() -> ObjectLayout<Scene, SceneContext<'a>> {
 impl Scene {
     /// A scene read from its data in the set its names are looked up in: every setting taken by its key, a scale,
     /// groove or chain the set lacks left out, then its clips.
-    pub fn from_data(data: &Data, names: &dyn KnownNames) -> Result<Scene, InvalidValue> {
+    pub fn from_data(data: &Data, names: &dyn KnownNames) -> Result<Scene, RefusalWithNearest> {
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
+            return Err(RefusalWithNearest::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
         }
         let mut settings = layout().settings_of(data);
         leave_out_unnamed(&mut settings, &SCALE, names);
@@ -108,13 +109,13 @@ impl Scene {
 fn clips_of(
     tracks: &Data,
     names: &dyn KnownNames,
-) -> Result<Vec<(String, ClipSlot)>, InvalidValue> {
+) -> Result<Vec<(String, ClipSlot)>, RefusalWithNearest> {
     let mut read = Vec::new();
     for (track, clip_slot) in tracks.as_map().unwrap_or(&[]) {
         let track = track.as_written();
         if !names.has_track(&track) {
             let words = [(fill::TRACK, track.as_str().into())];
-            return Err(InvalidValue::new(named(errors::ERR_NO_SUCH_TRACK, &words)));
+            return Err(RefusalWithNearest::new(named(errors::ERR_NO_SUCH_TRACK, &words)));
         }
         read.push((track.clone(), ClipSlot::from_data(clip_slot, names, &track)?));
     }

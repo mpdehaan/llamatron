@@ -5,6 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::constants::problem_keys;
@@ -14,7 +15,6 @@ use llamatron_model::file::data::json::json;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::pattern::{DIRECTION, GROUP};
-use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_tracker::keys::constants::keys;
@@ -504,7 +504,7 @@ pub(super) struct EditedFrom<'p> {
 
 /// A pattern the comparison edits, and what an edit of it comes to: done, or why the pattern refused it.
 type Pattern = llamatron_model::objects::pattern::Pattern;
-type PatternEditResult = Result<(), InvalidValue>;
+type PatternEditResult = Result<(), RefusalWithNearest>;
 
 /// One of the pattern edits the comparison runs: a change to a copy of the pattern.
 pub(super) type PatternEdit = fn(&mut Pattern, EditedFrom<'_>) -> PatternEditResult;
@@ -531,7 +531,7 @@ pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setl
             let mut pattern = original.clone();
             let outcome = match change(&mut pattern, from) {
                 Ok(()) => pattern.to_data(),
-                Err(problem) => Data::text(&format!("refused: {}", problem.message)),
+                Err(problem) => Data::text(&format!("refused: {}", problem.refusal.into_message())),
             };
             results.push(Data::List(vec![
                 Data::text(edit),
@@ -703,7 +703,7 @@ fn set_edited_group(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResu
     let group = Some(EDITED_GROUP.to_string());
     pattern
         .set(&GROUP, group)
-        .map_err(|refusal| InvalidValue::new(refusal.into_message()))
+        .map_err(RefusalWithNearest::without_nearest)
 }
 
 /// The pattern's direction changed.
@@ -711,7 +711,7 @@ fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEdit
     let direction = Some(EDITED_DIRECTION);
     pattern
         .set(&DIRECTION, direction)
-        .map_err(|refusal| InvalidValue::new(refusal.into_message()))
+        .map_err(RefusalWithNearest::without_nearest)
 }
 
 /// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes.
@@ -725,7 +725,7 @@ fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditRes
     let becomes_drum = !from.original.is_drum();
     pattern
         .set_drum(Some(becomes_drum))
-        .map_err(|refusal| InvalidValue::new(refusal.into_message()))
+        .map_err(RefusalWithNearest::without_nearest)
 }
 
 /// The long notes divided into notes a part of a step long.
@@ -842,7 +842,7 @@ fn voice_led(
             octaves,
         ) {
             Ok(()) => pattern.to_data(),
-            Err(problem) => Data::text(&format!("refused: {}", problem.message)),
+            Err(problem) => Data::text(&format!("refused: {}", problem.refusal.into_message())),
         };
         results.push(Data::List(vec![
             Data::text(edits::APPLY_VOICE_LEADING),

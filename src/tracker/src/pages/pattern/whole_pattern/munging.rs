@@ -6,13 +6,13 @@
 use std::cell::RefCell;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::pattern::{Pattern, SCALE_LENGTH};
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
-use llamatron_model::schema::validation::InvalidValue;
 use llamatron_strings::shown::listed;
 use llamatron_strings::{errors, messages};
 
@@ -143,9 +143,11 @@ fn munge_groups() -> Vec<(&'static str, Vec<usize>)> {
 fn munge_pattern(
     app: &mut App,
     name: &str,
-    change: impl FnOnce(&mut Pattern) -> Result<(), InvalidValue>,
+    change: impl FnOnce(&mut Pattern) -> Result<(), RefusalWithNearest>,
 ) {
-    change_pattern(app, name, |pattern| change(pattern).map_err(|problem| problem.message));
+    change_pattern(app, name, |pattern| {
+        change(pattern).map_err(|problem| problem.refusal.into_message())
+    });
 }
 
 fn munge_without_refusal(app: &mut App, name: &str, change: impl FnOnce(&mut Pattern)) {
@@ -472,7 +474,7 @@ fn ask_number(
     app: &mut App,
     name: &str,
     prompt: NumberPrompt,
-    way: impl Fn(&mut Pattern, i64) -> Result<(), InvalidValue> + 'static,
+    way: impl Fn(&mut Pattern, i64) -> Result<(), RefusalWithNearest> + 'static,
 ) {
     let NumberPrompt { title, low, high } = prompt;
     let name = name.to_string();

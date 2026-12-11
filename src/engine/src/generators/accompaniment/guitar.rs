@@ -171,7 +171,10 @@ impl Guitar {
     pub fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
         let GuitarPlace { bar_length, tempo, seed, offset } = *place;
         let bar = settings.bar();
-        let cell = match settings.cell().map_err(|problem| RenderError::Refused(problem.message))? {
+        let cell = match settings
+            .cell()
+            .map_err(|problem| RenderError::Refused(problem.refusal.into_message()))?
+        {
             BarsOrLength::Bars(count) => bar_length * Rational::whole(count as i128),
             BarsOrLength::Length(length) => length,
         };

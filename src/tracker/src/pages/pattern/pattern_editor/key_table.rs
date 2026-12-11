@@ -351,14 +351,14 @@ impl PatternEditor {
     fn insert_step_at_cursor(&self, app: &mut App) {
         let step = self.cursor_step(app);
         self.change_pattern(app, |pattern| {
-            pattern.insert_step(step).map_err(|problem| problem.message)
+            pattern.insert_step(step).map_err(|problem| problem.refusal.into_message())
         });
     }
 
     fn remove_step_at_cursor(&self, app: &mut App) {
         let step = self.cursor_step(app);
         self.change_pattern(app, |pattern| {
-            pattern.remove_step(step).map_err(|problem| problem.message)
+            pattern.remove_step(step).map_err(|problem| problem.refusal.into_message())
         });
     }
 

@@ -64,7 +64,7 @@ impl GrooveOffsets {
     fn written(written: &WrittenGroove) -> Rendered<GrooveOffsets> {
         let text = Data::text(written.get(&CELL_LENGTH));
         let cell_length = written_length(&text, Rational::whole(MAX_GROOVE_CELL_LENGTH as i128))
-            .map_err(|problem| RenderError::Refused(problem.message))?;
+            .map_err(|problem| RenderError::Refused(problem.refusal.into_message()))?;
         Ok(GrooveOffsets::of(&written.get(&CELLS), cell_length))
     }
 

@@ -19,7 +19,7 @@ pub mod shapes;
 pub mod timing;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -27,10 +27,9 @@ use crate::file::constants::file_format;
 use crate::file::constants::file_format::{GeneratorRestart, GENERATOR_ENABLED, GENERATOR_RESTART};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::field::EVERY_FIELD;
-use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;
 use crate::schema::tables::settings::{self as tables, Setting};
-use crate::schema::validation::{check, taken, InvalidValue};
+use crate::schema::validation::{check, taken};
 
 /// A generator's settings, kept as the file writes them, its unknown names passed over.
 #[derive(Clone, Debug, PartialEq)]
@@ -53,6 +52,17 @@ pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
         generators::TIMING => tables::TIMING_SETTINGS,
         _ => return None,
     })
+}
+
+/// A generator's settings as a file writes them, every name its kind's table lacks passed over.
+pub(crate) fn known_settings(table: &[Setting], data: &Data) -> Data {
+    let is_known = |name: &Data| table.iter().any(|setting| name.as_str() == Some(setting.name));
+    match data {
+        Data::Map(pairs) => {
+            Data::Map(pairs.iter().filter(|(name, _)| is_known(name)).cloned().collect())
+        }
+        other => other.clone(),
+    }
 }
 
 /// The octaves the Chords generator voices its chords between unless its settings say: from 4 to 6.
@@ -87,20 +97,20 @@ impl GeneratorSettings {
     pub fn from_data(
         table: &'static [Setting],
         data: &Data,
-    ) -> Result<GeneratorSettings, InvalidValue> {
+    ) -> Result<GeneratorSettings, RefusalWithNearest> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_NOT_SETTINGS,
                 &[(fill::VALUE, (&data).into())],
             )));
         }
-        let mut data = passed_over(&data, &|name| in_table(table, name));
+        let mut data = known_settings(table, &data);
         if let Data::Map(pairs) = &mut data {
             let setting_of =
                 |key: &Data| table.iter().find(|setting| Some(setting.name) == key.as_str());
             pairs.retain_mut(|(key, value)| match setting_of(key) {
-                Some(setting) => taken(setting, value, None).map(|used| *value = used).is_ok(),
+                Some(setting) => taken(setting, value).map(|used| *value = used).is_ok(),
                 None => true,
             });
         }
@@ -183,7 +193,7 @@ impl GeneratorSettings {
         if let (Some(value), Some(setting)) =
             (&value, self.table.iter().find(|setting| setting.name == name))
         {
-            check(setting, value, None)?;
+            check(setting, value).map_err(|refused| refused.refusal)?;
         }
         self.set_written(name, value);
         Ok(())

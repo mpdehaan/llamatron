@@ -494,7 +494,8 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
     let TrialPattern { pattern, passes, instrument, scale: preview_scale } = *trial;
     let setlist = document.setlist();
     let song_name = document.current_song_name().to_string();
-    let kind = Pattern::from_data(pattern).map_err(|problem| problem.message)?.kind();
+    let kind =
+        Pattern::from_data(pattern).map_err(|problem| problem.refusal.into_message())?.kind();
     let patterns: Vec<&str> =
         setlist.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.as_str()).collect();
     let pattern_name = unique_name(names::MSG_PREVIEW_PATTERN_NAME, &patterns);

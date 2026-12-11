@@ -92,8 +92,14 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
         commands::LAYOUT => Ok(dump_file_layout(&loaded()?)),
         commands::MIGRATE => {
             let (moved, _) = llamatron_model::file::migrations::migrated(loaded()?);
-            let objects = llamatron_model::file::layout::as_object_layout(&moved)
-                .map_err(|problem| format!("{}: {}", problem.section, problem.problem.message))?;
+            let objects =
+                llamatron_model::file::layout::as_object_layout(&moved).map_err(|problem| {
+                    format!(
+                        "{}: {}",
+                        problem.section,
+                        problem.problem.refusal.into_message()
+                    )
+                })?;
             Ok(dump_file_layout(
                 &llamatron_model::file::layout::as_file_layout(&objects),
             ))

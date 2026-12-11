@@ -12,7 +12,7 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
@@ -30,8 +30,7 @@ use crate::file::constants::file_format::{InstrumentKind, SetSectionWords, DRAW_
 use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::clip::ClipSlot;
 use crate::objects::fracturing::PatternCopies;
-use crate::objects::generators::generator_setting_table;
-use crate::objects::holder::{in_table, passed_over};
+use crate::objects::generators::{generator_setting_table, known_settings};
 use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, KIND, TRACK};
 use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::rename::{rename_named, Rename};
@@ -42,7 +41,7 @@ use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
-use crate::schema::validation::{InvalidValue, KnownNames};
+use crate::schema::validation::KnownNames;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
 pub struct SongKnownNames<'a> {
@@ -84,9 +83,7 @@ pub(crate) fn built_ins_passed_over(data: &Data, name: &str) -> Data {
                 .iter()
                 .any(|entry| entry.built_in_place.is_some() && Some(entry.name) == kind.as_str());
             match (built_in, kind.as_str().and_then(generator_setting_table), &settings) {
-                (true, Some(table), Data::Map(_)) => {
-                    (kind, passed_over(&settings, &|setting| in_table(table, setting)))
-                }
+                (true, Some(table), Data::Map(_)) => (kind, known_settings(table, &settings)),
                 _ => (kind, settings),
             }
         })
@@ -105,9 +102,9 @@ pub struct Draw {
 impl Draw {
     /// A draw read from its data: its lowest and highest values both left out where they cross, then each slot past
     /// them taking the nearer; refused where its data holds no settings.
-    pub fn from_data(data: &Data) -> Result<Draw, InvalidValue> {
+    pub fn from_data(data: &Data) -> Result<Draw, RefusalWithNearest> {
         if !data.is_null() && !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_DRAW_EXPECTED_SETTINGS,
                 &[(fill::DATA, data.into())],
             )));
@@ -357,10 +354,10 @@ impl Song {
     /// A song read from its part of a set file, an empty one where the file gives nothing, refusing what is no song:
     /// every setting taken by its declaration, a scale, groove or preview instrument the set and the song lack left out,
     /// and its genre and subgenre made sensible; then its draws, tracks and scenes.
-    pub fn from_data(data: &Data, set: &dyn KnownNames) -> Result<Song, InvalidValue> {
+    pub fn from_data(data: &Data, set: &dyn KnownNames) -> Result<Song, RefusalWithNearest> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_NOT_A_SONG,
                 &[(fill::VALUE, (&data).into())],
             )));
@@ -501,13 +498,13 @@ impl Song {
 }
 
 /// A song's draws, each by its name, refusing a draw whose name is none of the draws'.
-fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, InvalidValue> {
+fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, RefusalWithNearest> {
     let mut read = Vec::new();
     for (name, draw) in draws.as_map().unwrap_or(&[]) {
         let is_a_draw = name.as_str().is_some_and(|name| DRAW_NAMES.contains(&name));
         if !is_a_draw {
             let names = DRAW_NAMES.join(messages::MSG_LIST_JOIN);
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_DRAWS_NOT_NAMED,
                 &[(problem_keys::NAMES, names.into())],
             )));
@@ -527,7 +524,7 @@ fn track_names_in(song: &Data) -> Vec<String> {
 fn tracks_from_data(
     tracks: &Data,
     names: &SongKnownNames<'_>,
-) -> Result<Vec<(String, Track)>, InvalidValue> {
+) -> Result<Vec<(String, Track)>, RefusalWithNearest> {
     let pairs = tracks.as_map().unwrap_or(&[]);
     let mut read = Vec::new();
     for (name, track) in pairs {
