@@ -5,7 +5,6 @@
 //! own, listed by the generator's name. Constants kept by hand, in the layout a generator first wrote them in.
 
 pub mod accompaniment;
-pub mod chords;
 pub mod musician;
 
 use llamatron_model::objects::generators::constants::generators;
@@ -14,7 +13,6 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::utils::pairs::lookup;
 
 use self::accompaniment::ACCOMPANIMENT;
-use self::chords::CHORDS;
 use self::musician::MUSICIAN;
 
 /// A generator field's label on its page, as the field gives it.
@@ -39,12 +37,11 @@ pub struct NumberView {
     pub zero_shown: Option<&'static str>,
 }
 
-/// An on or off setting: its setting and label, its default, and its default by mode where the mode decides it.
+/// An on or off setting: its setting and label, and its default.
 #[derive(Debug)]
 pub struct ToggleView {
     pub setting: GeneratorField,
     pub default: bool,
-    pub by_mode: Option<&'static [(Plain, bool)]>,
 }
 
 /// A choice whose first entry takes the value from above: its setting and label, its choices, and the entry that
@@ -66,23 +63,10 @@ pub struct GaugeView {
     pub default: i64,
 }
 
-/// An end of a range of octaves: its setting and label, and its default.
-#[derive(Debug)]
-pub struct OctaveView {
-    pub setting: GeneratorField,
-    pub default: i64,
-}
-
 /// A track of the song chosen by name, or none: its setting and label.
 #[derive(Debug)]
 pub struct TrackView {
     pub setting: GeneratorField,
-}
-
-/// A chord progression, edited in its own editor.
-#[derive(Debug)]
-pub struct ProgressionView {
-    pub label: &'static str,
 }
 
 /// A bar of a guitar's strums, edited in its own editor.
@@ -109,14 +93,6 @@ pub struct SectionsView {
     pub played_default: &'static str,
 }
 
-/// A length of time chosen from the plain lengths: its setting and label, and its first choice, which stands for
-/// none of its own.
-#[derive(Debug)]
-pub struct TimeView {
-    pub setting: GeneratorField,
-    pub first: Option<&'static str>,
-}
-
 /// When the generator starts again.
 #[derive(Debug)]
 pub struct RestartView;
@@ -127,15 +103,12 @@ pub enum SettingView {
     Choice(ChoiceView),
     Number(NumberView),
     Toggle(ToggleView),
-    Octave(OctaveView),
     Track(TrackView),
-    Progression(ProgressionView),
     GuitarBar(GuitarBarView),
     When(WhenView),
     InheritedChoice(InheritedChoiceView),
     Gauge(GaugeView),
     Sections(SectionsView),
-    Time(TimeView),
     Restart(RestartView),
 }
 
@@ -183,8 +156,5 @@ pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
 }
 
 /// Each generator kind's view, by the kind's name.
-pub static VIEWS: &[(&str, &GeneratorView)] = &[
-    (generators::CHORDS, &CHORDS),
-    (generators::ACCOMPANIMENT, &ACCOMPANIMENT),
-    (generators::MUSICIAN, &MUSICIAN),
-];
+pub static VIEWS: &[(&str, &GeneratorView)] =
+    &[(generators::ACCOMPANIMENT, &ACCOMPANIMENT), (generators::MUSICIAN, &MUSICIAN)];

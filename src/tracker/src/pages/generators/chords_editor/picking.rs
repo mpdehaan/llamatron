@@ -14,7 +14,7 @@ use llamatron_strings::messages;
 
 use super::{ChordsEditor, ProgressionRows, MAJOR_SHAPE, SCALE_ROW, SHARP, TENSION_ROW};
 use crate::music::chord_text::scale_shape;
-use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
+use crate::pages::generators::progression_field::ROMAN_NUMERALS;
 use crate::prelude::*;
 use crate::widgets::panels::grid_picker::{GridPickerChoices, GridPickerPage};
 

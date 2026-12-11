@@ -8,11 +8,9 @@ use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::generator_texts::{accompaniment, chords, musician};
 
 use crate::file::constants::file_format::{
-    AccompanimentWords, PatternRowWords, SetlistWords, TrackWords, GENERATOR_ENABLED,
-    GENERATOR_RESTART,
+    AccompanimentWords, SetlistWords, TrackWords, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
 use crate::objects::generators::accompaniment::AccompanimentSettings;
-use crate::objects::generators::chords::ChordsSettings;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::musician::MusicianSettings;
 use crate::objects::generators::GeneratorSettings;
@@ -42,14 +40,6 @@ pub enum GeneratorField {
     LooseTiming,
     Upstroke,
     Approach,
-    ChordsMode,
-    ChordsEvery,
-    AutoChord,
-    NoteOnTop,
-    VoiceLeading,
-    VoicingLowestOctave,
-    VoicingHighestOctave,
-    RootInBass,
     Player,
     TuneFrom,
     Activity,
@@ -62,7 +52,7 @@ pub enum GeneratorField {
 }
 
 /// Every field, in the order the enum lists them.
-pub const EVERY_FIELD: [GeneratorField; 38] = [
+pub const EVERY_FIELD: [GeneratorField; 30] = [
     GeneratorField::SwitchedOn,
     GeneratorField::Restart,
     GeneratorField::ChordsFrom,
@@ -84,14 +74,6 @@ pub const EVERY_FIELD: [GeneratorField; 38] = [
     GeneratorField::LooseTiming,
     GeneratorField::Upstroke,
     GeneratorField::Approach,
-    GeneratorField::ChordsMode,
-    GeneratorField::ChordsEvery,
-    GeneratorField::AutoChord,
-    GeneratorField::NoteOnTop,
-    GeneratorField::VoiceLeading,
-    GeneratorField::VoicingLowestOctave,
-    GeneratorField::VoicingHighestOctave,
-    GeneratorField::RootInBass,
     GeneratorField::Player,
     GeneratorField::TuneFrom,
     GeneratorField::Activity,
@@ -141,12 +123,6 @@ impl GeneratorField {
                 tables::ACCOMPANIMENT_SETTINGS
             }
             G::Approach => tables::ACCOMPANIMENT_SETTINGS,
-            G::ChordsMode | G::ChordsEvery | G::AutoChord | G::NoteOnTop | G::VoiceLeading => {
-                tables::CHORDS_SETTINGS
-            }
-            G::VoicingLowestOctave | G::VoicingHighestOctave | G::RootInBass => {
-                tables::CHORDS_SETTINGS
-            }
             G::Player | G::TuneFrom | G::Activity | G::Loudness | G::Looseness | G::GivesWay => {
                 tables::MUSICIAN_SETTINGS
             }
@@ -175,14 +151,6 @@ impl GeneratorField {
             GeneratorField::LetsRing => accompaniment::MSG_LET_RING_LABEL,
             GeneratorField::Approach => accompaniment::MSG_APPROACH_LABEL,
             GeneratorField::AccompanimentMode => accompaniment::MSG_MODE_LABEL,
-            GeneratorField::ChordsEvery => chords::MSG_EVERY_LABEL,
-            GeneratorField::AutoChord => chords::MSG_CHORD_LABEL,
-            GeneratorField::NoteOnTop => chords::MSG_NOTE_ON_TOP_LABEL,
-            GeneratorField::VoiceLeading => chords::MSG_VOICE_LEADING_LABEL,
-            GeneratorField::VoicingLowestOctave => chords::MSG_LOWEST_OCTAVE_LABEL,
-            GeneratorField::VoicingHighestOctave => chords::MSG_HIGHEST_OCTAVE_LABEL,
-            GeneratorField::RootInBass => chords::MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL,
-            GeneratorField::ChordsMode => chords::MSG_MODE_LABEL,
             GeneratorField::Player => musician::MSG_INSTRUMENT_LABEL,
             GeneratorField::TuneFrom => musician::MSG_TUNE_FROM_LABEL,
             GeneratorField::Activity => musician::MSG_ACTIVITY_LABEL,
@@ -203,7 +171,7 @@ impl GeneratorField {
             GeneratorField::SwitchedOn => ValueAccess::held(S::own_switched_on, S::set_switched_on),
             GeneratorField::Restart => ValueAccess::held(S::own_restart_word, S::set_restart_word),
             GeneratorField::ChordsFrom => ValueAccess::held(S::chords_from, S::set_chords_from),
-            _ => self.accompaniment_value().unwrap_or_else(|| self.other_value()),
+            _ => self.accompaniment_value().unwrap_or_else(|| self.player_value()),
         }
     }
 
@@ -251,42 +219,6 @@ impl GeneratorField {
             }
             _ => return None,
         })
-    }
-
-    /// The value of one of the Chords' or the Musician's fields.
-    fn other_value(self) -> ValueAccess<GeneratorSettings> {
-        type S = GeneratorSettings;
-        match self {
-            GeneratorField::ChordsMode => {
-                ValueAccess::of(S::own_mode_word, S::set_mode_word, S::mode_word)
-            }
-            GeneratorField::ChordsEvery => {
-                ValueAccess::held(ChordsSettings::own_every, ChordsSettings::set_every)
-            }
-            GeneratorField::AutoChord => {
-                ValueAccess::of(S::own_auto_chord, S::set_auto_chord, S::auto_chord)
-            }
-            GeneratorField::NoteOnTop => {
-                ValueAccess::of(S::own_note_on_top, S::set_note_on_top, S::note_on_top)
-            }
-            GeneratorField::VoiceLeading => {
-                ValueAccess::held(S::voice_leading, S::set_voice_leading)
-            }
-            GeneratorField::VoicingLowestOctave => ValueAccess::of(
-                S::own_voicing_lowest_octave,
-                S::set_voicing_lowest_octave,
-                S::voicing_lowest_octave,
-            ),
-            GeneratorField::VoicingHighestOctave => ValueAccess::of(
-                S::own_voicing_highest_octave,
-                S::set_voicing_highest_octave,
-                S::voicing_highest_octave,
-            ),
-            GeneratorField::RootInBass => {
-                ValueAccess::of(S::own_root_in_bass, S::set_root_in_bass, S::root_in_bass)
-            }
-            _ => self.player_value(),
-        }
     }
 
     /// The value of one of the Musician's fields.
@@ -345,17 +277,9 @@ impl GeneratorField {
         }
     }
 
-    /// The name in the file of one of the Chords' or the Musician's fields.
+    /// The name in the file of one of the Musician's fields.
     fn other_file_name(self) -> &'static str {
         match self {
-            GeneratorField::ChordsMode => generators::MODE,
-            GeneratorField::ChordsEvery => generators::EVERY,
-            GeneratorField::AutoChord => PatternRowWords::CHORD,
-            GeneratorField::NoteOnTop => generators::NOTE_ON_TOP,
-            GeneratorField::VoiceLeading => generators::VOICE_LEADING,
-            GeneratorField::VoicingLowestOctave => TrackWords::LOWEST_OCTAVE,
-            GeneratorField::VoicingHighestOctave => TrackWords::HIGHEST_OCTAVE,
-            GeneratorField::RootInBass => generators::ROOT_IN_BASS,
             GeneratorField::Player => TrackWords::INSTRUMENT,
             GeneratorField::TuneFrom => generators::TUNE_FROM,
             GeneratorField::Activity => generators::ACTIVITY,

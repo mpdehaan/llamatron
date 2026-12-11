@@ -122,8 +122,9 @@ pub static BUILT_IN: SettingDeclaration<CheckedDataKind> = SettingDeclaration::o
     CheckedDataKind::by(Check::BuiltIns),
 );
 
-/// One end of the octaves its notes may reach, that end of every octave where it is left out.
-const fn octave(
+/// One end of the octaves notes may reach, shown as the set numbers octaves, the octave given where it is left out, such
+/// as a track's or a Chords voicing's.
+pub(crate) const fn octave(
     name: &'static str,
     label: &'static str,
     left_out: i64,

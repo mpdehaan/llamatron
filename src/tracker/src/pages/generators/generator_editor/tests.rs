@@ -11,18 +11,19 @@ use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
-use llamatron_model::objects::generators::chords::ChordsMode;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::{drift, GeneratorSettings};
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene::DENSITY;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::generator_texts::{accompaniment, chords};
 use llamatron_strings::shown;
 
 use super::writing::plain_text;
 use super::*;
+use crate::fields::settings_target::{GeneratorOwner, TrackRef};
 use crate::keybindings::{
     ChoiceDialog as ChoiceKeys, GeneratorsPage as ListKeys, TreeView as TreeKeys,
 };
@@ -30,7 +31,6 @@ use crate::keys::constants::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::tables::generator_views::accompaniment::ACCOMPANIMENT;
-use crate::tables::generator_views::chords::CHORDS;
 use crate::tables::generator_views::{SettingView, VIEWS};
 use crate::testing::scenarios::Scenario;
 use crate::testing::test_names;
@@ -195,8 +195,7 @@ fn enter_on_the_name_at_the_top_of_an_accompaniments_tab_asks_to_rename_it() {
 #[test]
 fn a_chords_mode_value_stays_in_its_column_on_a_page_of_rows() {
     let mut tracker = new_generator_page(chords::MSG_LABEL);
-    let mode_label = CHORDS.mode.and_then(label_of).expect("the Chords' Mode");
-    let columns = mode_value_columns(&mut tracker, mode_label);
+    let columns = mode_value_columns(&mut tracker, chords::MSG_MODE_LABEL);
     assert!(columns[0].is_some(), "the Mode shows its value");
     assert!(
         columns.iter().all(|column| *column == columns[0]),
@@ -331,18 +330,60 @@ fn a_keys_band_accompaniments_style_steps_to_the_next_by_name() {
 fn every_generators_mode_lists_its_choices_by_name() {
     let tracker = Scenario::GENERATORS_WITH_CELLS.on_generators();
     let mode_place = 1;
-    for (kind, _) in VIEWS.iter().filter(|(_, view)| view.mode.is_some()) {
-        let editor = GeneratorEditor { kind, name: kind.to_string() };
-        let generator_ref = editor.generator_ref();
-        let mut builder = GeneratorFieldBuilder::of(&tracker.app, kind, &generator_ref)
-            .expect("a generator's view");
-        let tab = builder.tab(kind);
-        let shown = tab.top[mode_place].choice_labels();
+    let mut checked = Vec::new();
+    for kind in GENERATOR_REGISTRY.iter().map(|entry| entry.name) {
+        let holder = GeneratorOwner::Track(TrackRef { name: test_names::LEAD.to_string() });
+        let generator_ref = GeneratorRef::BuiltIn { holder, kind, opener_crumbs: Vec::new() };
+        let tab = generator_ref.declared_tab(&tracker.app).or_else(|| {
+            let has_mode = VIEWS.iter().any(|(each, view)| *each == kind && view.mode.is_some());
+            let builder = GeneratorFieldBuilder::of(&tracker.app, kind, &generator_ref);
+            builder.filter(|_| has_mode).map(|mut builder| builder.tab(kind))
+        });
+        let Some(mode) = tab.and_then(|tab| tab.top.get(mode_place).cloned()) else {
+            continue;
+        };
+        let shown = mode.choice_labels();
         let mut by_name = shown.clone();
         by_name.sort_by_key(|name| name.to_lowercase());
         assert_eq!(shown, by_name, "{kind}");
-        if *kind == generators::CHORDS {
-            assert_eq!(shown[0], ChordsMode::AutoChord.shown_name());
+        if kind == generators::CHORDS {
+            assert_eq!(shown[0], chords::MSG_AUTOCHORD_NAME);
         }
+        checked.push(kind);
     }
+    assert!(checked.contains(&generators::CHORDS), "{checked:?}");
+}
+
+#[test]
+fn a_chords_setting_shows_in_its_mode_alone() {
+    let mut tracker = new_generator_page(chords::MSG_LABEL);
+    let screen = Screen::of(&tracker);
+    assert!(!screen.shows(labels::MSG_EVERY_LABEL), "a progression's length hides in Voicing");
+    assert!(screen.shows(chords::MSG_VOICE_LEADING_LABEL), "the voicing shows in every mode");
+    go_to(&mut tracker, &[chords::MSG_MODE_LABEL]);
+    press(&mut tracker, &Keys::LESS);
+    assert!(cursor_row_shows(&tracker, chords::MSG_PROGRESSION_NAME));
+    let screen = Screen::of(&tracker);
+    assert!(screen.shows(labels::MSG_EVERY_LABEL));
+    assert!(!screen.shows(chords::MSG_NOTE_ON_TOP_LABEL), "an Auto chord's setting hides");
+    press(&mut tracker, &Keys::LESS);
+    press(&mut tracker, &Keys::LESS);
+    assert!(cursor_row_shows(&tracker, chords::MSG_AUTOCHORD_NAME));
+    let screen = Screen::of(&tracker);
+    assert!(screen.shows(chords::MSG_NOTE_ON_TOP_LABEL));
+    assert!(!screen.shows(labels::MSG_EVERY_LABEL));
+}
+
+#[test]
+fn a_chords_voice_leading_left_out_is_on_in_voicing_mode_alone() {
+    let mut tracker = new_generator_page(chords::MSG_LABEL);
+    let voice_leading = |tracker: &Tracker| {
+        Screen::of(tracker).row_with(chords::MSG_VOICE_LEADING_LABEL).map(str::to_string)
+    };
+    let in_voicing = voice_leading(&tracker);
+    go_to(&mut tracker, &[chords::MSG_MODE_LABEL]);
+    press(&mut tracker, &Keys::LESS);
+    let in_progression = voice_leading(&tracker);
+    assert!(in_voicing.is_some() && in_progression.is_some());
+    assert_ne!(in_voicing, in_progression, "on in Voicing, off in Progression");
 }

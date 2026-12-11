@@ -1,29 +1,42 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chords generator's settings: its Mode, the track it follows, its voicing, its progression's chords and each
-//! chord's accidental, inversion, scale, tensions and quality, and what its Auto chord builds. Each getter gives the
-//! setting's default where the generator leaves it out; a progression's row gives one value for each of its chords.
+//! The Chords generator's settings, each declared once and reached through its declaration (`chords.get(&MODE)`): its
+//! Mode, its progression's chords and each chord's accidental, inversion, scale, quality and tensions, the chord its Auto
+//! chord builds, and how it voices its chords; and its layout, in its file's order. What reads more than one setting
+//! stays a function here: a progression's row read as one value for each of its chords, whether it voices its chords,
+//! and a voicing whose octaves cross left out as it is read.
+
+use std::ops::RangeInclusive;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_strings::generator_texts::chords;
+use llamatron_strings::{errors, labels};
 
-use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
-    PatternRowWords, SetSectionWords, TrackWords, ONE_BAR_WRITTEN,
+    Accidental, ChordQualityWords, ChordSymbol, NamedProgressionWords, PatternRowWords,
+    SetSectionWords, TrackWords,
 };
+use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{
-    GeneratorSettings, DEFAULT_VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE,
-};
-use crate::objects::named_choice::NamedChoice;
-use crate::schema::validation::{time_length, BarsOrLength};
+use crate::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED, EVERY, RESTART};
+use crate::objects::track::settings::octave;
+use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use crate::schema::tables::settings::{Check, Plain};
 
 /// The degree a progression plays where it names no chord.
 const FIRST_DEGREE: i64 = 1;
-/// The length of one chord of a progression where it names none, a bar.
-const ONE_BAR: BarsOrLength = BarsOrLength::Bars(1);
+/// The octaves a Chords voices its chords between where it names none: from 4 to 6.
+const DEFAULT_LOWEST_OCTAVE: i64 = 4;
+const DEFAULT_HIGHEST_OCTAVE: i64 = 6;
 
 /// What a Chords generator does to a clip's notes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,18 +47,28 @@ pub enum ChordsMode {
     AutoChord,
 }
 
-impl ChordsMode {
-    /// The mode a word of the file names; None for a word no mode has.
-    fn of_word(word: &str) -> Option<ChordsMode> {
-        match word {
-            generators::VOICING => Some(ChordsMode::Voicing),
-            generators::PROGRESSION => Some(ChordsMode::Progression),
-            generators::FOLLOW_PROGRESSION => Some(ChordsMode::FollowProgression),
-            generators::AUTO_CHORD => Some(ChordsMode::AutoChord),
-            _ => None,
-        }
-    }
+impl ClosedSet for ChordsMode {
+    const ALL: &'static [ChordsMode] = &[
+        ChordsMode::Voicing,
+        ChordsMode::Progression,
+        ChordsMode::FollowProgression,
+        ChordsMode::AutoChord,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        generators::VOICING,
+        generators::PROGRESSION,
+        generators::FOLLOW_PROGRESSION,
+        generators::AUTO_CHORD,
+    ];
 }
+
+/// Each mode's word and the name a page shows it by, in the order a page lists them, by name.
+static MODE_NAMES: &[(&str, &str)] = &[
+    (generators::AUTO_CHORD, chords::MSG_AUTOCHORD_NAME),
+    (generators::FOLLOW_PROGRESSION, chords::MSG_FOLLOW_PROGRESSION_NAME),
+    (generators::PROGRESSION, chords::MSG_PROGRESSION_NAME),
+    (generators::VOICING, chords::MSG_VOICING_NAME),
+];
 
 /// The chord an Auto chord builds on each note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,334 +81,343 @@ pub enum AutoChordKind {
     Power,
 }
 
-impl NamedChoice for AutoChordKind {
-    fn every() -> &'static [AutoChordKind] {
-        &[
-            AutoChordKind::FromScale,
-            AutoChordKind::Major,
-            AutoChordKind::Minor,
-            AutoChordKind::Augmented,
-            AutoChordKind::Diminished,
-            AutoChordKind::Power,
-        ]
-    }
-
-    fn word(self) -> &'static str {
-        match self {
-            AutoChordKind::FromScale => generators::FROM_SCALE,
-            AutoChordKind::Major => file_format::ChordQualityWords::MAJOR,
-            AutoChordKind::Minor => file_format::NamedProgressionWords::MINOR,
-            AutoChordKind::Augmented => file_format::ChordQualityWords::AUGMENTED,
-            AutoChordKind::Diminished => file_format::ChordQualityWords::DIMINISHED,
-            AutoChordKind::Power => generators::POWER,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
-        match self {
-            AutoChordKind::FromScale => chords::MSG_FROM_SCALE_NAME,
-            AutoChordKind::Major => chords::MSG_MAJOR_NAME,
-            AutoChordKind::Minor => chords::MSG_MINOR_NAME,
-            AutoChordKind::Augmented => chords::MSG_AUGMENTED_NAME,
-            AutoChordKind::Diminished => chords::MSG_DIMINISHED_NAME,
-            AutoChordKind::Power => chords::MSG_POWER_NAME,
-        }
-    }
+impl ClosedSet for AutoChordKind {
+    const ALL: &'static [AutoChordKind] = &[
+        AutoChordKind::FromScale,
+        AutoChordKind::Major,
+        AutoChordKind::Minor,
+        AutoChordKind::Augmented,
+        AutoChordKind::Diminished,
+        AutoChordKind::Power,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        generators::FROM_SCALE,
+        ChordQualityWords::MAJOR,
+        NamedProgressionWords::MINOR,
+        ChordQualityWords::AUGMENTED,
+        ChordQualityWords::DIMINISHED,
+        generators::POWER,
+    ];
 }
 
-impl NamedChoice for ChordsMode {
-    fn every() -> &'static [ChordsMode] {
-        &[
-            ChordsMode::Voicing,
-            ChordsMode::Progression,
-            ChordsMode::FollowProgression,
-            ChordsMode::AutoChord,
-        ]
-    }
+/// Each Auto chord's word and the name a page shows it by.
+static AUTO_CHORD_NAMES: &[(&str, &str)] = &[
+    (generators::FROM_SCALE, chords::MSG_FROM_SCALE_NAME),
+    (ChordQualityWords::MAJOR, chords::MSG_MAJOR_NAME),
+    (NamedProgressionWords::MINOR, chords::MSG_MINOR_NAME),
+    (ChordQualityWords::AUGMENTED, chords::MSG_AUGMENTED_NAME),
+    (ChordQualityWords::DIMINISHED, chords::MSG_DIMINISHED_NAME),
+    (generators::POWER, chords::MSG_POWER_NAME),
+];
 
-    fn word(self) -> &'static str {
-        match self {
-            ChordsMode::Voicing => generators::VOICING,
-            ChordsMode::Progression => generators::PROGRESSION,
-            ChordsMode::FollowProgression => generators::FOLLOW_PROGRESSION,
-            ChordsMode::AutoChord => generators::AUTO_CHORD,
-        }
-    }
+/// The accidentals a chord of a progression may name.
+static ACCIDENTAL_VALUES: &[Plain] =
+    &[Plain::Text(Accidental::SHARP), Plain::Text(Accidental::FLAT)];
+/// The inversions a chord of a progression may name: its first and its second.
+static INVERSION_VALUES: &[Plain] = &[Plain::Whole(1), Plain::Whole(2)];
+/// The scale types a chord of a progression may borrow.
+static SCALE_VALUES: &[Plain] = &[
+    Plain::Text(ScaleTypeWords::ALTERED),
+    Plain::Text(ScaleTypeWords::AUGMENTED),
+    Plain::Text(ScaleTypeWords::BEBOP_DOMINANT),
+    Plain::Text(ScaleTypeWords::BEBOP_MAJOR),
+    Plain::Text(ScaleTypeWords::BLUES),
+    Plain::Text(ScaleTypeWords::CHROMATIC),
+    Plain::Text(ScaleTypeWords::DORIAN),
+    Plain::Text(ScaleTypeWords::DORIAN_FLAT2),
+    Plain::Text(ScaleTypeWords::DOUBLE_HARMONIC),
+    Plain::Text(ScaleTypeWords::EGYPTIAN),
+    Plain::Text(ScaleTypeWords::ENIGMATIC),
+    Plain::Text(ScaleTypeWords::HALF_WHOLE_DIMINISHED),
+    Plain::Text(ScaleTypeWords::HARMONIC_MAJOR),
+    Plain::Text(ScaleTypeWords::HARMONIC_MINOR),
+    Plain::Text(ScaleTypeWords::HIRAJOSHI),
+    Plain::Text(ScaleTypeWords::HUNGARIAN_MAJOR),
+    Plain::Text(ScaleTypeWords::HUNGARIAN_MINOR),
+    Plain::Text(ScaleTypeWords::IN_SEN),
+    Plain::Text(ScaleTypeWords::IWATO),
+    Plain::Text(ScaleTypeWords::KUMOI),
+    Plain::Text(ScaleTypeWords::LOCRIAN),
+    Plain::Text(ScaleTypeWords::LOCRIAN_NATURAL2),
+    Plain::Text(ScaleTypeWords::LYDIAN),
+    Plain::Text(ScaleTypeWords::LYDIAN_AUGMENTED),
+    Plain::Text(ScaleTypeWords::LYDIAN_DOMINANT),
+    Plain::Text(ScaleTypeWords::MAJOR),
+    Plain::Text(ScaleTypeWords::MAJOR_BLUES),
+    Plain::Text(ScaleTypeWords::MAJOR_PENTATONIC),
+    Plain::Text(ScaleTypeWords::MARWA),
+    Plain::Text(ScaleTypeWords::MELODIC_MINOR),
+    Plain::Text(ScaleTypeWords::MINOR),
+    Plain::Text(ScaleTypeWords::MINOR_PENTATONIC),
+    Plain::Text(ScaleTypeWords::MIXOLYDIAN),
+    Plain::Text(ScaleTypeWords::MIXOLYDIAN_FLAT6),
+    Plain::Text(ScaleTypeWords::NEAPOLITAN_MAJOR),
+    Plain::Text(ScaleTypeWords::NEAPOLITAN_MINOR),
+    Plain::Text(ScaleTypeWords::PERSIAN),
+    Plain::Text(ScaleTypeWords::PHRYGIAN),
+    Plain::Text(ScaleTypeWords::PHRYGIAN_DOMINANT),
+    Plain::Text(ScaleTypeWords::PROMETHEUS),
+    Plain::Text(ScaleTypeWords::PURVI),
+    Plain::Text(ScaleTypeWords::RYUKYU),
+    Plain::Text(ScaleTypeWords::TODI),
+    Plain::Text(ScaleTypeWords::UKRAINIAN_DORIAN),
+    Plain::Text(ScaleTypeWords::WHOLE_HALF_DIMINISHED),
+    Plain::Text(ScaleTypeWords::WHOLE_TONE),
+    Plain::Text(ScaleTypeWords::YO),
+];
+/// The qualities a chord of a progression may name.
+static QUALITY_VALUES: &[Plain] = &[
+    Plain::Text(ChordSymbol::MAJOR),
+    Plain::Text(ChordSymbol::MINOR),
+    Plain::Text(ChordSymbol::SUS2),
+    Plain::Text(ChordSymbol::SUS4),
+    Plain::Text(ChordSymbol::DIMINISHED),
+    Plain::Text(ChordSymbol::AUGMENTED),
+    Plain::Text(ChordSymbol::POWER),
+    Plain::Text(ChordSymbol::MAJOR6),
+    Plain::Text(ChordSymbol::MINOR6),
+    Plain::Text(ChordSymbol::DOMINANT7),
+    Plain::Text(ChordSymbol::MAJOR7),
+    Plain::Text(ChordSymbol::MINOR7),
+    Plain::Text(ChordSymbol::MINOR_MAJOR7),
+    Plain::Text(ChordSymbol::DIMINISHED7),
+    Plain::Text(ChordSymbol::HALF_DIMINISHED7),
+    Plain::Text(ChordSymbol::AUGMENTED7),
+    Plain::Text(ChordSymbol::AUGMENTED_MAJOR7),
+    Plain::Text(ChordSymbol::DOMINANT7_SUS4),
+    Plain::Text(ChordSymbol::ADD9),
+    Plain::Text(ChordSymbol::MINOR_ADD9),
+    Plain::Text(ChordSymbol::DOMINANT9),
+    Plain::Text(ChordSymbol::MAJOR9),
+    Plain::Text(ChordSymbol::MINOR9),
+    Plain::Text(ChordSymbol::DOMINANT11),
+    Plain::Text(ChordSymbol::MAJOR11),
+    Plain::Text(ChordSymbol::MINOR11),
+    Plain::Text(ChordSymbol::DOMINANT13),
+    Plain::Text(ChordSymbol::MAJOR13),
+    Plain::Text(ChordSymbol::MINOR13),
+];
 
-    fn shown_name(self) -> &'static str {
-        match self {
-            ChordsMode::Voicing => chords::MSG_VOICING_NAME,
-            ChordsMode::Progression => chords::MSG_PROGRESSION_NAME,
-            ChordsMode::FollowProgression => chords::MSG_FOLLOW_PROGRESSION_NAME,
-            ChordsMode::AutoChord => chords::MSG_AUTOCHORD_NAME,
-        }
-    }
-}
+/// What it does to a clip's notes, each shown by its name; voicing where left out.
+pub static MODE: SettingDeclaration<ChoiceKind<ChordsMode>> = SettingDeclaration::new(
+    generators::MODE,
+    chords::MSG_MODE_LABEL,
+    ChoiceKind::only_named(MODE_NAMES),
+)
+.defaulting_to(ChordsMode::Voicing);
+/// Its progression's chords, by degree; left out, the first degree alone.
+pub static PROGRESSION: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+    generators::CHORDS,
+    chords::MSG_LABEL,
+    CheckedDataKind::by(Check::ProgressionChords),
+);
+/// Each chord's accidental, blank for a chord with none; left out, none.
+pub static ACCIDENTALS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+    generators::ACCIDENTALS,
+    labels::MSG_PROGRESSION_ACCIDENTAL_ROW_LABEL,
+    CheckedDataKind::among(Check::ProgressionRow, ACCIDENTAL_VALUES),
+);
+/// Each chord's inversion, blank for a chord with none; left out, none.
+pub static INVERSIONS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+    generators::INVERSIONS,
+    labels::MSG_INVERSION_ROW_LABEL,
+    CheckedDataKind::among(Check::ProgressionRow, INVERSION_VALUES),
+);
+/// Each chord's scale type, blank for a chord with none; left out, none.
+pub static SCALES: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+    SetSectionWords::SCALES,
+    labels::MSG_PROGRESSION_SCALE_ROW_LABEL,
+    CheckedDataKind::among(Check::ProgressionRow, SCALE_VALUES),
+);
+/// Each chord's quality, blank for a chord with none; left out, none.
+pub static QUALITIES: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+    generators::QUALITIES,
+    labels::MSG_PROGRESSION_QUALITY_ROW_LABEL,
+    CheckedDataKind::among(Check::ProgressionRow, QUALITY_VALUES),
+);
+/// Each chord's tensions, by name, blank for a chord with none; left out, none.
+pub static TENSIONS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+    generators::TENSIONS,
+    labels::MSG_PROGRESSION_TENSIONS_ROW_LABEL,
+    CheckedDataKind::by(Check::TensionsRow),
+);
+/// The chord an Auto chord builds on each note, each shown by its name; from the scale where left out.
+pub static AUTO_CHORD: SettingDeclaration<ChoiceKind<AutoChordKind>> = SettingDeclaration::new(
+    PatternRowWords::CHORD,
+    chords::MSG_CHORD_LABEL,
+    ChoiceKind::named(AUTO_CHORD_NAMES),
+);
+/// Whether an Auto chord keeps the note written on top; not where left out.
+pub static NOTE_ON_TOP: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(generators::NOTE_ON_TOP, chords::MSG_NOTE_ON_TOP_LABEL, FlagKind)
+        .defaulting_to(false)
+        .refused_with(errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE);
+/// Whether it voices each chord nearest the one before; left out, in Voicing mode alone.
+pub static VOICE_LEADING: SettingDeclaration<FlagKind> = SettingDeclaration::optional(
+    generators::VOICE_LEADING,
+    chords::MSG_VOICE_LEADING_LABEL,
+    FlagKind,
+)
+.refused_with(errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE);
+/// The lowest and the highest octave a voiced chord reaches.
+pub static LOWEST_OCTAVE: SettingDeclaration<WholeKind> =
+    octave(TrackWords::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL, DEFAULT_LOWEST_OCTAVE);
+pub static HIGHEST_OCTAVE: SettingDeclaration<WholeKind> =
+    octave(TrackWords::HIGHEST_OCTAVE, labels::MSG_HIGHEST_OCTAVE_LABEL, DEFAULT_HIGHEST_OCTAVE);
+/// Whether a voiced chord keeps its root in the bass; not where left out.
+pub static ROOT_IN_BASS: SettingDeclaration<FlagKind> = SettingDeclaration::new(
+    generators::ROOT_IN_BASS,
+    chords::MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL,
+    FlagKind,
+)
+.defaulting_to(false)
+.refused_with(errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE);
 
-/// A Chords generator's settings, through its generator's settings.
-pub trait ChordsSettings {
-    fn set_progression_chords(&mut self, chords: Option<Vec<i64>>) -> Result<(), Refusal>;
-    /// Stores each chord's accidental, None for a chord with none; None takes the row out.
-    fn set_accidentals(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal>;
-    fn set_inversions(&mut self, row: Option<Vec<Option<i64>>>) -> Result<(), Refusal>;
-    fn set_scale_names(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal>;
-    fn set_qualities(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal>;
-    fn set_tensions(&mut self, row: Option<Vec<Option<Vec<String>>>>) -> Result<(), Refusal>;
-    /// The Mode as written; None where the generator names none.
-    fn own_mode_word(&self) -> Option<String>;
-    fn set_mode_word(&mut self, mode: Option<String>) -> Result<(), Refusal>;
-    /// How long each chord of the progression lasts, as written; None where it lasts a bar.
-    fn own_every(&self) -> Option<String>;
-    /// Stores how long each chord lasts, written as the file writes a length, such as 1/2.
-    fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal>;
-    fn own_auto_chord(&self) -> Option<String>;
-    fn set_auto_chord(&mut self, chord: Option<String>) -> Result<(), Refusal>;
-    fn own_note_on_top(&self) -> Option<bool>;
-    fn set_note_on_top(&mut self, on_top: Option<bool>) -> Result<(), Refusal>;
-    fn set_voice_leading(&mut self, leading: Option<bool>) -> Result<(), Refusal>;
-    fn own_voicing_lowest_octave(&self) -> Option<i64>;
-    fn set_voicing_lowest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal>;
-    fn own_voicing_highest_octave(&self) -> Option<i64>;
-    fn set_voicing_highest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal>;
-    fn own_root_in_bass(&self) -> Option<bool>;
-    fn set_root_in_bass(&mut self, in_bass: Option<bool>) -> Result<(), Refusal>;
-    /// The Mode as written, Voicing where the generator names none.
-    fn mode_word(&self) -> String;
-    /// The Mode; None where its word names no mode.
-    fn mode(&self) -> Option<ChordsMode>;
-    /// Whether it voices each chord nearest the one before; None where it leaves it out.
-    fn voice_leading(&self) -> Option<bool>;
-    /// The progression's chords, by degree; the first degree alone where it names none.
-    fn progression_chords(&self) -> Vec<i64>;
-    /// The progression's chords as written, by degree; None where it writes none.
-    fn own_progression_chords(&self) -> Option<Vec<i64>>;
-    /// How long each chord of the progression lasts, a bar where it names none.
-    fn every(&self) -> BarsOrLength;
-    /// Each chord's accidental, by its name; None for a chord with none.
-    fn accidentals(&self, count: usize) -> Vec<Option<String>>;
-    /// Each chord's inversion; None for a chord with none.
-    fn inversions(&self, count: usize) -> Vec<Option<i64>>;
-    /// Each chord's scale type, as written; None for a chord with none.
-    fn scale_names(&self, count: usize) -> Vec<Option<String>>;
-    /// Each chord's tensions, by name; None for a chord with none.
-    fn tensions(&self, count: usize) -> Vec<Option<Vec<String>>>;
-    /// Each chord's quality, as written; None for a chord with none.
-    fn qualities(&self, count: usize) -> Vec<Option<String>>;
-    /// The lowest octave a voiced chord reaches.
-    fn voicing_lowest_octave(&self) -> i64;
-    /// The highest octave a voiced chord reaches.
-    fn voicing_highest_octave(&self) -> i64;
-    /// Whether a voiced chord keeps its root in the bass.
-    fn root_in_bass(&self) -> bool;
-    /// The chord an Auto chord builds, From scale where it names none.
-    fn auto_chord(&self) -> String;
-    /// Whether an Auto chord keeps the note written on top.
-    fn note_on_top(&self) -> bool;
+/// The progression's chords, by degree; the first degree alone where it names none.
+pub fn progression_chords(chords: &GeneratorSettings) -> Vec<i64> {
+    let written = chords.own(&PROGRESSION).unwrap_or(Data::Null);
+    let degrees = written.as_list().unwrap_or(&[]).iter().filter_map(Data::as_whole);
+    let degrees: Vec<i64> = degrees.map(|degree| degree as i64).collect();
+    if degrees.is_empty() {
+        return vec![FIRST_DEGREE];
+    }
+    degrees
 }
 
 /// One value for each of a progression's chords from a row, None where the row leaves a chord out.
-fn chord_row<'s>(
-    settings: &'s GeneratorSettings,
-    name: &str,
+fn chord_row(
+    chords: &GeneratorSettings,
+    row: &SettingDeclaration<CheckedDataKind>,
     count: usize,
-) -> Vec<Option<&'s Data>> {
-    let values = settings.stored_value(name).and_then(Data::as_list).unwrap_or(&[]);
-    (0..count).map(|place| values.get(place).filter(|value| !value.is_null())).collect()
+) -> Vec<Option<Data>> {
+    let written = chords.own(row).unwrap_or(Data::Null);
+    let values = written.as_list().unwrap_or(&[]);
+    (0..count).map(|place| values.get(place).filter(|value| !value.is_null()).cloned()).collect()
 }
 
-/// A progression's row as the file writes it: one value for each chord, nothing for a chord the row leaves out.
-fn row_data<T>(row: Option<Vec<Option<T>>>, value: impl Fn(T) -> Data) -> Option<Data> {
-    let row = row?;
+/// Each chord's accidental, by its name; None for a chord with none.
+pub fn accidentals(chords: &GeneratorSettings, count: usize) -> Vec<Option<String>> {
+    let row = chord_row(chords, &ACCIDENTALS, count);
+    row.into_iter().map(|value| value?.as_str().map(str::to_string)).collect()
+}
+
+/// Each chord's inversion; None for a chord with none.
+pub fn inversions(chords: &GeneratorSettings, count: usize) -> Vec<Option<i64>> {
+    let row = chord_row(chords, &INVERSIONS, count);
+    row.into_iter().map(|value| value?.as_i64()).collect()
+}
+
+/// Each chord's scale type, as written; None for a chord with none.
+pub fn scale_names(chords: &GeneratorSettings, count: usize) -> Vec<Option<String>> {
+    let row = chord_row(chords, &SCALES, count);
+    row.into_iter().map(|value| value.as_ref().map(Data::as_written)).collect()
+}
+
+/// Each chord's quality, as written; None for a chord with none.
+pub fn qualities(chords: &GeneratorSettings, count: usize) -> Vec<Option<String>> {
+    let row = chord_row(chords, &QUALITIES, count);
+    row.into_iter().map(|value| value.as_ref().map(Data::as_written)).collect()
+}
+
+/// Each chord's tensions, by name; None for a chord with none.
+pub fn tensions(chords: &GeneratorSettings, count: usize) -> Vec<Option<Vec<String>>> {
+    let row = chord_row(chords, &TENSIONS, count);
+    let names = |value: Data| value.as_list().unwrap_or(&[]).iter().map(Data::as_written).collect();
+    row.into_iter().map(|value| value.map(names)).collect()
+}
+
+/// A progression's row as the file writes it, one value for each chord and nothing for a chord the row leaves out;
+/// None where no chord names anything.
+pub fn row_data<T>(row: Vec<Option<T>>, value: impl Fn(T) -> Data) -> Option<Data> {
+    let is_named = row.iter().any(Option::is_some);
     let values = row.into_iter().map(|each| each.map_or(Data::Null, &value));
-    Some(Data::List(values.collect()))
+    is_named.then(|| Data::List(values.collect()))
 }
 
 /// A chord's tensions as the file writes them, a list of names.
-fn tension_names(tensions: Vec<String>) -> Data {
+pub fn tension_names(tensions: Vec<String>) -> Data {
     Data::List(tensions.into_iter().map(Data::Text).collect())
 }
 
-impl ChordsSettings for GeneratorSettings {
-    fn set_progression_chords(&mut self, chords: Option<Vec<i64>>) -> Result<(), Refusal> {
-        let listed = chords.map(|chords| Data::List(chords.into_iter().map(Data::whole).collect()));
-        self.put(generators::CHORDS, listed)
-    }
+/// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
+pub fn voices(chords: &GeneratorSettings) -> bool {
+    chords.own(&VOICE_LEADING).unwrap_or_else(|| voices_in_its_mode(chords))
+}
 
-    fn set_accidentals(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
-        self.put(generators::ACCIDENTALS, row_data(row, Data::Text))
-    }
+/// Whether its mode voices each chord nearest the one before where it leaves that out: Voicing alone does.
+fn voices_in_its_mode(chords: &GeneratorSettings) -> bool {
+    chords.get(&MODE) == ChordsMode::Voicing
+}
 
-    fn set_inversions(&mut self, row: Option<Vec<Option<i64>>>) -> Result<(), Refusal> {
-        self.put(generators::INVERSIONS, row_data(row, Data::whole))
+/// The settings with the lowest and highest octave both left out, to play their defaults, where they cross.
+pub(crate) fn leave_out_crossed_voicing(chords: &mut GeneratorSettings) {
+    if chords.get(&LOWEST_OCTAVE) > chords.get(&HIGHEST_OCTAVE) {
+        // Taking a setting out is never refused.
+        let _ = chords.set(&LOWEST_OCTAVE, None);
+        let _ = chords.set(&HIGHEST_OCTAVE, None);
     }
+}
 
-    fn set_scale_names(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
-        self.put(SetSectionWords::SCALES, row_data(row, Data::Text))
-    }
+fn plays_a_progression(chords: &GeneratorSettings) -> bool {
+    chords.get(&MODE) == ChordsMode::Progression
+}
 
-    fn set_qualities(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
-        self.put(generators::QUALITIES, row_data(row, Data::Text))
-    }
+fn follows_a_progression(chords: &GeneratorSettings) -> bool {
+    chords.get(&MODE) == ChordsMode::FollowProgression
+}
 
-    fn set_tensions(&mut self, row: Option<Vec<Option<Vec<String>>>>) -> Result<(), Refusal> {
-        self.put(generators::TENSIONS, row_data(row, tension_names))
-    }
+fn builds_auto_chords(chords: &GeneratorSettings) -> bool {
+    chords.get(&MODE) == ChordsMode::AutoChord
+}
 
-    fn own_mode_word(&self) -> Option<String> {
-        self.written_text(generators::MODE)
-    }
+/// The octaves its Lowest may take: up to its Highest, so that the two never cross.
+fn lowest_octaves(chords: &GeneratorSettings, _: &()) -> RangeInclusive<i64> {
+    MIN_OCTAVE..=chords.get(&HIGHEST_OCTAVE)
+}
 
-    fn set_mode_word(&mut self, mode: Option<String>) -> Result<(), Refusal> {
-        self.put(generators::MODE, Data::optional_text(mode))
-    }
+/// The octaves its Highest may take: down to its Lowest, so that the two never cross.
+fn highest_octaves(chords: &GeneratorSettings, _: &()) -> RangeInclusive<i64> {
+    chords.get(&LOWEST_OCTAVE)..=MAX_OCTAVE
+}
 
-    fn own_every(&self) -> Option<String> {
-        self.written_text(generators::EVERY)
-    }
-
-    fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal> {
-        self.put(generators::EVERY, Data::optional_text(length))
-    }
-
-    fn own_auto_chord(&self) -> Option<String> {
-        self.written_text(PatternRowWords::CHORD)
-    }
-
-    fn set_auto_chord(&mut self, chord: Option<String>) -> Result<(), Refusal> {
-        self.put(PatternRowWords::CHORD, Data::optional_text(chord))
-    }
-
-    fn own_note_on_top(&self) -> Option<bool> {
-        self.stored_value(generators::NOTE_ON_TOP).map(Data::is_true)
-    }
-
-    fn set_note_on_top(&mut self, on_top: Option<bool>) -> Result<(), Refusal> {
-        self.put(generators::NOTE_ON_TOP, on_top.map(Data::Bool))
-    }
-
-    fn set_voice_leading(&mut self, leading: Option<bool>) -> Result<(), Refusal> {
-        self.put(generators::VOICE_LEADING, leading.map(Data::Bool))
-    }
-
-    fn own_voicing_lowest_octave(&self) -> Option<i64> {
-        self.stored_value(TrackWords::LOWEST_OCTAVE).and_then(Data::as_i64)
-    }
-
-    fn set_voicing_lowest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackWords::LOWEST_OCTAVE, Data::optional_whole(octave))
-    }
-
-    fn own_voicing_highest_octave(&self) -> Option<i64> {
-        self.stored_value(TrackWords::HIGHEST_OCTAVE).and_then(Data::as_i64)
-    }
-
-    fn set_voicing_highest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackWords::HIGHEST_OCTAVE, Data::optional_whole(octave))
-    }
-
-    fn own_root_in_bass(&self) -> Option<bool> {
-        self.stored_value(generators::ROOT_IN_BASS).map(Data::is_true)
-    }
-
-    fn set_root_in_bass(&mut self, in_bass: Option<bool>) -> Result<(), Refusal> {
-        self.put(generators::ROOT_IN_BASS, in_bass.map(Data::Bool))
-    }
-
-    fn mode_word(&self) -> String {
-        self.written_text(generators::MODE).unwrap_or_else(|| generators::VOICING.to_string())
-    }
-
-    fn mode(&self) -> Option<ChordsMode> {
-        ChordsMode::of_word(&self.mode_word())
-    }
-
-    fn voice_leading(&self) -> Option<bool> {
-        match self.stored_value(generators::VOICE_LEADING)? {
-            Data::Null => None,
-            Data::Bool(on) => Some(*on),
-            _ => Some(true),
-        }
-    }
-
-    fn own_progression_chords(&self) -> Option<Vec<i64>> {
-        let written = self.stored_value(generators::CHORDS)?.as_list()?;
-        let chords = written.iter().filter_map(Data::as_whole);
-        Some(chords.map(|chord| chord as i64).collect())
-    }
-
-    fn progression_chords(&self) -> Vec<i64> {
-        let written = self.stored_value(generators::CHORDS);
-        let chords: Vec<i64> = written
-            .and_then(Data::as_list)
-            .unwrap_or(&[])
-            .iter()
-            .filter_map(Data::as_whole)
-            .map(|chord| chord as i64)
-            .collect();
-        if chords.is_empty() {
-            return vec![FIRST_DEGREE];
-        }
-        chords
-    }
-
-    fn every(&self) -> BarsOrLength {
-        let written = self
-            .stored_value(generators::EVERY)
-            .filter(|every| !every.is_null() && every.as_str() != Some(""));
-        let every = written.map_or_else(|| time_length(&Data::text(ONE_BAR_WRITTEN)), time_length);
-        every.unwrap_or(ONE_BAR)
-    }
-
-    fn accidentals(&self, count: usize) -> Vec<Option<String>> {
-        let row = chord_row(self, generators::ACCIDENTALS, count);
-        row.into_iter().map(|value| value.and_then(Data::as_str).map(str::to_string)).collect()
-    }
-
-    fn inversions(&self, count: usize) -> Vec<Option<i64>> {
-        let row = chord_row(self, generators::INVERSIONS, count);
-        row.into_iter().map(|value| value.and_then(Data::as_i64)).collect()
-    }
-
-    fn scale_names(&self, count: usize) -> Vec<Option<String>> {
-        let row = chord_row(self, SetSectionWords::SCALES, count);
-        row.into_iter().map(|value| value.map(Data::as_written)).collect()
-    }
-
-    fn tensions(&self, count: usize) -> Vec<Option<Vec<String>>> {
-        let row = chord_row(self, generators::TENSIONS, count);
-        row.into_iter()
-            .map(|value| {
-                let names = value.map(|value| value.as_list().unwrap_or(&[]));
-                names.map(|names| names.iter().map(Data::as_written).collect())
-            })
-            .collect()
-    }
-
-    fn qualities(&self, count: usize) -> Vec<Option<String>> {
-        let row = chord_row(self, generators::QUALITIES, count);
-        row.into_iter().map(|value| value.map(Data::as_written)).collect()
-    }
-
-    fn voicing_lowest_octave(&self) -> i64 {
-        let written = self.stored_value(TrackWords::LOWEST_OCTAVE);
-        written.and_then(Data::as_i64).unwrap_or(DEFAULT_VOICING_LOWEST_OCTAVE)
-    }
-
-    fn voicing_highest_octave(&self) -> i64 {
-        let written = self.stored_value(TrackWords::HIGHEST_OCTAVE);
-        written.and_then(Data::as_i64).unwrap_or(DEFAULT_VOICING_HIGHEST_OCTAVE)
-    }
-
-    fn root_in_bass(&self) -> bool {
-        self.stored_value(generators::ROOT_IN_BASS).is_some_and(Data::is_true)
-    }
-
-    fn auto_chord(&self) -> String {
-        self.written_text(PatternRowWords::CHORD)
-            .unwrap_or_else(|| generators::FROM_SCALE.to_string())
-    }
-
-    fn note_on_top(&self) -> bool {
-        self.stored_value(generators::NOTE_ON_TOP).is_some_and(Data::is_true)
-    }
+/// A Chords' settings in its file's order; its page showing its Mode, then the columns of the modes, each shown only
+/// in its mode, and its voicing in every mode.
+pub fn layout() -> ObjectLayout<GeneratorSettings> {
+    let voices_left_out = |chords: &GeneratorSettings| PlainValue::Flag(voices_in_its_mode(chords));
+    let voicing = vec![
+        VOICE_LEADING.id(),
+        LOWEST_OCTAVE.id(),
+        HIGHEST_OCTAVE.id(),
+        ROOT_IN_BASS.id(),
+        RESTART.id(),
+    ];
+    ObjectLayout::filed(vec![
+        ObjectSetting::of(&ENABLED),
+        ObjectSetting::of(&MODE),
+        ObjectSetting::of(&PROGRESSION).when(plays_a_progression),
+        ObjectSetting::of(&ACCIDENTALS),
+        ObjectSetting::of(&INVERSIONS),
+        ObjectSetting::of(&SCALES),
+        ObjectSetting::of(&QUALITIES),
+        ObjectSetting::of(&TENSIONS),
+        ObjectSetting::of(&EVERY).when(plays_a_progression),
+        ObjectSetting::of(&CHORDS_FROM).when(follows_a_progression),
+        ObjectSetting::of(&AUTO_CHORD).when(builds_auto_chords),
+        ObjectSetting::of(&NOTE_ON_TOP).when(builds_auto_chords),
+        ObjectSetting::of(&VOICE_LEADING).defaulting_by(voices_left_out),
+        ObjectSetting::of(&LOWEST_OCTAVE).ranged(lowest_octaves),
+        ObjectSetting::of(&HIGHEST_OCTAVE).ranged(highest_octaves),
+        ObjectSetting::of(&ROOT_IN_BASS),
+        ObjectSetting::of(&RESTART),
+    ])
+    .tab(
+        chords::MSG_TAB_LABEL,
+        vec![
+            (None, vec![MODE.id()]),
+            (Some(chords::MSG_PROGRESSION_HEADING), vec![EVERY.id(), PROGRESSION.id()]),
+            (Some(chords::MSG_FOLLOW_HEADING), vec![CHORDS_FROM.id()]),
+            (Some(chords::MSG_AUTOCHORD_HEADING), vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()]),
+            (Some(chords::MSG_VOICING_HEADING), voicing),
+        ],
+    )
 }

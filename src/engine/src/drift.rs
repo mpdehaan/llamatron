@@ -17,7 +17,7 @@ use llamatron_model::kinds::checked::CheckedKind;
 use llamatron_model::objects::generators::drift::{
     self as drift, drift_at_defaults, DriftPath, DriftVersions,
 };
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::{every, GeneratorSettings};
 use llamatron_model::schema::validation::BarsOrLength;
 
 /// A pendulum's swing there and back, two lengths; and a chance's hundred percent.
@@ -79,7 +79,7 @@ struct StoredDrift<'d> {
 impl StoredDrift<'_> {
     /// How long one of the drift's triggers lasts, a bar where it says nothing.
     fn every(&self) -> Rational {
-        match drift::every(self.settings) {
+        match every(self.settings) {
             Some(BarsOrLength::Bars(count)) => self.bar * Rational::whole(count as i128),
             Some(BarsOrLength::Length(length)) => length,
             None => self.bar,

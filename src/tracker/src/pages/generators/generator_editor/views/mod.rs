@@ -8,11 +8,8 @@ mod gauge;
 mod guitar_bar;
 mod inherited_choice;
 mod number;
-mod octave;
-mod progression;
 mod restart;
 mod sections;
-mod time;
 mod toggle;
 mod track;
 mod when;
@@ -20,12 +17,10 @@ mod when;
 use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 
-pub(crate) use self::progression::ROMAN_NUMERALS;
 use crate::fields::field::{Edit, Field};
 use crate::page_core::page::Page;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::generators::octave_edit::OctaveLimit;
 use crate::prelude::*;
 use crate::tables::generator_views::SettingView;
 
@@ -70,10 +65,6 @@ pub(crate) trait View {
     ) -> Option<Box<dyn Page>> {
         None
     }
-
-    fn octave_limit(&self, _kind: &'static str) -> Option<OctaveLimit> {
-        None
-    }
 }
 
 pub(crate) fn view_behavior(view: &'static SettingView) -> &'static dyn View {
@@ -81,15 +72,12 @@ pub(crate) fn view_behavior(view: &'static SettingView) -> &'static dyn View {
         SettingView::Choice(view) => view,
         SettingView::Number(view) => view,
         SettingView::Toggle(view) => view,
-        SettingView::Octave(view) => view,
         SettingView::Track(view) => view,
-        SettingView::Progression(view) => view,
         SettingView::GuitarBar(view) => view,
         SettingView::When(view) => view,
         SettingView::InheritedChoice(view) => view,
         SettingView::Gauge(view) => view,
         SettingView::Sections(view) => view,
-        SettingView::Time(view) => view,
         SettingView::Restart(view) => view,
     }
 }

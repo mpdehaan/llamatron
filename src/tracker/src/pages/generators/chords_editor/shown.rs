@@ -12,7 +12,7 @@ use llamatron_strings::spoken::as_words;
 use super::{ChordsEditor, ProgressionRows, FIGURE_DEGREE, MAX_CELL_TEXT};
 use crate::music::chord_text::{borrowed, in_title_case, own_half_steps, ChordInWords, ChordScale};
 use crate::music::scene_notes::chord_scale;
-use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
+use crate::pages::generators::progression_field::ROMAN_NUMERALS;
 use crate::prelude::*;
 use crate::screen::text::cell_width;
 

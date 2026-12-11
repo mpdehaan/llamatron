@@ -13,7 +13,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart, ShapeWords};
 use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
+use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
 use llamatron_model::objects::generators::GeneratorSettings;
@@ -254,15 +254,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 let settings = ChordsPlan::of(&step.settings);
                 let restart = settings.restart();
                 let continuation = self.realizer.continuation(self.clip_at(), key, restart)?;
-                let followed = match step.settings.mode() {
-                    Some(ChordsMode::FollowProgression) => self.realizer.chords_followed(
+                let followed = match step.settings.get(&chords::MODE) {
+                    ChordsMode::FollowProgression => self.realizer.chords_followed(
                         self.scene,
                         self.track_name,
                         settings.chords_from().as_deref(),
                     )?,
                     _ => None,
                 };
-                Generator::Chords(settings.make_generator(bar, &continuation, followed)?)
+                Generator::Chords(settings.make_generator(bar, &continuation, followed))
             }
             GeneratorKind::Accompaniment => self.accompaniment_of(step, index, key)?,
             GeneratorKind::Musician => self.musician_of(step, index, bar)?,

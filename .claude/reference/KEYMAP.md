@@ -140,14 +140,14 @@ the place. The keys that work everywhere are listed once:
 - **arp Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `N` rename
 - **chords Name**: `ESC` back · `↑↓` move · `ENTER` rename · `N` rename
 - **chords Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `N` rename
-- **chords Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `N` rename
+- **chords Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `N` rename
 - **chords Every**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `N` rename
 - **chords Chords**: `ESC` back · `↑↓` move · `ENTER` edit · `N` rename
-- **chords Voice leading**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `N` rename
+- **chords Voice leading**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `Bksp` reset · `N` rename
 - **chords Lowest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `N` rename
 - **chords Highest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `N` rename
-- **chords Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `N` rename
-- **chords Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `N` rename
+- **chords Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `Bksp` reset · `N` rename
+- **chords Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `N` rename
 
 
 ## GeneratorListPage
@@ -570,11 +570,11 @@ the place. The keys that work everywhere are listed once:
 - **MIDI CCs: CC 1**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Track Settings: Kind**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **MIDI CCs: CC 2**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Chords: Voice leading**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Chords: Voice leading**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Track Settings: Mute**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **Track Settings: Transpose**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **MIDI CCs: CC 3**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Chords: Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Chords: Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Lowest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Step**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Track Settings: Groove**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
@@ -587,7 +587,7 @@ the place. The keys that work everywhere are listed once:
 - **Accompaniment: Chords from**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Track Settings: Highest octave**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **Accompaniment: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Chords: Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Chords: Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Octave range**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Accompaniment: Shape chords**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Accompaniment: Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
@@ -595,7 +595,7 @@ the place. The keys that work everywhere are listed once:
 - **Musician: Instrument**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Track Settings: Default velocity**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **Musician: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Chords: Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Chords: Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Octave jump**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Accompaniment: Tuning**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Accompaniment: Bar**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument

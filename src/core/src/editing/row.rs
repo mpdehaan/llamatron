@@ -8,6 +8,7 @@ use crate::editing::above::InheritedValue;
 use crate::editing::allowed::AllowedValues;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
+use crate::editing::plain::PlainValue;
 use crate::editing::shown::{LockRule, Visibility};
 use crate::editing::value::ValueAccess;
 
@@ -52,4 +53,7 @@ pub struct SettingRow<O, C> {
     pub locked: Option<LockRule<O>>,
     /// Where the value comes from when the object leaves the setting out; None where it then plays its default.
     pub above: Option<InheritedValue<O, C>>,
+    /// The value the object plays where it leaves the setting out, worked out from the object, such as a switch on in one
+    /// mode alone; None where that is the setting's own.
+    pub default_by: Option<fn(&O) -> PlainValue>,
 }

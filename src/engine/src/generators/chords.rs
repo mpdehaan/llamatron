@@ -9,22 +9,23 @@
 //! scale steps up, less one; a degree with a sharp or flat moves every note by exact half steps. A chord may borrow a scale
 //! type on the clip's root, or name a quality or tensions, which set the figure's third, fifth, seventh and the notes between.
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorRestart, ACCIDENTALS, TENSIONS};
 use llamatron_model::fundamentals::voice_leading;
-use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::chords::{self, ChordsMode};
+use llamatron_model::objects::generators::{every, GeneratorSettings};
 use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
-use llamatron_strings::text::fill;
 
 use crate::chord_source::{ChordSource, HeardChord};
 use crate::clip::Clip;
-use crate::error::{RenderError, Rendered};
+use crate::error::Rendered;
 use crate::generators::auto_chord::AutoChord;
 use crate::sound::{along_scale, scale_place, NoteRangeError, NoteSound, Playable};
 use crate::tables::fixed_chord;
@@ -75,22 +76,18 @@ impl<'a> ChordsPlan<'a> {
 
     /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
     fn voices(&self) -> bool {
-        match self.settings.voice_leading() {
-            Some(on) => on,
-            None => self.settings.mode() == Some(ChordsMode::Voicing),
-        }
+        chords::voices(self.settings)
     }
 
     fn progression(&self, bar: Rational, continuation: &Continuation) -> Progression {
-        let every = match self.settings.every() {
-            BarsOrLength::Bars(count) => bar * Rational::whole(count as i128),
-            BarsOrLength::Length(length) => length,
+        let every = match every(self.settings) {
+            Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
+            Some(BarsOrLength::Length(length)) => length,
+            None => bar,
         };
-        let chords = self.settings.progression_chords();
-        let count = chords.len();
-        let accidentals = self
-            .settings
-            .accidentals(count)
+        let degrees = chords::progression_chords(self.settings);
+        let count = degrees.len();
+        let accidentals = chords::accidentals(self.settings, count)
             .into_iter()
             .map(|value| {
                 value
@@ -98,14 +95,14 @@ impl<'a> ChordsPlan<'a> {
                     .map(|(_, steps)| *steps)
             })
             .collect();
-        let inversions = self.settings.inversions(count);
-        let scale_names = self.settings.scale_names(count);
+        let inversions = chords::inversions(self.settings, count);
+        let scale_names = chords::scale_names(self.settings, count);
         let scales =
             scale_names.iter().map(|value| value.as_deref().and_then(scale_type_named)).collect();
-        let tension_names = self.settings.tensions(count);
+        let tension_names = chords::tensions(self.settings, count);
         let tensions: Vec<Option<Vec<i64>>> =
             tension_names.iter().map(|names| names.as_deref().map(tensions_in_order)).collect();
-        let qualities = self.settings.qualities(count);
+        let qualities = chords::qualities(self.settings, count);
         let replaced: Vec<Vec<(i64, i64)>> = qualities
             .iter()
             .zip(&tension_names)
@@ -113,7 +110,7 @@ impl<'a> ChordsPlan<'a> {
             .collect();
         let plain = scale_names.iter().all(Option::is_none) && replaced.iter().all(Vec::is_empty);
         Progression {
-            chords,
+            chords: degrees,
             accidentals,
             inversions,
             scales,
@@ -127,9 +124,9 @@ impl<'a> ChordsPlan<'a> {
 
     fn voicing(&self, continuation: &Continuation) -> VoiceLeading {
         VoiceLeading {
-            lowest_octave: self.settings.voicing_lowest_octave(),
-            highest_octave: self.settings.voicing_highest_octave(),
-            root_in_bass: self.settings.root_in_bass(),
+            lowest_octave: self.settings.get(&chords::LOWEST_OCTAVE),
+            highest_octave: self.settings.get(&chords::HIGHEST_OCTAVE),
+            root_in_bass: self.settings.get(&chords::ROOT_IN_BASS),
             before: match &continuation.state {
                 Some(super::GeneratorState::Voicing(before)) => Some(before.clone()),
                 _ => None,
@@ -143,28 +140,20 @@ impl<'a> ChordsPlan<'a> {
         bar: Rational,
         continuation: &Continuation,
         followed: Option<ChordSource>,
-    ) -> Rendered<ChordsGenerator> {
-        let moving = match self.settings.mode() {
-            Some(ChordsMode::Progression) => {
+    ) -> ChordsGenerator {
+        let moving = match self.settings.get(&chords::MODE) {
+            ChordsMode::Progression => {
                 Some(ChordsAction::Progression(self.progression(bar, continuation)))
             }
-            Some(ChordsMode::FollowProgression) => Some(ChordsAction::Follow(followed)),
-            Some(ChordsMode::AutoChord) => Some(ChordsAction::Auto(AutoChord {
-                chord: self.settings.auto_chord(),
-                on_top: self.settings.note_on_top(),
+            ChordsMode::FollowProgression => Some(ChordsAction::Follow(followed)),
+            ChordsMode::AutoChord => Some(ChordsAction::Auto(AutoChord {
+                chord: self.settings.get(&chords::AUTO_CHORD).word().to_string(),
+                on_top: self.settings.get(&chords::NOTE_ON_TOP),
             })),
-            Some(ChordsMode::Voicing) => None,
-            None => {
-                let word = self.settings.mode_word();
-                let problem = llamatron_strings::named(
-                    errors::ERR_NO_SUCH_CHORDS_MODE,
-                    &[(fill::MODE, word.as_str().into())],
-                );
-                return Err(RenderError::Refused(problem));
-            }
+            ChordsMode::Voicing => None,
         };
         let voicing = self.voices().then(|| self.voicing(continuation));
-        Ok(ChordsGenerator { moving, voicing })
+        ChordsGenerator { moving, voicing }
     }
 }
 

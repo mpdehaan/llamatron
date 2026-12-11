@@ -263,7 +263,6 @@ pub const ERR_NO_PORT_HOLDS: &str = "no MIDI output port has ({text}) in its nam
 pub const ERR_TRACK_ASSIGN_COUNT: &str = "--track-assign names {count} channels, and the song has {total} tracks: {names}";
 pub const ERR_TRACK_ASSIGN_NOT_CHANNEL: &str = "--track-assign expected a channel, got {value}";
 pub const ERR_ROUTES_NEED_PORT: &str = "--list-routes and --track-assign need --midi-port";
-pub const ERR_NO_SUCH_CHORDS_MODE: &str = "the Chords generator has no mode called ({mode})";
 pub const ERR_MIDI_NO_NOTES: &str = "the MIDI file plays no notes";
 pub const ERR_CANT_IMPORT_TITLE: &str = "Cannot import";
 pub const ERR_CANT_READ_MIDI: &str = "The file {file} cannot be read as MIDI: {problem}.";

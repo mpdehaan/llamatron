@@ -15,7 +15,7 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_music_theory::numeral::{KeyScale, Numeral, ScaleOrigin};
 
-use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
+use crate::pages::generators::progression_field::ROMAN_NUMERALS;
 
 /// The scale steps above a chord's root that its third and fifth stand on.
 pub(crate) const THIRD_STEPS: i64 = 2;

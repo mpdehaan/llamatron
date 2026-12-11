@@ -22,22 +22,25 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
+use llamatron_strings::generator_texts::chords as chords_texts;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, named};
 
-use crate::file::constants::file_format;
 use crate::file::constants::file_format::{GeneratorRestart, GENERATOR_ENABLED, GENERATOR_RESTART};
+use crate::kinds::checked::CheckedKind;
+use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::field::EVERY_FIELD;
 use crate::objects::rename::Rename;
 use crate::schema::tables::generator_registry::{GeneratorEntry, GENERATOR_REGISTRY};
-use crate::schema::tables::settings::{self as tables, Setting};
-use crate::schema::validation::{check, taken};
+use crate::schema::tables::settings::{self as tables, Check, Setting};
+use crate::schema::validation::{check, taken, BarsOrLength};
 
 /// Whether the generator plays: every generator of the set unless it is written off, a built-in one only where it is
 /// written on; left out of the file unless set.
@@ -49,6 +52,24 @@ pub static RESTART: SettingDeclaration<ChoiceKind<GeneratorRestart>> = SettingDe
     labels::MSG_RESTART_LABEL,
     ChoiceKind::named(GENERATOR_RESTART_NAMES),
 );
+/// How long one step of the generator lasts, a Drift's trigger or a chord of a Chords' progression: a whole count of
+/// bars as a number, any other length as written; left out, a bar.
+pub static EVERY: SettingDeclaration<CheckedKind<WrittenLengthKind>> = SettingDeclaration::optional(
+    generators::EVERY,
+    labels::MSG_EVERY_LABEL,
+    CheckedKind::by(Check::TimeLength),
+);
+/// The track whose chords the generator follows; left out, none.
+pub static CHORDS_FROM: SettingDeclaration<TypedTextKind> = SettingDeclaration::optional(
+    generators::CHORDS_FROM,
+    chords_texts::MSG_CHORDS_FROM_LABEL,
+    TypedTextKind,
+);
+
+/// How long one step of the generator lasts; None where it takes a bar.
+pub fn every(generator: &GeneratorSettings) -> Option<BarsOrLength> {
+    generator.own(&EVERY)?.length()
+}
 
 /// A generator's settings: a kind whose settings are declared holds them in its store, and a kind its table still
 /// describes keeps them as the file writes them, its unknown names passed over.
@@ -63,7 +84,6 @@ pub struct GeneratorSettings {
 /// A generator kind's table of settings by its name; None for a kind whose settings are declared.
 pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
     Some(match entry {
-        generators::CHORDS => tables::CHORDS_SETTINGS,
         generators::ACCOMPANIMENT => tables::ACCOMPANIMENT_SETTINGS,
         generators::MUSICIAN => tables::MUSICIAN_SETTINGS,
         _ => return None,
@@ -89,26 +109,6 @@ pub(crate) fn known_settings(kind: &str, data: &Data) -> Option<Data> {
     })
 }
 
-/// The octaves the Chords generator voices its chords between unless its settings say: from 4 to 6.
-pub const DEFAULT_VOICING_LOWEST_OCTAVE: i64 = 4;
-pub const DEFAULT_VOICING_HIGHEST_OCTAVE: i64 = 6;
-
-/// A Chords generator's settings with its lowest and highest octave both left out, to play their defaults, where it
-/// voices from an octave above the one it voices up to.
-fn leave_out_crossed_voicing(data: &mut Data) {
-    let octave = |data: &Data, name: &str, default: i64| {
-        data.get(name).and_then(Data::as_i64).unwrap_or(default)
-    };
-    let (lowest, highest) =
-        (file_format::TrackWords::LOWEST_OCTAVE, file_format::TrackWords::HIGHEST_OCTAVE);
-    if octave(data, lowest, DEFAULT_VOICING_LOWEST_OCTAVE)
-        > octave(data, highest, DEFAULT_VOICING_HIGHEST_OCTAVE)
-    {
-        data.remove(lowest);
-        data.remove(highest);
-    }
-}
-
 impl GeneratorSettings {
     /// A generator of a kind, every setting at its default, or None where no generator has the kind.
     pub fn of_kind(kind: &str) -> Option<GeneratorSettings> {
@@ -130,6 +130,9 @@ impl GeneratorSettings {
         };
         if let Some(layout) = read.layout() {
             read.settings = layout.settings_of(&data);
+            if kind == generators::CHORDS {
+                chords::leave_out_crossed_voicing(&mut read);
+            }
             return Ok(read);
         }
         let table = read.table;
@@ -141,9 +144,6 @@ impl GeneratorSettings {
                 Some(setting) => taken(setting, value).map(|used| *value = used).is_ok(),
                 None => true,
             });
-        }
-        if std::ptr::eq(table, tables::CHORDS_SETTINGS) {
-            leave_out_crossed_voicing(&mut data);
         }
         read.data = data;
         Ok(read)
@@ -180,6 +180,7 @@ impl GeneratorSettings {
         if kind == generators::HOCKET {
             self.settings.change(&hocket::SOURCE, |source| rename.follow_in(source));
         }
+        self.settings.change(&CHORDS_FROM, |track| rename.follow_in(track));
         rename.follow_in_generator(kind, &mut self.data);
     }
 

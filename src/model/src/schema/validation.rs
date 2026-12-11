@@ -578,12 +578,9 @@ fn progression_chords(value: &Data) -> Result<(), RefusalWithNearest> {
     })
 }
 
-/// A chord progression's row: each value blank or one of those the row allows, given as the check's argument.
+/// A chord progression's row: each value blank or one of those the row allows, given as the check's arguments.
 fn progression_row(arguments: &[Plain], value: &Data) -> Result<(), RefusalWithNearest> {
-    let allowed: Vec<Data> = match arguments.first() {
-        Some(Plain::List(items)) => items.iter().map(plain_data).collect(),
-        _ => Vec::new(),
-    };
+    let allowed: Vec<Data> = arguments.iter().map(plain_data).collect();
     let fits = value
         .as_list()
         .is_some_and(|values| values.iter().all(|item| item.is_null() || allowed.contains(item)));

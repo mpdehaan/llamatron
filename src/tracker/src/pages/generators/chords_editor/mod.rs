@@ -7,10 +7,12 @@ mod keys;
 mod picking;
 mod shown;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
-use llamatron_model::objects::generators::chords::ChordsSettings;
+use llamatron_model::objects::generators::chords::{self, row_data, tension_names};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::tables::limits::{
@@ -67,11 +69,6 @@ struct ProgressionRows {
     inversions: Vec<Option<i64>>,
 }
 
-/// A progression's row as stored: None where no chord names anything.
-fn row_of<T>(values: Vec<Option<T>>) -> Option<Vec<Option<T>>> {
-    values.iter().any(Option::is_some).then_some(values)
-}
-
 /// A chord's tensions in the order the tensions are listed, each only once.
 fn ordered_tensions(held: Option<Vec<String>>) -> Vec<String> {
     let held = held.unwrap_or_default();
@@ -93,29 +90,32 @@ impl ChordsEditor {
         let Some(settings) = settings else {
             return ProgressionRows::default();
         };
-        let chords =
-            settings.own_progression_chords().unwrap_or_else(|| settings.progression_chords());
-        let count = chords.len();
+        let degrees = chords::progression_chords(&settings);
+        let count = degrees.len();
         ProgressionRows {
-            accidentals: settings.accidentals(count),
-            qualities: settings.qualities(count),
-            scales: settings.scale_names(count),
-            inversions: settings.inversions(count),
-            tensions: settings.tensions(count).into_iter().map(ordered_tensions).collect(),
-            chords,
+            accidentals: chords::accidentals(&settings, count),
+            qualities: chords::qualities(&settings, count),
+            scales: chords::scale_names(&settings, count),
+            inversions: chords::inversions(&settings, count),
+            tensions: chords::tensions(&settings, count)
+                .into_iter()
+                .map(ordered_tensions)
+                .collect(),
+            chords: degrees,
         }
     }
 
     fn store(&self, app: &mut App, rows: ProgressionRows) {
         let tensions: Vec<Option<Vec<String>>> =
             rows.tensions.into_iter().map(|held| (!held.is_empty()).then_some(held)).collect();
+        let degrees = Data::List(rows.chords.into_iter().map(Data::whole).collect());
         self.generator_ref().change(app, |settings| {
-            settings.set_progression_chords(Some(rows.chords))?;
-            settings.set_accidentals(row_of(rows.accidentals))?;
-            settings.set_inversions(row_of(rows.inversions))?;
-            settings.set_scale_names(row_of(rows.scales))?;
-            settings.set_qualities(row_of(rows.qualities))?;
-            settings.set_tensions(row_of(tensions))
+            settings.set(&chords::PROGRESSION, Some(degrees))?;
+            settings.set(&chords::ACCIDENTALS, row_data(rows.accidentals, Data::Text))?;
+            settings.set(&chords::INVERSIONS, row_data(rows.inversions, Data::whole))?;
+            settings.set(&chords::SCALES, row_data(rows.scales, Data::Text))?;
+            settings.set(&chords::QUALITIES, row_data(rows.qualities, Data::Text))?;
+            settings.set(&chords::TENSIONS, row_data(tensions, tension_names))
         });
     }
 }

@@ -87,6 +87,7 @@ mod tests {
                 shown: Visibility::when(CountAndSwitchPanel::is_on),
                 locked: None,
                 above: None,
+                default_by: None,
             }
         }
 
@@ -110,6 +111,7 @@ mod tests {
                 shown: Visibility::Always,
                 locked: None,
                 above: None,
+                default_by: None,
             }
         }
     }

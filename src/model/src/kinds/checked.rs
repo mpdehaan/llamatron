@@ -16,7 +16,7 @@ use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, Wording};
 use llamatron_core::editing::settings::Settings;
 
-use crate::schema::tables::settings::Check;
+use crate::schema::tables::settings::{Check, Plain};
 use crate::schema::validation::{checked, KnownNames};
 
 /// A value of a typed kind, held to one of the model's checks.
@@ -81,14 +81,20 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
 
 /// A value kept as its data, held to one of the model's checks, such as a built-in synth's sound, which no page shows
 /// as one value: it has no plain value, and its object stores it whole.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CheckedDataKind {
     check: Check,
+    arguments: &'static [Plain],
 }
 
 impl CheckedDataKind {
     pub const fn by(check: Check) -> CheckedDataKind {
-        CheckedDataKind { check }
+        CheckedDataKind { check, arguments: &[] }
+    }
+
+    /// Data held to a check that takes the values given, such as a progression's row of the values each chord may name.
+    pub const fn among(check: Check, arguments: &'static [Plain]) -> CheckedDataKind {
+        CheckedDataKind { check, arguments }
     }
 }
 
@@ -106,7 +112,7 @@ impl ValueKind for CheckedDataKind {
 
     /// The data, where the check takes it; otherwise the check's refusal, with the nearest value the check names.
     fn taken(&self, _wording: &Wording, data: &Data) -> Result<Data, RefusalWithNearest> {
-        checked(self.check, &[], data, None)?;
+        checked(self.check, self.arguments, data, None)?;
         Ok(data.clone())
     }
 

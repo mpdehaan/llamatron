@@ -481,6 +481,7 @@ pub const MSG_TEMPO_RAMPS_TAB: &str = "Tempo Ramps";
 pub const MSG_ROUTING_HEADING: &str = "Routing";
 pub const MSG_ENABLED_LABEL: &str = "Enabled";
 pub const MSG_RESTART_LABEL: &str = "Restart";
+pub const MSG_EVERY_LABEL: &str = "Every";
 pub const MSG_STEP_NUMBER_ROW_LABEL: &str = "Step";
 pub const MSG_CHORD_ROW_LABEL: &str = "Chord";
 pub const MSG_NUMERAL_ROW_LABEL: &str = "Degree";

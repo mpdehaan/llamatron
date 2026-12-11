@@ -79,7 +79,6 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::HoldsShape,
                     default: true,
-                    by_mode: None,
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Tuning,
@@ -118,16 +117,11 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
         ColumnView {
             heading: Some(accompaniment::MSG_STROKES_HEADING),
             settings: &[
-                SettingView::Toggle(ToggleView {
-                    setting: GeneratorField::Strikes,
-                    default: true,
-                    by_mode: None,
-                }),
+                SettingView::Toggle(ToggleView { setting: GeneratorField::Strikes, default: true }),
                 SettingView::GuitarBar(GuitarBarView { label: accompaniment::MSG_BAR_LABEL }),
                 SettingView::Toggle(ToggleView {
                     setting: GeneratorField::LetsRing,
                     default: false,
-                    by_mode: None,
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Spread,

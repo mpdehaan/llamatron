@@ -102,6 +102,7 @@ pub const MSG_DRUM_TRACK_SHOWN: &str = "(drum track)";
 pub const MSG_CHAIN_STEP_SHOWN: &str = "{kind} ({name})";
 pub const MSG_CHAIN_STEP_AGAIN: &str = "{kind} ({name}) {number}";
 pub const MSG_PATTERN_STEP_SHOWN: &str = "(from pattern)";
+pub const MSG_ONE_BAR_SHOWN: &str = "1 bar";
 pub const MSG_DRAW_STRIP_CELL: &str = "{value:>4} ";
 pub const MSG_POSITIVE_VALUE: &str = "+{value}{mark}";
 pub const MSG_OTHER_VALUE: &str = "{value}{mark}";

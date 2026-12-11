@@ -59,7 +59,10 @@ impl ResolvedRow {
             number: row.number,
             own: row.value.own(object),
             choices,
-            default: played_left_out(row, settings_only),
+            default: row.default_by.map_or_else(
+                || played_left_out(row, settings_only),
+                |default| Some(default(settings_only)),
+            ),
             played: row.value.played(object),
             range: row.allowed.range(object, context).map(|range| (*range.start(), *range.end())),
             above: row.above.as_ref().map(|above| (above.source, above.value_for(object, context))),

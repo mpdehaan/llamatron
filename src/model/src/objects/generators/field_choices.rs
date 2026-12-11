@@ -7,7 +7,6 @@
 use super::accompaniment::{
     AccompanimentMode, ApproachNote, ChordColoring, GuitarTuning, SingleNoteHandling, StrumOrder,
 };
-use super::chords::{AutoChordKind, ChordsMode};
 use super::field::GeneratorField;
 use crate::file::constants::file_format::AccompanimentStyle;
 use crate::objects::named_choice::{shown_name_of, NamedChoice};
@@ -33,8 +32,6 @@ impl GeneratorField {
             GeneratorField::Color => words_of::<ChordColoring>(),
             GeneratorField::Approach => words_of::<ApproachNote>(),
             GeneratorField::AccompanimentMode => words_of::<AccompanimentMode>(),
-            GeneratorField::AutoChord => words_of::<AutoChordKind>(),
-            GeneratorField::ChordsMode => words_of::<ChordsMode>(),
             _ => self.listed_choices().to_vec(),
         }
     }
@@ -50,8 +47,6 @@ impl GeneratorField {
                 | GeneratorField::Color
                 | GeneratorField::Approach
                 | GeneratorField::AccompanimentMode
-                | GeneratorField::AutoChord
-                | GeneratorField::ChordsMode
         )
     }
 
@@ -65,8 +60,6 @@ impl GeneratorField {
             GeneratorField::Color => shown_name_of::<ChordColoring>(word),
             GeneratorField::Approach => shown_name_of::<ApproachNote>(word),
             GeneratorField::AccompanimentMode => shown_name_of::<AccompanimentMode>(word),
-            GeneratorField::AutoChord => shown_name_of::<AutoChordKind>(word),
-            GeneratorField::ChordsMode => shown_name_of::<ChordsMode>(word),
             _ => None,
         }
     }

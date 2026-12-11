@@ -62,15 +62,19 @@ impl KnownNames for EveryName {
 }
 
 /// A value a row takes other than the one a new object plays, as a front end stores it: a number's highest, or its
-/// lowest where it plays its highest, a list of numbers left out one place long at its highest, the last choice, offered
-/// or worked out where the object stands, or the other side of a switch; None for a setting of text or of a list set.
+/// lowest where it plays its highest, a list of numbers left out one place long at its highest, the last choice other
+/// than the one it plays, offered or worked out where the object stands, or the other side of a switch; None for a
+/// setting of text or of a list set.
 fn other_value<O: Clone + 'static, C>(
     row: &SettingRow<O, C>,
     object: &O,
     around: Option<&C>,
     played: &PlainValue,
 ) -> Option<PlainValue> {
-    let last = |choices: &[ShownChoice]| choices.last().map(|choice| choice.value.clone());
+    let last = |choices: &[ShownChoice]| {
+        let other = choices.iter().rev().find(|choice| choice.value != *played);
+        other.map(|choice| choice.value.clone())
+    };
     match (&row.allowed, played) {
         (AllowedValues::Between(lowest, highest), PlainValue::Whole(_) | PlainValue::Nothing) => {
             let at_highest = *played == PlainValue::Whole(*highest);

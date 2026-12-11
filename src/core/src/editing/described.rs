@@ -98,6 +98,7 @@ pub struct ObjectSetting<O, C = ()> {
     locked: Option<LockRule<O>>,
     above: Option<InheritedValue<O, C>>,
     number: Option<usize>,
+    default_by: Option<fn(&O) -> PlainValue>,
 }
 
 impl<O: HasSettings, C> ObjectSetting<O, C> {
@@ -130,6 +131,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             locked: None,
             above: None,
             number: None,
+            default_by: None,
         }
     }
 
@@ -207,6 +209,12 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { number: Some(number), ..self }
     }
 
+    /// The entry, playing a value the object works out where it leaves the setting out, such as a switch whose default
+    /// depends on the object's mode.
+    pub fn defaulting_by(self, default: fn(&O) -> PlainValue) -> ObjectSetting<O, C> {
+        ObjectSetting { default_by: Some(default), ..self }
+    }
+
     /// The entry's row, as a front end reads it.
     fn row(&self) -> SettingRow<O, C> {
         let allowed = match (self.offering, self.range) {
@@ -236,6 +244,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
                 .above
                 .as_ref()
                 .map(|above| InheritedValue { source: above.source, value: above.value }),
+            default_by: self.default_by,
         }
     }
 }
@@ -434,6 +443,7 @@ impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
 mod tests {
     use super::*;
     use crate::editing::edited::{SavedObject, SavedObjectAccess};
+    use crate::editing::facts::ResolvedRow;
     use crate::editing::kinds::flag::FlagKind;
     use crate::editing::kinds::whole::WholeKind;
 
@@ -620,6 +630,20 @@ mod tests {
         let panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
         let measure = entry.row().measured.map(|measure| measure(&panel));
         assert_eq!(measure, Some((LEVEL_HIGHEST * LEVEL_HIGHEST) as f64));
+    }
+
+    #[test]
+    fn a_row_defaulting_by_its_object_plays_what_the_object_works_out_until_it_is_set() {
+        let depth = ObjectSetting::<LevelAndDepthPanel>::of(&DEPTH)
+            .defaulting_by(|panel| PlainValue::Whole(panel.get(&LEVEL)))
+            .row();
+        let mut panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
+        let default =
+            |panel: &LevelAndDepthPanel| ResolvedRow::of(&depth, panel, &(), panel).default;
+        assert_eq!(default(&panel), Some(PlainValue::Whole(LEVEL_HIGHEST)));
+        assert!(depth.value.store(&mut panel, &PlainValue::Whole(1)).is_ok());
+        assert_eq!(depth.value.played(&panel), PlainValue::Whole(1));
+        assert_eq!(default(&panel), Some(PlainValue::Whole(LEVEL_HIGHEST)));
     }
 
     #[test]

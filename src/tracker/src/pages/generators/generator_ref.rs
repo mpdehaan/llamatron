@@ -4,6 +4,7 @@
 //! Finds and writes a generator's settings, whether it is the set's or is built into a track or a clip.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
@@ -18,7 +19,7 @@ use llamatron_model::schema::tables::settings::{Described, Setting};
 use crate::document::history::Renames;
 use crate::document::Document;
 use crate::fields::field::Field;
-use crate::fields::field_builder::{build_tab, TargetContext};
+use crate::fields::field_builder::{build_tab, setting_field, TargetContext};
 use crate::fields::layout::TabLayout;
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
@@ -26,7 +27,7 @@ use crate::fields::settings_target::{EditScope, GeneratorOwner, SettingsTarget, 
 use crate::fields::tab_box::FieldTab;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
-use crate::pages::generators::editors::{self, PAGES_OF_SECTIONS};
+use crate::pages::generators::editors::{self, PAGES_OF_SECTIONS, TOP_SETTINGS};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::view_edit::switch_enabled;
 use crate::prelude::*;
@@ -208,12 +209,35 @@ impl GeneratorRef {
             .on_press(move |app| switch_enabled(app, &generator_ref, on))
     }
 
-    /// The tab of a generator whose kind's settings are declared, as its layout places them, its Enabled at its top and
-    /// standing in for the tab's mark; None for a kind its table still describes.
+    /// The settings of a generator whose kind's settings are declared that its tab shows as the generator stands: those
+    /// drawn at the tab's top, and the tab with its columns of the others, a column showing none left out; None for a
+    /// kind its table still describes.
+    fn shown_tab(&self, settings: &GeneratorSettings) -> Option<(Vec<SettingId>, SettingsTab)> {
+        let layout = settings.layout()?;
+        let mut placed = layout.placed().into_iter().next()?;
+        let is_shown =
+            |id: &SettingId| layout.row(*id).is_some_and(|row| row.shown.is_shown(settings));
+        let mut top = Vec::new();
+        let mut columns = Vec::new();
+        for (heading, ids) in placed.columns {
+            let (on_top, below): (Vec<_>, Vec<_>) =
+                ids.into_iter().filter(is_shown).partition(|id| TOP_SETTINGS.contains(id));
+            top.extend(on_top);
+            columns.extend((!below.is_empty()).then_some((heading, below)));
+        }
+        placed.columns = columns;
+        Some((top, placed))
+    }
+
+    /// The tab of a generator whose kind's settings are declared, as its layout places the settings it shows, its
+    /// Enabled at its top, standing in for the tab's mark, above the settings drawn there; None for a kind its table
+    /// still describes.
     pub fn declared_tab(&self, app: &App) -> Option<FieldTab> {
-        let placed = self.settings(&app.document)?.layout()?.placed().into_iter().next()?;
-        let mut tab = build_tab(TabLayout::placed(placed), &TargetContext { app, target: self });
+        let (top, placed) = self.shown_tab(&self.settings(&app.document)?)?;
+        let context = TargetContext { app, target: self };
+        let mut tab = build_tab(TabLayout::placed(placed), &context);
         tab.top = vec![self.enabled_field(app)];
+        tab.top.extend(top.into_iter().map(|id| setting_field(id, &context)));
         tab.on = Some(self.is_enabled(&app.document));
         Some(tab)
     }
@@ -231,7 +255,7 @@ impl GeneratorRef {
             rows.extend(tab.columns.into_iter().flat_map(|column| column.fields));
             return Some(rows);
         }
-        let placed = layout.placed().into_iter().next()?;
+        let (_, placed) = self.shown_tab(&settings)?;
         let mut before_headings = Vec::new();
         let mut is_headed = false;
         for ((heading, ids), column) in placed.columns.into_iter().zip(tab.columns) {

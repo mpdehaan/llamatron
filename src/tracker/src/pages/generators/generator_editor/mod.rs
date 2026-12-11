@@ -14,8 +14,7 @@ use llamatron_strings::messages;
 
 use self::generator_fields::shows_in;
 pub use self::generator_fields::GeneratorFieldBuilder;
-pub(crate) use self::views::{view_behavior, ROMAN_NUMERALS};
-pub(crate) use self::writing::octave_limits;
+pub(crate) use self::views::view_behavior;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::field::Field;

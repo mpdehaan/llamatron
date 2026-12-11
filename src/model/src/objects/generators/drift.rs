@@ -18,15 +18,13 @@ use llamatron_strings::labels;
 
 use crate::file::constants::file_format::{ClipSlotWords, DriftDirection};
 use crate::kinds::checked::CheckedKind;
-use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::choices::drifted_value::DriftedValue;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
+use crate::objects::generators::{GeneratorSettings, ENABLED, EVERY, RESTART};
 use crate::schema::tables::limits::{
     MAX_DRIFT_DEGREE, MAX_DRIFT_STEPS, MAX_PERCENT, MAX_PROBABILITY, MIN_PROBABILITY,
 };
 use crate::schema::tables::settings::Check;
-use crate::schema::validation::BarsOrLength;
 
 /// How many triggers a drift takes from A to B where it names none.
 const DEFAULT_STEPS_TO_B: i64 = 16;
@@ -84,12 +82,6 @@ impl<K: ValueKind> DriftVersions<K> {
     }
 }
 
-/// How long one trigger lasts, a whole count of bars as a number, any other length as written; left out, a bar.
-pub static EVERY: SettingDeclaration<CheckedKind<WrittenLengthKind>> = SettingDeclaration::optional(
-    generators::EVERY,
-    drift::MSG_EVERY_LABEL,
-    CheckedKind::by(Check::TimeLength),
-);
 /// How many triggers it takes from A to B.
 pub static STEPS_TO_B: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     generators::STEPS_TO_B,
@@ -156,11 +148,6 @@ pub fn versions_of(value: DriftedValue) -> [SettingId; VERSIONS] {
         DriftedValue::Root => ROOT.ids(),
         DriftedValue::RootProbability => ROOT_PROBABILITY.ids(),
     }
-}
-
-/// How long one trigger lasts; None where the drift takes a bar.
-pub fn every(drift: &GeneratorSettings) -> Option<BarsOrLength> {
-    drift.own(&EVERY)?.length()
 }
 
 /// A drift with every setting at its default, for a drift a clip hears that the set does not hold.

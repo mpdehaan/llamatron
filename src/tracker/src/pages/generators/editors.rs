@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a generator's page draws the settings its rows cannot say alone: each setting edited in an editor of its own,
 //! with the field that opens it, a choice that stands for a setting left out, a track of the song chosen by name, a
-//! length chosen from the plain lengths, a Drift's row of a value's two versions and a Shapes generator's parts.
+//! length chosen from the plain lengths, a Drift's row of a value's two versions, a Shapes generator's parts, and the
+//! settings drawn at the top of a generator's tab.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_model::file::constants::file_format::TIME_CHOICES;
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::choices::shape::{Shape, ShapePart};
@@ -15,9 +17,10 @@ use llamatron_model::objects::choices::time_lengths::time_name;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::shapes::SWELL;
 use llamatron_model::objects::generators::timing::TimingPart;
-use llamatron_model::objects::generators::{arp, drift, hocket, timing};
+use llamatron_model::objects::generators::{
+    arp, chords, drift, hocket, timing, CHORDS_FROM, EVERY,
+};
 use llamatron_model::objects::scene::{ARTICULATE, DENSITY};
-use llamatron_strings::generator_texts::drift as drift_texts;
 
 use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Clearing, Field};
@@ -26,6 +29,7 @@ use crate::fields::settings_target::SettingsTarget;
 use crate::pages::generators::drift_values::drift_row;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::offsets_editor::OffsetsEditor;
+use crate::pages::generators::progression_field::progression_field;
 use crate::pages::generators::shape_fields::shape_part_field;
 use crate::pages::generators::step_row_editor::StepRowEditor;
 use crate::pages::one_row_editor::OneRowEditor;
@@ -37,6 +41,9 @@ const NEW_OFFSET_STEPS: usize = 8;
 /// The kinds whose page shows each headed column of its tab under its heading, marked where one of its settings is set,
 /// as a Timing's parts and a Shapes generator's shapes.
 pub(crate) const PAGES_OF_SECTIONS: &[&str] = &[generators::TIMING, generators::SHAPES];
+
+/// The settings a generator's tab draws at its top, under its Enabled, as a Chords' Mode.
+pub(crate) const TOP_SETTINGS: &[SettingId] = &[chords::MODE.id()];
 
 /// A length of time whose first choice plays the pattern's step, the setting left out.
 const fn pattern_step(setting: SettingId) -> SettingSpec<GeneratorRef> {
@@ -54,7 +61,11 @@ const fn built(
 pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[
     pattern_step(arp::STEP.id()),
     built(arp::OFFSETS.id(), offsets_field),
-    built(hocket::SOURCE.id(), source_field),
+    built(hocket::SOURCE.id(), |app, generator| {
+        track_setting_field(app, generator, &hocket::SOURCE)
+    }),
+    built(CHORDS_FROM.id(), |app, generator| track_setting_field(app, generator, &CHORDS_FROM)),
+    built(chords::PROGRESSION.id(), progression_field),
     pattern_step(timing::RUSH_STEP.id()),
     pattern_step(timing::DRAG_STEP.id()),
     pattern_step(timing::SHORTEN_STEP.id()),
@@ -63,7 +74,7 @@ pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[
     built(timing::DRAG_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Drag)),
     built(timing::SHORTEN_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Shorten)),
     built(timing::GLIDE_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Glide)),
-    built(drift::EVERY.id(), every_field),
+    built(EVERY.id(), every_field),
     built(drift::VELOCITY.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Velocity)),
     built(drift::PROBABILITY.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Probability)),
     built(drift::DEGREE.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Degree)),
@@ -140,11 +151,11 @@ pub(crate) fn time_field(label: &str, written: Option<Data>, first: &str) -> Fie
     .with_clear(Clearing::Reset)
 }
 
-/// How long each of a Drift's triggers lasts, a bar where it names none.
-fn every_field(app: &App, drift: &GeneratorRef) -> Field {
-    let every = drift.stored_value(&app.document, drift::EVERY.id());
-    time_field(drift::EVERY.label(), every, drift_texts::MSG_N_1_BAR_CHOICE)
-        .store_in_setting(drift, drift::EVERY.id())
+/// How long one step of the generator lasts, a bar where it names none.
+fn every_field(app: &App, generator_ref: &GeneratorRef) -> Field {
+    let every = generator_ref.stored_value(&app.document, EVERY.id());
+    time_field(EVERY.label(), every, marks::MSG_ONE_BAR_SHOWN)
+        .store_in_setting(generator_ref, EVERY.id())
 }
 
 fn offsets_text(offsets: &[Option<i64>]) -> String {
@@ -178,11 +189,15 @@ fn open_offsets(app: &mut App, generator_ref: &GeneratorRef) {
     app.show_page(Box::new(OneRowEditor::new(editor)));
 }
 
-/// A Hocket's source, a track of the song or none.
-fn source_field(app: &App, generator_ref: &GeneratorRef) -> Field {
+/// A setting naming a track of the song or none, such as a Hocket's source.
+fn track_setting_field(
+    app: &App,
+    generator_ref: &GeneratorRef,
+    setting: &'static SettingDeclaration<TypedTextKind>,
+) -> Field {
     let settings = generator_ref.settings(&app.document);
-    let source = settings.and_then(|settings| settings.own(&hocket::SOURCE));
-    track_field(app, hocket::SOURCE.label(), source)
+    let track = settings.and_then(|settings| settings.own(setting));
+    track_field(app, setting.label(), track)
 }
 
 /// A field choosing a track of the song by name, after none; a track the song lacks that the generator names stands

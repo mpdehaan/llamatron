@@ -10,7 +10,6 @@ use crate::fields::handlers::with_edit_handlers;
 use crate::fields::settings_target::SettingsTarget;
 use crate::pages::generators::generator_editor::view_behavior;
 use crate::pages::generators::generator_ref::{GeneratorRef, TabledGeneratorRef};
-use crate::pages::generators::octave_edit::edit_octave;
 use crate::prelude::*;
 use crate::tables::generator_views::SettingView;
 
@@ -32,11 +31,6 @@ impl ViewEdit {
 
     fn edit(&self, app: &mut App, edit: &Edit) {
         let view = view_behavior(self.view);
-        if let Some(end) = view.octave_limit(self.kind) {
-            if edit_octave(app, &self.generator_ref, &end, edit) {
-                return;
-            }
-        }
         if *edit == Edit::Enter && self.open_editor(app) {
             return;
         }
